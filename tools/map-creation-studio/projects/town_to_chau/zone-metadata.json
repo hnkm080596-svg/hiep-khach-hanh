@@ -1,0 +1,114 @@
+{
+  "zoneId": "town_to_chau",
+  "zoneTierIndex": 2,
+  "sourceManifest": "public/assets/maps/town_to_chau/living-layers.json",
+  "publishedGround": "public/assets/maps/town_to_chau/overview.png",
+  "canvas": {
+    "width": 11200,
+    "height": 5632
+  },
+  "camera": {
+    "type": "ORTHO",
+    "pitchDeg": 66,
+    "yawDeg": 24,
+    "orthoScaleMeters": 258.124
+  },
+  "scalePxPerMeter": 43.39,
+  "safeSpawn": {
+    "x": 3888,
+    "y": 2512
+  },
+  "relayStation": {
+    "id": "relay_town_to_chau",
+    "label": "Dich Tram To Chau",
+    "position": {
+      "x": 3680,
+      "y": 2432
+    },
+    "interactionRadius": 65
+  },
+  "portals": [
+    {
+      "id": "portal_to_chau_to_road_trung_cap",
+      "toZone": "road_trung_cap_trung_nguyen",
+      "position": {
+        "x": 4640,
+        "y": 1840
+      }
+    },
+    {
+      "id": "portal_to_chau_to_cai_bang",
+      "toZone": "sect_cai_bang",
+      "position": {
+        "x": 2688,
+        "y": 3696
+      }
+    },
+    {
+      "id": "portal_to_chau_to_dao_hoa",
+      "toZone": "sect_dao_hoa_dao",
+      "position": {
+        "x": 4928,
+        "y": 4288
+      }
+    },
+    {
+      "id": "portal_to_chau_to_tuong_duong",
+      "toZone": "town_tuong_duong",
+      "position": {
+        "x": 8880,
+        "y": 2720
+      }
+    }
+  ],
+  "npcs": {
+    "npc_to_chau_magistrate": {
+      "x": 5440,
+      "y": 2048
+    },
+    "npc_to_chau_merchant": {
+      "x": 5536,
+      "y": 2848
+    },
+    "npc_to_chau_market_auction": {
+      "x": 7392,
+      "y": 3088
+    },
+    "npc_to_chau_beggar_intel": {
+      "x": 8224,
+      "y": 3424
+    },
+    "npc_to_chau_breakthrough_gate": {
+      "x": 7520,
+      "y": 2832
+    },
+    "npc_to_chau_apothecary_water": {
+      "x": 5664,
+      "y": 2896
+    },
+    "npc_to_chau_tavern_fire": {
+      "x": 4368,
+      "y": 4032
+    },
+    "npc_master_metal": {
+      "x": 4016,
+      "y": 2368
+    },
+    "npc_master_wood": {
+      "x": 2944,
+      "y": 3488
+    },
+    "npc_master_earth": {
+      "x": 6176,
+      "y": 2112
+    },
+    "npc_to_chau_cai_bang_envoy": {
+      "x": 3792,
+      "y": 3920
+    },
+    "npc_to_chau_dao_hoa_envoy": {
+      "x": 4496,
+      "y": 4128
+    }
+  }
+}

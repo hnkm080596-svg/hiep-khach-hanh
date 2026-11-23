@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "2.3.0-mcs1",
+  "sceneId": "arena_breakthrough_dais",
+  "projection": {
+    "projectionId": "mcs-ortho-25d-v1",
+    "version": 1,
+    "canvas": {
+      "width": 1000,
+      "height": 800
+    },
+    "scale": 1,
+    "tierOffsets": {
+      "t0": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    "yPositive": "down"
+  },
+  "tiers": [
+    {
+      "id": "t0",
+      "elevationUnits": 0
+    }
+  ],
+  "actorProfiles": [
+    {
+      "id": "human",
+      "footRadiusX": 12,
+      "footRadiusY": 6,
+      "plannerRadiusX": 14,
+      "plannerRadiusY": 7
+    }
+  ],
+  "artSourceHashes": {
+    "ground": "5a39c1bfbab00e89fbf400692580efd3c8a81a12f2e8472f253d9a34151ecdde"
+  },
+  "visualBackdrop": {
+    "id": "backdrop_arena_breakthrough_dais",
+    "label": "Loi Dai Pha Canh (1000x800 Pixel-HD r=380)",
+    "kind": "none",
+    "artSha256": "3cf8d8c4cb7b80d71d7caf2eb2bdf94f1f48945fbd4033c776e290da437b28ce"
+  },
+  "navigationStatus": "draft",
+  "revision": 1
+}

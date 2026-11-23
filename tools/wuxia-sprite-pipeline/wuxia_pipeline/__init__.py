@@ -1,0 +1,41 @@
+"""Wuxia Level B (128px) 3-layer Holdout character sprite and VFX flipbook pipeline."""
+
+from .constants import (
+    CAM_DIST,
+    CAM_PITCH_DEG,
+    CAM_TARGET_Z,
+    CAM_TARGET_Z_MUSIC,
+    CANONICAL_ACTIONS,
+    CELL_SIZE,
+    DIRECTION_YAW_DEG,
+    DIRECTIONS_8,
+    MODULAR_PASSES,
+    ORTHO_SCALE,
+    RENDER_RES,
+    SCHEMA_VERSION,
+    VFX_SCHEMA_VERSION,
+    compute_foot_pivot,
+    load_pipeline_config,
+    resolve_directions,
+    unitypy_obj_to_gltf_xyz,
+)
+
+__all__ = [
+    "CAM_DIST",
+    "CAM_PITCH_DEG",
+    "CAM_TARGET_Z",
+    "CAM_TARGET_Z_MUSIC",
+    "CANONICAL_ACTIONS",
+    "CELL_SIZE",
+    "DIRECTIONS_8",
+    "DIRECTION_YAW_DEG",
+    "MODULAR_PASSES",
+    "ORTHO_SCALE",
+    "RENDER_RES",
+    "SCHEMA_VERSION",
+    "VFX_SCHEMA_VERSION",
+    "compute_foot_pivot",
+    "load_pipeline_config",
+    "resolve_directions",
+    "unitypy_obj_to_gltf_xyz",
+]

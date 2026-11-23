@@ -1,0 +1,101 @@
+{
+  "zoneId": "town_lac_duong",
+  "sourceManifest": "public/assets/maps/town_lac_duong/living-layers.json",
+  "publishedGround": "public/assets/maps/town_lac_duong/overview.png",
+  "canvas": {
+    "width": 11232,
+    "height": 5496
+  },
+  "camera": {
+    "type": "ORTHO",
+    "pitchDeg": 66,
+    "yawDeg": 24,
+    "orthoScaleMeters": 258.861
+  },
+  "scalePxPerMeter": 43.39,
+  "safeSpawn": {
+    "x": 4800,
+    "y": 2860
+  },
+  "relayStation": {
+    "id": "relay_town_lac_duong",
+    "label": "Dich Tram Lac Duong",
+    "position": {
+      "x": 4680,
+      "y": 2680
+    },
+    "interactionRadius": 65
+  },
+  "portals": [
+    {
+      "id": "portal_lac_duong_to_road_so_cap",
+      "toZone": "road_so_cap_giang_nam",
+      "position": {
+        "x": 3920,
+        "y": 3860
+      }
+    },
+    {
+      "id": "portal_lac_duong_to_thieu_lam",
+      "toZone": "sect_tung_son_thieu_lam",
+      "position": {
+        "x": 9680,
+        "y": 3820
+      }
+    },
+    {
+      "id": "portal_lac_duong_to_vo_dang",
+      "toZone": "sect_vo_dang",
+      "position": {
+        "x": 660,
+        "y": 1740
+      }
+    }
+  ],
+  "npcs": {
+    "npc_lac_duong_magistrate": {
+      "x": 5040,
+      "y": 2000
+    },
+    "npc_lac_duong_escort": {
+      "x": 4720,
+      "y": 3300
+    },
+    "npc_lac_duong_merchant": {
+      "x": 5460,
+      "y": 2860
+    },
+    "npc_lac_duong_market_auction": {
+      "x": 7160,
+      "y": 3380
+    },
+    "npc_lac_duong_beggar_intel": {
+      "x": 7616,
+      "y": 3388
+    },
+    "npc_lac_duong_breakthrough_gate": {
+      "x": 5180,
+      "y": 2740
+    },
+    "npc_master_metal": {
+      "x": 4620,
+      "y": 3120
+    },
+    "npc_master_wood": {
+      "x": 3160,
+      "y": 2120
+    },
+    "npc_master_water": {
+      "x": 6260,
+      "y": 3060
+    },
+    "npc_master_fire": {
+      "x": 5560,
+      "y": 2220
+    },
+    "npc_master_earth": {
+      "x": 5040,
+      "y": 3240
+    }
+  }
+}

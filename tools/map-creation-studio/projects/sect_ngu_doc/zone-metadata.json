@@ -1,0 +1,100 @@
+{
+  "zoneId": "sect_ngu_doc",
+  "sourceManifest": "public/assets/maps/sect_ngu_doc/living-layers.json",
+  "publishedGround": "public/assets/maps/sect_ngu_doc/overview.png",
+  "canvas": {
+    "width": 7680,
+    "height": 4224
+  },
+  "camera": {
+    "type": "ORTHO",
+    "pitchDeg": 66,
+    "yawDeg": 20,
+    "orthoScaleMeters": 176.999
+  },
+  "scalePxPerMeter": 43.39,
+  "safeSpawn": {
+    "x": 3736,
+    "y": 2576
+  },
+  "relayStation": {
+    "id": "relay_ngu_doc_tan_tien",
+    "label": "Dich Tram Ngu Doc Tan Tien",
+    "visualPosition": {
+      "x": 3456,
+      "y": 3304
+    },
+    "interactionPosition": {
+      "x": 3456,
+      "y": 3304
+    },
+    "interactionRadius": 80
+  },
+  "ancientTrialGate": {
+    "id": "ancient_trial_gate",
+    "label": "Van Doc Thi Luyen Mon",
+    "position": {
+      "x": 2368,
+      "y": 1740
+    },
+    "interactionRadius": 80
+  },
+  "portals": [
+    {
+      "id": "portal_ngu_doc_to_hac_thuy",
+      "label": "Van Doc Son Mon",
+      "targetZone": "town_hac_thuy",
+      "position": {
+        "x": 3116,
+        "y": 3268
+      },
+      "targetSpawn": {
+        "x": 1600,
+        "y": 1600
+      },
+      "radius": 60
+    }
+  ],
+  "npcs": [
+    {
+      "id": "npc_ngu_doc_lam_phuong_hoang",
+      "name": "Giao Chu Lam Phuong Hoang",
+      "role": "sect_leader",
+      "position": {
+        "x": 3804,
+        "y": 2500
+      },
+      "facing": "south"
+    },
+    {
+      "id": "npc_ngu_doc_ha_thiet_thu",
+      "name": "Thieu Giao Chu Ha Thiet Thu",
+      "role": "sect_martial_elder",
+      "position": {
+        "x": 2340,
+        "y": 1568
+      },
+      "facing": "south"
+    },
+    {
+      "id": "npc_ngu_doc_bach_mo",
+      "name": "Truong Lao Bach Mo",
+      "role": "sect_alchemy_elder",
+      "position": {
+        "x": 5460,
+        "y": 2208
+      },
+      "facing": "south"
+    },
+    {
+      "id": "npc_ngu_doc_huyet_xa",
+      "name": "Huyet Xa Truong Lao",
+      "role": "sect_venom_elder",
+      "position": {
+        "x": 5324,
+        "y": 3032
+      },
+      "facing": "west"
+    }
+  ]
+}

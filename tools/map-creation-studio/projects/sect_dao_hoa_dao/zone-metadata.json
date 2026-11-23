@@ -1,0 +1,96 @@
+{
+  "zoneId": "sect_dao_hoa_dao",
+  "sourceManifest": "public/assets/maps/sect_dao_hoa_dao/living-layers.json",
+  "publishedGround": "public/assets/maps/sect_dao_hoa_dao/overview.png",
+  "canvas": {
+    "width": 5280,
+    "height": 4224
+  },
+  "camera": {
+    "type": "ORTHO",
+    "pitchDeg": 66,
+    "yawDeg": 16,
+    "orthoScaleMeters": 121.687
+  },
+  "scalePxPerMeter": 43.39,
+  "safeSpawn": {
+    "x": 2520,
+    "y": 1928
+  },
+  "relayStation": {
+    "id": "relay_dao_hoa_bich_hai",
+    "label": "Dich Tram Bich Hai",
+    "visualPosition": {
+      "x": 2280,
+      "y": 1592
+    },
+    "interactionPosition": {
+      "x": 2280,
+      "y": 1592
+    },
+    "interactionRadius": 80
+  },
+  "peachArrayDais": {
+    "id": "peach_array_dais",
+    "label": "Cuu Cung Ky Mon Dau Dai (Dao Hoa Me Tran)",
+    "position": {
+      "x": 1416,
+      "y": 2216
+    },
+    "interactionRadius": 96
+  },
+  "portals": [
+    {
+      "id": "portal_dao_hoa_to_to_chau",
+      "label": "Ben Thuyen Bich Hai",
+      "targetZone": "town_to_chau",
+      "position": {
+        "x": 2232,
+        "y": 1368
+      },
+      "radius": 64
+    }
+  ],
+  "npcs": [
+    {
+      "id": "npc_dao_hoa_hoang_duoc_su",
+      "name": "Dao Chu Hoang Duoc Su",
+      "role": "sect_leader",
+      "position": {
+        "x": 2632,
+        "y": 1848
+      },
+      "interactionRadius": 80
+    },
+    {
+      "id": "npc_dao_hoa_hoang_dung",
+      "name": "Hoang Dung",
+      "role": "sect_envoy",
+      "position": {
+        "x": 2520,
+        "y": 2040
+      },
+      "interactionRadius": 80
+    },
+    {
+      "id": "npc_dao_hoa_khuc_linh_phong",
+      "name": "Khuc Linh Phong",
+      "role": "hall_master",
+      "position": {
+        "x": 2408,
+        "y": 2456
+      },
+      "interactionRadius": 80
+    },
+    {
+      "id": "npc_dao_hoa_luc_thua_phong",
+      "name": "Luc Thua Phong",
+      "role": "hall_master",
+      "position": {
+        "x": 1528,
+        "y": 1256
+      },
+      "interactionRadius": 80
+    }
+  ]
+}

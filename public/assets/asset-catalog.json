@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "1.0.0-wuxia-asset-catalog",
+  "spritePacks": [
+    "vo_mon_nam_ba026",
+    "vo_mon_nu_dd001",
+    "mob_son_tac_bc003",
+    "mob_moc_nhan_za001",
+    "prop_tieu_xa",
+    "boss_tam_ma_tong_su"
+  ],
+  "vfxPacks": [
+    "vfx_slash_basic",
+    "vfx_wind_strike",
+    "vfx_qinggong_dash",
+    "vfx_wuxing_burst"
+  ],
+  "maps": [
+    "thanh_phong_thon",
+    "town_gia_hung",
+    "road_so_cap_giang_nam",
+    "sect_tung_son_thieu_lam",
+    "sect_vo_dang",
+    "sect_cai_bang",
+    "town_lac_duong",
+    "road_hiem_dia_tay_nam",
+    "sect_dao_hoa_dao",
+    "town_hac_thuy",
+    "sect_ngu_doc",
+    "arena_breakthrough_dais"
+  ],
+  "audioManifest": "audio/audio-manifest.json",
+  "vfxManifest": "vfx/vfx-manifest.json",
+  "vfxLayout": "vfx/<id>/<id>.vfx.json"
+}

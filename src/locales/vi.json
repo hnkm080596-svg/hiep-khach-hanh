@@ -1,0 +1,3234 @@
+{
+  "app": {
+    "title": "Hiệp Khách Hành",
+    "subtitle": "Cao Võ Kiếm Hiệp 2.5D"
+  },
+  "realms": {
+    "postnatal": "Hậu Thiên",
+    "innate": "Tiên Thiên",
+    "grandmaster": "Tông Sư",
+    "great_grandmaster": "Đại Tông Sư",
+    "martial_sovereign": "Võ Tông",
+    "martial_monarch": "Võ Vương"
+  },
+  "sect": {
+    "sectless": "Vô Môn Vô Phái"
+  },
+  "world": {
+    "starterCourtyard": "Thanh Phong Thôn",
+    "giaHungTown": "Gia Hưng Trấn",
+    "thieuLamTu": "Chùa Thiếu Lâm Tự",
+    "statusReady": "Thế giới 2.5D đã sẵn sàng",
+    "statusBooting": "Đang khởi tạo cảnh 2.5D...",
+    "simClock": "Nhịp: {ticks}",
+    "roadSoCap": "Quan Đạo Sơ Cấp",
+    "lacDuongTown": "Lạc Dương Thành",
+    "voDangSect": "Võ Đang Phái",
+    "caiBangSect": "Cái Bang Tổng Đà",
+    "daoHoaSect": "Đào Hoa Đảo",
+    "nguDocSect": "Ngũ Độc Giáo",
+    "hacThuyTown": "Hắc Thủy Biên Trấn",
+    "roadHiemDia": "Quan Đạo Hiểm Địa Tây Nam",
+    "zoneTransitionLoading": "Đang chuyển cảnh sang {zone}..."
+  },
+  "elements": {
+    "metal": "Kim",
+    "wood": "Mộc",
+    "water": "Thủy",
+    "fire": "Hỏa",
+    "earth": "Thổ",
+    "physical": "Ngoại Công"
+  },
+  "skills": {
+    "vo_mon_tam_bo_quyen": {
+      "name": "Tam Bộ Quyền",
+      "desc": "Liên hoàn ba thức quyền cước gắn ấn Mộc."
+    },
+    "vo_mon_liem_hoa_chuong": {
+      "name": "Liễm Hỏa Chưởng",
+      "desc": "Chưởng lực rực cháy quét hình quạt phía trước."
+    },
+    "vo_mon_lac_bo_than_phap": {
+      "name": "Lạc Bộ Thân Pháp",
+      "desc": "Khinh công lướt nhanh cuốn khí Thủy công kích."
+    },
+    "vo_mon_cuu_cung_chan_dia": {
+      "name": "Cửu Cung Chấn Địa",
+      "desc": "Chấn kình Thổ hệ nổ rộng xung quanh bản thân."
+    },
+    "thanh_phong_kiem_thuc": {
+      "name": "Thanh Phong Kiếm Thức",
+      "desc": "Kiếm thức sắc bén chém quét theo hình cung Kim hệ."
+    },
+    "kiem_anh_xuyen_van": {
+      "name": "Kiếm Ảnh Xuyên Vân",
+      "desc": "Kiếm khí xuyên thấu đường thẳng, công phá mục tiêu từ xa."
+    },
+    "luu_van_bo": {
+      "name": "Lưu Vân Bộ",
+      "desc": "Thân pháp lướt theo gió thoảng kèm kình lực Mộc."
+    },
+    "thanh_phong_van_kiem": {
+      "name": "Thanh Phong Vạn Kiếm",
+      "desc": "Tuyệt kỹ phóng vạn đạo kiếm khí bao phủ xung quanh."
+    },
+    "ban_thach_chuy": {
+      "name": "Bàn Thạch Chùy",
+      "desc": "Quyền thế nặng như núi đá, đả kích Thổ hệ cận thân."
+    },
+    "thiet_son_chan": {
+      "name": "Thiết Sơn Chấn",
+      "desc": "Chấn động nội lực quanh thân tạo sóng Thổ hộ vệ."
+    },
+    "kim_cang_xung": {
+      "name": "Kim Cang Xung",
+      "desc": "Xung kích thân pháp ngoại gia đánh bật đối thủ."
+    },
+    "bo_de_chan_dia": {
+      "name": "Bồ Đề Chấn Địa",
+      "desc": "Oanh kích mặt đất diện rộng bằng cương khí Thổ."
+    },
+    "am_duong_van_chuong": {
+      "name": "Âm Dương Vân Chưởng",
+      "desc": "Chưởng phong điều hòa gắn ấn Mộc chuẩn bị phản ứng."
+    },
+    "liet_diem_chuong": {
+      "name": "Liệt Diễm Chưởng",
+      "desc": "Oanh tạc hỏa diễm vào điểm chỉ định gây sát thương Hỏa."
+    },
+    "huyen_bang_than_phap": {
+      "name": "Huyền Băng Thân Pháp",
+      "desc": "Lướt thân cuốn hàn khí Thủy xuyên qua đội hình địch."
+    },
+    "ngu_hanh_qui_nguyen": {
+      "name": "Ngũ Hành Quy Nguyên",
+      "desc": "Chưởng ấn hợp lưu kích nổ diện rộng xoay chuyển Ngũ Hành."
+    },
+    "la_han_phuc_ho_quyen": {
+      "name": "La Hán Phục Hổ Quyền",
+      "desc": "Quyền thế Thiếu Lâm nặng chắc, đánh cận thân mang Kim kình."
+    },
+    "dai_luc_kim_cang_chuong": {
+      "name": "Đại Lực Kim Cang Chưởng",
+      "desc": "Chưởng lực cương mãnh quét hình quạt phá thế thủ địch."
+    },
+    "kim_cang_tram_bo": {
+      "name": "Kim Cang Trạm Bộ",
+      "desc": "Thân pháp xung kích ngoại gia trấn giữ trận tuyến."
+    },
+    "su_tu_hong": {
+      "name": "Sư Tử Hống",
+      "desc": "Nội công Phật môn chấn động diện rộng quanh bản thân."
+    },
+    "vi_da_tao_duong": {
+      "name": "Vi Đà Tạo Đường",
+      "desc": "Chiêu thức cương mãnh gắn ấn Kim quét địch phía trước."
+    },
+    "phong_ma_toan_truong": {
+      "name": "Phong Ma Toàn Trượng",
+      "desc": "Trượng pháp xoay vòng đánh bật kẻ địch áp sát."
+    },
+    "dat_ma_do_giang": {
+      "name": "Đạt Ma Độ Giang",
+      "desc": "Khinh công lướt thẳng xuyên qua giao tranh với thân pháp chuẩn xác."
+    },
+    "kim_cang_phuc_ma_khuyen": {
+      "name": "Kim Cang Phục Ma Khuyên",
+      "desc": "Trượng ảnh giáng xuống điểm chỉ định gây sát thương Kim diện rộng."
+    },
+    "tu_bi_dao_phap": {
+      "name": "Từ Bi Đao Pháp",
+      "desc": "Đao thức Tục Gia Thiếu Lâm chém quét sắc bén hệ Kim."
+    },
+    "phuc_ma_lien_hoan_tram": {
+      "name": "Phục Ma Liên Hoàn Trảm",
+      "desc": "Xung kích chém liên hoàn cuốn hỏa khí thiêu đốt mục tiêu."
+    },
+    "bat_dao_tram_anh": {
+      "name": "Bạt Đao Trảm Ảnh",
+      "desc": "Thu đao lướt nhanh chém xuyên ảnh địch theo đường thẳng."
+    },
+    "nhien_moc_phan_thien_dao": {
+      "name": "Nhiên Mộc Phần Thiên Đao",
+      "desc": "Tuyệt kỹ Hỏa-Kim bùng nổ ngọn lửa phần thiên phía trước."
+    },
+    "nhieu_chi_nhu_kiem": {
+      "name": "Nhiễu Chỉ Nhu Kiếm",
+      "desc": "Kiếm thế uyển chuyển quét vòng cung gây sát thương hành Thổ."
+    },
+    "vong_tron_thai_cuc": {
+      "name": "Vòng Tròn Thái Cực",
+      "desc": "Vẽ vòng kiếm khí hộ thân đẩy lùi địch xung quanh."
+    },
+    "the_van_dap_khong": {
+      "name": "Thê Vân Đạp Không",
+      "desc": "Khinh công đạp gió lướt nhanh áp sát mục tiêu."
+    },
+    "vo_chieu_kiem_y": {
+      "name": "Vô Chiêu Kiếm Ý",
+      "desc": "Tuyệt học kiếm ý tụ Thổ đánh sụp trận hình đối phương."
+    },
+    "vo_dang_mien_chuong": {
+      "name": "Võ Đang Miên Chưởng",
+      "desc": "Chưởng kình mềm dẻo mà thâm hậu đánh thẳng mục tiêu."
+    },
+    "van_thu_ta_luc": {
+      "name": "Vân Thủ Tá Lực",
+      "desc": "Mượn lực đánh trả trên vòng cung cận chiến."
+    },
+    "lam_tuoc_phan_bo": {
+      "name": "Lãm Tước Phản Bộ",
+      "desc": "Thân pháp xoay người lướt bước phản công chớp nhoáng."
+    },
+    "ho_trao_tuyet_ho": {
+      "name": "Hổ Trảo Tuyệt Hộ",
+      "desc": "Trảo kình hành Thổ khóa chặt yếu huyệt địch thủ."
+    },
+    "thuan_duong_kiem_khi": {
+      "name": "Thuần Dương Kiếm Khí",
+      "desc": "Phóng luồng kiếm khí hành Hỏa tầm xa kích ấn phản ứng."
+    },
+    "bat_quai_ngu_khi": {
+      "name": "Bát Quái Ngự Khí",
+      "desc": "Giáng kiếm khí Bát Quái xuống mục tiêu chỉ định."
+    },
+    "hac_duc_phieu_dieu": {
+      "name": "Hạc Dực Phiêu Diêu",
+      "desc": "Bộ pháp sải cánh hành Thủy lướt tới linh hoạt."
+    },
+    "bac_dau_that_tinh": {
+      "name": "Bắc Đẩu Thất Tinh",
+      "desc": "Bảy luồng tinh kình hành Thổ dội xuống phạm vi rộng."
+    },
+    "ngo_cong_lien_hoan": {
+      "name": "Ngô Công Liên Hoàn",
+      "desc": "Vung tiên câu hành Mộc liên hoàn quét vùng cận chiến."
+    },
+    "thiet_cau_cau_hon": {
+      "name": "Thiết Câu Câu Hồn",
+      "desc": "Phóng câu móc hành Mộc khóa chặt một mục tiêu."
+    },
+    "xa_anh_du_than": {
+      "name": "Xà Ảnh Du Thân",
+      "desc": "Lướt nhanh như rắn lượn áp sát mục tiêu."
+    },
+    "van_xa_phuoc_tran": {
+      "name": "Vạn Xà Phược Trận",
+      "desc": "Triệu độc khí vây khốn vùng mục tiêu bằng sát thương Mộc."
+    },
+    "vo_anh_doc_cham": {
+      "name": "Vô Ảnh Độc Châm",
+      "desc": "Bắn châm độc vô hình hành Mộc xuyên mục tiêu."
+    },
+    "bang_tam_phun_suong": {
+      "name": "Băng Tằm Phun Sương",
+      "desc": "Phủ màn sương độc hành Mộc lên vị trí chỉ định."
+    },
+    "thiem_anh_don_bo": {
+      "name": "Thiềm Ảnh Độn Bộ",
+      "desc": "Nhảy vọt đánh úp chớp nhoáng vào kẻ địch."
+    },
+    "ham_sa_man_thien": {
+      "name": "Hàm Sa Mãn Thiên",
+      "desc": "Phóng mưa kim độc hành Mộc theo hình quạt rộng."
+    },
+    "xich_yet_doc_trao": {
+      "name": "Xích Yết Độc Trảo",
+      "desc": "Vồ trảo tẩm độc hành Mộc cắt ngang cận chiến."
+    },
+    "dan_doc_cong_tam": {
+      "name": "Đan Độc Công Tâm",
+      "desc": "Đánh thẳng tâm mạch bằng độc kình ngưng tụ."
+    },
+    "u_minh_mi_anh": {
+      "name": "U Minh Mị Ảnh",
+      "desc": "Bộ pháp u ám lướt ngang tung đòn kết liễu."
+    },
+    "ngu_doc_quy_nguyen": {
+      "name": "Ngũ Độc Quy Nguyên",
+      "desc": "Dồn toàn bộ độc tức vào một đòn hủy diệt."
+    },
+    "ngoc_tieu_diem_khi": {
+      "name": "Ngọc Tiêu Điểm Khí",
+      "desc": "Phóng luồng Thủy khí từ ngọc tiêu đánh trúng mục tiêu."
+    },
+    "bich_hai_khuc": {
+      "name": "Bích Hải Khúc",
+      "desc": "Tiếng sáo vang xa kích sóng Thủy công kích xung quanh."
+    },
+    "lac_hoa_don_anh": {
+      "name": "Lạc Hoa Độn Ảnh",
+      "desc": "Thân pháp hoa rơi lướt nhanh né đòn phản kích."
+    },
+    "cuu_cung_ky_mon": {
+      "name": "Cửu Cung Kỳ Môn",
+      "desc": "Bố trí điểm nổ Thủy kình giáng xuống khu vực địch."
+    },
+    "lan_hoa_phat_huyet": {
+      "name": "Lan Hoa Phất Huyệt",
+      "desc": "Phất tay điểm huyệt chuẩn xác bằng kình hành Thủy."
+    },
+    "dan_chi_xuyen_van": {
+      "name": "Đàn Chỉ Xuyên Vân",
+      "desc": "Búng chỉ kình xuyên mây gây sát thương đơn mục tiêu cực cao."
+    },
+    "don_giap_hoan_vi": {
+      "name": "Độn Giáp Hoán Vị",
+      "desc": "Chuyển vị kỳ môn áp sát trong nháy mắt."
+    },
+    "man_thien_tinh_dau": {
+      "name": "Mãn Thiên Tinh Đẩu",
+      "desc": "Rải mưa chỉ kình hành Thủy xuống phạm vi chỉ định."
+    },
+    "lac_anh_phat_lieu": {
+      "name": "Lạc Anh Phất Liễu",
+      "desc": "Kiếm thế nhẹ nhàng quét vòng cung hành Thủy."
+    },
+    "tao_diep_lien_hoan": {
+      "name": "Tảo Diệp Liên Hoàn",
+      "desc": "Quét cước liên hoàn tựa gió cuốn lá thu."
+    },
+    "dap_ba_lang_hu": {
+      "name": "Đạp Ba Lăng Hư",
+      "desc": "Lướt sóng Thủy khí phóng tới đâm xuyên đối phương."
+    },
+    "ngoc_tieu_lac_anh": {
+      "name": "Ngọc Tiêu Lạc Anh",
+      "desc": "Kiếm tiêu hợp bích tỏa sóng hoa đào bao phủ xung quanh."
+    },
+    "kien_long_tai_dien": {
+      "name": "Kiến Long Tại Điền",
+      "desc": "Chưởng Hỏa sơ thức quét vòng cung cương mãnh."
+    },
+    "phi_long_tai_thien": {
+      "name": "Phi Long Tại Thiên",
+      "desc": "Nhảy vọt giáng long chưởng hành Hỏa xuống mục tiêu."
+    },
+    "tiem_long_vat_dung": {
+      "name": "Tiềm Long Vật Dụng",
+      "desc": "Lao thẳng công kích phá vỡ thế thủ đối phương."
+    },
+    "khang_long_huu_hoi": {
+      "name": "Kháng Long Hữu Hối",
+      "desc": "Chưởng lực chí dương cực đại thổi bay tiền phương."
+    },
+    "trien_tu_bong_quyet": {
+      "name": "Triền Tự Bổng Quyết",
+      "desc": "Vung bổng liên hoàn khóa chặt binh khí kẻ địch."
+    },
+    "ban_tu_quet_nga": {
+      "name": "Bàn Tự Quét Ngã",
+      "desc": "Quét bổng thấp vòng rộng đánh bật đội hình địch."
+    },
+    "thieu_dan_xuyen_tran": {
+      "name": "Thiêu Đan Xuyên Trận",
+      "desc": "Lao bổng tẩm Hỏa xuyên qua tuyến đầu địch."
+    },
+    "thien_ha_vo_cau": {
+      "name": "Thiên Hạ Vô Cẩu",
+      "desc": "Tuyệt chiêu Đả Cẩu Bổng tỏa kình Hỏa quét sạch bốn bề."
+    },
+    "lien_hoa_hoa_chuong": {
+      "name": "Liên Hoa Hỏa Chưởng",
+      "desc": "Phóng Hỏa kình hình hoa sen về phía trước."
+    },
+    "phun_tuu_thanh_hoa": {
+      "name": "Phun Tửu Thành Hỏa",
+      "desc": "Phun ngụm rượu bùng thành biển lửa thiêu đốt khu vực."
+    },
+    "tuy_bo_dao_dien": {
+      "name": "Túy Bộ Đảo Điên",
+      "desc": "Bộ pháp say nghiêng ngả lướt thẳng vào địch."
+    },
+    "bat_tien_phan_thien": {
+      "name": "Bát Tiên Phần Thiên",
+      "desc": "Bùng phát liệt hỏa tám hướng thiêu rụi xung quanh."
+    }
+  },
+  "enemies": {
+    "son_tac_bc003": {
+      "name": "Sơn Tặc Lục Lâm",
+      "eliteName": "Đầu Mục Lục Lâm"
+    },
+    "moc_nhan_za001": {
+      "name": "Mộc Nhân Thử Chiêu"
+    },
+    "boss_tam_ma_tong_su": {
+      "name": "Tâm Ma Tông Sư",
+      "eliteName": "Tâm Ma Tông Sư"
+    }
+  },
+  "stats": {
+    "strength": "Lực Đạo",
+    "dexterity": "Thân Pháp",
+    "intelligence": "Ngộ Tính",
+    "attunement": "Nội Tức",
+    "vitality": "Thể Phách"
+  },
+  "hud": {
+    "hpLabel": "Khí Huyết",
+    "mpLabel": "Nội Lực",
+    "wardLabel": "Hộ Thể",
+    "earthArmorLabel": "Thổ Giáp",
+    "staminaLabel": "Tinh Lực",
+    "insightLabel": "Tâm Đắc",
+    "combatExpLabel": "Thực Chiến",
+    "chuThienLabel": "Chu Thiên",
+    "inCombat": "Đang Giao Chiến",
+    "resting": "Đang Điều Tức",
+    "fallen": "Trọng Thương",
+    "respawnAction": "Hồi Phục Tại Thôn",
+    "targetTitle": "Mục Tiêu",
+    "targetFallen": "Đã Bị Đánh Bại",
+    "sealsLabel": "Ngũ Hành Ấn",
+    "restToggle": "Điều Tức [R]",
+    "autoCombat": "Tự Chiến",
+    "saveNow": "Lưu Tiến Độ",
+    "savedConfirm": "Đã Lưu",
+    "audioMute": "Tắt Tiếng",
+    "audioUnmute": "Bật Tiếng",
+    "collisionDebug": "Va Chạm [F3]",
+    "mpCost": "{cost} Nội Lực",
+    "cooldownSec": "{sec}g",
+    "controlsHint": "WASD: Di chuyển | Chuột trái: Chỉ định / Tấn công | 1-4: Chiêu thức | R: Điều tức",
+    "m2": {
+      "heartMethods": "Tam Pháp",
+      "progression": "Luyện Thể",
+      "equipment": "Trang Bị",
+      "natalWeapon": "Thần Binh",
+      "professionMarket": "Nghề & Chợ",
+      "merchant": "Thương Hội",
+      "sect": "Môn Phái",
+      "relays": "Dịch Trạm",
+      "close": "Đóng",
+      "jianghuChronicle": "Giang Hồ Chí",
+      "dungeonBestiary": "Bí Cảnh",
+      "multiplayerHub": "Liên Tầng"
+    }
+  },
+  "offline": {
+    "title": "Thu Hoạch Ngoại Tuyến",
+    "elapsedLabel": "Thời gian vắng mặt",
+    "cappedBadge": "Giới hạn 8 giờ",
+    "insightGained": "Tâm Đắc Lĩnh Hội",
+    "staminaRecovered": "Tinh Lực Hồi Phục",
+    "chuThienMinor": "Tiểu Chu Thiên",
+    "chuThienMajor": "Đại Chu Thiên",
+    "chuThienPerfect": "Viên Mãn Chu Thiên",
+    "nguCanBonus": "Tăng Ngũ Căn",
+    "durationSeconds": "{sec} giây",
+    "durationMinutes": "{min} phút {sec} giây",
+    "durationHours": "{hours} giờ {min} phút",
+    "claimButton": "Lĩnh Hội"
+  },
+  "heartMethods": {
+    "panelTitle": "Tam Pháp Võ Học",
+    "cultivationTab": "Tu Luyện",
+    "combatTab": "Chiến Đấu",
+    "professionTab": "Nghề Ngũ Hành",
+    "insightRate": "Tốc độ: {rate}/giây",
+    "majorCycleBonus": "Ngũ Căn / Đại Chu Thiên (1h)",
+    "offlinePreview": "Tích lũy {hours}h ngoại tuyến",
+    "immutableBadge": "Bất Biến",
+    "sectLocked": "Môn Phái Khóa",
+    "equipped": "Đang Đeo",
+    "equip": "Trang Bị",
+    "learnProfession": "Học Tâm Pháp",
+    "directNode": "Tăng Trực Tiếp",
+    "passiveNode": "Mở Khóa Bị Động",
+    "levelLabel": "Cấp {level} / {max}",
+    "upgradeLevel": "Nâng Cấp",
+    "upgradeNode": "Lĩnh Hội Nút",
+    "respecNodes": "Tẩy Điểm",
+    "passiveTray": "Bị Động Trang Bị ({used}/{cap})",
+    "passivePoolTitle": "Bể Bị Động Chung",
+    "passiveSlotHint": "Lắp theo ID Bị Động (không khóa vị trí ô)",
+    "activeSkillsBox": "Hộp 4 Chiêu Thực Chiến",
+    "weeklyCooldown": "Hồi chuyển nghề: {days} ngày",
+    "readyToSwitch": "Sẵn sàng đổi nghề",
+    "noProfession": "Chưa kích hoạt Tâm Pháp Nghề",
+    "nodeCostLabel": "{cost} Tâm Đắc",
+    "archetypes": {
+      "unarmed": "Quyền Cước",
+      "sword": "Kiếm Pháp",
+      "body": "Ngoại Gia",
+      "palm": "Chưởng Pháp"
+    },
+    "rarities": {
+      "common": "Phàm",
+      "uncommon": "Tinh",
+      "rare": "Trân",
+      "epic": "Tuyệt",
+      "legendary": "Chí Tôn"
+    },
+    "cultivation_vo_mon_basic": {
+      "name": "Võ Môn Dưỡng Khí Quyết",
+      "desc": "Tâm pháp căn bản giúp tĩnh tâm dưỡng tức khi ngoại tuyến."
+    },
+    "cultivation_thanh_phong_tho_nap": {
+      "name": "Thanh Phong Thổ Nạp Công",
+      "desc": "Điều hòa hô hấp nhẹ nhàng, bồi đắp Thân Pháp và Thể Phách."
+    },
+    "cultivation_thai_cuc_noi_tuc": {
+      "name": "Thái Cực Nội Tức Kinh",
+      "desc": "Luân chuyển nội tức cân bằng, tăng mạnh Ngộ Tính và Nội Tức."
+    },
+    "vo_mon_basic_kit": {
+      "name": "Võ Môn Nhập Môn Quyền",
+      "desc": "Bộ 4 chiêu quyền cước cơ bản linh hoạt nhiều hệ Ngũ Hành."
+    },
+    "thanh_phong_kiem_quyet": {
+      "name": "Thanh Phong Kiếm Quyết",
+      "desc": "Bộ kiếm pháp nhanh gọn chuyên bạo kích và xuyên giáp Kim hệ."
+    },
+    "kim_cang_ban_thach_cong": {
+      "name": "Kim Cang Bàn Thạch Công",
+      "desc": "Bộ võ học ngoại gia cứng cáp lấy Thổ hộ thể phản công."
+    },
+    "ngu_hanh_am_duong_chuong": {
+      "name": "Ngũ Hành Âm Dương Chưởng",
+      "desc": "Chưởng pháp chuyển hóa liên hoàn Mộc - Hỏa - Thủy - Thổ."
+    },
+    "profession_kim_thiet_tuong": {
+      "name": "Thiết Tượng Tâm Pháp",
+      "desc": "Tâm pháp lò rèn chuyên rèn đúc binh khí và tẩy luyện trang bị."
+    },
+    "profession_moc_lam_nong": {
+      "name": "Lâm Nông Tâm Pháp",
+      "desc": "Tâm pháp chăm thảo mộc và khai thác gỗ lõi thiên nhiên."
+    },
+    "profession_thuy_y_su": {
+      "name": "Y Sư Tâm Pháp",
+      "desc": "Tâm pháp điều chế đan dược luyện thể và thông kinh mạch."
+    },
+    "profession_hoa_tru_su": {
+      "name": "Trù Sư Tâm Pháp",
+      "desc": "Tâm pháp chế biến mỹ tửu và món ăn tăng tốc ngộ đạo."
+    },
+    "profession_tho_tieu_su": {
+      "name": "Tiêu Sư Tâm Pháp",
+      "desc": "Tâm pháp hộ tiêu quan đạo và định hướng hành trình."
+    },
+    "shaolin_la_han_tam_phap": {
+      "name": "La Hán Tâm Pháp",
+      "desc": "Tâm pháp nhập môn Thiếu Lâm bồi dưỡng Cân Cốt và Phật tính."
+    },
+    "shaolin_dich_can_kinh": {
+      "name": "Dịch Cân Kinh",
+      "desc": "Chí tôn tâm pháp Xuất Gia Thiếu Lâm tẩy tủy cải tạo căn cốt."
+    },
+    "shaolin_kim_cang_pha_tran": {
+      "name": "Kim Cang Phá Trận Quyết",
+      "desc": "Tâm pháp Tục Gia Thiếu Lâm thiên về Lực Đạo và chiến đấu thực tiễn."
+    },
+    "shaolin_la_han_ban_nhuoc": {
+      "name": "La Hán Bàn Nhược Công",
+      "desc": "Bộ quyền hộ thân Thiếu Lâm tích lũy Hộ Thuẫn và Sư Tử Hống."
+    },
+    "shaolin_vi_da_phuc_ma": {
+      "name": "Vi Đà Phục Ma Trượng",
+      "desc": "Bộ võ học Thiếu Lâm giữ cự ly linh hoạt và trừng trị tà ma."
+    },
+    "shaolin_nhien_moc_tu_bi": {
+      "name": "Nhiên Mộc Từ Bi Đao",
+      "desc": "Đao pháp Tục Gia dung hợp Hỏa-Kim bạo phát sát thương."
+    },
+    "wudang_cuu_duong": {
+      "name": "Võ Đang Cửu Dương Công",
+      "desc": "Tâm pháp nhập môn Võ Đang, dưỡng trung chính hòa khí và gia tăng Tĩnh Ngộ."
+    },
+    "wudang_thuan_duong_vo_cuc": {
+      "name": "Thuần Dương Vô Cực Công",
+      "desc": "Trấn phái nội công Tử Tiêu Cung, tích lũy Chu Thiên thuần khiết khi giữ sát khí bằng 0."
+    },
+    "wudang_thai_cuc_vo_chieu": {
+      "name": "Thái Cực Vô Chiêu Kiếm",
+      "desc": "Bộ kiếm ý hành Thổ lấy tĩnh chế động, củng cố Hộ Giáp Thổ và uy lực phản kích."
+    },
+    "wudang_luong_nghi_hoa_kinh": {
+      "name": "Lưỡng Nghi Hòa Kình",
+      "desc": "Quyền chưởng Miên Chưởng cương nhu song tế, tăng khả năng chịu đòn bền bỉ."
+    },
+    "wudang_chan_vo_that_tiet": {
+      "name": "Chân Võ Thất Tiết Trận Bộ",
+      "desc": "Khí tức thất tinh liên hoàn kích hoạt phản ứng Ngũ Hành và hồi Nội Lực nhanh."
+    },
+    "ngudoc_mieu_cuong_dan_co": {
+      "name": "Miêu Cương Dẫn Cổ Công",
+      "desc": "Tâm pháp nhập môn Ngũ Độc Giáo, điều hòa độc tức và dưỡng Bản Mệnh Cổ."
+    },
+    "ngudoc_ngu_tien_doc_kinh": {
+      "name": "Ngũ Tiên Độc Kinh",
+      "desc": "Trấn giáo nội công Miêu Cương, tăng mạnh Tĩnh Ngộ và Kiên Định hành Mộc."
+    },
+    "ngudoc_kim_xa_toa_hon": {
+      "name": "Kim Xà Tỏa Hồn Tiên Câu",
+      "desc": "Tiên câu hành Mộc khóa chặt đối thủ và kích nổ độc ấn tầm trung."
+    },
+    "ngudoc_ham_sa_xa_anh": {
+      "name": "Hàm Sa Xạ Ảnh Thuật",
+      "desc": "Ám khí độc châm tầm xa hành Mộc gây sát thương lan rộng."
+    },
+    "ngudoc_van_co_thuc_tam": {
+      "name": "Vạn Cổ Thực Tâm Chưởng",
+      "desc": "Cận chiến trảo chưởng bá đạo rút cạn sinh lực địch qua tầng độc."
+    },
+    "daohoa_dong_hai_bich_ba": {
+      "name": "Đông Hải Bích Ba Công",
+      "desc": "Tâm pháp nhập môn Đào Hoa Đảo, điều tức như sóng triều Đông Hải."
+    },
+    "daohoa_cuu_cung_ky_mon": {
+      "name": "Cửu Cung Kỳ Môn Thuật",
+      "desc": "Tuyệt học nội công Bách Nghệ của Đào Hoa Đảo, gia tăng mạnh Trí Lực."
+    },
+    "daohoa_bich_hai_trieu_sinh": {
+      "name": "Bích Hải Triều Sinh Khúc",
+      "desc": "Âm luật hành Thủy dồn dập đánh tỏa sóng khí quanh thân."
+    },
+    "daohoa_dan_chi_lan_hoa": {
+      "name": "Đàn Chỉ Lan Hoa Phất Huyệt",
+      "desc": "Điểm huyệt tầm xa sắc bén kết hợp chí mạng cao."
+    },
+    "daohoa_lac_anh_bich_ba": {
+      "name": "Lạc Anh Bích Ba Kiếm Chưởng",
+      "desc": "Kiếm chưởng song hành nhẹ tựa cánh hoa đào rơi giữa biển."
+    },
+    "caibang_hon_thien_cong": {
+      "name": "Hỗn Thiên Công",
+      "desc": "Tâm pháp căn bản Cái Bang, bồi dưỡng Ngoại Công và Khí Huyết bền bỉ."
+    },
+    "caibang_thien_long_than_cong": {
+      "name": "Thiên Long Thần Công",
+      "desc": "Thượng thừa nội công Cái Bang, đẩy Hào Khí và sức công phá hành Hỏa lên đỉnh."
+    },
+    "caibang_hang_long_thap_bat": {
+      "name": "Hàng Long Thập Bát Chưởng",
+      "desc": "Tuyệt học trấn bang chí cương chí dương đánh tan mọi phòng tuyến."
+    },
+    "caibang_da_cau_bong_phap": {
+      "name": "Đả Cẩu Bổng Pháp",
+      "desc": "Bổng thuật tinh diệu quét sạch vòng vây và làm rối loạn đội hình địch."
+    },
+    "caibang_tuy_hoa_lien_hoa": {
+      "name": "Túy Hỏa Liên Hoa Chưởng",
+      "desc": "Túy quyền phóng hỏa kết hợp thân pháp lắt léo khó bắt bài."
+    }
+  },
+  "nodes": {
+    "vo_mon_node_might": {
+      "name": "Trọng Quyền Kình",
+      "desc": "Tăng Ngoại Công và sát thương Tam Bộ Quyền."
+    },
+    "vo_mon_node_speed": {
+      "name": "Bộ Pháp Linh Hoạt",
+      "desc": "Tăng Tốc Độ và uy lực Lạc Bộ Thân Pháp."
+    },
+    "vo_mon_node_p_steady": {
+      "name": "Ngộ: Thủ Thế Vững",
+      "desc": "Mở khóa bị động Vững Như Bàn Thạch vào bể chung."
+    },
+    "vo_mon_node_p_flow": {
+      "name": "Ngộ: Lưu Khí Hành",
+      "desc": "Mở khóa bị động Khinh Linh Lưu Chuyển vào bể chung."
+    },
+    "tpkq_node_pierce": {
+      "name": "Kiếm Mang Xuyên Kim",
+      "desc": "Tăng xuyên kháng Kim và uy lực Kiếm Ảnh Xuyên Vân."
+    },
+    "tpkq_node_crit": {
+      "name": "Thức Kiếm Đoạt Mệnh",
+      "desc": "Tăng Bạo Kích Rating và uy lực Thanh Phong Vạn Kiếm."
+    },
+    "tpkq_node_p_edge": {
+      "name": "Ngộ: Lưỡi Kiếm Sắc",
+      "desc": "Mở khóa bị động Kiếm Ý Lăng Lệ vào bể chung."
+    },
+    "tpkq_node_p_gale": {
+      "name": "Ngộ: Tật Phong Bộ",
+      "desc": "Mở khóa bị động Ngự Phong Truy Ảnh vào bể chung."
+    },
+    "kcbc_node_armor": {
+      "name": "Thiết Bì Cương Giáp",
+      "desc": "Tăng Giáp Rating và sát thương Thiết Sơn Chấn."
+    },
+    "kcbc_node_hp": {
+      "name": "Cương Thân Bất Phá",
+      "desc": "Tăng Khí Huyết tối đa và uy lực Bồ Đề Chấn Địa."
+    },
+    "kcbc_node_p_iron": {
+      "name": "Ngộ: Thiết Cốt",
+      "desc": "Mở khóa bị động Thiết Cốt Hộ Thân vào bể chung."
+    },
+    "kcbc_node_p_earth": {
+      "name": "Ngộ: Địa Hộ Ấn",
+      "desc": "Mở khóa bị động Hậu Thổ Hộ Thể vào bể chung."
+    },
+    "nhad_node_potency": {
+      "name": "Ấn Quyết Ngưng Tụ",
+      "desc": "Tăng Cường Độ Ấn và uy lực Liệt Diễm Chưởng."
+    },
+    "nhad_node_reaction": {
+      "name": "Âm Dương Điều Hòa",
+      "desc": "Tăng sát thương Phản Ứng Ngũ Hành và Ngũ Hành Quy Nguyên."
+    },
+    "nhad_node_p_harmony": {
+      "name": "Ngộ: Ngũ Hành Hòa",
+      "desc": "Mở khóa bị động Ngũ Hành Tương Thông vào bể chung."
+    },
+    "nhad_node_p_rebound": {
+      "name": "Ngộ: Chuyển Hóa Khí",
+      "desc": "Mở khóa bị động Lưu Chuyển Ngũ Khí vào bể chung."
+    },
+    "kim_focus": {
+      "name": "Lò Rèn Chuyên Tâm",
+      "desc": "Tăng Nội Lực tối đa khi rèn luyện."
+    },
+    "kim_passive": {
+      "name": "Ngộ: Bách Luyện",
+      "desc": "Mở khóa bị động Hỏa Hầu Thiết Tượng."
+    },
+    "moc_focus": {
+      "name": "Dưỡng Mộc Sinh Cơ",
+      "desc": "Tăng Nội Lực tối đa khi hái lượm."
+    },
+    "moc_passive": {
+      "name": "Ngộ: Xuân Ý",
+      "desc": "Mở khóa bị động Sinh Cơ Thảo Mộc."
+    },
+    "thuy_focus": {
+      "name": "Thủy Tĩnh Định Thần",
+      "desc": "Tăng Nội Lực tối đa khi luyện đan."
+    },
+    "thuy_passive": {
+      "name": "Ngộ: Tế Thế",
+      "desc": "Mở khóa bị động Dược Lý Tinh Thông."
+    },
+    "hoa_focus": {
+      "name": "Văn Vũ Hỏa Hầu",
+      "desc": "Tăng Nội Lực tối đa khi nấu nướng."
+    },
+    "hoa_passive": {
+      "name": "Ngộ: Lò Ấm",
+      "desc": "Mở khóa bị động Nội Tức Đầm Ấm."
+    },
+    "tho_focus": {
+      "name": "Tiêu Cục Định Hướng",
+      "desc": "Tăng Nội Lực tối đa khi áp tiêu."
+    },
+    "tho_passive": {
+      "name": "Ngộ: Thức Đồ",
+      "desc": "Mở khóa bị động Cước Bộ Tiêu Sư."
+    },
+    "tl_bn_thien_shield": {
+      "name": "Thiền Võ: Bàn Nhược Hộ Thuẫn",
+      "desc": "Tăng Hộ Thuẫn tối đa và uy lực Sư Tử Hống."
+    },
+    "tl_bn_sat_pierce": {
+      "name": "Sát Phạt: Xuyên Kim Chưởng",
+      "desc": "Nhánh Tục Gia: tăng Xuyên Kháng Kim và Đại Lực Kim Cang Chưởng."
+    },
+    "tl_bn_unlock_thiet_bo": {
+      "name": "Ngộ: Thiết Bố Sam",
+      "desc": "Mở khóa bị động Thiết Bố Sam vào bể chung."
+    },
+    "tl_vd_thien_ward": {
+      "name": "Thiền Võ: Hộ Pháp Cương Thân",
+      "desc": "Tăng Phòng Ngự cơ bản và uy lực Phong Ma Toàn Trượng."
+    },
+    "tl_vd_sat_crit": {
+      "name": "Sát Phạt: Phục Ma Trượng Ý",
+      "desc": "Nhánh Tục Gia: tăng Bạo Kích và Kim Cang Phục Ma Khuyên."
+    },
+    "tl_vd_unlock_lahan": {
+      "name": "Ngộ: La Hán Thập Bát Thủ",
+      "desc": "Mở khóa bị động La Hán Thập Bát Thủ vào bể chung."
+    },
+    "tl_nm_thien_flow": {
+      "name": "Thiền Võ: Từ Bi Tức Lưu",
+      "desc": "Tăng Hồi Nội Lực và uy lực Từ Bi Đao Pháp."
+    },
+    "tl_nm_sat_burn": {
+      "name": "Sát Phạt: Phần Thiên Hỏa Đao",
+      "desc": "Nhánh Tục Gia: tăng Hỏa Công và Nhiên Mộc Phần Thiên Đao."
+    },
+    "tl_nm_unlock_longtrao": {
+      "name": "Ngộ: Long Trảo Thủ",
+      "desc": "Mở khóa bị động Long Trảo Thủ vào bể chung."
+    },
+    "wd_tc_equilibrium": {
+      "name": "Thủ Trung Đạt Hòa",
+      "desc": "Tăng trần Hộ Giáp Thổ tối đa và sát thương Vòng Tròn Thái Cực."
+    },
+    "wd_tc_earth_pierce": {
+      "name": "Thổ Kình Thấm Thấu",
+      "desc": "Tăng Xuyên Thổ và uy lực Vô Chiêu Kiếm Ý."
+    },
+    "wd_tc_unlock_the_van": {
+      "name": "Lĩnh Ngộ Thê Vân",
+      "desc": "Mở khóa Bị Động Thê Vân Nhẹ Thân."
+    },
+    "wd_ln_mien_kinh": {
+      "name": "Miên Lý Tàng Châm",
+      "desc": "Tăng Phòng Ngự cơ bản và sát thương Võ Đang Miên Chưởng."
+    },
+    "wd_ln_earth_armor": {
+      "name": "Bất Động Sơn Nhạc",
+      "desc": "Tăng Chỉ Số Giáp và sát thương Vân Thủ Tá Lực."
+    },
+    "wd_ln_unlock_mien_ly": {
+      "name": "Khai Thông Miên Kình",
+      "desc": "Mở khóa Bị Động Miên Lý Tàng Châm."
+    },
+    "wd_cv_reaction": {
+      "name": "Thất Tinh Giao Ứng",
+      "desc": "Tăng hiệu quả Phản Ứng Ngũ Hành và sát thương Bắc Đẩu Thất Tinh."
+    },
+    "wd_cv_mp_regen": {
+      "name": "Thuần Dương Tụ Khí",
+      "desc": "Tăng hồi Nội Lực mỗi giây và sát thương Bát Quái Ngự Khí."
+    },
+    "wd_cv_unlock_bat_quai": {
+      "name": "Hợp Bát Quái Hộ Thể",
+      "desc": "Mở khóa Bị Động Bát Quái Hộ Thể."
+    },
+    "nd_kx_potency": {
+      "name": "Độc Tính Sâu Thẳm",
+      "desc": "Tăng uy lực Độc Chướng và sát thương Thiết Câu Câu Hồn."
+    },
+    "nd_kx_wood_pierce": {
+      "name": "Mộc Độc Thấu Giáp",
+      "desc": "Tăng Xuyên Mộc và sát thương Vạn Xà Phược Trận."
+    },
+    "nd_kx_unlock_cong_huong": {
+      "name": "Thông Ngũ Cổ",
+      "desc": "Mở khóa Bị Động Ngũ Cổ Cộng Hưởng."
+    },
+    "nd_hs_wood_power": {
+      "name": "Ám Tiễn Tẩm Độc",
+      "desc": "Tăng Mộc Công và sát thương Vô Ảnh Độc Châm."
+    },
+    "nd_hs_reaction": {
+      "name": "Độc Sương Giao Ứng",
+      "desc": "Tăng hiệu quả Phản Ứng Ngũ Hành và Hàm Sa Mãn Thiên."
+    },
+    "nd_hs_unlock_thiem_thu": {
+      "name": "Thức Tỉnh Thiềm Thừ",
+      "desc": "Mở khóa Bị Động Thiềm Thừ Lan Độc."
+    },
+    "nd_vc_crit": {
+      "name": "Độc Trảo Đoạt Mệnh",
+      "desc": "Tăng Điểm Chí Mạng và sát thương Đan Độc Công Tâm."
+    },
+    "nd_vc_skill_dmg": {
+      "name": "Vạn Cổ Quy Nguyên",
+      "desc": "Tăng sát thương kỹ năng và Ngũ Độc Quy Nguyên."
+    },
+    "nd_vc_unlock_bang_tam": {
+      "name": "Hóa Băng Tằm",
+      "desc": "Mở khóa Bị Động Băng Tằm Tuyệt Mạch."
+    },
+    "dh_bh_intel": {
+      "name": "Âm Luật Thông Tuệ",
+      "desc": "Tăng Trí Lực và sát thương Bích Hải Khúc."
+    },
+    "dh_bh_water_pen": {
+      "name": "Thủy Kình Thấm Sâu",
+      "desc": "Tăng Xuyên Thủy và sát thương Cửu Cung Kỳ Môn."
+    },
+    "dh_bh_unlock_bat_quai": {
+      "name": "Định Bát Quái",
+      "desc": "Mở khóa Bị Động Kỳ Môn Bát Quái."
+    },
+    "dh_dc_crit": {
+      "name": "Chỉ Phong Đoạt Huyệt",
+      "desc": "Tăng Điểm Chí Mạng và sát thương Đàn Chỉ Xuyên Vân."
+    },
+    "dh_dc_crit_dmg": {
+      "name": "Tinh Đẩu Bộc Phát",
+      "desc": "Tăng Sát Thương Chí Mạng và Mãn Thiên Tinh Đẩu."
+    },
+    "dh_dc_unlock_lan_hoa": {
+      "name": "Lĩnh Ngộ Lan Hoa",
+      "desc": "Mở khóa Bị Động Lan Hoa Điểm Huyệt."
+    },
+    "dh_la_water_power": {
+      "name": "Hoa Ảnh Bích Ba",
+      "desc": "Tăng Thủy Công và sát thương Lạc Anh Phất Liễu."
+    },
+    "dh_la_reaction": {
+      "name": "Thủy Sinh Ngũ Hành",
+      "desc": "Tăng hiệu quả Phản Ứng và Ngọc Tiêu Lạc Anh."
+    },
+    "dh_la_unlock_ao_anh": {
+      "name": "Hợp Ảo Ảnh",
+      "desc": "Mở khóa Bị Động Ảo Ảnh Đào Hoa."
+    },
+    "cb_hl_fire_pen": {
+      "name": "Chân Hỏa Xuyên Giáp",
+      "desc": "Tăng Xuyên Hỏa và sát thương Phi Long Tại Thiên."
+    },
+    "cb_hl_might": {
+      "name": "Long Kình Cương Mãnh",
+      "desc": "Tăng Ngoại Công và uy lực Kháng Long Hữu Hối."
+    },
+    "cb_hl_unlock_liet_diem": {
+      "name": "Tụ Liệt Diễm",
+      "desc": "Mở khóa Bị Động Hàng Long Liệt Diễm."
+    },
+    "cb_dc_accuracy": {
+      "name": "Bổng Nhãn Tinh Chuẩn",
+      "desc": "Tăng Điểm Chính Xác và sát thương Bàn Tử Quét Ngã."
+    },
+    "cb_dc_cdr": {
+      "name": "Liên Hoàn Vô Khích",
+      "desc": "Giảm Hồi Chiêu và tăng sát thương Thiên Hạ Vô Cẩu."
+    },
+    "cb_dc_unlock_da_cau": {
+      "name": "Thông Bát Quyết",
+      "desc": "Mở khóa Bị Động Đả Cẩu Bát Quyết."
+    },
+    "cb_th_fire_power": {
+      "name": "Tửu Hỏa Bùng Cháy",
+      "desc": "Tăng Hỏa Công và sát thương Liên Hoa Hỏa Chưởng."
+    },
+    "cb_th_reaction": {
+      "name": "Liên Hoa Giao Hỏa",
+      "desc": "Tăng Phản Ứng Ngũ Hành và Bát Tiên Phần Thiên."
+    },
+    "cb_th_unlock_tuy_y": {
+      "name": "Túy Ý Hào Khí",
+      "desc": "Mở khóa Bị Động Túy Ý Hào Khí."
+    }
+  },
+  "passives": {
+    "passive_steady_stance": {
+      "name": "Vững Như Bàn Thạch",
+      "desc": "+12 Phòng Ngự cơ bản."
+    },
+    "passive_swift_qi": {
+      "name": "Khinh Linh Lưu Chuyển",
+      "desc": "+8 Tốc Độ ra đòn."
+    },
+    "passive_keen_edge": {
+      "name": "Kiếm Ý Lăng Lệ",
+      "desc": "+55 Bạo Kích Rating."
+    },
+    "passive_gale_stride": {
+      "name": "Ngự Phong Truy Ảnh",
+      "desc": "+8% Tốc Độ Di Chuyển."
+    },
+    "passive_iron_ribs": {
+      "name": "Thiết Cốt Hộ Thân",
+      "desc": "+60 Giáp Rating."
+    },
+    "passive_earth_guard": {
+      "name": "Hậu Thổ Hộ Thể",
+      "desc": "+45 Hộ Thể Chân Khí tối đa."
+    },
+    "passive_wuxing_harmony": {
+      "name": "Ngũ Hành Tương Thông",
+      "desc": "+10% hiệu quả Phản Ứng Ngũ Hành."
+    },
+    "passive_elemental_flux": {
+      "name": "Lưu Chuyển Ngũ Khí",
+      "desc": "+55 Cường Độ Ấn Rating."
+    },
+    "passive_smith_temper": {
+      "name": "Hỏa Hầu Thiết Tượng",
+      "desc": "+14 Uy Lực."
+    },
+    "passive_herb_vitality": {
+      "name": "Sinh Cơ Thảo Mộc",
+      "desc": "+2.5 Hồi Khí Huyết/giây."
+    },
+    "passive_healer_meridian": {
+      "name": "Dược Lý Tinh Thông",
+      "desc": "+10% hiệu lực Hồi Phục."
+    },
+    "passive_hearth_vigor": {
+      "name": "Nội Tức Đầm Ấm",
+      "desc": "+1.8 Hồi Nội Lực/giây."
+    },
+    "passive_escort_stride": {
+      "name": "Cước Bộ Tiêu Sư",
+      "desc": "+6% Tốc Độ Di Chuyển."
+    },
+    "tl_thiet_bo_sam": {
+      "name": "Thiết Bố Sam (72 Tuyệt Kỹ)",
+      "desc": "+85 Giáp Rating (Lệ Khí +1)."
+    },
+    "tl_la_han_thap_bat_thu": {
+      "name": "La Hán Thập Bát Thủ",
+      "desc": "+12 Tốc Độ ra đòn (Lệ Khí +1)."
+    },
+    "tl_long_trao_thu": {
+      "name": "Long Trảo Thủ",
+      "desc": "+48 Uy Lực (Lệ Khí +2)."
+    },
+    "tl_ca_sa_phuc_ma": {
+      "name": "Ca Sa Phục Ma Công",
+      "desc": "+75 Kháng Trạng Thái (Lệ Khí +2)."
+    },
+    "tl_ma_sat_sinh_hoa": {
+      "name": "Ma Sát Sinh Hóa",
+      "desc": "+8% Xuyên Kháng Kim (Lệ Khí +3)."
+    },
+    "tl_kim_chung_trao": {
+      "name": "Kim Chung Trạo (Thượng Thừa)",
+      "desc": "+240 Hộ Thuẫn tối đa (Xuất Gia, Lệ Khí +2)."
+    },
+    "tl_niem_hoa_chi": {
+      "name": "Niêm Hoa Chỉ (Thượng Thừa)",
+      "desc": "+95 Chính Xác Rating (Xuất Gia, Lệ Khí +2)."
+    },
+    "tl_nhat_chi_thien": {
+      "name": "Nhất Chỉ Thiền (Thượng Thừa)",
+      "desc": "+110 Bạo Kích Rating (Xuất Gia, Lệ Khí +3)."
+    },
+    "wd_the_van_nhe_than": {
+      "name": "Thê Vân Nhẹ Thân",
+      "desc": "Tăng 8% Tốc Độ di chuyển trên chiến trường."
+    },
+    "wd_mien_ly_tang_cham": {
+      "name": "Miên Lý Tàng Châm",
+      "desc": "Tăng 7% Xuyên Kháng Thổ."
+    },
+    "wd_than_mon_thap_tam": {
+      "name": "Thần Môn Thập Tam Kiếm Ý",
+      "desc": "Tăng 85 Điểm Chí Mạng."
+    },
+    "wd_bat_quai_ho_the": {
+      "name": "Bát Quái Hộ Thể",
+      "desc": "Tăng 220 Hộ Giáp Thổ tối đa."
+    },
+    "wd_thuan_duong_hoi_khi": {
+      "name": "Thuần Dương Hồi Khí",
+      "desc": "Hồi thêm 4.5 Nội Lực mỗi giây."
+    },
+    "wd_that_tiet_dong_tam": {
+      "name": "Thất Tiết Đồng Tâm",
+      "desc": "Tăng 14% hiệu lực Phản Ứng Ngũ Hành."
+    },
+    "nd_ngu_co_cong_huong": {
+      "name": "Ngũ Cổ Cộng Hưởng",
+      "desc": "Tăng 42 Mộc Công."
+    },
+    "nd_thien_doc_bat_xam": {
+      "name": "Thiên Độc Bất Xâm",
+      "desc": "Tăng 14% Kháng Độc/Cháy Rút Máu."
+    },
+    "nd_thiem_thu_lan_doc": {
+      "name": "Thiềm Thừ Lan Độc",
+      "desc": "Tăng 110 Điểm Hiệu Lực Bất Lợi."
+    },
+    "nd_kim_xa_moc_xich": {
+      "name": "Kim Xà Mộc Xích",
+      "desc": "Tăng 8% Xuyên Kháng Mộc."
+    },
+    "nd_bang_tam_tuyet_mach": {
+      "name": "Băng Tằm Tuyệt Mạch",
+      "desc": "Tăng 6% Xác Suất Bỏ Qua Kháng."
+    },
+    "nd_di_doc_cong_doc": {
+      "name": "Dĩ Độc Công Độc",
+      "desc": "Tăng 12% Sát Thương Bất Lợi."
+    },
+    "dh_ky_mon_bat_quai": {
+      "name": "Kỳ Môn Bát Quái",
+      "desc": "Tăng 38 Thủy Công."
+    },
+    "dh_bich_hai_am_luat": {
+      "name": "Bích Hải Âm Luật",
+      "desc": "Tăng 6% Xác Suất Bỏ Qua Kháng."
+    },
+    "dh_lan_hoa_diem_huyet": {
+      "name": "Lan Hoa Điểm Huyệt",
+      "desc": "Tăng 95 Điểm ST Chí Mạng."
+    },
+    "dh_bach_nghe_thong_thien": {
+      "name": "Bách Nghệ Thông Thiên",
+      "desc": "Tăng 18 Trí Lực."
+    },
+    "dh_ao_anh_dao_hoa": {
+      "name": "Ảo Ảnh Đào Hoa",
+      "desc": "Tăng 190 Hộ Thể Nội Khí tối đa."
+    },
+    "dh_nghich_chuyen_ngu_hanh": {
+      "name": "Nghịch Chuyển Ngũ Hành",
+      "desc": "Tăng 15% hiệu lực Phản Ứng Ngũ Hành."
+    },
+    "cb_hang_long_liet_diem": {
+      "name": "Hàng Long Liệt Diễm",
+      "desc": "Tăng 8% Xuyên Kháng Hỏa."
+    },
+    "cb_da_cau_bat_quyet": {
+      "name": "Đả Cẩu Bát Quyết",
+      "desc": "Tăng 90 Điểm Chính Xác."
+    },
+    "cb_tuy_y_hao_khi": {
+      "name": "Túy Ý Hào Khí",
+      "desc": "Tăng 44 Hỏa Công."
+    },
+    "cb_khieu_hoa_ke_khi": {
+      "name": "Khiếu Hoa Khí Huyết",
+      "desc": "Tăng 10% Hiệu Quả Hồi Phục."
+    },
+    "cb_nguoi_an_may_tinh_bao": {
+      "name": "Hành Khất Tình Báo",
+      "desc": "Tăng 7% Tốc Độ di chuyển."
+    },
+    "cb_hon_thien_bat_khuat": {
+      "name": "Hỗn Thiên Bất Khuất",
+      "desc": "Tăng 240 Hộ Thể Nội Khí tối đa."
+    }
+  },
+  "body": {
+    "title": "Luyện Thể & Ngũ Căn",
+    "nguCanTitle": "Ngũ Căn Bản Nguyên",
+    "capLabel": "Trần hiện tại: {cap}",
+    "chaptersTitle": "4 Chương Luyện Thể",
+    "bodyRefinement": "Tôi Cốt Rèn Thân",
+    "meridians": "Kỳ Kinh Bát Mạch",
+    "nineTurnsQi": "Cửu Chuyển Chân Khí",
+    "fiveOrgans": "Ngũ Khí Quy Tạng",
+    "hiddenExtreme": "Cực Cảnh Thân Thể Ẩn",
+    "hiddenBonusPerRealm": "+10% Trần / Cảnh Giới",
+    "advanceHiddenBtn": "Tôi Luyện Cực Cảnh",
+    "quanTheTitle": "Công Tắc Quán Thể",
+    "quanTheDesc": "Chuyển 40% dòng Tâm Đắc vào tiến độ Quán Thể khi bật; tắt sẽ giữ 100% lên tầng.",
+    "quanTheOn": "Đang Bật (40%)",
+    "quanTheOff": "Đang Tắt (100% Tiến Cảnh)",
+    "trainingTitle": "Rèn Luyện Ngũ Căn Hằng Ngày",
+    "dailyCount": "Thành công hôm nay: {used}/{cap}",
+    "staminaLawNote": "Chỉ trừ Thể Lực khi nhận thưởng thành công.",
+    "practiceBtn": "Luyện Tập",
+    "breakthroughBtn": "Mở Lôi Đài Phá Cảnh",
+    "breakthroughReady": "Đủ Tổng Tâm Đắc (0 Thể Lực)",
+    "breakthroughNeedInsight": "Thiếu {missing} Tổng Tâm Đắc",
+    "suppressedModeToggle": "Khiêu Chiến Vô Trang Bị (9 Đợt)",
+    "suppressedModeHint": "Phong ấn toàn bộ ngoại trang bị để luyện phẩm chất tối đa.",
+    "games": {
+      "strength_stone": "Cử Tạ Thạch Tỏa",
+      "dexterity_agility": "Mai Hoa Thung",
+      "intelligence_comprehension": "Đọc Thạch Bia",
+      "attunement_elemental": "Điều Tức Ngũ Khí",
+      "vitality_breath": "Thổ Nạp Dưỡng Khí"
+    }
+  },
+  "talents": {
+    "title": "Thiên Phú Giang Hồ",
+    "equippedSlots": "Đã mang: {used}/{cap}",
+    "pendingChoiceTitle": "Chọn 1 Thiên Phú Mới",
+    "chooseBtn": "Chọn Thiên Phú",
+    "rollStarterBtn": "Khai Mở Thiên Phú Nhập Thế",
+    "equalWeightNote": "Pool 34+1 đồng trọng số (1x)",
+    "easterEggHint": "Phàm cốt lột xác khi vượt Lôi Đài Vô Trang Bị",
+    "categories": {
+      "combat_offense": "Công Kích",
+      "combat_defense": "Phòng Thủ",
+      "cultivation": "Tu Luyện",
+      "jianghu": "Giang Hồ",
+      "profession": "Ngũ Hành Nghề",
+      "hidden_easter_egg": "Kỳ Duyên"
+    },
+    "tang_phong_lo_mang": {
+      "name": "Tàng Phong Lộ Mang",
+      "desc": "+6% Sát Thương Kỹ Năng."
+    },
+    "khi_xuyen_kim_thach": {
+      "name": "Khí Xuyên Kim Thạch",
+      "desc": "Đòn trúng tích tầng Xuyên Giáp/Kháng."
+    },
+    "lien_hoan_bat_tuyet": {
+      "name": "Liên Hoàn Bất Tuyệt",
+      "desc": "Mỗi 4 đòn liên tiếp cường hóa đòn thứ 5."
+    },
+    "thua_hu_nhi_nhap": {
+      "name": "Thừa Hư Nhi Nhập",
+      "desc": "+12% sát thương lên địch đang dính Ấn Ngũ Hành."
+    },
+    "co_chu_nhat_trich": {
+      "name": "Cô Chú Nhất Trịch",
+      "desc": "Tuyệt kỹ tăng Bạo Kích & ST Bạo, tốn thêm Nội Lực."
+    },
+    "tat_phong_sau_vu": {
+      "name": "Tật Phong Sậu Vũ",
+      "desc": "Hạ địch tích tầng Tốc Độ Di Chuyển & Ra Đòn."
+    },
+    "thiet_cot_dong_bi": {
+      "name": "Thiết Cốt Đồng Bì",
+      "desc": "+8% Khí Huyết Tối Đa và +15% hồi HP/giây."
+    },
+    "bat_dong_nhu_son": {
+      "name": "Bất Động Như Sơn",
+      "desc": "+10% Hộ Thể tối đa và +10% Kháng Trạng Thái."
+    },
+    "dap_tuyet_vo_ngan": {
+      "name": "Đạp Tuyết Vô Ngân",
+      "desc": "Sau khi né hoặc dùng Thân Pháp tăng Né & Tốc Độ."
+    },
+    "huyet_chien_bat_khuat": {
+      "name": "Huyết Chiến Bất Khuất",
+      "desc": "Khi HP < 45%, tăng hiệu quả Hút Máu & Hồi Phục."
+    },
+    "ho_the_cuong_khi": {
+      "name": "Hộ Thể Cương Khí",
+      "desc": "Khi Hộ Thể vỡ, nổ xung chấn và giảm sát thương."
+    },
+    "boi_thuy_nhat_chien": {
+      "name": "Bối Thủy Nhất Chiến",
+      "desc": "HP thấp giảm sát thương nhận; HP cao tăng công."
+    },
+    "tam_nhu_chi_thuy": {
+      "name": "Tâm Như Chỉ Thủy",
+      "desc": "+8% tốc độ tích lũy ngoại tuyến."
+    },
+    "hai_nap_bach_xuyen": {
+      "name": "Hải Nạp Bách Xuyên",
+      "desc": "Tăng trần tích lũy ngoại tuyến lên 10 giờ."
+    },
+    "don_ngo_nhat_niem": {
+      "name": "Đốn Ngộ Nhất Niệm",
+      "desc": "Có cơ hội hoàn trả một phần chi phí khi mở nút Tâm Pháp."
+    },
+    "di_chien_duong_vo": {
+      "name": "Dĩ Chiến Dưỡng Võ",
+      "desc": "+12% kinh nghiệm thực chiến Online."
+    },
+    "hau_tich_bat_phat": {
+      "name": "Hậu Tích Bạt Phát",
+      "desc": "Chậm ở tầng đầu, tăng mạnh tốc độ từ tầng 5-12."
+    },
+    "tay_tuy_phat_mao": {
+      "name": "Tẩy Tủy Phạt Mao",
+      "desc": "Tăng tiến độ Luyện Thể và thưởng Minigame Ngũ Căn."
+    },
+    "bach_nghe_thong_hieu": {
+      "name": "Bách Nghệ Thông Hiểu",
+      "desc": "+12% kinh nghiệm nghề và rút ngắn thời gian chờ."
+    },
+    "tu_hai_vi_gia": {
+      "name": "Tứ Hải Vi Gia",
+      "desc": "+10% Ngân Lượng nhặt và giảm -10% giá Thương Hội NPC."
+    },
+    "xao_doat_thien_cong": {
+      "name": "Xảo Đoạt Thiên Công",
+      "desc": "12% cơ hội không tốn nguyên liệu phụ khi chế tác."
+    },
+    "ngu_phong_hanh_tau": {
+      "name": "Ngự Phong Hành Tẩu",
+      "desc": "+8% Tốc Độ Di Chuyển ngoài thế giới 2.5D."
+    },
+    "khi_huyet_phuong_cuong": {
+      "name": "Khí Huyết Phương Cương",
+      "desc": "+10% trần và tốc độ hồi Tinh Lực."
+    },
+    "nghich_canh_thanh_tai": {
+      "name": "Nghịch Cảnh Thành Tài",
+      "desc": "Lôi Đài khó hơn, đổi lại tăng vĩnh viễn Công & Máu."
+    },
+    "bach_luyen_thanh_cuong": {
+      "name": "Bách Luyện Thành Cương",
+      "desc": "Nới ngưỡng chỉ số khi rèn và giảm phí Tẩy Luyện."
+    },
+    "tam_long_diem_mach": {
+      "name": "Tầm Long Điểm Mạch",
+      "desc": "+15% sản lượng quặng và giảm thời gian nung phôi."
+    },
+    "xuan_phong_hoa_vu": {
+      "name": "Xuân Phong Hóa Vũ",
+      "desc": "Rút ngắn thời gian trồng thảo mộc và tăng phẩm chất."
+    },
+    "co_moc_phung_xuan": {
+      "name": "Cổ Mộc Phùng Xuân",
+      "desc": "20% cơ hội thu thêm gỗ lõi hoặc hạt giống quý."
+    },
+    "huyen_ho_te_the": {
+      "name": "Huyền Hồ Tế Thế",
+      "desc": "+10% hiệu lực đan dược Luyện Thể và hồi phục."
+    },
+    "van_vu_dieu_hoa": {
+      "name": "Văn Vũ Điều Hòa",
+      "desc": "Mở rộng vùng xanh canh lửa và giảm tỉ lệ phế đan."
+    },
+    "tuy_ong_chi_y": {
+      "name": "Túy Ông Chi Ý",
+      "desc": "Ủ rượu nhanh hơn và kéo dài thời gian buff Đồ Ăn."
+    },
+    "hoa_hau_lo_thuan": {
+      "name": "Hỏa Hầu Lô Thuần",
+      "desc": "+15% xác suất Tuyệt Phẩm khi nấu ăn."
+    },
+    "binh_an_bao_tieu": {
+      "name": "Bình An Bảo Tiêu",
+      "desc": "+15% Khí Huyết và +8% tốc độ Xe Tiêu."
+    },
+    "lao_ma_thuc_do": {
+      "name": "Lão Mã Thức Đồ",
+      "desc": "Giảm tiền cọc Tiêu Cục và rút ngắn đường vòng."
+    },
+    "tu_chat_binh_pham": {
+      "name": "Tư Chất Bình Phàm",
+      "desc": "Phàm cốt chậm -75% ngoại tuyến; lột xác khi thắng Vô Trang Bị."
+    },
+    "dai_tri_nhuoc_ngu": {
+      "name": "Đại Trí Nhược Ngu",
+      "desc": "Đã lột xác thành công: +25% tốc độ ngoại tuyến."
+    }
+  },
+  "equipment": {
+    "title": "Hành Trang & Trang Bị",
+    "slotsTitle": "7 Ô Trang Bị",
+    "mountNoGemHint": "Ô Thú Cưỡi không khảm Bảo Thạch",
+    "enhanceLevel": "+{level}",
+    "enhanceBtn": "Cường Hóa",
+    "unequipBtn": "Tháo",
+    "setsTitle": "Cộng Hưởng 12 Bộ Xuyên Bậc",
+    "setProgress": "{count} món",
+    "activeInSeconds": "Hồi {cd}s - Hiệu lực {dur}s",
+    "bagTitle": "Túi ({used}/{soft})",
+    "overflowTitle": "Hàng Chờ Tràn ({used}/{cap})",
+    "setProtectedBadge": "Bảo Vệ Đồ Bộ",
+    "equipBtn": "Mặc",
+    "washBtn": "Tẩy Luyện",
+    "refineBtn": "Tinh Luyện",
+    "dissolveBtn": "Hòa Luyện",
+    "socketGemBtn": "Khảm Ngọc",
+    "unsocketGemBtn": "Tháo Ngọc",
+    "socketedGemBadge": "Ngọc: {gem}",
+    "gemsTitle": "10 Bảo Thạch Ngũ Hành",
+    "forgeEffectLabel": "Trợ Rèn:",
+    "socketEffectLabel": "Khảm Ô:",
+    "ownedCount": "Sở hữu: {count}",
+    "silverLabel": "Ngân Lượng: {silver}",
+    "origins": {
+      "crafted": "Chế Tác",
+      "merchant": "Thương Hội",
+      "consignment": "Ký Gửi"
+    },
+    "slots": {
+      "weapon": "Binh Khí",
+      "helmet": "Quan Mạo",
+      "armor": "Y Phục",
+      "boots": "Giày Hài",
+      "ring": "Nhẫn",
+      "necklace": "Ngọc Bội",
+      "mount": "Thú Cưỡi"
+    },
+    "templates": {
+      "iron_dao_t0": {
+        "name": "Thiết Đao Thôn Dân"
+      },
+      "cloth_cap_t0": {
+        "name": "Mũ Vải Thanh Phong"
+      },
+      "leather_vest_t0": {
+        "name": "Giáp Da Thợ Săn"
+      },
+      "traveler_boots_t0": {
+        "name": "Hài Hành Giả"
+      },
+      "copper_ring_t0": {
+        "name": "Nhẫn Đồng Cổ"
+      },
+      "jade_pendant_t0": {
+        "name": "Ngọc Bội Bích Thanh"
+      },
+      "courier_steed_t0": {
+        "name": "Tuấn Mã Dịch Trạm"
+      },
+      "fine_jian_t1": {
+        "name": "Thanh Phong Tinh Kiếm"
+      }
+    },
+    "items": {
+      "crafted_weapon_t0": {
+        "name": "Kinh Phong Rèn Đúc Đao"
+      },
+      "metal_forge_weapon_t0": {
+        "name": "Binh Khí Tinh Luyện T0"
+      },
+      "metal_forge_set_armor_t1": {
+        "name": "Hộ Giáp Bộ Rèn T1"
+      }
+    },
+    "gems": {
+      "liet_tam": {
+        "name": "Hỏa · Liệt Tâm Ngọc",
+        "forge": "Roll phẩm chất 2 lần lấy cao hơn"
+      },
+      "huyet_phach": {
+        "name": "Hỏa · Huyết Phách Thạch",
+        "forge": "x2 tỉ lệ dòng Hút Máu / Ngoại Công"
+      },
+      "tu_hai": {
+        "name": "Thủy · Tụ Hải Châu",
+        "forge": "x2 tỉ lệ dòng Hộ Thể tối đa"
+      },
+      "tinh_hon": {
+        "name": "Thủy · Tịnh Hồn Ngọc",
+        "forge": "x2 tỉ lệ Kháng Trạng Thái / DoT"
+      },
+      "sinh_mach": {
+        "name": "Mộc · Sinh Mạch Thạch",
+        "forge": "x2 tỉ lệ MaxHP / Hồi HP mỗi giây"
+      },
+      "tat_anh": {
+        "name": "Mộc · Tật Ảnh Châu",
+        "forge": "x2 tỉ lệ Tốc Độ / Né Tránh"
+      },
+      "pha_quan": {
+        "name": "Kim · Phá Quân Thạch",
+        "forge": "x2 tỉ lệ Bạo Kích / Chính Xác"
+      },
+      "tinh_nhan": {
+        "name": "Kim · Tinh Nhận Ngọc",
+        "forge": "Kéo chỉ số chính lên nửa trên"
+      },
+      "tran_son": {
+        "name": "Thổ · Trấn Sơn Thạch",
+        "forge": "x2 tỉ lệ Giáp / Kháng Ngũ Hành"
+      },
+      "bat_dong": {
+        "name": "Thổ · Bất Động Châu",
+        "forge": "Kéo dòng phụ lên nửa trên"
+      }
+    },
+    "sets": {
+      "archetypes": {
+        "shenfa_crit": "Thân Pháp · Bạo Kích",
+        "internal_wuxing": "Nội Công · Ngũ Hành",
+        "guard_reflect": "Hộ Thể · Phản Chấn",
+        "jianghu_versatile": "Giang Hồ · Toàn Năng"
+      },
+      "kinh_phong": {
+        "name": "Bộ Kinh Phong"
+      },
+      "lang_ba": {
+        "name": "Bộ Lăng Ba"
+      },
+      "tuyet_anh": {
+        "name": "Bộ Tuyệt Ảnh"
+      },
+      "ngu_khi": {
+        "name": "Bộ Ngũ Khí"
+      },
+      "han_suong": {
+        "name": "Bộ Hàn Sương"
+      },
+      "am_duong": {
+        "name": "Bộ Âm Dương"
+      },
+      "huyen_thiet": {
+        "name": "Bộ Huyền Thiết"
+      },
+      "ban_thach": {
+        "name": "Bộ Bàn Thạch"
+      },
+      "kim_cang": {
+        "name": "Bộ Kim Cang"
+      },
+      "du_hiep": {
+        "name": "Bộ Du Hiệp"
+      },
+      "pha_tran": {
+        "name": "Bộ Phá Trận"
+      },
+      "can_khon": {
+        "name": "Bộ Càn Khôn"
+      },
+      "bonuses": {
+        "kinh_phong_2": {
+          "desc": "Trúng đòn +10% Tốc Di Chuyển"
+        },
+        "kinh_phong_4": {
+          "desc": "Bạo kích chém thêm gió 50% Ngoại Công"
+        },
+        "kinh_phong_6": {
+          "desc": "Mỗi 3 bạo kích nổ lốc 80% + Tốc Ra Đòn"
+        },
+        "lang_ba_2": {
+          "desc": "Dùng Thân Pháp +15% Né Tránh"
+        },
+        "lang_ba_4": {
+          "desc": "Sau Thân Pháp +15% Xuyên & 55% Ngoại Công"
+        },
+        "lang_ba_6": {
+          "desc": "Bạo kích để lại tàn ảnh 85% Ngoại Công"
+        },
+        "tuyet_anh_2": {
+          "desc": "Bạo kích +12% Bạo Kích Rating"
+        },
+        "tuyet_anh_4": {
+          "desc": "Bạo kích gây Liệt Thương 55%"
+        },
+        "tuyet_anh_6": {
+          "desc": "Tuyệt kỹ bạo kích phóng 3 kiếm ảnh 85%"
+        },
+        "ngu_khi_2": {
+          "desc": "Tung chiêu hồi 6% Nội Lực"
+        },
+        "ngu_khi_4": {
+          "desc": "Đòn mang Ấn thêm 50% Nội Công"
+        },
+        "ngu_khi_6": {
+          "desc": "Kích Phản Ứng hồi 8% Nội Lực & nổ sóng"
+        },
+        "han_suong_2": {
+          "desc": "Tung chiêu +12% Cường Độ Ấn"
+        },
+        "han_suong_4": {
+          "desc": "Phóng hàn khí 50% làm chậm"
+        },
+        "han_suong_6": {
+          "desc": "Kích Phản Ứng tạo vùng Hàn Sương 80%"
+        },
+        "am_duong_2": {
+          "desc": "Xen kẽ chiêu hồi Nội Lực & +10% Nội Công"
+        },
+        "am_duong_4": {
+          "desc": "Kích Phản Ứng +12% Xuyên Kháng & 55%"
+        },
+        "am_duong_6": {
+          "desc": "2 Phản Ứng nổ vòng Âm Dương 85%"
+        },
+        "huyen_thiet_2": {
+          "desc": "Chịu đòn tạo Hộ Thể 9% MaxHP"
+        },
+        "huyen_thiet_4": {
+          "desc": "Chịu đòn +15% Giáp Rating"
+        },
+        "huyen_thiet_6": {
+          "desc": "Có Hộ Thể phản chấn 75% & hồi HP"
+        },
+        "ban_thach_2": {
+          "desc": "Chịu đòn tạo Hộ Thể 9% MaxHP"
+        },
+        "ban_thach_4": {
+          "desc": "Cận chiến nứt đất thêm 50% Ngoại Công"
+        },
+        "ban_thach_6": {
+          "desc": "Định kỳ tạo khiên 10% & nổ xung kích 80%"
+        },
+        "kim_cang_2": {
+          "desc": "Chịu đòn tạo Hộ Thể +12% Kháng Trạng Thái"
+        },
+        "kim_cang_4": {
+          "desc": "Có Hộ Thể thêm 55% phá khiên địch"
+        },
+        "kim_cang_6": {
+          "desc": "Sát thương lớn phản chấn 85% & hồi HP"
+        },
+        "du_hiep_2": {
+          "desc": "Trúng đòn +8% Tốc & +10% Chính Xác"
+        },
+        "du_hiep_4": {
+          "desc": "Đánh trúng thêm kình lực 50%"
+        },
+        "du_hiep_6": {
+          "desc": "Đánh trúng hồi 5% HP & truy kích 75%"
+        },
+        "pha_tran_2": {
+          "desc": "Trúng đòn +10% Né & +8% Tốc"
+        },
+        "pha_tran_4": {
+          "desc": "Đánh trúng địch tụ chiêu thêm 65%"
+        },
+        "pha_tran_6": {
+          "desc": "Nổ xung kình 80% & +12% Công"
+        },
+        "can_khon_2": {
+          "desc": "Trúng đòn +10% Tốc Ra Đòn & Né"
+        },
+        "can_khon_4": {
+          "desc": "Mỗi 3 chiêu khác nhau nổ Tứ Tượng 60%"
+        },
+        "can_khon_6": {
+          "desc": "Oanh kích AoE 85% & hồi HP/MP"
+        }
+      }
+    }
+  },
+  "merchant": {
+    "title": "Thương Hội Thôn",
+    "noDropLaw": "Trang bị chỉ mua tại Thương Hội, Chế Tác hoặc Chợ Ký Gửi (không rơi từ quái).",
+    "silverPurse": "Ngân Lượng hiện có: {silver}",
+    "buyBtn": "Mua ({price} Bạc)",
+    "minRealmReq": "Yêu cầu: {realm}",
+    "priceMultiplierNote": "Hệ số giá Môn Phái: x{mult}",
+    "taxStatus": {
+      "free_trade": "Hắc Thủy Biên Trấn: Miễn Thuế Tự Do (0% — Bỏ qua phụ thu Tà Phái & Hồng Danh)",
+      "surcharge": "Chính Đạo Phụ Thu: +{pct}% (Áp dụng tại thành thị Chính Đạo)",
+      "discount": "Ưu Đãi Môn Phái: -{pct}%",
+      "standard": "Thương Giá Niêm Yết: Chuẩn 0% Phụ Thu"
+    }
+  },
+  "breakthrough": {
+    "arenaTitle": "Lôi Đài Phá Cảnh 2.5D",
+    "phases": {
+      "mind_demon": "Pha I: Tâm Ma",
+      "inner_fire": "Pha II: Nội Hỏa Phản Phệ",
+      "grandmaster_phantom": "Pha III: Hư Ảnh Tông Sư",
+      "settled": "Hoàn Tất"
+    },
+    "waveProgress": "Đợt {wave} / {total}",
+    "suppressedBadge": "Vô Trang Bị",
+    "retreatBtn": "Thoái Lui An Toàn",
+    "retreatSafeNote": "Thoái lui không mất cảnh giới, chỉ số hay trang bị.",
+    "sealPrompt": "Chọn Ấn Quyết Phá Tâm Ma:",
+    "spaceWardPrompt": "Vào Điểm Hội Tụ nhấn [Space] Ngưng Hộ Thuẫn",
+    "spaceParryPrompt": "Cơ Hội Đỡ Chiêu! Nhấn [Space] Phá Ấn",
+    "victoryTitle": "Phá Cảnh Thành Công!",
+    "retreatedTitle": "Đã Lui Về An Toàn",
+    "qualityLabel": "Phẩm Chất Phá Cảnh",
+    "grades": {
+      "pham": "Phàm Phẩm",
+      "huyen": "Huyền Phẩm",
+      "dia": "Địa Phẩm",
+      "thien": "Thiên Phẩm",
+      "vo_song": "Vô Song"
+    },
+    "talentPendingNotice": "Mở khóa 1 lượt chọn Thiên Phú mới!",
+    "confirmBtn": "Trở Về Thanh Phong Thôn"
+  },
+  "portals": {
+    "thanh_phong_to_gia_hung": "Lối Ra Gia Hưng Trấn",
+    "gia_hung_to_thanh_phong": "Đường Về Thanh Phong Thôn",
+    "gia_hung_to_road_so_cap": "Bắc Tiến Quan Đạo Sơ Cấp · Hướng Lạc Dương",
+    "road_to_gia_hung": "Nam Hồi Gia Hưng Trấn",
+    "road_to_lac_duong": "Bắc Nhập Lạc Dương Thành",
+    "lac_duong_to_road_so_cap": "Nam Xuất Quan Đạo Sơ Cấp",
+    "road_hiem_dia_to_hac_thuy": "Tây Nhập Hắc Thủy Biên Trấn",
+    "hac_thuy_to_road_hiem_dia": "Đông Xuất Hiểm Địa Tây Nam",
+    "hac_thuy_to_ngu_doc": "Tây Hành Miêu Cương · Ngũ Độc",
+    "ngu_doc_to_hac_thuy": "Đông Xuất Hắc Thủy Biên Trấn",
+    "road_so_cap_to_thieu_lam": "Sang Chùa Thiếu Lâm Tự",
+    "thieu_lam_to_road_so_cap": "Về Quan Đạo Sơ Cấp",
+    "road_so_cap_to_vo_dang": "Sang Võ Đang Phái",
+    "vo_dang_to_road_so_cap": "Về Quan Đạo Sơ Cấp",
+    "road_so_cap_to_cai_bang": "Sang Cái Bang Tổng Đà",
+    "cai_bang_to_road_so_cap": "Về Quan Đạo Sơ Cấp",
+    "lac_duong_to_road_hiem_dia": "Sang Quan Đạo Hiểm Địa Tây Nam",
+    "road_hiem_dia_to_lac_duong": "Về Lạc Dương Thành",
+    "road_hiem_dia_to_dao_hoa": "Sang Đào Hoa Đảo",
+    "dao_hoa_to_road_hiem_dia": "Về Quan Đạo Hiểm Địa Tây Nam"
+  },
+  "npc": {
+    "gia_hung_merchant": {
+      "name": "Chủ Tiệm Thương Hội",
+      "dialog": "Trang bị Gia Hưng Trấn giao dịch bằng Bạc trắng, người mang Sát Khí miễn tiếp!"
+    },
+    "gia_hung_breakthrough_gate": {
+      "name": "Sứ Giả Lôi Đài",
+      "dialog": "Lôi Đài Phá Cảnh không tốn Thể Lực; muốn thử sức Vô Trang Bị xin mời bước lên."
+    },
+    "thieu_lam_envoy": {
+      "name": "Cao Tăng Sứ Giả Thiếu Lâm",
+      "dialog": "A Di Đà Phật. Thiếu Lâm mở rộng sơn môn cho cả Xuất Gia Thanh Tu lẫn Tục Gia Hộ Pháp."
+    },
+    "gia_hung_beggar_outpost": {
+      "name": "Đệ Tử Phân Đà Cái Bang",
+      "dialog": "Tin tức giang hồ bốn phương đều qua tay bọn ta. Thân có Sát Khí hãy đi đường thủy hoặc ẩn tung tích."
+    },
+    "master_metal": {
+      "name": "Thợ Rèn Lục Tượng (Kim)",
+      "dialog": "Rèn binh đúc giáp chú trọng Hỏa Hầu và Bảo Thạch Kim hệ."
+    },
+    "master_wood": {
+      "name": "Lão Nông Dược Thảo (Mộc)",
+      "dialog": "Chăm mầm thảo mộc dưỡng sinh khí, lấy Mộc bổ Thủy sinh cơ bất tuyệt."
+    },
+    "master_water": {
+      "name": "Đại Phu Y Quán (Thủy)",
+      "dialog": "Đan dược luyện thể giúp đột phá Ngũ Căn và thông suốt Kỳ Kinh Bát Mạch."
+    },
+    "master_fire": {
+      "name": "Chưởng Quỹ Tửu Quán (Hỏa)",
+      "dialog": "Mỹ tửu và ẩm thực giúp tĩnh tâm ngộ đạo, nhưng người giữ giới Xuất Gia nên tránh."
+    },
+    "master_earth": {
+      "name": "Tổng Tiêu Đầu Tiêu Cục (Thổ)",
+      "dialog": "Áp tiêu quan đạo đòi hỏi khí huyết vững chắc và định hướng chuẩn xác."
+    },
+    "thieu_lam_huyen_tu": {
+      "name": "Phương Trượng Huyền Từ",
+      "dialog": "A Di Đà Phật. Sơn môn Thiếu Lâm rộng mở đón kẻ hữu duyên, dù Xuất Gia thanh tu hay Tục Gia hộ pháp đều lấy chính đạo làm gốc."
+    },
+    "thieu_lam_huyen_kho": {
+      "name": "Thủ Tọa Đạt Ma Đường Huyền Khổ",
+      "dialog": "Đạt Ma Đường truyền thụ Dịch Cân Kinh cùng tam lộ Quyền · Côn · Đao. Nội công vững chắc phải tôi rèn qua ngàn ngày khổ tu."
+    },
+    "thieu_lam_kho_tue": {
+      "name": "Thủ Tọa La Hán Đường Khổ Tuệ",
+      "dialog": "La Hán Đường chuyên rèn đệ tử Ngoại Viện qua Mộc Nhân Hạng. Chớ coi nhẹ căn cơ Hậu Thiên nơi Diễn Võ Trường."
+    },
+    "thieu_lam_huyen_tich": {
+      "name": "Thủ Tọa Giới Luật Viện Huyền Tịch",
+      "dialog": "Giới Luật Viện giữ nghiêm Ngũ Giới. Kẻ phạm Sát Khí hãy diện bích sám hối; phản đồ bội sư đừng hòng đặt chân lên Tung Sơn."
+    },
+    "thieu_lam_tao_dia_tang": {
+      "name": "Thủ Tàng Lão Tăng · Tàng Kinh Các",
+      "dialog": "72 Tuyệt Kỹ càng thâm sâu càng nặng Lệ Khí. Không lấy Phật Pháp hóa giải, tất sinh Võ Chướng phản phệ tự thân."
+    },
+    "blockedTitle": "Không Thể Tương Tác",
+    "satKhiBlocked": "Bạn đang mang Sát Khí > 0 (Đỏ Danh). Thành trấn Chính Đạo từ chối phục vụ — hãy sám hối hoặc hạ Sát Khí về 0.",
+    "sectRestrictedBlocked": "Khu vực này chỉ mở cho đệ tử đúng tông môn.",
+    "inArenaBlocked": "Không thể trò chuyện khi đang trong Lôi Đài Phá Cảnh.",
+    "openProfessionBtn": "Mở Nghề & Chợ",
+    "closeBtn": "Đóng",
+    "roleLabels": {
+      "open_sect_recruitment": "Sứ Giả Tông Môn",
+      "open_sect_hall": "Trưởng Lão Sơn Môn",
+      "open_profession_master": "Sư Phụ Nghề Ngũ Hành",
+      "open_beggar_intel": "Tình Báo Cái Bang",
+      "open_magistrate": "Quan Phủ Địa Phương",
+      "blocked": "Giới Luật Thành Trấn"
+    },
+    "lac_duong_magistrate": {
+      "name": "Phủ Doãn Lạc Dương",
+      "dialog": "Lạc Dương là đầu mối Trung Nguyên, nha môn treo thưởng truy nã lục lâm và giữ phép nước công minh."
+    },
+    "lac_duong_merchant": {
+      "name": "Chưởng Quỹ Bách Bảo Lâu",
+      "dialog": "Kỳ trân Trung Nguyên đều tụ về chợ Lạc Dương, bằng hữu muốn sắm lộ phí hay vật tư cứ chọn tự nhiên."
+    },
+    "lac_duong_breakthrough_gate": {
+      "name": "Diễn Võ Lôi Đài Quan",
+      "dialog": "Tiên Thiên giao phong chú trọng chân khí và phá chiêu, chuẩn bị kỹ tâm pháp trước khi vào lôi đài."
+    },
+    "lac_duong_beggar_intel": {
+      "name": "Đà Chủ Cái Bang Phân Đà",
+      "dialog": "Tai mắt Cái Bang trải khắp cửu châu, mọi tin tức kỳ ngộ và tiêu xa đều khó qua khỏi ngõ hẻm này."
+    },
+    "lac_duong_escort": {
+      "name": "Tổng Tiêu Đầu Long Môn",
+      "dialog": "Đường tiêu Lạc Dương lắm kẻ dòm ngó; giữ chắc hàng tiêu, trọng nghĩa khinh tài mới đứng vững giang hồ."
+    },
+    "vo_dang_truong_mon": {
+      "name": "Chưởng Môn Võ Đang",
+      "dialog": "Núi Võ Đang lấy Nhu chế Cương, lấy Thổ dưỡng Khí; hữu duyên có thể thử sức Tam Quan nhập môn."
+    },
+    "vo_dang_truong_tam_phong": {
+      "name": "Trương Chân Nhân",
+      "dialog": "Thái Cực bất động như núi, vận chuyển tựa sông dài. Tâm bất loạn thì chiêu tự sinh biến hóa."
+    },
+    "vo_dang_du_lien_chau": {
+      "name": "Du Đại Hiệp",
+      "dialog": "Môn quy Võ Đang trọng hiệp nghĩa và tâm cảnh thuần hậu, đừng để lệ khí làm rạn nứt đạo tâm."
+    },
+    "vo_dang_truong_tung_khe": {
+      "name": "Tống Đại Hiệp",
+      "dialog": "Lưỡng Nghi Hòa Kình và Chân Võ Thất Tiết tương hỗ lẫn nhau, rèn bền hộ giáp trước khi ứng chiến."
+    },
+    "cai_bang_kieu_phong": {
+      "name": "Kiều Bang Chủ",
+      "dialog": "Đại trượng phu hành tẩu giang hồ trọng chữ Tín và chữ Nghĩa; Cái Bang luôn mở cửa đón kẻ hào sảng."
+    },
+    "cai_bang_hong_that_cong": {
+      "name": "Hồng Lão Tiền Bối",
+      "dialog": "Hàng Long Thập Bát Chưởng uy mãnh vô song, nhưng chiêu nào cũng phải đi kèm lòng nhân và dạ quả cảm."
+    },
+    "cai_bang_lo_huu_cuoc": {
+      "name": "Lỗ Trưởng Lão",
+      "dialog": "Đả Cẩu Bổng biến hóa khôn lường, lấy xảo thắng lực, chuyên phá thế công địch đông."
+    },
+    "cai_bang_truong_lao_tinh_y": {
+      "name": "Trưởng Lão Tịnh Y",
+      "dialog": "Nhánh Tịnh Y nắm mạng lưới tình báo và thương hội khắp các thành lớn, giúp thêm ô ký gửi trên chợ."
+    },
+    "cai_bang_truong_lao_o_y": {
+      "name": "Trưởng Lão Ô Y",
+      "dialog": "Nhánh Ô Y ăn gió nằm sương, không cầu danh lợi thương trường, chỉ dốc lòng rèn Hào Khí diệt bạo."
+    },
+    "dao_hoa_hoang_duoc_su": {
+      "name": "Đảo Chủ Hoàng Dược Sư",
+      "dialog": "Thế nhân cứ gọi ta Đông Tà cũng chẳng sao. Trên Đào Hoa Đảo này chỉ quý kẻ tinh thông bách nghệ và kỳ môn."
+    },
+    "dao_hoa_hoang_dung": {
+      "name": "Hoàng Cô Nương",
+      "dialog": "Bách nghệ Ngũ Hành tương hỗ lẫn nhau; luyện thêm Cửu Hoa Ngọc Lộ Hoàn phòng thân trước khi ra khơi."
+    },
+    "dao_hoa_khuc_linh_phong": {
+      "name": "Khúc Sư Huynh",
+      "dialog": "Lạc Anh Kiếm Chưởng hư thực khó lường, dẫn Thủy hóa Sinh mà nghịch chuyển Ngũ Hành."
+    },
+    "dao_hoa_luc_thua_phong": {
+      "name": "Lục Sư Huynh",
+      "dialog": "Đàn Chỉ Thần Công tụ kình đầu ngón tay, phá thẳng điểm yếu đối thủ từ xa."
+    },
+    "ngu_doc_lam_phuong_hoang": {
+      "name": "Giáo Chủ Lam Phượng Hoàng",
+      "dialog": "Miêu Cương Vạn Độc Quật chẳng sợ ánh nhìn giang hồ; hễ kẻ nào mang sát khí bị truy nã đều có chỗ nương thân ở đây."
+    },
+    "ngu_doc_ha_thiet_thu": {
+      "name": "Thiếu Giáo Chủ Hà Thiết Thủ",
+      "dialog": "Kim Xà Tỏa Hồn và Hàm Sa Xạ Ảnh lấy Mộc dưỡng Độc, chỉ cần khống chế Độc Chướng không quá ngưỡng."
+    },
+    "ngu_doc_bach_mo": {
+      "name": "Trưởng Lão Bạch Mộ",
+      "dialog": "Nuôi Bản Mệnh Cổ là phép tu riêng của Ngũ Độc Giáo, nhớ cho Cổ Trùng ăn đều đặn mỗi ngày."
+    },
+    "ngu_doc_huyet_xa": {
+      "name": "Huyết Xà Trưởng Lão",
+      "dialog": "Luyện Vạn Cổ Thực Tâm đòi hỏi gan dạ; lấy độc công độc mới thấu hết uy lực Mộc hệ."
+    },
+    "cai_bang_envoy": {
+      "name": "Sứ Giả Cái Bang Hạnh Tử Lâm",
+      "dialog": "Cái Bang trọng nghĩa khinh tài, bốn bể đều là huynh đệ. Nếu muốn nhập môn hành hiệp, cứ tìm về Hạnh Tử Lâm."
+    },
+    "dao_hoa_envoy": {
+      "name": "Sứ Giả Đào Hoa Đảo",
+      "dialog": "Từ bến Tô Châu căng buồm hướng đông là tới Đào Hoa Đảo; kẻ tinh thông kỳ môn âm luật mới vượt nổi trận hoa."
+    },
+    "hac_thuy_magistrate": {
+      "name": "Trấn Thủ Hắc Thủy Biên Trấn",
+      "dialog": "Hắc Thủy nằm nơi biên ải không câu nệ chính tà. Chỉ cần giữ trật tự trong trấn, ai cũng có quyền buôn bán tự do."
+    },
+    "hac_thuy_black_market_merchant": {
+      "name": "Chủ Tiệm Chợ Đen Hắc Thủy",
+      "dialog": "Ở Hắc Thủy Biên Trấn này miễn thuế 0% cho cả Tà Phái lẫn kẻ mang Hồng Danh, giá niêm yết thế nào bán đúng thế ấy."
+    },
+    "hac_thuy_smithy": {
+      "name": "Lão Thợ Rèn Hắc Thiết",
+      "dialog": "Quặng sắt biên ải tuy thô nhưng rèn lên lại cực bền. Đừng ngại ngọn lửa Hắc Thủy nóng gắt."
+    },
+    "hac_thuy_apothecary": {
+      "name": "Dược Sư Linh Thảo Biên Thùy",
+      "dialog": "Độc thảo vùng Tây Nam nếu biết phối hỏa hầu và thủy linh chuẩn xác sẽ trở thành linh dược giải bách độc."
+    },
+    "hac_thuy_tavern": {
+      "name": "Chưởng Quỹ Tửu Quán Hắc Thủy",
+      "dialog": "Rượu biên ải nồng cay xua tan sơn lam chướng khí, khách đường xa cứ tự nhiên dùng bữa hồi phục khí huyết."
+    },
+    "hac_thuy_convoy_master": {
+      "name": "Đầu Lĩnh Tiêu Đường Hiểm",
+      "dialog": "Tuyến Hiểm Địa Tây Nam cọc cao thưởng lớn nhưng Sát Khí và lục lâm vây bủa tứ phía, nhận tiêu cần cẩn trọng."
+    },
+    "hac_thuy_innkeeper": {
+      "name": "Chủ Điếm Khách Sạn Hắc Thủy",
+      "dialog": "Khách sạn Hắc Thủy tiếp đón mọi hiệp khách qua đường Hiểm Địa, giao dịch công bằng không thu thêm phụ thu."
+    },
+    "hac_thuy_breakthrough_gate": {
+      "name": "Đấu Sư Lôi Đài Biên Ải",
+      "dialog": "Lôi đài Hắc Thủy không hỏi xuất thân môn phái; thắng được khảo nghiệm mới chứng minh thực lực giang hồ."
+    },
+    "hac_thuy_beggar_intel": {
+      "name": "Thám Tử Cái Bang Biên Trấn",
+      "dialog": "Dù là chợ đen hay Vạn Độc Quật, nhất cử nhất động quanh Hắc Thủy đều nằm trong sổ mật của Cái Bang."
+    },
+    "road_hiem_dia_garrison_warden": {
+      "name": "Tướng Quân Đồn Hiểm Địa",
+      "dialog": "Hiểm Địa Tây Nam dốc đá cheo leo nối Tương Dương với Hắc Thủy và Ngũ Độc. Hãy chuẩn bị kỹ trước khi áp tiêu cao cấp."
+    },
+    "road_hiem_dia_convoy_scout": {
+      "name": "Trinh Sát Tiêu Cục Hiểm Địa",
+      "dialog": "Đường hẻm Tây Nam lắm ổ phục kích, luôn quan sát kỹ cảnh báo PK 3 giây trước khi ra chiêu."
+    },
+    "road_hiem_dia_hermit_apothecary": {
+      "name": "Ẩn Sĩ Hái Thuốc Hẻm Núi",
+      "dialog": "Dưới vách đá hiểm trở mọc nhiều mộc dược quý hiếm, kẻ hái thuốc không tốn thể lực nhưng cần đề phòng mã tặc."
+    }
+  },
+  "relay": {
+    "title": "Hệ Thống Dịch Trạm",
+    "subtitle": "Tiếp cận Dịch Trạm trên bản đồ để mở khóa điểm truyền tống nhanh.",
+    "unlockedBadge": "Đã Mở Khóa",
+    "lockedBadge": "Chưa Mở Khóa",
+    "travelBtn": "Dịch Chuyển",
+    "currentZoneBadge": "Vị Trí Hiện Tại",
+    "satKhiWarning": "Cảnh báo: Bạn đang mang Sát Khí > 0 (Đỏ Danh), dịch trạm Chính Đạo bị khóa.",
+    "closeBtn": "Đóng",
+    "stations": {
+      "thanh_phong_nam_mon": "Dịch Trạm Nam Môn",
+      "town_gia_hung": "Dịch Trạm Gia Hưng",
+      "tung_son_thieu_lam": "Dịch Trạm Tung Sơn · Thiếu Lâm",
+      "road_so_cap": "Dịch Trạm Quan Đạo",
+      "town_lac_duong": "Dịch Trạm Lạc Dương",
+      "vo_dang_tu_tieu": "Dịch Trạm Tử Tiêu Cung · Võ Đang",
+      "cai_bang_temple": "Dịch Trạm Hạnh Tử Lâm · Cái Bang",
+      "dao_hoa_bich_hai": "Dịch Trạm Bích Hải · Đào Hoa Đảo",
+      "ngu_doc_tan_tien": "Dịch Trạm Tân Tiến · Ngũ Độc",
+      "town_hac_thuy": "Dịch Trạm Hắc Thủy",
+      "road_hiem_dia_tay_nam": "Dịch Trạm Hiểm Địa Tây Nam"
+    },
+    "errors": {
+      "red_name_relay_locked": "Sát Khí > 0: không thể dùng Dịch Trạm Chính Đạo.",
+      "relay_not_unlocked": "Chưa mở khóa Dịch Trạm này.",
+      "in_breakthrough_arena": "Không thể di chuyển khi đang ở Lôi Đài Phá Cảnh.",
+      "out_of_portal_range": "Hãy di chuyển lại gần lối đi hơn.",
+      "story_flag_locked": "Lối đi chưa được mở khóa theo cốt truyện.",
+      "portal_not_found": "Không tìm thấy cổng nối.",
+      "wrong_source_zone": "Sai vùng bản đồ xuất phát.",
+      "blocked": "Không thể dịch chuyển lúc này.",
+      "convoy_blocks_fast_travel": "Đang Áp Tiêu thủ công: khóa Dịch Trạm cho đến khi giao xong tiêu xa."
+    }
+  },
+  "sects": {
+    "panelTitle": "Môn Phái Võ Lâm",
+    "sectlessTitle": "Vô Môn Vô Phái",
+    "sectlessDesc": "Tự do bôn tẩu giang hồ với võ công Võ Môn. Bạn có thể khảo nghiệm để gia nhập một tông môn phù hợp.",
+    "availableTitle": "Danh Sách Tông Môn Chiêu Mộ",
+    "trialProgress": "Khảo Nghiệm Nhập Môn: {done}/{total}",
+    "trialBtn": "Hoàn Thành 1 Bước Khảo Nghiệm",
+    "chooseBranch": "Chọn Nhánh Tu Hành",
+    "chooseStarterBox": "Chọn Võ Học Khởi Đầu",
+    "enrollBtn": "Bái Nhập Môn Phái",
+    "currentBranch": "Nhánh: {branch}",
+    "currentRank": "Phẩm Cấp: {rank}",
+    "contributionLabel": "Cống Hiến: {val}",
+    "promoteBtn": "Thăng Cấp Đệ Tử",
+    "satKhiLabel": "Sát Khí: {val}",
+    "gaugeSection": "Cơ Chế Môn Phái",
+    "gaugeBalance": "Trạng Thái: {state} ({primary}/{cap}, Gánh Lệ Khí: {secondary}, Biên Độ: {margin})",
+    "dutiesTitle": "Tu Hành & Môn Quy",
+    "dutyWeeklyChore": "Tảo Khóa Tuần (+Cống Hiến & Phật Pháp)",
+    "dutyChant": "Tụng Kinh Sáng (+25 Cống Hiến, +4 Phật Pháp)",
+    "dutyPenance": "Diện Bích Sám Hối (Rửa Sạch Sát Khí)",
+    "dutyConvertXuatGia": "Xuất Gia Quy Y (1 Chiều, Cần Sát Khí = 0)",
+    "dutyLawfulExitClear": "Vượt Ải Xuất Sơn (Đủ Điều Kiện Rời Phái)",
+    "unlockSectionTitle": "Tàng Kinh Các & Võ Học Tông Môn",
+    "unlockBtn": "Lĩnh Hội",
+    "unlockedTag": "Đã Sở Hữu",
+    "leaveLawfullyBtn": "Rời Phái Hợp Lệ",
+    "betrayBtn": "Phản Phái",
+    "betrayConfirmTitle": "Xác Nhận Phản Phái?",
+    "betrayConfirmDesc": "Phản Phái sẽ thu hồi toàn bộ Tâm Pháp & Bị Động độc quyền của môn phái, ghi án Phản Phái vĩnh viễn và khóa gia nhập lại {days} ngày.",
+    "betrayConfirmBtn": "Xác Nhận Phản Phái",
+    "betrayCancelBtn": "Hủy Bỏ",
+    "cooldownNotice": "Đang trong thời gian cấm tái gia nhập môn phái.",
+    "betrayalHistoryTitle": "Án Tích Phản Phái",
+    "gaugeStates": {
+      "phat_quang_ho_the": "Phật Quang Hộ Thể",
+      "dieu_hoa": "Điều Hòa Tâm Cảnh",
+      "le_khi_phan_phe": "Lệ Khí Phản Phệ"
+    },
+    "ranks": {
+      "tl_sa_di": "Sa Di",
+      "tl_tang_nhan_la_han": "Tăng Nhân La Hán",
+      "tl_tang_luc_dat_ma": "Tăng Lục Đạt Ma Đường",
+      "tl_thu_toa_duong": "Thủ Tọa Đường",
+      "tl_ky_danh_de_tu": "Ký Danh Đệ Tử",
+      "tl_ngoai_vien_vo_si": "Ngoại Viện Võ Sĩ",
+      "tl_ngoai_vien_ho_phap": "Ngoại Viện Hộ Pháp",
+      "tl_dai_ho_phap": "Đại Hộ Pháp Ngoại Viện",
+      "wd_ngoai_son_de_tu": "Ngoại Sơn Đệ Tử",
+      "wd_tu_tieu_dao_si": "Tử Tiêu Đạo Sĩ",
+      "wd_chan_vo_ho_phap": "Chân Võ Hộ Pháp",
+      "wd_chan_truyen_chap_su": "Chân Truyền Chấp Sự",
+      "nd_thu_doc_giao_do": "Thử Độc Giáo Đồ",
+      "nd_co_su_mieu_cuong": "Cổ Sư Miêu Cương",
+      "nd_ngu_tien_duong_chu": "Ngũ Tiên Đường Chủ",
+      "nd_ho_phap_thanh_dan": "Hộ Pháp Thánh Đàn",
+      "dh_khach_thanh_dao": "Khách Thanh Đảo",
+      "dh_ngoai_mon_quy_van": "Ngoại Môn Quy Vân",
+      "dh_de_tu_dong_ta": "Đệ Tử Đông Tà",
+      "dh_chan_truyen_bat_quai": "Chân Truyền Bát Quái",
+      "cb_oy_1_tui": "Ô Y Nhất Đại",
+      "cb_oy_4_tui": "Ô Y Tứ Đại",
+      "cb_oy_7_tui": "Ô Y Thất Đại",
+      "cb_oy_9_tui": "Ô Y Cửu Đại Trưởng Lão",
+      "cb_ty_1_tui": "Tịnh Y Nhất Đại",
+      "cb_ty_4_tui": "Tịnh Y Tứ Đại",
+      "cb_ty_7_tui": "Tịnh Y Thất Đại",
+      "cb_ty_9_tui": "Tịnh Y Cửu Đại Trưởng Lão"
+    },
+    "thieu_lam": {
+      "name": "Thiếu Lâm Tự",
+      "tagline": "Thiên Hạ Võ Công Xuất Thiếu Lâm - Hành Kim Chính Đạo",
+      "gauge_phat_phap": "Phật Pháp vs Lệ Khí",
+      "branches": {
+        "xuat_gia": {
+          "name": "Xuất Gia Thanh Tu",
+          "desc": "Trần Phật Pháp 100, mở 72 Tuyệt Kỹ thượng thừa & Dịch Cân Kinh; kiêng rượu, không PK, Từ Bi Giới -15% ST Bạo."
+        },
+        "tuc_gia": {
+          "name": "Tục Gia Đệ Tử",
+          "desc": "Trần Phật Pháp 45, mở nhánh Sát Phạt & Đao Pháp; tự do giang hồ, giá đổi Tàng Kinh Các +30%, có thể Quy Y 1 chiều."
+        }
+      },
+      "trials": {
+        "tl_trial_tam_van": "Vấn Tâm Nhập Tự",
+        "tl_trial_dien_vo": "Diễn Võ La Hán",
+        "tl_trial_quy_y": "Định Tâm Nhập Môn"
+      }
+    },
+    "errors": {
+      "trial_incomplete": "Chưa hoàn thành đủ Khảo Nghiệm Nhập Môn.",
+      "sat_khi_must_be_zero": "Cần Sát Khí = 0 trước khi thực hiện nghi lễ này.",
+      "rejoin_cooldown_active": "Đang trong thời gian cấm tái gia nhập môn phái.",
+      "already_in_sect": "Bạn đã gia nhập một môn phái.",
+      "insufficient_contribution": "Cống Hiến môn phái chưa đủ để thăng cấp.",
+      "already_max_rank": "Đã đạt phẩm cấp cao nhất của nhánh này.",
+      "lawful_exit_trial_incomplete": "Cần vượt Ải Xuất Sơn (Mộc Nhân / Thập Bát Đồng Nhân) trước khi rời phái.",
+      "weekly_chore_already_done": "Đã hoàn thành Tảo Khóa tuần UTC này.",
+      "already_xuat_gia": "Đã ở nhánh Xuất Gia.",
+      "tang_kinh_cac_frozen": "Tàng Kinh Các đang bị đóng băng do vi phạm giới luật.",
+      "branch_locked": "Bí kíp này chỉ dành cho nhánh còn lại.",
+      "upper_tier_xuat_gia_only": "72 Tuyệt Kỹ Thượng Thừa chỉ truyền cho đệ tử Xuất Gia.",
+      "sect_locked": "Cần gia nhập môn phái tương ứng.",
+      "alcohol_forbidden_by_sect": "Giới luật Xuất Gia nghiêm cấm uống rượu; hãy chuyển nhánh hoặc dùng Trà Thanh Tâm.",
+      "invalid_natal_bug_type": "Loại Bản Mệnh Cổ không hợp lệ.",
+      "max_pouch_reached": "Đã đạt giới hạn 9 Túi cao nhất của Cái Bang.",
+      "branch_switch_cooldown_active": "Mỗi tuần UTC chỉ được đổi nhánh Ô Y / Tịnh Y một lần.",
+      "daily_chant_already_done": "Hôm nay đã hoàn thành tụng kinh nhật khóa."
+    },
+    "vo_dang": {
+      "name": "Võ Đang Phái",
+      "tagline": "Thái Cực Sinh Lưỡng Nghi · Lấy Nhu Thắng Cương - Hành Thổ Chính Đạo",
+      "gauge_thai_cuc": "Thái Cực Thuần Khí vs Lệ Khí",
+      "trials": {
+        "wd_trial_rescue_foot": "Giải Cứu Chân Núi",
+        "wd_trial_zhenwu_45s": "Diễn Võ Chân Võ Đài",
+        "wd_trial_seven_heroes_oath": "Hiệp Nghĩa Thất Hiệp"
+      }
+    },
+    "ngu_doc": {
+      "name": "Ngũ Độc Giáo",
+      "tagline": "Miêu Cương Vạn Độc · Lấy Độc Công Độc - Hành Mộc Tà Phái",
+      "gauge_doc_chuong": "Độc Chướng Cân Bằng",
+      "trials": {
+        "nd_trial_herbs": "Thử Độc Bách Thảo",
+        "nd_trial_golden_serpent": "Hàng Phục Kim Xà",
+        "nd_trial_honey_wine": "Tửu Quật Miêu Cương"
+      }
+    },
+    "dao_hoa_dao": {
+      "name": "Đào Hoa Đảo",
+      "tagline": "Đông Hải Kỳ Môn · Bách Nghệ Thông Thiên - Hành Thủy Trung Lập",
+      "gauge_ky_mon": "Kỳ Môn Bách Nghệ",
+      "trials": {
+        "dh_trial_maze": "Vượt Đào Hoa Mê Trận",
+        "dh_trial_flute_30s": "Nghe Bích Hải Triều Sinh",
+        "dh_trial_hundred_arts": "Thí Nghiệm Bách Nghệ"
+      }
+    },
+    "cai_bang": {
+      "name": "Cái Bang",
+      "tagline": "Thiên Hạ Đệ Nhất Bang · Hàng Long Chấn Thế - Hành Hỏa Chính Đạo",
+      "gauge_hao_khi": "Hào Khí Giang Hồ",
+      "branches": {
+        "o_y": {
+          "name": "Ô Y Phái (Chiến Đấu)",
+          "desc": "Chú trọng Hàng Long Thập Bát Chưởng & Hào Khí lâm trận; giảm 2 ô ký gửi trên chợ."
+        },
+        "tinh_y": {
+          "name": "Tịnh Y Phái (Tình Báo)",
+          "desc": "Nắm giữ mạng lưới tin tức võ lâm & Boss Hoàng Kim; tăng +2 ô ký gửi trên chợ."
+        }
+      },
+      "trials": {
+        "cb_trial_bowl_wine": "Đại Oản Hào Tửu",
+        "cb_trial_plum_grove": "Thí Luyện Mai Hoa Lâm",
+        "cb_trial_branch_pouch": "Định Nhánh Phân Túi"
+      }
+    }
+  },
+  "materials": {
+    "quang_sat": "Quặng Sắt",
+    "than_cui": "Than Củi",
+    "tinh_luyen_thiet": "Tinh Luyện Thiết",
+    "go_tho": "Gỗ Thô",
+    "go_than": "Gỗ Thân",
+    "nuoc_toi_thep": "Nước Tôi Thép",
+    "tho_tinh": "Thổ Tinh",
+    "doan_bao_thach": "Đoạn Bảo Thạch",
+    "hat_giong_duoc": "Hạt Giống Dược",
+    "duoc_thuy": "Dược Thủy",
+    "thao_moc_nen": "Thảo Mộc Nền",
+    "hat_giong_luong": "Hạt Giống Lương",
+    "nong_san_luong": "Nông Sản Lương",
+    "co_duoc_lieu": "Cổ Dược Liệu",
+    "thong_mach_dan": "Thông Mạch Đan",
+    "tinh_hoa_bao_the": "Tinh Hoa Bảo Thể",
+    "luong_kho_chien_tieu": "Lương Khô Chiến Tiêu",
+    "thanh_tam_tra": "Thanh Tâm Trà",
+    "my_tuu_ngo_dao": "Mỹ Tửu Ngộ Đạo",
+    "tuy_co_ngoc_gian": "Tùy Cổ Ngọc Giản",
+    "giay_vo_kinh": "Giấy Võ Kinh Cổ",
+    "huyet_tinh_thach": "Huyết Tinh Thạch",
+    "linh_thao": "Thảo Dược Cổ Cốc",
+    "bach_ngan_thao": "Bạch Ngân Thảo",
+    "ngu_hanh_tinh_hoa": "Ngũ Hành Tinh Hoa",
+    "hoa_vi_phoi": "Hỏa Vi Phôi",
+    "than_binh_nguyen_phoi": "Thần Binh Nguyên Phôi",
+    "huyen_thiet_tinh": "Huyền Thiết Tinh",
+    "bound_cuu_hoa_ngoc_lo_hoan": "Cửu Hoa Ngọc Lộ Hoàn (Khóa)"
+  },
+  "natalWeapon": {
+    "typeTitle": "Dáng Binh Bản Mệnh (Đổi Tự Do)",
+    "swapPreserveHint": "Đổi dáng binh hoặc hướng rèn giữ nguyên 100% Cấp, Giai, Phẩm và Minh Ký.",
+    "pathTitle": "Hướng Rèn Cốt Lõi",
+    "stageBadge": "Giai {stage}: {name}",
+    "gradeBadge": "Phẩm {grade} (x{mult})",
+    "levelLabel": "Bậc {level} / {max}",
+    "expFraction": "Luyện Khí: {cur} / {next}",
+    "expMax": "Đã đạt Đỉnh Phong Bậc 12",
+    "advanceStageBtn": "Đột Phá Giai {stage} ({realm}, Bậc {level})",
+    "maxStageBtn": "Đã Đạt Đỉnh Cao Giai 4",
+    "upgradeGradeBtn": "Nâng Phẩm {grade} ({cost} Đoạn Bảo Thạch)",
+    "maxGradeBtn": "Đã Đạt Tiên Phẩm",
+    "paths": {
+      "attack": "Công Sát",
+      "defense": "Hộ Thân",
+      "control": "Khống Chế"
+    },
+    "types": {
+      "sword": {
+        "name": "Trường Kiếm",
+        "desc": "Thiên về Chính Xác Rating, linh hoạt công thủ."
+      },
+      "blade": {
+        "name": "Cuồng Đao",
+        "desc": "Thiên về Ngoại Công, chém phá cương mãnh."
+      },
+      "gauntlet": {
+        "name": "Quyền Thủ",
+        "desc": "Thiên về Hộ Thể Chân Khí tối đa."
+      },
+      "staff": {
+        "name": "Trường Côn",
+        "desc": "Thiên về Phòng Ngự phẳng và giữ nhịp cận chiến."
+      },
+      "seal": {
+        "name": "Ấn Tín",
+        "desc": "Thiên về Cường Độ Ấn Ngũ Hành."
+      }
+    },
+    "stages": {
+      "1": {
+        "name": "Phôi Binh"
+      },
+      "2": {
+        "name": "Thông Linh (Minh Ký 25%)"
+      },
+      "3": {
+        "name": "Hộ Thân & Theo Hình"
+      },
+      "4": {
+        "name": "Tự Chủ Xuất Kích (3.0s)"
+      }
+    },
+    "grades": {
+      "pham": "Phàm",
+      "linh": "Linh",
+      "dia": "Địa",
+      "thien": "Thiên",
+      "tien": "Tiên"
+    }
+  },
+  "mingJi": {
+    "title": "13 Minh Ký Nhất Sinh Nhất Tự",
+    "telemetryHint": "Theo dõi hành vi thực chiến & nghề nghiệp. Giai 2 hưởng 25% chữ đầu; Giai 3+ khắc vĩnh viễn 1 chữ trong Top 3.",
+    "lockedBadge": "Mở Giai 2 (25%) / Giai 3 (Khắc Vĩnh Viễn)",
+    "stage2PreviewBadge": "Giai 2: Thử Nghiệm 25% Chữ #1",
+    "readyBadge": "Đủ Điều Kiện Khắc Vĩnh Viễn",
+    "inscribedBadge": "Đã Khắc: {name}",
+    "top3Title": "Top 3 Đề Xuất Theo Hành Vi",
+    "crystallizeBtn": "Khắc Vĩnh Viễn",
+    "inscribedDoneBtn": "Đã Khắc",
+    "categories": {
+      "combat": "Thực Chiến",
+      "profession": "Ngũ Hành Nghề",
+      "jianghu": "Giang Hồ"
+    },
+    "counters": {
+      "kills": "Hạ Địch",
+      "reactions": "Phản Ứng",
+      "wardAbsorbed": "Hộ Thể Hấp Thụ",
+      "directHpLost": "Mất Máu Trực Tiếp",
+      "effectiveHeal": "Hồi Phục Thực",
+      "lethalGuards": "Hộ Mệnh Cứu Tử",
+      "convoys": "Chuyến Tiêu",
+      "sectDuties": "Công Vụ Môn Phái"
+    },
+    "characters": {
+      "chien": {
+        "name": "Chữ Chiến",
+        "desc": "+85 Ngoại Công, +90 Bạo Kích Rating."
+      },
+      "kiem": {
+        "name": "Chữ Kiếm",
+        "desc": "+100 Chính Xác Rating, +20% Sát Thương Bạo."
+      },
+      "the": {
+        "name": "Chữ Thể",
+        "desc": "+550 Khí Huyết Tối Đa, +95 Giáp Rating."
+      },
+      "tam": {
+        "name": "Chữ Tâm",
+        "desc": "+280 Hộ Thể Tối Đa, +85 Kháng Trạng Thái."
+      },
+      "tinh": {
+        "name": "Chữ Tinh",
+        "desc": "+14% Phản Ứng Ngũ Hành, +85 Cường Độ Ấn."
+      },
+      "khi": {
+        "name": "Chữ Khí",
+        "desc": "+8% Xuyên Kháng Kim, +65 Ngoại Công."
+      },
+      "khoang": {
+        "name": "Chữ Khoáng",
+        "desc": "+55 Phòng Ngự, +180 Thổ Giáp Tối Đa."
+      },
+      "lam": {
+        "name": "Chữ Lâm",
+        "desc": "+18 Hồi Máu/giây, +420 Khí Huyết Tối Đa."
+      },
+      "thao": {
+        "name": "Chữ Thảo",
+        "desc": "+14% Hiệu Lực Hồi Phục, +12% Kháng DoT."
+      },
+      "dan": {
+        "name": "Chữ Đan",
+        "desc": "+10 Hồi Nội Lực/giây, +160 Nội Lực Tối Đa."
+      },
+      "tuu": {
+        "name": "Chữ Tửu",
+        "desc": "+8% Giảm Hồi Chiêu, +3% Hút Máu."
+      },
+      "tieu": {
+        "name": "Chữ Tiêu",
+        "desc": "+10% Tốc Di Chuyển, +85 Né Tránh Rating."
+      },
+      "hiep": {
+        "name": "Chữ Hiệp",
+        "desc": "+8% Sát Thương Cuối, +6% Giảm Sát Thương Cuối."
+      }
+    }
+  },
+  "professions": {
+    "tabs": {
+      "profession": "Nghề Ngũ Hành",
+      "nodes": "Tài Nguyên Shared",
+      "market": "Chợ Ký Gửi"
+    },
+    "zeroStaminaBadge": "0 Thể Lực",
+    "elements": {
+      "metal": "Kim · Thiết Tượng",
+      "wood": "Mộc · Lâm Nông",
+      "water": "Thủy · Y Sư",
+      "fire": "Hỏa · Trù / Tửu Sư",
+      "earth": "Thổ · Tiêu Sư"
+    },
+    "activeElementLabel": "Đang Gắn Nghề: {element} (Cấp {level} | EXP {exp})",
+    "noProfessionBound": "Chưa trang bị Tâm Pháp Nghề tại Ô 3 (Tam Pháp).",
+    "openHeartMethodsBtn": "Mở Tam Pháp Chọn Nghề",
+    "utcSilverCap": "Trần Bạc Thường UTC+0: {used} / {cap}",
+    "dailyConvoyLabel": "Áp Tiêu Hôm Nay: {used} / {cap}",
+    "allElementsFilter": "Tất Cả 5 Hành",
+    "activeJobsTitle": "Mẻ Chế Tác Đang Chạy",
+    "finiteJobNote": "Mẻ hữu hạn: tự dừng khi hoàn tất (không lặp vô hạn).",
+    "jobReadyBadge": "Đã chín - sẵn sàng nghiệm thu!",
+    "jobCountdown": "Còn {sec}s",
+    "claimJobBtn": "Nhận Thành Phẩm",
+    "recipesTitle": "Công Thức 5 Nghề Ngũ Hành",
+    "inputsLabel": "Nguyên Liệu",
+    "outputsLabel": "Thu Hoạch",
+    "silverUnit": "Bạc",
+    "noGemAssist": "Không dùng Ngọc Trợ Rèn",
+    "defaultSetOption": "Bộ mặc định theo công thức",
+    "manualQualityLabel": "Canh Tay ({pct}%)",
+    "manualCraftBtn": "Chế Thủ Công",
+    "batchQtyLabel": "SL Mẻ",
+    "startJobBtn": "Đặt Mẻ Hẹn Giờ",
+    "consumablesTitle": "Đồ Ăn · Trà · Mỹ Tửu",
+    "alcoholTag": "Có Cồn · Cấm Xuất Gia",
+    "ownedQty": "Có: {qty}",
+    "consumeBtn": "Sử Dụng",
+    "nodesTabTitle": "Mạch Tài Nguyên Shared Trên Bản Đồ",
+    "nodesHint": "Khớp đúng Tâm Pháp Nghề Ô 3 để khai thác (0 Thể Lực). Mỏ Tranh Đoạt có thời gian hồi chung.",
+    "noNodesInZone": "Khu vực hiện tại chưa có điểm tài nguyên nào.",
+    "nodeContestedBadge": "Tranh Đoạt ({cd}s CD)",
+    "nodeUnlimitedBadge": "Vô Hạn (Shared)",
+    "nodeCooldownLeft": "Đang hồi phục: còn {sec}s",
+    "harvestNodeBtn": "Khai Thác (0 Thể Lực)",
+    "recipes": {
+      "metal_smelt_iron_ingot": {
+        "name": "Nung Tinh Luyện Thiết"
+      },
+      "metal_forge_weapon_t0": {
+        "name": "Rèn Binh Khí T0"
+      },
+      "metal_forge_set_armor_t1": {
+        "name": "Rèn Hộ Giáp Bộ T1"
+      },
+      "metal_refine_doan_bao_thach": {
+        "name": "Luyện Đoạn Bảo Thạch"
+      },
+      "wood_log_bamboo_lumber": {
+        "name": "Xẻ Gỗ Trúc Lõi"
+      },
+      "wood_burn_charcoal": {
+        "name": "Hầm Than Củi"
+      },
+      "wood_cultivate_base_herbs": {
+        "name": "Ươm Thảo Mộc Nền"
+      },
+      "wood_harvest_rations_grain": {
+        "name": "Gặt Lương Thực Nền"
+      },
+      "water_brew_duoc_thuy": {
+        "name": "Sắc Dược Thủy"
+      },
+      "water_tempering_bath": {
+        "name": "Pha Nước Tôi Thép"
+      },
+      "water_brew_thong_mach_dan": {
+        "name": "Luyện Thông Mạch Đan"
+      },
+      "water_refine_tinh_hoa_bao_the": {
+        "name": "Ngưng Tinh Hoa Bảo Thể"
+      },
+      "fire_cook_dry_rations": {
+        "name": "Sấy Lương Khô Chiến Tiêu"
+      },
+      "fire_brew_thanh_tam_tra": {
+        "name": "Hãm Thanh Tâm Trà"
+      },
+      "fire_brew_my_tuu_ngo_dao": {
+        "name": "Ủ Mỹ Tửu Ngộ Đạo"
+      },
+      "earth_escort_jiangnan_standard": {
+        "name": "Áp Tiêu Giang Nam"
+      },
+      "earth_escort_tung_son_expedition": {
+        "name": "Viễn Tiêu Tung Sơn"
+      }
+    },
+    "consumables": {
+      "luong_kho_chien_tieu": {
+        "name": "Lương Khô Chiến Tiêu"
+      },
+      "thanh_tam_tra": {
+        "name": "Thanh Tâm Trà"
+      },
+      "my_tuu_ngo_dao": {
+        "name": "Mỹ Tửu Ngộ Đạo"
+      }
+    },
+    "nodes": {
+      "iron_vein": {
+        "name": "Mỏ Quặng Sắt Thanh Phong"
+      },
+      "bamboo_grove": {
+        "name": "Rừng Trúc Thanh Phong"
+      },
+      "jade_spring": {
+        "name": "Suối Ngọc Thanh Phong"
+      },
+      "hearth_cellar": {
+        "name": "Hầm Rượu & Bếp Gia Hưng"
+      },
+      "escort_depot": {
+        "name": "Kho Tiêu Gia Hưng"
+      },
+      "songshan_black_iron": {
+        "name": "Mỏ Huyền Thiết Tung Sơn"
+      },
+      "rare_lotus": {
+        "name": "Đầm Liên Dược Gia Hưng"
+      }
+    }
+  },
+  "market": {
+    "title": "Chợ Ký Gửi Toàn Máy Chủ",
+    "slotsLabel": "Ô treo: {used} / {max}",
+    "lawsSummary": "Cọc 2% | Thuế 10% | Treo 48h | Thư 7 ngày | Tiền bán Chợ Ký Gửi không giới hạn trần UTC+0.",
+    "kindMaterial": "Nguyên Liệu",
+    "kindEquipment": "Trang Bị Túi",
+    "noBagItems": "Túi chưa có trang bị",
+    "qtyLabel": "Số lượng",
+    "unitPriceLabel": "Đơn giá Bạc",
+    "createListingBtn": "Treo Bán",
+    "feePreview": "Tổng: {total} Bạc | Cọc trước 2%: {deposit} Bạc | Thực nhận sau thuế 10%: {net} Bạc",
+    "activeListingsTitle": "Bảng Niêm Yết Đang Mở",
+    "priceTag": "{unit}/món (Tổng {total} Bạc)",
+    "selfSellerTag": "Của bạn",
+    "cancelListingBtn": "Hủy Treo",
+    "buyListingBtn": "Mua ({total} Bạc)",
+    "mailTitle": "Hòm Thư Chợ Ký Gửi",
+    "depositRefundLabel": "hoàn cọc",
+    "claimMailBtn": "Nhận Thư",
+    "mailKinds": {
+      "sale_proceeds": "Tiền Bán Hàng (Sau Thuế 10%)",
+      "expired_return": "Hoàn Trả Hết Hạn 48h",
+      "purchased_item": "Vật Phẩm Đã Mua"
+    },
+    "seedSellers": {
+      "npc_seed_merchant_kim": "Thương Nhân Kim Hành",
+      "npc_seed_smith_jiangnan": "Lò Rèn Giang Nam"
+    }
+  },
+  "m4": {
+    "errors": {
+      "max_stage_reached": "Thần Binh đã đạt Giai 4 tối đa.",
+      "realm_too_low": "Cảnh giới chưa đủ để đột phá Giai tiếp theo.",
+      "level_too_low": "Bậc Thần Binh chưa đủ điều kiện đột phá.",
+      "insufficient_materials": "Nguyên liệu hoặc Đoạn Bảo Thạch chưa đủ.",
+      "max_grade_reached": "Thần Binh đã đạt Tiên Phẩm tối đa.",
+      "stage_3_required": "Cần đạt Giai 3 để khắc Minh Ký vĩnh viễn.",
+      "already_inscribed": "Minh Ký đã được khắc vĩnh viễn, không thể đổi.",
+      "not_in_top_3_candidates": "Chỉ được khắc 1 trong Top 3 chữ đề xuất theo hành vi.",
+      "unknown_recipe": "Không tìm thấy công thức.",
+      "matching_profession_required": "Hãy trang bị đúng Tâm Pháp Nghề tại Ô 3 để thực hiện.",
+      "profession_level_too_low": "Cấp Nghề chưa đủ để mở công thức này.",
+      "invalid_assist_gem": "Bảo Thạch trợ rèn không hợp lệ hoặc đã hết.",
+      "daily_convoy_cap_reached": "Đã hết lượt Áp Tiêu UTC+0 hôm nay.",
+      "job_not_found": "Không tìm thấy mẻ chế tác.",
+      "job_not_ready": "Mẻ chế tác chưa chín tới thời gian hoàn tất.",
+      "unknown_consumable": "Không tìm thấy vật phẩm tiêu hao.",
+      "alcohol_forbidden_by_sect": "Giới luật Xuất Gia nghiêm cấm uống rượu.",
+      "node_not_found": "Không tìm thấy mạch tài nguyên.",
+      "wrong_zone": "Mạch tài nguyên nằm ở bản đồ khác.",
+      "out_of_range": "Đang di chuyển lại gần mạch tài nguyên để khai thác...",
+      "node_contested_cooldown": "Mỏ Tranh Đoạt đang trong thời gian hồi sinh.",
+      "listing_slots_full": "Đã đầy số ô treo Chợ Ký Gửi.",
+      "invalid_price_or_quantity": "Giá bán và số lượng phải lớn hơn 0.",
+      "insufficient_silver": "Không đủ Ngân Lượng.",
+      "item_not_in_bag": "Không tìm thấy trang bị trong túi.",
+      "listing_not_active": "Niêm yết không còn hiệu lực.",
+      "cannot_buy_own_listing": "Không thể tự mua niêm yết của chính mình.",
+      "buyer_bag_full": "Túi đồ đã đầy, hãy dọn bớt chỗ trống.",
+      "not_listing_owner": "Bạn không phải chủ niêm yết này.",
+      "mail_not_found_or_expired": "Thư không tồn tại hoặc đã quá hạn 7 ngày.",
+      "invalid_profession_method": "Tâm Pháp Nghề không hợp lệ.",
+      "already_owned": "Đã sở hữu Tâm Pháp Nghề này.",
+      "coordinator_unavailable": "Phiên vận hành chưa sẵn sàng.",
+      "blocked": "Không thể thực hiện thao tác lúc này."
+    }
+  },
+  "quests": {
+    "WQ-01": {
+      "name": "Hồi I.1: Sơ Nhập Giang Hồ",
+      "desc": "Làm quen đất Thanh Phong và ghi danh hành trạng võ giả."
+    },
+    "WQ-02": {
+      "name": "Hồi I.2: Tập Luyện Mộc Nhân",
+      "desc": "Rèn căn bản quyền cước trước khi dấn thân rừng rậm."
+    },
+    "WQ-03": {
+      "name": "Hồi I.3: Thợ Rèn Sơ Học",
+      "desc": "Tiếp xúc lò rèn Ngũ Hành để tự chế binh khí hành tẩu."
+    },
+    "WQ-04": {
+      "name": "Hồi I.4: Vật Tư Gia Hưng",
+      "desc": "Thu thập khoáng thạch và gỗ tốt chuẩn bị hành trang đường xa."
+    },
+    "WQ-05": {
+      "name": "Hồi I.5: Dẹp Loạn Sơn Tặc",
+      "desc": "Quét sạch lục lâm quấy nhiễu vùng ven Thanh Phong Thôn."
+    },
+    "WQ-06": {
+      "name": "Hồi I.6: Vượt Quan Đạo Nhập Lạc Dương",
+      "desc": "Theo Quan Đạo Sơ Cấp tiến vào kinh đô Lạc Dương Thành."
+    },
+    "WQ-07": {
+      "name": "Hồi I.7: Tụ Khí Chu Thiên",
+      "desc": "Tĩnh tâm vận công tích lũy Tĩnh Ngộ khai thông kinh mạch."
+    },
+    "WQ-08": {
+      "name": "Hồi I.8: Ngưỡng Cửa Tiên Thiên",
+      "desc": "Đột phá cảnh giới Tiên Thiên mở đường Trung Nguyên."
+    },
+    "WQ-09": {
+      "name": "Hồi II.1: Phong Vân Lạc Dương",
+      "desc": "Hành hiệp tại Lạc Dương Thành và thăm dò tình hình võ lâm."
+    },
+    "WQ-10": {
+      "name": "Hồi II.2: Bách Hiểu Mật Hàm",
+      "desc": "Truy xét dấu vết mật hàm giang hồ quanh Trung Nguyên."
+    },
+    "WQ-11": {
+      "name": "Hồi II.3: Đúc Thần Binh",
+      "desc": "Tôi luyện binh khí và nguyên liệu cao cấp cho đại chiến."
+    },
+    "WQ-12": {
+      "name": "Hồi II.4: Đại Hội Tông Sư",
+      "desc": "Đạt cảnh giới Tông Sư khẳng định uy danh Trung Nguyên."
+    },
+    "UQ-01": {
+      "name": "Kỳ Duyên I: Di Vật Lão Hiệp",
+      "desc": "Phát hiện gói di vật võ lâm thất lạc; chọn trả lại hay luận võ phân tranh.",
+      "branches": {
+        "reconcile_return": {
+          "name": "Trả Vật Hòa Giải",
+          "desc": "Trao trả di vật tận tay gia quyến, giữ trọn đạo nghĩa."
+        },
+        "duel_honor": {
+          "name": "Luận Võ Định Danh",
+          "desc": "Đấu công bằng một hiệp để kế thừa tinh thần võ giả."
+        }
+      }
+    },
+    "UQ-02": {
+      "name": "Kỳ Duyên II: Mật Thư Cái Bang",
+      "desc": "Phong thư khẩn của phân đà Cái Bang bị chặn dọc đường.",
+      "branches": {
+        "deliver_direct": {
+          "name": "Giao Thư Nguyên Vẹn",
+          "desc": "Không mở phong ấn, đưa thẳng về tay Đà Chủ."
+        },
+        "inspect_secret": {
+          "name": "Dò Xét Mật Tin",
+          "desc": "Giải mã mật ngữ tìm đầu mối âm mưu ẩn sau."
+        }
+      }
+    },
+    "UQ-03": {
+      "name": "Kỳ Duyên III: Lò Cổ Lạc Dương",
+      "desc": "Tìm đến Lạc Dương Thành tiếp nhận bí thuật rèn tinh thiết cổ."
+    },
+    "UQ-04": {
+      "name": "Kỳ Duyên IV: Án Đạo Tặc Phủ Nha",
+      "desc": "Bắt gặp kẻ phạm luật hoàn lương tại Lạc Dương Thành.",
+      "branches": {
+        "report_magistrate": {
+          "name": "Áp Giải Phủ Doãn",
+          "desc": "Nộp lên Nha Môn xử đúng luật pháp."
+        },
+        "pardon_penitent": {
+          "name": "Dung Thứ Hoàn Lương",
+          "desc": "Mở đường sinh lộ để người lầm lỡ lập công chuộc tội."
+        }
+      }
+    },
+    "RQ-COM-01": {
+      "name": "Kỳ Ngộ: Lão Tửu Bên Đường",
+      "desc": "Gặp cao nhân mời chén rượu ngộ đạo ven sơn đạo."
+    },
+    "RQ-COM-02": {
+      "name": "Kỳ Ngộ: Xe Tiêu Hỏng Bánh",
+      "desc": "Ra tay tiếp ứng đội tiêu đang gặp nạn trên quan đạo."
+    },
+    "RQ-COM-03": {
+      "name": "Kỳ Ngộ: Mạch Quặng Lộ Thiên",
+      "desc": "Nhặt được tinh thiết lộ thiên sau trận mưa rừng."
+    },
+    "RQ-COM-04": {
+      "name": "Kỳ Ngộ: Cao Tăng Thuyết Kệ",
+      "desc": "Nghe một câu kệ sáng suốt khai mở Tĩnh Ngộ."
+    },
+    "RQ-COM-05": {
+      "name": "Kỳ Ngộ: Vườn Dược Hoang",
+      "desc": "Thu hái dược thảo quý mọc ven suối rừng."
+    },
+    "RQ-LEG-01": {
+      "name": "Truyền Kỳ: Độc Cô Kiếm Trủng",
+      "desc": "Chiêm nghiệm kiếm ý bất diệt lưu trên vách đá cổ."
+    },
+    "RQ-LEG-02": {
+      "name": "Truyền Kỳ: Ngũ Hành Giao Cảm",
+      "desc": "Thấu hiểu quy luật tương sinh tương khắc giữa trời đất."
+    },
+    "RQ-LEG-03": {
+      "name": "Truyền Kỳ: Đạo Sĩ Cưỡi Hạc",
+      "desc": "Gặp dị nhân truyền thụ bí quyết lưu chuyển nguyên khí."
+    },
+    "RQ-LEG-04": {
+      "name": "Truyền Kỳ: Bảo Tàng Lò Cổ",
+      "desc": "Khai quật kho tinh thiết và bảo thạch trăm năm."
+    },
+    "RQ-LEG-05": {
+      "name": "Truyền Kỳ: Đỉnh Núi Luận Đạo",
+      "desc": "Tranh biện võ đạo dưới ánh trăng khai ngộ cảnh giới."
+    },
+    "SQ-SECT-THIEU_LAM": {
+      "name": "Môn Phái: Tàng Kinh Các Thiếu Lâm",
+      "desc": "Hoàn thành khảo nghiệm dành riêng cho đệ tử Thiếu Lâm Tự."
+    },
+    "SQ-SECT-VO_DANG": {
+      "name": "Môn Phái: Tử Tiêu Minh Thệ",
+      "desc": "Hoàn thành khảo nghiệm dành riêng cho đệ tử Võ Đang Phái."
+    },
+    "PQ-KIM": {
+      "name": "Nghề Ngũ Hành: Thần Công Đúc Khí",
+      "desc": "Rèn luyện tay nghề hành Kim tinh thông bách luyện."
+    },
+    "PQ-MOC": {
+      "name": "Nghề Ngũ Hành: Thần Nông Cứu Thế",
+      "desc": "Vun trồng linh thảo hành Mộc giữ vững nguồn dược."
+    },
+    "PQ-THUY": {
+      "name": "Nghề Ngũ Hành: Dược Vương Chế Tán",
+      "desc": "Điều chế đơn dược hành Thủy trợ chiến bền bỉ."
+    },
+    "PQ-HOA": {
+      "name": "Nghề Ngũ Hành: Cửu Đỉnh Hỏa Trù",
+      "desc": "Nấu nướng món ngon hành Hỏa bổ trợ khí huyết."
+    },
+    "PQ-THO": {
+      "name": "Nghề Ngũ Hành: Vạn Lý Long Tiêu",
+      "desc": "Hộ tống tiêu kỳ hành Thổ an toàn suốt lộ trình."
+    },
+    "DQ-01": {
+      "name": "Nhật Nhiệm: Tuần Tra Trừ Bạo",
+      "desc": "Đánh bại ác đồ quấy nhiễu dọc tuyến đường hành tẩu."
+    },
+    "DQ-02": {
+      "name": "Nhật Nhiệm: Tích Trữ Quân Nhu",
+      "desc": "Thu thập khoáng thảo phục vụ rèn luyện mỗi ngày."
+    },
+    "DQ-03": {
+      "name": "Nhật Nhiệm: Chiêm Nghiệm Võ Học",
+      "desc": "Duy trì nhịp tu luyện Chu Thiên ổn định trong ngày."
+    },
+    "WK-01": {
+      "name": "Tuần Nhiệm: Chinh Chiến Giang Hồ",
+      "desc": "Giữ vững phong độ giao chiến và tích lũy chiến công cả tuần."
+    },
+    "WK-02": {
+      "name": "Tuần Nhiệm: Nghệ Nhân Bách Nghề",
+      "desc": "Hoàn thành chuỗi chế tác thủ công nâng cao thực lực."
+    }
+  },
+  "achievements": {
+    "ach_realm_innate": {
+      "name": "Bước Vào Tiên Thiên",
+      "desc": "Đột phá cảnh giới đạt đến Tiên Thiên."
+    },
+    "ach_realm_grandmaster": {
+      "name": "Nhất Đại Tông Sư",
+      "desc": "Đột phá cảnh giới đạt đến Tông Sư."
+    },
+    "ach_realm_great_grandmaster": {
+      "name": "Kinh Thế Đại Tông Sư",
+      "desc": "Đột phá cảnh giới đạt đến Đại Tông Sư."
+    },
+    "ach_relay_pioneer": {
+      "name": "Khách Bộ Giang Hồ",
+      "desc": "Khai thông ít nhất 2 Dịch Trạm trên bản đồ."
+    },
+    "ach_relay_explorer": {
+      "name": "Vạn Lý Du Hiệp",
+      "desc": "Khai thông 4 Dịch Trạm nối liền các vùng đất."
+    },
+    "ach_prof_level_2": {
+      "name": "Thợ Lành Nghề",
+      "desc": "Nâng một nghề Ngũ Hành đạt cấp 2."
+    },
+    "ach_prof_five_crafts": {
+      "name": "Bách Luyện Thành Tài",
+      "desc": "Hoàn thành tổng cộng 5 lần chế tác nghề Ngũ Hành."
+    },
+    "ach_natal_stage_3": {
+      "name": "Linh Binh Hộ Chủ",
+      "desc": "Đột phá Thần Binh Bản Mệnh đạt Giai 3 xuất khiếu hộ thân."
+    },
+    "ach_natal_mingji": {
+      "name": "Khắc Ấn Minh Ký",
+      "desc": "Ngưng kết Minh Ký vào Thần Binh Bản Mệnh."
+    },
+    "ach_sect_disciple": {
+      "name": "Danh Môn Chính Tông",
+      "desc": "Gia nhập một môn phái võ lâm."
+    },
+    "ach_market_merchant": {
+      "name": "Thương Giả Lạc Dương",
+      "desc": "Thu về 100 bạc tích lũy từ Chợ Ký Gửi."
+    },
+    "ach_quest_chronicle": {
+      "name": "Chấp Bút Giang Hồ Chí",
+      "desc": "Hoàn thành nhận thưởng 3 nhiệm vụ võ lâm."
+    },
+    "ach_combat_slayer": {
+      "name": "Thân Kinh Bách Chiến",
+      "desc": "Hạ gục 10 kẻ địch trên giang hồ."
+    }
+  },
+  "titles": {
+    "title_tan_thu_giang_ho": {
+      "name": "Tân Thủ Giang Hồ"
+    },
+    "title_tien_thien_vo_gia": {
+      "name": "Tiên Thiên Võ Giả"
+    },
+    "title_tong_su_trung_nguyen": {
+      "name": "Tông Sư Trung Nguyên"
+    },
+    "title_giang_ho_hoa_giai": {
+      "name": "Hòa Giải Giang Hồ"
+    },
+    "title_doc_hanh_hiep": {
+      "name": "Độc Hành Hiệp"
+    },
+    "title_bo_khoai_nghia_si": {
+      "name": "Bộ Khoái Nghĩa Sĩ"
+    },
+    "title_dai_tri_nhuoc_ngu": {
+      "name": "Đại Trí Nhược Ngu"
+    },
+    "title_ky_ngo_truyen_ky": {
+      "name": "Kỳ Ngộ Truyền Kỳ"
+    },
+    "title_thieu_lam_ho_phap": {
+      "name": "Thiếu Lâm Hộ Pháp"
+    },
+    "title_vo_dang_that_hiep": {
+      "name": "Võ Đang Thất Hiệp"
+    },
+    "title_thanh_tu_tien_thien": {
+      "name": "Thành Tựu Tiên Thiên"
+    },
+    "title_cao_vo_dai_tong_su": {
+      "name": "Cao Võ Đại Tông Sư"
+    },
+    "title_than_binh_ho_chu": {
+      "name": "Thần Binh Hộ Chủ"
+    },
+    "title_gian_thuong_ky_gui": {
+      "name": "Thương Nhân Lạc Dương"
+    }
+  },
+  "cosmetics": {
+    "rarities": {
+      "pham": "Phẩm",
+      "huyen": "Huyền",
+      "dia": "Địa",
+      "thien": "Thiên",
+      "tuyet_the": "Tuyệt Thế"
+    },
+    "outfits": {
+      "outfit_vo_mon_nam_default": {
+        "name": "Võ Môn Thanh Bào (Nam)",
+        "desc": "Trang phục võ giả sơ nhập nhẹ nhàng, đổi trọn bộ hình ảnh 8 hướng."
+      },
+      "outfit_vo_mon_nu_default": {
+        "name": "Võ Môn Thanh Thường (Nữ)",
+        "desc": "Nữ trang võ môn thanh thoát, đổi trọn bộ hình ảnh nữ hiệp."
+      },
+      "outfit_giang_ho_lang_khach": {
+        "name": "Giang Hồ Lãng Khách Y",
+        "desc": "Áo choàng phong trần của lữ khách phiêu bạt Tứ Hải."
+      },
+      "outfit_lanh_nguyet_nu_hiep": {
+        "name": "Lãnh Nguyệt Nữ Hiệp Trang",
+        "desc": "Lam y ánh trăng thanh nhã, đổi diện mạo nữ hiệp 8 hướng."
+      },
+      "outfit_thien_co_bach_y": {
+        "name": "Thiên Cơ Bạch Y",
+        "desc": "Bạch bào cao sĩ thanh tịnh, không cộng chỉ số chiến đấu."
+      },
+      "outfit_van_thu_ngoc_nu": {
+        "name": "Vân Thụ Ngọc Nữ Y",
+        "desc": "Ngọc y nhẹ tựa mây bay dành cho nữ hiệp võ lâm."
+      },
+      "outfit_bach_duong_kiem_ton": {
+        "name": "Bạch Dương Kiếm Tôn Bào",
+        "desc": "Kiếm bào uy nghi của bậc kiếm khách lừng danh Trung Nguyên."
+      },
+      "outfit_tuyet_the_vo_lam_chi_ton": {
+        "name": "Tuyệt Thế Võ Lâm Chí Tôn",
+        "desc": "Thượng phục tuyệt thế hiếm có, đổi trọn mô hình nữ hiệp 8 hướng."
+      }
+    }
+  },
+  "jianghu": {
+    "tabs": {
+      "quests": "Nhiệm Vụ & Kỳ Ngộ",
+      "achievements": "Thành Tựu & Danh Hiệu",
+      "wardrobe": "Tủ Y Phục"
+    },
+    "rewards": {
+      "silver": "Bạc",
+      "insight": "Tĩnh Ngộ",
+      "combatExp": "Kinh Nghiệm Võ",
+      "profExp": "Kinh Nghiệm Nghề",
+      "outfitTokens": "Lệnh Bài Y Phục",
+      "cosmeticSilk": "Tơ Gấm",
+      "titlePrefix": "Danh Hiệu",
+      "marketSlots": "Ô Ký Gửi"
+    },
+    "quests": {
+      "encounterTitle": "Kỳ Ngộ Giang Hồ Trực Tuyến",
+      "encounterStats": "Kỳ Ngộ Thường hôm nay: {used}/{cap} · Điểm Tích Lũy Truyền Kỳ: {pity}",
+      "zeroEquipmentRollsNote": "0 Trang Bị Rơi Sẵn (Chỉ Nghề + Bạc + Tĩnh Ngộ)",
+      "triggerEncounterBtn": "Thăm Dò Kỳ Ngộ",
+      "encounterTimer": "Còn {sec}s",
+      "claimEncounterBtn": "Nhận Kỳ Ngộ",
+      "dismissEncounterBtn": "Bỏ Qua",
+      "encounterOnlyHint": "Kích hoạt qua Thăm Dò Kỳ Ngộ",
+      "actLabel": "Hồi {act}",
+      "claimedTag": "Đã Hoàn Thành",
+      "progressTag": "Tiến Độ {done}/{target}",
+      "reqZone": "Khu Vực",
+      "reqRealm": "Cảnh Giới",
+      "reqSect": "Môn Phái",
+      "reqProf": "Nghề Ngũ Hành",
+      "acceptBtn": "Nhận Nhiệm Vụ",
+      "advanceBtn": "Ghi Nhận Tiến Độ",
+      "claimBtn": "Nhận Thưởng",
+      "filters": {
+        "all": "Tất Cả",
+        "main_story": "Chính Tuyến",
+        "unique_side": "Ngoại Truyện Nhánh",
+        "random": "Kỳ Ngộ",
+        "sect_profession": "Môn Phái & Nghề",
+        "recurring": "Nhật & Tuần"
+      },
+      "tiers": {
+        "main_story": "Chính Tuyến",
+        "unique_side": "Ngoại Truyện",
+        "random_common": "Kỳ Ngộ Thường",
+        "random_legendary": "Kỳ Ngộ Truyền Kỳ",
+        "sect_story": "Môn Phái",
+        "profession_mastery": "Nghề Ngũ Hành",
+        "recurring_daily": "Nhiệm Vụ Ngày",
+        "recurring_weekly": "Nhiệm Vụ Tuần"
+      }
+    },
+    "achievements": {
+      "titleHeader": "Bảng Thành Tựu Cao Võ & Danh Hiệu",
+      "summaryLine": "Đã nhận {claimed}/{total} Thành Tựu · Danh Hiệu mở khóa: {titles}",
+      "marketSlotBadge": "Ô Chợ Ký Gửi: {total} (+{bonus} Thưởng)",
+      "equippedTitleLabel": "Danh Hiệu Đang Đeo",
+      "noTitleEquipped": "Chưa đeo danh hiệu",
+      "unequipTitleBtn": "Tháo Danh Hiệu",
+      "noTitlesUnlockedHint": "Hoàn thành nhiệm vụ hoặc thành tựu để mở khóa Danh Hiệu.",
+      "claimedTag": "Đã Nhận",
+      "claimBtn": "Nhận Thành Tựu",
+      "lockedBtn": "Chưa Đạt",
+      "categories": {
+        "realm": "Cảnh Giới",
+        "profession": "Nghề Nghiệp",
+        "natal_weapon": "Thần Binh",
+        "sect": "Môn Phái",
+        "exploration": "Du Hành",
+        "economy": "Thương Mại",
+        "quest": "Giang Hồ Chí"
+      }
+    },
+    "wardrobe": {
+      "bannerTitle": "Cẩm Y Các (0 Chỉ Số Chiến Đấu)",
+      "currencyLine": "Lệnh Bài Y Phục: {tokens} · Tơ Gấm: {silk} · Tổng Lượt Rút: {pulls}",
+      "zeroP2wBadge": "0 P2W · Thuần Ngoại Hình",
+      "fullModelSwapNote": "Đổi Trọn Mô Hình 8 Hướng (Full Model Swap)",
+      "pityDia": "Bảo Đảm Địa: {cur}/{max}",
+      "pityThien": "Bảo Đảm Thiên: {cur}/{max}",
+      "pityTuyetThe": "Bảo Đảm Tuyệt Thế: {cur}/{max}",
+      "pullOneBtn": "Rút 1 Lần (1 Lệnh Bài)",
+      "pullTenBtn": "Rút 10 Lần (10 Lệnh Bài)",
+      "recentPullsTitle": "Lịch Sử Rút Gần Đây",
+      "spritePackLabel": "Gói Mô Hình",
+      "equippedTag": "Đang Mặc",
+      "equipOutfitBtn": "Mặc Y Phục",
+      "silkCostLabel": "Đổi: {cost} Tơ Gấm · Trùng: +{dup}",
+      "exchangeSilkBtn": "Đổi {cost} Tơ Gấm"
+    }
+  },
+  "m5": {
+    "errors": {
+      "unknown_quest": "Không tìm thấy nhiệm vụ này.",
+      "quest_already_active": "Nhiệm vụ này đang được tiến hành.",
+      "quest_already_claimed": "Bạn đã hoàn thành và nhận thưởng nhiệm vụ này.",
+      "quest_prerequisite_unmet": "Cần hoàn thành nhiệm vụ tiền đề trước.",
+      "realm_too_low": "Cảnh giới hiện tại chưa đủ để tiếp nhận.",
+      "sect_requirement_unmet": "Chưa đáp ứng điều kiện môn phái.",
+      "matching_profession_required": "Cần trang bị đúng nghề Ngũ Hành tương ứng.",
+      "quest_not_active": "Nhiệm vụ chưa được tiếp nhận.",
+      "quest_not_ready": "Chưa hoàn tất mục tiêu nhiệm vụ hoặc chưa đến khu vực yêu cầu.",
+      "encounter_already_active": "Đang có một Kỳ Ngộ chưa xử lý.",
+      "encounter_zone_cooldown": "Vừa thăm dò kỳ ngộ xong, hãy chờ giây lát.",
+      "no_eligible_encounter": "Chưa phát hiện kỳ ngộ phù hợp lúc này.",
+      "no_active_encounter": "Không có Kỳ Ngộ nào đang hoạt động.",
+      "unknown_encounter": "Kỳ Ngộ không hợp lệ.",
+      "common_encounter_daily_cap": "Đã đạt giới hạn 2 Kỳ Ngộ Thường trong ngày.",
+      "encounter_already_claimed": "Kỳ Ngộ truyền kỳ này đã được nhận trọn đời.",
+      "unknown_achievement": "Không tìm thấy thành tựu.",
+      "already_claimed": "Thành tựu này đã được nhận trước đó.",
+      "achievement_locked": "Chưa đạt điều kiện mở khóa thành tựu.",
+      "title_not_unlocked": "Chưa mở khóa danh hiệu này.",
+      "invalid_pull_count": "Số lượt rút phải là 1 hoặc 10.",
+      "insufficient_outfit_tokens": "Không đủ Lệnh Bài Y Phục.",
+      "unknown_outfit": "Không tìm thấy y phục.",
+      "already_owned": "Bạn đã sở hữu bộ y phục này.",
+      "insufficient_cosmetic_silk": "Không đủ Tơ Gấm để đổi y phục.",
+      "outfit_not_owned": "Bạn chưa sở hữu bộ y phục này.",
+      "coordinator_unavailable": "Phiên trò chơi chưa sẵn sàng.",
+      "blocked": "Thao tác chưa hợp lệ lúc này."
+    }
+  },
+  "dungeons": {
+    "dungeon_tang_kinh_cac": {
+      "name": "Bí Cảnh Tàng Kinh Các",
+      "desc": "Đột nhập mật các đoạt Ngọc Giản võ học và giấy cổ chép tâm pháp."
+    },
+    "dungeon_huyet_tri_luyen_cot": {
+      "name": "Huyết Trì Luyện Cốt",
+      "desc": "Tôi luyện cân cốt giữa ao khoáng thảo, thu thập Huyết Tinh Thạch."
+    },
+    "dungeon_co_lo_ren": {
+      "name": "Cổ Lò Rèn Trung Nguyên",
+      "desc": "Lò rèn cổ nóng rực sản xuất Tinh Thiết và Bảo Thạch Đúc Khí."
+    },
+    "dungeon_duoc_vuong_coc": {
+      "name": "Dược Vương Cốc",
+      "desc": "Thung lũng dược thảo hiểm trở cất giấu Bạch Ngân Thảo và Ngũ Hành Tinh Hoa."
+    },
+    "dungeon_tu_bao_son_trang": {
+      "name": "Tụ Bảo Sơn Trang",
+      "desc": "Kho báu võ lâm tích trữ Đoạn Bảo Thạch và Ngọc Khảm Ngũ Hành."
+    },
+    "dungeon_vo_lam_loi_dai_tuan": {
+      "name": "Võ Lâm Lôi Đài Tuần",
+      "desc": "Lôi đài xếp hạng sát thương tuần với phần thưởng Ngọc Khảm và Lệnh Bài Y Phục."
+    },
+    "dungeon_tu_tuong_dai_boss": {
+      "name": "Tứ Tượng Đại Boss",
+      "desc": "Thử thách Đại Tông Sư xếp hạng tuần rèn Thần Binh Nguyên Phôi."
+    }
+  },
+  "auras": {
+    "phan_chan": {
+      "name": "Vòng Sáng Phản Chấn",
+      "desc": "Phản lại một phần sát thương cận chiến lên kẻ tấn công."
+    },
+    "tat_phong": {
+      "name": "Vòng Sáng Tật Phong",
+      "desc": "Gia tăng tốc độ di chuyển và ra chiêu của quái tinh anh."
+    },
+    "thiet_huyet": {
+      "name": "Vòng Sáng Thiết Huyết",
+      "desc": "Tăng vọt Khí Huyết tối đa giúp quái trụ vững cực lâu."
+    },
+    "doc_vu": {
+      "name": "Vòng Sáng Độc Vụ",
+      "desc": "Phát tán chướng khí quanh thân gây áp lực liên tục."
+    },
+    "ho_khang": {
+      "name": "Vòng Sáng Hộ Kháng",
+      "desc": "Gia cố sinh lực và sức chống chịu Ngũ Hành."
+    },
+    "cuong_bao": {
+      "name": "Vòng Sáng Cuồng Bạo",
+      "desc": "Kích phát cuồng nộ khi sinh lực xuống thấp, tăng tốc và lực đánh."
+    }
+  },
+  "worldBosses": {
+    "boss_gold_metal": {
+      "name": "Kim Mao Sư Vương (Hoàng Kim Kim)"
+    },
+    "boss_gold_wood": {
+      "name": "Độc Long Miêu Cương (Hoàng Kim Mộc)"
+    },
+    "boss_gold_water": {
+      "name": "Bích Ba Giao Chủ (Hoàng Kim Thủy)"
+    },
+    "boss_gold_fire": {
+      "name": "Xích Diễm Pháp Vương (Hoàng Kim Hỏa)"
+    },
+    "boss_gold_earth": {
+      "name": "Sơn Nhạc Kim Cang (Hoàng Kim Thổ)"
+    }
+  },
+  "dungeon": {
+    "poolHeader": "Hồ Thể Lực Nhận Thưởng: {cur} / {max}",
+    "poolRefillHint": "Hồi đầy tuyến tính sau 24 giờ · Vào Bí Cảnh tốn 0 Thể Lực, chỉ trừ khi Nhận Thưởng.",
+    "zeroGearNote": "0 Trang Bị Rơi Sẵn (Chỉ Nghề + Bạc + Ngọc + Nguyên Phôi)",
+    "tabs": {
+      "dungeons": "7 Bí Cảnh Cao Võ",
+      "bestiary": "Đồ Giám & Boss Hoàng Kim",
+      "offers": "Hòm Thưởng ({count})"
+    },
+    "rulesTitle": "Quy Luật Bí Cảnh Võ Lâm",
+    "weeklyDamageLabel": "Tổng Sát Thương Tứ Tượng Tuần: {dmg}",
+    "zeroEntryStaminaPill": "0 Thể Lực Vào Cửa",
+    "unlimitedDailyPill": "Không Giới Hạn Lượt Ngày",
+    "noSweepPill": "Không Càn Quét Tự Động",
+    "coopTag": "Tổ Đội Co-op",
+    "weeklyRankedTag": "Xếp Hạng Tuần",
+    "clearsLabel": "Số Lần Vượt: {count}",
+    "claimCostLabel": "Mức Nhận: {cost} Thể Lực",
+    "enterBtn": "Vào Bí Cảnh (0 Thể Lực)",
+    "completeBtn": "Hoàn Thành Chiến Trận"
+  },
+  "bestiary": {
+    "beggarIntelTitle": "Tình Báo Sớm Cái Bang (3+ Túi)",
+    "beggarIntelBadge": "Tin Độc Quyền",
+    "beggarIntelDesc": "Bản đồ xuất hiện 5 Boss Hoàng Kim Ngũ Hành và thuộc tính khắc chế:",
+    "assassinTitle": "Sát Thủ Lệnh Hàng Ngày",
+    "assassinUsage": "Đã nhận hôm nay: {used} / {cap}",
+    "acceptAssassinBtn": "Nhận Sát Thủ Lệnh",
+    "completeAssassinBtn": "Kết Liễu Mục Tiêu",
+    "goldenBossesTitle": "5 Boss Hoàng Kim Ngũ Hành",
+    "challengeBossBtn": "Góp Sát Thương Boss",
+    "tiersTitle": "5 Cấp Quái Vật Võ Lâm",
+    "aurasTitle": "6 Vòng Sáng Tinh Anh (JX1)",
+    "statHp": "Khí Huyết",
+    "statSpeed": "Tốc Độ",
+    "statReflect": "Phản Cận Chiến",
+    "statEnrage": "Cuồng Bạo dưới",
+    "tiers": {
+      "normal": "Thường (Bạch Danh)",
+      "elite_blue": "Tinh Anh Lam",
+      "elite_gold": "Tinh Anh Hoàng Kim",
+      "assassin_boss": "Sát Thủ BOSS",
+      "golden_world_boss": "Boss Hoàng Kim Đại Thế Giới"
+    },
+    "assassin": {
+      "tier_0": "Truy Nã Hậu Thiên · Ác Đồ Sơn Đạo",
+      "tier_1": "Truy Nã Tiên Thiên · Hắc Y Sát Thủ",
+      "tier_2": "Truy Nã Tông Sư · Huyết Đao Đường Chủ",
+      "tier_3": "Truy Nã Đại Tông Sư · Ảnh Vệ Ma Đầu"
+    },
+    "bossZones": {
+      "wild_lac_duong_tung_cuoc": "Dã Ngoại Lạc Dương · Tùng Cước",
+      "wild_hac_thuy_chuong_lam": "Miêu Cương Hắc Thủy · Chướng Lâm",
+      "wild_to_chau_thai_ho": "Giang Nam Thái Hồ · Bến Bích Ba",
+      "wild_to_chau_duoc_son": "Giang Nam Dược Sơn · Hỏa Cốc",
+      "wild_tuong_duong_han_thuy": "Tương Dương Hán Thủy · Thạch Lũy"
+    }
+  },
+  "offers": {
+    "queueTitle": "Hàng Chờ Phần Thưởng (Hạn 72 Giờ)",
+    "queueCount": "Đang giữ: {count} / {max} gói thưởng",
+    "queueDesc": "Mỗi gói thưởng nhận được từ Bí Cảnh, Sát Thủ Lệnh hoặc Boss có thể chọn x1 / x2 / x3 Thể Lực để lãnh, hoặc Bỏ Qua miễn phí (0 Thể Lực).",
+    "emptyHint": "Chưa có gói thưởng nào chờ lãnh. Hãy vượt Bí Cảnh, làm Sát Thủ Lệnh hoặc đánh Boss Hoàng Kim.",
+    "ttlHoursLeft": "Còn {hours} giờ",
+    "claimTierBtn": "Lãnh x{tier} ({cost} TL)",
+    "dismissBtn": "Bỏ Qua (0 TL)",
+    "sources": {
+      "dungeon": "Bí Cảnh",
+      "elite_gold": "Tinh Anh Vàng",
+      "assassin_boss": "Sát Thủ Lệnh",
+      "golden_world_boss": "Boss Hoàng Kim",
+      "sect_arena": "Lôi Đài Phái"
+    }
+  },
+  "m6": {
+    "errors": {
+      "unknown_dungeon": "Không tìm thấy Bí Cảnh này.",
+      "realm_too_low": "Cảnh giới hiện tại chưa đủ để bước vào Bí Cảnh.",
+      "offer_not_found": "Không tìm thấy gói thưởng hoặc đã xử lý xong.",
+      "offer_expired": "Gói thưởng đã quá hạn 72 giờ và bị thu hồi.",
+      "invalid_claim_tier": "Mức nhận thưởng phải là x1, x2 hoặc x3.",
+      "insufficient_stamina": "Thể Lực không đủ cho mức x này; hãy chờ hồi hoặc chọn Bỏ Qua (0 TL).",
+      "contract_already_active": "Đang có một Sát Thủ Lệnh chưa hoàn thành.",
+      "daily_assassin_cap_reached": "Đã hết 3 lượt Sát Thủ Lệnh trong ngày UTC.",
+      "no_active_contract": "Chưa nhận Sát Thủ Lệnh nào.",
+      "unknown_golden_boss": "Không tìm thấy Boss Hoàng Kim này.",
+      "invalid_damage": "Giá trị sát thương không hợp lệ.",
+      "coordinator_unavailable": "Phiên trò chơi chưa sẵn sàng.",
+      "blocked": "Không thể thực hiện thao tác lúc này."
+    }
+  },
+  "multiplayer": {
+    "headerTitle": "Liên Tầng Giang Hồ · Phân Tầng & Tỷ Thí",
+    "capacitySummary": "Sức chứa: Thành Trấn {townMin}-{townMax} người · Dã Ngoại / Quan Đạo {wildMin}-{wildMax} người",
+    "transportModes": {
+      "local_authoritative": "Chế Độ Nội Bộ (Local Hub)",
+      "remote_ws_supabase": "Máy Chủ VPS / Supabase"
+    },
+    "tabs": {
+      "shard": "Phân Tầng & Chat",
+      "duelCoop": "1v1 Tỷ Thí & Co-op 3 Người",
+      "convoyPvp": "Áp Tiêu & Truy Nã Mức A"
+    },
+    "regions": {
+      "town": "Thành Trấn (40-50)",
+      "wilderness": "Dã Ngoại (15-20)",
+      "convoy_road": "Tuyến Đường Tiêu (15-20)",
+      "sect_hub": "Sơn Môn Phái (40)"
+    },
+    "stances": {
+      "walk": "Bộ Hành",
+      "mount": "Tuấn Mã (Tốc Độ)",
+      "peaceful": "Hòa Bình",
+      "combat": "Chiến Đấu"
+    },
+    "shard": {
+      "listTitle": "Danh Sách Phân Tầng Khu Vực",
+      "peersTitle": "Hào Kiệt Lân Cận (Soi Hồ Sơ Võ Lâm)"
+    },
+    "inspect": {
+      "sectLabel": "Môn Phái",
+      "kitLabel": "Bộ Chiêu Thức",
+      "outfitLabel": "Ngoại Trang",
+      "titleLabel": "Danh Hiệu",
+      "stanceLabel": "Trạng Thái",
+      "zoneLabel": "Khu Vực"
+    },
+    "chat": {
+      "title": "Kênh Thảo Luận Giang Hồ (Tối Đa 30 Tin)",
+      "emptyHint": "Chưa có tin nhắn nào. Hãy gửi lời chào đến võ lâm đồng đạo.",
+      "placeholder": "Nhập tin nhắn giang hồ...",
+      "sendBtn": "Gửi Tin",
+      "channels": {
+        "world": "Thế Giới",
+        "shard": "Phân Tầng",
+        "sect": "Môn Phái"
+      }
+    },
+    "duel": {
+      "title": "1v1 Tỷ Thí Công Bằng",
+      "nonLethalBadge": "Sàn {floor} HP · 0 Tử Vong · Hồi Chiêu 60s",
+      "statsLine": "Số Trận Thắng: {wins} · Chờ Tái Đấu: {cd}s",
+      "winnerLabel": "Người Thắng: {winner}",
+      "startBtn": "Mở Tỷ Thí 1v1",
+      "resolveWinBtn": "Ra Chiêu Kết Thúc",
+      "statuses": {
+        "invite": "Đang Mời",
+        "countdown": "Đếm Ngược 3s",
+        "active": "Đang Giao Đấu",
+        "finished": "Đã Phân Thắng Bại"
+      }
+    },
+    "coop": {
+      "title": "Tổ Đội Co-op 3 Người",
+      "claimPoolZeroTicketBadge": "ClaimResourcePool 24h · 0 Vé Vào Cửa",
+      "clearsLine": "Số Lần Vượt Co-op: {clears} · Tổ Đội Tối Đa: {max} Người",
+      "partyProgress": "Thành Viên: {count}/{max} · HP Boss Khóa: {hp}",
+      "createBtn": "Lập Đội 3/3 Người",
+      "clearBtn": "Hoàn Thành Co-op (Nhận Gói Thưởng)",
+      "statuses": {
+        "forming": "Đang Lập Đội",
+        "starting": "Khóa HP Boss",
+        "active": "Đang Giao Chiến",
+        "cleared": "Đã Vượt Ải",
+        "failed": "Thất Bại"
+      }
+    },
+    "convoy": {
+      "title": "Áp Tiêu Thủ Công",
+      "fastTravelLockedBadge": "Đang Áp Tiêu: Khóa Dịch Trạm",
+      "rulesSummary": "Quan Đạo Sơ Cấp 0 PvP · Hiểm Địa Tây Nam mở Cướp Tiêu (3s tụ khí). Luôn khóa Dịch Trạm khi đang áp tiêu.",
+      "pvpRouteTag": "Tuyến Có PvP",
+      "safeRouteTag": "Tuyến 0 PvP An Toàn",
+      "cargoLine": "Giá Trị Tiêu: {cargo} Bạc · Cọc: {deposit} Bạc · Tiến Độ: {pct}%",
+      "startSafeBtn": "Nhận Tiêu An Toàn (0 PvP)",
+      "startPvpBtn": "Nhận Tiêu Hiểm Địa (PvP)",
+      "deliverBtn": "Giao Tiêu Hoàn Tất",
+      "startHiemDiaBtn": "Nhận Tiêu Hiểm Địa (PvP Cao)"
+    },
+    "bounty": {
+      "title": "Truy Nã & Phạt Mức A",
+      "satKhiBadge": "Sát Khí: {val}",
+      "telemetryLine": "Tang Vật Cướp Tiêu: {contraband} Bạc · Tiền Thưởng Truy Nã: {bounty} Bạc · Giam Thiên Lao: {prisonSec}s",
+      "levelASummary": "Phạt Mức A: Tịch thu 100% tang vật + nộp phạt Bạc + debuff Thiên Lao 300s + xóa Sát Khí (0 xóa nhân vật). Sát Khí giảm -10 mỗi 10 phút online ngoài Khu An Toàn.",
+      "robPvpBtn": "Kích Hoạt Cướp Tiêu (3s Tụ Khí)",
+      "captureLevelABtn": "Thi Hành Truy Nã (Phạt Mức A)"
+    }
+  },
+  "m7": {
+    "errors": {
+      "prison_debuff_active": "Đang chịu thời gian giam Thiên Lao (300s).",
+      "duel_on_cooldown": "Chưa hết thời gian chờ 60 giây giữa hai trận Tỷ Thí.",
+      "duel_already_active": "Đang có một trận Tỷ Thí chưa kết thúc.",
+      "no_pending_duel_invite": "Không có lời mời Tỷ Thí nào đang chờ.",
+      "duel_invite_expired": "Lời mời Tỷ Thí đã hết hạn.",
+      "no_active_duel": "Hiện không có trận Tỷ Thí nào đang diễn ra.",
+      "unknown_dungeon": "Không tìm thấy Bí Cảnh Co-op.",
+      "coop_not_supported_for_dungeon": "Bí Cảnh này chỉ hỗ trợ đi đơn, không hỗ trợ Co-op.",
+      "coop_already_active": "Đang có một tổ đội Co-op chưa hoàn tất.",
+      "coop_not_forming": "Tổ đội Co-op không ở trạng thái chiêu mộ.",
+      "member_already_in_party": "Thành viên này đã ở trong tổ đội.",
+      "coop_party_full": "Tổ đội đã đủ tối đa 3 người.",
+      "coop_not_starting": "Tổ đội chưa qua bước chuẩn bị khóa HP Boss.",
+      "coop_member_not_found": "Không tìm thấy thành viên trong tổ đội.",
+      "no_coop_session": "Chưa tạo phiên Co-op nào.",
+      "member_not_disconnected": "Thành viên vẫn đang kết nối bình thường.",
+      "reconnect_grace_expired": "Đã quá hạn 90 giây kết nối lại tổ đội.",
+      "coop_not_active": "Trận Co-op chưa bắt đầu giao chiến.",
+      "coop_reward_already_emitted": "Phần thưởng của trận Co-op này đã được phát.",
+      "convoy_already_active": "Đang có một chuyến Tiêu Xe chưa giao xong.",
+      "insufficient_silver_for_deposit": "Không đủ Bạc để đặt cọc nhận Tiêu Xe.",
+      "no_active_convoy": "Hiện không có Tiêu Xe nào đang áp tải.",
+      "safe_zone_blocks_pk": "Khu An Toàn nghiêm cấm PK cướp tiêu.",
+      "novice_convoy_road_no_pvp": "Quan Đạo Sơ Cấp bảo hộ 0 PvP.",
+      "not_convoy_road_no_pvp": "Chỉ có thể cướp tiêu PK trên Tuyến Quan Đạo hợp lệ.",
+      "sect_vow_blocks_convoy_pk": "Giới luật môn phái cấm hành vi cướp tiêu.",
+      "pk_warmup_telegraph_incomplete": "Chưa đủ 3 giây tụ khí cảnh báo PK.",
+      "not_wanted": "Nhân vật không bị truy nã và không có Sát Khí.",
+      "coordinator_unavailable": "Phiên trò chơi chưa sẵn sàng.",
+      "blocked": "Thao tác chưa hợp lệ lúc này."
+    }
+  },
+  "advisor": {
+    "title": "Võ Đồ Chỉ Nam",
+    "bottleneck": {
+      "pendingTalent": {
+        "title": "Chờ Chọn Thiên Phú Đột Phá",
+        "desc": "Còn {current} lượt chọn Thiên Phú chưa lĩnh hội."
+      },
+      "breakthroughReady": {
+        "title": "Sẵn Sàng Vượt Lôi Đài Đột Phá",
+        "desc": "Lĩnh Ngộ đủ điều kiện bước vào khảo nghiệm cảnh giới."
+      },
+      "claimPoolNearCap": {
+        "title": "Quỹ Lĩnh Thưởng Đầy ({current}%)",
+        "desc": "Thu hoạch Bí Cảnh sớm để không tràn quỹ 24 giờ."
+      },
+      "emptyEquipmentSlots": {
+        "title": "Còn Ô Trang Bị Trống ({current}/{target})",
+        "desc": "Trang bị đủ Binh Khí, Giáp, Thú Cưỡi tại Thương Hội/Chế Tác."
+      },
+      "unspentInsight": {
+        "title": "Có Lĩnh Ngộ Đủ Nâng Huyệt Tâm Pháp",
+        "desc": "Đang có {current}/{target} Lĩnh Ngộ mở Huyệt mới."
+      },
+      "bodyRefinementReady": {
+        "title": "Có Thể Tôi Luyện Luyện Thể",
+        "desc": "Dùng Lĩnh Ngộ mở bước Luyện Thể / Kinh Mạch tiếp theo."
+      },
+      "unspentCombatExp": {
+        "title": "Sẵn Sàng Nâng Cấp Hộp Chiêu",
+        "desc": "Kinh nghiệm chiến đấu ({current}) đủ thăng bậc Tâm Pháp."
+      },
+      "sectUnjoined": {
+        "title": "Chưa Bái Nhập Môn Phái",
+        "desc": "Tìm 5 đại môn phái học Tam Pháp và nhận phúc lợi."
+      }
+    }
+  },
+  "ux": {
+    "guidingWind": {
+      "guideBtn": "Dẫn Lộ",
+      "guidingBadge": "Đang Dẫn",
+      "pillText": "Thanh Phong Dẫn Lộ -> {zone} ({hops} chặng)",
+      "clearBtn": "Tắt"
+    },
+    "defeatReport": {
+      "title": "Chiến Báo Hồi Ức",
+      "subtitle": "Tại {zone} · Tổng sát thương gánh chịu: {dmg}",
+      "dismissBtn": "Đóng",
+      "openDrawerBtn": "Cải Thiện Ngay: {drawer}",
+      "secondaryDrawerBtn": "Xem Thêm: {drawer}",
+      "skillHeading": "Chiêu Thức Gây Sát Thương Cao",
+      "causes": {
+        "telegraph_avoidance": "Né Chiêu Cảnh Báo Đỏ",
+        "qi_management": "Quản Lý Chân Khí (MP)",
+        "defensive_gear": "Phòng Ngự & Trang Bị",
+        "crowd_control": "Kháng Khống Chế (CC)"
+      },
+      "tiers": {
+        "normal": "Thường",
+        "elite": "Tinh Anh",
+        "boss": "Thủ Lĩnh"
+      },
+      "otherSource": "Chiêu Thức Khác",
+      "unknownSkill": "Chiêu Thức Địch"
+    }
+  },
+  "hd2d": {
+    "env": {
+      "timePrefix": "Giờ",
+      "weatherPrefix": "Tiết",
+      "time": {
+        "auto": "Tự động",
+        "dawn": "Bình Minh",
+        "noon": "Ban Trưa",
+        "dusk": "Hoàng Hôn",
+        "night": "Ban Đêm"
+      },
+      "weather": {
+        "biome": "Theo vùng",
+        "clear": "Quang đãng",
+        "rain": "Mưa rào",
+        "cherry-blossoms": "Hoa anh đào",
+        "falling-leaves": "Lá thu",
+        "snow": "Tuyết rơi",
+        "spores": "Chướng khí",
+        "mist": "Sương mù"
+      }
+    }
+  }
+}

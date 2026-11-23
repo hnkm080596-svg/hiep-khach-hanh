@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "2.3.0-mcs1",
+  "sceneId": "sect_ngu_doc",
+  "projection": {
+    "projectionId": "mcs-ortho-25d-v1",
+    "version": 1,
+    "canvas": {
+      "width": 7680,
+      "height": 4224
+    },
+    "scale": 1,
+    "tierOffsets": {
+      "t0": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    "yPositive": "down"
+  },
+  "tiers": [
+    {
+      "id": "t0",
+      "elevationUnits": 0
+    }
+  ],
+  "actorProfiles": [
+    {
+      "id": "human",
+      "footRadiusX": 12,
+      "footRadiusY": 6,
+      "plannerRadiusX": 14,
+      "plannerRadiusY": 7
+    }
+  ],
+  "artSourceHashes": {
+    "overview": "246259ea67065461a7374fea08e2c4c7bae2e837ad0e9f3250ec348994afc332"
+  },
+  "visualBackdrop": {
+    "id": "backdrop_sect_ngu_doc_hd2d",
+    "label": "Ngu Doc Giao (Scene103 Living HD-2D 7680x4224)",
+    "kind": "none",
+    "artSha256": "246259ea67065461a7374fea08e2c4c7bae2e837ad0e9f3250ec348994afc332"
+  },
+  "navigationStatus": "draft",
+  "revision": 1
+}

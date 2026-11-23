@@ -1,0 +1,124 @@
+{
+  "zoneId": "road_so_cap_giang_nam",
+  "category": "convoy_road",
+  "zoneTierIndex": 0,
+  "isSafeZone": false,
+  "shardMaxPlayers": 20,
+  "ambientAudioKey": "dayForest",
+  "defaultSurfaceTerrain": "Road00",
+  "connectedZoneIds": [
+    "town_gia_hung",
+    "town_lac_duong"
+  ],
+  "sourceManifest": "public/assets/maps/road_so_cap_giang_nam/living-layers.json",
+  "publishedGround": "public/assets/maps/road_so_cap_giang_nam/overview.png",
+  "canvas": {
+    "width": 5952,
+    "height": 4224
+  },
+  "camera": {
+    "type": "ORTHO",
+    "pitchDeg": 66.0,
+    "yawDeg": 0.0,
+    "orthoScaleMeters": 137.174
+  },
+  "scalePxPerMeter": 43.39,
+  "safeSpawn": {
+    "x": 2098,
+    "y": 3126
+  },
+  "relayStation": {
+    "id": "relay_road_so_cap",
+    "label": "Tra Quan Quan Dao So Cap",
+    "position": {
+      "x": 2590,
+      "y": 1894
+    },
+    "interactionRadius": 65
+  },
+  "portals": [
+    {
+      "id": "portal_road_to_gia_hung",
+      "toZone": "town_gia_hung",
+      "position": {
+        "x": 5462,
+        "y": 3782
+      }
+    },
+    {
+      "id": "portal_road_to_lac_duong",
+      "toZone": "town_lac_duong",
+      "position": {
+        "x": 5590,
+        "y": 1678
+      }
+    }
+  ],
+  "ambushSpawns": [
+    {
+      "id": "spawn_bandit_ambush_1",
+      "position": {
+        "x": 2162,
+        "y": 3418
+      }
+    },
+    {
+      "id": "spawn_bandit_ambush_2",
+      "position": {
+        "x": 1926,
+        "y": 2810
+      }
+    },
+    {
+      "id": "spawn_bandit_ambush_3",
+      "position": {
+        "x": 3770,
+        "y": 1834
+      }
+    }
+  ],
+  "patrolWaypoints": [
+    {
+      "id": "patrol_01_south_entry",
+      "position": {
+        "x": 4462,
+        "y": 3774
+      }
+    },
+    {
+      "id": "patrol_02_south_bend",
+      "position": {
+        "x": 2338,
+        "y": 3494
+      }
+    },
+    {
+      "id": "patrol_03_west_ambush",
+      "position": {
+        "x": 1882,
+        "y": 2666
+      }
+    },
+    {
+      "id": "patrol_04_mid_bend",
+      "position": {
+        "x": 2186,
+        "y": 2146
+      }
+    },
+    {
+      "id": "patrol_05_tea_post",
+      "position": {
+        "x": 3010,
+        "y": 1978
+      }
+    },
+    {
+      "id": "patrol_06_north_exit",
+      "position": {
+        "x": 4722,
+        "y": 1790
+      }
+    }
+  ]
+}

@@ -1,0 +1,1758 @@
+{
+  "schemaVersion": "1.0.0-mcs",
+  "sceneId": "wild_gia_hung_truc_lam",
+  "publishRevision": "r1-96f70221e565-18f95fcf",
+  "zoneWidth": 8000,
+  "zoneHeight": 3840,
+  "projectionRef": "mcs-ortho-25d-v1@v1",
+  "worldGeometry": {
+    "tiers": [
+      {
+        "id": "t0",
+        "elevationUnits": 0
+      }
+    ],
+    "projectionScale": 1,
+    "tierOffsets": {
+      "t0": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    "projectedWalkSurfaces": [
+      {
+        "id": "walk_wild_gia_hung_truc_lam_main",
+        "points": [
+          {
+            "x": 592,
+            "y": 1984
+          },
+          {
+            "x": 1792,
+            "y": 1488
+          },
+          {
+            "x": 2080,
+            "y": 1456
+          },
+          {
+            "x": 3088,
+            "y": 1504
+          },
+          {
+            "x": 3200,
+            "y": 1696
+          },
+          {
+            "x": 3168,
+            "y": 1776
+          },
+          {
+            "x": 2704,
+            "y": 1760
+          },
+          {
+            "x": 2704,
+            "y": 1648
+          },
+          {
+            "x": 1520,
+            "y": 1936
+          },
+          {
+            "x": 1472,
+            "y": 2016
+          },
+          {
+            "x": 1360,
+            "y": 2000
+          },
+          {
+            "x": 1408,
+            "y": 2064
+          },
+          {
+            "x": 1296,
+            "y": 2240
+          },
+          {
+            "x": 1312,
+            "y": 2320
+          },
+          {
+            "x": 2224,
+            "y": 2256
+          },
+          {
+            "x": 2256,
+            "y": 2176
+          },
+          {
+            "x": 2384,
+            "y": 2112
+          },
+          {
+            "x": 2416,
+            "y": 2048
+          },
+          {
+            "x": 2528,
+            "y": 2064
+          },
+          {
+            "x": 2512,
+            "y": 2224
+          },
+          {
+            "x": 3232,
+            "y": 2000
+          },
+          {
+            "x": 4256,
+            "y": 2224
+          },
+          {
+            "x": 4224,
+            "y": 2416
+          },
+          {
+            "x": 4016,
+            "y": 2480
+          },
+          {
+            "x": 4048,
+            "y": 2544
+          },
+          {
+            "x": 4288,
+            "y": 2464
+          },
+          {
+            "x": 4576,
+            "y": 2624
+          },
+          {
+            "x": 4544,
+            "y": 2736
+          },
+          {
+            "x": 4464,
+            "y": 2704
+          },
+          {
+            "x": 4496,
+            "y": 2768
+          },
+          {
+            "x": 4688,
+            "y": 2816
+          },
+          {
+            "x": 5216,
+            "y": 2576
+          },
+          {
+            "x": 5408,
+            "y": 2640
+          },
+          {
+            "x": 5488,
+            "y": 2640
+          },
+          {
+            "x": 5488,
+            "y": 2592
+          },
+          {
+            "x": 5360,
+            "y": 2576
+          },
+          {
+            "x": 5392,
+            "y": 2496
+          },
+          {
+            "x": 5456,
+            "y": 2448
+          },
+          {
+            "x": 6400,
+            "y": 2352
+          },
+          {
+            "x": 7344,
+            "y": 2336
+          },
+          {
+            "x": 7344,
+            "y": 2736
+          },
+          {
+            "x": 6800,
+            "y": 2816
+          },
+          {
+            "x": 6000,
+            "y": 2848
+          },
+          {
+            "x": 6032,
+            "y": 2736
+          },
+          {
+            "x": 6000,
+            "y": 2736
+          },
+          {
+            "x": 5936,
+            "y": 2864
+          },
+          {
+            "x": 5840,
+            "y": 2912
+          },
+          {
+            "x": 5744,
+            "y": 2880
+          },
+          {
+            "x": 5744,
+            "y": 2848
+          },
+          {
+            "x": 5632,
+            "y": 2896
+          },
+          {
+            "x": 3872,
+            "y": 2832
+          },
+          {
+            "x": 3712,
+            "y": 2480
+          },
+          {
+            "x": 3584,
+            "y": 2384
+          },
+          {
+            "x": 3344,
+            "y": 2352
+          },
+          {
+            "x": 3296,
+            "y": 2560
+          },
+          {
+            "x": 3136,
+            "y": 2496
+          },
+          {
+            "x": 3168,
+            "y": 2320
+          },
+          {
+            "x": 1808,
+            "y": 2608
+          },
+          {
+            "x": 1776,
+            "y": 2672
+          },
+          {
+            "x": 1584,
+            "y": 2656
+          },
+          {
+            "x": 1616,
+            "y": 2576
+          },
+          {
+            "x": 1056,
+            "y": 2512
+          },
+          {
+            "x": 1024,
+            "y": 2592
+          },
+          {
+            "x": 928,
+            "y": 2656
+          },
+          {
+            "x": 640,
+            "y": 2624
+          },
+          {
+            "x": 560,
+            "y": 2064
+          }
+        ],
+        "provenance": "wild_gia_hung_truc_lam_main"
+      }
+    ],
+    "projectedObstacles": [
+      {
+        "id": "blocker_obs_001",
+        "points": [
+          {
+            "x": 1072,
+            "y": 2016
+          },
+          {
+            "x": 1088,
+            "y": 2016
+          },
+          {
+            "x": 1088,
+            "y": 2000
+          },
+          {
+            "x": 1120,
+            "y": 2000
+          },
+          {
+            "x": 1120,
+            "y": 2032
+          },
+          {
+            "x": 1104,
+            "y": 2032
+          },
+          {
+            "x": 1104,
+            "y": 2048
+          },
+          {
+            "x": 1072,
+            "y": 2048
+          }
+        ],
+        "provenance": "blocker:obs_001"
+      },
+      {
+        "id": "blocker_obs_002",
+        "points": [
+          {
+            "x": 1280,
+            "y": 2016
+          },
+          {
+            "x": 1328,
+            "y": 2016
+          },
+          {
+            "x": 1328,
+            "y": 2048
+          },
+          {
+            "x": 1280,
+            "y": 2048
+          }
+        ],
+        "provenance": "blocker:obs_002"
+      },
+      {
+        "id": "blocker_obs_003",
+        "points": [
+          {
+            "x": 6720,
+            "y": 2432
+          },
+          {
+            "x": 6864,
+            "y": 2432
+          },
+          {
+            "x": 6864,
+            "y": 2464
+          },
+          {
+            "x": 6832,
+            "y": 2464
+          },
+          {
+            "x": 6832,
+            "y": 2480
+          },
+          {
+            "x": 6736,
+            "y": 2480
+          },
+          {
+            "x": 6736,
+            "y": 2464
+          },
+          {
+            "x": 6720,
+            "y": 2464
+          }
+        ],
+        "provenance": "blocker:obs_003"
+      },
+      {
+        "id": "blocker_obs_004",
+        "points": [
+          {
+            "x": 6592,
+            "y": 2720
+          },
+          {
+            "x": 6608,
+            "y": 2720
+          },
+          {
+            "x": 6608,
+            "y": 2704
+          },
+          {
+            "x": 6640,
+            "y": 2704
+          },
+          {
+            "x": 6640,
+            "y": 2736
+          },
+          {
+            "x": 6624,
+            "y": 2736
+          },
+          {
+            "x": 6624,
+            "y": 2752
+          },
+          {
+            "x": 6592,
+            "y": 2752
+          }
+        ],
+        "provenance": "blocker:obs_004"
+      },
+      {
+        "id": "border_top",
+        "points": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 8000,
+            "y": 0
+          },
+          {
+            "x": 8000,
+            "y": 24
+          },
+          {
+            "x": 0,
+            "y": 24
+          }
+        ],
+        "provenance": "borderMargin"
+      },
+      {
+        "id": "border_bottom",
+        "points": [
+          {
+            "x": 0,
+            "y": 3816
+          },
+          {
+            "x": 8000,
+            "y": 3816
+          },
+          {
+            "x": 8000,
+            "y": 3840
+          },
+          {
+            "x": 0,
+            "y": 3840
+          }
+        ],
+        "provenance": "borderMargin"
+      },
+      {
+        "id": "border_left",
+        "points": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 24,
+            "y": 0
+          },
+          {
+            "x": 24,
+            "y": 3840
+          },
+          {
+            "x": 0,
+            "y": 3840
+          }
+        ],
+        "provenance": "borderMargin"
+      },
+      {
+        "id": "border_right",
+        "points": [
+          {
+            "x": 7976,
+            "y": 0
+          },
+          {
+            "x": 8000,
+            "y": 0
+          },
+          {
+            "x": 8000,
+            "y": 3840
+          },
+          {
+            "x": 7976,
+            "y": 3840
+          }
+        ],
+        "provenance": "borderMargin"
+      }
+    ],
+    "connectorCorridors": [],
+    "conditionalCorridors": [],
+    "actorProfiles": [
+      {
+        "id": "human",
+        "actorFoot": {
+          "radiusX": 12,
+          "radiusY": 6
+        },
+        "plannerFoot": {
+          "radiusX": 14,
+          "radiusY": 7
+        }
+      }
+    ]
+  },
+  "spawns": [
+    {
+      "id": "safeSpawn",
+      "actorProfileId": "human",
+      "projected": {
+        "x": 3200,
+        "y": 2240
+      }
+    },
+    {
+      "id": "relay_wild_gia_hung_truc_lam",
+      "actorProfileId": "human",
+      "projected": {
+        "x": 3456,
+        "y": 2208
+      }
+    },
+    {
+      "id": "boss_wild_truc_lam",
+      "actorProfileId": "human",
+      "projected": {
+        "x": 6960,
+        "y": 2512
+      }
+    },
+    {
+      "id": "node_truc_lam_wood_bamboo_shared_1",
+      "actorProfileId": "human",
+      "projected": {
+        "x": 1088,
+        "y": 2176
+      }
+    },
+    {
+      "id": "node_truc_lam_wood_herb_shared_1",
+      "actorProfileId": "human",
+      "projected": {
+        "x": 2816,
+        "y": 1584
+      }
+    },
+    {
+      "id": "node_truc_lam_earth_stone_shared_1",
+      "actorProfileId": "human",
+      "projected": {
+        "x": 5152,
+        "y": 2784
+      }
+    },
+    {
+      "id": "node_truc_lam_wood_bamboo_contested_1",
+      "actorProfileId": "human",
+      "projected": {
+        "x": 5632,
+        "y": 2720
+      }
+    },
+    {
+      "id": "node_truc_lam_wood_herb_contested_1",
+      "actorProfileId": "human",
+      "projected": {
+        "x": 6784,
+        "y": 2576
+      }
+    },
+    {
+      "id": "node_truc_lam_earth_stone_contested_1",
+      "actorProfileId": "human",
+      "projected": {
+        "x": 7168,
+        "y": 2496
+      }
+    },
+    {
+      "id": "patrol_01",
+      "actorProfileId": "human",
+      "projected": {
+        "x": 1184,
+        "y": 2304
+      }
+    },
+    {
+      "id": "patrol_02",
+      "actorProfileId": "human",
+      "projected": {
+        "x": 2240,
+        "y": 1600
+      }
+    },
+    {
+      "id": "patrol_03",
+      "actorProfileId": "human",
+      "projected": {
+        "x": 3888,
+        "y": 2512
+      }
+    },
+    {
+      "id": "patrol_04",
+      "actorProfileId": "human",
+      "projected": {
+        "x": 5360,
+        "y": 2736
+      }
+    },
+    {
+      "id": "patrol_05",
+      "actorProfileId": "human",
+      "projected": {
+        "x": 5840,
+        "y": 2688
+      }
+    },
+    {
+      "id": "patrol_06",
+      "actorProfileId": "human",
+      "projected": {
+        "x": 6688,
+        "y": 2560
+      }
+    }
+  ],
+  "portals": [
+    {
+      "id": "portal_wild_truc_lam_to_gia_hung",
+      "label": "Tay Truc Lam Mon - Huong Gia Hung Thanh",
+      "centerProjected": {
+        "x": 768,
+        "y": 2240
+      },
+      "polyProjected": [
+        {
+          "x": 736,
+          "y": 2208
+        },
+        {
+          "x": 800,
+          "y": 2208
+        },
+        {
+          "x": 800,
+          "y": 2272
+        },
+        {
+          "x": 736,
+          "y": 2272
+        }
+      ],
+      "boundsProjected": {
+        "x": 736,
+        "y": 2208,
+        "width": 64,
+        "height": 64
+      },
+      "targetSceneId": "town_gia_hung",
+      "targetConnectorId": "portal_gia_hung_to_wild_truc_lam",
+      "targetSpawnWorld": {
+        "x": 2528,
+        "y": 2477
+      },
+      "targetSpawnProjected": {
+        "x": 2528,
+        "y": 2477
+      },
+      "targetTierId": "t0",
+      "targetFacing": "west",
+      "safeFootprintRadius": 24,
+      "bidirectional": true
+    },
+    {
+      "id": "portal_wild_truc_lam_to_thanh_phong",
+      "label": "Bac Son Truc Linh - Huong Thanh Phong Thon",
+      "centerProjected": {
+        "x": 2624,
+        "y": 1568
+      },
+      "polyProjected": [
+        {
+          "x": 2592,
+          "y": 1536
+        },
+        {
+          "x": 2656,
+          "y": 1536
+        },
+        {
+          "x": 2656,
+          "y": 1600
+        },
+        {
+          "x": 2592,
+          "y": 1600
+        }
+      ],
+      "boundsProjected": {
+        "x": 2592,
+        "y": 1536,
+        "width": 64,
+        "height": 64
+      },
+      "targetSceneId": "zone_starter_courtyard",
+      "targetConnectorId": "portal_thanh_phong_to_wild_truc_lam",
+      "targetSpawnWorld": {
+        "x": 2015,
+        "y": 2065
+      },
+      "targetSpawnProjected": {
+        "x": 2015,
+        "y": 2065
+      },
+      "targetTierId": "t0",
+      "targetFacing": "north",
+      "safeFootprintRadius": 24,
+      "bidirectional": true
+    }
+  ],
+  "staticBlockers": [
+    {
+      "id": "blocker_obs_001",
+      "points": [
+        {
+          "x": 1072,
+          "y": 2016
+        },
+        {
+          "x": 1088,
+          "y": 2016
+        },
+        {
+          "x": 1088,
+          "y": 2000
+        },
+        {
+          "x": 1120,
+          "y": 2000
+        },
+        {
+          "x": 1120,
+          "y": 2032
+        },
+        {
+          "x": 1104,
+          "y": 2032
+        },
+        {
+          "x": 1104,
+          "y": 2048
+        },
+        {
+          "x": 1072,
+          "y": 2048
+        }
+      ],
+      "provenance": "blocker:obs_001"
+    },
+    {
+      "id": "blocker_obs_002",
+      "points": [
+        {
+          "x": 1280,
+          "y": 2016
+        },
+        {
+          "x": 1328,
+          "y": 2016
+        },
+        {
+          "x": 1328,
+          "y": 2048
+        },
+        {
+          "x": 1280,
+          "y": 2048
+        }
+      ],
+      "provenance": "blocker:obs_002"
+    },
+    {
+      "id": "blocker_obs_003",
+      "points": [
+        {
+          "x": 6720,
+          "y": 2432
+        },
+        {
+          "x": 6864,
+          "y": 2432
+        },
+        {
+          "x": 6864,
+          "y": 2464
+        },
+        {
+          "x": 6832,
+          "y": 2464
+        },
+        {
+          "x": 6832,
+          "y": 2480
+        },
+        {
+          "x": 6736,
+          "y": 2480
+        },
+        {
+          "x": 6736,
+          "y": 2464
+        },
+        {
+          "x": 6720,
+          "y": 2464
+        }
+      ],
+      "provenance": "blocker:obs_003"
+    },
+    {
+      "id": "blocker_obs_004",
+      "points": [
+        {
+          "x": 6592,
+          "y": 2720
+        },
+        {
+          "x": 6608,
+          "y": 2720
+        },
+        {
+          "x": 6608,
+          "y": 2704
+        },
+        {
+          "x": 6640,
+          "y": 2704
+        },
+        {
+          "x": 6640,
+          "y": 2736
+        },
+        {
+          "x": 6624,
+          "y": 2736
+        },
+        {
+          "x": 6624,
+          "y": 2752
+        },
+        {
+          "x": 6592,
+          "y": 2752
+        }
+      ],
+      "provenance": "blocker:obs_004"
+    }
+  ],
+  "requiredRoutes": [
+    {
+      "id": "safe_spawn_to_relay",
+      "actorProfileId": "human",
+      "fromProjected": {
+        "x": 3200,
+        "y": 2240
+      },
+      "toProjected": {
+        "x": 3456,
+        "y": 2208
+      },
+      "mustBeReachable": true,
+      "kernelRoute": [
+        {
+          "x": 3456,
+          "y": 2208
+        }
+      ]
+    },
+    {
+      "id": "safe_spawn_to_portal_gia_hung",
+      "actorProfileId": "human",
+      "fromProjected": {
+        "x": 3200,
+        "y": 2240
+      },
+      "toProjected": {
+        "x": 768,
+        "y": 2240
+      },
+      "mustBeReachable": true,
+      "kernelRoute": [
+        {
+          "x": 3192,
+          "y": 2232
+        },
+        {
+          "x": 2504,
+          "y": 2232
+        },
+        {
+          "x": 2072,
+          "y": 2280
+        },
+        {
+          "x": 1304,
+          "y": 2328
+        },
+        {
+          "x": 760,
+          "y": 2232
+        },
+        {
+          "x": 768,
+          "y": 2240
+        }
+      ]
+    },
+    {
+      "id": "safe_spawn_to_portal_thanh_phong",
+      "actorProfileId": "human",
+      "fromProjected": {
+        "x": 3200,
+        "y": 2240
+      },
+      "toProjected": {
+        "x": 2624,
+        "y": 1568
+      },
+      "mustBeReachable": true,
+      "kernelRoute": [
+        {
+          "x": 3192,
+          "y": 2232
+        },
+        {
+          "x": 2504,
+          "y": 2232
+        },
+        {
+          "x": 2072,
+          "y": 2280
+        },
+        {
+          "x": 1304,
+          "y": 2328
+        },
+        {
+          "x": 1192,
+          "y": 2200
+        },
+        {
+          "x": 1352,
+          "y": 2040
+        },
+        {
+          "x": 1352,
+          "y": 2024
+        },
+        {
+          "x": 1336,
+          "y": 2008
+        },
+        {
+          "x": 1848,
+          "y": 1496
+        },
+        {
+          "x": 2616,
+          "y": 1560
+        },
+        {
+          "x": 2624,
+          "y": 1568
+        }
+      ]
+    },
+    {
+      "id": "safe_spawn_to_boss_wild_truc_lam",
+      "actorProfileId": "human",
+      "fromProjected": {
+        "x": 3200,
+        "y": 2240
+      },
+      "toProjected": {
+        "x": 6960,
+        "y": 2512
+      },
+      "mustBeReachable": true,
+      "kernelRoute": [
+        {
+          "x": 3192,
+          "y": 2232
+        },
+        {
+          "x": 4008,
+          "y": 2520
+        },
+        {
+          "x": 4040,
+          "y": 2552
+        },
+        {
+          "x": 4088,
+          "y": 2552
+        },
+        {
+          "x": 4520,
+          "y": 2792
+        },
+        {
+          "x": 4680,
+          "y": 2824
+        },
+        {
+          "x": 4712,
+          "y": 2824
+        },
+        {
+          "x": 4920,
+          "y": 2728
+        },
+        {
+          "x": 5096,
+          "y": 2648
+        },
+        {
+          "x": 5496,
+          "y": 2648
+        },
+        {
+          "x": 6840,
+          "y": 2392
+        },
+        {
+          "x": 6952,
+          "y": 2504
+        },
+        {
+          "x": 6960,
+          "y": 2512
+        }
+      ]
+    },
+    {
+      "id": "safe_spawn_to_node_truc_lam_wood_bamboo_shared_1",
+      "actorProfileId": "human",
+      "fromProjected": {
+        "x": 3200,
+        "y": 2240
+      },
+      "toProjected": {
+        "x": 1088,
+        "y": 2176
+      },
+      "mustBeReachable": true,
+      "kernelRoute": [
+        {
+          "x": 3192,
+          "y": 2232
+        },
+        {
+          "x": 2504,
+          "y": 2232
+        },
+        {
+          "x": 2072,
+          "y": 2280
+        },
+        {
+          "x": 1304,
+          "y": 2328
+        },
+        {
+          "x": 1080,
+          "y": 2168
+        },
+        {
+          "x": 1088,
+          "y": 2176
+        }
+      ]
+    },
+    {
+      "id": "safe_spawn_to_node_truc_lam_wood_herb_shared_1",
+      "actorProfileId": "human",
+      "fromProjected": {
+        "x": 3200,
+        "y": 2240
+      },
+      "toProjected": {
+        "x": 2816,
+        "y": 1584
+      },
+      "mustBeReachable": true,
+      "kernelRoute": [
+        {
+          "x": 3192,
+          "y": 2232
+        },
+        {
+          "x": 2504,
+          "y": 2232
+        },
+        {
+          "x": 2072,
+          "y": 2280
+        },
+        {
+          "x": 1304,
+          "y": 2328
+        },
+        {
+          "x": 1192,
+          "y": 2200
+        },
+        {
+          "x": 1352,
+          "y": 2040
+        },
+        {
+          "x": 1352,
+          "y": 2024
+        },
+        {
+          "x": 1336,
+          "y": 2008
+        },
+        {
+          "x": 1848,
+          "y": 1496
+        },
+        {
+          "x": 2808,
+          "y": 1576
+        },
+        {
+          "x": 2816,
+          "y": 1584
+        }
+      ]
+    },
+    {
+      "id": "safe_spawn_to_node_truc_lam_earth_stone_shared_1",
+      "actorProfileId": "human",
+      "fromProjected": {
+        "x": 3200,
+        "y": 2240
+      },
+      "toProjected": {
+        "x": 5152,
+        "y": 2784
+      },
+      "mustBeReachable": true,
+      "kernelRoute": [
+        {
+          "x": 3192,
+          "y": 2232
+        },
+        {
+          "x": 4008,
+          "y": 2520
+        },
+        {
+          "x": 4040,
+          "y": 2552
+        },
+        {
+          "x": 4088,
+          "y": 2552
+        },
+        {
+          "x": 4520,
+          "y": 2792
+        },
+        {
+          "x": 4680,
+          "y": 2824
+        },
+        {
+          "x": 4712,
+          "y": 2824
+        },
+        {
+          "x": 4920,
+          "y": 2728
+        },
+        {
+          "x": 5144,
+          "y": 2776
+        },
+        {
+          "x": 5152,
+          "y": 2784
+        }
+      ]
+    },
+    {
+      "id": "safe_spawn_to_node_truc_lam_wood_bamboo_contested_1",
+      "actorProfileId": "human",
+      "fromProjected": {
+        "x": 3200,
+        "y": 2240
+      },
+      "toProjected": {
+        "x": 5632,
+        "y": 2720
+      },
+      "mustBeReachable": true,
+      "kernelRoute": [
+        {
+          "x": 3192,
+          "y": 2232
+        },
+        {
+          "x": 4008,
+          "y": 2520
+        },
+        {
+          "x": 4040,
+          "y": 2552
+        },
+        {
+          "x": 4088,
+          "y": 2552
+        },
+        {
+          "x": 4520,
+          "y": 2792
+        },
+        {
+          "x": 4680,
+          "y": 2824
+        },
+        {
+          "x": 4712,
+          "y": 2824
+        },
+        {
+          "x": 4920,
+          "y": 2728
+        },
+        {
+          "x": 5096,
+          "y": 2648
+        },
+        {
+          "x": 5496,
+          "y": 2648
+        },
+        {
+          "x": 5624,
+          "y": 2712
+        },
+        {
+          "x": 5632,
+          "y": 2720
+        }
+      ]
+    },
+    {
+      "id": "safe_spawn_to_node_truc_lam_wood_herb_contested_1",
+      "actorProfileId": "human",
+      "fromProjected": {
+        "x": 3200,
+        "y": 2240
+      },
+      "toProjected": {
+        "x": 6784,
+        "y": 2576
+      },
+      "mustBeReachable": true,
+      "kernelRoute": [
+        {
+          "x": 3192,
+          "y": 2232
+        },
+        {
+          "x": 4008,
+          "y": 2520
+        },
+        {
+          "x": 4040,
+          "y": 2552
+        },
+        {
+          "x": 4088,
+          "y": 2552
+        },
+        {
+          "x": 4520,
+          "y": 2792
+        },
+        {
+          "x": 4680,
+          "y": 2824
+        },
+        {
+          "x": 4712,
+          "y": 2824
+        },
+        {
+          "x": 4920,
+          "y": 2728
+        },
+        {
+          "x": 5096,
+          "y": 2648
+        },
+        {
+          "x": 5496,
+          "y": 2648
+        },
+        {
+          "x": 6776,
+          "y": 2568
+        },
+        {
+          "x": 6784,
+          "y": 2576
+        }
+      ]
+    },
+    {
+      "id": "safe_spawn_to_node_truc_lam_earth_stone_contested_1",
+      "actorProfileId": "human",
+      "fromProjected": {
+        "x": 3200,
+        "y": 2240
+      },
+      "toProjected": {
+        "x": 7168,
+        "y": 2496
+      },
+      "mustBeReachable": true,
+      "kernelRoute": [
+        {
+          "x": 3192,
+          "y": 2232
+        },
+        {
+          "x": 4008,
+          "y": 2520
+        },
+        {
+          "x": 4040,
+          "y": 2552
+        },
+        {
+          "x": 4088,
+          "y": 2552
+        },
+        {
+          "x": 4520,
+          "y": 2792
+        },
+        {
+          "x": 4680,
+          "y": 2824
+        },
+        {
+          "x": 4712,
+          "y": 2824
+        },
+        {
+          "x": 4920,
+          "y": 2728
+        },
+        {
+          "x": 5096,
+          "y": 2648
+        },
+        {
+          "x": 5496,
+          "y": 2648
+        },
+        {
+          "x": 7032,
+          "y": 2360
+        },
+        {
+          "x": 7160,
+          "y": 2488
+        },
+        {
+          "x": 7168,
+          "y": 2496
+        }
+      ]
+    },
+    {
+      "id": "safe_spawn_to_patrol_01",
+      "actorProfileId": "human",
+      "fromProjected": {
+        "x": 3200,
+        "y": 2240
+      },
+      "toProjected": {
+        "x": 1184,
+        "y": 2304
+      },
+      "mustBeReachable": true,
+      "kernelRoute": [
+        {
+          "x": 3192,
+          "y": 2232
+        },
+        {
+          "x": 2504,
+          "y": 2232
+        },
+        {
+          "x": 2072,
+          "y": 2280
+        },
+        {
+          "x": 1304,
+          "y": 2328
+        },
+        {
+          "x": 1176,
+          "y": 2296
+        },
+        {
+          "x": 1184,
+          "y": 2304
+        }
+      ]
+    },
+    {
+      "id": "safe_spawn_to_patrol_02",
+      "actorProfileId": "human",
+      "fromProjected": {
+        "x": 3200,
+        "y": 2240
+      },
+      "toProjected": {
+        "x": 2240,
+        "y": 1600
+      },
+      "mustBeReachable": true,
+      "kernelRoute": [
+        {
+          "x": 3192,
+          "y": 2232
+        },
+        {
+          "x": 2504,
+          "y": 2232
+        },
+        {
+          "x": 2072,
+          "y": 2280
+        },
+        {
+          "x": 1304,
+          "y": 2328
+        },
+        {
+          "x": 1192,
+          "y": 2200
+        },
+        {
+          "x": 1352,
+          "y": 2040
+        },
+        {
+          "x": 1352,
+          "y": 2024
+        },
+        {
+          "x": 1336,
+          "y": 2008
+        },
+        {
+          "x": 1848,
+          "y": 1496
+        },
+        {
+          "x": 2232,
+          "y": 1592
+        },
+        {
+          "x": 2240,
+          "y": 1600
+        }
+      ]
+    },
+    {
+      "id": "safe_spawn_to_patrol_03",
+      "actorProfileId": "human",
+      "fromProjected": {
+        "x": 3200,
+        "y": 2240
+      },
+      "toProjected": {
+        "x": 3888,
+        "y": 2512
+      },
+      "mustBeReachable": true,
+      "kernelRoute": [
+        {
+          "x": 3192,
+          "y": 2232
+        },
+        {
+          "x": 3832,
+          "y": 2456
+        },
+        {
+          "x": 3880,
+          "y": 2504
+        },
+        {
+          "x": 3888,
+          "y": 2512
+        }
+      ]
+    },
+    {
+      "id": "safe_spawn_to_patrol_04",
+      "actorProfileId": "human",
+      "fromProjected": {
+        "x": 3200,
+        "y": 2240
+      },
+      "toProjected": {
+        "x": 5360,
+        "y": 2736
+      },
+      "mustBeReachable": true,
+      "kernelRoute": [
+        {
+          "x": 3192,
+          "y": 2232
+        },
+        {
+          "x": 4008,
+          "y": 2520
+        },
+        {
+          "x": 4040,
+          "y": 2552
+        },
+        {
+          "x": 4088,
+          "y": 2552
+        },
+        {
+          "x": 4520,
+          "y": 2792
+        },
+        {
+          "x": 4680,
+          "y": 2824
+        },
+        {
+          "x": 4712,
+          "y": 2824
+        },
+        {
+          "x": 4920,
+          "y": 2728
+        },
+        {
+          "x": 5096,
+          "y": 2648
+        },
+        {
+          "x": 5352,
+          "y": 2728
+        },
+        {
+          "x": 5360,
+          "y": 2736
+        }
+      ]
+    },
+    {
+      "id": "safe_spawn_to_patrol_05",
+      "actorProfileId": "human",
+      "fromProjected": {
+        "x": 3200,
+        "y": 2240
+      },
+      "toProjected": {
+        "x": 5840,
+        "y": 2688
+      },
+      "mustBeReachable": true,
+      "kernelRoute": [
+        {
+          "x": 3192,
+          "y": 2232
+        },
+        {
+          "x": 4008,
+          "y": 2520
+        },
+        {
+          "x": 4040,
+          "y": 2552
+        },
+        {
+          "x": 4088,
+          "y": 2552
+        },
+        {
+          "x": 4520,
+          "y": 2792
+        },
+        {
+          "x": 4680,
+          "y": 2824
+        },
+        {
+          "x": 4712,
+          "y": 2824
+        },
+        {
+          "x": 4920,
+          "y": 2728
+        },
+        {
+          "x": 5096,
+          "y": 2648
+        },
+        {
+          "x": 5496,
+          "y": 2648
+        },
+        {
+          "x": 5832,
+          "y": 2680
+        },
+        {
+          "x": 5840,
+          "y": 2688
+        }
+      ]
+    },
+    {
+      "id": "safe_spawn_to_patrol_06",
+      "actorProfileId": "human",
+      "fromProjected": {
+        "x": 3200,
+        "y": 2240
+      },
+      "toProjected": {
+        "x": 6688,
+        "y": 2560
+      },
+      "mustBeReachable": true,
+      "kernelRoute": [
+        {
+          "x": 3192,
+          "y": 2232
+        },
+        {
+          "x": 4008,
+          "y": 2520
+        },
+        {
+          "x": 4040,
+          "y": 2552
+        },
+        {
+          "x": 4088,
+          "y": 2552
+        },
+        {
+          "x": 4520,
+          "y": 2792
+        },
+        {
+          "x": 4680,
+          "y": 2824
+        },
+        {
+          "x": 4712,
+          "y": 2824
+        },
+        {
+          "x": 4920,
+          "y": 2728
+        },
+        {
+          "x": 5096,
+          "y": 2648
+        },
+        {
+          "x": 5496,
+          "y": 2648
+        },
+        {
+          "x": 6680,
+          "y": 2552
+        },
+        {
+          "x": 6688,
+          "y": 2560
+        }
+      ]
+    }
+  ],
+  "conditionalStates": [],
+  "sourceHashes": {
+    "walk": "96f70221e565c8f97d2ad52e8517dec5cd84073b38bd1332f12237043abd93c2",
+    "projection": "18f95fcfae16c772fe3cf142638dd47dfe82d802b5e775f90f7c7abe44953844",
+    "art": "c0a52b762cb4e7255176dba0fa8d77a054f39fd7273d173f3bb7c5b0edc705c7"
+  },
+  "validationReportHash": "040cbd6d9295fdb4af0c772173f092bbab7c9465b708e09a64fbf118e7a8c6cb",
+  "compileReport": {
+    "ok": true,
+    "errors": [],
+    "warnings": [],
+    "reachability": {
+      "canonical": [
+        "wild_gia_hung_truc_lam_main"
+      ],
+      "compiled": [
+        "wild_gia_hung_truc_lam_main"
+      ],
+      "isomorphic": true
+    },
+    "walkHash": "96f70221e565c8f97d2ad52e8517dec5cd84073b38bd1332f12237043abd93c2"
+  }
+}

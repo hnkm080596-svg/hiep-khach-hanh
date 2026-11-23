@@ -1,0 +1,14 @@
+{
+  // Test-only TypeScript project covering architecture and property suites.
+  "extends": "@vue/tsconfig/tsconfig.dom.json",
+  "include": ["tests/architecture/**/*", "tests/property/**/*", "tests/simulation/**/*"],
+  "compilerOptions": {
+    "types": ["node", "vite/client"],
+    "paths": {
+      "@/*": ["./src/*"]
+    },
+    "noUncheckedIndexedAccess": true,
+    "noEmit": true,
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.tests.tsbuildinfo"
+  }
+}

@@ -1,0 +1,47 @@
+/* Studio global styles: dark tool theme, shared tokens (R0 ADR-008). */
+:root {
+  --mcs-bg: #0b0e12;
+  --mcs-panel: #121820;
+  --mcs-panel-alt: #1a2330;
+  --mcs-border: #2c3640;
+  --mcs-text: #cfe3d8;
+  --mcs-muted: #7e93a5;
+  --mcs-accent: #69f0ae;
+  --mcs-info: #4dd0e1;
+  --mcs-warn: #ffca28;
+  --mcs-danger: #ef5350;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--mcs-bg);
+  color: var(--mcs-text);
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 13px;
+}
+
+#app {
+  height: 100vh;
+}
+
+button {
+  font-family: inherit;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: #2c3640;
+  border-radius: 5px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}

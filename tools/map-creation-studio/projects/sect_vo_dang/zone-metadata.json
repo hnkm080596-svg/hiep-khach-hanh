@@ -1,0 +1,91 @@
+{
+  "zoneId": "sect_vo_dang",
+  "sourceManifest": "public/assets/maps/sect_vo_dang/living-layers.json",
+  "publishedGround": "public/assets/maps/sect_vo_dang/overview.png",
+  "canvas": {
+    "width": 8000,
+    "height": 7360
+  },
+  "camera": {
+    "type": "ORTHO",
+    "pitchDeg": 66,
+    "yawDeg": 0,
+    "orthoScaleMeters": 184.374
+  },
+  "scalePxPerMeter": 43.39,
+  "safeSpawn": {
+    "x": 3392,
+    "y": 3840
+  },
+  "relayStation": {
+    "id": "relay_vo_dang_tu_tieu",
+    "label": "Dich Tram Tu Tieu Cung",
+    "visualPosition": {
+      "x": 3140,
+      "y": 3810
+    },
+    "interactionPosition": {
+      "x": 3140,
+      "y": 3810
+    },
+    "interactionRadius": 80
+  },
+  "portals": [
+    {
+      "id": "portal_vo_dang_to_lac_duong",
+      "label": "Nam Nham Son Mon",
+      "targetZone": "town_lac_duong",
+      "position": {
+        "x": 3392,
+        "y": 5580
+      },
+      "targetSpawn": {
+        "x": 660,
+        "y": 1740
+      },
+      "radius": 60
+    }
+  ],
+  "npcs": [
+    {
+      "id": "npc_vo_dang_truong_mon",
+      "name": "Chuong Mon Vo Dang",
+      "role": "sect_leader",
+      "position": {
+        "x": 3392,
+        "y": 3100
+      },
+      "facing": "south"
+    },
+    {
+      "id": "npc_vo_dang_truong_tam_phong",
+      "name": "Thai Su Phu Truong Tam Phong",
+      "role": "sect_patriarch",
+      "position": {
+        "x": 2720,
+        "y": 2960
+      },
+      "facing": "south"
+    },
+    {
+      "id": "npc_vo_dang_du_lien_chau",
+      "name": "Nhi Hiep Du Lien Chau",
+      "role": "sect_sword_elder",
+      "position": {
+        "x": 6777,
+        "y": 2980
+      },
+      "facing": "west"
+    },
+    {
+      "id": "npc_vo_dang_truong_tung_khe",
+      "name": "Tu Hiep Truong Tung Khe",
+      "role": "sect_alchemy_elder",
+      "position": {
+        "x": 4080,
+        "y": 2960
+      },
+      "facing": "south"
+    }
+  ]
+}

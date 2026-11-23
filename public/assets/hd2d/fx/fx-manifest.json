@@ -1,0 +1,322 @@
+{
+  "schemaVersion": "1.0.0-hd2d-fx",
+  "mitAttribution": "patch-gg/pixelfx (MIT)",
+  "count": 15,
+  "effects": [
+    {
+      "id": "critters/bird",
+      "name": "Bird",
+      "category": "critters",
+      "sheet": "bird.webp",
+      "frameWidth": 112,
+      "frameHeight": 80,
+      "frameCount": 29,
+      "cols": 5,
+      "rows": 6,
+      "imageWidth": 560,
+      "imageHeight": 480,
+      "fps": 12,
+      "loop": true,
+      "pivot": [
+        56,
+        40
+      ],
+      "bytes": 7628,
+      "mitAttribution": "patch-gg/pixelfx (MIT)"
+    },
+    {
+      "id": "critters/butterfly",
+      "name": "Butterfly",
+      "category": "critters",
+      "sheet": "butterfly.webp",
+      "frameWidth": 128,
+      "frameHeight": 88,
+      "frameCount": 38,
+      "cols": 6,
+      "rows": 7,
+      "imageWidth": 768,
+      "imageHeight": 616,
+      "fps": 12,
+      "loop": true,
+      "pivot": [
+        64,
+        44
+      ],
+      "bytes": 94826,
+      "mitAttribution": "patch-gg/pixelfx (MIT)"
+    },
+    {
+      "id": "critters/fish-school",
+      "name": "Fish school",
+      "category": "critters",
+      "sheet": "fish-school.webp",
+      "frameWidth": 136,
+      "frameHeight": 80,
+      "frameCount": 58,
+      "cols": 6,
+      "rows": 10,
+      "imageWidth": 816,
+      "imageHeight": 800,
+      "fps": 12,
+      "loop": true,
+      "pivot": [
+        68,
+        40
+      ],
+      "bytes": 211308,
+      "mitAttribution": "patch-gg/pixelfx (MIT)"
+    },
+    {
+      "id": "critters/frog",
+      "name": "Frog",
+      "category": "critters",
+      "sheet": "frog.webp",
+      "frameWidth": 112,
+      "frameHeight": 88,
+      "frameCount": 31,
+      "cols": 5,
+      "rows": 7,
+      "imageWidth": 560,
+      "imageHeight": 616,
+      "fps": 12,
+      "loop": true,
+      "pivot": [
+        56,
+        80
+      ],
+      "bytes": 10902,
+      "mitAttribution": "patch-gg/pixelfx (MIT)"
+    },
+    {
+      "id": "critters/bat",
+      "name": "Bat",
+      "category": "critters",
+      "sheet": "bat.webp",
+      "frameWidth": 112,
+      "frameHeight": 80,
+      "frameCount": 29,
+      "cols": 5,
+      "rows": 6,
+      "imageWidth": 560,
+      "imageHeight": 480,
+      "fps": 12,
+      "loop": true,
+      "pivot": [
+        56,
+        40
+      ],
+      "bytes": 19712,
+      "mitAttribution": "patch-gg/pixelfx (MIT)"
+    },
+    {
+      "id": "weather/cherry-blossoms",
+      "name": "Cherry blossoms",
+      "category": "weather",
+      "sheet": "cherry-blossoms.webp",
+      "frameWidth": 320,
+      "frameHeight": 180,
+      "frameCount": 60,
+      "cols": 6,
+      "rows": 10,
+      "imageWidth": 1920,
+      "imageHeight": 1800,
+      "fps": 6,
+      "loop": true,
+      "pivot": [
+        160,
+        170
+      ],
+      "bytes": 342770,
+      "mitAttribution": "patch-gg/pixelfx (MIT)"
+    },
+    {
+      "id": "weather/falling-leaves",
+      "name": "Falling leaves",
+      "category": "weather",
+      "sheet": "falling-leaves.webp",
+      "frameWidth": 320,
+      "frameHeight": 180,
+      "frameCount": 60,
+      "cols": 6,
+      "rows": 10,
+      "imageWidth": 1920,
+      "imageHeight": 1800,
+      "fps": 6,
+      "loop": true,
+      "pivot": [
+        160,
+        170
+      ],
+      "bytes": 292548,
+      "mitAttribution": "patch-gg/pixelfx (MIT)"
+    },
+    {
+      "id": "weather/fireflies",
+      "name": "Fireflies",
+      "category": "weather",
+      "sheet": "fireflies.webp",
+      "frameWidth": 320,
+      "frameHeight": 180,
+      "frameCount": 60,
+      "cols": 6,
+      "rows": 10,
+      "imageWidth": 1920,
+      "imageHeight": 1800,
+      "fps": 5,
+      "loop": true,
+      "pivot": [
+        160,
+        170
+      ],
+      "bytes": 195232,
+      "mitAttribution": "patch-gg/pixelfx (MIT)"
+    },
+    {
+      "id": "weather/fog",
+      "name": "Fog",
+      "category": "weather",
+      "sheet": "fog.webp",
+      "frameWidth": 320,
+      "frameHeight": 180,
+      "frameCount": 60,
+      "cols": 6,
+      "rows": 10,
+      "imageWidth": 1920,
+      "imageHeight": 1800,
+      "fps": 5,
+      "loop": true,
+      "pivot": [
+        160,
+        170
+      ],
+      "bytes": 355366,
+      "mitAttribution": "patch-gg/pixelfx (MIT)"
+    },
+    {
+      "id": "weather/rain",
+      "name": "Rain",
+      "category": "weather",
+      "sheet": "rain.webp",
+      "frameWidth": 320,
+      "frameHeight": 180,
+      "frameCount": 64,
+      "cols": 6,
+      "rows": 11,
+      "imageWidth": 1920,
+      "imageHeight": 1980,
+      "fps": 8,
+      "loop": true,
+      "pivot": [
+        160,
+        170
+      ],
+      "bytes": 354852,
+      "mitAttribution": "patch-gg/pixelfx (MIT)"
+    },
+    {
+      "id": "fire/campfire",
+      "name": "Campfire",
+      "category": "fire",
+      "sheet": "campfire.webp",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frameCount": 36,
+      "cols": 6,
+      "rows": 6,
+      "imageWidth": 768,
+      "imageHeight": 768,
+      "fps": 12,
+      "loop": true,
+      "pivot": [
+        64,
+        112
+      ],
+      "bytes": 282514,
+      "mitAttribution": "patch-gg/pixelfx (MIT)"
+    },
+    {
+      "id": "fire/brazier",
+      "name": "Brazier",
+      "category": "fire",
+      "sheet": "brazier.webp",
+      "frameWidth": 112,
+      "frameHeight": 148,
+      "frameCount": 36,
+      "cols": 7,
+      "rows": 6,
+      "imageWidth": 784,
+      "imageHeight": 888,
+      "fps": 12,
+      "loop": true,
+      "pivot": [
+        56,
+        136
+      ],
+      "bytes": 363126,
+      "mitAttribution": "patch-gg/pixelfx (MIT)"
+    },
+    {
+      "id": "nature/poison-cloud",
+      "name": "Poison cloud",
+      "category": "nature",
+      "sheet": "poison-cloud.webp",
+      "frameWidth": 256,
+      "frameHeight": 100,
+      "frameCount": 48,
+      "cols": 5,
+      "rows": 10,
+      "imageWidth": 1280,
+      "imageHeight": 1000,
+      "fps": 12,
+      "loop": true,
+      "pivot": [
+        128,
+        86
+      ],
+      "bytes": 483456,
+      "mitAttribution": "patch-gg/pixelfx (MIT)"
+    },
+    {
+      "id": "water/rain-splash",
+      "name": "Rain splash",
+      "category": "water",
+      "sheet": "rain-splash.webp",
+      "frameWidth": 176,
+      "frameHeight": 80,
+      "frameCount": 29,
+      "cols": 4,
+      "rows": 8,
+      "imageWidth": 704,
+      "imageHeight": 640,
+      "fps": 12,
+      "loop": true,
+      "pivot": [
+        88,
+        50
+      ],
+      "bytes": 94140,
+      "mitAttribution": "patch-gg/pixelfx (MIT)"
+    },
+    {
+      "id": "water/bubbles",
+      "name": "Bubbles",
+      "category": "water",
+      "sheet": "bubbles.webp",
+      "frameWidth": 104,
+      "frameHeight": 112,
+      "frameCount": 48,
+      "cols": 8,
+      "rows": 6,
+      "imageWidth": 832,
+      "imageHeight": 672,
+      "fps": 12,
+      "loop": true,
+      "pivot": [
+        52,
+        104
+      ],
+      "bytes": 255326,
+      "mitAttribution": "patch-gg/pixelfx (MIT)"
+    }
+  ]
+}

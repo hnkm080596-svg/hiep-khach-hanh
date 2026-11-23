@@ -1,0 +1,377 @@
+// Player regeneration, 2.5D locomotion, and auto-combat target/skill selection helpers.
+
+import type { CombatCommand, CombatEntity, CombatSkillDef, SkillSlotId, SkillStageDeliverySpec } from '../contracts/combat'
+import type { CombatSlice, PlayerSlice, WorldSlice } from '../contracts/saveSlices'
+import type { WorldPoint } from '../foundation/spatial25d'
+import type { WorldZoneDef } from '../world/WorldMapContract'
+import type { EntityVitalsSystem } from '../combat/EntityVitalsSystem'
+import type { WorldCollisionWorld, WorldSpatialActor } from './spatial/WorldCollisionWorld'
+import type { WorldEnemyActor } from './WorldCombatEnemyAi'
+import {
+  computePlayerAgilityMoveProfile,
+  stepActorMoveToward,
+  stepActorMoveVector,
+} from './WorldNavSteering'
+
+export interface PlayerActorState extends WorldSpatialActor {
+  readonly kind: 'player'
+  moveDirX: number
+  moveDirY: number
+  moveTargetPoint: WorldPoint | null
+  isMoving: boolean
+  isResting: boolean
+  attackPoseRemainingSec: number
+  hurtFlashRemainingMs: number
+  comboStepBySkill: Map<string, number>
+  cooldownBySlot: Map<SkillSlotId, number>
+}
+
+function stepPlayerRealtimeRegen(
+  player: PlayerActorState,
+  vitals: EntityVitalsSystem,
+  dtSeconds: number,
+): void {
+  if (!player.combatEntity.alive) return
+  const mult = player.isResting ? 3.0 : 1.0
+  vitals.applyRealtimeRegen(
+    player.combatEntity,
+    {
+      hp: player.combatEntity.stats.hpRegenPerSecond * mult * dtSeconds,
+      mp: player.combatEntity.stats.mpRegenPerSecond * mult * dtSeconds,
+    },
+    'player',
+  )
+}
+
+function stepPlayerLocomotion(
+  player: PlayerActorState,
+  worldSlice: WorldSlice,
+  collisionWorld: WorldCollisionWorld,
+  dtSeconds: number,
+): void {
+  if (!player.combatEntity.alive || player.isResting) {
+    player.isMoving = false
+    return
+  }
+  const profile = computePlayerAgilityMoveProfile({
+    dexterity: player.combatEntity.stats.dexterity,
+    speedStat: player.combatEntity.stats.speed,
+    skillMoveSpeedMultiplier: player.combatEntity.stats.moveSpeedMultiplier,
+  })
+
+  if (Math.hypot(player.moveDirX, player.moveDirY) > 0.01) {
+    const moved = stepActorMoveVector(
+      player.position,
+      player.moveDirX,
+      player.moveDirY,
+      profile.moveSpeedPxPerSec,
+      dtSeconds,
+      collisionWorld,
+    )
+    player.isMoving = moved.moved
+    if (moved.moved) {
+      player.facing = moved.facing
+      player.aimAngleRad = moved.aimAngleRad
+    }
+  } else if (player.moveTargetPoint) {
+    const moved = stepActorMoveToward(
+      player.position,
+      player.moveTargetPoint,
+      profile.moveSpeedPxPerSec,
+      dtSeconds,
+      6,
+      collisionWorld,
+      14,
+      player.id,
+    )
+    player.isMoving = moved.moved
+    player.facing = moved.facing
+    player.aimAngleRad = moved.aimAngleRad
+    if (moved.arrived || !moved.moved) player.moveTargetPoint = null
+  } else {
+    player.isMoving = false
+  }
+  worldSlice.position = { x: Math.round(player.position.x), y: Math.round(player.position.y) }
+  worldSlice.facing = player.facing
+}
+
+function pickAutoCombatTarget(
+  player: PlayerActorState,
+  enemies: readonly WorldEnemyActor[],
+  selectedTargetId: string | null,
+): WorldEnemyActor | null {
+  const current = enemies.find(
+    (e) => e.id === selectedTargetId && e.actorState !== 'dead' && e.combatEntity.alive,
+  )
+  if (current) return current
+  let best: WorldEnemyActor | null = null
+  let bestDist = Number.POSITIVE_INFINITY
+  for (const enemy of enemies) {
+    if (enemy.actorState === 'dead' || !enemy.combatEntity.alive || enemy.spawnSpec.isImmortalDummy) {
+      continue
+    }
+    const d = Math.hypot(enemy.position.x - player.position.x, enemy.position.y - player.position.y)
+    if (d < bestDist) {
+      bestDist = d
+      best = enemy
+    }
+  }
+  return best
+}
+
+export function interactZoneRelayStation(input: {
+  readonly zone: WorldZoneDef | null
+  readonly player: PlayerActorState
+  readonly worldSlice: WorldSlice
+  readonly relayId: string
+}): { readonly handled: boolean; readonly unlocked: boolean; readonly position?: WorldPoint } {
+  const { zone, player, worldSlice, relayId } = input
+  const relay = zone?.relayStations.find((station) => station.id === relayId)
+  if (!relay) return { handled: false, unlocked: false }
+  const dist = Math.hypot(relay.position.x - player.position.x, relay.position.y - player.position.y)
+  if (dist > 180) {
+    player.moveTargetPoint = { ...relay.position }
+    player.moveDirX = 0
+    player.moveDirY = 0
+    player.isResting = false
+    return { handled: true, unlocked: false, position: relay.position }
+  }
+  const alreadyUnlocked = worldSlice.unlockedRelayStationIds.includes(relay.id)
+  if (!alreadyUnlocked) {
+    worldSlice.unlockedRelayStationIds.push(relay.id)
+  }
+  return { handled: true, unlocked: !alreadyUnlocked, position: relay.position }
+}
+
+export function stepPlayerAutoCombat(input: {
+  readonly player: PlayerActorState
+  readonly enemies: readonly WorldEnemyActor[]
+  readonly selectedTargetId: string | null
+  readonly autoSkill: CombatSkillDef
+  readonly playerSlice: PlayerSlice
+  readonly worldSlice: WorldSlice
+  readonly combatSlice: CombatSlice
+  readonly collisionWorld: WorldCollisionWorld
+  readonly dtSeconds: number
+  readonly setSelectedTargetId: (id: string) => void
+  readonly tryCastSkill: (slotId: SkillSlotId, aimPoint: WorldPoint) => boolean
+}): void {
+  const { player, enemies, autoSkill, worldSlice, combatSlice } = input
+  const target = pickAutoCombatTarget(player, enemies, input.selectedTargetId)
+  if (!target) return
+  input.setSelectedTargetId(target.id)
+
+  const dist = Math.hypot(target.position.x - player.position.x, target.position.y - player.position.y)
+  if (dist > autoSkill.engageRangePx * 0.9 && !player.isMoving) {
+    const profile = computePlayerAgilityMoveProfile({
+      dexterity: player.combatEntity.stats.dexterity,
+      speedStat: player.combatEntity.stats.speed,
+      skillMoveSpeedMultiplier: player.combatEntity.stats.moveSpeedMultiplier,
+    })
+    const moved = stepActorMoveToward(
+      player.position,
+      target.position,
+      profile.moveSpeedPxPerSec,
+      input.dtSeconds,
+      autoSkill.engageRangePx * 0.8,
+      input.collisionWorld,
+      14,
+      player.id,
+    )
+    player.isMoving = moved.moved
+    player.facing = moved.facing
+    player.aimAngleRad = moved.aimAngleRad
+    worldSlice.position = { x: Math.round(player.position.x), y: Math.round(player.position.y) }
+    worldSlice.facing = player.facing
+    return
+  }
+
+  for (const slotId of ['ultimate', 'special', 'agile', 'auto'] as const) {
+    if (!combatSlice.autoCastBySlot[slotId]) continue
+    if (input.tryCastSkill(slotId, target.position)) break
+  }
+}
+
+export function applyLocomotionOrRestCommand(player: PlayerActorState, cmd: CombatCommand): boolean {
+  if (cmd.kind === 'move_direction') {
+    player.moveDirX = cmd.dx
+    player.moveDirY = cmd.dy
+    if (Math.hypot(cmd.dx, cmd.dy) > 0.01) {
+      player.moveTargetPoint = null
+      player.isResting = false
+    }
+    return true
+  }
+  if (cmd.kind === 'move_to_point') {
+    player.moveTargetPoint = { ...cmd.point }
+    player.moveDirX = 0
+    player.moveDirY = 0
+    player.isResting = false
+    return true
+  }
+  if (cmd.kind === 'stop_move') {
+    player.moveDirX = 0
+    player.moveDirY = 0
+    player.moveTargetPoint = null
+    return true
+  }
+  if (cmd.kind === 'toggle_rest' && player.combatEntity.alive) {
+    player.isResting = cmd.active ?? !player.isResting
+    if (player.isResting) {
+      player.moveDirX = 0
+      player.moveDirY = 0
+      player.moveTargetPoint = null
+    }
+    return true
+  }
+  return false
+}
+
+export function buildRestoredPlayerActorState(input: {
+  readonly entity: CombatEntity
+  readonly combatSlice: CombatSlice
+  readonly worldSlice: WorldSlice
+  readonly zone: WorldZoneDef
+  readonly vitals: EntityVitalsSystem
+  readonly isBlocked: (x: number, y: number) => boolean
+}): PlayerActorState {
+  const { entity, combatSlice, worldSlice, zone, vitals, isBlocked } = input
+  const safeHpFrac = combatSlice.lastHpRatio > 0 ? Math.min(1, combatSlice.lastHpRatio) : 1
+  const targetHp = Math.max(1, Math.min(entity.maxHp, Math.round(entity.maxHp * safeHpFrac)))
+  if (targetHp < entity.maxHp) {
+    vitals.applyDirectDamage(entity, entity.maxHp - targetHp, 'damage', 'restore')
+  }
+  const safeMpFrac = combatSlice.lastMpRatio >= 0 ? Math.min(1, combatSlice.lastMpRatio) : 1
+  if (safeMpFrac < 1) {
+    vitals.spendMp(entity, Math.round(entity.maxMp * (1 - safeMpFrac)), 'restore')
+  }
+  const startPos = isBlocked(worldSlice.position.x, worldSlice.position.y) ? { ...zone.safeSpawn } : { ...worldSlice.position }
+  worldSlice.position = { ...startPos }
+  return {
+    id: 'player', kind: 'player', position: { ...startPos }, bodyRadiusPx: 16,
+    facing: worldSlice.facing, aimAngleRad: 0, actorState: 'idle', combatEntity: entity,
+    moveDirX: 0, moveDirY: 0, moveTargetPoint: null, isMoving: false, isResting: false,
+    attackPoseRemainingSec: 0, hurtFlashRemainingMs: 0, comboStepBySkill: new Map(), cooldownBySlot: new Map(),
+  }
+}
+
+function isLivingEnemyActor(actor: WorldEnemyActor | null | undefined): actor is WorldEnemyActor {
+  return Boolean(actor && actor.actorState !== 'dead' && actor.combatEntity.alive && actor.combatEntity.currentHp > 0)
+}
+
+/** Advance player cooldowns, pose/flash timers, and realtime vitals regeneration. */
+export function tickPlayerTimersAndRegen(
+  player: PlayerActorState,
+  vitals: EntityVitalsSystem,
+  dtSeconds: number,
+  slotsOrder: readonly SkillSlotId[],
+): void {
+  for (const slot of slotsOrder) {
+    const rem = player.cooldownBySlot.get(slot) ?? 0
+    if (rem > 0) player.cooldownBySlot.set(slot, Math.max(0, rem - dtSeconds))
+  }
+  player.attackPoseRemainingSec = Math.max(0, player.attackPoseRemainingSec - dtSeconds)
+  player.hurtFlashRemainingMs = Math.max(0, player.hurtFlashRemainingMs - dtSeconds * 1000)
+  stepPlayerRealtimeRegen(player, vitals, dtSeconds)
+}
+
+/** Walk player directly toward a world point and cancel resting or manual vector steering. */
+export function walkPlayerTowardPoint(player: PlayerActorState, point: WorldPoint): void {
+  player.moveDirX = 0
+  player.moveDirY = 0
+  player.moveTargetPoint = { ...point }
+  player.isResting = false
+}
+
+/** Return true when a non-dash skill has a living lockedTarget and no living enemy inside reach. */
+export function shouldWalkInsteadOfNonDashCast(input: {
+  readonly player: PlayerActorState
+  readonly skill: CombatSkillDef
+  readonly stage: SkillStageDeliverySpec
+  readonly lockedTarget: WorldEnemyActor | null
+  readonly enemies: readonly WorldEnemyActor[]
+}): boolean {
+  if (input.stage.dashDistancePx && input.stage.dashDistancePx > 0) return false
+  if (!isLivingEnemyActor(input.lockedTarget)) return false
+  for (const enemy of input.enemies) {
+    if (!isLivingEnemyActor(enemy)) continue
+    const dist = Math.hypot(enemy.position.x - input.player.position.x, enemy.position.y - input.player.position.y)
+    if (dist <= input.skill.engageRangePx + enemy.bodyRadiusPx + 32) return false
+  }
+  return true
+}
+
+/** Initiate click-to-engage: cast auto immediately if in reach, else walk toward the target. */
+export function beginEngageTarget(input: {
+  readonly player: PlayerActorState
+  readonly enemies: readonly WorldEnemyActor[]
+  readonly targetId: string
+  readonly autoSkill: CombatSkillDef
+  readonly tryCastAuto: (aimPoint: WorldPoint) => boolean
+}): string | null {
+  if (!input.player.combatEntity.alive) return null
+  const target = input.enemies.find((e) => e.id === input.targetId && isLivingEnemyActor(e)) ?? null
+  if (!target) return null
+  const dist = Math.hypot(target.position.x - input.player.position.x, target.position.y - input.player.position.y)
+  if (dist <= input.autoSkill.engageRangePx) {
+    input.player.moveDirX = 0
+    input.player.moveDirY = 0
+    input.player.moveTargetPoint = null
+    input.player.isMoving = false
+    input.player.isResting = false
+    return input.tryCastAuto(target.position) ? null : target.id
+  }
+  walkPlayerTowardPoint(input.player, target.position)
+  return target.id
+}
+
+/** Step player locomotion and active click-to-engage chase, striking with auto once in reach. */
+export function stepPlayerLocomotionAndEngage(input: {
+  readonly player: PlayerActorState
+  readonly enemies: readonly WorldEnemyActor[]
+  readonly pendingEngageTargetId: string | null
+  readonly selectedTargetId: string | null
+  readonly autoSkill: CombatSkillDef
+  readonly autoCombatEnabled: boolean
+  readonly worldSlice: WorldSlice
+  readonly collisionWorld: WorldCollisionWorld
+  readonly dtSeconds: number
+  readonly tryCastAuto: (aimPoint: WorldPoint) => boolean
+}): string | null {
+  const { player, autoSkill } = input
+  let activeId =
+    input.pendingEngageTargetId &&
+    !input.autoCombatEnabled &&
+    !player.isResting &&
+    player.combatEntity.alive &&
+    input.selectedTargetId === input.pendingEngageTargetId
+      ? input.pendingEngageTargetId
+      : null
+  let target = activeId ? (input.enemies.find((e) => e.id === activeId && isLivingEnemyActor(e)) ?? null) : null
+  if (!target) activeId = null
+
+  let chased = false
+  if (target) {
+    const distBefore = Math.hypot(target.position.x - player.position.x, target.position.y - player.position.y)
+    if (distBefore > autoSkill.engageRangePx) {
+      walkPlayerTowardPoint(player, target.position)
+      chased = true
+    } else {
+      player.moveTargetPoint = null
+      player.isMoving = false
+    }
+  }
+
+  stepPlayerLocomotion(player, input.worldSlice, input.collisionWorld, input.dtSeconds)
+
+  if (!activeId || !target) return null
+  target = input.enemies.find((e) => e.id === activeId && isLivingEnemyActor(e)) ?? null
+  if (!target) return null
+  const distAfter = Math.hypot(target.position.x - player.position.x, target.position.y - player.position.y)
+  if (distAfter <= autoSkill.engageRangePx) {
+    player.moveTargetPoint = null
+    player.isMoving = false
+    return input.tryCastAuto(target.position) ? null : target.id
+  }
+  return chased && !player.isMoving ? null : target.id
+}

@@ -1,0 +1,65 @@
+{
+  "zoneId": "sect_cai_bang",
+  "sourceManifest": "public/assets/maps/sect_cai_bang/living-layers.json",
+  "publishedGround": "public/assets/maps/sect_cai_bang/overview.png",
+  "canvas": {
+    "width": 5472,
+    "height": 3200
+  },
+  "camera": {
+    "type": "ORTHO",
+    "pitchDeg": 66,
+    "yawDeg": 24,
+    "orthoScaleMeters": 126.112
+  },
+  "scalePxPerMeter": 43.39,
+  "safeSpawn": {
+    "x": 2336,
+    "y": 1384
+  },
+  "daCauArenaCenter": {
+    "x": 2496,
+    "y": 1316
+  },
+  "relayStation": {
+    "id": "relay_cai_bang_temple",
+    "label": "Dich Tram Co Mieu Cai Bang",
+    "position": {
+      "x": 2048,
+      "y": 1280
+    },
+    "interactionRadius": 65
+  },
+  "portals": [
+    {
+      "id": "portal_cai_bang_to_to_chau",
+      "toZone": "town_to_chau",
+      "position": {
+        "x": 2280,
+        "y": 1496
+      }
+    }
+  ],
+  "npcs": {
+    "npc_cai_bang_kieu_phong": {
+      "x": 2592,
+      "y": 1264
+    },
+    "npc_cai_bang_hong_that_cong": {
+      "x": 2784,
+      "y": 1304
+    },
+    "npc_cai_bang_lo_huu_cuoc": {
+      "x": 2376,
+      "y": 1248
+    },
+    "npc_cai_bang_truong_lao_tinh_y": {
+      "x": 2848,
+      "y": 1384
+    },
+    "npc_cai_bang_truong_lao_o_y": {
+      "x": 1960,
+      "y": 1344
+    }
+  }
+}

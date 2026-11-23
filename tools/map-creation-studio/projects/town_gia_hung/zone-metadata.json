@@ -1,0 +1,85 @@
+{
+  "zoneId": "town_gia_hung",
+  "sourceManifest": "public/assets/maps/town_gia_hung/living-layers.json",
+  "publishedGround": "public/assets/maps/town_gia_hung/overview.png",
+  "canvas": {
+    "width": 7536,
+    "height": 3920
+  },
+  "camera": {
+    "type": "ORTHO",
+    "pitchDeg": 66,
+    "yawDeg": 24,
+    "orthoScaleMeters": 173.681
+  },
+  "scalePxPerMeter": 43.39,
+  "safeSpawn": {
+    "x": 2528,
+    "y": 2477
+  },
+  "relayStation": {
+    "id": "relay_town_gia_hung",
+    "label": "Dich Tram Gia Hung",
+    "position": {
+      "x": 1913,
+      "y": 2345
+    },
+    "interactionRadius": 65
+  },
+  "portals": [
+    {
+      "id": "portal_gia_hung_to_thanh_phong",
+      "toZone": "thanh_phong_thon",
+      "position": {
+        "x": 1700,
+        "y": 3030
+      }
+    },
+    {
+      "id": "portal_gia_hung_to_thieu_lam",
+      "toZone": "sect_tung_son_thieu_lam",
+      "position": {
+        "x": 5770,
+        "y": 1490
+      }
+    }
+  ],
+  "npcs": {
+    "npc_gia_hung_merchant": {
+      "x": 2418,
+      "y": 2453
+    },
+    "npc_gia_hung_breakthrough_gate": {
+      "x": 2296,
+      "y": 2408
+    },
+    "npc_gia_hung_thieu_lam_envoy": {
+      "x": 5280,
+      "y": 1720
+    },
+    "npc_gia_hung_beggar_outpost": {
+      "x": 2040,
+      "y": 2910
+    },
+    "npc_master_metal": {
+      "x": 2103,
+      "y": 2477
+    },
+    "npc_master_wood": {
+      "x": 3632,
+      "y": 2568
+    },
+    "npc_master_water": {
+      "x": 1863,
+      "y": 2977
+    },
+    "npc_master_fire": {
+      "x": 1968,
+      "y": 2504
+    },
+    "npc_master_earth": {
+      "x": 2410,
+      "y": 2791
+    }
+  }
+}

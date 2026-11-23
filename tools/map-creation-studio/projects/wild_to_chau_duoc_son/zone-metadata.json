@@ -1,0 +1,163 @@
+{
+  "zoneId": "wild_to_chau_duoc_son",
+  "zoneTierIndex": 2,
+  "isSafeZone": false,
+  "regionCategory": "wilderness",
+  "shardMaxPlayers": 20,
+  "sourceManifest": "public/assets/maps/wild_to_chau_duoc_son/living-layers.json",
+  "publishedGround": "public/assets/maps/wild_to_chau_duoc_son/overview.png",
+  "canvas": {
+    "width": 11200,
+    "height": 7680
+  },
+  "camera": {
+    "type": "ORTHO",
+    "pitchDeg": 36,
+    "yawDeg": 24,
+    "orthoScaleMeters": 258.124
+  },
+  "scalePxPerMeter": 43.39,
+  "safeSpawn": {
+    "x": 5120,
+    "y": 5120
+  },
+  "relayStation": {
+    "id": "relay_wild_to_chau_duoc_son",
+    "label": "Dich Tram Giang Nam Duoc Son",
+    "position": {
+      "x": 5408,
+      "y": 5024
+    },
+    "interactionRadius": 65
+  },
+  "portals": [
+    {
+      "id": "portal_wild_duoc_son_to_to_chau",
+      "toZone": "town_to_chau",
+      "targetSpawn": {
+        "x": 3888,
+        "y": 2512
+      },
+      "position": {
+        "x": 2880,
+        "y": 6944
+      }
+    },
+    {
+      "id": "portal_wild_duoc_son_to_thai_ho",
+      "toZone": "wild_to_chau_thai_ho",
+      "targetSpawn": {
+        "x": 2632,
+        "y": 1848
+      },
+      "position": {
+        "x": 5168,
+        "y": 1472
+      }
+    }
+  ],
+  "bossSpawns": {
+    "boss_wild_duoc_son": {
+      "id": "boss_wild_duoc_son",
+      "tier": "elite_boss",
+      "position": {
+        "x": 9024,
+        "y": 3072
+      }
+    }
+  },
+  "gatheringNodes": [
+    {
+      "id": "node_duoc_son_water_herb_shared_1",
+      "element": "water",
+      "resourceKind": "herb",
+      "availability": "shared",
+      "unlimited": true,
+      "position": {
+        "x": 6288,
+        "y": 3424
+      }
+    },
+    {
+      "id": "node_duoc_son_wood_herb_shared_1",
+      "element": "wood",
+      "resourceKind": "herb",
+      "availability": "shared",
+      "unlimited": true,
+      "position": {
+        "x": 5120,
+        "y": 2432
+      }
+    },
+    {
+      "id": "node_duoc_son_fire_nectar_shared_1",
+      "element": "fire",
+      "resourceKind": "nectar",
+      "availability": "shared",
+      "unlimited": true,
+      "position": {
+        "x": 8224,
+        "y": 3216
+      }
+    },
+    {
+      "id": "node_duoc_son_water_herb_contested_1",
+      "element": "water",
+      "resourceKind": "herb",
+      "availability": "contested",
+      "unlimited": false,
+      "position": {
+        "x": 7712,
+        "y": 2912
+      }
+    },
+    {
+      "id": "node_duoc_son_wood_lumber_contested_1",
+      "element": "wood",
+      "resourceKind": "lumber",
+      "availability": "contested",
+      "unlimited": false,
+      "position": {
+        "x": 7520,
+        "y": 1360
+      }
+    },
+    {
+      "id": "node_duoc_son_fire_nectar_contested_1",
+      "element": "fire",
+      "resourceKind": "nectar",
+      "availability": "contested",
+      "unlimited": false,
+      "position": {
+        "x": 9248,
+        "y": 2896
+      }
+    }
+  ],
+  "patrolWaypoints": {
+    "patrol_01": {
+      "x": 3808,
+      "y": 6512
+    },
+    "patrol_02": {
+      "x": 5728,
+      "y": 4192
+    },
+    "patrol_03": {
+      "x": 4912,
+      "y": 3168
+    },
+    "patrol_04": {
+      "x": 6656,
+      "y": 1456
+    },
+    "patrol_05": {
+      "x": 6496,
+      "y": 2976
+    },
+    "patrol_06": {
+      "x": 8256,
+      "y": 2768
+    }
+  }
+}

@@ -1,0 +1,164 @@
+{
+  "zoneId": "wild_hac_thuy_chuong_lam",
+  "zoneTierIndex": 3,
+  "isSafeZone": false,
+  "regionCategory": "wilderness",
+  "shardMaxPlayers": 20,
+  "sourceManifest": "public/assets/maps/wild_hac_thuy_chuong_lam/living-layers.json",
+  "publishedGround": "public/assets/maps/wild_hac_thuy_chuong_lam/overview.png",
+  "canvas": {
+    "width": 4224,
+    "height": 2816
+  },
+  "camera": {
+    "type": "ORTHO",
+    "pitchDeg": 44,
+    "yawDeg": 0,
+    "orthoScaleMeters": 97.35
+  },
+  "scalePxPerMeter": 43.39,
+  "safeSpawn": {
+    "x": 3552,
+    "y": 2320
+  },
+  "relayStation": {
+    "id": "relay_wild_hac_thuy_chuong_lam",
+    "label": "Dich Tram Rung Chuong Bien Ai",
+    "position": {
+      "x": 3408,
+      "y": 2240
+    },
+    "interactionRadius": 65
+  },
+  "portals": [
+    {
+      "id": "portal_wild_chuong_lam_to_hac_thuy",
+      "toZone": "town_hac_thuy",
+      "targetSpawn": {
+        "x": 5256,
+        "y": 3528
+      },
+      "position": {
+        "x": 3520,
+        "y": 2688
+      }
+    },
+    {
+      "id": "portal_wild_chuong_lam_to_co_mo",
+      "toZone": "wild_hac_thuy_co_mo",
+      "targetSpawn": {
+        "x": 2000,
+        "y": 2000
+      },
+      "position": {
+        "x": 624,
+        "y": 1824
+      }
+    }
+  ],
+  "bossSpawns": {
+    "boss_wild_chuong_lam": {
+      "id": "boss_wild_chuong_lam",
+      "tier": "golden_world_boss",
+      "bossCatalogId": "boss_gold_wood",
+      "position": {
+        "x": 656,
+        "y": 1488
+      }
+    }
+  },
+  "gatheringNodes": [
+    {
+      "id": "node_chuong_lam_wood_herb_shared_1",
+      "element": "wood",
+      "resourceKind": "herb",
+      "availability": "shared",
+      "unlimited": true,
+      "position": {
+        "x": 2784,
+        "y": 2496
+      }
+    },
+    {
+      "id": "node_chuong_lam_water_herb_shared_1",
+      "element": "water",
+      "resourceKind": "herb",
+      "availability": "shared",
+      "unlimited": true,
+      "position": {
+        "x": 2352,
+        "y": 1328
+      }
+    },
+    {
+      "id": "node_chuong_lam_metal_ore_shared_1",
+      "element": "metal",
+      "resourceKind": "ore",
+      "availability": "shared",
+      "unlimited": true,
+      "position": {
+        "x": 3808,
+        "y": 1792
+      }
+    },
+    {
+      "id": "node_chuong_lam_wood_lumber_contested_1",
+      "element": "wood",
+      "resourceKind": "lumber",
+      "availability": "contested",
+      "unlimited": false,
+      "position": {
+        "x": 3232,
+        "y": 1088
+      }
+    },
+    {
+      "id": "node_chuong_lam_water_spring_contested_1",
+      "element": "water",
+      "resourceKind": "spring",
+      "availability": "contested",
+      "unlimited": false,
+      "position": {
+        "x": 3488,
+        "y": 1296
+      }
+    },
+    {
+      "id": "node_chuong_lam_metal_ore_contested_1",
+      "element": "metal",
+      "resourceKind": "ore",
+      "availability": "contested",
+      "unlimited": false,
+      "position": {
+        "x": 752,
+        "y": 1408
+      }
+    }
+  ],
+  "patrolWaypoints": {
+    "patrol_01": {
+      "x": 3312,
+      "y": 1808
+    },
+    "patrol_02": {
+      "x": 2992,
+      "y": 2384
+    },
+    "patrol_03": {
+      "x": 2352,
+      "y": 1440
+    },
+    "patrol_04": {
+      "x": 2896,
+      "y": 1216
+    },
+    "patrol_05": {
+      "x": 3520,
+      "y": 1440
+    },
+    "patrol_06": {
+      "x": 1152,
+      "y": 1392
+    }
+  }
+}

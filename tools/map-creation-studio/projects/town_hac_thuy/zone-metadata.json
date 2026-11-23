@@ -1,0 +1,105 @@
+{
+  "zoneId": "town_hac_thuy",
+  "category": "town",
+  "zoneTierIndex": 4,
+  "isSafeZone": true,
+  "shardMaxPlayers": 30,
+  "sourceManifest": "public/assets/maps/town_hac_thuy/living-layers.json",
+  "publishedGround": "public/assets/maps/town_hac_thuy/overview.png",
+  "canvas": {
+    "width": 7040,
+    "height": 4080
+  },
+  "camera": {
+    "type": "ORTHO",
+    "pitchDeg": 66,
+    "yawDeg": 20,
+    "orthoScaleMeters": 162.249
+  },
+  "scalePxPerMeter": 43.39,
+  "safeSpawn": {
+    "x": 3232,
+    "y": 2192
+  },
+  "relayStation": {
+    "id": "relay_town_hac_thuy",
+    "label": "Dich Tram Hac Thuy",
+    "position": {
+      "x": 3344,
+      "y": 2240
+    },
+    "interactionRadius": 65
+  },
+  "portals": [
+    {
+      "id": "portal_hac_thuy_to_ngu_doc",
+      "toZone": "sect_ngu_doc",
+      "position": {
+        "x": 3872,
+        "y": 2624
+      }
+    },
+    {
+      "id": "portal_hac_thuy_to_tuong_duong",
+      "toZone": "town_tuong_duong",
+      "position": {
+        "x": 6624,
+        "y": 3232
+      }
+    },
+    {
+      "id": "portal_hac_thuy_to_wild_tuong_duong",
+      "toZone": "wild_tuong_duong",
+      "position": {
+        "x": 6288,
+        "y": 3360
+      }
+    },
+    {
+      "id": "portal_hac_thuy_to_wild_lac_duong",
+      "toZone": "wild_lac_duong",
+      "position": {
+        "x": 5648,
+        "y": 2976
+      }
+    }
+  ],
+  "npcs": {
+    "npc_hac_thuy_magistrate": {
+      "x": 1680,
+      "y": 1088
+    },
+    "npc_hac_thuy_black_market_merchant": {
+      "x": 3504,
+      "y": 1344
+    },
+    "npc_hac_thuy_smithy": {
+      "x": 2448,
+      "y": 2048
+    },
+    "npc_hac_thuy_apothecary": {
+      "x": 3424,
+      "y": 1136
+    },
+    "npc_hac_thuy_tavern": {
+      "x": 2864,
+      "y": 2208
+    },
+    "npc_hac_thuy_convoy_master": {
+      "x": 4208,
+      "y": 2560
+    },
+    "npc_hac_thuy_innkeeper": {
+      "x": 2160,
+      "y": 1104
+    },
+    "npc_hac_thuy_breakthrough_gate": {
+      "x": 2400,
+      "y": 1216
+    },
+    "npc_hac_thuy_beggar_intel": {
+      "x": 2704,
+      "y": 1872
+    }
+  }
+}

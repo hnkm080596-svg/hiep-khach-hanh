@@ -1,0 +1,101 @@
+{
+  "zoneId": "sect_tung_son_thieu_lam",
+  "sourceManifest": "public/assets/maps/sect_tung_son_thieu_lam/living-layers.json",
+  "publishedGround": "public/assets/maps/sect_tung_son_thieu_lam/overview.png",
+  "canvas": {
+    "width": 5280,
+    "height": 3744
+  },
+  "camera": {
+    "type": "ORTHO",
+    "pitchDeg": 66,
+    "yawDeg": 15,
+    "orthoScaleMeters": 121.687
+  },
+  "scalePxPerMeter": 43.39,
+  "safeSpawn": {
+    "x": 1685,
+    "y": 1825
+  },
+  "relayStation": {
+    "id": "relay_tung_son_thieu_lam",
+    "label": "Dich Tram Tung Son Thieu Lam",
+    "visualPosition": {
+      "x": 1285,
+      "y": 1770
+    },
+    "interactionPosition": {
+      "x": 1285,
+      "y": 1770
+    },
+    "interactionRadius": 80
+  },
+  "portals": [
+    {
+      "id": "portal_thieu_lam_to_gia_hung",
+      "label": "Son Ha Dich Dao",
+      "targetZone": "town_gia_hung",
+      "position": {
+        "x": 2400,
+        "y": 3360
+      },
+      "targetSpawn": {
+        "x": 5770,
+        "y": 1490
+      },
+      "radius": 60
+    }
+  ],
+  "npcs": [
+    {
+      "id": "npc_thieu_lam_huyen_tu",
+      "name": "Phuong Truong Huyen Tu",
+      "role": "sect_leader",
+      "position": {
+        "x": 2270,
+        "y": 1020
+      },
+      "interactionRadius": 80
+    },
+    {
+      "id": "npc_thieu_lam_huyen_kho",
+      "name": "Thu Toa Dat Ma Duong Huyen Kho",
+      "role": "hall_master",
+      "position": {
+        "x": 3145,
+        "y": 795
+      },
+      "interactionRadius": 80
+    },
+    {
+      "id": "npc_thieu_lam_kho_tue",
+      "name": "Thu Toa La Han Duong Kho Tue",
+      "role": "hall_master",
+      "position": {
+        "x": 2065,
+        "y": 1140
+      },
+      "interactionRadius": 80
+    },
+    {
+      "id": "npc_thieu_lam_huyen_tich",
+      "name": "Thu Toa Gioi Luat Vien Huyen Tich",
+      "role": "hall_master",
+      "position": {
+        "x": 1470,
+        "y": 1085
+      },
+      "interactionRadius": 80
+    },
+    {
+      "id": "npc_thieu_lam_tao_dia_tang",
+      "name": "Thu Tang Lao Tang",
+      "role": "scripture_keeper",
+      "position": {
+        "x": 4495,
+        "y": 1530
+      },
+      "interactionRadius": 80
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+{
+  "zoneId": "road_hiem_dia_tay_nam",
+  "sourceManifest": "public/assets/maps/road_hiem_dia_tay_nam/living-layers.json",
+  "publishedGround": "public/assets/maps/road_hiem_dia_tay_nam/overview.png",
+  "canvas": {
+    "width": 7680,
+    "height": 5120
+  },
+  "camera": {
+    "type": "ORTHO",
+    "pitchDeg": 44.0,
+    "yawDeg": 156.0,
+    "orthoScaleMeters": 176.999
+  },
+  "scalePxPerMeter": 43.39,
+  "zoneTierIndex": 3,
+  "isSafeZone": false,
+  "category": "convoy_road",
+  "regionCategory": "convoy_road",
+  "shardMaxPlayers": 20,
+  "ambientAudioKey": "dayForest",
+  "defaultSurfaceTerrain": "Road00",
+  "safeSpawn": {
+    "x": 2896,
+    "y": 2480
+  },
+  "relayStation": {
+    "id": "relay_road_hiem_dia_tay_nam",
+    "label": "Dich Tram Quan Dao Hiem Dia Tay Nam",
+    "position": {
+      "x": 2752,
+      "y": 2560
+    },
+    "interactionRadius": 65
+  },
+  "portals": [
+    {
+      "id": "portal_road_hiem_dia_to_tuong_duong",
+      "toZone": "town_tuong_duong",
+      "position": {
+        "x": 928,
+        "y": 3680
+      },
+      "arrowDirection": "east"
+    },
+    {
+      "id": "portal_road_hiem_dia_to_hac_thuy",
+      "toZone": "town_hac_thuy",
+      "position": {
+        "x": 3536,
+        "y": 912
+      },
+      "arrowDirection": "west"
+    },
+    {
+      "id": "portal_road_hiem_dia_to_ngu_doc",
+      "toZone": "sect_ngu_doc",
+      "position": {
+        "x": 6672,
+        "y": 1984
+      },
+      "arrowDirection": "north"
+    }
+  ],
+  "npcs": {
+    "npc_road_hiem_dia_garrison_warden": {
+      "x": 3136,
+      "y": 2464
+    },
+    "npc_road_hiem_dia_convoy_scout": {
+      "x": 1952,
+      "y": 2960
+    },
+    "npc_road_hiem_dia_hermit_apothecary": {
+      "x": 6720,
+      "y": 2240
+    }
+  },
+  "ambushSpawns": {
+    "spawn_bandit_ambush_1": {
+      "x": 1280,
+      "y": 3472
+    },
+    "spawn_bandit_ambush_2": {
+      "x": 5280,
+      "y": 3584
+    },
+    "spawn_bandit_ambush_3": {
+      "x": 3488,
+      "y": 1792
+    }
+  },
+  "patrolWaypoints": {
+    "patrol_01": {
+      "x": 1184,
+      "y": 3536
+    },
+    "patrol_02": {
+      "x": 2464,
+      "y": 2768
+    },
+    "patrol_03": {
+      "x": 3392,
+      "y": 2064
+    },
+    "patrol_04": {
+      "x": 3536,
+      "y": 3168
+    },
+    "patrol_05": {
+      "x": 6048,
+      "y": 3344
+    },
+    "patrol_06": {
+      "x": 6912,
+      "y": 2688
+    }
+  }
+}

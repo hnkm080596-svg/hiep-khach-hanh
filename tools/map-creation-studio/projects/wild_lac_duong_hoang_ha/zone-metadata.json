@@ -1,0 +1,157 @@
+{
+  "zoneId": "wild_lac_duong_hoang_ha",
+  "zoneTierIndex": 1,
+  "isSafeZone": false,
+  "category": "wilderness",
+  "regionCategory": "wilderness",
+  "shardMaxPlayers": 20,
+  "ambientAudioKey": "riverBank",
+  "defaultSurfaceTerrain": "Sand03",
+  "sourceManifest": "public/assets/maps/wild_lac_duong_hoang_ha/living-layers.json",
+  "publishedGround": "public/assets/maps/wild_lac_duong_hoang_ha/overview.png",
+  "canvas": {
+    "width": 7680,
+    "height": 4480
+  },
+  "camera": {
+    "type": "ORTHO",
+    "pitchDeg": 66.0,
+    "yawDeg": 24.0,
+    "orthoScaleMeters": 176.999
+  },
+  "scalePxPerMeter": 43.39,
+  "safeSpawn": {
+    "x": 4096,
+    "y": 2192
+  },
+  "relayStation": {
+    "id": "relay_wild_lac_duong_hoang_ha",
+    "label": "Dich Tram Bai Da Hoang Ha",
+    "position": {
+      "x": 4400,
+      "y": 2128
+    },
+    "interactionRadius": 65
+  },
+  "portals": [
+    {
+      "id": "portal_wild_hoang_ha_to_lac_duong",
+      "toZone": "town_lac_duong",
+      "targetSpawn": {
+        "x": 4800,
+        "y": 2860
+      },
+      "position": {
+        "x": 3520,
+        "y": 2080
+      },
+      "arrowDirection": "west"
+    },
+    {
+      "id": "portal_wild_hoang_ha_to_cai_bang",
+      "toZone": "sect_cai_bang",
+      "targetSpawn": {
+        "x": 2336,
+        "y": 1384
+      },
+      "position": {
+        "x": 4640,
+        "y": 1184
+      },
+      "arrowDirection": "north"
+    }
+  ],
+  "bossSpawns": {
+    "boss_wild_hoang_ha": {
+      "id": "boss_wild_hoang_ha",
+      "tier": "elite_boss",
+      "position": {
+        "x": 6224,
+        "y": 1952
+      }
+    }
+  },
+  "gatheringNodes": [
+    {
+      "id": "node_hoang_ha_metal_ore_shared_1",
+      "element": "metal",
+      "resourceKind": "ore",
+      "availability": "shared",
+      "unlimited": true,
+      "position": {
+        "x": 3792,
+        "y": 2320
+      }
+    },
+    {
+      "id": "node_hoang_ha_water_spring_shared_1",
+      "element": "water",
+      "resourceKind": "spring",
+      "availability": "shared",
+      "unlimited": true,
+      "position": {
+        "x": 4288,
+        "y": 2352
+      }
+    },
+    {
+      "id": "node_hoang_ha_earth_stone_shared_1",
+      "element": "earth",
+      "resourceKind": "stone",
+      "availability": "shared",
+      "unlimited": true,
+      "position": {
+        "x": 4048,
+        "y": 1712
+      }
+    },
+    {
+      "id": "node_hoang_ha_metal_ore_contested_1",
+      "element": "metal",
+      "resourceKind": "ore",
+      "availability": "contested",
+      "unlimited": false,
+      "position": {
+        "x": 6176,
+        "y": 1664
+      }
+    },
+    {
+      "id": "node_hoang_ha_water_spring_contested_1",
+      "element": "water",
+      "resourceKind": "spring",
+      "availability": "contested",
+      "unlimited": false,
+      "position": {
+        "x": 5984,
+        "y": 1808
+      }
+    }
+  ],
+  "patrolWaypoints": {
+    "patrol_01": {
+      "x": 3680,
+      "y": 2144
+    },
+    "patrol_02": {
+      "x": 4240,
+      "y": 2112
+    },
+    "patrol_03": {
+      "x": 3792,
+      "y": 1488
+    },
+    "patrol_04": {
+      "x": 4192,
+      "y": 1184
+    },
+    "patrol_05": {
+      "x": 5280,
+      "y": 1184
+    },
+    "patrol_06": {
+      "x": 6160,
+      "y": 1744
+    }
+  }
+}

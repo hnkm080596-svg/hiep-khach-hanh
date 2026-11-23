@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "2.3.0-mcs1",
+  "sceneId": "wild_gia_hung_truc_lam",
+  "projection": {
+    "projectionId": "mcs-ortho-25d-v1",
+    "version": 1,
+    "canvas": {
+      "width": 8000,
+      "height": 3840
+    },
+    "scale": 1,
+    "tierOffsets": {
+      "t0": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    "yPositive": "down"
+  },
+  "tiers": [
+    {
+      "id": "t0",
+      "elevationUnits": 0
+    }
+  ],
+  "actorProfiles": [
+    {
+      "id": "human",
+      "footRadiusX": 12,
+      "footRadiusY": 6,
+      "plannerRadiusX": 14,
+      "plannerRadiusY": 7
+    }
+  ],
+  "artSourceHashes": {
+    "overview": "3b594e37d4b408602558493c33231e83cde4fd1fb2b1de96d7d83fdece7a498a"
+  },
+  "visualBackdrop": {
+    "id": "backdrop_wild_gia_hung_truc_lam_hd2d",
+    "label": "Truc Lam Giang Nam (Scene031_01 Living HD-2D 8000x3840)",
+    "kind": "none",
+    "artSha256": "3b594e37d4b408602558493c33231e83cde4fd1fb2b1de96d7d83fdece7a498a"
+  },
+  "navigationStatus": "draft",
+  "revision": 1
+}

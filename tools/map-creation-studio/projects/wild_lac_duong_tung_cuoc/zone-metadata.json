@@ -1,0 +1,181 @@
+{
+  "zoneId": "wild_lac_duong_tung_cuoc",
+  "sourceManifest": "public/assets/maps/wild_lac_duong_tung_cuoc/living-layers.json",
+  "publishedGround": "public/assets/maps/wild_lac_duong_tung_cuoc/overview.png",
+  "canvas": {
+    "width": 5760,
+    "height": 3456
+  },
+  "camera": {
+    "type": "ORTHO",
+    "pitchDeg": 51.0,
+    "yawDeg": 34.0,
+    "orthoScaleMeters": 132.749
+  },
+  "scalePxPerMeter": 43.39,
+  "zoneTierIndex": 1,
+  "isSafeZone": false,
+  "category": "wilderness",
+  "regionCategory": "wilderness",
+  "shardMaxPlayers": 20,
+  "ambientAudioKey": "dayForest",
+  "defaultSurfaceTerrain": "Road00",
+  "safeSpawn": {
+    "x": 2992,
+    "y": 1600
+  },
+  "relayStation": {
+    "id": "relay_wild_lac_duong_tung_cuoc",
+    "label": "Dich Tram Chan Nui Tung Son",
+    "position": {
+      "x": 3168,
+      "y": 1392
+    },
+    "interactionRadius": 65
+  },
+  "portals": [
+    {
+      "id": "portal_wild_tung_cuoc_to_lac_duong",
+      "toZone": "town_lac_duong",
+      "targetSpawn": {
+        "x": 4800,
+        "y": 2860
+      },
+      "position": {
+        "x": 1680,
+        "y": 2496
+      },
+      "arrowDirection": "south"
+    },
+    {
+      "id": "portal_wild_tung_cuoc_to_thieu_lam",
+      "toZone": "sect_tung_son_thieu_lam",
+      "targetSpawn": {
+        "x": 2400,
+        "y": 3360
+      },
+      "position": {
+        "x": 1024,
+        "y": 1552
+      },
+      "arrowDirection": "north"
+    },
+    {
+      "id": "portal_wild_tung_cuoc_to_road_trung_cap",
+      "toZone": "road_trung_cap_trung_nguyen",
+      "targetSpawn": {
+        "x": 2624,
+        "y": 1440
+      },
+      "position": {
+        "x": 5088,
+        "y": 2448
+      },
+      "arrowDirection": "east"
+    }
+  ],
+  "bossSpawns": {
+    "boss_wild_lac_duong_tung_cuoc": {
+      "id": "boss_wild_lac_duong_tung_cuoc",
+      "tier": "elite_boss",
+      "position": {
+        "x": 4560,
+        "y": 1808
+      }
+    }
+  },
+  "gatheringNodes": [
+    {
+      "id": "node_tung_cuoc_metal_ore_shared_1",
+      "element": "metal",
+      "resourceKind": "ore",
+      "availability": "shared",
+      "unlimited": true,
+      "position": {
+        "x": 1280,
+        "y": 1984
+      }
+    },
+    {
+      "id": "node_tung_cuoc_wood_pine_shared_1",
+      "element": "wood",
+      "resourceKind": "pine",
+      "availability": "shared",
+      "unlimited": true,
+      "position": {
+        "x": 2240,
+        "y": 2528
+      }
+    },
+    {
+      "id": "node_tung_cuoc_earth_stone_shared_1",
+      "element": "earth",
+      "resourceKind": "stone",
+      "availability": "shared",
+      "unlimited": true,
+      "position": {
+        "x": 2848,
+        "y": 1328
+      }
+    },
+    {
+      "id": "node_tung_cuoc_metal_ore_contested_1",
+      "element": "metal",
+      "resourceKind": "ore",
+      "availability": "contested",
+      "unlimited": false,
+      "position": {
+        "x": 4048,
+        "y": 1552
+      }
+    },
+    {
+      "id": "node_tung_cuoc_wood_herb_contested_1",
+      "element": "wood",
+      "resourceKind": "herb",
+      "availability": "contested",
+      "unlimited": false,
+      "position": {
+        "x": 3840,
+        "y": 2176
+      }
+    },
+    {
+      "id": "node_tung_cuoc_earth_stone_contested_1",
+      "element": "earth",
+      "resourceKind": "stone",
+      "availability": "contested",
+      "unlimited": false,
+      "position": {
+        "x": 4368,
+        "y": 2544
+      }
+    }
+  ],
+  "patrolWaypoints": {
+    "patrol_01": {
+      "x": 2592,
+      "y": 1680
+    },
+    "patrol_02": {
+      "x": 2688,
+      "y": 2416
+    },
+    "patrol_03": {
+      "x": 1424,
+      "y": 2192
+    },
+    "patrol_04": {
+      "x": 3120,
+      "y": 2288
+    },
+    "patrol_05": {
+      "x": 3920,
+      "y": 1856
+    },
+    "patrol_06": {
+      "x": 4464,
+      "y": 2240
+    }
+  }
+}

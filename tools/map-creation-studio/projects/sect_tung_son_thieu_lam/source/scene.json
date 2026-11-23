@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "2.3.0-mcs1",
+  "sceneId": "sect_tung_son_thieu_lam",
+  "projection": {
+    "projectionId": "mcs-ortho-25d-v1",
+    "version": 1,
+    "canvas": {
+      "width": 5280,
+      "height": 3744
+    },
+    "scale": 1,
+    "tierOffsets": {
+      "t0": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    "yPositive": "down"
+  },
+  "tiers": [
+    {
+      "id": "t0",
+      "elevationUnits": 0
+    }
+  ],
+  "actorProfiles": [
+    {
+      "id": "human",
+      "footRadiusX": 12,
+      "footRadiusY": 6,
+      "plannerRadiusX": 14,
+      "plannerRadiusY": 7
+    }
+  ],
+  "artSourceHashes": {
+    "overview": "92ff303c962f4b1588f24f73990f077628aa4e65de84e896f71231e7b770ba0a"
+  },
+  "visualBackdrop": {
+    "id": "backdrop_sect_tung_son_thieu_lam_hd2d",
+    "label": "Chua Thieu Lam Tu (Scene102 Living HD-2D 5280x3744)",
+    "kind": "none",
+    "artSha256": "92ff303c962f4b1588f24f73990f077628aa4e65de84e896f71231e7b770ba0a"
+  },
+  "navigationStatus": "draft",
+  "revision": 1
+}

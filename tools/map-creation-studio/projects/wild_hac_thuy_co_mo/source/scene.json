@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "2.3.0-mcs1",
+  "sceneId": "wild_hac_thuy_co_mo",
+  "projection": {
+    "projectionId": "mcs-ortho-25d-v1",
+    "version": 1,
+    "canvas": {
+      "width": 7040,
+      "height": 6720
+    },
+    "scale": 1,
+    "tierOffsets": {
+      "t0": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    "yPositive": "down"
+  },
+  "tiers": [
+    {
+      "id": "t0",
+      "elevationUnits": 0
+    }
+  ],
+  "actorProfiles": [
+    {
+      "id": "human",
+      "footRadiusX": 12,
+      "footRadiusY": 6,
+      "plannerRadiusX": 14,
+      "plannerRadiusY": 7
+    }
+  ],
+  "artSourceHashes": {
+    "overview": "d6f2a661b9bcf479c9cbbb1b6a792464e434e78f0d01ba2516958d027dae84dc"
+  },
+  "visualBackdrop": {
+    "id": "backdrop_wild_hac_thuy_co_mo_hd2d",
+    "label": "Thung Lung Co Khoang (Scene00_00_00 Living HD-2D 7040x6720)",
+    "kind": "none",
+    "artSha256": "d6f2a661b9bcf479c9cbbb1b6a792464e434e78f0d01ba2516958d027dae84dc"
+  },
+  "navigationStatus": "draft",
+  "revision": 1
+}

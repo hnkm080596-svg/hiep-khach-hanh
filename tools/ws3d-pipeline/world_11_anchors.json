@@ -1,0 +1,1240 @@
+{
+  "thanh_phong_thon": {
+    "zoneId": "zone_starter_courtyard",
+    "slug": "thanh_phong_thon",
+    "worldWidthM": 84,
+    "worldDepthM": 64,
+    "zoneWidth": 3864,
+    "zoneHeight": 1825,
+    "safeSpawn": {
+      "wx": 42.0,
+      "wz": 38.8,
+      "x": 1932,
+      "y": 1107
+    },
+    "portals": [
+      {
+        "id": "portal_thanh_phong_to_gia_hung",
+        "targetZoneId": "town_gia_hung",
+        "arrowDirection": "south",
+        "wx": 42.0,
+        "wz": 60.2,
+        "x": 1932,
+        "y": 1717
+      }
+    ],
+    "relayStations": [
+      {
+        "id": "relay_thanh_phong_nam_mon",
+        "wx": 46.2,
+        "wz": 53.8,
+        "x": 2125,
+        "y": 1534
+      }
+    ],
+    "npcSpots": [],
+    "enemySpawns": [
+      {
+        "spawnId": "spawn_thanh_phong_moc_nhan",
+        "aggressive": false,
+        "minBufferPx": 0,
+        "wx": 30.2,
+        "wz": 20.4,
+        "x": 1389,
+        "y": 582,
+        "patrolWaypoints": []
+      },
+      {
+        "spawnId": "spawn_thanh_phong_son_tac_west",
+        "aggressive": true,
+        "minBufferPx": 240,
+        "wx": 63.8,
+        "wz": 34.8,
+        "x": 2935,
+        "y": 992,
+        "patrolWaypoints": [
+          {
+            "wx": 62.0,
+            "wz": 34.4,
+            "x": 2852,
+            "y": 981
+          },
+          {
+            "wx": 65.4,
+            "wz": 35.8,
+            "x": 3008,
+            "y": 1021
+          }
+        ]
+      },
+      {
+        "spawnId": "spawn_thanh_phong_son_tac_east",
+        "aggressive": true,
+        "minBufferPx": 240,
+        "wx": 71.2,
+        "wz": 36.8,
+        "x": 3275,
+        "y": 1050,
+        "patrolWaypoints": [
+          {
+            "wx": 69.6,
+            "wz": 37.8,
+            "x": 3202,
+            "y": 1078
+          },
+          {
+            "wx": 72.6,
+            "wz": 35.6,
+            "x": 3340,
+            "y": 1015
+          }
+        ]
+      }
+    ],
+    "resourceNodes": [
+      {
+        "nodeId": "node_starter_iron_unlimited",
+        "element": "metal",
+        "availability": "unlimited",
+        "wx": 54.5,
+        "wz": 27.5,
+        "x": 2507,
+        "y": 784
+      },
+      {
+        "nodeId": "node_starter_bamboo_unlimited",
+        "element": "wood",
+        "availability": "unlimited",
+        "wx": 24.5,
+        "wz": 42.4,
+        "x": 1127,
+        "y": 1209
+      },
+      {
+        "nodeId": "node_starter_spring_unlimited",
+        "element": "water",
+        "availability": "unlimited",
+        "wx": 28.5,
+        "wz": 54.2,
+        "x": 1311,
+        "y": 1546
+      }
+    ]
+  },
+  "town_gia_hung": {
+    "zoneId": "town_gia_hung",
+    "slug": "town_gia_hung",
+    "worldWidthM": 96,
+    "worldDepthM": 76,
+    "zoneWidth": 4416,
+    "zoneHeight": 2168,
+    "safeSpawn": {
+      "wx": 48.0,
+      "wz": 58.0,
+      "x": 2208,
+      "y": 1654
+    },
+    "portals": [
+      {
+        "id": "portal_gia_hung_to_thanh_phong",
+        "targetZoneId": "zone_starter_courtyard",
+        "arrowDirection": "west",
+        "wx": 10.2,
+        "wz": 38.5,
+        "x": 469,
+        "y": 1098
+      },
+      {
+        "id": "portal_gia_hung_to_road_so_cap",
+        "targetZoneId": "road_so_cap_giang_nam",
+        "arrowDirection": "east",
+        "wx": 85.8,
+        "wz": 38.5,
+        "x": 3947,
+        "y": 1098
+      }
+    ],
+    "relayStations": [
+      {
+        "id": "relay_town_gia_hung",
+        "wx": 48.0,
+        "wz": 55.2,
+        "x": 2208,
+        "y": 1574
+      }
+    ],
+    "npcSpots": [
+      {
+        "npcId": "npc_gia_hung_merchant",
+        "wx": 22.0,
+        "wz": 65.2,
+        "x": 1012,
+        "y": 1860
+      },
+      {
+        "npcId": "npc_gia_hung_breakthrough_gate",
+        "wx": 48.0,
+        "wz": 23.0,
+        "x": 2208,
+        "y": 656
+      },
+      {
+        "npcId": "npc_gia_hung_thieu_lam_envoy",
+        "wx": 70.0,
+        "wz": 36.2,
+        "x": 3220,
+        "y": 1032
+      },
+      {
+        "npcId": "npc_gia_hung_beggar_outpost",
+        "wx": 25.5,
+        "wz": 36.2,
+        "x": 1173,
+        "y": 1032
+      },
+      {
+        "npcId": "npc_master_metal",
+        "wx": 30.0,
+        "wz": 22.8,
+        "x": 1380,
+        "y": 650
+      },
+      {
+        "npcId": "npc_master_wood",
+        "wx": 40.5,
+        "wz": 22.8,
+        "x": 1863,
+        "y": 650
+      },
+      {
+        "npcId": "npc_master_water",
+        "wx": 55.5,
+        "wz": 22.8,
+        "x": 2553,
+        "y": 650
+      },
+      {
+        "npcId": "npc_master_fire",
+        "wx": 65.5,
+        "wz": 22.8,
+        "x": 3013,
+        "y": 650
+      },
+      {
+        "npcId": "npc_master_earth",
+        "wx": 74.0,
+        "wz": 65.2,
+        "x": 3404,
+        "y": 1860
+      }
+    ],
+    "enemySpawns": [],
+    "resourceNodes": [
+      {
+        "nodeId": "node_gia_hung_hearth_unlimited",
+        "element": "fire",
+        "availability": "unlimited",
+        "wx": 44.0,
+        "wz": 63.0,
+        "x": 2024,
+        "y": 1797
+      },
+      {
+        "nodeId": "node_gia_hung_escort_post_unlimited",
+        "element": "earth",
+        "availability": "unlimited",
+        "wx": 63.0,
+        "wz": 63.5,
+        "x": 2898,
+        "y": 1811
+      },
+      {
+        "nodeId": "node_gia_hung_rare_herb_contested",
+        "element": "water",
+        "availability": "contested",
+        "wx": 48.0,
+        "wz": 53.6,
+        "x": 2208,
+        "y": 1529
+      }
+    ]
+  },
+  "road_so_cap_giang_nam": {
+    "zoneId": "road_so_cap_giang_nam",
+    "slug": "road_so_cap_giang_nam",
+    "worldWidthM": 104,
+    "worldDepthM": 68,
+    "zoneWidth": 4784,
+    "zoneHeight": 1939,
+    "safeSpawn": {
+      "wx": 20.0,
+      "wz": 36.0,
+      "x": 920,
+      "y": 1027
+    },
+    "portals": [
+      {
+        "id": "portal_road_to_gia_hung",
+        "targetZoneId": "town_gia_hung",
+        "arrowDirection": "west",
+        "wx": 8.5,
+        "wz": 36.0,
+        "x": 391,
+        "y": 1027
+      },
+      {
+        "id": "portal_road_to_thieu_lam",
+        "targetZoneId": "sect_tung_son_thieu_lam",
+        "arrowDirection": "north",
+        "wx": 23.0,
+        "wz": 10.5,
+        "x": 1058,
+        "y": 299
+      },
+      {
+        "id": "portal_road_to_vo_dang",
+        "targetZoneId": "sect_vo_dang",
+        "arrowDirection": "north",
+        "wx": 51.0,
+        "wz": 9.5,
+        "x": 2346,
+        "y": 271
+      },
+      {
+        "id": "portal_road_to_cai_bang",
+        "targetZoneId": "sect_cai_bang",
+        "arrowDirection": "south",
+        "wx": 48.0,
+        "wz": 61.5,
+        "x": 2208,
+        "y": 1754
+      },
+      {
+        "id": "portal_road_to_lac_duong",
+        "targetZoneId": "town_lac_duong",
+        "arrowDirection": "east",
+        "wx": 95.5,
+        "wz": 36.0,
+        "x": 4393,
+        "y": 1027
+      }
+    ],
+    "relayStations": [
+      {
+        "id": "relay_road_so_cap",
+        "wx": 26.0,
+        "wz": 36.0,
+        "x": 1196,
+        "y": 1027
+      }
+    ],
+    "npcSpots": [],
+    "enemySpawns": [
+      {
+        "spawnId": "spawn_bandit_ambush_1",
+        "aggressive": true,
+        "minBufferPx": 240,
+        "wx": 70.0,
+        "wz": 26.0,
+        "x": 3220,
+        "y": 742,
+        "patrolWaypoints": [
+          {
+            "wx": 67.5,
+            "wz": 25.0,
+            "x": 3105,
+            "y": 713
+          },
+          {
+            "wx": 72.5,
+            "wz": 27.5,
+            "x": 3335,
+            "y": 784
+          }
+        ]
+      },
+      {
+        "spawnId": "spawn_bandit_ambush_2",
+        "aggressive": true,
+        "minBufferPx": 240,
+        "wx": 74.0,
+        "wz": 38.5,
+        "x": 3404,
+        "y": 1098,
+        "patrolWaypoints": [
+          {
+            "wx": 71.0,
+            "wz": 37.5,
+            "x": 3266,
+            "y": 1070
+          },
+          {
+            "wx": 77.0,
+            "wz": 39.5,
+            "x": 3542,
+            "y": 1127
+          }
+        ]
+      },
+      {
+        "spawnId": "spawn_bandit_ambush_3",
+        "aggressive": true,
+        "minBufferPx": 240,
+        "wx": 77.5,
+        "wz": 46.5,
+        "x": 3565,
+        "y": 1326,
+        "patrolWaypoints": [
+          {
+            "wx": 75.0,
+            "wz": 45.5,
+            "x": 3450,
+            "y": 1298
+          },
+          {
+            "wx": 79.5,
+            "wz": 47.5,
+            "x": 3657,
+            "y": 1355
+          }
+        ]
+      }
+    ],
+    "resourceNodes": [
+      {
+        "nodeId": "node_road_timber_unlimited",
+        "element": "wood",
+        "availability": "unlimited",
+        "wx": 39.5,
+        "wz": 45.5,
+        "x": 1817,
+        "y": 1298
+      }
+    ]
+  },
+  "sect_tung_son_thieu_lam": {
+    "zoneId": "sect_tung_son_thieu_lam",
+    "slug": "sect_tung_son_thieu_lam",
+    "worldWidthM": 100,
+    "worldDepthM": 76,
+    "zoneWidth": 4600,
+    "zoneHeight": 2168,
+    "safeSpawn": {
+      "wx": 50.0,
+      "wz": 40.0,
+      "x": 2300,
+      "y": 1141
+    },
+    "portals": [
+      {
+        "id": "portal_thieu_lam_to_road_so_cap",
+        "targetZoneId": "road_so_cap_giang_nam",
+        "arrowDirection": "south",
+        "wx": 50.0,
+        "wz": 68.5,
+        "x": 2300,
+        "y": 1954
+      }
+    ],
+    "relayStations": [
+      {
+        "id": "relay_tung_son_thieu_lam",
+        "wx": 55.2,
+        "wz": 61.5,
+        "x": 2539,
+        "y": 1754
+      }
+    ],
+    "npcSpots": [
+      {
+        "npcId": "npc_thieu_lam_huyen_tu",
+        "wx": 50.0,
+        "wz": 22.8,
+        "x": 2300,
+        "y": 650
+      },
+      {
+        "npcId": "npc_thieu_lam_huyen_kho",
+        "wx": 43.0,
+        "wz": 36.5,
+        "x": 1978,
+        "y": 1041
+      },
+      {
+        "npcId": "npc_thieu_lam_kho_tue",
+        "wx": 57.0,
+        "wz": 36.5,
+        "x": 2622,
+        "y": 1041
+      },
+      {
+        "npcId": "npc_thieu_lam_huyen_tich",
+        "wx": 32.5,
+        "wz": 36.5,
+        "x": 1495,
+        "y": 1041
+      },
+      {
+        "npcId": "npc_thieu_lam_tao_dia_tang",
+        "wx": 67.5,
+        "wz": 36.5,
+        "x": 3105,
+        "y": 1041
+      }
+    ],
+    "enemySpawns": [],
+    "resourceNodes": [
+      {
+        "nodeId": "node_thieu_lam_ancient_ore_contested",
+        "element": "metal",
+        "availability": "contested",
+        "wx": 78.5,
+        "wz": 43.0,
+        "x": 3611,
+        "y": 1226
+      }
+    ]
+  },
+  "sect_vo_dang": {
+    "zoneId": "sect_vo_dang",
+    "slug": "sect_vo_dang",
+    "worldWidthM": 104,
+    "worldDepthM": 78,
+    "zoneWidth": 4784,
+    "zoneHeight": 2225,
+    "safeSpawn": {
+      "wx": 52.0,
+      "wz": 48.0,
+      "x": 2392,
+      "y": 1369
+    },
+    "portals": [
+      {
+        "id": "portal_vo_dang_to_road_so_cap",
+        "targetZoneId": "road_so_cap_giang_nam",
+        "arrowDirection": "south",
+        "wx": 52.0,
+        "wz": 72.5,
+        "x": 2392,
+        "y": 2068
+      }
+    ],
+    "relayStations": [
+      {
+        "id": "relay_vo_dang_tu_tieu",
+        "wx": 57.5,
+        "wz": 66.5,
+        "x": 2645,
+        "y": 1897
+      }
+    ],
+    "npcSpots": [
+      {
+        "npcId": "npc_vo_dang_truong_mon",
+        "wx": 52.0,
+        "wz": 20.2,
+        "x": 2392,
+        "y": 576
+      },
+      {
+        "npcId": "npc_vo_dang_truong_tam_phong",
+        "wx": 45.5,
+        "wz": 20.2,
+        "x": 2093,
+        "y": 576
+      },
+      {
+        "npcId": "npc_vo_dang_du_lien_chau",
+        "wx": 44.0,
+        "wz": 32.5,
+        "x": 2024,
+        "y": 927
+      },
+      {
+        "npcId": "npc_vo_dang_truong_tung_khe",
+        "wx": 60.0,
+        "wz": 32.5,
+        "x": 2760,
+        "y": 927
+      }
+    ],
+    "enemySpawns": [],
+    "resourceNodes": [
+      {
+        "nodeId": "node_vo_dang_cloud_herb_unlimited",
+        "element": "wood",
+        "availability": "unlimited",
+        "wx": 72.0,
+        "wz": 49.5,
+        "x": 3312,
+        "y": 1412
+      }
+    ]
+  },
+  "sect_cai_bang": {
+    "zoneId": "sect_cai_bang",
+    "slug": "sect_cai_bang",
+    "worldWidthM": 94,
+    "worldDepthM": 72,
+    "zoneWidth": 4324,
+    "zoneHeight": 2053,
+    "safeSpawn": {
+      "wx": 47.0,
+      "wz": 39.5,
+      "x": 2162,
+      "y": 1127
+    },
+    "portals": [
+      {
+        "id": "portal_cai_bang_to_road_so_cap",
+        "targetZoneId": "road_so_cap_giang_nam",
+        "arrowDirection": "south",
+        "wx": 47.0,
+        "wz": 65.8,
+        "x": 2162,
+        "y": 1877
+      }
+    ],
+    "relayStations": [
+      {
+        "id": "relay_cai_bang_temple",
+        "wx": 52.5,
+        "wz": 58.8,
+        "x": 2415,
+        "y": 1677
+      }
+    ],
+    "npcSpots": [
+      {
+        "npcId": "npc_cai_bang_kieu_phong",
+        "wx": 47.0,
+        "wz": 23.0,
+        "x": 2162,
+        "y": 656
+      },
+      {
+        "npcId": "npc_cai_bang_hong_that_cong",
+        "wx": 55.5,
+        "wz": 23.0,
+        "x": 2553,
+        "y": 656
+      },
+      {
+        "npcId": "npc_cai_bang_lo_huu_cuoc",
+        "wx": 38.5,
+        "wz": 23.0,
+        "x": 1771,
+        "y": 656
+      },
+      {
+        "npcId": "npc_cai_bang_truong_lao_tinh_y",
+        "wx": 33.5,
+        "wz": 34.5,
+        "x": 1541,
+        "y": 984
+      },
+      {
+        "npcId": "npc_cai_bang_truong_lao_o_y",
+        "wx": 60.5,
+        "wz": 34.5,
+        "x": 2783,
+        "y": 984
+      }
+    ],
+    "enemySpawns": [],
+    "resourceNodes": [
+      {
+        "nodeId": "node_cai_bang_hearth_unlimited",
+        "element": "fire",
+        "availability": "unlimited",
+        "wx": 47.0,
+        "wz": 44.5,
+        "x": 2162,
+        "y": 1269
+      }
+    ]
+  },
+  "town_lac_duong": {
+    "zoneId": "town_lac_duong",
+    "slug": "town_lac_duong",
+    "worldWidthM": 104,
+    "worldDepthM": 80,
+    "zoneWidth": 4784,
+    "zoneHeight": 2282,
+    "safeSpawn": {
+      "wx": 52.0,
+      "wz": 49.5,
+      "x": 2392,
+      "y": 1412
+    },
+    "portals": [
+      {
+        "id": "portal_lac_duong_to_road_so_cap",
+        "targetZoneId": "road_so_cap_giang_nam",
+        "arrowDirection": "west",
+        "wx": 10.5,
+        "wz": 49.0,
+        "x": 483,
+        "y": 1397
+      },
+      {
+        "id": "portal_lac_duong_to_road_hiem_dia",
+        "targetZoneId": "road_hiem_dia_tay_nam",
+        "arrowDirection": "east",
+        "wx": 93.5,
+        "wz": 49.0,
+        "x": 4301,
+        "y": 1397
+      }
+    ],
+    "relayStations": [
+      {
+        "id": "relay_town_lac_duong",
+        "wx": 57.5,
+        "wz": 49.5,
+        "x": 2645,
+        "y": 1412
+      }
+    ],
+    "npcSpots": [
+      {
+        "npcId": "npc_lac_duong_magistrate",
+        "wx": 52.0,
+        "wz": 19.6,
+        "x": 2392,
+        "y": 559
+      },
+      {
+        "npcId": "npc_lac_duong_merchant",
+        "wx": 26.0,
+        "wz": 65.5,
+        "x": 1196,
+        "y": 1868
+      },
+      {
+        "npcId": "npc_lac_duong_breakthrough_gate",
+        "wx": 52.0,
+        "wz": 28.5,
+        "x": 2392,
+        "y": 813
+      },
+      {
+        "npcId": "npc_lac_duong_beggar_intel",
+        "wx": 39.0,
+        "wz": 49.5,
+        "x": 1794,
+        "y": 1412
+      },
+      {
+        "npcId": "npc_lac_duong_escort",
+        "wx": 78.0,
+        "wz": 65.5,
+        "x": 3588,
+        "y": 1868
+      },
+      {
+        "npcId": "npc_lac_duong_master_metal",
+        "wx": 33.0,
+        "wz": 33.5,
+        "x": 1518,
+        "y": 955
+      },
+      {
+        "npcId": "npc_lac_duong_master_wood",
+        "wx": 43.0,
+        "wz": 33.5,
+        "x": 1978,
+        "y": 955
+      },
+      {
+        "npcId": "npc_lac_duong_master_water",
+        "wx": 52.0,
+        "wz": 33.5,
+        "x": 2392,
+        "y": 955
+      },
+      {
+        "npcId": "npc_lac_duong_master_fire",
+        "wx": 61.0,
+        "wz": 33.5,
+        "x": 2806,
+        "y": 955
+      },
+      {
+        "npcId": "npc_lac_duong_master_earth",
+        "wx": 71.0,
+        "wz": 33.5,
+        "x": 3266,
+        "y": 955
+      }
+    ],
+    "enemySpawns": [],
+    "resourceNodes": [
+      {
+        "nodeId": "node_lac_duong_black_iron_contested",
+        "element": "metal",
+        "availability": "contested",
+        "wx": 86.0,
+        "wz": 37.5,
+        "x": 3956,
+        "y": 1070
+      },
+      {
+        "nodeId": "node_lac_duong_earth_depot_unlimited",
+        "element": "earth",
+        "availability": "unlimited",
+        "wx": 68.5,
+        "wz": 73.5,
+        "x": 3151,
+        "y": 2096
+      }
+    ]
+  },
+  "road_hiem_dia_tay_nam": {
+    "zoneId": "road_hiem_dia_tay_nam",
+    "slug": "road_hiem_dia_tay_nam",
+    "worldWidthM": 108,
+    "worldDepthM": 70,
+    "zoneWidth": 4968,
+    "zoneHeight": 1996,
+    "safeSpawn": {
+      "wx": 19.5,
+      "wz": 37.0,
+      "x": 897,
+      "y": 1055
+    },
+    "portals": [
+      {
+        "id": "portal_road_hiem_dia_to_lac_duong",
+        "targetZoneId": "town_lac_duong",
+        "arrowDirection": "west",
+        "wx": 9.0,
+        "wz": 37.0,
+        "x": 414,
+        "y": 1055
+      },
+      {
+        "id": "portal_road_hiem_dia_to_dao_hoa",
+        "targetZoneId": "sect_dao_hoa_dao",
+        "arrowDirection": "south",
+        "wx": 54.0,
+        "wz": 62.5,
+        "x": 2484,
+        "y": 1782
+      },
+      {
+        "id": "portal_road_hiem_dia_to_hac_thuy",
+        "targetZoneId": "town_hac_thuy",
+        "arrowDirection": "east",
+        "wx": 99.0,
+        "wz": 37.0,
+        "x": 4554,
+        "y": 1055
+      }
+    ],
+    "relayStations": [
+      {
+        "id": "relay_road_hiem_dia_tay_nam",
+        "wx": 24.0,
+        "wz": 37.0,
+        "x": 1104,
+        "y": 1055
+      }
+    ],
+    "npcSpots": [
+      {
+        "npcId": "npc_road_hiem_dia_garrison_warden",
+        "wx": 21.5,
+        "wz": 32.0,
+        "x": 989,
+        "y": 913
+      },
+      {
+        "npcId": "npc_road_hiem_dia_convoy_scout",
+        "wx": 25.5,
+        "wz": 42.5,
+        "x": 1173,
+        "y": 1212
+      },
+      {
+        "npcId": "npc_road_hiem_dia_hermit_apothecary",
+        "wx": 46.5,
+        "wz": 46.0,
+        "x": 2139,
+        "y": 1312
+      }
+    ],
+    "enemySpawns": [
+      {
+        "spawnId": "spawn_road_hiem_dia_bandit_1",
+        "aggressive": true,
+        "minBufferPx": 240,
+        "wx": 52.0,
+        "wz": 36.5,
+        "x": 2392,
+        "y": 1041,
+        "patrolWaypoints": [
+          {
+            "wx": 48.5,
+            "wz": 36.0,
+            "x": 2231,
+            "y": 1027
+          },
+          {
+            "wx": 55.5,
+            "wz": 37.5,
+            "x": 2553,
+            "y": 1070
+          }
+        ]
+      },
+      {
+        "spawnId": "spawn_road_hiem_dia_bandit_2",
+        "aggressive": true,
+        "minBufferPx": 240,
+        "wx": 62.5,
+        "wz": 44.0,
+        "x": 2875,
+        "y": 1255,
+        "patrolWaypoints": [
+          {
+            "wx": 59.5,
+            "wz": 43.0,
+            "x": 2737,
+            "y": 1226
+          },
+          {
+            "wx": 65.0,
+            "wz": 45.0,
+            "x": 2990,
+            "y": 1283
+          }
+        ]
+      },
+      {
+        "spawnId": "spawn_road_hiem_dia_bandit_elite",
+        "aggressive": true,
+        "minBufferPx": 240,
+        "wx": 85.0,
+        "wz": 31.0,
+        "x": 3910,
+        "y": 884,
+        "patrolWaypoints": [
+          {
+            "wx": 83.0,
+            "wz": 30.0,
+            "x": 3818,
+            "y": 856
+          },
+          {
+            "wx": 87.5,
+            "wz": 32.5,
+            "x": 4025,
+            "y": 927
+          }
+        ]
+      }
+    ],
+    "resourceNodes": [
+      {
+        "nodeId": "node_road_hiem_dia_wood_unlimited",
+        "element": "wood",
+        "availability": "unlimited",
+        "wx": 44.5,
+        "wz": 31.5,
+        "x": 2047,
+        "y": 898
+      },
+      {
+        "nodeId": "node_road_hiem_dia_metal_contested",
+        "element": "metal",
+        "availability": "contested",
+        "wx": 62.0,
+        "wz": 21.5,
+        "x": 2852,
+        "y": 613
+      }
+    ]
+  },
+  "sect_dao_hoa_dao": {
+    "zoneId": "sect_dao_hoa_dao",
+    "slug": "sect_dao_hoa_dao",
+    "worldWidthM": 96,
+    "worldDepthM": 76,
+    "zoneWidth": 4416,
+    "zoneHeight": 2168,
+    "safeSpawn": {
+      "wx": 48.0,
+      "wz": 43.0,
+      "x": 2208,
+      "y": 1226
+    },
+    "portals": [
+      {
+        "id": "portal_dao_hoa_to_road_hiem_dia",
+        "targetZoneId": "road_hiem_dia_tay_nam",
+        "arrowDirection": "south",
+        "wx": 48.0,
+        "wz": 67.5,
+        "x": 2208,
+        "y": 1925
+      }
+    ],
+    "relayStations": [
+      {
+        "id": "relay_dao_hoa_bich_hai",
+        "wx": 53.5,
+        "wz": 60.5,
+        "x": 2461,
+        "y": 1725
+      }
+    ],
+    "npcSpots": [
+      {
+        "npcId": "npc_dao_hoa_hoang_duoc_su",
+        "wx": 48.0,
+        "wz": 24.2,
+        "x": 2208,
+        "y": 690
+      },
+      {
+        "npcId": "npc_dao_hoa_hoang_dung",
+        "wx": 42.5,
+        "wz": 25.0,
+        "x": 1955,
+        "y": 713
+      },
+      {
+        "npcId": "npc_dao_hoa_khuc_linh_phong",
+        "wx": 32.0,
+        "wz": 24.5,
+        "x": 1472,
+        "y": 699
+      },
+      {
+        "npcId": "npc_dao_hoa_luc_thua_phong",
+        "wx": 64.0,
+        "wz": 24.5,
+        "x": 2944,
+        "y": 699
+      }
+    ],
+    "enemySpawns": [],
+    "resourceNodes": [
+      {
+        "nodeId": "node_dao_hoa_jade_lotus_contested",
+        "element": "water",
+        "availability": "contested",
+        "wx": 48.0,
+        "wz": 48.2,
+        "x": 2208,
+        "y": 1375
+      }
+    ]
+  },
+  "town_hac_thuy": {
+    "zoneId": "town_hac_thuy",
+    "slug": "town_hac_thuy",
+    "worldWidthM": 96,
+    "worldDepthM": 76,
+    "zoneWidth": 4416,
+    "zoneHeight": 2168,
+    "safeSpawn": {
+      "wx": 48.0,
+      "wz": 58.0,
+      "x": 2208,
+      "y": 1654
+    },
+    "portals": [
+      {
+        "id": "portal_hac_thuy_to_road_hiem_dia",
+        "targetZoneId": "road_hiem_dia_tay_nam",
+        "arrowDirection": "west",
+        "wx": 10.2,
+        "wz": 38.5,
+        "x": 469,
+        "y": 1098
+      },
+      {
+        "id": "portal_hac_thuy_to_ngu_doc",
+        "targetZoneId": "sect_ngu_doc",
+        "arrowDirection": "east",
+        "wx": 85.8,
+        "wz": 38.5,
+        "x": 3947,
+        "y": 1098
+      }
+    ],
+    "relayStations": [
+      {
+        "id": "relay_town_hac_thuy",
+        "wx": 48.0,
+        "wz": 54.8,
+        "x": 2208,
+        "y": 1563
+      }
+    ],
+    "npcSpots": [
+      {
+        "npcId": "npc_hac_thuy_magistrate",
+        "wx": 48.0,
+        "wz": 24.0,
+        "x": 2208,
+        "y": 684
+      },
+      {
+        "npcId": "npc_hac_thuy_black_market_merchant",
+        "wx": 24.0,
+        "wz": 65.5,
+        "x": 1104,
+        "y": 1868
+      },
+      {
+        "npcId": "npc_hac_thuy_smithy",
+        "wx": 25.5,
+        "wz": 24.2,
+        "x": 1173,
+        "y": 690
+      },
+      {
+        "npcId": "npc_hac_thuy_apothecary",
+        "wx": 70.5,
+        "wz": 24.2,
+        "x": 3243,
+        "y": 690
+      },
+      {
+        "npcId": "npc_hac_thuy_tavern",
+        "wx": 48.0,
+        "wz": 62.5,
+        "x": 2208,
+        "y": 1782
+      },
+      {
+        "npcId": "npc_hac_thuy_convoy_master",
+        "wx": 72.0,
+        "wz": 65.5,
+        "x": 3312,
+        "y": 1868
+      },
+      {
+        "npcId": "npc_hac_thuy_innkeeper",
+        "wx": 38.0,
+        "wz": 37.5,
+        "x": 1748,
+        "y": 1070
+      },
+      {
+        "npcId": "npc_hac_thuy_breakthrough_gate",
+        "wx": 58.0,
+        "wz": 37.5,
+        "x": 2668,
+        "y": 1070
+      },
+      {
+        "npcId": "npc_hac_thuy_beggar_intel",
+        "wx": 24.5,
+        "wz": 38.5,
+        "x": 1127,
+        "y": 1098
+      }
+    ],
+    "enemySpawns": [],
+    "resourceNodes": [
+      {
+        "nodeId": "node_hac_thuy_water_unlimited",
+        "element": "water",
+        "availability": "unlimited",
+        "wx": 48.0,
+        "wz": 44.0,
+        "x": 2208,
+        "y": 1255
+      },
+      {
+        "nodeId": "node_hac_thuy_metal_contested",
+        "element": "metal",
+        "availability": "contested",
+        "wx": 76.0,
+        "wz": 34.5,
+        "x": 3496,
+        "y": 984
+      }
+    ]
+  },
+  "sect_ngu_doc": {
+    "zoneId": "sect_ngu_doc",
+    "slug": "sect_ngu_doc",
+    "worldWidthM": 98,
+    "worldDepthM": 76,
+    "zoneWidth": 4508,
+    "zoneHeight": 2168,
+    "safeSpawn": {
+      "wx": 49.0,
+      "wz": 40.5,
+      "x": 2254,
+      "y": 1155
+    },
+    "portals": [
+      {
+        "id": "portal_ngu_doc_to_hac_thuy",
+        "targetZoneId": "town_hac_thuy",
+        "arrowDirection": "south",
+        "wx": 49.0,
+        "wz": 67.2,
+        "x": 2254,
+        "y": 1917
+      }
+    ],
+    "relayStations": [
+      {
+        "id": "relay_ngu_doc_tan_tien",
+        "wx": 54.5,
+        "wz": 59.8,
+        "x": 2507,
+        "y": 1705
+      }
+    ],
+    "npcSpots": [
+      {
+        "npcId": "npc_ngu_doc_lam_phuong_hoang",
+        "wx": 49.0,
+        "wz": 21.5,
+        "x": 2254,
+        "y": 613
+      },
+      {
+        "npcId": "npc_ngu_doc_ha_thiet_thu",
+        "wx": 42.5,
+        "wz": 31.5,
+        "x": 1955,
+        "y": 898
+      },
+      {
+        "npcId": "npc_ngu_doc_bach_mo",
+        "wx": 55.5,
+        "wz": 31.5,
+        "x": 2553,
+        "y": 898
+      },
+      {
+        "npcId": "npc_ngu_doc_huyet_xa",
+        "wx": 49.0,
+        "wz": 32.0,
+        "x": 2254,
+        "y": 913
+      }
+    ],
+    "enemySpawns": [],
+    "resourceNodes": [
+      {
+        "nodeId": "node_ngu_doc_venom_herb_contested",
+        "element": "wood",
+        "availability": "contested",
+        "wx": 76.0,
+        "wz": 40.0,
+        "x": 3496,
+        "y": 1141
+      }
+    ]
+  }
+}

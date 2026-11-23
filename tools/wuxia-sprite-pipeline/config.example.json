@@ -1,0 +1,20 @@
+{
+  "bundles_dir": "<PATH_TO_ASSET_BUNDLES_DIR>",
+  "unity_exe": "<PATH_TO_UNITY_EXE>",
+  "unity_project_dir": "<PATH_TO_UNITY_SCRATCH_PROJECT>",
+  "blender_exe": "<PATH_TO_BLENDER_EXE>",
+  "unitypy_site_packages": "",
+  "source_tex_dir": "<OPTIONAL_PATH_TO_UPRIGHT_SOURCE_TEXTURES>",
+  "work_dir": "./work",
+  "output_packs_dir": "../../art-source/wuxia-sprite-packs",
+  "camera": {
+    "cell_size": 128,
+    "render_res": 256,
+    "samples": 32,
+    "ortho_scale": 2.95,
+    "cam_pitch_deg": 60.0,
+    "cam_target_z": 1.22,
+    "cam_target_z_music": 1.15,
+    "cam_dist": 20.0
+  }
+}

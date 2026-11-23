@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "2.3.0-mcs1",
+  "sceneId": "road_kinh_so_chinh_dao",
+  "projection": {
+    "projectionId": "mcs-ortho-25d-v1",
+    "version": 1,
+    "canvas": {
+      "width": 11200,
+      "height": 7680
+    },
+    "scale": 1,
+    "tierOffsets": {
+      "t0": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    "yPositive": "down"
+  },
+  "tiers": [
+    {
+      "id": "t0",
+      "elevationUnits": 0
+    }
+  ],
+  "actorProfiles": [
+    {
+      "id": "human",
+      "footRadiusX": 12,
+      "footRadiusY": 6,
+      "plannerRadiusX": 14,
+      "plannerRadiusY": 7
+    }
+  ],
+  "artSourceHashes": {
+    "overview": "73dcae3b260557a8220a2b1cc0cfb7e9483856c337248b1fb5987c27a2393f89"
+  },
+  "visualBackdrop": {
+    "id": "backdrop_road_kinh_so_chinh_dao_hd2d",
+    "label": "Quan Dao Kinh So Chinh Dao (Scene024 Living HD-2D 11200x7680)",
+    "kind": "none",
+    "artSha256": "73dcae3b260557a8220a2b1cc0cfb7e9483856c337248b1fb5987c27a2393f89"
+  },
+  "navigationStatus": "draft",
+  "revision": 1
+}

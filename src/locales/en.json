@@ -1,0 +1,3234 @@
+{
+  "app": {
+    "title": "Hiep Khach Hanh",
+    "subtitle": "Wuxia 2.5D Realtime RPG"
+  },
+  "realms": {
+    "postnatal": "Postnatal",
+    "innate": "Innate",
+    "grandmaster": "Grandmaster",
+    "great_grandmaster": "Great Grandmaster",
+    "martial_sovereign": "Martial Sovereign",
+    "martial_monarch": "Martial Monarch"
+  },
+  "sect": {
+    "sectless": "Sectless"
+  },
+  "world": {
+    "starterCourtyard": "Qingfeng Village",
+    "giaHungTown": "Gia Hung Town",
+    "thieuLamTu": "Shaolin Temple",
+    "statusReady": "2.5D World Ready",
+    "statusBooting": "Booting 2.5D Scene...",
+    "simClock": "Tick: {ticks}",
+    "roadSoCap": "Beginner Imperial Road",
+    "lacDuongTown": "Luoyang Capital",
+    "voDangSect": "Wudang Sect",
+    "caiBangSect": "Beggar Sect HQ",
+    "daoHoaSect": "Peach Blossom Isle",
+    "nguDocSect": "Five Venoms Sect",
+    "hacThuyTown": "Blackwater Frontier Town",
+    "roadHiemDia": "Southwest Pass Highway",
+    "zoneTransitionLoading": "Transitioning to {zone}..."
+  },
+  "elements": {
+    "metal": "Metal",
+    "wood": "Wood",
+    "water": "Water",
+    "fire": "Fire",
+    "earth": "Earth",
+    "physical": "Physical"
+  },
+  "skills": {
+    "vo_mon_tam_bo_quyen": {
+      "name": "Three-Step Fist",
+      "desc": "Three-stage martial combo applying Wood seals."
+    },
+    "vo_mon_liem_hoa_chuong": {
+      "name": "Blazing Lotus Palm",
+      "desc": "Sweeping Fire palm arc damaging enemies ahead."
+    },
+    "vo_mon_lac_bo_than_phap": {
+      "name": "Skimming Gale Step",
+      "desc": "Qinggong dash infused with Water force."
+    },
+    "vo_mon_cuu_cung_chan_dia": {
+      "name": "Nine-Palace Earthshaker",
+      "desc": "Earth shockwave erupting around the caster."
+    },
+    "thanh_phong_kiem_thuc": {
+      "name": "Qingfeng Sword Form",
+      "desc": "Swift Metal arc slash striking foes ahead."
+    },
+    "kiem_anh_xuyen_van": {
+      "name": "Cloud-Piercing Shadow",
+      "desc": "Piercing line sword qi striking targets afar."
+    },
+    "luu_van_bo": {
+      "name": "Drifting Cloud Step",
+      "desc": "Dash strike channeling crisp Wood force."
+    },
+    "thanh_phong_van_kiem": {
+      "name": "Myriad Wind Blades",
+      "desc": "Unleashes orbiting sword qi around the caster."
+    },
+    "ban_thach_chuy": {
+      "name": "Boulder Fist",
+      "desc": "Heavy Earth-infused close-quarters strike."
+    },
+    "thiet_son_chan": {
+      "name": "Iron Mountain Quake",
+      "desc": "Radial Earth tremor shaking nearby enemies."
+    },
+    "kim_cang_xung": {
+      "name": "Vajra Charge",
+      "desc": "Direct body-tempering rush slamming the target."
+    },
+    "bo_de_chan_dia": {
+      "name": "Bodhi Earth Slam",
+      "desc": "Wide ground impact shattering defensive stances."
+    },
+    "am_duong_van_chuong": {
+      "name": "Yin-Yang Cloud Palm",
+      "desc": "Balanced Wood palm priming elemental seals."
+    },
+    "liet_diem_chuong": {
+      "name": "Scorching Flame Palm",
+      "desc": "Ignites Fire burst at the targeted location."
+    },
+    "huyen_bang_than_phap": {
+      "name": "Mystic Frost Stride",
+      "desc": "Water dash weaving through enemy ranks."
+    },
+    "ngu_hanh_qui_nguyen": {
+      "name": "Wu Xing Convergence",
+      "desc": "Expansive burst detonating elemental convergence."
+    },
+    "la_han_phuc_ho_quyen": {
+      "name": "Arhat Tiger-Taming Fist",
+      "desc": "Heavy Shaolin close-quarters strike carrying Metal force."
+    },
+    "dai_luc_kim_cang_chuong": {
+      "name": "Vajra Might Palm",
+      "desc": "Sweeping Metal palm shock breaking defensive stances."
+    },
+    "kim_cang_tram_bo": {
+      "name": "Vajra Standing Step",
+      "desc": "Steady outer-body dash slamming into enemy lines."
+    },
+    "su_tu_hong": {
+      "name": "Lion's Roar",
+      "desc": "Resonant Buddhist inner-qi burst shaking foes around."
+    },
+    "vi_da_tao_duong": {
+      "name": "Skanda Hall Sweep",
+      "desc": "Crisp Metal staff arc applying Metal seals ahead."
+    },
+    "phong_ma_toan_truong": {
+      "name": "Demon-Suppressing Whirl",
+      "desc": "Spinning staff wave knocking back nearby foes."
+    },
+    "dat_ma_do_giang": {
+      "name": "Bodhidharma Crosses River",
+      "desc": "Swift body-technique dash crossing melee range."
+    },
+    "kim_cang_phuc_ma_khuyen": {
+      "name": "Vajra Subduing Circle",
+      "desc": "AoE Metal staff slam at the targeted point."
+    },
+    "tu_bi_dao_phap": {
+      "name": "Compassion Blade",
+      "desc": "Lay-disciple sweeping Metal blade technique."
+    },
+    "phuc_ma_lien_hoan_tram": {
+      "name": "Demon-Bane Chain Slash",
+      "desc": "Blazing dash combo scorching foes along the path."
+    },
+    "bat_dao_tram_anh": {
+      "name": "Shadow-Draw Slash",
+      "desc": "Sudden unsheathed Metal dash cutting through shadows."
+    },
+    "nhien_moc_phan_thien_dao": {
+      "name": "Sky-Burning Wood Blade",
+      "desc": "Fierce Fire-Metal arc unleashing scorching flames."
+    },
+    "nhieu_chi_nhu_kiem": {
+      "name": "Coiling Soft Sword",
+      "desc": "Sweeping supple sword arc dealing Earth damage."
+    },
+    "vong_tron_thai_cuc": {
+      "name": "Taiji Circle",
+      "desc": "Traces a protective sword ring striking nearby foes."
+    },
+    "the_van_dap_khong": {
+      "name": "Cloud-Treading Step",
+      "desc": "Airborne dash closing distance swiftly."
+    },
+    "vo_chieu_kiem_y": {
+      "name": "Formless Sword Intent",
+      "desc": "Concentrated Earth sword strike shattering enemy stance."
+    },
+    "vo_dang_mien_chuong": {
+      "name": "Wudang Cotton Palm",
+      "desc": "Supple yet deep internal palm strike on a single target."
+    },
+    "van_thu_ta_luc": {
+      "name": "Cloud Hands Redirect",
+      "desc": "Deflects enemy momentum across a sweeping close arc."
+    },
+    "lam_tuoc_phan_bo": {
+      "name": "Sparrow Tail Counterstep",
+      "desc": "Agile pivoting dash into an immediate counter strike."
+    },
+    "ho_trao_tuyet_ho": {
+      "name": "Tiger Claw Lock",
+      "desc": "Heavy Earth claw strike sealing a single target."
+    },
+    "thuan_duong_kiem_khi": {
+      "name": "Pure Yang Sword Qi",
+      "desc": "Launches a ranged Fire sword wave priming reactions."
+    },
+    "bat_quai_ngu_khi": {
+      "name": "Bagua Qi Command",
+      "desc": "Drops Earth Bagua sword energy onto a chosen ground zone."
+    },
+    "hac_duc_phieu_dieu": {
+      "name": "Drifting Crane Wings",
+      "desc": "Graceful Water-imbued gliding dash strike."
+    },
+    "bac_dau_that_tinh": {
+      "name": "Big Dipper Seven Stars",
+      "desc": "Calls seven Earth star strikes across a wide perimeter."
+    },
+    "ngo_cong_lien_hoan": {
+      "name": "Centipede Lash",
+      "desc": "Sweeps a Wood whip-hook arc through nearby enemies."
+    },
+    "thiet_cau_cau_hon": {
+      "name": "Soul-Lock Iron Hook",
+      "desc": "Strikes a single enemy with a Wood soul-hook."
+    },
+    "xa_anh_du_than": {
+      "name": "Serpent Shadow Glide",
+      "desc": "Dashes swiftly like a coiling viper."
+    },
+    "van_xa_phuoc_tran": {
+      "name": "Ten-Thousand Viper Snare",
+      "desc": "Drops a lingering Wood venom zone on target ground."
+    },
+    "vo_anh_doc_cham": {
+      "name": "Shadowless Venom Needle",
+      "desc": "Fires an unseen Wood needle at a single foe."
+    },
+    "bang_tam_phun_suong": {
+      "name": "Ice Silkworm Frost-Mist",
+      "desc": "Blankets target ground with chilling Wood venom mist."
+    },
+    "thiem_anh_don_bo": {
+      "name": "Toad Shadow Leap",
+      "desc": "Sudden ambush dash toward the target."
+    },
+    "ham_sa_man_thien": {
+      "name": "Sky-Filling Venom Sand",
+      "desc": "Sprays a wide fan of Wood venom shards."
+    },
+    "xich_yet_doc_trao": {
+      "name": "Crimson Scorpion Claw",
+      "desc": "Tears across melee targets with Wood venom claws."
+    },
+    "dan_doc_cong_tam": {
+      "name": "Venom Pill Heart-Strike",
+      "desc": "Drives concentrated Wood poison into one target."
+    },
+    "u_minh_mi_anh": {
+      "name": "Nether Phantom Step",
+      "desc": "Elusive dash closing distance in a blink."
+    },
+    "ngu_doc_quy_nguyen": {
+      "name": "Five Venoms Origin",
+      "desc": "Detonates combined Wood venom onto a single target."
+    },
+    "ngoc_tieu_diem_khi": {
+      "name": "Jade Flute Qi Bolt",
+      "desc": "Projects a Water qi bolt from the jade flute."
+    },
+    "bich_hai_khuc": {
+      "name": "Emerald Sea Song",
+      "desc": "Emits a circular Water sonic shockwave around the caster."
+    },
+    "lac_hoa_don_anh": {
+      "name": "Falling Petal Vanish",
+      "desc": "Swift evasive dash trailing blossoms."
+    },
+    "cuu_cung_ky_mon": {
+      "name": "Nine-Palace Qimen",
+      "desc": "Strikes a targeted zone with surging Water vortexes."
+    },
+    "lan_hoa_phat_huyet": {
+      "name": "Orchid Acupoint Tap",
+      "desc": "Channels pinpoint Water qi against one target."
+    },
+    "dan_chi_xuyen_van": {
+      "name": "Cloud-Piercing Finger",
+      "desc": "Launches a focused high-impact Water finger bolt."
+    },
+    "don_giap_hoan_vi": {
+      "name": "Qimen Position Shift",
+      "desc": "Instant tactical dash across the battlefield."
+    },
+    "man_thien_tinh_dau": {
+      "name": "Sky-Full of Stars",
+      "desc": "Rains Water-charged finger darts onto target ground."
+    },
+    "lac_anh_phat_lieu": {
+      "name": "Falling Petals Brush Willows",
+      "desc": "Sweeps a graceful Water sword arc."
+    },
+    "tao_diep_lien_hoan": {
+      "name": "Leaf-Sweeping Kick",
+      "desc": "Spinning melee arc clearing surrounding threats."
+    },
+    "dap_ba_lang_hu": {
+      "name": "Wave-Treading Thrust",
+      "desc": "Water-imbued forward dash strike."
+    },
+    "ngoc_tieu_lac_anh": {
+      "name": "Jade Flute Falling Blossoms",
+      "desc": "Unleashes swirling Water sword rings around self."
+    },
+    "kien_long_tai_dien": {
+      "name": "Dragon Appears in Field",
+      "desc": "Opening Fire dragon-palm arc."
+    },
+    "phi_long_tai_thien": {
+      "name": "Soaring Dragon in Heaven",
+      "desc": "Crashing aerial Fire palm onto target ground."
+    },
+    "tiem_long_vat_dung": {
+      "name": "Submerged Dragon Charge",
+      "desc": "Fierce forward dash breaking enemy defense."
+    },
+    "khang_long_huu_hoi": {
+      "name": "Proud Dragon Repents",
+      "desc": "Maximum-power Fire dragon blast across wide arc."
+    },
+    "trien_tu_bong_quyet": {
+      "name": "Coiling Staff Technique",
+      "desc": "Continuous close-range staff sweep."
+    },
+    "ban_tu_quet_nga": {
+      "name": "Tripping Staff Sweep",
+      "desc": "Low wide arc scattering clustered foes."
+    },
+    "thieu_dan_xuyen_tran": {
+      "name": "Fire-Staff Breakthrough",
+      "desc": "Blazing Fire dash piercing enemy ranks."
+    },
+    "thien_ha_vo_cau": {
+      "name": "No Dogs Under Heaven",
+      "desc": "Signature Fire staff whirlwind around self."
+    },
+    "lien_hoa_hoa_chuong": {
+      "name": "Lotus Fire Palm",
+      "desc": "Projects a blooming Fire palm blast."
+    },
+    "phun_tuu_thanh_hoa": {
+      "name": "Wine-Breath Inferno",
+      "desc": "Ignites a wide ground zone in roaring Fire."
+    },
+    "tuy_bo_dao_dien": {
+      "name": "Staggering Drunken Step",
+      "desc": "Deceptive reeling dash strike."
+    },
+    "bat_tien_phan_thien": {
+      "name": "Eight Immortals Blaze",
+      "desc": "Erupts Fire shockwaves outward in all directions."
+    }
+  },
+  "enemies": {
+    "son_tac_bc003": {
+      "name": "Greenwood Bandit",
+      "eliteName": "Bandit Chieftain"
+    },
+    "moc_nhan_za001": {
+      "name": "Wooden Sparring Dummy"
+    },
+    "boss_tam_ma_tong_su": {
+      "name": "Inner Demon Grandmaster",
+      "eliteName": "Inner Demon Grandmaster"
+    }
+  },
+  "stats": {
+    "strength": "Strength",
+    "dexterity": "Dexterity",
+    "intelligence": "Intelligence",
+    "attunement": "Attunement",
+    "vitality": "Vitality"
+  },
+  "hud": {
+    "hpLabel": "Vitality",
+    "mpLabel": "Inner Qi",
+    "wardLabel": "Ward",
+    "earthArmorLabel": "Earth Armor",
+    "staminaLabel": "Stamina",
+    "insightLabel": "Insight",
+    "combatExpLabel": "Combat Exp",
+    "chuThienLabel": "Chu Thien",
+    "inCombat": "In Combat",
+    "resting": "Resting",
+    "fallen": "Incapacitated",
+    "respawnAction": "Recover at Village",
+    "targetTitle": "Target",
+    "targetFallen": "Defeated",
+    "sealsLabel": "Wu Xing Seals",
+    "restToggle": "Rest [R]",
+    "autoCombat": "Auto",
+    "saveNow": "Save",
+    "savedConfirm": "Saved",
+    "audioMute": "Mute",
+    "audioUnmute": "Unmute",
+    "collisionDebug": "Collision [F3]",
+    "mpCost": "{cost} Qi",
+    "cooldownSec": "{sec}s",
+    "controlsHint": "WASD: Move | Click: Move / Target | 1-4: Skills | R: Rest",
+    "m2": {
+      "heartMethods": "Heart Methods",
+      "progression": "Body & Stats",
+      "equipment": "Equipment",
+      "natalWeapon": "Natal Weapon",
+      "professionMarket": "Craft & Market",
+      "merchant": "Merchant",
+      "sect": "Martial Sect",
+      "relays": "Relay Travel",
+      "close": "Close",
+      "jianghuChronicle": "Chronicles",
+      "dungeonBestiary": "Dungeons",
+      "multiplayerHub": "Shards & PvP"
+    }
+  },
+  "offline": {
+    "title": "Offline Settlement",
+    "elapsedLabel": "Time Away",
+    "cappedBadge": "8h Cap Applied",
+    "insightGained": "Insight Gained",
+    "staminaRecovered": "Stamina Recovered",
+    "chuThienMinor": "Minor Cycles",
+    "chuThienMajor": "Major Cycles",
+    "chuThienPerfect": "Perfect Cycles",
+    "nguCanBonus": "Base Stats Gained",
+    "durationSeconds": "{sec}s",
+    "durationMinutes": "{min}m {sec}s",
+    "durationHours": "{hours}h {min}m",
+    "claimButton": "Acknowledge"
+  },
+  "heartMethods": {
+    "panelTitle": "Three Heart Methods",
+    "cultivationTab": "Cultivation",
+    "combatTab": "Combat",
+    "professionTab": "Profession",
+    "insightRate": "Rate: {rate}/sec",
+    "majorCycleBonus": "Base Stats / Major Cycle (1h)",
+    "offlinePreview": "{hours}h offline projection",
+    "immutableBadge": "Immutable",
+    "sectLocked": "Sect Locked",
+    "equipped": "Equipped",
+    "equip": "Equip",
+    "learnProfession": "Learn Profession Method",
+    "directNode": "Direct Enhancement",
+    "passiveNode": "Passive Unlock",
+    "levelLabel": "Lv {level} / {max}",
+    "upgradeLevel": "Level Up",
+    "upgradeNode": "Unlock Node",
+    "respecNodes": "Respec",
+    "passiveTray": "Equipped Passives ({used}/{cap})",
+    "passivePoolTitle": "Shared Passive Pool",
+    "passiveSlotHint": "Bound by Passive ID (never slot index)",
+    "activeSkillsBox": "4-Skill Combat Box",
+    "weeklyCooldown": "Switch cooldown: {days}d",
+    "readyToSwitch": "Ready to switch",
+    "noProfession": "No Profession Heart Method equipped",
+    "nodeCostLabel": "{cost} Insight",
+    "archetypes": {
+      "unarmed": "Unarmed",
+      "sword": "Sword",
+      "body": "Body",
+      "palm": "Palm"
+    },
+    "rarities": {
+      "common": "Common",
+      "uncommon": "Uncommon",
+      "rare": "Rare",
+      "epic": "Epic",
+      "legendary": "Legendary"
+    },
+    "cultivation_vo_mon_basic": {
+      "name": "Wumen Breath Manual",
+      "desc": "Balanced foundational breath manual for steady offline insight."
+    },
+    "cultivation_thanh_phong_tho_nap": {
+      "name": "Qingfeng Breeze Breathing",
+      "desc": "Refines lightness and bodily stamina across Major Cycles."
+    },
+    "cultivation_thai_cuc_noi_tuc": {
+      "name": "Taiji Inner Breath Sutra",
+      "desc": "Harmonizes inner focus, boosting Intelligence and Attunement."
+    },
+    "vo_mon_basic_kit": {
+      "name": "Wumen Introductory Fist",
+      "desc": "Versatile 4-skill martial box bridging multiple Wu Xing elements."
+    },
+    "thanh_phong_kiem_quyet": {
+      "name": "Qingfeng Sword Manual",
+      "desc": "Agile Metal swordsmanship focused on crit and penetration."
+    },
+    "kim_cang_ban_thach_cong": {
+      "name": "Vajra Boulder Art",
+      "desc": "Heavy Earth-element body art emphasizing armor and impact."
+    },
+    "ngu_hanh_am_duong_chuong": {
+      "name": "Yin-Yang Five-Element Palm",
+      "desc": "Fluid elemental palm technique cycling reactions smoothly."
+    },
+    "profession_kim_thiet_tuong": {
+      "name": "Blacksmith Heart Method",
+      "desc": "Artisan manual empowering Metal forging and gear refinement."
+    },
+    "profession_moc_lam_nong": {
+      "name": "Forester Heart Method",
+      "desc": "Artisan manual cultivating herbs and ancient heartwood."
+    },
+    "profession_thuy_y_su": {
+      "name": "Physician Heart Method",
+      "desc": "Artisan manual compounding meridian and body tonics."
+    },
+    "profession_hoa_tru_su": {
+      "name": "Culinary Heart Method",
+      "desc": "Artisan manual brewing fine wine and nourishing dishes."
+    },
+    "profession_tho_tieu_su": {
+      "name": "Escort Heart Method",
+      "desc": "Artisan manual guarding caravan highways and routes."
+    },
+    "shaolin_la_han_tam_phap": {
+      "name": "Arhat Heart Sutra",
+      "desc": "Introductory Shaolin breath method cultivating bone and composure."
+    },
+    "shaolin_dich_can_kinh": {
+      "name": "Tendon-Changing Classic",
+      "desc": "Supreme Monastic Shaolin classic transforming vitality and marrow."
+    },
+    "shaolin_kim_cang_pha_tran": {
+      "name": "Vajra Formation Art",
+      "desc": "Lay Shaolin breath method emphasizing strength and combat power."
+    },
+    "shaolin_la_han_ban_nhuoc": {
+      "name": "Arhat Prajna Fist",
+      "desc": "Defensive Shaolin fist manual generating Ward and Lion's Roar."
+    },
+    "shaolin_vi_da_phuc_ma": {
+      "name": "Skanda Demon-Subduing Staff",
+      "desc": "Mid-range Shaolin staff manual balancing control and reach."
+    },
+    "shaolin_nhien_moc_tu_bi": {
+      "name": "Burning-Wood Compassion Blade",
+      "desc": "Lay-disciple Shaolin blade combining Fire and Metal."
+    },
+    "wudang_cuu_duong": {
+      "name": "Wudang Nine Yang Manual",
+      "desc": "Foundational Wudang cultivation nurturing balanced qi and passive Insight."
+    },
+    "wudang_thuan_duong_vo_cuc": {
+      "name": "Pure Yang Boundless Art",
+      "desc": "Supreme Purple Cloud cultivation accumulating pure cycles while Sat Khi stays zero."
+    },
+    "wudang_thai_cuc_vo_chieu": {
+      "name": "Taiji Formless Sword",
+      "desc": "Earth sword stances that yield to overwhelm force, strengthening Earth Armor."
+    },
+    "wudang_luong_nghi_hoa_kinh": {
+      "name": "Two-Polarity Soft Palm",
+      "desc": "Supple palm techniques blending resilience and steady counter-pressure."
+    },
+    "wudang_chan_vo_that_tiet": {
+      "name": "Zhenwu Seven Intercepts",
+      "desc": "Seven-star qi resonance amplifying elemental reactions and MP recovery."
+    },
+    "ngudoc_mieu_cuong_dan_co": {
+      "name": "Miao Gu Guiding Manual",
+      "desc": "Starter Five Venoms cultivation harmonizing breath and Natal Gu growth."
+    },
+    "ngudoc_ngu_tien_doc_kinh": {
+      "name": "Five Immortals Venom Canon",
+      "desc": "Supreme Miao internal scripture sharpening Attunement and Wood potency."
+    },
+    "ngudoc_kim_xa_toa_hon": {
+      "name": "Golden Serpent Soul-Lock Hook",
+      "desc": "Mid-range Wood hook techniques binding foes and detonating venom seals."
+    },
+    "ngudoc_ham_sa_xa_anh": {
+      "name": "Shadow Sand Venom Needles",
+      "desc": "Long-range Wood needle volleys saturating ground zones with toxic mist."
+    },
+    "ngudoc_van_co_thuc_tam": {
+      "name": "Ten-Thousand Gu Heart-Palm",
+      "desc": "Fierce close-quarters Wood claws crushing single targets."
+    },
+    "daohoa_dong_hai_bich_ba": {
+      "name": "East Sea Emerald Wave",
+      "desc": "Foundational Peach Blossom cultivation cycling breath like ocean tides."
+    },
+    "daohoa_cuu_cung_ky_mon": {
+      "name": "Nine-Palace Qimen Canon",
+      "desc": "Grand Isle internal art amplifying Intelligence and Hundred Arts synergy."
+    },
+    "daohoa_bich_hai_trieu_sinh": {
+      "name": "Emerald Sea Tide Song",
+      "desc": "Water flute waves radiating forceful sonic pulses."
+    },
+    "daohoa_dan_chi_lan_hoa": {
+      "name": "Flicking Finger Orchid Seal",
+      "desc": "Pinpoint ranged Water strikes built around devastating critical hits."
+    },
+    "daohoa_lac_anh_bich_ba": {
+      "name": "Falling Petal Wave Sword-Palm",
+      "desc": "Graceful Water sword-palm combinations sweeping close-range foes."
+    },
+    "caibang_hon_thien_cong": {
+      "name": "Huntian Primordial Art",
+      "desc": "Foundational Beggar Sect cultivation strengthening Strength and Vitality."
+    },
+    "caibang_thien_long_than_cong": {
+      "name": "Heavenly Dragon Divine Art",
+      "desc": "Supreme Beggar Sect internal method surging Fire power and Heroic Spirit."
+    },
+    "caibang_hang_long_thap_bat": {
+      "name": "Eighteen Dragon-Subduing Palms",
+      "desc": "Legendary orthodox Fire palm art shattering frontlines with roaring force."
+    },
+    "caibang_da_cau_bong_phap": {
+      "name": "Dog-Beating Staff Method",
+      "desc": "Intricate staff techniques sweeping packs and disrupting enemy formations."
+    },
+    "caibang_tuy_hoa_lien_hoa": {
+      "name": "Drunken Fire Lotus Palm",
+      "desc": "Unpredictable drunken steps paired with blazing Fire palm bursts."
+    }
+  },
+  "nodes": {
+    "vo_mon_node_might": {
+      "name": "Heavy Fist Force",
+      "desc": "Increases Might and Three-Step Fist damage."
+    },
+    "vo_mon_node_speed": {
+      "name": "Nimble Footwork",
+      "desc": "Increases Speed and Gale Step damage."
+    },
+    "vo_mon_node_p_steady": {
+      "name": "Insight: Steady Stance",
+      "desc": "Unlocks Steady Stance into the shared passive pool."
+    },
+    "vo_mon_node_p_flow": {
+      "name": "Insight: Swift Qi",
+      "desc": "Unlocks Swift Qi into the shared passive pool."
+    },
+    "tpkq_node_pierce": {
+      "name": "Metal Edge Focus",
+      "desc": "Boosts Metal penetration and Cloud-Piercing Shadow."
+    },
+    "tpkq_node_crit": {
+      "name": "Lethal Sword Form",
+      "desc": "Boosts Crit Rating and Myriad Wind Blades."
+    },
+    "tpkq_node_p_edge": {
+      "name": "Insight: Keen Edge",
+      "desc": "Unlocks Keen Edge into the shared passive pool."
+    },
+    "tpkq_node_p_gale": {
+      "name": "Insight: Gale Stride",
+      "desc": "Unlocks Gale Stride into the shared passive pool."
+    },
+    "kcbc_node_armor": {
+      "name": "Iron Hide Tempering",
+      "desc": "Boosts Armor Rating and Iron Mountain Quake."
+    },
+    "kcbc_node_hp": {
+      "name": "Unbreakable Frame",
+      "desc": "Boosts Max HP and Bodhi Earth Slam."
+    },
+    "kcbc_node_p_iron": {
+      "name": "Insight: Iron Ribs",
+      "desc": "Unlocks Iron Ribs into the shared passive pool."
+    },
+    "kcbc_node_p_earth": {
+      "name": "Insight: Earth Guard",
+      "desc": "Unlocks Earth Guard into the shared passive pool."
+    },
+    "nhad_node_potency": {
+      "name": "Concentrated Seals",
+      "desc": "Boosts Ailment Potency and Scorching Flame Palm."
+    },
+    "nhad_node_reaction": {
+      "name": "Harmonic Flow",
+      "desc": "Boosts Reaction multiplier and Wu Xing Convergence."
+    },
+    "nhad_node_p_harmony": {
+      "name": "Insight: Wu Xing Harmony",
+      "desc": "Unlocks Wu Xing Harmony into the shared passive pool."
+    },
+    "nhad_node_p_rebound": {
+      "name": "Insight: Elemental Flux",
+      "desc": "Unlocks Elemental Flux into the shared passive pool."
+    },
+    "kim_focus": {
+      "name": "Forge Concentration",
+      "desc": "Increases Max Inner Qi while crafting."
+    },
+    "kim_passive": {
+      "name": "Insight: Tempered Steel",
+      "desc": "Unlocks Blacksmith Temper passive."
+    },
+    "moc_focus": {
+      "name": "Botanical Focus",
+      "desc": "Increases Max Inner Qi while gathering."
+    },
+    "moc_passive": {
+      "name": "Insight: Verdant Pulse",
+      "desc": "Unlocks Herb Vitality passive."
+    },
+    "thuy_focus": {
+      "name": "Calm Vessel",
+      "desc": "Increases Max Inner Qi during alchemy."
+    },
+    "thuy_passive": {
+      "name": "Insight: Meridian Care",
+      "desc": "Unlocks Healer Meridian passive."
+    },
+    "hoa_focus": {
+      "name": "Controlled Flame",
+      "desc": "Increases Max Inner Qi while cooking."
+    },
+    "hoa_passive": {
+      "name": "Insight: Hearth Warmth",
+      "desc": "Unlocks Hearth Vigor passive."
+    },
+    "tho_focus": {
+      "name": "Route Mastery",
+      "desc": "Increases Max Inner Qi on escort roads."
+    },
+    "tho_passive": {
+      "name": "Insight: Escort Pace",
+      "desc": "Unlocks Escort Stride passive."
+    },
+    "tl_bn_thien_shield": {
+      "name": "Chan: Prajna Guard",
+      "desc": "Boosts Max Ward and Lion's Roar."
+    },
+    "tl_bn_sat_pierce": {
+      "name": "Combat: Metal-Piercing Palm",
+      "desc": "Lay Branch: boosts Metal penetration and Vajra Might Palm."
+    },
+    "tl_bn_unlock_thiet_bo": {
+      "name": "Insight: Iron Shirt",
+      "desc": "Unlocks Iron Shirt passive into the shared pool."
+    },
+    "tl_vd_thien_ward": {
+      "name": "Chan: Guardian Body",
+      "desc": "Boosts base Defense and Demon-Suppressing Whirl."
+    },
+    "tl_vd_sat_crit": {
+      "name": "Combat: Subduing Staff",
+      "desc": "Lay Branch: boosts Crit Rating and Vajra Subduing Circle."
+    },
+    "tl_vd_unlock_lahan": {
+      "name": "Insight: 18 Arhat Hands",
+      "desc": "Unlocks 18 Arhat Hands passive into the shared pool."
+    },
+    "tl_nm_thien_flow": {
+      "name": "Chan: Compassionate Breath",
+      "desc": "Boosts MP Regen and Compassion Blade."
+    },
+    "tl_nm_sat_burn": {
+      "name": "Combat: Sky-Burning Edge",
+      "desc": "Lay Branch: boosts Fire Power and Sky-Burning Wood Blade."
+    },
+    "tl_nm_unlock_longtrao": {
+      "name": "Insight: Dragon Claw",
+      "desc": "Unlocks Dragon Claw passive into the shared pool."
+    },
+    "wd_tc_equilibrium": {
+      "name": "Centered Equilibrium",
+      "desc": "Increases Max Earth Armor and Taiji Circle damage."
+    },
+    "wd_tc_earth_pierce": {
+      "name": "Pervasive Earth Qi",
+      "desc": "Increases Earth Penetration and Formless Sword Intent damage."
+    },
+    "wd_tc_unlock_the_van": {
+      "name": "Grasp Cloud Steps",
+      "desc": "Unlocks the Cloud-Stepping Lightness passive."
+    },
+    "wd_ln_mien_kinh": {
+      "name": "Silk-Wrapped Needle",
+      "desc": "Increases base Defense and Wudang Cotton Palm damage."
+    },
+    "wd_ln_earth_armor": {
+      "name": "Immovable Peak",
+      "desc": "Increases Armor Rating and Cloud Hands Redirect damage."
+    },
+    "wd_ln_unlock_mien_ly": {
+      "name": "Awaken Soft Force",
+      "desc": "Unlocks the Silk-Wrapped Needle passive."
+    },
+    "wd_cv_reaction": {
+      "name": "Seven-Star Resonance",
+      "desc": "Increases Elemental Reaction effect and Big Dipper damage."
+    },
+    "wd_cv_mp_regen": {
+      "name": "Pure Yang Gathering",
+      "desc": "Increases MP regeneration per second and Bagua Guard damage."
+    },
+    "wd_cv_unlock_bat_quai": {
+      "name": "Form Bagua Ward",
+      "desc": "Unlocks the Bagua Body Ward passive."
+    },
+    "nd_kx_potency": {
+      "name": "Deep Venom Potency",
+      "desc": "Increases Ailment Potency and Iron Hook damage."
+    },
+    "nd_kx_wood_pierce": {
+      "name": "Serpent Fang Pierce",
+      "desc": "Increases Wood Penetration and Serpent Snare damage."
+    },
+    "nd_kx_unlock_cong_huong": {
+      "name": "Five-Gu Resonance",
+      "desc": "Unlocks the Five-Gu Resonance passive."
+    },
+    "nd_hs_wood_power": {
+      "name": "Coated Dark Needle",
+      "desc": "Increases Wood Power and Shadow Needle damage."
+    },
+    "nd_hs_reaction": {
+      "name": "Miasma Reaction",
+      "desc": "Boosts Elemental Reaction effect and Sky-Filling Sand."
+    },
+    "nd_hs_unlock_thiem_thu": {
+      "name": "Awaken Venom Toad",
+      "desc": "Unlocks the Spreading Toad Venom passive."
+    },
+    "nd_vc_crit": {
+      "name": "Heart-Piercing Claw",
+      "desc": "Increases Critical Rating and Venom Heart-Strike."
+    },
+    "nd_vc_skill_dmg": {
+      "name": "Gu Origin Return",
+      "desc": "Boosts Skill Damage and Five-Venom Origin."
+    },
+    "nd_vc_unlock_bang_tam": {
+      "name": "Ice Silkworm Chill",
+      "desc": "Unlocks the Ice Silkworm Severance passive."
+    },
+    "dh_bh_intel": {
+      "name": "Resonant Wisdom",
+      "desc": "Increases Intelligence and Emerald Sea Song damage."
+    },
+    "dh_bh_water_pen": {
+      "name": "Deep Tide Penetration",
+      "desc": "Increases Water Penetration and Nine-Palace damage."
+    },
+    "dh_bh_unlock_bat_quai": {
+      "name": "Align Bagua",
+      "desc": "Unlocks the Qimen Bagua Resonance passive."
+    },
+    "dh_dc_crit": {
+      "name": "Acupoint Precision",
+      "desc": "Increases Critical Rating and Cloud-Piercing Finger."
+    },
+    "dh_dc_crit_dmg": {
+      "name": "Starlight Burst",
+      "desc": "Increases Critical Damage and Sky-Full of Stars."
+    },
+    "dh_dc_unlock_lan_hoa": {
+      "name": "Grasp Orchid Seal",
+      "desc": "Unlocks the Orchid Acupoint Strike passive."
+    },
+    "dh_la_water_power": {
+      "name": "Blossom Tide Surge",
+      "desc": "Increases Water Power and Falling Petal damage."
+    },
+    "dh_la_reaction": {
+      "name": "Tidal Cycle Synergy",
+      "desc": "Boosts Reaction potency and Jade Flute Petals."
+    },
+    "dh_la_unlock_ao_anh": {
+      "name": "Peach Mirage",
+      "desc": "Unlocks the Peach Blossom Mirage passive."
+    },
+    "cb_hl_fire_pen": {
+      "name": "Blazing Dragon Pierce",
+      "desc": "Increases Fire Penetration and Soaring Dragon damage."
+    },
+    "cb_hl_might": {
+      "name": "Sovereign Palm Force",
+      "desc": "Increases Might and Proud Dragon Repents damage."
+    },
+    "cb_hl_unlock_liet_diem": {
+      "name": "Ignite Dragon Flame",
+      "desc": "Unlocks the Dragon Raging Flame passive."
+    },
+    "cb_dc_accuracy": {
+      "name": "True Staff Sight",
+      "desc": "Increases Accuracy Rating and Sweeping Staff damage."
+    },
+    "cb_dc_cdr": {
+      "name": "Relentless Staff",
+      "desc": "Boosts Cooldown Reduction and All-Under-Heaven damage."
+    },
+    "cb_dc_unlock_da_cau": {
+      "name": "Eight Staff Mantras",
+      "desc": "Unlocks the Dog-Beating Mantras passive."
+    },
+    "cb_th_fire_power": {
+      "name": "Wine-Fed Blaze",
+      "desc": "Increases Fire Power and Lotus Fire Palm damage."
+    },
+    "cb_th_reaction": {
+      "name": "Blazing Lotus Burst",
+      "desc": "Boosts Elemental Reaction and Eight Immortals Blaze."
+    },
+    "cb_th_unlock_tuy_y": {
+      "name": "Drunken Spirit",
+      "desc": "Unlocks the Drunken Heroic Spirit passive."
+    }
+  },
+  "passives": {
+    "passive_steady_stance": {
+      "name": "Steady Stance",
+      "desc": "+12 flat Defense."
+    },
+    "passive_swift_qi": {
+      "name": "Swift Qi",
+      "desc": "+8 Attack Speed."
+    },
+    "passive_keen_edge": {
+      "name": "Keen Edge",
+      "desc": "+55 Crit Rating."
+    },
+    "passive_gale_stride": {
+      "name": "Gale Stride",
+      "desc": "+8% Move Speed."
+    },
+    "passive_iron_ribs": {
+      "name": "Iron Ribs",
+      "desc": "+60 Armor Rating."
+    },
+    "passive_earth_guard": {
+      "name": "Earth Guard",
+      "desc": "+45 Max Ward."
+    },
+    "passive_wuxing_harmony": {
+      "name": "Wu Xing Harmony",
+      "desc": "+10% Wu Xing Reaction damage."
+    },
+    "passive_elemental_flux": {
+      "name": "Elemental Flux",
+      "desc": "+55 Ailment Potency Rating."
+    },
+    "passive_smith_temper": {
+      "name": "Blacksmith Temper",
+      "desc": "+14 Might."
+    },
+    "passive_herb_vitality": {
+      "name": "Herb Vitality",
+      "desc": "+2.5 HP Regen/sec."
+    },
+    "passive_healer_meridian": {
+      "name": "Healer Meridian",
+      "desc": "+10% Healing effectiveness."
+    },
+    "passive_hearth_vigor": {
+      "name": "Hearth Vigor",
+      "desc": "+1.8 MP Regen/sec."
+    },
+    "passive_escort_stride": {
+      "name": "Escort Stride",
+      "desc": "+6% Move Speed."
+    },
+    "tl_thiet_bo_sam": {
+      "name": "Iron Shirt (72 Arts)",
+      "desc": "+85 Armor Rating (Fury +1)."
+    },
+    "tl_la_han_thap_bat_thu": {
+      "name": "18 Arhat Hands",
+      "desc": "+12 Attack Speed (Fury +1)."
+    },
+    "tl_long_trao_thu": {
+      "name": "Dragon Claw",
+      "desc": "+48 Might (Fury +2)."
+    },
+    "tl_ca_sa_phuc_ma": {
+      "name": "Cassock Subdues Evil",
+      "desc": "+75 Ailment Resist (Fury +2)."
+    },
+    "tl_ma_sat_sinh_hoa": {
+      "name": "Friction Generates Spark",
+      "desc": "+8% Metal Penetration (Fury +3)."
+    },
+    "tl_kim_chung_trao": {
+      "name": "Golden Bell Cover (Upper)",
+      "desc": "+240 Max Ward (Monastic, Fury +2)."
+    },
+    "tl_niem_hoa_chi": {
+      "name": "Flower-Pinching Finger (Upper)",
+      "desc": "+95 Accuracy Rating (Monastic, Fury +2)."
+    },
+    "tl_nhat_chi_thien": {
+      "name": "One-Finger Zen (Upper)",
+      "desc": "+110 Crit Rating (Monastic, Fury +3)."
+    },
+    "wd_the_van_nhe_than": {
+      "name": "Cloud-Stepping Lightness",
+      "desc": "Increases battlefield movement speed by 8%."
+    },
+    "wd_mien_ly_tang_cham": {
+      "name": "Silk-Wrapped Needle",
+      "desc": "Increases Earth Resistance Penetration by 7%."
+    },
+    "wd_than_mon_thap_tam": {
+      "name": "Shenmen Thirteen Swords",
+      "desc": "Grants +85 Critical Rating."
+    },
+    "wd_bat_quai_ho_the": {
+      "name": "Bagua Body Ward",
+      "desc": "Grants +220 Max Earth Armor."
+    },
+    "wd_thuan_duong_hoi_khi": {
+      "name": "Pure Yang Qi Recovery",
+      "desc": "Restores +4.5 MP per second."
+    },
+    "wd_that_tiet_dong_tam": {
+      "name": "Seven Intercepts Accord",
+      "desc": "Boosts Elemental Reaction potency by 14%."
+    },
+    "nd_ngu_co_cong_huong": {
+      "name": "Five-Gu Resonance",
+      "desc": "Grants +42 Wood Power."
+    },
+    "nd_thien_doc_bat_xam": {
+      "name": "Impervious to Venoms",
+      "desc": "Grants +14% DoT Resistance."
+    },
+    "nd_thiem_thu_lan_doc": {
+      "name": "Spreading Toad Venom",
+      "desc": "Grants +110 Ailment Potency Rating."
+    },
+    "nd_kim_xa_moc_xich": {
+      "name": "Golden Serpent Wood-Chain",
+      "desc": "Grants +8% Wood Penetration."
+    },
+    "nd_bang_tam_tuyet_mach": {
+      "name": "Ice Silkworm Severance",
+      "desc": "Grants +6% Chance to Ignore Resistance."
+    },
+    "nd_di_doc_cong_doc": {
+      "name": "Poison Against Poison",
+      "desc": "Boosts DoT Damage by 12%."
+    },
+    "dh_ky_mon_bat_quai": {
+      "name": "Qimen Bagua Resonance",
+      "desc": "Grants +38 Water Power."
+    },
+    "dh_bich_hai_am_luat": {
+      "name": "Emerald Sea Harmonics",
+      "desc": "Grants +6% Chance to Ignore Resistance."
+    },
+    "dh_lan_hoa_diem_huyet": {
+      "name": "Orchid Acupoint Strike",
+      "desc": "Grants +95 Critical Damage Rating."
+    },
+    "dh_bach_nghe_thong_thien": {
+      "name": "Hundred Arts Savant",
+      "desc": "Grants +18 Intelligence."
+    },
+    "dh_ao_anh_dao_hoa": {
+      "name": "Peach Blossom Mirage",
+      "desc": "Grants +190 Max Ward."
+    },
+    "dh_nghich_chuyen_ngu_hanh": {
+      "name": "Five-Element Reversal",
+      "desc": "Boosts Elemental Reaction potency by 15%."
+    },
+    "cb_hang_long_liet_diem": {
+      "name": "Dragon Raging Flame",
+      "desc": "Grants +8% Fire Penetration."
+    },
+    "cb_da_cau_bat_quyet": {
+      "name": "Dog-Beating Mantras",
+      "desc": "Grants +90 Accuracy Rating."
+    },
+    "cb_tuy_y_hao_khi": {
+      "name": "Drunken Heroic Spirit",
+      "desc": "Grants +44 Fire Power."
+    },
+    "cb_khieu_hoa_ke_khi": {
+      "name": "Beggar Vitality Boost",
+      "desc": "Boosts Healing Effectiveness by 10%."
+    },
+    "cb_nguoi_an_may_tinh_bao": {
+      "name": "Courier Network Speed",
+      "desc": "Increases movement speed by 7%."
+    },
+    "cb_hon_thien_bat_khuat": {
+      "name": "Unyielding Huntian Ward",
+      "desc": "Grants +240 Max Ward."
+    }
+  },
+  "body": {
+    "title": "Body Refinement & Base Stats",
+    "nguCanTitle": "Five Base Stats",
+    "capLabel": "Effective Cap: {cap}",
+    "chaptersTitle": "4 Body Refinement Chapters",
+    "bodyRefinement": "Bone & Marrow Tempering",
+    "meridians": "Eight Extraordinary Meridians",
+    "nineTurnsQi": "Nine-Turn True Qi",
+    "fiveOrgans": "Five-Organ Qi Convergence",
+    "hiddenExtreme": "Hidden Extreme Body Realms",
+    "hiddenBonusPerRealm": "+10% Cap / Realm",
+    "advanceHiddenBtn": "Train Hidden Trial",
+    "quanTheTitle": "Quan The Switch",
+    "quanTheDesc": "Diverts 40% Insight flow when ON; when OFF keeps 100% realm progression.",
+    "quanTheOn": "Active (40% Divert)",
+    "quanTheOff": "Inactive (100% Realm)",
+    "trainingTitle": "Daily Five-Stat Drills",
+    "dailyCount": "Completed Today: {used}/{cap}",
+    "staminaLawNote": "Stamina deducted only when rewarded.",
+    "practiceBtn": "Train",
+    "breakthroughBtn": "Enter Breakthrough Arena",
+    "breakthroughReady": "Total Insight Met (0 Stamina)",
+    "breakthroughNeedInsight": "Need {missing} Total Insight",
+    "suppressedModeToggle": "Equipment-Suppressed Challenge (9 Waves)",
+    "suppressedModeHint": "Seal outer gear for peak quality breakthrough.",
+    "games": {
+      "strength_stone": "Stone Lock Lift",
+      "dexterity_agility": "Plum Blossom Stakes",
+      "intelligence_comprehension": "Stele Comprehension",
+      "attunement_elemental": "Wu Xing Breathing",
+      "vitality_breath": "Vital Qi Circulation"
+    }
+  },
+  "talents": {
+    "title": "Wuxia Talents",
+    "equippedSlots": "Equipped: {used}/{cap}",
+    "pendingChoiceTitle": "Pick 1 New Talent",
+    "chooseBtn": "Select Talent",
+    "rollStarterBtn": "Awaken Starter Talent",
+    "equalWeightNote": "34+1 Equal Weight Pool (1x)",
+    "easterEggHint": "Transforms upon clearing Equipment-Suppressed Arena",
+    "categories": {
+      "combat_offense": "Offense",
+      "combat_defense": "Defense",
+      "cultivation": "Cultivation",
+      "jianghu": "Jianghu",
+      "profession": "Profession",
+      "hidden_easter_egg": "Fated"
+    },
+    "tang_phong_lo_mang": {
+      "name": "Concealed Edge",
+      "desc": "+6% Skill Damage."
+    },
+    "khi_xuyen_kim_thach": {
+      "name": "Stone-Piercing Qi",
+      "desc": "Hits stack armor penetration."
+    },
+    "lien_hoan_bat_tuyet": {
+      "name": "Unbroken Chain",
+      "desc": "Every 4 hits empower the next strike."
+    },
+    "thua_hu_nhi_nhap": {
+      "name": "Exploit Opening",
+      "desc": "+12% damage vs enemies bearing elemental seals."
+    },
+    "co_chu_nhat_trich": {
+      "name": "All-In Gamble",
+      "desc": "Empowers ultimate crits at extra Qi cost."
+    },
+    "tat_phong_sau_vu": {
+      "name": "Gale & Downpour",
+      "desc": "Kills stack Move & Attack Speed."
+    },
+    "thiet_cot_dong_bi": {
+      "name": "Iron Bone Copper Skin",
+      "desc": "+8% Max HP and +15% HP regen/sec."
+    },
+    "bat_dong_nhu_son": {
+      "name": "Still as a Mountain",
+      "desc": "+10% Max Ward and +10% Ailment Resist."
+    },
+    "dap_tuyet_vo_ngan": {
+      "name": "Traceless Snow Step",
+      "desc": "Dodges or dashes grant Evasion & Move Speed."
+    },
+    "huyet_chien_bat_khuat": {
+      "name": "Unyielding Blood",
+      "desc": "Below 45% HP boosts Leech & Healing."
+    },
+    "ho_the_cuong_khi": {
+      "name": "Protective Astral Qi",
+      "desc": "Ward break triggers shockwave & damage reduction."
+    },
+    "boi_thuy_nhat_chien": {
+      "name": "Back to the River",
+      "desc": "Low HP reduces taken damage; high HP raises offense."
+    },
+    "tam_nhu_chi_thuy": {
+      "name": "Still Water Mind",
+      "desc": "+8% offline Insight rate."
+    },
+    "hai_nap_bach_xuyen": {
+      "name": "Oceanic Receptacle",
+      "desc": "Raises offline cap from 8h to 10h."
+    },
+    "don_ngo_nhat_niem": {
+      "name": "Sudden Enlightenment",
+      "desc": "Chance to refund part of node upgrade costs."
+    },
+    "di_chien_duong_vo": {
+      "name": "Tempered in Battle",
+      "desc": "+12% Online combat exp gain."
+    },
+    "hau_tich_bat_phat": {
+      "name": "Deep Accumulation",
+      "desc": "Slower early tiers, faster Insight from tiers 5-12."
+    },
+    "tay_tuy_phat_mao": {
+      "name": "Marrow Cleansing",
+      "desc": "Boosts Body chapters and daily stat drills."
+    },
+    "bach_nghe_thong_hieu": {
+      "name": "Artisan Polymath",
+      "desc": "+12% profession exp and faster timers."
+    },
+    "tu_hai_vi_gia": {
+      "name": "World Wanderer",
+      "desc": "+10% Silver drops and -10% Merchant prices."
+    },
+    "xao_doat_thien_cong": {
+      "name": "Master Craftsmanship",
+      "desc": "12% chance to preserve crafting materials."
+    },
+    "ngu_phong_hanh_tau": {
+      "name": "Wind Runner",
+      "desc": "+8% 2.5D world Move Speed."
+    },
+    "khi_huyet_phuong_cuong": {
+      "name": "Vigorous Bloodline",
+      "desc": "+10% Stamina cap and recovery rate."
+    },
+    "nghich_canh_thanh_tai": {
+      "name": "Forged in Adversity",
+      "desc": "Harder trials grant permanent Might & HP."
+    },
+    "bach_luyen_thanh_cuong": {
+      "name": "Hundred-Fold Tempering",
+      "desc": "Raises forging stat ceiling and reduces wash cost."
+    },
+    "tam_long_diem_mach": {
+      "name": "Vein Seeker",
+      "desc": "+15% ore yield and faster smelting."
+    },
+    "xuan_phong_hoa_vu": {
+      "name": "Spring Rain",
+      "desc": "Faster herb growth and higher quality rate."
+    },
+    "co_moc_phung_xuan": {
+      "name": "Ancient Heartwood",
+      "desc": "20% chance for bonus core timber or seeds."
+    },
+    "huyen_ho_te_the": {
+      "name": "Healer's Gourd",
+      "desc": "+10% potency on crafted body and meridian pills."
+    },
+    "van_vu_dieu_hoa": {
+      "name": "Flame Harmony",
+      "desc": "Wider alchemy sweet spot and fewer failed batches."
+    },
+    "tuy_ong_chi_y": {
+      "name": "Drunken Sage",
+      "desc": "Faster wine aging and longer food buffs."
+    },
+    "hoa_hau_lo_thuan": {
+      "name": "Pure Hearth Flame",
+      "desc": "+15% exquisite culinary craft chance."
+    },
+    "binh_an_bao_tieu": {
+      "name": "Safe Escort",
+      "desc": "+15% Convoy HP and +8% Escort speed."
+    },
+    "lao_ma_thuc_do": {
+      "name": "Veteran Steed",
+      "desc": "Lower convoy deposit and faster auto routes."
+    },
+    "tu_chat_binh_pham": {
+      "name": "Ordinary Aptitude",
+      "desc": "-75% offline rate; transforms on Equipment-Suppressed breakthrough."
+    },
+    "dai_tri_nhuoc_ngu": {
+      "name": "Great Wisdom Appears Foolish",
+      "desc": "Awakened clarity: +25% offline Insight rate."
+    }
+  },
+  "equipment": {
+    "title": "Gear & Bag",
+    "slotsTitle": "7 Equipment Slots",
+    "mountNoGemHint": "Mount slot #7 does not accept gems",
+    "enhanceLevel": "+{level}",
+    "enhanceBtn": "Enhance",
+    "unequipBtn": "Unequip",
+    "setsTitle": "12 Cross-Tier Set Resonances",
+    "setProgress": "{count} pcs",
+    "activeInSeconds": "CD {cd}s - Dur {dur}s",
+    "bagTitle": "Bag ({used}/{soft})",
+    "overflowTitle": "Overflow ({used}/{cap})",
+    "setProtectedBadge": "Set Protected",
+    "equipBtn": "Equip",
+    "washBtn": "Wash",
+    "refineBtn": "Refine",
+    "dissolveBtn": "Dissolve",
+    "socketGemBtn": "Socket Gem",
+    "unsocketGemBtn": "Unsocket Gem",
+    "socketedGemBadge": "Gem: {gem}",
+    "gemsTitle": "10 Wu Xing Gems",
+    "forgeEffectLabel": "Forge:",
+    "socketEffectLabel": "Socket:",
+    "ownedCount": "Owned: {count}",
+    "silverLabel": "Silver: {silver}",
+    "origins": {
+      "crafted": "Crafted",
+      "merchant": "Merchant",
+      "consignment": "Consignment"
+    },
+    "slots": {
+      "weapon": "Weapon",
+      "helmet": "Helm",
+      "armor": "Armor",
+      "boots": "Boots",
+      "ring": "Ring",
+      "necklace": "Pendant",
+      "mount": "Mount"
+    },
+    "templates": {
+      "iron_dao_t0": {
+        "name": "Villager Iron Saber"
+      },
+      "cloth_cap_t0": {
+        "name": "Qingfeng Cloth Cap"
+      },
+      "leather_vest_t0": {
+        "name": "Hunter Leather Vest"
+      },
+      "traveler_boots_t0": {
+        "name": "Wayfarer Boots"
+      },
+      "copper_ring_t0": {
+        "name": "Old Copper Ring"
+      },
+      "jade_pendant_t0": {
+        "name": "Verdant Jade Pendant"
+      },
+      "courier_steed_t0": {
+        "name": "Relay Courier Steed"
+      },
+      "fine_jian_t1": {
+        "name": "Qingfeng Fine Jian"
+      }
+    },
+    "items": {
+      "crafted_weapon_t0": {
+        "name": "Forged Gale Blade"
+      },
+      "metal_forge_weapon_t0": {
+        "name": "Forged Weapon T0"
+      },
+      "metal_forge_set_armor_t1": {
+        "name": "Forged Set Armor T1"
+      }
+    },
+    "gems": {
+      "liet_tam": {
+        "name": "Fire - Ardent Heart Gem",
+        "forge": "Roll item quality twice keeping higher"
+      },
+      "huyet_phach": {
+        "name": "Fire - Blood Amber",
+        "forge": "2x Leech / Might / HP affix odds"
+      },
+      "tu_hai": {
+        "name": "Water - Seaward Pearl",
+        "forge": "2x Max Ward affix odds"
+      },
+      "tinh_hon": {
+        "name": "Water - Serene Spirit Gem",
+        "forge": "2x Ailment / DoT Resist odds"
+      },
+      "sinh_mach": {
+        "name": "Wood - Lifepulse Stone",
+        "forge": "2x Max HP / HP Regen/sec odds"
+      },
+      "tat_anh": {
+        "name": "Wood - Swift Shadow Pearl",
+        "forge": "2x Speed / Evasion affix odds"
+      },
+      "pha_quan": {
+        "name": "Metal - Vanguard Gem",
+        "forge": "2x Crit / Accuracy affix odds"
+      },
+      "tinh_nhan": {
+        "name": "Metal - Keen Edge Jade",
+        "forge": "Pulls primary stat into upper half"
+      },
+      "tran_son": {
+        "name": "Earth - Mountain Guard Stone",
+        "forge": "2x Armor / Element Resist odds"
+      },
+      "bat_dong": {
+        "name": "Earth - Steadfast Pearl",
+        "forge": "Pulls sub-affix rolls into upper half"
+      }
+    },
+    "sets": {
+      "archetypes": {
+        "shenfa_crit": "Agility & Crit",
+        "internal_wuxing": "Internal & Wu Xing",
+        "guard_reflect": "Guard & Reflect",
+        "jianghu_versatile": "Jianghu Versatile"
+      },
+      "kinh_phong": {
+        "name": "Gale Strike Set"
+      },
+      "lang_ba": {
+        "name": "Rippling Step Set"
+      },
+      "tuyet_anh": {
+        "name": "Phantom Edge Set"
+      },
+      "ngu_khi": {
+        "name": "Five Qi Set"
+      },
+      "han_suong": {
+        "name": "Frost Mist Set"
+      },
+      "am_duong": {
+        "name": "Yin-Yang Set"
+      },
+      "huyen_thiet": {
+        "name": "Black Iron Set"
+      },
+      "ban_thach": {
+        "name": "Bedrock Set"
+      },
+      "kim_cang": {
+        "name": "Vajra Set"
+      },
+      "du_hiep": {
+        "name": "Errant Knight Set"
+      },
+      "pha_tran": {
+        "name": "Formation Breaker Set"
+      },
+      "can_khon": {
+        "name": "Heaven & Earth Set"
+      },
+      "bonuses": {
+        "kinh_phong_2": {
+          "desc": "On hit +10% Move Speed"
+        },
+        "kinh_phong_4": {
+          "desc": "Crit unleashes 50% physical wind slash"
+        },
+        "kinh_phong_6": {
+          "desc": "Every 3 crits trigger 80% AoE + Attack Speed"
+        },
+        "lang_ba_2": {
+          "desc": "Agile cast +15% Evasion"
+        },
+        "lang_ba_4": {
+          "desc": "After agile +15% Pen & 55% Physical"
+        },
+        "lang_ba_6": {
+          "desc": "Crit spawns afterimage strike for 85%"
+        },
+        "tuyet_anh_2": {
+          "desc": "Crit +12% Crit Rating"
+        },
+        "tuyet_anh_4": {
+          "desc": "Crit inflicts 55% Laceration bleed"
+        },
+        "tuyet_anh_6": {
+          "desc": "Ultimate crit fires 3 blades for 85%"
+        },
+        "ngu_khi_2": {
+          "desc": "Skill cast restores 6% Max Qi"
+        },
+        "ngu_khi_4": {
+          "desc": "Sealed hits deal +50% Internal"
+        },
+        "ngu_khi_6": {
+          "desc": "Reaction restores 8% Qi & AoE pulse"
+        },
+        "han_suong_2": {
+          "desc": "Skill cast +12% Ailment Potency"
+        },
+        "han_suong_4": {
+          "desc": "Frost burst deals 50% and slows"
+        },
+        "han_suong_6": {
+          "desc": "Reaction spawns 80% Frost Zone"
+        },
+        "am_duong_2": {
+          "desc": "Weave attacks for Qi & +10% Internal"
+        },
+        "am_duong_4": {
+          "desc": "Reaction +12% Element Pen & 55%"
+        },
+        "am_duong_6": {
+          "desc": "2 Reactions trigger 85% Yin-Yang pulse"
+        },
+        "huyen_thiet_2": {
+          "desc": "Hit taken grants 9% MaxHP Ward"
+        },
+        "huyen_thiet_4": {
+          "desc": "Hit taken +15% Armor Rating"
+        },
+        "huyen_thiet_6": {
+          "desc": "With Ward reflects 75% & heals"
+        },
+        "ban_thach_2": {
+          "desc": "Hit taken grants 9% MaxHP Ward"
+        },
+        "ban_thach_4": {
+          "desc": "Melee adds 50% Earth fissure"
+        },
+        "ban_thach_6": {
+          "desc": "Periodic 10% shield & 80% shockwave"
+        },
+        "kim_cang_2": {
+          "desc": "Hit taken grants Ward & +12% Resist"
+        },
+        "kim_cang_4": {
+          "desc": "With Ward deals +55% shield-break"
+        },
+        "kim_cang_6": {
+          "desc": "Heavy hit triggers 85% AoE & heal"
+        },
+        "du_hiep_2": {
+          "desc": "On hit +8% Move Speed & +10% Accuracy"
+        },
+        "du_hiep_4": {
+          "desc": "On hit strikes for extra 50%"
+        },
+        "du_hiep_6": {
+          "desc": "On hit heals 5% HP & pursues for 75%"
+        },
+        "pha_tran_2": {
+          "desc": "On hit +10% Evasion & +8% Speed"
+        },
+        "pha_tran_4": {
+          "desc": "Hit vs telegraph deals +65% bonus"
+        },
+        "pha_tran_6": {
+          "desc": "Shockwave 80% & +12% Might"
+        },
+        "can_khon_2": {
+          "desc": "On hit +10% Speed & Evasion"
+        },
+        "can_khon_4": {
+          "desc": "3 distinct skills trigger 60% Quad Pulse"
+        },
+        "can_khon_6": {
+          "desc": "Skill burst 85% AoE & restores HP/MP"
+        }
+      }
+    }
+  },
+  "merchant": {
+    "title": "Village Merchant",
+    "noDropLaw": "Gear is acquired only from Merchant, Blacksmith Crafting, or Consignment (no mob drops).",
+    "silverPurse": "Silver: {silver}",
+    "buyBtn": "Buy ({price} Silver)",
+    "minRealmReq": "Requires: {realm}",
+    "priceMultiplierNote": "Sect Price Rate: x{mult}",
+    "taxStatus": {
+      "free_trade": "Blackwater Frontier: Free Trade (0% — Exempts Evil Sect & Red-Name Surcharges)",
+      "surcharge": "Orthodox Town Surcharge: +{pct}% (Active in Orthodox Cities)",
+      "discount": "Sect Trade Discount: -{pct}%",
+      "standard": "Standard Listed Rate: 0% Surcharge"
+    }
+  },
+  "breakthrough": {
+    "arenaTitle": "2.5D Breakthrough Arena",
+    "phases": {
+      "mind_demon": "Phase I: Mind Demon",
+      "inner_fire": "Phase II: Inner Fire",
+      "grandmaster_phantom": "Phase III: Grandmaster Phantom",
+      "settled": "Settled"
+    },
+    "waveProgress": "Wave {wave} / {total}",
+    "suppressedBadge": "Gear Suppressed",
+    "retreatBtn": "Safe Retreat",
+    "retreatSafeNote": "Retreating preserves all stats, realm, and gear.",
+    "sealPrompt": "Channel Seal to Dispel Mind Demon:",
+    "spaceWardPrompt": "Stand in Qi Node and press [Space] for Ward",
+    "spaceParryPrompt": "Parry Window! Press [Space] to Counter",
+    "victoryTitle": "Breakthrough Succeeded!",
+    "retreatedTitle": "Returned Safely",
+    "qualityLabel": "Breakthrough Quality",
+    "grades": {
+      "pham": "Mortal",
+      "huyen": "Mystic",
+      "dia": "Earth",
+      "thien": "Heaven",
+      "vo_song": "Peerless"
+    },
+    "talentPendingNotice": "New Talent selection unlocked!",
+    "confirmBtn": "Return to Village"
+  },
+  "portals": {
+    "thanh_phong_to_gia_hung": "Road to Gia Hung Town",
+    "gia_hung_to_thanh_phong": "Road to Qingfeng Village",
+    "gia_hung_to_road_so_cap": "North to Imperial Road (Luoyang)",
+    "road_to_gia_hung": "South to Jiaxing Town",
+    "road_to_lac_duong": "North to Luoyang Capital",
+    "lac_duong_to_road_so_cap": "South to Imperial Road",
+    "road_hiem_dia_to_hac_thuy": "West to Blackwater Frontier Town",
+    "hac_thuy_to_road_hiem_dia": "East to Southwest Pass Highway",
+    "hac_thuy_to_ngu_doc": "West to Five Venoms Cavern",
+    "ngu_doc_to_hac_thuy": "East to Blackwater Frontier Town",
+    "road_so_cap_to_thieu_lam": "To Songshan Shaolin Temple",
+    "thieu_lam_to_road_so_cap": "To Jiangnan Novice Road",
+    "road_so_cap_to_vo_dang": "To Wudang Mountain Sect",
+    "vo_dang_to_road_so_cap": "To Jiangnan Novice Road",
+    "road_so_cap_to_cai_bang": "To Beggar Sect Camp",
+    "cai_bang_to_road_so_cap": "To Jiangnan Novice Road",
+    "lac_duong_to_road_hiem_dia": "To Southwest Canyon Pass",
+    "road_hiem_dia_to_lac_duong": "To Luoyang Capital",
+    "road_hiem_dia_to_dao_hoa": "To Peach Blossom Island",
+    "dao_hoa_to_road_hiem_dia": "To Southwest Canyon Pass"
+  },
+  "npc": {
+    "gia_hung_merchant": {
+      "name": "Market Merchant",
+      "dialog": "All gear here trades in pure Silver. Orthodox markets refuse anyone bearing Killing Intent."
+    },
+    "gia_hung_breakthrough_gate": {
+      "name": "Arena Gatekeeper",
+      "dialog": "Entering the Breakthrough Arena costs 0 Stamina. Test Equipment-Suppressed mastery whenever ready."
+    },
+    "thieu_lam_envoy": {
+      "name": "Shaolin Envoy Monk",
+      "dialog": "Amitabha. Shaolin welcomes both Monastic disciples and Lay disciples walking the martial path."
+    },
+    "gia_hung_beggar_outpost": {
+      "name": "Beggar Outpost Scout",
+      "dialog": "Jianghu rumors flow through our hands. Watch your Killing Intent before approaching orthodox town gates."
+    },
+    "master_metal": {
+      "name": "Metal Forge Master",
+      "dialog": "True forging balances furnace temperature and pure Metal-element gems."
+    },
+    "master_wood": {
+      "name": "Wood Herbalist Master",
+      "dialog": "Nurture medicinal roots so Wood vitality feeds Water recovery."
+    },
+    "master_water": {
+      "name": "Water Physician Master",
+      "dialog": "Refined tonics temper Ngu Can base stats and clear blocked meridians."
+    },
+    "master_fire": {
+      "name": "Fire Tavern Master",
+      "dialog": "Warm hearths brew fine wines and insight buffs, though Monastic Shaolin monks abstain."
+    },
+    "master_earth": {
+      "name": "Earth Escort Chief",
+      "dialog": "Convoy escorts require steady Vitality and disciplined Earth defense."
+    },
+    "thieu_lam_huyen_tu": {
+      "name": "Abbot Xuan Ci",
+      "dialog": "Amitabha. Shaolin welcomes all with affinity; whether taking monastic vows or walking as a lay disciple, keep righteousness as your root."
+    },
+    "thieu_lam_huyen_kho": {
+      "name": "Dharma Hall Elder Xuan Ku",
+      "dialog": "Dharma Hall transmits the Tendon-Changing Classic alongside our Fist, Staff, and Blade arts. Lasting inner qi comes from patient discipline."
+    },
+    "thieu_lam_kho_tue": {
+      "name": "Arhat Hall Elder Ku Hui",
+      "dialog": "Arhat Hall tempers lay disciples through the Wooden Dummy Alley. Never neglect your foundational drills on the sparring grounds."
+    },
+    "thieu_lam_huyen_tich": {
+      "name": "Discipline Hall Elder Xuan Ji",
+      "dialog": "The Discipline Hall upholds the Five Precepts without exception. Clear Sat Khi through wall penance, for betrayers find no refuge on Songshan."
+    },
+    "thieu_lam_tao_dia_tang": {
+      "name": "Scripture Pavilion Elder",
+      "dialog": "The deeper you delve into the Seventy-Two Arts, the heavier their Fury grows. Without Dharma to temper them, martial backlash will consume you."
+    },
+    "blockedTitle": "Interaction Blocked",
+    "satKhiBlocked": "Your Killing Intent (Sat Khi > 0) triggers an Orthodox town refusal. Perform penance or clear Sat Khi to 0.",
+    "sectRestrictedBlocked": "This service is restricted to sworn disciples of that sect.",
+    "inArenaBlocked": "Cannot converse while inside the Breakthrough Arena.",
+    "openProfessionBtn": "Open Craft & Market",
+    "closeBtn": "Close",
+    "roleLabels": {
+      "open_sect_recruitment": "Sect Recruitment Envoy",
+      "open_sect_hall": "Sect Hall Elder",
+      "open_profession_master": "Wu Xing Profession Master",
+      "open_beggar_intel": "Beggar Intel Network",
+      "open_magistrate": "Local Magistrate",
+      "blocked": "Town Law Notice"
+    },
+    "lac_duong_magistrate": {
+      "name": "Luoyang Magistrate",
+      "dialog": "Luoyang sits at the heart of the Central Plains; justice here rewards righteous heroes and checks banditry."
+    },
+    "lac_duong_merchant": {
+      "name": "Hundred Treasures Merchant",
+      "dialog": "Rare wares from all across the Central Plains flow through Luoyang plaza. Stock up wisely before departing."
+    },
+    "lac_duong_breakthrough_gate": {
+      "name": "Innate Arena Proctor",
+      "dialog": "Innate duels test true qi control and counter timing. Refine your heart methods before stepping onto the stage."
+    },
+    "lac_duong_beggar_intel": {
+      "name": "Beggar Gang Branch Elder",
+      "dialog": "Our eyes watch every alley of the nine provinces. No rare encounter or escort rumor slips past us."
+    },
+    "lac_duong_escort": {
+      "name": "Dragon Gate Escort Master",
+      "dialog": "Bandits stalk every road around Luoyang; guard the cargo and keep your word to earn true respect."
+    },
+    "vo_dang_truong_mon": {
+      "name": "Wudang Grandmaster",
+      "dialog": "Wudang overcomes rigidity with softness and nurtures Earth with calm qi. Proven wanderers may take our Three Trials."
+    },
+    "vo_dang_truong_tam_phong": {
+      "name": "Daoist Master Zhang",
+      "dialog": "Stand still like a mountain, flow endlessly like a great river. When the mind is steady, every strike answers naturally."
+    },
+    "vo_dang_du_lien_chau": {
+      "name": "Elder Yu",
+      "dialog": "Wudang prizes chivalry and pure cultivation. Never let killing intent fracture your Dao heart."
+    },
+    "vo_dang_truong_tung_khe": {
+      "name": "Elder Song",
+      "dialog": "Two-Polarity Harmony and Seven Intercepts reinforce one another. Temper your Earth armor before entering battle."
+    },
+    "cai_bang_kieu_phong": {
+      "name": "Chief Qiao Feng",
+      "dialog": "A true hero upholds loyalty and brotherhood above all else. The Beggar Sect welcomes open-hearted wanderers."
+    },
+    "cai_bang_hong_that_cong": {
+      "name": "Grandmaster Hong Qigong",
+      "dialog": "Eighteen Dragon-Subduing Palms boast unmatched force, yet every strike must carry courage and compassion."
+    },
+    "cai_bang_lo_huu_cuoc": {
+      "name": "Elder Lu Youjiao",
+      "dialog": "Dog-Beating Staff excels at technique over brute strength, breaking tight encirclements cleanly."
+    },
+    "cai_bang_truong_lao_tinh_y": {
+      "name": "Clean-Robe Elder",
+      "dialog": "The Clean-Robe branch coordinates intelligence feeds and guild consignments, granting +2 extra market slots."
+    },
+    "cai_bang_truong_lao_o_y": {
+      "name": "Tattered-Robe Elder",
+      "dialog": "Tattered-Robe disciples embrace austerity on the frontlines, tempering fearless Heroic Spirit."
+    },
+    "dao_hoa_hoang_duoc_su": {
+      "name": "Lord Huang Yaoshi",
+      "dialog": "Let the world call me Eastern Heretic. Peach Blossom Isle honors only mastery of Hundred Arts and Five Elements."
+    },
+    "dao_hoa_hoang_dung": {
+      "name": "Lady Huang Rong",
+      "dialog": "Each Wu Xing profession reinforces the others. Craft Nine-Flower Jade Dew Pills before setting sail."
+    },
+    "dao_hoa_khuc_linh_phong": {
+      "name": "Senior Brother Qu",
+      "dialog": "Falling Petal Sword-Palm weaves Water into shifting cycles that reverse elemental momentum."
+    },
+    "dao_hoa_luc_thua_phong": {
+      "name": "Senior Brother Lu",
+      "dialog": "Flicking Finger channels piercing qi into distant acupoints with deadly precision."
+    },
+    "ngu_doc_lam_phuong_hoang": {
+      "name": "Sect Leader Lan Fenghuang",
+      "dialog": "Five Venoms Cavern answers to no orthodox decree. Even red-named wanderers find safe relay shelter here."
+    },
+    "ngu_doc_ha_thiet_thu": {
+      "name": "Young Master He Tieshou",
+      "dialog": "Golden Serpent Whip and Shadow Sand channel Wood venom, provided you keep Miasma balanced."
+    },
+    "ngu_doc_bach_mo": {
+      "name": "Elder Bai Mu",
+      "dialog": "Tending your Natal Gu requires daily nourishment and steady Wood cultivation."
+    },
+    "ngu_doc_huyet_xa": {
+      "name": "Blood Serpent Elder",
+      "dialog": "Only by facing venom head-on do disciples master Ten-Thousand Gu Heart-Devouring Palm."
+    },
+    "cai_bang_envoy": {
+      "name": "Beggar Sect Envoy",
+      "dialog": "The Beggar Sect prizes brotherhood above gold. Seek our ruined temple in Xingzi Forest if you wish to join."
+    },
+    "dao_hoa_envoy": {
+      "name": "Peach Blossom Envoy",
+      "dialog": "Sail east from Suzhou Wharf to reach Peach Blossom Isle. Only sharp minds master our array and jade flute."
+    },
+    "hac_thuy_magistrate": {
+      "name": "Blackwater Frontier Warden",
+      "dialog": "Blackwater stands outside orthodox jurisdiction. Keep peace in town and trade freely regardless of sect."
+    },
+    "hac_thuy_black_market_merchant": {
+      "name": "Blackwater Black-Market Broker",
+      "dialog": "Blackwater Frontier enforces 0% free-trade rates for all sects and red-name travelers alike."
+    },
+    "hac_thuy_smithy": {
+      "name": "Black-Iron Frontier Smith",
+      "dialog": "Frontier ore runs coarse, yet yields unyielding blades when tempered properly."
+    },
+    "hac_thuy_apothecary": {
+      "name": "Frontier Spirit Apothecary",
+      "dialog": "Blend Southwest mountain herbs with calm water qi and steady flame to refine potent antidotes."
+    },
+    "hac_thuy_tavern": {
+      "name": "Blackwater Frontier Inn Chef",
+      "dialog": "Warm spice wine drives away gorge miasma. Rest and restore your vigor before setting out again."
+    },
+    "hac_thuy_convoy_master": {
+      "name": "High-Risk Pass Escort Chief",
+      "dialog": "The Southwest Pass offers rich convoy rewards, yet highway robbers prowl every turn."
+    },
+    "hac_thuy_innkeeper": {
+      "name": "Blackwater Tavern Keeper",
+      "dialog": "All wanderers crossing the Southwest Pass trade here at listed rates with zero orthodox surcharges."
+    },
+    "hac_thuy_breakthrough_gate": {
+      "name": "Frontier Arena Proctor",
+      "dialog": "Blackwater Arena asks no sect lineage. Only skill decides who breaks past the bottleneck."
+    },
+    "hac_thuy_beggar_intel": {
+      "name": "Frontier Beggar Informant",
+      "dialog": "From the black market to Five Venoms Cavern, little escapes our eyes on the frontier."
+    },
+    "road_hiem_dia_garrison_warden": {
+      "name": "Southwest Pass Commander",
+      "dialog": "This steep gorge links Xiangyang, Blackwater, and Five Venoms. Brace for high-stakes convoy raids."
+    },
+    "road_hiem_dia_convoy_scout": {
+      "name": "Mountain Pass Convoy Scout",
+      "dialog": "Ambushes line these cliffs; watch the 3-second PK warmup telegraph along the gorge."
+    },
+    "road_hiem_dia_hermit_apothecary": {
+      "name": "Cliffside Herbalist Hermit",
+      "dialog": "Rare medicinal roots cling to these gorge ledges; gather freely at zero Stamina while watching for bandits."
+    }
+  },
+  "relay": {
+    "title": "World Relay Network",
+    "subtitle": "Walk near any Relay Station in the world to unlock instant travel.",
+    "unlockedBadge": "Unlocked",
+    "lockedBadge": "Locked",
+    "travelBtn": "Fast Travel",
+    "currentZoneBadge": "Current Zone",
+    "satKhiWarning": "Warning: Red-Name status (Sat Khi > 0) locks Orthodox relay travel.",
+    "closeBtn": "Close",
+    "stations": {
+      "thanh_phong_nam_mon": "South Gate Relay",
+      "town_gia_hung": "Gia Hung Relay",
+      "tung_son_thieu_lam": "Songshan Shaolin Relay",
+      "road_so_cap": "Imperial Road Relay",
+      "town_lac_duong": "Luoyang Relay Station",
+      "vo_dang_tu_tieu": "Purple Cloud Palace Relay",
+      "cai_bang_temple": "Beggar Sect HQ Relay",
+      "dao_hoa_bich_hai": "Emerald Sea Relay · Peach Blossom",
+      "ngu_doc_tan_tien": "Five Venoms Cavern Relay",
+      "town_hac_thuy": "Blackwater Relay Station",
+      "road_hiem_dia_tay_nam": "Southwest Pass Relay"
+    },
+    "errors": {
+      "red_name_relay_locked": "Red-Name lock: clear Sat Khi to 0 before using Orthodox relays.",
+      "relay_not_unlocked": "You have not unlocked this relay station yet.",
+      "in_breakthrough_arena": "Cannot travel while inside the Breakthrough Arena.",
+      "out_of_portal_range": "Move closer to the pathway portal first.",
+      "story_flag_locked": "This route is currently sealed by story progression.",
+      "portal_not_found": "Portal not found.",
+      "wrong_source_zone": "Invalid departure zone.",
+      "blocked": "Travel unavailable right now.",
+      "convoy_blocks_fast_travel": "Manual Convoy active: Relay Fast Travel is locked until delivery."
+    }
+  },
+  "sects": {
+    "panelTitle": "Martial Sects",
+    "sectlessTitle": "Sectless Wanderer",
+    "sectlessDesc": "Roam freely with Wumen martial arts, or complete entry trials to swear into a martial sect.",
+    "availableTitle": "Recruiting Sects",
+    "trialProgress": "Entry Trial: {done}/{total}",
+    "trialBtn": "Complete Next Trial Step",
+    "chooseBranch": "Select Cultivation Branch",
+    "chooseStarterBox": "Select Starter Combat Box",
+    "enrollBtn": "Swear Into Sect",
+    "currentBranch": "Branch: {branch}",
+    "currentRank": "Rank: {rank}",
+    "contributionLabel": "Contribution: {val}",
+    "promoteBtn": "Promote Rank",
+    "satKhiLabel": "Sat Khi: {val}",
+    "gaugeSection": "Sect Gauge",
+    "gaugeBalance": "State: {state} ({primary}/{cap}, Fury Load: {secondary}, Margin: {margin})",
+    "dutiesTitle": "Sect Duties & Precepts",
+    "dutyWeeklyChore": "Weekly Temple Chore (+Contribution & Dharma)",
+    "dutyChant": "Morning Sutra Chant (+25 Contribution, +4 Dharma)",
+    "dutyPenance": "Wall Penance (Clear Sat Khi)",
+    "dutyConvertXuatGia": "Take Monastic Vows (1-Way, Sat Khi = 0)",
+    "dutyLawfulExitClear": "Clear Lawful Departure Trial",
+    "unlockSectionTitle": "Scripture Pavilion & Sect Arts",
+    "unlockBtn": "Learn",
+    "unlockedTag": "Learned",
+    "leaveLawfullyBtn": "Leave Sect Lawfully",
+    "betrayBtn": "Betray Sect",
+    "betrayConfirmTitle": "Confirm Sect Betrayal?",
+    "betrayConfirmDesc": "Betraying revokes all sect-exclusive Heart Methods & Passives, leaves a permanent betrayal record, and locks re-entry for {days} days.",
+    "betrayConfirmBtn": "Confirm Betrayal",
+    "betrayCancelBtn": "Cancel",
+    "cooldownNotice": "Sect re-entry cooldown is active.",
+    "betrayalHistoryTitle": "Betrayal Ledger",
+    "gaugeStates": {
+      "phat_quang_ho_the": "Buddha's Light Guard",
+      "dieu_hoa": "Balanced Mind",
+      "le_khi_phan_phe": "Fury Backlash"
+    },
+    "ranks": {
+      "tl_sa_di": "Novice Monk",
+      "tl_tang_nhan_la_han": "Arhat Disciple",
+      "tl_tang_luc_dat_ma": "Dharma Hall Monk",
+      "tl_thu_toa_duong": "Hall Abbot",
+      "tl_ky_danh_de_tu": "Outer Disciple",
+      "tl_ngoai_vien_vo_si": "Outer Warrior",
+      "tl_ngoai_vien_ho_phap": "Outer Protector",
+      "tl_dai_ho_phap": "Grand Outer Guardian",
+      "wd_ngoai_son_de_tu": "Outer Mountain Disciple",
+      "wd_tu_tieu_dao_si": "Purple Cloud Daoist",
+      "wd_chan_vo_ho_phap": "Zhenwu Guardian",
+      "wd_chan_truyen_chap_su": "Lineage Steward",
+      "nd_thu_doc_giao_do": "Venom Tester Initiate",
+      "nd_co_su_mieu_cuong": "Miao Gu Master",
+      "nd_ngu_tien_duong_chu": "Five Immortals Hall Master",
+      "nd_ho_phap_thanh_dan": "Sacred Altar Protector",
+      "dh_khach_thanh_dao": "Island Guest",
+      "dh_ngoai_mon_quy_van": "Returning Cloud Outer Disciple",
+      "dh_de_tu_dong_ta": "Eastern Isle Disciple",
+      "dh_chan_truyen_bat_quai": "True Eight-Trigram Heir",
+      "cb_oy_1_tui": "Tattered 1-Pouch",
+      "cb_oy_4_tui": "Tattered 4-Pouch",
+      "cb_oy_7_tui": "Tattered 7-Pouch",
+      "cb_oy_9_tui": "Tattered 9-Pouch Elder",
+      "cb_ty_1_tui": "Clean-Robe 1-Pouch",
+      "cb_ty_4_tui": "Clean-Robe 4-Pouch",
+      "cb_ty_7_tui": "Clean-Robe 7-Pouch",
+      "cb_ty_9_tui": "Clean-Robe 9-Pouch Elder"
+    },
+    "thieu_lam": {
+      "name": "Shaolin Temple",
+      "tagline": "Source of Martial Arts - Metal Orthodox Sect",
+      "gauge_phat_phap": "Dharma vs Killing Fury",
+      "branches": {
+        "xuat_gia": {
+          "name": "Monastic Branch",
+          "desc": "Dharma cap 100; unlocks Upper 72 Arts & Tendon-Changing Classic; forbids wine & PK; Compassion (-15% Crit Dmg)."
+        },
+        "tuc_gia": {
+          "name": "Lay Disciple Branch",
+          "desc": "Dharma cap 45; opens Combat nodes & Blade Box; free jianghu action, +30% pavilion cost, 1-way Monastic vows available."
+        }
+      },
+      "trials": {
+        "tl_trial_tam_van": "Gate Reflection",
+        "tl_trial_dien_vo": "Arhat Sparring",
+        "tl_trial_quy_y": "Discipline Oath"
+      }
+    },
+    "errors": {
+      "trial_incomplete": "Complete all entry trial steps first.",
+      "sat_khi_must_be_zero": "Killing Intent must be 0 before performing this rite.",
+      "rejoin_cooldown_active": "Sect re-entry cooldown is active.",
+      "already_in_sect": "Already sworn to a martial sect.",
+      "insufficient_contribution": "Insufficient sect contribution for promotion.",
+      "already_max_rank": "Highest rank in this branch already reached.",
+      "lawful_exit_trial_incomplete": "Clear the lawful departure trial first.",
+      "weekly_chore_already_done": "Weekly chore already completed this UTC week.",
+      "already_xuat_gia": "Already in the Monastic branch.",
+      "tang_kinh_cac_frozen": "Scripture Pavilion is frozen due to precept violations.",
+      "branch_locked": "This scripture belongs to the opposing branch.",
+      "upper_tier_xuat_gia_only": "Upper 72 Arts are restricted to Monastic disciples.",
+      "sect_locked": "Requires membership in the corresponding sect.",
+      "alcohol_forbidden_by_sect": "Monastic precepts forbid alcohol; switch branch or drink Clear Mind Tea.",
+      "invalid_natal_bug_type": "Invalid Natal Gu creature selection.",
+      "max_pouch_reached": "Already at the maximum 9-Pouch rank.",
+      "branch_switch_cooldown_active": "You can only switch Tattered/Clean branch once per UTC week.",
+      "daily_chant_already_done": "Daily chanting already completed today."
+    },
+    "vo_dang": {
+      "name": "Wudang Sect",
+      "tagline": "Taiji Generates Harmony · Softness Overcomes Force - Orthodox Earth",
+      "gauge_thai_cuc": "Taiji Purity vs Killing Intent",
+      "trials": {
+        "wd_trial_rescue_foot": "Rescue at Mountain Foot",
+        "wd_trial_zhenwu_45s": "Zhenwu Sparring Trial",
+        "wd_trial_seven_heroes_oath": "Seven Heroes Chivalry Oath"
+      }
+    },
+    "ngu_doc": {
+      "name": "Five Venoms Sect",
+      "tagline": "Miao Frontier Venoms · Fight Poison with Poison - Unorthodox Wood",
+      "gauge_doc_chuong": "Venom Miasma Balance",
+      "trials": {
+        "nd_trial_herbs": "Hundred Herbs Trial",
+        "nd_trial_golden_serpent": "Tame the Golden Serpent",
+        "nd_trial_honey_wine": "Venom Cavern Toast"
+      }
+    },
+    "dao_hoa_dao": {
+      "name": "Peach Blossom Isle",
+      "tagline": "East Sea Labyrinth · Hundred Arts Resonance - Neutral Water",
+      "gauge_ky_mon": "Hundred Arts Resonance",
+      "trials": {
+        "dh_trial_maze": "Cross Peach Blossom Maze",
+        "dh_trial_flute_30s": "Endure Emerald Sea Tide",
+        "dh_trial_hundred_arts": "Hundred Arts Examination"
+      }
+    },
+    "cai_bang": {
+      "name": "Beggar Sect",
+      "tagline": "Foremost Under Heaven · Subdue the Dragon - Orthodox Fire",
+      "gauge_hao_khi": "Heroic Spirit",
+      "branches": {
+        "o_y": {
+          "name": "Tattered-Robe (Vanguard)",
+          "desc": "Focuses on Dragon-Subduing combat grit; reduces Consignment Market slots by 2."
+        },
+        "tinh_y": {
+          "name": "Clean-Robe (Intel)",
+          "desc": "Controls nationwide courier intel & World Boss feeds; grants +2 Consignment Market slots."
+        }
+      },
+      "trials": {
+        "cb_trial_bowl_wine": "Bowl of Heroic Wine",
+        "cb_trial_plum_grove": "Plum Blossom Trials",
+        "cb_trial_branch_pouch": "Pouch & Branch Oath"
+      }
+    }
+  },
+  "materials": {
+    "quang_sat": "Iron Ore",
+    "than_cui": "Hardwood Charcoal",
+    "tinh_luyen_thiet": "Refined Iron Ingot",
+    "go_tho": "Raw Timber",
+    "go_than": "Seasoned Timber",
+    "nuoc_toi_thep": "Steel Tempering Water",
+    "tho_tinh": "Earth Essence Soil",
+    "doan_bao_thach": "Tempering Jewel Stone",
+    "hat_giong_duoc": "Medicinal Herb Seed",
+    "duoc_thuy": "Herbal Infusion Water",
+    "thao_moc_nen": "Base Medicinal Herb",
+    "hat_giong_luong": "Grain Seed",
+    "nong_san_luong": "Harvested Grain",
+    "co_duoc_lieu": "Ancient Medicinal Herb",
+    "thong_mach_dan": "Meridian Pill",
+    "tinh_hoa_bao_the": "Body Essence Tonic",
+    "luong_kho_chien_tieu": "Escort Dry Rations",
+    "thanh_tam_tra": "Clear Mind Tea",
+    "my_tuu_ngo_dao": "Enlightenment Fine Wine",
+    "tuy_co_ngoc_gian": "Ancient Jade Slip",
+    "giay_vo_kinh": "Scripture Parchment",
+    "huyet_tinh_thach": "Blood Crystal Stone",
+    "linh_thao": "Valley Medicinal Herb",
+    "bach_ngan_thao": "Silverleaf Herb",
+    "ngu_hanh_tinh_hoa": "Five-Element Essence",
+    "hoa_vi_phoi": "Fire-Tempered Blank",
+    "than_binh_nguyen_phoi": "Spirit Arm Raw Core",
+    "huyen_thiet_tinh": "Profound Iron Crystal",
+    "bound_cuu_hoa_ngoc_lo_hoan": "Nine-Flower Jade Dew Pill (Bound)"
+  },
+  "natalWeapon": {
+    "typeTitle": "Weapon Archetype (Free Swap)",
+    "swapPreserveHint": "Swapping archetype or forging path preserves 100% of Level, Stage, Grade, and Ming Ji.",
+    "pathTitle": "Forging Focus Path",
+    "stageBadge": "Stage {stage}: {name}",
+    "gradeBadge": "{grade} Grade (x{mult})",
+    "levelLabel": "Lv {level} / {max}",
+    "expFraction": "EXP: {cur} / {next}",
+    "expMax": "Max Level 12 Reached",
+    "advanceStageBtn": "Advance Stage {stage} ({realm}, Lv {level})",
+    "maxStageBtn": "Stage 4 Peak Reached",
+    "upgradeGradeBtn": "Upgrade {grade} ({cost} Jewel Stones)",
+    "maxGradeBtn": "Immortal Grade Reached",
+    "paths": {
+      "attack": "Offense",
+      "defense": "Defense",
+      "control": "Control"
+    },
+    "types": {
+      "sword": {
+        "name": "Longsword",
+        "desc": "Balanced blade tuned toward Accuracy Rating."
+      },
+      "blade": {
+        "name": "Heavy Saber",
+        "desc": "Fierce curved edge tuned toward Might."
+      },
+      "gauntlet": {
+        "name": "Gauntlets",
+        "desc": "Close-quarters wraps boosting Max Ward."
+      },
+      "staff": {
+        "name": "Iron Staff",
+        "desc": "Steady reach weapon boosting Defense."
+      },
+      "seal": {
+        "name": "Martial Seal",
+        "desc": "Command seal boosting Wu Xing Potency."
+      }
+    },
+    "stages": {
+      "1": {
+        "name": "Rough Blank"
+      },
+      "2": {
+        "name": "Awakened (25% Ming Ji)"
+      },
+      "3": {
+        "name": "Lethal Guard & Orbit"
+      },
+      "4": {
+        "name": "Autonomous Strike (3.0s)"
+      }
+    },
+    "grades": {
+      "pham": "Mortal",
+      "linh": "Spirit",
+      "dia": "Earth",
+      "thien": "Heaven",
+      "tien": "Peerless"
+    }
+  },
+  "mingJi": {
+    "title": "13 Ming Ji Inscriptions",
+    "telemetryHint": "Driven by real combat and profession play. Stage 2 previews 25% of #1; Stage 3+ permanently locks one Top-3 character.",
+    "lockedBadge": "Stage 2 (25%) / Stage 3+ (Permanent Lock)",
+    "stage2PreviewBadge": "Stage 2: 25% Preview of #1",
+    "readyBadge": "Ready for Permanent Inscription",
+    "inscribedBadge": "Inscribed: {name}",
+    "top3Title": "Behavioral Top 3 Candidates",
+    "crystallizeBtn": "Crystallize",
+    "inscribedDoneBtn": "Inscribed",
+    "categories": {
+      "combat": "Combat",
+      "profession": "Profession",
+      "jianghu": "Jianghu"
+    },
+    "counters": {
+      "kills": "Kills",
+      "reactions": "Reactions",
+      "wardAbsorbed": "Ward Absorbed",
+      "directHpLost": "Direct HP Lost",
+      "effectiveHeal": "Effective Heal",
+      "lethalGuards": "Lethal Guards",
+      "convoys": "Convoys",
+      "sectDuties": "Sect Duties"
+    },
+    "characters": {
+      "chien": {
+        "name": "Battle (Chien)",
+        "desc": "+85 Might, +90 Crit Rating."
+      },
+      "kiem": {
+        "name": "Sword (Kiem)",
+        "desc": "+100 Accuracy Rating, +20% Crit Damage."
+      },
+      "the": {
+        "name": "Body (The)",
+        "desc": "+550 Max HP, +95 Armor Rating."
+      },
+      "tam": {
+        "name": "Heart (Tam)",
+        "desc": "+280 Max Ward, +85 Ailment Resist."
+      },
+      "tinh": {
+        "name": "Essence (Tinh)",
+        "desc": "+14% Reaction Effect, +85 Potency."
+      },
+      "khi": {
+        "name": "Vessel (Khi)",
+        "desc": "+8% Metal Penetration, +65 Might."
+      },
+      "khoang": {
+        "name": "Ore (Khoang)",
+        "desc": "+55 Defense, +180 Max Earth Armor."
+      },
+      "lam": {
+        "name": "Forest (Lam)",
+        "desc": "+18 HP Regen/s, +420 Max HP."
+      },
+      "thao": {
+        "name": "Herb (Thao)",
+        "desc": "+14% Healing Effect, +12% DoT Resist."
+      },
+      "dan": {
+        "name": "Pill (Dan)",
+        "desc": "+10 MP Regen/s, +160 Max MP."
+      },
+      "tuu": {
+        "name": "Wine (Tuu)",
+        "desc": "+8% Cooldown Reduction, +3% Leech."
+      },
+      "tieu": {
+        "name": "Escort (Tieu)",
+        "desc": "+10% Move Speed, +85 Evasion Rating."
+      },
+      "hiep": {
+        "name": "Chivalry (Hiep)",
+        "desc": "+8% Final Damage, +6% Damage Reduction."
+      }
+    }
+  },
+  "professions": {
+    "tabs": {
+      "profession": "Wu Xing Professions",
+      "nodes": "Shared Nodes",
+      "market": "Consignment Market"
+    },
+    "zeroStaminaBadge": "0 Stamina",
+    "elements": {
+      "metal": "Metal - Blacksmith",
+      "wood": "Wood - Forester",
+      "water": "Water - Physician",
+      "fire": "Fire - Culinary & Wine",
+      "earth": "Earth - Escort Master"
+    },
+    "activeElementLabel": "Bound Profession: {element} (Lv {level} | EXP {exp})",
+    "noProfessionBound": "No Profession Heart Method equipped in Slot 3.",
+    "openHeartMethodsBtn": "Open Heart Methods",
+    "utcSilverCap": "UTC+0 General Silver Cap: {used} / {cap}",
+    "dailyConvoyLabel": "Daily Convoys: {used} / {cap}",
+    "allElementsFilter": "All 5 Elements",
+    "activeJobsTitle": "Active Timed Batches",
+    "finiteJobNote": "Finite batches: stops once mature (never auto-loops infinitely).",
+    "jobReadyBadge": "Mature - Ready to claim!",
+    "jobCountdown": "{sec}s left",
+    "claimJobBtn": "Claim Output",
+    "recipesTitle": "5 Wu Xing Recipes",
+    "inputsLabel": "Inputs",
+    "outputsLabel": "Outputs",
+    "silverUnit": "Silver",
+    "noGemAssist": "No Gem Forge Assist",
+    "defaultSetOption": "Default Recipe Set",
+    "manualQualityLabel": "Manual ({pct}%)",
+    "manualCraftBtn": "Manual Craft",
+    "batchQtyLabel": "Batch",
+    "startJobBtn": "Start Timed Batch",
+    "consumablesTitle": "Rations, Tea & Fine Wine",
+    "alcoholTag": "Alcoholic - Monastic Forbidden",
+    "ownedQty": "Owned: {qty}",
+    "consumeBtn": "Consume",
+    "nodesTabTitle": "Shared World Resource Nodes",
+    "nodesHint": "Requires matching Slot 3 Profession Heart Method (0 Stamina). Contested nodes share respawn cooldowns.",
+    "noNodesInZone": "No resource nodes in this zone.",
+    "nodeContestedBadge": "Contested ({cd}s CD)",
+    "nodeUnlimitedBadge": "Unlimited (Shared)",
+    "nodeCooldownLeft": "Respawning: {sec}s left",
+    "harvestNodeBtn": "Harvest (0 Stamina)",
+    "recipes": {
+      "metal_smelt_iron_ingot": {
+        "name": "Smelt Refined Iron"
+      },
+      "metal_forge_weapon_t0": {
+        "name": "Forge Weapon T0"
+      },
+      "metal_forge_set_armor_t1": {
+        "name": "Forge Set Armor T1"
+      },
+      "metal_refine_doan_bao_thach": {
+        "name": "Refine Jewel Stone"
+      },
+      "wood_log_bamboo_lumber": {
+        "name": "Mill Bamboo Timber"
+      },
+      "wood_burn_charcoal": {
+        "name": "Burn Charcoal"
+      },
+      "wood_cultivate_base_herbs": {
+        "name": "Cultivate Base Herbs"
+      },
+      "wood_harvest_rations_grain": {
+        "name": "Harvest Grain"
+      },
+      "water_brew_duoc_thuy": {
+        "name": "Brew Herbal Infusion"
+      },
+      "water_tempering_bath": {
+        "name": "Mix Tempering Water"
+      },
+      "water_brew_thong_mach_dan": {
+        "name": "Compound Meridian Pill"
+      },
+      "water_refine_tinh_hoa_bao_the": {
+        "name": "Refine Body Essence"
+      },
+      "fire_cook_dry_rations": {
+        "name": "Bake Escort Rations"
+      },
+      "fire_brew_thanh_tam_tra": {
+        "name": "Steep Clear Mind Tea"
+      },
+      "fire_brew_my_tuu_ngo_dao": {
+        "name": "Age Enlightenment Wine"
+      },
+      "earth_escort_jiangnan_standard": {
+        "name": "Jiangnan Escort Run"
+      },
+      "earth_escort_tung_son_expedition": {
+        "name": "Songshan Expedition Escort"
+      }
+    },
+    "consumables": {
+      "luong_kho_chien_tieu": {
+        "name": "Escort Dry Rations"
+      },
+      "thanh_tam_tra": {
+        "name": "Clear Mind Tea"
+      },
+      "my_tuu_ngo_dao": {
+        "name": "Enlightenment Fine Wine"
+      }
+    },
+    "nodes": {
+      "iron_vein": {
+        "name": "Qingfeng Iron Vein"
+      },
+      "bamboo_grove": {
+        "name": "Qingfeng Bamboo Grove"
+      },
+      "jade_spring": {
+        "name": "Qingfeng Jade Spring"
+      },
+      "hearth_cellar": {
+        "name": "Gia Hung Hearth & Cellar"
+      },
+      "escort_depot": {
+        "name": "Gia Hung Escort Depot"
+      },
+      "songshan_black_iron": {
+        "name": "Songshan Black Iron Vein"
+      },
+      "rare_lotus": {
+        "name": "Gia Hung Rare Lotus Pond"
+      }
+    }
+  },
+  "market": {
+    "title": "Consignment Market",
+    "slotsLabel": "Slots: {used} / {max}",
+    "lawsSummary": "2% Deposit | 10% Tax | 48h Expiry | 7d Mail | Consignment sales bypass UTC+0 Silver cap.",
+    "kindMaterial": "Material",
+    "kindEquipment": "Bag Gear",
+    "noBagItems": "No gear in bag",
+    "qtyLabel": "Quantity",
+    "unitPriceLabel": "Unit Silver",
+    "createListingBtn": "List Item",
+    "feePreview": "Total: {total} | 2% Deposit: {deposit} | Net after 10% Tax: {net}",
+    "activeListingsTitle": "Active Listings",
+    "priceTag": "{unit}/ea (Total {total} Silver)",
+    "selfSellerTag": "Yours",
+    "cancelListingBtn": "Cancel",
+    "buyListingBtn": "Buy ({total} Silver)",
+    "mailTitle": "Market Mail",
+    "depositRefundLabel": "deposit refund",
+    "claimMailBtn": "Claim Mail",
+    "mailKinds": {
+      "sale_proceeds": "Sale Proceeds (After 10% Tax)",
+      "expired_return": "48h Expired Return",
+      "purchased_item": "Purchased Item"
+    },
+    "seedSellers": {
+      "npc_seed_merchant_kim": "Metal Guild Merchant",
+      "npc_seed_smith_jiangnan": "Jiangnan Forge"
+    }
+  },
+  "m4": {
+    "errors": {
+      "max_stage_reached": "Natal Weapon already reached Stage 4.",
+      "realm_too_low": "Cultivation realm too low for next Stage.",
+      "level_too_low": "Natal Weapon level too low for next Stage.",
+      "insufficient_materials": "Insufficient materials or Jewel Stones.",
+      "max_grade_reached": "Maximum Peerless grade already reached.",
+      "stage_3_required": "Reach Stage 3 to crystallize a permanent Ming Ji character.",
+      "already_inscribed": "Ming Ji character is permanently locked.",
+      "not_in_top_3_candidates": "Only Top-3 behavioral candidates may be inscribed.",
+      "unknown_recipe": "Recipe not found.",
+      "matching_profession_required": "Equip the matching Slot 3 Profession Heart Method first.",
+      "profession_level_too_low": "Profession level too low for this recipe.",
+      "invalid_assist_gem": "Invalid or out-of-stock Forge Assist Gem.",
+      "daily_convoy_cap_reached": "UTC+0 daily convoy limit reached.",
+      "job_not_found": "Batch job not found.",
+      "job_not_ready": "Batch job has not matured yet.",
+      "unknown_consumable": "Consumable item not found.",
+      "alcohol_forbidden_by_sect": "Monastic precepts forbid alcoholic consumables.",
+      "node_not_found": "Resource node not found.",
+      "wrong_zone": "Resource node is in another zone.",
+      "out_of_range": "Walking toward resource node range...",
+      "node_contested_cooldown": "Contested resource node is still on respawn cooldown.",
+      "listing_slots_full": "Maximum consignment listing slots reached.",
+      "invalid_price_or_quantity": "Quantity and price must be positive.",
+      "insufficient_silver": "Insufficient Silver.",
+      "item_not_in_bag": "Equipment item not found in bag.",
+      "listing_not_active": "Listing is no longer active.",
+      "cannot_buy_own_listing": "Cannot purchase your own listing.",
+      "buyer_bag_full": "Bag is full; free a slot first.",
+      "not_listing_owner": "Only the seller can cancel this listing.",
+      "mail_not_found_or_expired": "Mail not found or expired past 7 days.",
+      "invalid_profession_method": "Invalid Profession Heart Method.",
+      "already_owned": "Profession Heart Method already learned.",
+      "coordinator_unavailable": "Session coordinator not ready.",
+      "blocked": "Action unavailable right now."
+    }
+  },
+  "quests": {
+    "WQ-01": {
+      "name": "Act I.1: First Steps in Jianghu",
+      "desc": "Get oriented in Thanh Phong and register your martial record."
+    },
+    "WQ-02": {
+      "name": "Act I.2: Wooden Dummy Drills",
+      "desc": "Drill basic strikes before venturing into wild trails."
+    },
+    "WQ-03": {
+      "name": "Act I.3: Apprentice Crafter",
+      "desc": "Try Five-Element crafting to forge your own travel gear."
+    },
+    "WQ-04": {
+      "name": "Act I.4: Jiaxing Supplies",
+      "desc": "Gather iron ore and timber for the long road north."
+    },
+    "WQ-05": {
+      "name": "Act I.5: Clear the Bandits",
+      "desc": "Drive off forest bandits threatening Thanh Phong outskirts."
+    },
+    "WQ-06": {
+      "name": "Act I.6: Imperial Road to Luoyang",
+      "desc": "Follow the Beginner Imperial Road into Luoyang Capital."
+    },
+    "WQ-07": {
+      "name": "Act I.7: Cultivate Qi Cycles",
+      "desc": "Quiet your breathing and accumulate Insight through circulation."
+    },
+    "WQ-08": {
+      "name": "Act I.8: Innate Threshold",
+      "desc": "Break through to the Innate realm before entering deep plains."
+    },
+    "WQ-09": {
+      "name": "Act II.1: Winds over Luoyang",
+      "desc": "Patrol Luoyang Capital and investigate martial developments."
+    },
+    "WQ-10": {
+      "name": "Act II.2: Secret Dispatch",
+      "desc": "Track encrypted martial letters circulating across the Central Plains."
+    },
+    "WQ-11": {
+      "name": "Act II.3: Forge Supreme Arms",
+      "desc": "Refine high-grade ore and gems for coming confrontations."
+    },
+    "WQ-12": {
+      "name": "Act II.4: Grandmaster Gathering",
+      "desc": "Ascend to Grandmaster realm and claim renown across the plains."
+    },
+    "UQ-01": {
+      "name": "Side I: Fallen Elder Heirloom",
+      "desc": "Recover a lost martial heirloom and choose between restitution or a fair duel.",
+      "branches": {
+        "reconcile_return": {
+          "name": "Return with Honor",
+          "desc": "Deliver the heirloom safely back to the elder lineage."
+        },
+        "duel_honor": {
+          "name": "Honorable Duel",
+          "desc": "Test your skill in an open bout to carry on its spirit."
+        }
+      }
+    },
+    "UQ-02": {
+      "name": "Side II: Beggar Gang Sealed Letter",
+      "desc": "An urgent Beggar Gang dispatch was intercepted on the trail.",
+      "branches": {
+        "deliver_direct": {
+          "name": "Deliver Unopened",
+          "desc": "Hand the sealed dispatch straight to the branch elder."
+        },
+        "inspect_secret": {
+          "name": "Inspect Cipher",
+          "desc": "Uncover hidden clues behind the courier ambush."
+        }
+      }
+    },
+    "UQ-03": {
+      "name": "Side III: Ancient Forge of Luoyang",
+      "desc": "Visit Luoyang Capital to uncover ancient refined-iron smelting lore."
+    },
+    "UQ-04": {
+      "name": "Side IV: Yamen Fugitive Case",
+      "desc": "Corner a repentant outlaw hiding in Luoyang Capital.",
+      "branches": {
+        "report_magistrate": {
+          "name": "Turn Over to Yamen",
+          "desc": "Escort the suspect to the Luoyang Magistrate under the law."
+        },
+        "pardon_penitent": {
+          "name": "Grant Redemption",
+          "desc": "Spare the penitent outlaw to make amends through honest deeds."
+        }
+      }
+    },
+    "RQ-COM-01": {
+      "name": "Encounter: Roadside Old Wine",
+      "desc": "Share a cup of fine wine with a wandering adept."
+    },
+    "RQ-COM-02": {
+      "name": "Encounter: Broken Escort Wheel",
+      "desc": "Aid an escort caravan stranded along the road."
+    },
+    "RQ-COM-03": {
+      "name": "Encounter: Exposed Ore Seam",
+      "desc": "Collect pure ore uncovered after mountain rain."
+    },
+    "RQ-COM-04": {
+      "name": "Encounter: Passing Monk Verse",
+      "desc": "Gain sudden clarity from a wandering monk maxim."
+    },
+    "RQ-COM-05": {
+      "name": "Encounter: Wild Herb Glade",
+      "desc": "Harvest rare wild herbs beside a hidden spring."
+    },
+    "RQ-LEG-01": {
+      "name": "Legend: Solitary Sword Tomb",
+      "desc": "Contemplate timeless sword intent carved into ancient cliffside stone."
+    },
+    "RQ-LEG-02": {
+      "name": "Legend: Five-Element Resonance",
+      "desc": "Witness natural cycle harmony unlocking elemental mastery."
+    },
+    "RQ-LEG-03": {
+      "name": "Legend: Crane-Riding Hermit",
+      "desc": "Meet a reclusive master teaching effortless qi circulation."
+    },
+    "RQ-LEG-04": {
+      "name": "Legend: Sunken Forge Vault",
+      "desc": "Unearth a sealed cache of ancient refined iron and forge gems."
+    },
+    "RQ-LEG-05": {
+      "name": "Legend: Moonlit Summit Debate",
+      "desc": "Debate martial principles beneath mountain moonlight for deep Insight."
+    },
+    "SQ-SECT-THIEU_LAM": {
+      "name": "Sect: Shaolin Scripture Pavilion",
+      "desc": "Complete the exclusive sect trial of Shaolin Temple."
+    },
+    "SQ-SECT-VO_DANG": {
+      "name": "Sect: Purple Cloud Oath",
+      "desc": "Complete the exclusive sect trial of Wudang Sect."
+    },
+    "PQ-KIM": {
+      "name": "Profession: Master Metalwork",
+      "desc": "Hone Metal blacksmithing craftsmanship."
+    },
+    "PQ-MOC": {
+      "name": "Profession: Wood Herbalism",
+      "desc": "Cultivate Wood herbs and living seeds."
+    },
+    "PQ-THUY": {
+      "name": "Profession: Water Alchemy",
+      "desc": "Compound Water medicinal elixirs."
+    },
+    "PQ-HOA": {
+      "name": "Profession: Fire Cuisine",
+      "desc": "Prepare Fire delicacies sustaining vitality."
+    },
+    "PQ-THO": {
+      "name": "Profession: Earth Escort",
+      "desc": "Deliver Earth escort contracts safely across roads."
+    },
+    "DQ-01": {
+      "name": "Daily: Road Patrol",
+      "desc": "Defeat hostile brigands along the regional roads."
+    },
+    "DQ-02": {
+      "name": "Daily: Material Reserve",
+      "desc": "Gather daily iron and medicinal herbs."
+    },
+    "DQ-03": {
+      "name": "Daily: Steady Circulation",
+      "desc": "Complete a steady meditation and qi cycle today."
+    },
+    "WK-01": {
+      "name": "Weekly: Seasoned Combatant",
+      "desc": "Engage hostile foes consistently throughout the week."
+    },
+    "WK-02": {
+      "name": "Weekly: Master Artisan",
+      "desc": "Complete five crafting batches during the week."
+    }
+  },
+  "achievements": {
+    "ach_realm_innate": {
+      "name": "Enter the Innate",
+      "desc": "Reach the Innate martial realm."
+    },
+    "ach_realm_grandmaster": {
+      "name": "True Grandmaster",
+      "desc": "Reach the Grandmaster martial realm."
+    },
+    "ach_realm_great_grandmaster": {
+      "name": "Peerless Great Grandmaster",
+      "desc": "Reach the Great Grandmaster realm."
+    },
+    "ach_relay_pioneer": {
+      "name": "Relay Pioneer",
+      "desc": "Unlock at least 2 world Relay Stations."
+    },
+    "ach_relay_explorer": {
+      "name": "Tireless Wayfarer",
+      "desc": "Unlock 4 world Relay Stations."
+    },
+    "ach_prof_level_2": {
+      "name": "Skilled Artisan",
+      "desc": "Reach Level 2 in any Five-Element Profession."
+    },
+    "ach_prof_five_crafts": {
+      "name": "Seasoned Craftsman",
+      "desc": "Complete 5 total Five-Element profession crafts."
+    },
+    "ach_natal_stage_3": {
+      "name": "Spirit Weapon Awakened",
+      "desc": "Advance Natal Weapon to Stage 3 hovering spirit."
+    },
+    "ach_natal_mingji": {
+      "name": "Ming Ji Inscribed",
+      "desc": "Crystallize a Ming Ji memory onto your Natal Weapon."
+    },
+    "ach_sect_disciple": {
+      "name": "Orthodox Disciple",
+      "desc": "Join any Martial Sect."
+    },
+    "ach_market_merchant": {
+      "name": "Luoyang Merchant",
+      "desc": "Earn 100 silver cumulatively on the Consignment Market."
+    },
+    "ach_quest_chronicle": {
+      "name": "Jianghu Chronicler",
+      "desc": "Claim rewards for 3 Wuxia quests."
+    },
+    "ach_combat_slayer": {
+      "name": "Battle Tested",
+      "desc": "Defeat 10 enemies in combat."
+    }
+  },
+  "titles": {
+    "title_tan_thu_giang_ho": {
+      "name": "Jianghu Initiate"
+    },
+    "title_tien_thien_vo_gia": {
+      "name": "Innate Martial Adept"
+    },
+    "title_tong_su_trung_nguyen": {
+      "name": "Central Plains Grandmaster"
+    },
+    "title_giang_ho_hoa_giai": {
+      "name": "Jianghu Peacemaker"
+    },
+    "title_doc_hanh_hiep": {
+      "name": "Lone Wandering Knight"
+    },
+    "title_bo_khoai_nghia_si": {
+      "name": "Righteous Constable"
+    },
+    "title_dai_tri_nhuoc_ngu": {
+      "name": "Wise Beyond Seeming"
+    },
+    "title_ky_ngo_truyen_ky": {
+      "name": "Fated Legend"
+    },
+    "title_thieu_lam_ho_phap": {
+      "name": "Shaolin Protector"
+    },
+    "title_vo_dang_that_hiep": {
+      "name": "Wudang Hero"
+    },
+    "title_thanh_tu_tien_thien": {
+      "name": "Innate Achiever"
+    },
+    "title_cao_vo_dai_tong_su": {
+      "name": "High Martial Grandmaster"
+    },
+    "title_than_binh_ho_chu": {
+      "name": "Guardian of Spirit Arm"
+    },
+    "title_gian_thuong_ky_gui": {
+      "name": "Luoyang Consigner"
+    }
+  },
+  "cosmetics": {
+    "rarities": {
+      "pham": "Mortal",
+      "huyen": "Profound",
+      "dia": "Earth",
+      "thien": "Heaven",
+      "tuyet_the": "Peerless"
+    },
+    "outfits": {
+      "outfit_vo_mon_nam_default": {
+        "name": "Wumen Azure Robe (Male)",
+        "desc": "Starter light martial tunic with full 8-direction model swap."
+      },
+      "outfit_vo_mon_nu_default": {
+        "name": "Wumen Azure Gown (Female)",
+        "desc": "Crisp starter heroine attire with full 8-direction female model swap."
+      },
+      "outfit_giang_ho_lang_khach": {
+        "name": "Jianghu Wanderer Cloak",
+        "desc": "Weathered traveling cloak for wandering swordsmen."
+      },
+      "outfit_lanh_nguyet_nu_hiep": {
+        "name": "Cold Moon Heroine Garb",
+        "desc": "Moonlit indigo attire with full 8-direction heroine model swap."
+      },
+      "outfit_thien_co_bach_y": {
+        "name": "Celestial White Robe",
+        "desc": "Pure scholar-adept white tunic with zero combat stats."
+      },
+      "outfit_van_thu_ngoc_nu": {
+        "name": "Cloud Jade Maiden Silk",
+        "desc": "Flowing jade garment swapping into the full heroine sprite model."
+      },
+      "outfit_bach_duong_kiem_ton": {
+        "name": "Pure Yang Sword Venerable",
+        "desc": "Noble Central Plains sword master attire."
+      },
+      "outfit_tuyet_the_vo_lam_chi_ton": {
+        "name": "Peerless Martial Sovereign",
+        "desc": "Rare sovereign attire swapping into the full heroine model."
+      }
+    }
+  },
+  "jianghu": {
+    "tabs": {
+      "quests": "Quests & Encounters",
+      "achievements": "Achievements & Titles",
+      "wardrobe": "Cosmetic Wardrobe"
+    },
+    "rewards": {
+      "silver": "Silver",
+      "insight": "Insight",
+      "combatExp": "Combat Exp",
+      "profExp": "Profession Exp",
+      "outfitTokens": "Outfit Tokens",
+      "cosmeticSilk": "Cosmetic Silk",
+      "titlePrefix": "Title",
+      "marketSlots": "Market Slots"
+    },
+    "quests": {
+      "encounterTitle": "Online Random Encounter Director",
+      "encounterStats": "Daily Common Used: {used}/{cap} · Legendary Pity Score: {pity}",
+      "zeroEquipmentRollsNote": "0 Equipment Rolls (Crafts + Silver + Insight Only)",
+      "triggerEncounterBtn": "Check Encounter",
+      "encounterTimer": "{sec}s left",
+      "claimEncounterBtn": "Claim Encounter",
+      "dismissEncounterBtn": "Dismiss",
+      "encounterOnlyHint": "Triggered via Encounter Check",
+      "actLabel": "Act {act}",
+      "claimedTag": "Claimed",
+      "progressTag": "Progress {done}/{target}",
+      "reqZone": "Zone",
+      "reqRealm": "Realm",
+      "reqSect": "Sect",
+      "reqProf": "Profession",
+      "acceptBtn": "Accept Quest",
+      "advanceBtn": "Advance Progress",
+      "claimBtn": "Claim Reward",
+      "filters": {
+        "all": "All Tiers",
+        "main_story": "Main Story",
+        "unique_side": "Branching Side",
+        "random": "Encounters",
+        "sect_profession": "Sect & Profession",
+        "recurring": "Daily & Weekly"
+      },
+      "tiers": {
+        "main_story": "Main Story",
+        "unique_side": "Unique Side",
+        "random_common": "Common Encounter",
+        "random_legendary": "Legendary Encounter",
+        "sect_story": "Sect Story",
+        "profession_mastery": "Profession Mastery",
+        "recurring_daily": "Daily Quest",
+        "recurring_weekly": "Weekly Quest"
+      }
+    },
+    "achievements": {
+      "titleHeader": "High-Wuxia Achievements & Titles",
+      "summaryLine": "Claimed {claimed}/{total} Achievements · Unlocked Titles: {titles}",
+      "marketSlotBadge": "Consignment Slots: {total} (+{bonus} Bonus)",
+      "equippedTitleLabel": "Equipped Title",
+      "noTitleEquipped": "None equipped",
+      "unequipTitleBtn": "Unequip Title",
+      "noTitlesUnlockedHint": "Complete quests or achievements to unlock wearable Titles.",
+      "claimedTag": "Claimed",
+      "claimBtn": "Claim Achievement",
+      "lockedBtn": "Locked",
+      "categories": {
+        "realm": "Realm",
+        "profession": "Profession",
+        "natal_weapon": "Natal Weapon",
+        "sect": "Sect",
+        "exploration": "Exploration",
+        "economy": "Market",
+        "quest": "Chronicles"
+      }
+    },
+    "wardrobe": {
+      "bannerTitle": "Cosmetic Wardrobe (0 Combat Stats)",
+      "currencyLine": "Outfit Tokens: {tokens} · Cosmetic Silk: {silk} · Total Pulls: {pulls}",
+      "zeroP2wBadge": "0 P2W · Pure Cosmetics",
+      "fullModelSwapNote": "Live 8-Direction Full Model Swap",
+      "pityDia": "Dia Pity: {cur}/{max}",
+      "pityThien": "Thien Pity: {cur}/{max}",
+      "pityTuyetThe": "Tuyet The Pity: {cur}/{max}",
+      "pullOneBtn": "Pull x1 (1 Token)",
+      "pullTenBtn": "Pull x10 (10 Tokens)",
+      "recentPullsTitle": "Recent Gacha Pulls",
+      "spritePackLabel": "Sprite Pack",
+      "equippedTag": "Equipped",
+      "equipOutfitBtn": "Equip Outfit",
+      "silkCostLabel": "Exchange: {cost} Silk · Dup: +{dup}",
+      "exchangeSilkBtn": "Exchange {cost} Silk"
+    }
+  },
+  "m5": {
+    "errors": {
+      "unknown_quest": "Quest could not be found.",
+      "quest_already_active": "This quest is already active.",
+      "quest_already_claimed": "This quest reward has already been claimed.",
+      "quest_prerequisite_unmet": "Complete prerequisite quests first.",
+      "realm_too_low": "Your current martial realm is too low.",
+      "sect_requirement_unmet": "Sect requirement is not satisfied.",
+      "matching_profession_required": "Equip the matching Five-Element profession first.",
+      "quest_not_active": "Quest has not been accepted yet.",
+      "quest_not_ready": "Quest objectives or target zone are not yet satisfied.",
+      "encounter_already_active": "An active encounter is already awaiting resolution.",
+      "encounter_zone_cooldown": "Encounter check is briefly on cooldown.",
+      "no_eligible_encounter": "No eligible random encounter appeared this time.",
+      "no_active_encounter": "No active encounter is present.",
+      "unknown_encounter": "Invalid encounter reference.",
+      "common_encounter_daily_cap": "Daily cap of 2 Common Encounters reached.",
+      "encounter_already_claimed": "This Legendary Encounter has already been claimed permanently.",
+      "unknown_achievement": "Achievement not found.",
+      "already_claimed": "Achievement reward has already been claimed.",
+      "achievement_locked": "Achievement target has not been met yet.",
+      "title_not_unlocked": "You have not unlocked this title.",
+      "invalid_pull_count": "Gacha pull count must be 1 or 10.",
+      "insufficient_outfit_tokens": "Not enough Outfit Tokens.",
+      "unknown_outfit": "Outfit not found.",
+      "already_owned": "You already own this outfit.",
+      "insufficient_cosmetic_silk": "Not enough Cosmetic Silk to exchange.",
+      "outfit_not_owned": "You do not own this outfit yet.",
+      "coordinator_unavailable": "Session coordinator is not ready.",
+      "blocked": "Action cannot be completed right now."
+    }
+  },
+  "dungeons": {
+    "dungeon_tang_kinh_cac": {
+      "name": "Scripture Pavilion Vault",
+      "desc": "Infiltrate secret archives for Ancient Jade Slips and Scripture Parchment."
+    },
+    "dungeon_huyet_tri_luyen_cot": {
+      "name": "Blood Pond Temper Forge",
+      "desc": "Temper sinew and bone to gather Blood Crystal Stones and rare Valley Herbs."
+    },
+    "dungeon_co_lo_ren": {
+      "name": "Central Plains Ancient Forge",
+      "desc": "Scorching bellows forge supplying Refined Iron and Forge Gems."
+    },
+    "dungeon_duoc_vuong_coc": {
+      "name": "Medicine King Valley",
+      "desc": "Perilous herb gorge yielding Silverleaf Herbs and Five-Element Essence."
+    },
+    "dungeon_tu_bao_son_trang": {
+      "name": "Treasure Gathering Manor",
+      "desc": "Fortified vault stockpiling Forge Gems and Wu Xing Socket Gems."
+    },
+    "dungeon_vo_lam_loi_dai_tuan": {
+      "name": "Weekly Wulin Arena",
+      "desc": "Weekly damage-ranked gauntlet awarding rare Socket Gems and Outfit Tokens."
+    },
+    "dungeon_tu_tuong_dai_boss": {
+      "name": "Four-Symbols Grand Boss",
+      "desc": "Weekly Great Grandmaster raid forging Spirit Arm Raw Cores."
+    }
+  },
+  "auras": {
+    "phan_chan": {
+      "name": "Thorns Reflection Aura",
+      "desc": "Reflects a portion of melee damage back to attackers."
+    },
+    "tat_phong": {
+      "name": "Gale Velocity Aura",
+      "desc": "Accelerates elite movement and attack cadence."
+    },
+    "thiet_huyet": {
+      "name": "Ironblood Fortitude Aura",
+      "desc": "Dramatically raises elite maximum HP pool."
+    },
+    "doc_vu": {
+      "name": "Venom Fog Aura",
+      "desc": "Radiates toxic mist pressuring close combatants."
+    },
+    "ho_khang": {
+      "name": "Elemental Ward Aura",
+      "desc": "Bolsters vitality and Five-Element resilience."
+    },
+    "cuong_bao": {
+      "name": "Frenzied Berserk Aura",
+      "desc": "Enrages at low HP, boosting velocity and aggression."
+    }
+  },
+  "worldBosses": {
+    "boss_gold_metal": {
+      "name": "Golden Lion Sovereign (Metal Boss)"
+    },
+    "boss_gold_wood": {
+      "name": "Miao Venom Wyrm (Wood Boss)"
+    },
+    "boss_gold_water": {
+      "name": "Emerald Tide Leviathan (Water Boss)"
+    },
+    "boss_gold_fire": {
+      "name": "Crimson Flame Dharma King (Fire Boss)"
+    },
+    "boss_gold_earth": {
+      "name": "Mountain Vajra Warden (Earth Boss)"
+    }
+  },
+  "dungeon": {
+    "poolHeader": "Claim Resource Pool: {cur} / {max} Stamina",
+    "poolRefillHint": "Linear 24h full refill · 0 Stamina on Dungeon entry, deducted only upon Reward Claim.",
+    "zeroGearNote": "0 Complete Gear Drops (Materials + Silver + Gems + Cores Only)",
+    "tabs": {
+      "dungeons": "7 High-Wuxia Dungeons",
+      "bestiary": "JX1 Bestiary & Golden Bosses",
+      "offers": "Pending Rewards ({count})"
+    },
+    "rulesTitle": "Wuxia Dungeon Laws",
+    "weeklyDamageLabel": "Weekly Four-Symbols Damage: {dmg}",
+    "zeroEntryStaminaPill": "0 Stamina Entry",
+    "unlimitedDailyPill": "0 Daily Run Cap",
+    "noSweepPill": "No Auto-Sweep",
+    "coopTag": "Co-op Ready",
+    "weeklyRankedTag": "Weekly Ranked",
+    "clearsLabel": "Clears: {count}",
+    "claimCostLabel": "Base Claim: {cost} Stamina",
+    "enterBtn": "Enter Dungeon (0 Stamina)",
+    "completeBtn": "Complete Battle"
+  },
+  "bestiary": {
+    "beggarIntelTitle": "Beggar Sect Early Intel (3+ Pouches)",
+    "beggarIntelBadge": "Exclusive Feed",
+    "beggarIntelDesc": "Live locations and elemental elements for all 5 Golden World Bosses:",
+    "assassinTitle": "Daily Assassin Contracts",
+    "assassinUsage": "Used Today: {used} / {cap}",
+    "acceptAssassinBtn": "Accept Contract",
+    "completeAssassinBtn": "Complete Contract",
+    "goldenBossesTitle": "5 Elemental Golden World Bosses",
+    "challengeBossBtn": "Log Boss Damage",
+    "tiersTitle": "5 Martial Mob Tiers",
+    "aurasTitle": "6 JX1 Elite Auras",
+    "statHp": "Max HP",
+    "statSpeed": "Speed",
+    "statReflect": "Melee Reflect",
+    "statEnrage": "Enrage below",
+    "tiers": {
+      "normal": "Normal (White)",
+      "elite_blue": "Blue Elite",
+      "elite_gold": "Golden Elite",
+      "assassin_boss": "Assassin BOSS",
+      "golden_world_boss": "Golden World Boss"
+    },
+    "assassin": {
+      "tier_0": "Postnatal Bounty · Road Brigand Chief",
+      "tier_1": "Innate Bounty · Shadow Assassin",
+      "tier_2": "Grandmaster Bounty · Blood Blade Master",
+      "tier_3": "Great Grandmaster Bounty · Phantom Executioner"
+    },
+    "bossZones": {
+      "wild_lac_duong_tung_cuoc": "Luoyang Wilds · Pine Ridge",
+      "wild_hac_thuy_chuong_lam": "Miao Frontier · Darkwater Grove",
+      "wild_to_chau_thai_ho": "Jiangnan Taihu · Emerald Pier",
+      "wild_to_chau_duoc_son": "Jiangnan Herb Peak · Fire Valley",
+      "wild_tuong_duong_han_thuy": "Xiangyang Han River · Stone Bastion"
+    }
+  },
+  "offers": {
+    "queueTitle": "Pending Battle Reward Queue (72h TTL)",
+    "queueCount": "Stored: {count} / {max} offers",
+    "queueDesc": "Spend Stamina for x1 / x2 / x3 payout scaling on any won battle offer, or Dismiss for free (0 Stamina).",
+    "emptyHint": "No pending reward offers. Clear a Dungeon, complete an Assassin Contract, or strike a Golden World Boss.",
+    "ttlHoursLeft": "{hours}h left",
+    "claimTierBtn": "Claim x{tier} ({cost} Stamina)",
+    "dismissBtn": "Dismiss (0 Stamina)",
+    "sources": {
+      "dungeon": "Dungeon",
+      "elite_gold": "Golden Elite",
+      "assassin_boss": "Assassin Contract",
+      "golden_world_boss": "Golden World Boss",
+      "sect_arena": "Sect Arena"
+    }
+  },
+  "m6": {
+    "errors": {
+      "unknown_dungeon": "Dungeon could not be found.",
+      "realm_too_low": "Your current martial realm is too low for this dungeon.",
+      "offer_not_found": "Reward offer not found or already resolved.",
+      "offer_expired": "This reward offer exceeded its 72-hour TTL and expired.",
+      "invalid_claim_tier": "Reward claim multiplier must be 1x, 2x, or 3x.",
+      "insufficient_stamina": "Not enough Stamina for that multiplier; wait for refill or Dismiss (0 Stamina).",
+      "contract_already_active": "Complete your active Assassin Contract before taking another.",
+      "daily_assassin_cap_reached": "Daily cap of 3 Assassin Contracts reached.",
+      "no_active_contract": "No active Assassin Contract is present.",
+      "unknown_golden_boss": "Golden World Boss could not be found.",
+      "invalid_damage": "Damage value must be positive.",
+      "coordinator_unavailable": "Session coordinator is not ready.",
+      "blocked": "Action cannot be completed right now."
+    }
+  },
+  "multiplayer": {
+    "headerTitle": "Inter-Tier Shards · PvP & Co-op Hub",
+    "capacitySummary": "Capacity: Towns {townMin}-{townMax} players · Wilderness / Convoy Roads {wildMin}-{wildMax} players",
+    "transportModes": {
+      "local_authoritative": "Local Authoritative Hub",
+      "remote_ws_supabase": "VPS WebSocket / Supabase"
+    },
+    "tabs": {
+      "shard": "Shards & Chat",
+      "duelCoop": "1v1 Duel & 3p Co-op",
+      "convoyPvp": "Convoy & Level A Bounty"
+    },
+    "regions": {
+      "town": "Town Hub (40-50)",
+      "wilderness": "Wilderness (15-20)",
+      "convoy_road": "Convoy Road (15-20)",
+      "sect_hub": "Sect Hub (40)"
+    },
+    "stances": {
+      "walk": "Walking",
+      "mount": "Mount Speed",
+      "peaceful": "Peaceful",
+      "combat": "Combat"
+    },
+    "shard": {
+      "listTitle": "Regional World Shards",
+      "peersTitle": "Nearby Martial Peers (Inspect)"
+    },
+    "inspect": {
+      "sectLabel": "Martial Sect",
+      "kitLabel": "Combat Box",
+      "outfitLabel": "Outfit",
+      "titleLabel": "Title",
+      "stanceLabel": "Stance",
+      "zoneLabel": "Current Zone"
+    },
+    "chat": {
+      "title": "Jianghu Chat Channel (Max 30 Messages)",
+      "emptyHint": "No messages yet. Greet nearby wanderers!",
+      "placeholder": "Send a message across the realm...",
+      "sendBtn": "Send",
+      "channels": {
+        "world": "World",
+        "shard": "Shard",
+        "sect": "Sect"
+      }
+    },
+    "duel": {
+      "title": "1v1 Non-Lethal Sparring",
+      "nonLethalBadge": "{floor} HP Floor · 0 Death Penalty · 60s Cooldown",
+      "statsLine": "Duel Wins: {wins} · Cooldown: {cd}s",
+      "winnerLabel": "Winner: {winner}",
+      "startBtn": "Start 1v1 Duel",
+      "resolveWinBtn": "Strike & Resolve Win",
+      "statuses": {
+        "invite": "Invited",
+        "countdown": "3s Countdown",
+        "active": "Active Sparring",
+        "finished": "Finished"
+      }
+    },
+    "coop": {
+      "title": "3-Player Co-op Arena",
+      "claimPoolZeroTicketBadge": "ClaimResourcePool 24h · 0 Entry Tickets",
+      "clearsLine": "Co-op Clears: {clears} · Max Party Size: {max}",
+      "partyProgress": "Members: {count}/{max} · Locked Boss HP: {hp}",
+      "createBtn": "Form 3/3 Party",
+      "clearBtn": "Clear Co-op (Emit Offer)",
+      "statuses": {
+        "forming": "Forming",
+        "starting": "Boss HP Locked",
+        "active": "In Combat",
+        "cleared": "Cleared",
+        "failed": "Failed"
+      }
+    },
+    "convoy": {
+      "title": "Manual Convoy Escort",
+      "fastTravelLockedBadge": "Convoy Active: Fast Travel Locked",
+      "rulesSummary": "Novice Road enforces 0 PvP · Southwest Pass enables PK Robbery (3s warmup). Relay Fast Travel locks during convoys.",
+      "pvpRouteTag": "PvP Route",
+      "safeRouteTag": "0 PvP Safe Route",
+      "cargoLine": "Cargo: {cargo} Silver · Deposit: {deposit} Silver · Progress: {pct}%",
+      "startSafeBtn": "Start Safe Convoy (0 PvP)",
+      "startPvpBtn": "Start Southwest Pass Convoy (PvP)",
+      "deliverBtn": "Complete Delivery",
+      "startHiemDiaBtn": "Start Southwest Pass Convoy (High-Risk PvP)"
+    },
+    "bounty": {
+      "title": "Wanted Bounty & Level A Punishment",
+      "satKhiBadge": "Sat Khi: {val}",
+      "telemetryLine": "Contraband: {contraband} Silver · Bounty: {bounty} Silver · Prison Debuff: {prisonSec}s",
+      "levelASummary": "Level A Punishment: Confiscates 100% contraband + Silver fine + 300s prison debuff + clears Sat Khi (0 character deletion). Online Sat Khi decays -10/10m outside Safe Zones.",
+      "robPvpBtn": "Trigger Convoy PK Robbery (3s Warmup)",
+      "captureLevelABtn": "Settle Capture (Level A)"
+    }
+  },
+  "m7": {
+    "errors": {
+      "prison_debuff_active": "Prison debuff (300s) is currently active.",
+      "duel_on_cooldown": "Duel 60-second cooldown is still active.",
+      "duel_already_active": "An active 1v1 duel is already in progress.",
+      "no_pending_duel_invite": "No pending duel invitation found.",
+      "duel_invite_expired": "The duel invitation has expired.",
+      "no_active_duel": "No active duel session is running.",
+      "unknown_dungeon": "Selected co-op dungeon could not be found.",
+      "coop_not_supported_for_dungeon": "This dungeon is solo-only and does not allow Co-op.",
+      "coop_already_active": "An active co-op party session already exists.",
+      "coop_not_forming": "Co-op session is no longer forming.",
+      "member_already_in_party": "That martial ally is already in the party.",
+      "coop_party_full": "Co-op party already reached the 3-member cap.",
+      "coop_not_starting": "Co-op party has not locked boss HP yet.",
+      "coop_member_not_found": "Member not found inside this co-op party.",
+      "no_coop_session": "No active co-op session found.",
+      "member_not_disconnected": "Member is already connected.",
+      "reconnect_grace_expired": "The 90-second reconnect grace window expired.",
+      "coop_not_active": "Co-op arena combat has not started yet.",
+      "coop_reward_already_emitted": "This co-op clear reward offer was already emitted.",
+      "convoy_already_active": "Finish or deliver your current convoy first.",
+      "insufficient_silver_for_deposit": "Not enough Silver for the convoy deposit.",
+      "no_active_convoy": "No manual convoy is currently active.",
+      "safe_zone_blocks_pk": "PK convoy robbery is strictly forbidden inside Safe Zones.",
+      "novice_convoy_road_no_pvp": "Beginner Imperial Road strictly enforces 0 PvP.",
+      "not_convoy_road_no_pvp": "Convoy PK is only permitted on active Convoy Roads.",
+      "sect_vow_blocks_convoy_pk": "Your current martial sect vow forbids convoy robbery.",
+      "pk_warmup_telegraph_incomplete": "3-second PK warmup telegraph must complete first.",
+      "not_wanted": "Character has no active bounty, contraband, or Sat Khi.",
+      "coordinator_unavailable": "Session coordinator is not ready.",
+      "blocked": "Action cannot be completed right now."
+    }
+  },
+  "advisor": {
+    "title": "Martial Path Advisor",
+    "bottleneck": {
+      "pendingTalent": {
+        "title": "Breakthrough Talent Ready",
+        "desc": "{current} talent draft awaiting selection."
+      },
+      "breakthroughReady": {
+        "title": "Breakthrough Trial Ready",
+        "desc": "Insight meets the threshold for the realm trial arena."
+      },
+      "claimPoolNearCap": {
+        "title": "Claim Pool Near Cap ({current}%)",
+        "desc": "Spend 24h Claim Pool on dungeon clears before overflow."
+      },
+      "emptyEquipmentSlots": {
+        "title": "Empty Gear Slots ({current}/{target})",
+        "desc": "Equip Weapon, Armor, and Mount from Merchant or Crafting."
+      },
+      "unspentInsight": {
+        "title": "Heart Node Upgrade Available",
+        "desc": "{current}/{target} Insight ready to unlock a Heart Node."
+      },
+      "bodyRefinementReady": {
+        "title": "Body Refinement Ready",
+        "desc": "Advance Body Chapter or Meridian step with Insight."
+      },
+      "unspentCombatExp": {
+        "title": "Combat Method Rank Up Ready",
+        "desc": "Combat EXP ({current}) is ready to level your Combat Box."
+      },
+      "sectUnjoined": {
+        "title": "Unjoined Martial Sect",
+        "desc": "Visit the 5 Great Sects to unlock Martial Kits and perks."
+      }
+    }
+  },
+  "ux": {
+    "guidingWind": {
+      "guideBtn": "Guide",
+      "guidingBadge": "Guiding",
+      "pillText": "Guiding Wind -> {zone} ({hops} hops)",
+      "clearBtn": "Clear"
+    },
+    "defeatReport": {
+      "title": "Combat Defeat Telemetry",
+      "subtitle": "Zone: {zone} · Total damage taken: {dmg}",
+      "dismissBtn": "Dismiss",
+      "openDrawerBtn": "Open: {drawer}",
+      "secondaryDrawerBtn": "Also Review: {drawer}",
+      "skillHeading": "Top Damage Sources",
+      "causes": {
+        "telegraph_avoidance": "Telegraph Avoidance",
+        "qi_management": "Qi Management (MP)",
+        "defensive_gear": "Defensive Gear",
+        "crowd_control": "Crowd Control Recovery"
+      },
+      "tiers": {
+        "normal": "Normal",
+        "elite": "Elite",
+        "boss": "Boss"
+      },
+      "otherSource": "Other Attacks",
+      "unknownSkill": "Enemy Attack"
+    }
+  },
+  "hd2d": {
+    "env": {
+      "timePrefix": "Time",
+      "weatherPrefix": "Weather",
+      "time": {
+        "auto": "Auto",
+        "dawn": "Dawn",
+        "noon": "Noon",
+        "dusk": "Dusk",
+        "night": "Night"
+      },
+      "weather": {
+        "biome": "Biome",
+        "clear": "Clear",
+        "rain": "Rain",
+        "cherry-blossoms": "Blossoms",
+        "falling-leaves": "Leaves",
+        "snow": "Snow",
+        "spores": "Spores",
+        "mist": "Mist"
+      }
+    }
+  }
+}

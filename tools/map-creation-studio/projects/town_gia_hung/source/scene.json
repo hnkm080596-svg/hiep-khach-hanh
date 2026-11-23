@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "2.3.0-mcs1",
+  "sceneId": "town_gia_hung",
+  "projection": {
+    "projectionId": "mcs-ortho-25d-v1",
+    "version": 1,
+    "canvas": {
+      "width": 7536,
+      "height": 3920
+    },
+    "scale": 1,
+    "tierOffsets": {
+      "t0": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    "yPositive": "down"
+  },
+  "tiers": [
+    {
+      "id": "t0",
+      "elevationUnits": 0
+    }
+  ],
+  "actorProfiles": [
+    {
+      "id": "human",
+      "footRadiusX": 12,
+      "footRadiusY": 6,
+      "plannerRadiusX": 14,
+      "plannerRadiusY": 7
+    }
+  ],
+  "artSourceHashes": {
+    "overview": "41b6e365457f6e6f2cdef7e0d60f0c08d1e2078aa449a38e6d11d4c639918cfc"
+  },
+  "visualBackdrop": {
+    "id": "backdrop_town_gia_hung_hd2d",
+    "label": "Gia Hung Tran (Scene05 Living HD-2D 7536x3920)",
+    "kind": "none",
+    "artSha256": "41b6e365457f6e6f2cdef7e0d60f0c08d1e2078aa449a38e6d11d4c639918cfc"
+  },
+  "navigationStatus": "draft",
+  "revision": 4
+}

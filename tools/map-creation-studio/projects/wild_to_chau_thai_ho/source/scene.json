@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "2.3.0-mcs1",
+  "sceneId": "wild_to_chau_thai_ho",
+  "projection": {
+    "projectionId": "mcs-ortho-25d-v1",
+    "version": 1,
+    "canvas": {
+      "width": 6400,
+      "height": 5120
+    },
+    "scale": 1,
+    "tierOffsets": {
+      "t0": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    "yPositive": "down"
+  },
+  "tiers": [
+    {
+      "id": "t0",
+      "elevationUnits": 0
+    }
+  ],
+  "actorProfiles": [
+    {
+      "id": "human",
+      "footRadiusX": 12,
+      "footRadiusY": 6,
+      "plannerRadiusX": 14,
+      "plannerRadiusY": 7
+    }
+  ],
+  "artSourceHashes": {
+    "overview": "8cafbf431e477a1a75ccfadfca60b59c2c2d085f47b2d69c27fa1958e52d1efd"
+  },
+  "visualBackdrop": {
+    "id": "backdrop_wild_to_chau_thai_ho_hd2d",
+    "label": "Ven Ho Thai Ho (Scene008 Living HD-2D 6400x5120)",
+    "kind": "none",
+    "artSha256": "8cafbf431e477a1a75ccfadfca60b59c2c2d085f47b2d69c27fa1958e52d1efd"
+  },
+  "navigationStatus": "draft",
+  "revision": 1
+}

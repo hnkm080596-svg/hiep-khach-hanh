@@ -1,0 +1,114 @@
+{
+  "zoneId": "town_tuong_duong",
+  "zoneTierIndex": 3,
+  "sourceManifest": "public/assets/maps/town_tuong_duong/living-layers.json",
+  "publishedGround": "public/assets/maps/town_tuong_duong/overview.png",
+  "canvas": {
+    "width": 6400,
+    "height": 3840
+  },
+  "camera": {
+    "type": "ORTHO",
+    "pitchDeg": 66,
+    "yawDeg": 24,
+    "orthoScaleMeters": 147.499
+  },
+  "scalePxPerMeter": 43.39,
+  "safeSpawn": {
+    "x": 2560,
+    "y": 2608
+  },
+  "relayStation": {
+    "id": "relay_town_tuong_duong",
+    "label": "Dich Tram Tuong Duong",
+    "position": {
+      "x": 2720,
+      "y": 2640
+    },
+    "interactionRadius": 65
+  },
+  "portals": [
+    {
+      "id": "portal_tuong_duong_to_to_chau",
+      "toZone": "town_to_chau",
+      "position": {
+        "x": 5664,
+        "y": 2224
+      }
+    },
+    {
+      "id": "portal_tuong_duong_to_vo_dang",
+      "toZone": "sect_vo_dang",
+      "position": {
+        "x": 1056,
+        "y": 2928
+      }
+    },
+    {
+      "id": "portal_tuong_duong_to_wild_tuong_duong",
+      "toZone": "wild_tuong_duong_han_thuy",
+      "position": {
+        "x": 2288,
+        "y": 3264
+      }
+    },
+    {
+      "id": "portal_tuong_duong_to_lac_duong",
+      "toZone": "town_lac_duong",
+      "position": {
+        "x": 4592,
+        "y": 3248
+      }
+    }
+  ],
+  "npcs": {
+    "npc_tuong_duong_magistrate": {
+      "x": 3840,
+      "y": 1584
+    },
+    "npc_tuong_duong_merchant": {
+      "x": 3504,
+      "y": 2672
+    },
+    "npc_tuong_duong_market_auction": {
+      "x": 4144,
+      "y": 2224
+    },
+    "npc_tuong_duong_bounty": {
+      "x": 2224,
+      "y": 2304
+    },
+    "npc_tuong_duong_convoy_master": {
+      "x": 2416,
+      "y": 3152
+    },
+    "npc_tuong_duong_breakthrough_gate": {
+      "x": 3424,
+      "y": 2048
+    },
+    "npc_tuong_duong_beggar_intel": {
+      "x": 1536,
+      "y": 2240
+    },
+    "npc_master_metal": {
+      "x": 2528,
+      "y": 1936
+    },
+    "npc_master_wood": {
+      "x": 4848,
+      "y": 2288
+    },
+    "npc_master_water": {
+      "x": 3040,
+      "y": 2800
+    },
+    "npc_master_fire": {
+      "x": 2064,
+      "y": 1456
+    },
+    "npc_master_earth": {
+      "x": 4480,
+      "y": 1808
+    }
+  }
+}

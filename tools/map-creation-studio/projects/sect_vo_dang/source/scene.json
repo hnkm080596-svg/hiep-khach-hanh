@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "2.3.0-mcs1",
+  "sceneId": "sect_vo_dang",
+  "projection": {
+    "projectionId": "mcs-ortho-25d-v1",
+    "version": 1,
+    "canvas": {
+      "width": 8000,
+      "height": 7360
+    },
+    "scale": 1,
+    "tierOffsets": {
+      "t0": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    "yPositive": "down"
+  },
+  "tiers": [
+    {
+      "id": "t0",
+      "elevationUnits": 0
+    }
+  ],
+  "actorProfiles": [
+    {
+      "id": "human",
+      "footRadiusX": 12,
+      "footRadiusY": 6,
+      "plannerRadiusX": 14,
+      "plannerRadiusY": 7
+    }
+  ],
+  "artSourceHashes": {
+    "overview": "992a3c6e7cbd1dbbf397592acc6acfa13727b0757fb9694313dcd45303d6e7cf"
+  },
+  "visualBackdrop": {
+    "id": "backdrop_sect_vo_dang_hd2d",
+    "label": "Vo Dang Tu Tieu Cung (Scene105 Living HD-2D 8000x7360)",
+    "kind": "none",
+    "artSha256": "992a3c6e7cbd1dbbf397592acc6acfa13727b0757fb9694313dcd45303d6e7cf"
+  },
+  "navigationStatus": "draft",
+  "revision": 1
+}

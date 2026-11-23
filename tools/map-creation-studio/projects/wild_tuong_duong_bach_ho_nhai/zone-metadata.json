@@ -1,0 +1,168 @@
+{
+  "zoneId": "wild_tuong_duong_bach_ho_nhai",
+  "sourceManifest": "public/assets/maps/wild_tuong_duong_bach_ho_nhai/living-layers.json",
+  "publishedGround": "public/assets/maps/wild_tuong_duong_bach_ho_nhai/overview.png",
+  "canvas": {
+    "width": 3840,
+    "height": 3072
+  },
+  "camera": {
+    "type": "ORTHO",
+    "pitchDeg": 48.0,
+    "yawDeg": 28.0,
+    "orthoScaleMeters": 88.5
+  },
+  "scalePxPerMeter": 43.39,
+  "zoneTierIndex": 3,
+  "isSafeZone": false,
+  "category": "wilderness",
+  "regionCategory": "wilderness",
+  "shardMaxPlayers": 20,
+  "ambientAudioKey": "mountainCliff",
+  "defaultSurfaceTerrain": "Rock00",
+  "safeSpawn": {
+    "x": 1488,
+    "y": 1040
+  },
+  "relayStation": {
+    "id": "relay_wild_tuong_duong_bach_ho_nhai",
+    "label": "Dich Tram Bach Ho Nhai",
+    "position": {
+      "x": 1632,
+      "y": 912
+    },
+    "interactionRadius": 65
+  },
+  "portals": [
+    {
+      "id": "portal_wild_bach_ho_to_tuong_duong",
+      "toZone": "town_tuong_duong",
+      "targetSpawn": {
+        "x": 2560,
+        "y": 2608
+      },
+      "position": {
+        "x": 608,
+        "y": 2000
+      },
+      "arrowDirection": "west"
+    },
+    {
+      "id": "portal_wild_bach_ho_to_han_thuy",
+      "toZone": "wild_tuong_duong_han_thuy",
+      "targetSpawn": {
+        "x": 2144,
+        "y": 1392
+      },
+      "position": {
+        "x": 1584,
+        "y": 736
+      },
+      "arrowDirection": "north"
+    }
+  ],
+  "bossSpawns": {
+    "boss_wild_bach_ho_nhai": {
+      "id": "boss_wild_bach_ho_nhai",
+      "tier": "elite_boss",
+      "position": {
+        "x": 2368,
+        "y": 2128
+      }
+    }
+  },
+  "gatheringNodes": [
+    {
+      "id": "node_bach_ho_metal_ore_shared_1",
+      "element": "metal",
+      "resourceKind": "ore",
+      "availability": "shared",
+      "unlimited": true,
+      "position": {
+        "x": 1168,
+        "y": 1648
+      }
+    },
+    {
+      "id": "node_bach_ho_earth_stone_shared_1",
+      "element": "earth",
+      "resourceKind": "stone",
+      "availability": "shared",
+      "unlimited": true,
+      "position": {
+        "x": 1408,
+        "y": 1168
+      }
+    },
+    {
+      "id": "node_bach_ho_wood_timber_shared_1",
+      "element": "wood",
+      "resourceKind": "timber",
+      "availability": "shared",
+      "unlimited": true,
+      "position": {
+        "x": 1696,
+        "y": 816
+      }
+    },
+    {
+      "id": "node_bach_ho_metal_ore_contested_1",
+      "element": "metal",
+      "resourceKind": "ore",
+      "availability": "contested",
+      "unlimited": false,
+      "position": {
+        "x": 2992,
+        "y": 1104
+      }
+    },
+    {
+      "id": "node_bach_ho_earth_stone_contested_1",
+      "element": "earth",
+      "resourceKind": "stone",
+      "availability": "contested",
+      "unlimited": false,
+      "position": {
+        "x": 2752,
+        "y": 1536
+      }
+    },
+    {
+      "id": "node_bach_ho_wood_timber_contested_1",
+      "element": "wood",
+      "resourceKind": "timber",
+      "availability": "contested",
+      "unlimited": false,
+      "position": {
+        "x": 2080,
+        "y": 2208
+      }
+    }
+  ],
+  "patrolWaypoints": {
+    "patrol_01": {
+      "x": 880,
+      "y": 1920
+    },
+    "patrol_02": {
+      "x": 1472,
+      "y": 1264
+    },
+    "patrol_03": {
+      "x": 2160,
+      "y": 1152
+    },
+    "patrol_04": {
+      "x": 2672,
+      "y": 848
+    },
+    "patrol_05": {
+      "x": 2704,
+      "y": 1680
+    },
+    "patrol_06": {
+      "x": 2576,
+      "y": 1968
+    }
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "zoneId": "road_trung_cap_trung_nguyen",
+  "sourceManifest": "public/assets/maps/road_trung_cap_trung_nguyen/living-layers.json",
+  "publishedGround": "public/assets/maps/road_trung_cap_trung_nguyen/overview.png",
+  "canvas": {
+    "width": 6400,
+    "height": 3840
+  },
+  "camera": {
+    "type": "ORTHO",
+    "pitchDeg": 66.0,
+    "yawDeg": -22.0,
+    "orthoScaleMeters": 147.499
+  },
+  "scalePxPerMeter": 43.39,
+  "zoneTierIndex": 2,
+  "isSafeZone": false,
+  "category": "convoy_road",
+  "shardMaxPlayers": 20,
+  "ambientAudioKey": "dayForest",
+  "defaultSurfaceTerrain": "Road00",
+  "safeSpawn": {
+    "x": 3584,
+    "y": 1872
+  },
+  "relayStation": {
+    "id": "relay_road_trung_cap_trung_nguyen",
+    "label": "Dich Tram Quan Dao Trung Nguyen",
+    "position": {
+      "x": 3312,
+      "y": 2000
+    },
+    "interactionRadius": 65
+  },
+  "portals": [
+    {
+      "id": "portal_road_trung_cap_to_lac_duong",
+      "toZone": "town_lac_duong",
+      "position": {
+        "x": 2752,
+        "y": 2208
+      },
+      "arrowDirection": "south"
+    },
+    {
+      "id": "portal_road_trung_cap_to_to_chau",
+      "toZone": "town_to_chau",
+      "position": {
+        "x": 4624,
+        "y": 1504
+      },
+      "arrowDirection": "east"
+    },
+    {
+      "id": "portal_road_trung_cap_to_thieu_lam",
+      "toZone": "sect_tung_son_thieu_lam",
+      "position": {
+        "x": 4528,
+        "y": 1296
+      },
+      "arrowDirection": "north"
+    },
+    {
+      "id": "portal_road_trung_cap_to_wild_lac_duong",
+      "toZone": "wild_lac_duong_tung_cuoc",
+      "position": {
+        "x": 2624,
+        "y": 1440
+      },
+      "arrowDirection": "west"
+    }
+  ],
+  "npcs": {
+    "npc_road_trung_cap_tea_keeper": {
+      "x": 2608,
+      "y": 2048
+    },
+    "npc_road_trung_cap_convoy_warden": {
+      "x": 3840,
+      "y": 1824
+    }
+  },
+  "ambushSpawns": [
+    {
+      "id": "spawn_bandit_ambush_1",
+      "position": {
+        "x": 3088,
+        "y": 1856
+      }
+    },
+    {
+      "id": "spawn_bandit_ambush_2",
+      "position": {
+        "x": 3664,
+        "y": 1552
+      }
+    },
+    {
+      "id": "spawn_bandit_ambush_3",
+      "position": {
+        "x": 4432,
+        "y": 1584
+      }
+    }
+  ],
+  "patrolWaypoints": [
+    {
+      "id": "patrol_01",
+      "x": 2720,
+      "y": 2080
+    },
+    {
+      "id": "patrol_02",
+      "x": 3136,
+      "y": 1968
+    },
+    {
+      "id": "patrol_03",
+      "x": 3696,
+      "y": 1840
+    },
+    {
+      "id": "patrol_04",
+      "x": 4048,
+      "y": 1792
+    },
+    {
+      "id": "patrol_05",
+      "x": 4512,
+      "y": 1536
+    },
+    {
+      "id": "patrol_06",
+      "x": 3696,
+      "y": 1600
+    }
+  ]
+}

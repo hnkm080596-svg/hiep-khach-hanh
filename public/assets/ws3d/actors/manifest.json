@@ -1,0 +1,85 @@
+{
+  "schemaVersion": "1.0.0-ws3d-actors",
+  "packs": {
+    "vo_mon_nam_ba026": {
+      "file": "vo_mon_nam_ba026.glb",
+      "heightM": 1.927,
+      "radiusM": 0.397,
+      "triCount": 5844,
+      "clips": [
+        "idle",
+        "walk",
+        "run",
+        "attack",
+        "hurt",
+        "die",
+        "rest"
+      ],
+      "outlineThickness": 0.01
+    },
+    "vo_mon_nu_dd001": {
+      "file": "vo_mon_nu_dd001.glb",
+      "heightM": 1.82,
+      "radiusM": 0.504,
+      "triCount": 6095,
+      "clips": [
+        "idle",
+        "walk",
+        "run",
+        "attack",
+        "hurt",
+        "die",
+        "rest"
+      ],
+      "outlineThickness": 0.01
+    },
+    "mob_moc_nhan_za001": {
+      "file": "mob_moc_nhan_za001.glb",
+      "heightM": 1.85,
+      "radiusM": 0.552,
+      "triCount": 4047,
+      "clips": [
+        "idle",
+        "walk",
+        "run",
+        "attack",
+        "hurt",
+        "die",
+        "rest"
+      ],
+      "outlineThickness": 0.01
+    },
+    "mob_son_tac_bc003": {
+      "file": "mob_son_tac_bc003.glb",
+      "heightM": 1.85,
+      "radiusM": 0.522,
+      "triCount": 4090,
+      "clips": [
+        "idle",
+        "walk",
+        "run",
+        "attack",
+        "hurt",
+        "die",
+        "rest"
+      ],
+      "outlineThickness": 0.01
+    },
+    "boss_tam_ma_tong_su": {
+      "file": "boss_tam_ma_tong_su.glb",
+      "heightM": 2.25,
+      "radiusM": 0.593,
+      "triCount": 5856,
+      "clips": [
+        "idle",
+        "walk",
+        "run",
+        "attack",
+        "hurt",
+        "die",
+        "rest"
+      ],
+      "outlineThickness": 0.012
+    }
+  }
+}

@@ -1,0 +1,159 @@
+{
+  "zoneId": "thanh_phong_thon",
+  "sourceManifest": "public/assets/maps/thanh_phong_thon/living-layers.json",
+  "publishedGround": "public/assets/maps/thanh_phong_thon/overview.png",
+  "canvas": {
+    "width": 5400,
+    "height": 3600
+  },
+  "camera": {
+    "type": "ORTHO",
+    "pitchDeg": 66,
+    "yawDeg": 15,
+    "orthoScaleMeters": 124.453
+  },
+  "scalePxPerMeter": 43.39,
+  "safeSpawn": {
+    "x": 2155,
+    "y": 1785
+  },
+  "relayStation": {
+    "id": "relay_thanh_phong_nam_mon",
+    "label": "Dich Tram Nam Mon",
+    "position": {
+      "x": 2105,
+      "y": 1910
+    },
+    "interactionRadius": 65
+  },
+  "portals": [
+    {
+      "id": "portal_thanh_phong_to_gia_hung",
+      "toZone": "town_gia_hung",
+      "position": {
+        "x": 2015,
+        "y": 2065
+      }
+    }
+  ],
+  "enemySpawns": [
+    {
+      "id": "spawn_thanh_phong_son_tac_west",
+      "position": {
+        "x": 2015,
+        "y": 1725
+      },
+      "patrolWaypoints": [
+        {
+          "x": 2005,
+          "y": 1685
+        },
+        {
+          "x": 2075,
+          "y": 1775
+        }
+      ]
+    },
+    {
+      "id": "spawn_thanh_phong_son_tac_east",
+      "position": {
+        "x": 4115,
+        "y": 1260
+      },
+      "patrolWaypoints": [
+        {
+          "x": 3975,
+          "y": 1275
+        },
+        {
+          "x": 4265,
+          "y": 1255
+        }
+      ]
+    },
+    {
+      "id": "spawn_thanh_phong_moc_nhan",
+      "position": {
+        "x": 2615,
+        "y": 1850
+      },
+      "patrolWaypoints": []
+    }
+  ],
+  "serviceZones": {
+    "martial_hall": {
+      "x": 2360,
+      "y": 1630
+    },
+    "clinic_hall": {
+      "x": 1935,
+      "y": 1695
+    }
+  },
+  "pathways": {
+    "courtyard_to_bridge": [
+      {
+        "x": 2155,
+        "y": 1785
+      },
+      {
+        "x": 2105,
+        "y": 1910
+      },
+      {
+        "x": 2015,
+        "y": 2065
+      }
+    ],
+    "south_dirt_road": [
+      {
+        "x": 2015,
+        "y": 2065
+      },
+      {
+        "x": 1845,
+        "y": 2380
+      },
+      {
+        "x": 1550,
+        "y": 2800
+      },
+      {
+        "x": 978,
+        "y": 3121
+      }
+    ],
+    "east_mountain_trail": [
+      {
+        "x": 2155,
+        "y": 1785
+      },
+      {
+        "x": 2820,
+        "y": 1640
+      },
+      {
+        "x": 3445,
+        "y": 1465
+      },
+      {
+        "x": 4115,
+        "y": 1260
+      }
+    ],
+    "training_yard": [
+      {
+        "x": 2155,
+        "y": 1785
+      },
+      {
+        "x": 2535,
+        "y": 1845
+      },
+      {
+        "x": 2615,
+        "y": 1850
+      }
+    ]
+  }
+}

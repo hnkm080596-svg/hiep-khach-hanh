@@ -1,0 +1,163 @@
+{
+  "zoneId": "wild_gia_hung_truc_lam",
+  "zoneTierIndex": 0,
+  "isSafeZone": false,
+  "regionCategory": "wilderness",
+  "shardMaxPlayers": 20,
+  "sourceManifest": "public/assets/maps/wild_gia_hung_truc_lam/living-layers.json",
+  "publishedGround": "public/assets/maps/wild_gia_hung_truc_lam/overview.png",
+  "canvas": {
+    "width": 8000,
+    "height": 3840
+  },
+  "camera": {
+    "type": "ORTHO",
+    "pitchDeg": 55,
+    "yawDeg": 24,
+    "orthoScaleMeters": 184.374
+  },
+  "scalePxPerMeter": 43.39,
+  "safeSpawn": {
+    "x": 3200,
+    "y": 2240
+  },
+  "relayStation": {
+    "id": "relay_wild_gia_hung_truc_lam",
+    "label": "Dich Tram Truc Lam",
+    "position": {
+      "x": 3456,
+      "y": 2208
+    },
+    "interactionRadius": 65
+  },
+  "portals": [
+    {
+      "id": "portal_wild_truc_lam_to_gia_hung",
+      "toZone": "town_gia_hung",
+      "targetSpawn": {
+        "x": 2528,
+        "y": 2477
+      },
+      "position": {
+        "x": 768,
+        "y": 2240
+      }
+    },
+    {
+      "id": "portal_wild_truc_lam_to_thanh_phong",
+      "toZone": "zone_starter_courtyard",
+      "targetSpawn": {
+        "x": 2015,
+        "y": 2065
+      },
+      "position": {
+        "x": 2624,
+        "y": 1568
+      }
+    }
+  ],
+  "bossSpawns": {
+    "boss_wild_truc_lam": {
+      "id": "boss_wild_truc_lam",
+      "tier": "elite_boss",
+      "position": {
+        "x": 6960,
+        "y": 2512
+      }
+    }
+  },
+  "gatheringNodes": [
+    {
+      "id": "node_truc_lam_wood_bamboo_shared_1",
+      "element": "wood",
+      "resourceKind": "bamboo",
+      "availability": "shared",
+      "unlimited": true,
+      "position": {
+        "x": 1088,
+        "y": 2176
+      }
+    },
+    {
+      "id": "node_truc_lam_wood_herb_shared_1",
+      "element": "wood",
+      "resourceKind": "herb",
+      "availability": "shared",
+      "unlimited": true,
+      "position": {
+        "x": 2816,
+        "y": 1584
+      }
+    },
+    {
+      "id": "node_truc_lam_earth_stone_shared_1",
+      "element": "earth",
+      "resourceKind": "stone",
+      "availability": "shared",
+      "unlimited": true,
+      "position": {
+        "x": 5152,
+        "y": 2784
+      }
+    },
+    {
+      "id": "node_truc_lam_wood_bamboo_contested_1",
+      "element": "wood",
+      "resourceKind": "bamboo",
+      "availability": "contested",
+      "unlimited": false,
+      "position": {
+        "x": 5632,
+        "y": 2720
+      }
+    },
+    {
+      "id": "node_truc_lam_wood_herb_contested_1",
+      "element": "wood",
+      "resourceKind": "herb",
+      "availability": "contested",
+      "unlimited": false,
+      "position": {
+        "x": 6784,
+        "y": 2576
+      }
+    },
+    {
+      "id": "node_truc_lam_earth_stone_contested_1",
+      "element": "earth",
+      "resourceKind": "stone",
+      "availability": "contested",
+      "unlimited": false,
+      "position": {
+        "x": 7168,
+        "y": 2496
+      }
+    }
+  ],
+  "patrolWaypoints": {
+    "patrol_01": {
+      "x": 1184,
+      "y": 2304
+    },
+    "patrol_02": {
+      "x": 2240,
+      "y": 1600
+    },
+    "patrol_03": {
+      "x": 3888,
+      "y": 2512
+    },
+    "patrol_04": {
+      "x": 5360,
+      "y": 2736
+    },
+    "patrol_05": {
+      "x": 5840,
+      "y": 2688
+    },
+    "patrol_06": {
+      "x": 6688,
+      "y": 2560
+    }
+  }
+}

@@ -1,0 +1,163 @@
+{
+  "zoneId": "wild_gia_hung_dong_khoang",
+  "zoneTierIndex": 0,
+  "isSafeZone": false,
+  "regionCategory": "wilderness",
+  "shardMaxPlayers": 20,
+  "sourceManifest": "public/assets/maps/wild_gia_hung_dong_khoang/living-layers.json",
+  "publishedGround": "public/assets/maps/wild_gia_hung_dong_khoang/overview.png",
+  "canvas": {
+    "width": 8000,
+    "height": 5120
+  },
+  "camera": {
+    "type": "ORTHO",
+    "pitchDeg": 35,
+    "yawDeg": 24,
+    "orthoScaleMeters": 184.374
+  },
+  "scalePxPerMeter": 43.39,
+  "safeSpawn": {
+    "x": 3256,
+    "y": 2744
+  },
+  "relayStation": {
+    "id": "relay_wild_gia_hung_dong_khoang",
+    "label": "Dich Tram Khe Da Vo Danh",
+    "position": {
+      "x": 3064,
+      "y": 2824
+    },
+    "interactionRadius": 65
+  },
+  "portals": [
+    {
+      "id": "portal_wild_dong_khoang_to_gia_hung",
+      "toZone": "town_gia_hung",
+      "targetSpawn": {
+        "x": 2528,
+        "y": 2477
+      },
+      "position": {
+        "x": 904,
+        "y": 1848
+      }
+    },
+    {
+      "id": "portal_wild_dong_khoang_to_road_so_cap",
+      "toZone": "road_so_cap_giang_nam",
+      "targetSpawn": {
+        "x": 2098,
+        "y": 3126
+      },
+      "position": {
+        "x": 4008,
+        "y": 600
+      }
+    }
+  ],
+  "bossSpawns": {
+    "boss_wild_dong_khoang": {
+      "id": "boss_wild_dong_khoang",
+      "tier": "elite_boss",
+      "position": {
+        "x": 4120,
+        "y": 1784
+      }
+    }
+  },
+  "gatheringNodes": [
+    {
+      "id": "node_dong_khoang_metal_ore_shared_1",
+      "element": "metal",
+      "resourceKind": "ore",
+      "availability": "shared",
+      "unlimited": true,
+      "position": {
+        "x": 1224,
+        "y": 1528
+      }
+    },
+    {
+      "id": "node_dong_khoang_water_spring_shared_1",
+      "element": "water",
+      "resourceKind": "spring",
+      "availability": "shared",
+      "unlimited": true,
+      "position": {
+        "x": 3496,
+        "y": 2600
+      }
+    },
+    {
+      "id": "node_dong_khoang_earth_stone_shared_1",
+      "element": "earth",
+      "resourceKind": "stone",
+      "availability": "shared",
+      "unlimited": true,
+      "position": {
+        "x": 1144,
+        "y": 1912
+      }
+    },
+    {
+      "id": "node_dong_khoang_metal_ore_contested_1",
+      "element": "metal",
+      "resourceKind": "ore",
+      "availability": "contested",
+      "unlimited": false,
+      "position": {
+        "x": 3896,
+        "y": 1208
+      }
+    },
+    {
+      "id": "node_dong_khoang_water_spring_contested_1",
+      "element": "water",
+      "resourceKind": "spring",
+      "availability": "contested",
+      "unlimited": false,
+      "position": {
+        "x": 2840,
+        "y": 488
+      }
+    },
+    {
+      "id": "node_dong_khoang_earth_stone_contested_1",
+      "element": "earth",
+      "resourceKind": "stone",
+      "availability": "contested",
+      "unlimited": false,
+      "position": {
+        "x": 4072,
+        "y": 1544
+      }
+    }
+  ],
+  "patrolWaypoints": {
+    "patrol_01": {
+      "x": 1064,
+      "y": 1704
+    },
+    "patrol_02": {
+      "x": 1416,
+      "y": 856
+    },
+    "patrol_03": {
+      "x": 2408,
+      "y": 536
+    },
+    "patrol_04": {
+      "x": 3688,
+      "y": 680
+    },
+    "patrol_05": {
+      "x": 3896,
+      "y": 2088
+    },
+    "patrol_06": {
+      "x": 3048,
+      "y": 3080
+    }
+  }
+}

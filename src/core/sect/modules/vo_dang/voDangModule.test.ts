@@ -1,0 +1,197 @@
+// Unit and Rule A13 behavioral tests for Sect #2 Vo Dang Phai.
+
+import { describe, expect, it } from 'vitest'
+import { createDefaultCombatSlice } from '../../../../services/save/slices/combatSlice'
+import { createDefaultPlayerSlice } from '../../../../services/save/slices/playerSlice'
+import { createDefaultProgressionSlice } from '../../../heart-method/HeartMethodSystem'
+import { createDefaultMartialSectRegistry } from '../../defaultSectRegistry'
+import {
+  advanceSectEntryTrial,
+  betraySect,
+  changeSectKillingIntent,
+  createDefaultSectSlice,
+  enrollIntoSect,
+  evaluateActiveSectCombatGauge,
+  leaveSectLawfully,
+  performActiveSectDuty,
+  settleOfflineSectHooks,
+} from '../../MartialSectSystem'
+import { VO_DANG_COMBAT_BOXES, VO_DANG_CULTIVATION_METHODS, VO_DANG_PASSIVES } from './voDangCatalog'
+import { voDangModule, type VoDangPersistedState } from './voDangModule'
+
+describe('Vo Dang Phai (Sect #2, Earth, Orthodox)', () => {
+  it('enrolls without branches, leaves alcohol/convoy unlocked, and isolates 2 cultivation, 3 boxes, 6 passives', () => {
+    const registry = createDefaultMartialSectRegistry()
+    expect(registry.listRegisteredIds()).toContain('vo_dang')
+    expect(VO_DANG_CULTIVATION_METHODS).toHaveLength(2)
+    expect(VO_DANG_COMBAT_BOXES).toHaveLength(3)
+    expect(VO_DANG_PASSIVES).toHaveLength(6)
+
+    const sectSlice = createDefaultSectSlice()
+    const playerSlice = createDefaultPlayerSlice(0)
+    const progression = createDefaultProgressionSlice()
+    const combat = createDefaultCombatSlice()
+
+    advanceSectEntryTrial(sectSlice, registry, 'vo_dang', 3)
+    const res = enrollIntoSect({
+      sectId: 'vo_dang',
+      starterCombatKitId: 'wudang_thai_cuc_vo_chieu',
+      sectSlice,
+      playerSlice,
+      progressionSlice: progression,
+      combatSlice: combat,
+      registry,
+      nowMs: 1_000,
+    })
+
+    expect(res.ok).toBe(true)
+    expect(res.rankId).toBe('wd_ngoai_son_de_tu')
+    expect(res.gauge?.blocksAlcoholConsumables).toBe(false)
+    expect(res.gauge?.blocksConvoyPk).toBe(false)
+    expect(progression.ownedCultivationHeartMethodIds).toContain('wudang_cuu_duong')
+    expect(progression.ownedCombatHeartMethodIds).toContain('wudang_thai_cuc_vo_chieu')
+  })
+
+  it('tracks Thuan Duong Vo Cuc purity up to realm caps, shatters cleanly on satKhi > 0, and supports SectPanel duties + lawful exit', () => {
+    const registry = createDefaultMartialSectRegistry()
+    const sectSlice = createDefaultSectSlice()
+    const playerSlice = createDefaultPlayerSlice(0)
+    const progression = createDefaultProgressionSlice()
+    const combat = createDefaultCombatSlice()
+
+    advanceSectEntryTrial(sectSlice, registry, 'vo_dang', 3)
+    enrollIntoSect({
+      sectId: 'vo_dang',
+      sectSlice,
+      playerSlice,
+      progressionSlice: progression,
+      combatSlice: combat,
+      registry,
+      nowMs: 1_000,
+    })
+
+    // Unlock Thuan Duong Vo Cuc and secondary box/passive via SectPanel duty ID.
+    expect(
+      performActiveSectDuty({
+        dutyId: 'unlock_sect_item',
+        params: { itemId: 'wudang_thuan_duong_vo_cuc' },
+        playerSlice,
+        progressionSlice: progression,
+        sectSlice,
+        registry,
+        wallNowMs: 2_000,
+      }).ok,
+    ).toBe(true)
+
+    // Without Thuan Duong Vo Cuc equipped: offline settlement does NOT increment purity.
+    settleOfflineSectHooks(sectSlice, registry, 28_800, {
+      cultivationId: 'wudang_cuu_duong',
+      satKhi: 0,
+      realmId: 'postnatal',
+    })
+    const state = sectSlice.sectStateById.vo_dang as VoDangPersistedState
+    expect(state.cleanPerfectChuThienCount).toBe(0)
+
+    // Equip Thuan Duong Vo Cuc -> 5x 8h settled on postnatal clamps cleanly at postnatal cap (3).
+    settleOfflineSectHooks(sectSlice, registry, 28_800 * 5, {
+      cultivationId: 'wudang_thuan_duong_vo_cuc',
+      satKhi: 0,
+      realmId: 'postnatal',
+    })
+    expect(state.cleanPerfectChuThienCount).toBe(3)
+    const highGauge = evaluateActiveSectCombatGauge(sectSlice, progression, registry)
+    expect(highGauge.stateId).toBe('phat_quang_ho_the')
+    expect(highGauge.damageReductionFraction).toBeGreaterThan(0.04)
+
+    // Weekly chore + mountain patrol duties boost contribution & hiepNghiaTam.
+    expect(
+      performActiveSectDuty({
+        dutyId: 'weekly_chore',
+        params: { utcWeekBucket: 1 },
+        playerSlice,
+        progressionSlice: progression,
+        sectSlice,
+        registry,
+        wallNowMs: 3_000,
+      }).ok,
+    ).toBe(true)
+    expect(
+      performActiveSectDuty({
+        dutyId: 'patrol_mountain',
+        params: {},
+        playerSlice,
+        progressionSlice: progression,
+        sectSlice,
+        registry,
+        wallNowMs: 4_000,
+      }).ok,
+    ).toBe(true)
+    expect(state.hiepNghiaTam).toBe(35)
+    expect(sectSlice.contribution).toBe(145)
+
+    // Acquiring satKhi > 0 shatters cleanPerfectChuThienCount -> 0 and locks gauge to le_khi_phan_phe.
+    changeSectKillingIntent(sectSlice, registry, 2)
+    expect(state.cleanPerfectChuThienCount).toBe(0)
+    expect(state.taoHeartShattered).toBe(true)
+    expect(state.satKhiOffenseCount).toBe(1)
+    expect(evaluateActiveSectCombatGauge(sectSlice, progression, registry).stateId).toBe('le_khi_phan_phe')
+    expect(
+      voDangModule.validatePersistedState({ ...state, cleanPerfectChuThienCount: 2 }).ok,
+    ).toBe(false)
+
+    // Penance clears satKhi & restores taoHeart; Chan Vo That Tiet trial allows clean exit vs betrayal.
+    expect(
+      performActiveSectDuty({
+        dutyId: 'penance',
+        params: {},
+        playerSlice,
+        progressionSlice: progression,
+        sectSlice,
+        registry,
+        wallNowMs: 5_000,
+      }).ok,
+    ).toBe(true)
+    expect(sectSlice.satKhi).toBe(0)
+    expect(state.taoHeartShattered).toBe(false)
+
+    expect(leaveSectLawfully({ playerSlice, progressionSlice: progression, combatSlice: combat, sectSlice, registry }).ok).toBe(false)
+    expect(
+      performActiveSectDuty({
+        dutyId: 'clear_lawful_exit',
+        params: {},
+        playerSlice,
+        progressionSlice: progression,
+        sectSlice,
+        registry,
+        wallNowMs: 6_000,
+      }).ok,
+    ).toBe(true)
+    expect(leaveSectLawfully({ playerSlice, progressionSlice: progression, combatSlice: combat, sectSlice, registry }).ok).toBe(true)
+
+    // Re-enroll with betrayed sect barred check.
+    const s2 = createDefaultSectSlice()
+    const p2 = createDefaultPlayerSlice(0)
+    const pr2 = createDefaultProgressionSlice()
+    const c2 = createDefaultCombatSlice()
+    advanceSectEntryTrial(s2, registry, 'vo_dang', 3)
+    enrollIntoSect({ sectId: 'vo_dang', sectSlice: s2, playerSlice: p2, progressionSlice: pr2, combatSlice: c2, registry, nowMs: 100 })
+    const b = betraySect({ playerSlice: p2, progressionSlice: pr2, combatSlice: c2, sectSlice: s2, registry, nowMs: 200, reason: 'voluntary' })
+    expect(b.ok).toBe(true)
+    expect(s2.lockedSectHeartMethodIds).toContain('wudang_cuu_duong')
+  })
+
+  it('caps daily chant duty to once per UTC day and resets on next UTC day', () => {
+    const registry = createDefaultMartialSectRegistry()
+    const sectSlice = createDefaultSectSlice()
+    const playerSlice = createDefaultPlayerSlice(0)
+    const progressionSlice = createDefaultProgressionSlice()
+    const combat = createDefaultCombatSlice()
+
+    advanceSectEntryTrial(sectSlice, registry, 'vo_dang', 3)
+    enrollIntoSect({ sectId: 'vo_dang', sectSlice, playerSlice, progressionSlice, combatSlice: combat, registry, nowMs: 1_000 })
+
+    expect(performActiveSectDuty({ dutyId: 'chant', params: {}, playerSlice, progressionSlice, sectSlice, registry, wallNowMs: 86_400_000 + 1_000 }).ok).toBe(true)
+    expect(performActiveSectDuty({ dutyId: 'chant', params: {}, playerSlice, progressionSlice, sectSlice, registry, wallNowMs: 86_400_000 + 5_000 })).toEqual({ ok: false, reason: 'daily_chant_already_done' })
+    expect(performActiveSectDuty({ dutyId: 'chant', params: {}, playerSlice, progressionSlice, sectSlice, registry, wallNowMs: 86_400_000 * 2 + 1_000 }).ok).toBe(true)
+  })
+})

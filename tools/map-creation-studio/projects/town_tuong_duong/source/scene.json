@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "2.3.0-mcs1",
+  "sceneId": "town_tuong_duong",
+  "projection": {
+    "projectionId": "mcs-ortho-25d-v1",
+    "version": 1,
+    "canvas": {
+      "width": 6400,
+      "height": 3840
+    },
+    "scale": 1,
+    "tierOffsets": {
+      "t0": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    "yPositive": "down"
+  },
+  "tiers": [
+    {
+      "id": "t0",
+      "elevationUnits": 0
+    }
+  ],
+  "actorProfiles": [
+    {
+      "id": "human",
+      "footRadiusX": 12,
+      "footRadiusY": 6,
+      "plannerRadiusX": 14,
+      "plannerRadiusY": 7
+    }
+  ],
+  "artSourceHashes": {
+    "overview": "cd6a78928b26694245840c3f2c9704b89ebf869e50041ae203d27c8fab68e108"
+  },
+  "visualBackdrop": {
+    "id": "backdrop_town_tuong_duong_hd2d",
+    "label": "Tuong Duong Thanh (Scene04 Living HD-2D 6400x3840)",
+    "kind": "none",
+    "artSha256": "cd6a78928b26694245840c3f2c9704b89ebf869e50041ae203d27c8fab68e108"
+  },
+  "navigationStatus": "draft",
+  "revision": 1
+}

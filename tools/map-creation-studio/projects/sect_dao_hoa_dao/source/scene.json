@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "2.3.0-mcs1",
+  "sceneId": "sect_dao_hoa_dao",
+  "projection": {
+    "projectionId": "mcs-ortho-25d-v1",
+    "version": 1,
+    "canvas": {
+      "width": 5280,
+      "height": 4224
+    },
+    "scale": 1,
+    "tierOffsets": {
+      "t0": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    "yPositive": "down"
+  },
+  "tiers": [
+    {
+      "id": "t0",
+      "elevationUnits": 0
+    }
+  ],
+  "actorProfiles": [
+    {
+      "id": "human",
+      "footRadiusX": 12,
+      "footRadiusY": 6,
+      "plannerRadiusX": 14,
+      "plannerRadiusY": 7
+    }
+  ],
+  "artSourceHashes": {
+    "overview": "3e2003822acbaa28e0b550f228d2bd4b983ca49d0dd468e209467ff27a0e888b"
+  },
+  "visualBackdrop": {
+    "id": "backdrop_none",
+    "label": "Dao Hoa Dao (Scene031_03 Living HD-2D 5280x4224)",
+    "kind": "none",
+    "artSha256": "3cf8d8c4cb7b80d71d7caf2eb2bdf94f1f48945fbd4033c776e290da437b28ce"
+  },
+  "navigationStatus": "draft",
+  "revision": 1
+}

@@ -1,0 +1,328 @@
+// Telephoto camera calibration, WebGL/shadow pipeline setup, pointer raycasting, WASD controls, and portal polling.
+
+import * as THREE from 'three'
+import type { CombatCommand, SkillSlotId } from '@/core/contracts/combat'
+import type { SessionCoordinator } from '@/core/orchestration/SessionCoordinator'
+import type { WorldZoneDef, WorldZoneGroundManifestDef } from '@/core/world/WorldMapContract'
+import { getWorldZone, getZoneGroundManifest } from '@/core/world/WorldZoneRegistry'
+import { STARTER_ZONE_DEF, STARTER_ZONE_GROUND_MANIFEST } from '@/data/maps/starterZoneManifest'
+import { Ws3dPostPipeline } from './ws3dPostPipeline'
+import { coreToWorldXZ, WS3D_PX_PER_METER_X, WS3D_PX_PER_METER_Z, worldXZToCore } from './ws3dSchema'
+
+// Verbatim Wandering Sword BP_SceneHero 40 deg H-FOV (23.09 deg V-FOV @ 16:9) calibrated for full courtyard click framing.
+export const WS3D_CAMERA_FOV_DEG = 23.09
+const WS3D_CAMERA_ELEV_RAD = (20.6 * Math.PI) / 180
+const WS3D_CAMERA_DIST_M = 32.6
+export const WS3D_CAMERA_FOCUS_Y = 1.15
+const WS3D_CAMERA_LOOK_Y = 1.2
+
+export interface CameraOrbitOverride {
+  readonly yawDeg: number
+  readonly elevDeg: number
+  readonly distM: number
+}
+
+export function updateTelephotoCamera(
+  camera: THREE.PerspectiveCamera,
+  coreX: number,
+  coreY: number,
+  orbitOverride?: CameraOrbitOverride | null,
+  groundY = 0,
+): void {
+  const p = coreToWorldXZ(coreX, coreY)
+  const yawRad = orbitOverride ? THREE.MathUtils.degToRad(orbitOverride.yawDeg) : 0
+  const elevRad = orbitOverride ? THREE.MathUtils.degToRad(orbitOverride.elevDeg) : WS3D_CAMERA_ELEV_RAD
+  const distM = orbitOverride ? Math.max(4, Math.min(80, orbitOverride.distM)) : WS3D_CAMERA_DIST_M
+  const horiz = distM * Math.cos(elevRad)
+  if (orbitOverride) {
+    camera.position.set(
+      p.wx + Math.sin(yawRad) * horiz,
+      groundY + 1.45 + distM * Math.sin(elevRad),
+      p.wz + Math.cos(yawRad) * horiz,
+    )
+    camera.lookAt(p.wx, groundY + 1.45, p.wz)
+    return
+  }
+  camera.position.set(p.wx, groundY + WS3D_CAMERA_FOCUS_Y + distM * Math.sin(elevRad), p.wz + horiz)
+  camera.lookAt(p.wx, groundY + WS3D_CAMERA_LOOK_Y, p.wz)
+}
+
+function configureSunShadows(sunLight: THREE.DirectionalLight): void {
+  sunLight.castShadow = true
+  sunLight.shadow.mapSize.set(2048, 2048)
+  sunLight.shadow.camera.near = 2
+  sunLight.shadow.camera.far = 92
+  sunLight.shadow.camera.left = -28
+  sunLight.shadow.camera.right = 28
+  sunLight.shadow.camera.top = 28
+  sunLight.shadow.camera.bottom = -28
+  sunLight.shadow.bias = -0.0004
+  sunLight.shadow.normalBias = 0.032
+}
+
+export function createWs3dSceneLights(scene: THREE.Scene): {
+  readonly sunLight: THREE.DirectionalLight
+  readonly hemiLight: THREE.HemisphereLight
+  readonly bounceLight: THREE.DirectionalLight
+} {
+  const sunLight = new THREE.DirectionalLight(0xfff1a9, 3.15)
+  sunLight.position.set(16, 20, 22)
+  configureSunShadows(sunLight)
+  const hemiLight = new THREE.HemisphereLight(0x5c8cff, 0x4b4a34, 0.92)
+  const bounceLight = new THREE.DirectionalLight(0xffebb8, 0.54)
+  bounceLight.position.set(14, 12, 18)
+  scene.add(sunLight, sunLight.target, hemiLight, bounceLight)
+  return { sunLight, hemiLight, bounceLight }
+}
+
+export function updateSunShadowFrustum(
+  sunLight: THREE.DirectionalLight,
+  heroWorldPos: THREE.Vector3,
+  sunDir: THREE.Vector3,
+): void {
+  const sx = Math.round(heroWorldPos.x * 2) * 0.5
+  const sz = Math.round(heroWorldPos.z * 2) * 0.5
+  sunLight.target.position.set(sx, 0, sz)
+  sunLight.position.set(sx + sunDir.x * 34, Math.max(10, sunDir.y * 38), sz + sunDir.z * 34)
+  sunLight.target.updateMatrixWorld()
+}
+
+export function computeTelephotoWorldView(
+  coreX: number,
+  coreY: number,
+  viewW: number,
+  viewH: number,
+): { readonly x: number; readonly y: number; readonly width: number; readonly height: number } {
+  const aspect = viewW / Math.max(1, viewH)
+  const halfTan = Math.tan(THREE.MathUtils.degToRad(WS3D_CAMERA_FOV_DEG * 0.5))
+  const halfSpanW = WS3D_CAMERA_DIST_M * halfTan * aspect * WS3D_PX_PER_METER_X
+  const halfSpanH = (WS3D_CAMERA_DIST_M * halfTan * WS3D_PX_PER_METER_Z) / Math.sin(WS3D_CAMERA_ELEV_RAD)
+  return { x: coreX - halfSpanW, y: coreY - halfSpanH, width: halfSpanW * 2, height: halfSpanH * 2 }
+}
+
+export function createWs3dWebglPipeline(
+  canvas: HTMLCanvasElement,
+  scene: THREE.Scene,
+  camera: THREE.PerspectiveCamera,
+  w: number,
+  h: number,
+): { readonly renderer: THREE.WebGLRenderer | null; readonly postPipeline: Ws3dPostPipeline | null } {
+  try {
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
+    renderer.setPixelRatio(typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 2) : 1)
+    renderer.setSize(w, h, false)
+    renderer.shadowMap.enabled = true
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap
+    renderer.outputColorSpace = THREE.SRGBColorSpace
+    renderer.toneMapping = THREE.ACESFilmicToneMapping
+    renderer.toneMappingExposure = 1.0
+    return { renderer, postPipeline: new Ws3dPostPipeline(renderer, scene, camera, w, h) }
+  } catch {
+    return { renderer: null, postPipeline: null }
+  }
+}
+
+export interface Ws3dInputOptions {
+  readonly domElement: HTMLElement
+  readonly getCamera: () => THREE.Camera
+  readonly getInteractiveMeshes: () => readonly THREE.Object3D[]
+  readonly getTerrainMeshes?: () => readonly THREE.Object3D[]
+  readonly getHeroGroundY?: () => number
+  readonly isInputEnabled: () => boolean
+  readonly getSelectedTargetId: () => string | null
+  readonly onCommand: (cmd: CombatCommand) => void
+  readonly onClickPortal?: (portalId: string) => void
+  readonly onClickRelay?: (relayId: string) => void
+  readonly onClickNpc?: (npcId: string) => void
+  readonly onGroundClickVisual?: (coreX: number, coreY: number) => void
+}
+
+const DIRECTION_KEYS = new Set(['KeyW', 'KeyS', 'KeyA', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'])
+const SKILL_BY_CODE: Readonly<Record<string, SkillSlotId>> = {
+  Digit1: 'auto',
+  Digit2: 'special',
+  Digit3: 'agile',
+  Digit4: 'ultimate',
+}
+
+function isEditableEventTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  const tag = target.tagName
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable
+}
+
+export function resolveWs3dZoneAndManifest(
+  coordinator: SessionCoordinator,
+  zoneId: string,
+  fallbackZoneDef: WorldZoneDef,
+  fallbackManifest: WorldZoneGroundManifestDef,
+): { readonly zoneDef: WorldZoneDef; readonly groundManifest: WorldZoneGroundManifestDef } {
+  const zoneDef =
+    coordinator.getResolvedWorldZone(zoneId) ??
+    getWorldZone(zoneId) ??
+    (fallbackZoneDef.id === zoneId ? fallbackZoneDef : STARTER_ZONE_DEF)
+  const groundManifest =
+    getZoneGroundManifest(zoneDef.id) ??
+    (fallbackManifest.zoneId === zoneDef.id ? fallbackManifest : STARTER_ZONE_GROUND_MANIFEST)
+  return { zoneDef, groundManifest }
+}
+
+export function collectArrivalSuppressedPortals(zoneDef: WorldZoneDef, playerX: number, playerY: number): Set<string> {
+  const suppressed = new Set<string>()
+  for (const portal of zoneDef.portals) {
+    if (Math.hypot(playerX - portal.x, playerY - portal.y) <= Math.max(48, portal.radius + 16)) {
+      suppressed.add(portal.id)
+    }
+  }
+  return suppressed
+}
+
+export function pollAutoWalkPortalTrigger(
+  zoneDef: WorldZoneDef,
+  playerX: number,
+  playerY: number,
+  suppressedPortals: Set<string>,
+  onTriggerPortal?: (portalId: string) => void,
+): void {
+  for (const portal of zoneDef.portals) {
+    const dist = Math.hypot(playerX - portal.x, playerY - portal.y)
+    if (suppressedPortals.has(portal.id)) {
+      if (dist > Math.max(58, portal.radius + 24)) suppressedPortals.delete(portal.id)
+      continue
+    }
+    if (dist <= portal.radius) {
+      suppressedPortals.add(portal.id)
+      onTriggerPortal?.(portal.id)
+      return
+    }
+  }
+}
+
+export class Ws3dHostInputController {
+  private readonly opts: Ws3dInputOptions
+  private readonly raycaster = new THREE.Raycaster()
+  private readonly groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0)
+  private readonly hitVec = new THREE.Vector3()
+  private readonly ndc = new THREE.Vector2()
+  private readonly heldKeys = new Set<string>()
+  private wasKeyboardMoving = false
+  private disposed = false
+
+  constructor(options: Ws3dInputOptions) {
+    this.opts = options
+    this.opts.domElement.addEventListener('pointerdown', this.handlePointerDown)
+    if (typeof window !== 'undefined') {
+      window.addEventListener('keydown', this.handleKeyDown)
+      window.addEventListener('keyup', this.handleKeyUp)
+      window.addEventListener('blur', this.handleBlur)
+    }
+  }
+
+  public clearMovementKeys(): void {
+    this.heldKeys.clear()
+    if (this.wasKeyboardMoving) {
+      this.wasKeyboardMoving = false
+      this.opts.onCommand({ kind: 'stop_move' })
+    }
+  }
+
+  private readonly handlePointerDown = (event: PointerEvent): void => {
+    if (this.disposed || event.button !== 0 || !this.opts.isInputEnabled()) return
+    const rect = this.opts.domElement.getBoundingClientRect()
+    if (rect.width <= 0 || rect.height <= 0) return
+
+    this.ndc.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1)
+    this.raycaster.setFromCamera(this.ndc, this.opts.getCamera())
+
+    const hits = this.raycaster.intersectObjects(this.opts.getInteractiveMeshes() as THREE.Object3D[], false)
+    if (hits.length > 0 && hits[0]) {
+      const data = hits[0].object.userData as { interactiveKind?: string; targetId?: string }
+      if (this.dispatchInteractiveHit(data.interactiveKind, data.targetId, hits[0].point)) return
+    }
+
+    const terrainMeshes = this.opts.getTerrainMeshes?.() ?? []
+    if (terrainMeshes.length > 0) {
+      const groundHits = this.raycaster.intersectObjects(terrainMeshes as THREE.Object3D[], false)
+      if (groundHits.length > 0 && groundHits[0]) {
+        const core = worldXZToCore(groundHits[0].point.x, groundHits[0].point.z)
+        this.opts.onGroundClickVisual?.(core.x, core.y)
+        this.opts.onCommand({ kind: 'move_to_point', point: { x: core.x, y: core.y } })
+        return
+      }
+    }
+
+    this.groundPlane.constant = -(this.opts.getHeroGroundY?.() ?? 0)
+    if (this.raycaster.ray.intersectPlane(this.groundPlane, this.hitVec)) {
+      const core = worldXZToCore(this.hitVec.x, this.hitVec.z)
+      this.opts.onGroundClickVisual?.(core.x, core.y)
+      this.opts.onCommand({ kind: 'move_to_point', point: { x: core.x, y: core.y } })
+    }
+  }
+
+  private dispatchInteractiveHit(kind: string | undefined, targetId: string | undefined, point: THREE.Vector3): boolean {
+    if (!kind || !targetId) return false
+    if (kind === 'portal') { this.opts.onClickPortal?.(targetId); return true }
+    if (kind === 'relay') { this.opts.onClickRelay?.(targetId); return true }
+    if (kind === 'npc') { this.opts.onClickNpc?.(targetId); return true }
+    if (kind === 'enemy') { this.opts.onCommand({ kind: 'select_target', actorId: targetId, engage: true }); return true }
+    if (kind === 'resourceNode') {
+      const core = worldXZToCore(point.x, point.z)
+      this.opts.onGroundClickVisual?.(core.x, core.y)
+      this.opts.onCommand({ kind: 'move_to_point', point: { x: core.x, y: core.y } })
+      return true
+    }
+    return false
+  }
+
+  private readonly handleKeyDown = (event: KeyboardEvent): void => {
+    if (this.disposed || !this.opts.isInputEnabled() || isEditableEventTarget(event.target)) return
+    if (DIRECTION_KEYS.has(event.code)) {
+      this.heldKeys.add(event.code)
+      this.syncMovementVector()
+      return
+    }
+    if (event.repeat) return
+    const slot = SKILL_BY_CODE[event.code]
+    if (slot) { this.opts.onCommand({ kind: 'cast_skill', slotId: slot }); return }
+    if (event.code === 'KeyR') this.opts.onCommand({ kind: 'toggle_rest' })
+  }
+
+  private readonly handleKeyUp = (event: KeyboardEvent): void => {
+    if (!DIRECTION_KEYS.has(event.code)) return
+    this.heldKeys.delete(event.code)
+    if (!this.disposed && this.opts.isInputEnabled()) this.syncMovementVector()
+  }
+
+  private readonly handleBlur = (): void => {
+    this.clearMovementKeys()
+  }
+
+  private syncMovementVector(): void {
+    let dx = 0; let dy = 0
+    if (this.heldKeys.has('KeyA') || this.heldKeys.has('ArrowLeft')) dx -= 1
+    if (this.heldKeys.has('KeyD') || this.heldKeys.has('ArrowRight')) dx += 1
+    if (this.heldKeys.has('KeyW') || this.heldKeys.has('ArrowUp')) dy -= 1
+    if (this.heldKeys.has('KeyS') || this.heldKeys.has('ArrowDown')) dy += 1
+    if (dx !== 0 || dy !== 0) {
+      const len = Math.hypot(dx, dy)
+      this.wasKeyboardMoving = true
+      this.opts.onCommand({ kind: 'move_direction', dx: dx / len, dy: dy / len })
+      return
+    }
+    if (this.wasKeyboardMoving) {
+      this.wasKeyboardMoving = false
+      this.opts.onCommand({ kind: 'stop_move' })
+    }
+  }
+
+  public dispose(): void {
+    if (this.disposed) return
+    this.disposed = true
+    this.opts.domElement.removeEventListener('pointerdown', this.handlePointerDown)
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('keydown', this.handleKeyDown)
+      window.removeEventListener('keyup', this.handleKeyUp)
+      window.removeEventListener('blur', this.handleBlur)
+    }
+  }
+}

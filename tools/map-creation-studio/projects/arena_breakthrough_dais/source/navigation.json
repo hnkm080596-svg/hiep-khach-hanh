@@ -1,0 +1,157 @@
+{
+  "schemaVersion": "2.3.0-mcs1",
+  "sceneId": "arena_breakthrough_dais",
+  "walkRegions": [
+    {
+      "id": "dais_arena_floor",
+      "tierId": "t0",
+      "authoringSource": "user-drawn",
+      "outer": [
+        { "x": 880, "y": 400 },
+        { "x": 873, "y": 474 },
+        { "x": 851, "y": 545 },
+        { "x": 816, "y": 611 },
+        { "x": 769, "y": 669 },
+        { "x": 711, "y": 716 },
+        { "x": 645, "y": 751 },
+        { "x": 574, "y": 773 },
+        { "x": 500, "y": 780 },
+        { "x": 426, "y": 773 },
+        { "x": 355, "y": 751 },
+        { "x": 289, "y": 716 },
+        { "x": 231, "y": 669 },
+        { "x": 184, "y": 611 },
+        { "x": 149, "y": 545 },
+        { "x": 127, "y": 474 },
+        { "x": 120, "y": 400 },
+        { "x": 127, "y": 326 },
+        { "x": 149, "y": 255 },
+        { "x": 184, "y": 189 },
+        { "x": 231, "y": 131 },
+        { "x": 289, "y": 84 },
+        { "x": 355, "y": 49 },
+        { "x": 426, "y": 27 },
+        { "x": 500, "y": 20 },
+        { "x": 574, "y": 27 },
+        { "x": 645, "y": 49 },
+        { "x": 711, "y": 84 },
+        { "x": 769, "y": 131 },
+        { "x": 816, "y": 189 },
+        { "x": 851, "y": 255 },
+        { "x": 873, "y": 326 }
+      ]
+    }
+  ],
+  "walkHoles": [],
+  "staticBlockers": [],
+  "exclusionZones": [
+    {
+      "id": "player_entry_keepclear",
+      "kind": "keepClear",
+      "priority": 1,
+      "tierId": "t0",
+      "poly": [
+        { "x": 460, "y": 520 },
+        { "x": 540, "y": 520 },
+        { "x": 540, "y": 600 },
+        { "x": 460, "y": 600 }
+      ]
+    },
+    {
+      "id": "boss_spawn_keepclear",
+      "kind": "keepClear",
+      "priority": 1,
+      "tierId": "t0",
+      "poly": [
+        { "x": 460, "y": 220 },
+        { "x": 540, "y": 220 },
+        { "x": 540, "y": 300 },
+        { "x": 460, "y": 300 }
+      ]
+    }
+  ],
+  "connectors": [],
+  "spawns": [
+    {
+      "id": "player_entry",
+      "tierId": "t0",
+      "point": { "x": 500, "y": 560 },
+      "actorProfileId": "human"
+    },
+    {
+      "id": "boss_spawn",
+      "tierId": "t0",
+      "point": { "x": 500, "y": 260 },
+      "actorProfileId": "human"
+    },
+    {
+      "id": "qi_node_north",
+      "tierId": "t0",
+      "point": { "x": 500, "y": 175 },
+      "actorProfileId": "human"
+    },
+    {
+      "id": "qi_node_east",
+      "tierId": "t0",
+      "point": { "x": 725, "y": 400 },
+      "actorProfileId": "human"
+    },
+    {
+      "id": "qi_node_south",
+      "tierId": "t0",
+      "point": { "x": 500, "y": 625 },
+      "actorProfileId": "human"
+    },
+    {
+      "id": "qi_node_west",
+      "tierId": "t0",
+      "point": { "x": 275, "y": 400 },
+      "actorProfileId": "human"
+    }
+  ],
+  "portals": [],
+  "requiredRoutes": [
+    {
+      "id": "entry_to_center",
+      "actorProfileId": "human",
+      "from": { "point": { "x": 500, "y": 560 }, "tierId": "t0" },
+      "to": { "point": { "x": 500, "y": 400 }, "tierId": "t0" },
+      "mustBeReachable": true
+    },
+    {
+      "id": "entry_to_boss",
+      "actorProfileId": "human",
+      "from": { "point": { "x": 500, "y": 560 }, "tierId": "t0" },
+      "to": { "point": { "x": 500, "y": 260 }, "tierId": "t0" },
+      "mustBeReachable": true
+    },
+    {
+      "id": "entry_to_qi_north",
+      "actorProfileId": "human",
+      "from": { "point": { "x": 500, "y": 560 }, "tierId": "t0" },
+      "to": { "point": { "x": 500, "y": 175 }, "tierId": "t0" },
+      "mustBeReachable": true
+    },
+    {
+      "id": "entry_to_qi_east",
+      "actorProfileId": "human",
+      "from": { "point": { "x": 500, "y": 560 }, "tierId": "t0" },
+      "to": { "point": { "x": 725, "y": 400 }, "tierId": "t0" },
+      "mustBeReachable": true
+    },
+    {
+      "id": "entry_to_qi_south",
+      "actorProfileId": "human",
+      "from": { "point": { "x": 500, "y": 560 }, "tierId": "t0" },
+      "to": { "point": { "x": 500, "y": 625 }, "tierId": "t0" },
+      "mustBeReachable": true
+    },
+    {
+      "id": "entry_to_qi_west",
+      "actorProfileId": "human",
+      "from": { "point": { "x": 500, "y": 560 }, "tierId": "t0" },
+      "to": { "point": { "x": 275, "y": 400 }, "tierId": "t0" },
+      "mustBeReachable": true
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "zoneId": "arena_breakthrough_dais",
+  "sourceManifest": "m2_arena_breakthrough_dais_clean.png",
+  "stagedGround": "art-source/maps/arena_breakthrough_dais/ground.png",
+  "canvas": {
+    "width": 1000,
+    "height": 800
+  },
+  "camera": {
+    "type": "ORTHO",
+    "pitchDeg": 60,
+    "orthoScaleMeters": 23.047
+  },
+  "scalePxPerMeter": 43.39,
+  "daisCenter": {
+    "x": 500,
+    "y": 400
+  },
+  "daisRadiusPx": 380,
+  "playerEntry": {
+    "x": 500,
+    "y": 560
+  },
+  "bossSpawn": {
+    "x": 500,
+    "y": 260
+  },
+  "bossSpritePackId": "boss_tam_ma_tong_su",
+  "qiNodes": [
+    { "id": "qi_node_north", "position": { "x": 500, "y": 175 } },
+    { "id": "qi_node_east", "position": { "x": 725, "y": 400 } },
+    { "id": "qi_node_south", "position": { "x": 500, "y": 625 } },
+    { "id": "qi_node_west", "position": { "x": 275, "y": 400 } }
+  ]
+}

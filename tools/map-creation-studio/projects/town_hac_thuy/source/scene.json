@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "2.3.0-mcs1",
+  "sceneId": "town_hac_thuy",
+  "projection": {
+    "projectionId": "mcs-ortho-25d-v1",
+    "version": 1,
+    "canvas": {
+      "width": 7040,
+      "height": 4080
+    },
+    "scale": 1,
+    "tierOffsets": {
+      "t0": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    "yPositive": "down"
+  },
+  "tiers": [
+    {
+      "id": "t0",
+      "elevationUnits": 0
+    }
+  ],
+  "actorProfiles": [
+    {
+      "id": "human",
+      "footRadiusX": 12,
+      "footRadiusY": 6,
+      "plannerRadiusX": 14,
+      "plannerRadiusY": 7
+    }
+  ],
+  "artSourceHashes": {
+    "overview": "82a76c1194e24a81b00ec54f5d89ecc011f4d757d93a50ea9a04faf9a6e06b8c"
+  },
+  "visualBackdrop": {
+    "id": "backdrop_town_hac_thuy_hd2d",
+    "label": "Hac Thuy Bien Tran (Scene019 Living HD-2D 7040x4080)",
+    "kind": "none",
+    "artSha256": "82a76c1194e24a81b00ec54f5d89ecc011f4d757d93a50ea9a04faf9a6e06b8c"
+  },
+  "navigationStatus": "draft",
+  "revision": 1
+}

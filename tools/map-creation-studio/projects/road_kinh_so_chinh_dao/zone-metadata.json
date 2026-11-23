@@ -1,0 +1,115 @@
+{
+  "zoneId": "road_kinh_so_chinh_dao",
+  "zoneTierIndex": 2,
+  "regionCategory": "convoy_road",
+  "sourceManifest": "public/assets/maps/road_kinh_so_chinh_dao/living-layers.json",
+  "publishedGround": "public/assets/maps/road_kinh_so_chinh_dao/overview.png",
+  "canvas": {
+    "width": 11200,
+    "height": 7680
+  },
+  "camera": {
+    "type": "ORTHO",
+    "pitchDeg": 66,
+    "yawDeg": 24,
+    "orthoScaleMeters": 258.124
+  },
+  "scalePxPerMeter": 43.39,
+  "safeSpawn": {
+    "x": 5664,
+    "y": 3840
+  },
+  "relayStation": {
+    "id": "relay_road_kinh_so_chinh_dao",
+    "label": "Dich Tram Kinh So",
+    "position": {
+      "x": 5952,
+      "y": 3760
+    },
+    "interactionRadius": 65
+  },
+  "portals": [
+    {
+      "id": "portal_road_kinh_so_to_lac_duong",
+      "toZone": "town_lac_duong",
+      "position": {
+        "x": 1056,
+        "y": 4992
+      }
+    },
+    {
+      "id": "portal_road_kinh_so_to_tuong_duong",
+      "toZone": "town_tuong_duong",
+      "position": {
+        "x": 8192,
+        "y": 4608
+      }
+    },
+    {
+      "id": "portal_road_kinh_so_to_vo_dang",
+      "toZone": "sect_vo_dang",
+      "position": {
+        "x": 5056,
+        "y": 5760
+      }
+    }
+  ],
+  "npcs": {
+    "npc_road_kinh_so_checkpoint_officer": {
+      "x": 6336,
+      "y": 3696
+    },
+    "npc_road_kinh_so_ferry_keeper": {
+      "x": 6848,
+      "y": 3664
+    },
+    "npc_road_kinh_so_pavilion_monk": {
+      "x": 5088,
+      "y": 5072
+    },
+    "npc_road_kinh_so_tea_keeper": {
+      "x": 7968,
+      "y": 4560
+    }
+  },
+  "ambushSpawns": {
+    "spawn_bandit_ambush_1": {
+      "x": 2400,
+      "y": 4448
+    },
+    "spawn_bandit_ambush_2": {
+      "x": 4480,
+      "y": 3680
+    },
+    "spawn_bandit_ambush_3": {
+      "x": 7296,
+      "y": 4640
+    }
+  },
+  "patrolWaypoints": {
+    "patrol_01": {
+      "x": 1664,
+      "y": 4736
+    },
+    "patrol_02": {
+      "x": 3520,
+      "y": 4032
+    },
+    "patrol_03": {
+      "x": 5440,
+      "y": 4480
+    },
+    "patrol_04": {
+      "x": 6240,
+      "y": 4912
+    },
+    "patrol_05": {
+      "x": 6720,
+      "y": 5440
+    },
+    "patrol_06": {
+      "x": 7648,
+      "y": 4608
+    }
+  }
+}

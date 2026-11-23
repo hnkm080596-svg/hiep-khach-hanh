@@ -1,0 +1,168 @@
+{
+  "zoneId": "wild_tuong_duong_han_thuy",
+  "sourceManifest": "public/assets/maps/wild_tuong_duong_han_thuy/living-layers.json",
+  "publishedGround": "public/assets/maps/wild_tuong_duong_han_thuy/overview.png",
+  "canvas": {
+    "width": 5760,
+    "height": 3840
+  },
+  "camera": {
+    "type": "ORTHO",
+    "pitchDeg": 42.0,
+    "yawDeg": 22.0,
+    "orthoScaleMeters": 132.749
+  },
+  "scalePxPerMeter": 43.39,
+  "zoneTierIndex": 2,
+  "isSafeZone": false,
+  "category": "wilderness",
+  "regionCategory": "wilderness",
+  "shardMaxPlayers": 20,
+  "ambientAudioKey": "riverBank",
+  "defaultSurfaceTerrain": "Soil00",
+  "safeSpawn": {
+    "x": 2144,
+    "y": 1392
+  },
+  "relayStation": {
+    "id": "relay_wild_tuong_duong_han_thuy",
+    "label": "Dich Tram Bo Song Han Thuy",
+    "position": {
+      "x": 2336,
+      "y": 1376
+    },
+    "interactionRadius": 65
+  },
+  "portals": [
+    {
+      "id": "portal_wild_han_thuy_to_tuong_duong",
+      "toZone": "town_tuong_duong",
+      "targetSpawn": {
+        "x": 2288,
+        "y": 3264
+      },
+      "position": {
+        "x": 1504,
+        "y": 1424
+      },
+      "arrowDirection": "west"
+    },
+    {
+      "id": "portal_wild_han_thuy_to_bach_ho_nhai",
+      "toZone": "wild_tuong_duong_bach_ho_nhai",
+      "targetSpawn": {
+        "x": 3200,
+        "y": 2400
+      },
+      "position": {
+        "x": 4160,
+        "y": 2336
+      },
+      "arrowDirection": "east"
+    }
+  ],
+  "bossSpawns": {
+    "boss_wild_han_thuy": {
+      "id": "boss_wild_han_thuy",
+      "tier": "elite_boss",
+      "position": {
+        "x": 3792,
+        "y": 1888
+      }
+    }
+  },
+  "gatheringNodes": [
+    {
+      "id": "node_han_thuy_metal_ore_shared_1",
+      "element": "metal",
+      "resourceKind": "ore",
+      "availability": "shared",
+      "unlimited": true,
+      "position": {
+        "x": 1744,
+        "y": 1504
+      }
+    },
+    {
+      "id": "node_han_thuy_wood_timber_shared_1",
+      "element": "wood",
+      "resourceKind": "timber",
+      "availability": "shared",
+      "unlimited": true,
+      "position": {
+        "x": 2096,
+        "y": 1680
+      }
+    },
+    {
+      "id": "node_han_thuy_water_spring_shared_1",
+      "element": "water",
+      "resourceKind": "spring",
+      "availability": "shared",
+      "unlimited": true,
+      "position": {
+        "x": 2592,
+        "y": 1936
+      }
+    },
+    {
+      "id": "node_han_thuy_metal_ore_contested_1",
+      "element": "metal",
+      "resourceKind": "ore",
+      "availability": "contested",
+      "unlimited": false,
+      "position": {
+        "x": 3760,
+        "y": 1696
+      }
+    },
+    {
+      "id": "node_han_thuy_wood_timber_contested_1",
+      "element": "wood",
+      "resourceKind": "timber",
+      "availability": "contested",
+      "unlimited": false,
+      "position": {
+        "x": 3568,
+        "y": 2112
+      }
+    },
+    {
+      "id": "node_han_thuy_water_spring_contested_1",
+      "element": "water",
+      "resourceKind": "spring",
+      "availability": "contested",
+      "unlimited": false,
+      "position": {
+        "x": 2928,
+        "y": 2096
+      }
+    }
+  ],
+  "patrolWaypoints": {
+    "patrol_01": {
+      "x": 1920,
+      "y": 1488
+    },
+    "patrol_02": {
+      "x": 2640,
+      "y": 1936
+    },
+    "patrol_03": {
+      "x": 2976,
+      "y": 1664
+    },
+    "patrol_04": {
+      "x": 3584,
+      "y": 1872
+    },
+    "patrol_05": {
+      "x": 3680,
+      "y": 2096
+    },
+    "patrol_06": {
+      "x": 2800,
+      "y": 1984
+    }
+  }
+}

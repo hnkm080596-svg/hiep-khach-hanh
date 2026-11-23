@@ -1,0 +1,454 @@
+{
+  "schemaVersion": "1.0.0-mcs",
+  "sceneId": "arena_breakthrough_dais",
+  "publishRevision": "r1-ef9bd1a46841-8937b146",
+  "zoneWidth": 1000,
+  "zoneHeight": 800,
+  "projectionRef": "mcs-ortho-25d-v1@v1",
+  "worldGeometry": {
+    "tiers": [
+      {
+        "id": "t0",
+        "elevationUnits": 0
+      }
+    ],
+    "projectionScale": 1,
+    "tierOffsets": {
+      "t0": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    "projectedWalkSurfaces": [
+      {
+        "id": "walk_dais_arena_floor",
+        "points": [
+          {
+            "x": 880,
+            "y": 400
+          },
+          {
+            "x": 873,
+            "y": 474
+          },
+          {
+            "x": 851,
+            "y": 545
+          },
+          {
+            "x": 816,
+            "y": 611
+          },
+          {
+            "x": 769,
+            "y": 669
+          },
+          {
+            "x": 711,
+            "y": 716
+          },
+          {
+            "x": 645,
+            "y": 751
+          },
+          {
+            "x": 574,
+            "y": 773
+          },
+          {
+            "x": 500,
+            "y": 780
+          },
+          {
+            "x": 426,
+            "y": 773
+          },
+          {
+            "x": 355,
+            "y": 751
+          },
+          {
+            "x": 289,
+            "y": 716
+          },
+          {
+            "x": 231,
+            "y": 669
+          },
+          {
+            "x": 184,
+            "y": 611
+          },
+          {
+            "x": 149,
+            "y": 545
+          },
+          {
+            "x": 127,
+            "y": 474
+          },
+          {
+            "x": 120,
+            "y": 400
+          },
+          {
+            "x": 127,
+            "y": 326
+          },
+          {
+            "x": 149,
+            "y": 255
+          },
+          {
+            "x": 184,
+            "y": 189
+          },
+          {
+            "x": 231,
+            "y": 131
+          },
+          {
+            "x": 289,
+            "y": 84
+          },
+          {
+            "x": 355,
+            "y": 49
+          },
+          {
+            "x": 426,
+            "y": 27
+          },
+          {
+            "x": 500,
+            "y": 20
+          },
+          {
+            "x": 574,
+            "y": 27
+          },
+          {
+            "x": 645,
+            "y": 49
+          },
+          {
+            "x": 711,
+            "y": 84
+          },
+          {
+            "x": 769,
+            "y": 131
+          },
+          {
+            "x": 816,
+            "y": 189
+          },
+          {
+            "x": 851,
+            "y": 255
+          },
+          {
+            "x": 873,
+            "y": 326
+          }
+        ],
+        "provenance": "dais_arena_floor"
+      }
+    ],
+    "projectedObstacles": [
+      {
+        "id": "border_top",
+        "points": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1000,
+            "y": 0
+          },
+          {
+            "x": 1000,
+            "y": 24
+          },
+          {
+            "x": 0,
+            "y": 24
+          }
+        ],
+        "provenance": "borderMargin"
+      },
+      {
+        "id": "border_bottom",
+        "points": [
+          {
+            "x": 0,
+            "y": 776
+          },
+          {
+            "x": 1000,
+            "y": 776
+          },
+          {
+            "x": 1000,
+            "y": 800
+          },
+          {
+            "x": 0,
+            "y": 800
+          }
+        ],
+        "provenance": "borderMargin"
+      },
+      {
+        "id": "border_left",
+        "points": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 24,
+            "y": 0
+          },
+          {
+            "x": 24,
+            "y": 800
+          },
+          {
+            "x": 0,
+            "y": 800
+          }
+        ],
+        "provenance": "borderMargin"
+      },
+      {
+        "id": "border_right",
+        "points": [
+          {
+            "x": 976,
+            "y": 0
+          },
+          {
+            "x": 1000,
+            "y": 0
+          },
+          {
+            "x": 1000,
+            "y": 800
+          },
+          {
+            "x": 976,
+            "y": 800
+          }
+        ],
+        "provenance": "borderMargin"
+      }
+    ],
+    "connectorCorridors": [],
+    "conditionalCorridors": [],
+    "actorProfiles": [
+      {
+        "id": "human",
+        "actorFoot": {
+          "radiusX": 12,
+          "radiusY": 6
+        },
+        "plannerFoot": {
+          "radiusX": 14,
+          "radiusY": 7
+        }
+      }
+    ]
+  },
+  "spawns": [
+    {
+      "id": "player_entry",
+      "actorProfileId": "human",
+      "projected": {
+        "x": 500,
+        "y": 560
+      }
+    },
+    {
+      "id": "boss_spawn",
+      "actorProfileId": "human",
+      "projected": {
+        "x": 500,
+        "y": 260
+      }
+    },
+    {
+      "id": "qi_node_north",
+      "actorProfileId": "human",
+      "projected": {
+        "x": 500,
+        "y": 175
+      }
+    },
+    {
+      "id": "qi_node_east",
+      "actorProfileId": "human",
+      "projected": {
+        "x": 725,
+        "y": 400
+      }
+    },
+    {
+      "id": "qi_node_south",
+      "actorProfileId": "human",
+      "projected": {
+        "x": 500,
+        "y": 625
+      }
+    },
+    {
+      "id": "qi_node_west",
+      "actorProfileId": "human",
+      "projected": {
+        "x": 275,
+        "y": 400
+      }
+    }
+  ],
+  "portals": [],
+  "staticBlockers": [],
+  "requiredRoutes": [
+    {
+      "id": "entry_to_center",
+      "actorProfileId": "human",
+      "fromProjected": {
+        "x": 500,
+        "y": 560
+      },
+      "toProjected": {
+        "x": 500,
+        "y": 400
+      },
+      "mustBeReachable": true,
+      "kernelRoute": [
+        {
+          "x": 500,
+          "y": 400
+        }
+      ]
+    },
+    {
+      "id": "entry_to_boss",
+      "actorProfileId": "human",
+      "fromProjected": {
+        "x": 500,
+        "y": 560
+      },
+      "toProjected": {
+        "x": 500,
+        "y": 260
+      },
+      "mustBeReachable": true,
+      "kernelRoute": [
+        {
+          "x": 500,
+          "y": 260
+        }
+      ]
+    },
+    {
+      "id": "entry_to_qi_north",
+      "actorProfileId": "human",
+      "fromProjected": {
+        "x": 500,
+        "y": 560
+      },
+      "toProjected": {
+        "x": 500,
+        "y": 175
+      },
+      "mustBeReachable": true,
+      "kernelRoute": [
+        {
+          "x": 500,
+          "y": 175
+        }
+      ]
+    },
+    {
+      "id": "entry_to_qi_east",
+      "actorProfileId": "human",
+      "fromProjected": {
+        "x": 500,
+        "y": 560
+      },
+      "toProjected": {
+        "x": 725,
+        "y": 400
+      },
+      "mustBeReachable": true,
+      "kernelRoute": [
+        {
+          "x": 725,
+          "y": 400
+        }
+      ]
+    },
+    {
+      "id": "entry_to_qi_south",
+      "actorProfileId": "human",
+      "fromProjected": {
+        "x": 500,
+        "y": 560
+      },
+      "toProjected": {
+        "x": 500,
+        "y": 625
+      },
+      "mustBeReachable": true,
+      "kernelRoute": [
+        {
+          "x": 500,
+          "y": 625
+        }
+      ]
+    },
+    {
+      "id": "entry_to_qi_west",
+      "actorProfileId": "human",
+      "fromProjected": {
+        "x": 500,
+        "y": 560
+      },
+      "toProjected": {
+        "x": 275,
+        "y": 400
+      },
+      "mustBeReachable": true,
+      "kernelRoute": [
+        {
+          "x": 275,
+          "y": 400
+        }
+      ]
+    }
+  ],
+  "conditionalStates": [],
+  "sourceHashes": {
+    "walk": "ef9bd1a468415bdda9605c0a7956d1042167fff98c92248be7d34ac43c78215c",
+    "projection": "8937b1462f9e04125df1ff79e7c276b621479f5243eb4afaf05184d58efc00ce",
+    "art": "e5e02f6fdc16ae3fc1327e7952eff16a4dfab7456d04e85b9606aa5cf5131671"
+  },
+  "validationReportHash": "5cd96ce8cb95c9dab38dd5fe479ea537b8158abd3e67470accbe2ef3219f244f",
+  "compileReport": {
+    "ok": true,
+    "errors": [],
+    "warnings": [],
+    "reachability": {
+      "canonical": [
+        "dais_arena_floor"
+      ],
+      "compiled": [
+        "dais_arena_floor"
+      ],
+      "isomorphic": true
+    },
+    "walkHash": "ef9bd1a468415bdda9605c0a7956d1042167fff98c92248be7d34ac43c78215c"
+  }
+}

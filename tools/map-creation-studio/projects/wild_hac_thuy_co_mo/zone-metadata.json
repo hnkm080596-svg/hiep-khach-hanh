@@ -1,0 +1,169 @@
+{
+  "zoneId": "wild_hac_thuy_co_mo",
+  "displayName": "Thung Lung Co Khoang",
+  "zoneTierIndex": 3,
+  "isSafeZone": false,
+  "category": "wilderness",
+  "regionCategory": "wilderness",
+  "shardMaxPlayers": 20,
+  "ambientAudioKey": "mountainCliff",
+  "defaultSurfaceTerrain": "Rock00",
+  "sourceManifest": "public/assets/maps/wild_hac_thuy_co_mo/living-layers.json",
+  "publishedGround": "public/assets/maps/wild_hac_thuy_co_mo/overview.png",
+  "canvas": {
+    "width": 7040,
+    "height": 6720
+  },
+  "camera": {
+    "type": "ORTHO",
+    "pitchDeg": 44.0,
+    "yawDeg": 52.0,
+    "orthoScaleMeters": 162.249
+  },
+  "scalePxPerMeter": 43.39,
+  "safeSpawn": {
+    "x": 4680,
+    "y": 5048
+  },
+  "relayStation": {
+    "id": "relay_wild_hac_thuy_co_mo",
+    "label": "Dich Tram Thung Lung Co Khoang",
+    "position": {
+      "x": 4904,
+      "y": 4968
+    },
+    "interactionRadius": 65
+  },
+  "portals": [
+    {
+      "id": "portal_wild_co_mo_to_hac_thuy",
+      "toZone": "town_hac_thuy",
+      "targetSpawn": {
+        "x": 3232,
+        "y": 2192
+      },
+      "position": {
+        "x": 5496,
+        "y": 5784
+      },
+      "arrowDirection": "south"
+    },
+    {
+      "id": "portal_wild_co_mo_to_chuong_lam",
+      "toZone": "wild_hac_thuy_chuong_lam",
+      "targetSpawn": {
+        "x": 624,
+        "y": 1824
+      },
+      "position": {
+        "x": 3320,
+        "y": 1192
+      },
+      "arrowDirection": "north"
+    }
+  ],
+  "bossSpawns": {
+    "boss_wild_co_mo": {
+      "id": "boss_wild_co_mo",
+      "tier": "elite_boss",
+      "position": {
+        "x": 3416,
+        "y": 2008
+      }
+    }
+  },
+  "gatheringNodes": [
+    {
+      "id": "node_co_mo_water_spring_shared_1",
+      "element": "water",
+      "resourceKind": "spring",
+      "availability": "shared",
+      "unlimited": true,
+      "position": {
+        "x": 4440,
+        "y": 5240
+      }
+    },
+    {
+      "id": "node_co_mo_metal_ore_shared_1",
+      "element": "metal",
+      "resourceKind": "ore",
+      "availability": "shared",
+      "unlimited": true,
+      "position": {
+        "x": 3944,
+        "y": 4232
+      }
+    },
+    {
+      "id": "node_co_mo_wood_timber_shared_1",
+      "element": "wood",
+      "resourceKind": "timber",
+      "availability": "shared",
+      "unlimited": true,
+      "position": {
+        "x": 3208,
+        "y": 3176
+      }
+    },
+    {
+      "id": "node_co_mo_metal_ore_contested_1",
+      "element": "metal",
+      "resourceKind": "ore",
+      "availability": "contested",
+      "unlimited": false,
+      "position": {
+        "x": 5368,
+        "y": 4344
+      }
+    },
+    {
+      "id": "node_co_mo_wood_timber_contested_1",
+      "element": "wood",
+      "resourceKind": "timber",
+      "availability": "contested",
+      "unlimited": false,
+      "position": {
+        "x": 2488,
+        "y": 1960
+      }
+    },
+    {
+      "id": "node_co_mo_water_spring_contested_1",
+      "element": "water",
+      "resourceKind": "spring",
+      "availability": "contested",
+      "unlimited": false,
+      "position": {
+        "x": 3960,
+        "y": 2136
+      }
+    }
+  ],
+  "patrolWaypoints": {
+    "patrol_01": {
+      "x": 4616,
+      "y": 5656
+    },
+    "patrol_02": {
+      "x": 5304,
+      "y": 5320
+    },
+    "patrol_03": {
+      "x": 3688,
+      "y": 3768
+    },
+    "patrol_04": {
+      "x": 3464,
+      "y": 2600
+    },
+    "patrol_05": {
+      "x": 2904,
+      "y": 2216
+    },
+    "patrol_06": {
+      "x": 3864,
+      "y": 1800
+    }
+  }
+}

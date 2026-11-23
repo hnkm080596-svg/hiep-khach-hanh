@@ -1,0 +1,163 @@
+{
+  "zoneId": "wild_to_chau_thai_ho",
+  "zoneTierIndex": 2,
+  "isSafeZone": false,
+  "regionCategory": "wilderness",
+  "shardMaxPlayers": 20,
+  "sourceManifest": "public/assets/maps/wild_to_chau_thai_ho/living-layers.json",
+  "publishedGround": "public/assets/maps/wild_to_chau_thai_ho/overview.png",
+  "canvas": {
+    "width": 6400,
+    "height": 5120
+  },
+  "camera": {
+    "type": "ORTHO",
+    "pitchDeg": 50,
+    "yawDeg": 24,
+    "orthoScaleMeters": 147.499
+  },
+  "scalePxPerMeter": 43.39,
+  "safeSpawn": {
+    "x": 2536,
+    "y": 3080
+  },
+  "relayStation": {
+    "id": "relay_wild_to_chau_thai_ho",
+    "label": "Dich Tram Ben Bich Ba",
+    "position": {
+      "x": 2840,
+      "y": 3160
+    },
+    "interactionRadius": 65
+  },
+  "portals": [
+    {
+      "id": "portal_wild_thai_ho_to_to_chau",
+      "toZone": "town_to_chau",
+      "targetSpawn": {
+        "x": 3888,
+        "y": 2512
+      },
+      "position": {
+        "x": 1752,
+        "y": 4168
+      }
+    },
+    {
+      "id": "portal_wild_thai_ho_to_duoc_son",
+      "toZone": "wild_to_chau_duoc_son",
+      "targetSpawn": {
+        "x": 3200,
+        "y": 2400
+      },
+      "position": {
+        "x": 2632,
+        "y": 1848
+      }
+    }
+  ],
+  "bossSpawns": {
+    "boss_wild_thai_ho": {
+      "id": "boss_wild_thai_ho",
+      "tier": "elite_boss",
+      "position": {
+        "x": 3496,
+        "y": 2904
+      }
+    }
+  },
+  "gatheringNodes": [
+    {
+      "id": "node_thai_ho_water_fish_shared_1",
+      "element": "water",
+      "resourceKind": "fish",
+      "availability": "shared",
+      "unlimited": true,
+      "position": {
+        "x": 2872,
+        "y": 2344
+      }
+    },
+    {
+      "id": "node_thai_ho_wood_herb_shared_1",
+      "element": "wood",
+      "resourceKind": "herb",
+      "availability": "shared",
+      "unlimited": true,
+      "position": {
+        "x": 2472,
+        "y": 2872
+      }
+    },
+    {
+      "id": "node_thai_ho_wood_lumber_shared_1",
+      "element": "wood",
+      "resourceKind": "lumber",
+      "availability": "shared",
+      "unlimited": true,
+      "position": {
+        "x": 1528,
+        "y": 3960
+      }
+    },
+    {
+      "id": "node_thai_ho_water_fish_contested_1",
+      "element": "water",
+      "resourceKind": "fish",
+      "availability": "contested",
+      "unlimited": false,
+      "position": {
+        "x": 3992,
+        "y": 3080
+      }
+    },
+    {
+      "id": "node_thai_ho_wood_herb_contested_1",
+      "element": "wood",
+      "resourceKind": "herb",
+      "availability": "contested",
+      "unlimited": false,
+      "position": {
+        "x": 2424,
+        "y": 1912
+      }
+    },
+    {
+      "id": "node_thai_ho_wood_lumber_contested_1",
+      "element": "wood",
+      "resourceKind": "lumber",
+      "availability": "contested",
+      "unlimited": false,
+      "position": {
+        "x": 1976,
+        "y": 2232
+      }
+    }
+  ],
+  "patrolWaypoints": {
+    "patrol_01": {
+      "x": 1928,
+      "y": 4056
+    },
+    "patrol_02": {
+      "x": 2312,
+      "y": 3384
+    },
+    "patrol_03": {
+      "x": 3128,
+      "y": 3032
+    },
+    "patrol_04": {
+      "x": 3464,
+      "y": 2824
+    },
+    "patrol_05": {
+      "x": 2408,
+      "y": 2504
+    },
+    "patrol_06": {
+      "x": 2248,
+      "y": 2040
+    }
+  }
+}

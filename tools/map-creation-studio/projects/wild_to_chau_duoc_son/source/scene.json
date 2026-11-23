@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "2.3.0-mcs1",
+  "sceneId": "wild_to_chau_duoc_son",
+  "projection": {
+    "projectionId": "mcs-ortho-25d-v1",
+    "version": 1,
+    "canvas": {
+      "width": 11200,
+      "height": 7680
+    },
+    "scale": 1,
+    "tierOffsets": {
+      "t0": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    "yPositive": "down"
+  },
+  "tiers": [
+    {
+      "id": "t0",
+      "elevationUnits": 0
+    }
+  ],
+  "actorProfiles": [
+    {
+      "id": "human",
+      "footRadiusX": 12,
+      "footRadiusY": 6,
+      "plannerRadiusX": 14,
+      "plannerRadiusY": 7
+    }
+  ],
+  "artSourceHashes": {
+    "overview": "6b41887c4c1d5ca4555c238b13040530b66d644165544214f2111bf2d355ca5d"
+  },
+  "visualBackdrop": {
+    "id": "backdrop_wild_to_chau_duoc_son_hd2d",
+    "label": "Giang Nam Duoc Son - Hoa Coc (Scene020 Living HD-2D 11200x7680)",
+    "kind": "none",
+    "artSha256": "6b41887c4c1d5ca4555c238b13040530b66d644165544214f2111bf2d355ca5d"
+  },
+  "navigationStatus": "draft",
+  "revision": 1
+}

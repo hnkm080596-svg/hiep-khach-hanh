@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "2.3.0-mcs1",
+  "sceneId": "town_to_chau",
+  "projection": {
+    "projectionId": "mcs-ortho-25d-v1",
+    "version": 1,
+    "canvas": {
+      "width": 11200,
+      "height": 5632
+    },
+    "scale": 1,
+    "tierOffsets": {
+      "t0": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    "yPositive": "down"
+  },
+  "tiers": [
+    {
+      "id": "t0",
+      "elevationUnits": 0
+    }
+  ],
+  "actorProfiles": [
+    {
+      "id": "human",
+      "footRadiusX": 12,
+      "footRadiusY": 6,
+      "plannerRadiusX": 14,
+      "plannerRadiusY": 7
+    }
+  ],
+  "artSourceHashes": {
+    "overview": "d42f5e262242bb5da3c6824c86b2e4a17543984c3e9c8f21620100ee5b4c4b2b"
+  },
+  "visualBackdrop": {
+    "id": "backdrop_town_to_chau_hd2d",
+    "label": "To Chau Thanh (Scene012 Living HD-2D 11200x5632)",
+    "kind": "none",
+    "artSha256": "d42f5e262242bb5da3c6824c86b2e4a17543984c3e9c8f21620100ee5b4c4b2b"
+  },
+  "navigationStatus": "draft",
+  "revision": 1
+}

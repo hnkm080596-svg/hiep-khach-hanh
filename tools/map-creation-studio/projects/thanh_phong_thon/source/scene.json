@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "2.3.0-mcs1",
+  "sceneId": "thanh_phong_thon",
+  "projection": {
+    "projectionId": "mcs-ortho-25d-v1",
+    "version": 1,
+    "canvas": {
+      "width": 5400,
+      "height": 3600
+    },
+    "scale": 1,
+    "tierOffsets": {
+      "t0": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    "yPositive": "down"
+  },
+  "tiers": [
+    {
+      "id": "t0",
+      "elevationUnits": 0
+    }
+  ],
+  "actorProfiles": [
+    {
+      "id": "human",
+      "footRadiusX": 12,
+      "footRadiusY": 6,
+      "plannerRadiusX": 14,
+      "plannerRadiusY": 7
+    }
+  ],
+  "artSourceHashes": {
+    "ground": "d337355451117b748909f5e0bff5c8d30f8a9c80c0c36b27ad8eac8699752111",
+    "maskDigest": "799e8f07f6f9da2562b786699ecd0432b9cf409158f33ce5aabd0a2bba561584"
+  },
+  "visualBackdrop": {
+    "id": "backdrop_thanh_phong_thon_hd2d",
+    "label": "Thanh Phong Thon (Scene10 Living HD-2D 5400x3600)",
+    "kind": "none",
+    "artSha256": "d337355451117b748909f5e0bff5c8d30f8a9c80c0c36b27ad8eac8699752111"
+  },
+  "navigationStatus": "draft",
+  "revision": 1
+}

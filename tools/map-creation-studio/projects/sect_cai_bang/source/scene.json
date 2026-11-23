@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "2.3.0-mcs1",
+  "sceneId": "sect_cai_bang",
+  "projection": {
+    "projectionId": "mcs-ortho-25d-v1",
+    "version": 1,
+    "canvas": {
+      "width": 5472,
+      "height": 3200
+    },
+    "scale": 1,
+    "tierOffsets": {
+      "t0": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    "yPositive": "down"
+  },
+  "tiers": [
+    {
+      "id": "t0",
+      "elevationUnits": 0
+    }
+  ],
+  "actorProfiles": [
+    {
+      "id": "human",
+      "footRadiusX": 12,
+      "footRadiusY": 6,
+      "plannerRadiusX": 14,
+      "plannerRadiusY": 7
+    }
+  ],
+  "artSourceHashes": {
+    "overview": "80b5ee9f51feef0fb6ebf8a49610e507bbb64363ce77456c47f62581a93f5df0"
+  },
+  "visualBackdrop": {
+    "id": "backdrop_sect_cai_bang_hd2d",
+    "label": "Cai Bang Tong Da (Scene037 Living HD-2D 5472x3200)",
+    "kind": "none",
+    "artSha256": "80b5ee9f51feef0fb6ebf8a49610e507bbb64363ce77456c47f62581a93f5df0"
+  },
+  "navigationStatus": "draft",
+  "revision": 1
+}

@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "2.3.0-mcs1",
+  "sceneId": "town_lac_duong",
+  "projection": {
+    "projectionId": "mcs-ortho-25d-v1",
+    "version": 1,
+    "canvas": {
+      "width": 11232,
+      "height": 5496
+    },
+    "scale": 1,
+    "tierOffsets": {
+      "t0": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    "yPositive": "down"
+  },
+  "tiers": [
+    {
+      "id": "t0",
+      "elevationUnits": 0
+    }
+  ],
+  "actorProfiles": [
+    {
+      "id": "human",
+      "footRadiusX": 12,
+      "footRadiusY": 6,
+      "plannerRadiusX": 14,
+      "plannerRadiusY": 7
+    }
+  ],
+  "artSourceHashes": {
+    "overview": "2c3839e07c21f9adde267f3cd9e44c20810021cce3fa6a8dacf4d50ceffabc30"
+  },
+  "visualBackdrop": {
+    "id": "backdrop_town_lac_duong_hd2d",
+    "label": "Lac Duong Thanh (Scene00 Living HD-2D 11232x5496)",
+    "kind": "none",
+    "artSha256": "2c3839e07c21f9adde267f3cd9e44c20810021cce3fa6a8dacf4d50ceffabc30"
+  },
+  "navigationStatus": "draft",
+  "revision": 1
+}
