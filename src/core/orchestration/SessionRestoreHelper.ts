@@ -3,6 +3,7 @@
 import type { z } from 'zod'
 import { VO_MON_BASE_INSIGHT_PER_SECOND, VO_MON_BASIC_KIT_ID, VO_MON_BASIC_SKILLS } from '../../data/martial-arts/voMonBasicKit'
 import { equipmentSliceSchema } from '../contracts/equipment'
+import { createDefaultJianghuProfile } from '../contracts/jianghu'
 import { dungeonRewardSliceSchema } from '../contracts/dungeonReward'
 import {
   createDefaultMultiplayerSlice,
@@ -58,6 +59,7 @@ export function createInitialSessionSlices(
       staminaMax: 480,
       staminaLastRefillMs: safeNow,
       spritePackId: 'vo_mon_nam_ba026',
+      jianghu: createDefaultJianghuProfile(),
     },
     world: {
       currentZoneId: zone.id,

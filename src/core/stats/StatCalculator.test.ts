@@ -104,4 +104,26 @@ describe('Stats domain: linear x10 Flat & exponential K_zone Hyperbolic Rating',
     expect(computeHyperbolicRate(-10, 0.75, 250)).toBe(0)
     expect(computeHyperbolicRate(Number.NaN, 0.75, 250)).toBe(0)
   })
+
+  it('derives hyperbolic Ho Tam (critAvoidanceRating <= 50%, guardRating <= 45%) from Vitality and K_zone', () => {
+    const t0 = resolveCombatStats({ ...DEFAULT_FIVE_BASE_STATS, vitality: 100 }, [], { zoneTierIndex: 0 })
+    const t1 = resolveCombatStats({ ...DEFAULT_FIVE_BASE_STATS, vitality: 1_000 }, [], { zoneTierIndex: 1 })
+    assertResolvedCombatStatsInvariants(t0)
+    assertResolvedCombatStatsInvariants(t1)
+
+    expect(t0.critAvoidanceRating).toBeCloseTo(80, 6)
+    expect(t0.guardRating).toBeCloseTo(80, 6)
+    expect(t0.criticalAvoidance).toBeCloseTo(t1.criticalAvoidance, 6)
+    expect(t0.critDamageReductionPercent).toBeCloseTo(t1.critDamageReductionPercent, 6)
+
+    const capped = resolveCombatStats(DEFAULT_FIVE_BASE_STATS, [
+      { id: 'ca_max', sourceId: 'gear', sourceType: 'equipment', stat: 'critAvoidanceRating', flat: 10_000_000 },
+      { id: 'gd_max', sourceId: 'gear', sourceType: 'equipment', stat: 'guardRating', flat: 10_000_000 },
+      { id: 'ca_flat', sourceId: 'buff', sourceType: 'buff', stat: 'criticalAvoidance', flat: 0.9 },
+      { id: 'gd_flat', sourceId: 'buff', sourceType: 'buff', stat: 'critDamageReductionPercent', flat: 0.9 },
+    ])
+    assertResolvedCombatStatsInvariants(capped)
+    expect(capped.criticalAvoidance).toBe(0.5)
+    expect(capped.critDamageReductionPercent).toBe(0.45)
+  })
 })

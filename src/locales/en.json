@@ -3230,5 +3230,69 @@
         "mist": "Mist"
       }
     }
+  },
+  "combatStats": {
+    "critAvoidanceRating": "Crit Avoidance Rating",
+    "guardRating": "Guard Rating",
+    "critDamageReductionPercent": "Crit Damage Reduction",
+    "passiveQiBudget": "Passive Qi Budget",
+    "passiveQiBudgetExceeded": "Exceeds Passive Qi Budget.",
+    "pvpSingleHitCap": "PvP Single-Hit Cap"
+  },
+  "qualifications": {
+    "title": "Martial & Wu Xing Qualifications",
+    "specializationBonus": "Specialization Bonus",
+    "sameStyleDissolve": "Same-Style Dissolve",
+    "weapons": {
+      "fist": "Fist & Palm",
+      "sword": "Sword",
+      "saber": "Saber",
+      "spear_staff": "Spear & Staff",
+      "dual_dagger": "Dual Daggers",
+      "hidden_flute": "Hidden Weapon & Flute"
+    },
+    "elements": {
+      "metal": "Metal Affinity",
+      "wood": "Wood Affinity",
+      "water": "Water Affinity",
+      "fire": "Fire Affinity",
+      "earth": "Earth Affinity"
+    }
+  },
+  "jianghuProfile": {
+    "title": "Jianghu Profile",
+    "insight": "Insight",
+    "karma": "Karma & Killing Intent",
+    "reputation": "Jianghu Reputation",
+    "fortune": "Fortune",
+    "reputationTiers": {
+      "nameless": "Nameless Wanderer",
+      "rising_hero": "Rising Hero",
+      "grand_chivalrous": "Grand Chivalrous",
+      "jianghu_supreme": "Jianghu Supreme"
+    },
+    "alignments": {
+      "chivalrous": "Chivalrous",
+      "neutral": "Neutral",
+      "notorious": "Notorious"
+    }
+  },
+  "dualSealAffixes": {
+    "affix_taiji_sword_intent": {
+      "name": "Taiji Sword Intent",
+      "desc": "Hits build Taiji Intent; casting Agile against an Earth-sealed foe reduces Ultimate cooldown and boosts Earth Penetration."
+    },
+    "affix_vajra_ward_rebound": {
+      "name": "Vajra Ward Rebound",
+      "desc": "Taking damage builds Vajra Force; on ward break against a Metal-sealed foe, erupts Metal rebound damage and boosts Guard."
+    },
+    "affix_five_gu_poison_chain": {
+      "name": "Five-Gu Poison Chain",
+      "desc": "Hits build Gu Venom stacks; triggering a reaction on a foe with 4 Wood seals erupts Wood burst and cuts healing."
+    },
+    "affix_emerald_sea_qi_drain": {
+      "name": "Emerald Sea Qi Drain",
+      "desc": "Skill casts build Harmonic Resonance; hitting a Water-sealed foe below 40% MP drains MP and slows them."
+    }
   }
 }

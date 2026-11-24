@@ -89,6 +89,7 @@ export class WorldCombatRuntime {
       m2Hook: createM2CombatResolverHook({
         bridge: this.m2Bridge, getContext: () => this.m2Context, vitals: this.hitPipeline.vitals,
         hasTargetSeal: (id) => this.reactionAdapter.getActiveSealBadges(id).length > 0,
+        getTargetSealStacks: (id) => Object.fromEntries(this.reactionAdapter.getActiveSealBadges(id).map((b) => [b.element, b.stacks])),
         reduceAgileCooldown: (sec) => {
           const curr = this.playerActor?.cooldownBySlot.get('agile') ?? 0
           if (curr > 0 && this.playerActor) this.playerActor.cooldownBySlot.set('agile', Math.max(0, curr - sec))

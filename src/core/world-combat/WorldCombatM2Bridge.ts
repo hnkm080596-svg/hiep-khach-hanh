@@ -16,7 +16,7 @@ import { VO_MON_SKILL_BY_SLOT } from '../../data/martial-arts/voMonBasicKit'
 import { ALL_TALENTS_BY_ID } from '../../data/talents/talentPoolCatalog'
 import { aggregateBodyStatModifiers } from '../body/BodyProgressionSystem'
 import type { BreakthroughPlayerSkillPort } from '../contracts/breakthrough'
-import type { CombatSkillDef, SkillSlotId } from '../contracts/combat'
+import type { CombatSkillDef, ElementOrPhysical, SkillSlotId } from '../contracts/combat'
 import type { EquipmentSlice } from '../contracts/equipment'
 import type { NatalWeaponSlice } from '../contracts/natalWeapon'
 import type { ProfessionEconomySlice } from '../contracts/professionEconomy'
@@ -29,7 +29,9 @@ import {
   aggregateEquipmentStatModifiers,
   resolveEffectiveSocketedGems,
 } from '../equipment/EquipmentSystem'
+import type { ElementType } from '../foundation/element'
 import { aggregateAllCombatNodeAndPassiveModifiers, getCombatBoxExecutor } from '../nodes/CombatBoxExecutor'
+import { DualSealAffixRunner } from '../nodes/DualSealAffixRunner'
 import type { MartialSectRegistry } from '../sect/MartialSectRegistry'
 import {
   collectSectCombatStatModifiers,
@@ -43,6 +45,15 @@ import {
   TalentRealtimeCombatState,
 } from '../talent/TalentSystem'
 import {
+  collectActiveDualSealAffixes,
+  grantKillWeaponQualification,
+  mergeDualSealIntoM2Output,
+  resolveBridgeAttackQualifications,
+  type M2CombatBonusOutput,
+} from './WorldCombatDualSealHelper'
+
+export type { M2CombatBonusOutput }
+import {
   buildM4CombatStatModifiers,
   createNatalWeaponCombatTimers,
   resetNatalWeaponCombatTimers,
@@ -51,6 +62,7 @@ import {
 export interface WorldCombatM2Context {
   readonly progression: ProgressionSlice
   readonly equipment: EquipmentSlice
+  readonly equippedCombatKitId?: string
   readonly sect?: SectSlice
   readonly sectRegistry?: MartialSectRegistry
   readonly equipmentSuppressed?: boolean
@@ -59,21 +71,15 @@ export interface WorldCombatM2Context {
   readonly runtimeNowMs?: number
 }
 
-export interface M2CombatBonusOutput {
-  readonly bonusDamage: number
-  readonly healHp: number
-  readonly restoreMp: number
-  readonly shieldWard: number
-  readonly agileCooldownReduceSec: number
-}
-
 export class WorldCombatM2Bridge {
   readonly setRunner = new EquipmentSetCombatRunner()
   readonly talentState = new TalentRealtimeCombatState()
+  readonly dualSealRunner = new DualSealAffixRunner()
   readonly m4Timers = createNatalWeaponCombatTimers()
 
   reset(): void {
     this.talentState.reset()
+    this.dualSealRunner.reset()
     resetNatalWeaponCombatTimers(this.m4Timers)
   }
 
@@ -133,36 +139,17 @@ export class WorldCombatM2Bridge {
     }
 
     const executor = getCombatBoxExecutor(kit.archetype)
-    const resolvedList = executor.resolveActiveSkills(
-      kit,
-      nodeLevels,
-      passives,
-      kitLevel,
-      extraSkillDamagePct,
-    )
+    const resolvedList = executor.resolveActiveSkills(kit, nodeLevels, passives, kitLevel, extraSkillDamagePct)
     const bySlot: Record<SkillSlotId, CombatSkillDef> = { ...VO_MON_SKILL_BY_SLOT }
-    for (const s of resolvedList) {
-      bySlot[s.slotId] = s
-    }
+    for (const s of resolvedList) bySlot[s.slotId] = s
     return bySlot
   }
 
   createBreakthroughSkillPort(
-    combatSlice: CombatSlice,
-    progressionSlice: ProgressionSlice,
-    equipmentSlice: EquipmentSlice,
-    equipmentSuppressed: boolean,
-    sectRegistry?: MartialSectRegistry,
-    sectSlice?: SectSlice,
+    combatSlice: CombatSlice, progressionSlice: ProgressionSlice, equipmentSlice: EquipmentSlice,
+    equipmentSuppressed: boolean, sectRegistry?: MartialSectRegistry, sectSlice?: SectSlice,
   ): BreakthroughPlayerSkillPort {
-    const skills = this.resolveEquippedSkills(
-      combatSlice,
-      progressionSlice,
-      equipmentSlice,
-      equipmentSuppressed,
-      sectRegistry,
-      sectSlice,
-    )
+    const skills = this.resolveEquippedSkills(combatSlice, progressionSlice, equipmentSlice, equipmentSuppressed, sectRegistry, sectSlice)
     return {
       getEquippedSkills: () => skills,
       computeSkillDamageMultiplier: (skill) => skill.powerMultiplier,
@@ -202,6 +189,9 @@ export class WorldCombatM2Bridge {
         .map((id) => getSharedPassiveById(id) ?? sectRegistry?.findPassive(id))
         .filter((p): p is SharedPassiveDef => p !== undefined)
 
+      this.dualSealRunner.syncActiveAffixes(
+        collectActiveDualSealAffixes(combatKit, combatNodeLevels, equippedPassives),
+      )
       mods.push(
         ...aggregateAllCombatNodeAndPassiveModifiers({
           combatKit,
@@ -223,6 +213,7 @@ export class WorldCombatM2Bridge {
       ...aggregateStaticTalentStatModifiers(progression, ALL_TALENTS_BY_ID),
       ...buildLowHpTalentStatModifiers(new Set(progression.selectedTalentIds), playerHpFraction),
       ...this.talentState.getDynamicStatModifiers(),
+      ...this.dualSealRunner.getActiveBuffModifiers(),
       ...collectSectCombatStatModifiers(sect, progression, sectRegistry).modifiers,
     )
 
@@ -244,8 +235,21 @@ export class WorldCombatM2Bridge {
     return resolveCombatStats(playerSlice.baseStats, mods, { zoneTierIndex })
   }
 
+  resolveAttackQualifications(
+    context: WorldCombatM2Context,
+    skillElement: ElementOrPhysical,
+  ): { readonly weaponQualification: number; readonly elementQualification: number } {
+    return resolveBridgeAttackQualifications({
+      equippedCombatKitId: context.equippedCombatKitId,
+      sectRegistry: context.sectRegistry,
+      progression: context.progression,
+      skillElement,
+    })
+  }
+
   tick(dtSeconds: number, stats: ResolvedCombatStats, suppressed = false): M2CombatBonusOutput {
     this.talentState.tick(dtSeconds)
+    this.dualSealRunner.tick(dtSeconds)
     if (suppressed) {
       return { bonusDamage: 0, healHp: 0, restoreMp: 0, shieldWard: 0, agileCooldownReduceSec: 0 }
     }
@@ -257,19 +261,26 @@ export class WorldCombatM2Bridge {
     stats: ResolvedCombatStats,
     progression: ProgressionSlice,
     suppressed = false,
+    targetSealStacks: Partial<Readonly<Record<ElementType, number>>> = {},
   ): M2CombatBonusOutput {
-    if (slotId === 'agile') {
-      this.talentState.recordEvadeOrAgileSkill(new Set(progression.selectedTalentIds))
-    }
-    if (suppressed) {
-      return { bonusDamage: 0, healHp: 0, restoreMp: 0, shieldWard: 0, agileCooldownReduceSec: 0 }
-    }
-    return this.setRunner.onSkillCast(slotId, stats)
+    if (slotId === 'agile') this.talentState.recordEvadeOrAgileSkill(new Set(progression.selectedTalentIds))
+    const ds = this.dualSealRunner.evaluateEvent({
+      event: slotId === 'agile' ? 'on_agile_cast' : 'on_skill_cast',
+      targetSealStacks,
+      stats,
+      qualifications: progression.qualifications,
+    })
+    const setRes = suppressed
+      ? { bonusDamage: 0, healHp: 0, restoreMp: 0, shieldWard: 0, agileCooldownReduceSec: 0 }
+      : this.setRunner.onSkillCast(slotId, stats)
+    return mergeDualSealIntoM2Output(setRes, ds)
   }
 
   onPlayerHit(input: {
     readonly isCrit: boolean
     readonly targetHasSeal: boolean
+    readonly targetSealStacks?: Partial<Readonly<Record<ElementType, number>>>
+    readonly targetMpRatio?: number
     readonly targetTelegraphing: boolean
     readonly playerHasWard: boolean
     readonly playerHpFraction: number
@@ -283,6 +294,13 @@ export class WorldCombatM2Bridge {
       targetHasSealsOrLowHp: input.targetHasSeal,
       playerHpFraction: input.playerHpFraction,
     })
+    const ds = this.dualSealRunner.evaluateEvent({
+      event: 'on_hit',
+      targetSealStacks: input.targetSealStacks ?? {},
+      stats: input.stats,
+      qualifications: input.progression.qualifications,
+      targetMpRatio: input.targetMpRatio,
+    })
     const setRes = input.suppressed
       ? { bonusDamage: 0, healHp: 0, restoreMp: 0, shieldWard: 0, agileCooldownReduceSec: 0 }
       : this.setRunner.onHit({
@@ -293,26 +311,50 @@ export class WorldCombatM2Bridge {
           stats: input.stats,
         })
     return {
-      ...setRes,
+      ...mergeDualSealIntoM2Output(setRes, ds),
       extraFinalDamageMult: 1 + talentBonus.finalDamageBonus,
       extraPenetration: talentBonus.extraPenetration,
     }
   }
 
-  onReactionTriggered(stats: ResolvedCombatStats, suppressed = false): M2CombatBonusOutput {
-    if (suppressed) {
-      return { bonusDamage: 0, healHp: 0, restoreMp: 0, shieldWard: 0, agileCooldownReduceSec: 0 }
-    }
-    return this.setRunner.onReactionTriggered(stats)
+  onReactionTriggered(
+    stats: ResolvedCombatStats,
+    suppressed = false,
+    progression?: ProgressionSlice,
+    targetSealStacks: Partial<Readonly<Record<ElementType, number>>> = {},
+  ): M2CombatBonusOutput {
+    const ds = this.dualSealRunner.evaluateEvent({
+      event: 'on_reaction_triggered',
+      targetSealStacks,
+      stats,
+      qualifications: progression?.qualifications,
+    })
+    const setRes = suppressed
+      ? { bonusDamage: 0, healHp: 0, restoreMp: 0, shieldWard: 0, agileCooldownReduceSec: 0 }
+      : this.setRunner.onReactionTriggered(stats)
+    return mergeDualSealIntoM2Output(setRes, ds)
   }
 
-  onEnemyKilled(expGained: number, playerSlice: PlayerSlice, progression: ProgressionSlice): void {
+  onEnemyKilled(
+    expGained: number,
+    playerSlice: PlayerSlice,
+    progression: ProgressionSlice,
+    context?: WorldCombatM2Context,
+  ): void {
     const talentSet = new Set(progression.selectedTalentIds)
     this.talentState.recordPlayerKill(talentSet)
     if (talentSet.has('di_chien_duong_vo') && expGained > 0) {
       const bonusInsight = Number((expGained * 0.15).toFixed(4))
       playerSlice.insightCurrent = Number((playerSlice.insightCurrent + bonusInsight).toFixed(4))
       playerSlice.totalInsightGained = Number((playerSlice.totalInsightGained + bonusInsight).toFixed(4))
+    }
+    if (expGained > 0 && context) {
+      grantKillWeaponQualification({
+        equippedCombatKitId: context.equippedCombatKitId,
+        sectRegistry: context.sectRegistry,
+        playerSlice,
+        progression,
+      })
     }
   }
 
@@ -322,16 +364,28 @@ export class WorldCombatM2Bridge {
     readonly wardBrokeNow: boolean
     readonly stats: ResolvedCombatStats
     readonly progression: ProgressionSlice
+    readonly targetSealStacks?: Partial<Readonly<Record<ElementType, number>>>
     readonly suppressed?: boolean
   }): M2CombatBonusOutput {
     const talentSet = new Set(input.progression.selectedTalentIds)
     const wardShieldProc = this.talentState.recordPlayerDamaged(talentSet, input.wardBrokeNow)
+    const dsDmg = this.dualSealRunner.evaluateEvent({
+      event: 'on_damage_taken',
+      targetSealStacks: input.targetSealStacks ?? {},
+      stats: input.stats,
+      qualifications: input.progression.qualifications,
+    })
     const setRes = input.suppressed
       ? { bonusDamage: 0, healHp: 0, restoreMp: 0, shieldWard: 0, agileCooldownReduceSec: 0 }
       : this.setRunner.onDamageTaken(input.damageTaken, input.playerHasWard, input.stats)
-    return {
-      ...setRes,
-      shieldWard: setRes.shieldWard + (wardShieldProc ? Math.round(input.stats.maxHp * 0.1) : 0),
-    }
+    const merged = mergeDualSealIntoM2Output(setRes, dsDmg, wardShieldProc ? Math.round(input.stats.maxHp * 0.1) : 0)
+    if (!input.wardBrokeNow) return merged
+    const dsBreak = this.dualSealRunner.evaluateEvent({
+      event: 'on_ward_break',
+      targetSealStacks: input.targetSealStacks ?? {},
+      stats: input.stats,
+      qualifications: input.progression.qualifications,
+    })
+    return mergeDualSealIntoM2Output(merged, dsBreak)
   }
 }

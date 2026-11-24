@@ -33,10 +33,14 @@ const ATTR_ELEMENT_POWER_PER_ATTUNEMENT = 1.0
 const ATTR_MAX_HP_PER_VIT = 10.0
 const ATTR_HP_REGEN_PER_VIT = 0.15
 const ATTR_ENDURANCE_THRESHOLD_PER_VIT = 0.5
+const ATTR_CRIT_AVOIDANCE_RATING_PER_VIT = 0.8
+const ATTR_GUARD_RATING_PER_VIT = 0.8
 
 const ARMOR_MITIGATION_CAP = 0.75
 const CRIT_RATE_BONUS_CAP = 0.7
 const CRIT_DAMAGE_BONUS_CAP = 1.5
+const CRIT_AVOIDANCE_CAP = 0.5
+const CRIT_DAMAGE_REDUCTION_CAP = 0.45
 const AILMENT_RESIST_CAP = 0.75
 const AILMENT_POTENCY_CAP = 1.5
 
@@ -89,12 +93,15 @@ function createZeroStatMap(baseStats: FiveBaseStats): NumericStatMap {
     armorRating: 0,
     critRating: 0,
     critDamageRating: 0,
+    critAvoidanceRating: 0,
+    guardRating: 0,
     ailmentResistRating: 0,
     ailmentPotencyRating: 0,
     armorMitigationPercent: 0,
     criticalRate: 0.05,
     criticalDamage: 1.5,
     criticalAvoidance: 0,
+    critDamageReductionPercent: 0,
     ailmentResistPercent: 0,
     ailmentPotencyPercent: 0,
     blockChance: 0.05,
@@ -217,21 +224,15 @@ function deriveFiveBaseStatModifiers(baseStats: FiveBaseStats): StatModifier[] {
     flatAttrMod('dexterity', 'evasionRating', baseStats.dexterity * ATTR_EVASION_PER_DEX),
     flatAttrMod('dexterity', 'critRating', baseStats.dexterity * ATTR_CRIT_RATING_PER_DEX),
     flatAttrMod('intelligence', 'critDamageRating', baseStats.intelligence * ATTR_CRIT_DMG_RATING_PER_INT),
-    flatAttrMod(
-      'intelligence',
-      'ailmentResistRating',
-      baseStats.intelligence * ATTR_AILMENT_RESIST_RATING_PER_INT,
-    ),
-    flatAttrMod(
-      'intelligence',
-      'ailmentPotencyRating',
-      baseStats.intelligence * ATTR_AILMENT_POTENCY_RATING_PER_INT,
-    ),
+    flatAttrMod('intelligence', 'ailmentResistRating', baseStats.intelligence * ATTR_AILMENT_RESIST_RATING_PER_INT),
+    flatAttrMod('intelligence', 'ailmentPotencyRating', baseStats.intelligence * ATTR_AILMENT_POTENCY_RATING_PER_INT),
     flatAttrMod('intelligence', 'maxMp', baseStats.intelligence * ATTR_MAX_MP_PER_INT),
     flatAttrMod('intelligence', 'mpRegenPerSecond', baseStats.intelligence * ATTR_MP_REGEN_PER_INT),
     flatAttrMod('vitality', 'maxHp', baseStats.vitality * ATTR_MAX_HP_PER_VIT),
     flatAttrMod('vitality', 'hpRegenPerSecond', baseStats.vitality * ATTR_HP_REGEN_PER_VIT),
     flatAttrMod('vitality', 'enduranceThreshold', baseStats.vitality * ATTR_ENDURANCE_THRESHOLD_PER_VIT),
+    flatAttrMod('vitality', 'critAvoidanceRating', baseStats.vitality * ATTR_CRIT_AVOIDANCE_RATING_PER_VIT),
+    flatAttrMod('vitality', 'guardRating', baseStats.vitality * ATTR_GUARD_RATING_PER_VIT),
   ]
 
   // Attunement adds ONLY linear flat elemental power (zero quadratic percent multiplier).
@@ -305,32 +306,18 @@ export function resolveCombatStats(
   const totalArmorRating = clampFinite(defense + raw.armorRating, 0)
   const critRating = clampFinite(raw.critRating, 0)
   const critDamageRating = clampFinite(raw.critDamageRating, 0)
+  const critAvoidanceRating = clampFinite(raw.critAvoidanceRating, 0)
+  const guardRating = clampFinite(raw.guardRating, 0)
   const ailmentResistRating = clampFinite(raw.ailmentResistRating, 0)
   const ailmentPotencyRating = clampFinite(raw.ailmentPotencyRating, 0)
 
-  const armorMitigationPercent = computeHyperbolicRate(
-    totalArmorRating,
-    ARMOR_MITIGATION_CAP,
-    zoneScale.kZone,
-  )
-  const criticalRate = clampFinite(
-    raw.criticalRate + computeHyperbolicRate(critRating, CRIT_RATE_BONUS_CAP, zoneScale.kZone),
-    0,
-    1,
-  )
-  const criticalDamage = clampFinite(
-    raw.criticalDamage + computeHyperbolicRate(critDamageRating, CRIT_DAMAGE_BONUS_CAP, zoneScale.kZone),
-    1,
-  )
-  const ailmentResistPercent = clampFinite(
-    raw.ailmentResistPercent + computeHyperbolicRate(ailmentResistRating, AILMENT_RESIST_CAP, zoneScale.kZone),
-    0,
-    AILMENT_RESIST_CAP,
-  )
-  const ailmentPotencyPercent = clampFinite(
-    raw.ailmentPotencyPercent + computeHyperbolicRate(ailmentPotencyRating, AILMENT_POTENCY_CAP, zoneScale.kZone),
-    0,
-  )
+  const armorMitigationPercent = computeHyperbolicRate(totalArmorRating, ARMOR_MITIGATION_CAP, zoneScale.kZone)
+  const criticalRate = clampFinite(raw.criticalRate + computeHyperbolicRate(critRating, CRIT_RATE_BONUS_CAP, zoneScale.kZone), 0, 1)
+  const criticalDamage = clampFinite(raw.criticalDamage + computeHyperbolicRate(critDamageRating, CRIT_DAMAGE_BONUS_CAP, zoneScale.kZone), 1)
+  const criticalAvoidance = clampFinite(raw.criticalAvoidance + computeHyperbolicRate(critAvoidanceRating, CRIT_AVOIDANCE_CAP, zoneScale.kZone), 0, CRIT_AVOIDANCE_CAP)
+  const critDamageReductionPercent = clampFinite(raw.critDamageReductionPercent + computeHyperbolicRate(guardRating, CRIT_DAMAGE_REDUCTION_CAP, zoneScale.kZone), 0, CRIT_DAMAGE_REDUCTION_CAP)
+  const ailmentResistPercent = clampFinite(raw.ailmentResistPercent + computeHyperbolicRate(ailmentResistRating, AILMENT_RESIST_CAP, zoneScale.kZone), 0, AILMENT_RESIST_CAP)
+  const ailmentPotencyPercent = clampFinite(raw.ailmentPotencyPercent + computeHyperbolicRate(ailmentPotencyRating, AILMENT_POTENCY_CAP, zoneScale.kZone), 0)
 
   return {
     ...finalizedBase,
@@ -365,12 +352,15 @@ export function resolveCombatStats(
     armorRating: totalArmorRating,
     critRating,
     critDamageRating,
+    critAvoidanceRating,
+    guardRating,
     ailmentResistRating,
     ailmentPotencyRating,
     armorMitigationPercent,
     criticalRate,
     criticalDamage,
-    criticalAvoidance: clampFinite(raw.criticalAvoidance, 0, 1),
+    criticalAvoidance,
+    critDamageReductionPercent,
     ailmentResistPercent,
     ailmentPotencyPercent,
     blockChance: clampFinite(raw.blockChance, 0, 0.9),

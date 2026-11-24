@@ -8,6 +8,7 @@ import type {
   ProfessionHeartMethodDef,
   ProgressionSlice,
 } from '../contracts/progression'
+import { createDefaultQualificationProfile } from '../contracts/qualifications'
 
 export function createDefaultProgressionSlice(
   starterCombatKitId = VO_MON_BASIC_KIT_ID,
@@ -42,6 +43,7 @@ export function createDefaultProgressionSlice(
     pendingBreakthroughTalentChoices: [],
     ordinaryAptitudeStarterSeedRolled: false,
     breakthroughHistory: {},
+    qualifications: createDefaultQualificationProfile(),
   }
 }
 import type { CombatSlice, PlayerSlice } from '../contracts/saveSlices'

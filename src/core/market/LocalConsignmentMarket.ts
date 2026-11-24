@@ -5,7 +5,6 @@ import { SEEDED_LOCAL_MARKET_OFFERS } from '../../data/professions/wuXingWorldNo
 import type { EquipmentItemInstance, EquipmentSlice } from '../contracts/equipment'
 import {
   BASE_CONSIGNMENT_SLOTS,
-  CONSIGNMENT_DEPOSIT_RATE,
   CONSIGNMENT_LISTING_TTL_MS,
   CONSIGNMENT_TAX_RATE,
   MARKET_MAIL_TTL_MS,
@@ -19,6 +18,7 @@ import type { RealmId } from '../foundation/realm'
 import { creditSilver } from '../economy/SilverLedger'
 import { addEquipmentToBag } from '../equipment/EquipmentSystem'
 import type { MartialSectRegistry } from '../sect/MartialSectRegistry'
+import { computeReputationMarketBenefits } from '../stats/JianghuProfile'
 import type { ConsignmentMarketActionResult, ConsignmentMarketPort } from './ConsignmentMarketPort'
 
 export class LocalConsignmentMarket implements ConsignmentMarketPort {
@@ -38,6 +38,7 @@ export class LocalConsignmentMarket implements ConsignmentMarketPort {
     economySlice: ProfessionEconomySlice,
     sectSlice?: SectSlice,
     sectRegistry?: MartialSectRegistry,
+    reputation = 0,
   ): number {
     let sectDelta = 0
     if (sectSlice?.activeSectId && sectRegistry) {
@@ -45,9 +46,13 @@ export class LocalConsignmentMarket implements ConsignmentMarketPort {
       const state = sectSlice.sectStateById[sectSlice.activeSectId] ?? {}
       sectDelta = Math.trunc(mod?.ports.marketIntelHook?.getConsignmentSlotDelta?.(state) ?? 0)
     }
+    const repBonusSlots = computeReputationMarketBenefits(reputation).bonusSlots
     return Math.max(
       1,
-      Math.min(MAX_CONSIGNMENT_SLOTS, BASE_CONSIGNMENT_SLOTS + economySlice.bonusConsignmentSlots + sectDelta),
+      Math.min(
+        MAX_CONSIGNMENT_SLOTS,
+        BASE_CONSIGNMENT_SLOTS + economySlice.bonusConsignmentSlots + sectDelta + repBonusSlots,
+      ),
     )
   }
 
@@ -69,9 +74,11 @@ export class LocalConsignmentMarket implements ConsignmentMarketPort {
     readonly economySlice: ProfessionEconomySlice
     readonly sectSlice?: SectSlice
     readonly sectRegistry?: MartialSectRegistry
+    readonly reputation?: number
   }): ConsignmentMarketActionResult {
     this.expireListings(input.economySlice, input.nowMs)
-    const maxSlots = this.getMaxSlots(input.economySlice, input.sectSlice, input.sectRegistry)
+    const rep = input.reputation ?? 0
+    const maxSlots = this.getMaxSlots(input.economySlice, input.sectSlice, input.sectRegistry, rep)
     const activeOwned = input.economySlice.consignmentListings.filter(
       (l) => l.status === 'active' && l.sellerId === input.sellerId,
     ).length
@@ -83,7 +90,8 @@ export class LocalConsignmentMarket implements ConsignmentMarketPort {
       return { ok: false, reason: 'invalid_price_or_quantity' }
     }
     const totalPriceSilver = unitPrice * qty
-    const depositSilver = Math.max(1, Math.round(totalPriceSilver * CONSIGNMENT_DEPOSIT_RATE))
+    const depositRate = computeReputationMarketBenefits(rep).depositRate
+    const depositSilver = Math.max(1, Math.round(totalPriceSilver * depositRate))
     if (input.equipmentSlice.silver < depositSilver) {
       return { ok: false, reason: 'insufficient_silver' }
     }

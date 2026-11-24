@@ -3230,5 +3230,69 @@
         "mist": "Sương mù"
       }
     }
+  },
+  "combatStats": {
+    "critAvoidanceRating": "Điểm Hộ Tâm (Kháng Bạo)",
+    "guardRating": "Điểm Hộ Tâm (Giảm ST Bạo)",
+    "critDamageReductionPercent": "Giảm Sát Thương Bạo Kích",
+    "passiveQiBudget": "Ngân Sách Chân Khí Bị Động",
+    "passiveQiBudgetExceeded": "Vượt quá Ngân Sách Chân Khí Bị Động.",
+    "pvpSingleHitCap": "Trần Sát Thương Đơn Đòn PvP"
+  },
+  "qualifications": {
+    "title": "Tư Chất Võ Học & Ngũ Hành",
+    "specializationBonus": "Kình Lực Chuyên Tinh",
+    "sameStyleDissolve": "Hóa Giải Chiêu Cùng Hệ",
+    "weapons": {
+      "fist": "Quyền / Chưởng",
+      "sword": "Kiếm Pháp",
+      "saber": "Đao Pháp",
+      "spear_staff": "Thương / Côn",
+      "dual_dagger": "Song Đoản / Chủy Thủ",
+      "hidden_flute": "Ám Khí / Ngọc Tiêu"
+    },
+    "elements": {
+      "metal": "Kim Thông",
+      "wood": "Mộc Thông",
+      "water": "Thủy Thông",
+      "fire": "Hỏa Thông",
+      "earth": "Thổ Thông"
+    }
+  },
+  "jianghuProfile": {
+    "title": "Hồ Sơ Giang Hồ",
+    "insight": "Ngộ Tính",
+    "karma": "Hiệp Nghĩa / Sát Khí",
+    "reputation": "Uy Danh Giang Hồ",
+    "fortune": "Cơ Duyên",
+    "reputationTiers": {
+      "nameless": "Vô Danh Tiểu Tốt",
+      "rising_hero": "Giang Hồ Tân Tú",
+      "grand_chivalrous": "Nhất Đại Hiệp Khách",
+      "jianghu_supreme": "Võ Lâm Chí Tôn"
+    },
+    "alignments": {
+      "chivalrous": "Hiệp Nghĩa",
+      "neutral": "Trung Lập",
+      "notorious": "Truy Nã / Sát Khí"
+    }
+  },
+  "dualSealAffixes": {
+    "affix_taiji_sword_intent": {
+      "name": "Thái Cực Kiếm Ý",
+      "desc": "Đánh trúng tích Thái Cực Ý; thi triển Thân Pháp lên địch dính Ấn Thổ giảm hồi chiêu Tuyệt Kỹ và tăng Xuyên Thổ."
+    },
+    "affix_vajra_ward_rebound": {
+      "name": "Kim Cang Phản Chấn",
+      "desc": "Chịu đòn tích Kim Cang Kình; khi Hộ Thuẫn vỡ trước địch dính Ấn Kim sẽ nổ phản chấn Kim hệ và tăng Hộ Tâm."
+    },
+    "affix_five_gu_poison_chain": {
+      "name": "Ngũ Cổ Liên Hoàn",
+      "desc": "Đánh trúng tích Cổ Độc Ấn; khi kích Phản Ứng Ngũ Hành trên địch có 4 tầng Ấn Mộc sẽ nổ Mộc Độc và cắt hồi phục."
+    },
+    "affix_emerald_sea_qi_drain": {
+      "name": "Bích Hải Tán Khí",
+      "desc": "Thi triển chiêu tích Âm Luật Vận; đánh trúng địch dưới 40% Nội Lực đang dính Ấn Thủy sẽ đốt Nội Lực và làm chậm."
+    }
   }
 }

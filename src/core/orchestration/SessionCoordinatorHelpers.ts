@@ -63,6 +63,7 @@ export function buildAndSyncM2Context(input: {
   const context = {
     progression,
     equipment,
+    equippedCombatKitId: input.slices.combat.equippedCombatKitId,
     sect,
     sectRegistry: input.sectRegistry,
     equipmentSuppressed:

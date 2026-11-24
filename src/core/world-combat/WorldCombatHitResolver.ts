@@ -22,10 +22,12 @@ import type { PlayerVisualSource } from './WorldCombatSnapshot'
 import type { EnemyTemplateEntry } from './WorldCombatSpawnSync'
 
 export interface M2CombatResolverHook {
-  getPreHitBonuses(slotId: SkillSlotId): {
+  getPreHitBonuses(slotId: SkillSlotId, skillElement?: ElementOrPhysical): {
     readonly armorPierceBonus: number
     readonly scopedCritChanceBonus: number
     readonly scopedCritDamageBonus: number
+    readonly attackerWeaponQualification?: number
+    readonly attackerElementQualification?: number
   }
   getIncomingDamageMultiplier(player: PlayerVisualSource): number
   shouldNegateEnemyStrike?(player: PlayerVisualSource): boolean
@@ -85,7 +87,7 @@ export class WorldCombatHitResolver {
     readonly nowMs: number
   }): void {
     const { player, target, skill, hitGroupId, nowMs } = input
-    const preHit = this.ports.m2Hook?.getPreHitBonuses(skill.slotId)
+    const preHit = this.ports.m2Hook?.getPreHitBonuses(skill.slotId, skill.element)
     const outcome = this.ports.hitPipeline.resolveActionHit(player.combatEntity, target.combatEntity, {
       hitGroupId,
       damageType: skill.damageType,
@@ -95,6 +97,8 @@ export class WorldCombatHitResolver {
       armorPierceFraction: Math.min(0.95, (skill.armorPierceFraction ?? 0) + (preHit?.armorPierceBonus ?? 0)),
       scopedCritChanceBonus: preHit?.scopedCritChanceBonus,
       scopedCritDamageBonus: preHit?.scopedCritDamageBonus,
+      attackerWeaponQualification: preHit?.attackerWeaponQualification,
+      attackerElementQualification: preHit?.attackerElementQualification,
       spatialHitConfirmed: true,
     })
 

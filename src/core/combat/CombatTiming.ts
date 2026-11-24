@@ -1,10 +1,11 @@
 // Real-time 2.5D combat cadence, attack interval, cooldown, and stage contact timing helpers.
 
-import type { SkillStageDeliverySpec } from '../contracts/combat'
+import { isPvpCombatContext, type CombatContext, type SkillStageDeliverySpec } from '../contracts/combat'
 
 const MIN_BASIC_ATTACK_SPEED = 10
 export const MIN_ENEMY_ATTACK_INTERVAL_SEC = 1.85
-const MAX_COOLDOWN_REDUCTION = 0.6
+const MAX_COOLDOWN_REDUCTION_PVE = 0.6
+export const MAX_COOLDOWN_REDUCTION_PVP = 0.45
 
 export interface DerivedSkillStageTiming {
   readonly animDurationMs: number
@@ -28,10 +29,14 @@ export function computeEnemyBasicAttackIntervalSec(speed: number): number {
 export function resolveEffectiveCooldownSec(
   baseCooldownSec: number,
   cooldownReductionPercent: number,
+  combatContext: CombatContext = 'pve',
 ): number {
   const safeCd = Number.isFinite(baseCooldownSec) ? Math.max(0, baseCooldownSec) : 0
+  const maxCdr = isPvpCombatContext(combatContext)
+    ? MAX_COOLDOWN_REDUCTION_PVP
+    : MAX_COOLDOWN_REDUCTION_PVE
   const safeCdr = Number.isFinite(cooldownReductionPercent)
-    ? Math.min(MAX_COOLDOWN_REDUCTION, Math.max(0, cooldownReductionPercent))
+    ? Math.min(maxCdr, Math.max(0, cooldownReductionPercent))
     : 0
   return safeCd * (1 - safeCdr)
 }
