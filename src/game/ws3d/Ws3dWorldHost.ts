@@ -27,7 +27,8 @@ import {
   type CameraOrbitOverride,
 } from './ws3dHostInput'
 import type { Ws3dPostPipeline } from './ws3dPostPipeline'
-import { coreToWorldXZ, type Ws3dEnvironmentMode } from './ws3dSchema'
+import { DEFAULT_WS3D_COORD_MAPPER, type Ws3dCoordMapper } from './ws3dProtoSchema'
+import type { Ws3dEnvironmentMode } from './ws3dSchema'
 import { Ws3dVfxLayer } from './ws3dVfxLayer'
 import { buildWs3dZone, type Ws3dZoneHandle } from './ws3dZoneBuilder'
 
@@ -108,7 +109,7 @@ export class Ws3dWorldHost {
     Object.assign(this.canvas.style, { width: '100%', height: '100%', display: 'block' })
     options.container.appendChild(this.canvas)
 
-    this.camera = new THREE.PerspectiveCamera(WS3D_CAMERA_FOV_DEG, this.viewW / this.viewH, 0.5, 160)
+    this.camera = new THREE.PerspectiveCamera(WS3D_CAMERA_FOV_DEG, this.viewW / this.viewH, 0.5, 340)
     this.scene.background = new THREE.Color(0xffecbf)
     // Replace 0m FogExp2 with exact WS 24m Start-Distance Fog inside Ws3dPostPipeline.
     this.scene.fog = null
@@ -131,6 +132,9 @@ export class Ws3dWorldHost {
       getInteractiveMeshes: () => this.collectInteractiveMeshes(),
       getTerrainMeshes: () => this.zoneHandle?.terrainMeshes ?? [],
       getHeroGroundY: () => this.smoothHeroY,
+      getHeroCorePos: () => ({ x: this.lastSnapshot.player.x, y: this.lastSnapshot.player.y }),
+      getCoordMapper: () => this.getCoordMapper(),
+      getHeightfield: () => this.zoneHandle?.heightfield ?? null,
       isInputEnabled: () => this.worldInputEnabled && !this.paused,
       getSelectedTargetId: () => this.lastSnapshot.selectedTargetId,
       onCommand: (cmd) => this.dispatchCommand(cmd),
@@ -148,6 +152,10 @@ export class Ws3dWorldHost {
     updateTelephotoCamera(this.camera, this.lastSnapshot.player.x, this.lastSnapshot.player.y)
     void this.loadZoneScene(this.activeZoneDef, this.activeManifest, true)
     this.startLoop()
+  }
+
+  private getCoordMapper(): Ws3dCoordMapper {
+    return this.zoneHandle?.coordMapper ?? DEFAULT_WS3D_COORD_MAPPER
   }
 
   private collectInteractiveMeshes(): readonly THREE.Object3D[] {
@@ -181,11 +189,14 @@ export class Ws3dWorldHost {
     const handle = await buildWs3dZone({ assetCache: this.assetCache, dayNight: this.dayNight, zoneDef, groundManifest })
     if (this.destroyed || seq !== this.zoneBuildSeq) { handle.dispose(); return }
     this.zoneHandle = handle
+    this.actorLayer.setCoordMapper(handle.coordMapper)
     this.actorLayer.setGroundHeightResolver(handle.getGroundHeight)
+    this.vfxLayer.setCoordMapper(handle.coordMapper)
     this.vfxLayer.setGroundHeightResolver(handle.getGroundHeight)
-    this.collisionDebug.buildStatic(zoneDef, groundManifest, handle.getGroundHeight)
-    const sp = coreToWorldXZ(this.lastSnapshot.player.x, this.lastSnapshot.player.y)
+    this.collisionDebug.buildStatic(zoneDef, groundManifest, handle.getGroundHeight, handle.coordMapper)
+    const sp = handle.coordMapper.coreToWorldXZ(this.lastSnapshot.player.x, this.lastSnapshot.player.y)
     this.smoothHeroY = handle.getGroundHeight(sp.wx, sp.wz)
+    updateTelephotoCamera(this.camera, this.lastSnapshot.player.x, this.lastSnapshot.player.y, this.cameraOrbitOverride, this.smoothHeroY, handle.coordMapper)
     this.scene.add(handle.zoneRoot)
     if (!initialBoot) this.options.onZoneTransitionChange?.(false, zoneDef.id)
     if (!this.readyFired) { this.readyFired = true; this.options.onReady?.() }
@@ -217,6 +228,7 @@ export class Ws3dWorldHost {
 
   public stepSimulationFrame(deltaMs: number): void {
     if (this.destroyed || this.paused) return
+    this.inputController.stepContinuousMovementGuard()
     const snapshot = this.options.coordinator.stepFrame(deltaMs)
     this.lastSnapshot = snapshot
 
@@ -226,11 +238,14 @@ export class Ws3dWorldHost {
     }
 
     const dtSec = Math.min(0.1, Math.max(0, deltaMs * 0.001))
-    const pWorld = coreToWorldXZ(snapshot.player.x, snapshot.player.y)
-    const groundY = this.zoneHandle?.getGroundHeight(pWorld.wx, pWorld.wz) ?? 0
+    const mapper = this.getCoordMapper()
+    const pWorld = mapper.coreToWorldXZ(snapshot.player.x, snapshot.player.y)
+    const hf = this.zoneHandle?.heightfield
+    const samplePt = hf && !hf.isWalkable(pWorld.wx, pWorld.wz) ? hf.resolveNearestWalkable(pWorld.wx, pWorld.wz, 1.5) : pWorld
+    const groundY = this.zoneHandle?.getGroundHeight(samplePt.wx, samplePt.wz) ?? 0
     this.smoothHeroY += (groundY - this.smoothHeroY) * Math.min(1, Math.max(0.12, dtSec * 10))
     this.heroWorldPos.set(pWorld.wx, groundY, pWorld.wz)
-    updateTelephotoCamera(this.camera, snapshot.player.x, snapshot.player.y, this.cameraOrbitOverride, this.smoothHeroY)
+    updateTelephotoCamera(this.camera, snapshot.player.x, snapshot.player.y, this.cameraOrbitOverride, this.smoothHeroY, mapper)
 
     const dayNightState = this.dayNight.update(snapshot.simElapsedSeconds, dtSec, this.envMode.timeOfDay, this.zoneHandle?.biomeTint)
     updateSunShadowFrustum(this.sunLight, this.heroWorldPos, dayNightState.sunDir)
@@ -256,7 +271,7 @@ export class Ws3dWorldHost {
   }
 
   public computeWorldViewRect(): { readonly x: number; readonly y: number; readonly width: number; readonly height: number } {
-    return computeTelephotoWorldView(this.lastSnapshot.player.x, this.lastSnapshot.player.y, this.viewW, this.viewH)
+    return computeTelephotoWorldView(this.lastSnapshot.player.x, this.lastSnapshot.player.y, this.viewW, this.viewH, this.getCoordMapper())
   }
 
   public dispatchCommand(cmd: CombatCommand): void {
@@ -273,10 +288,13 @@ export class Ws3dWorldHost {
   public setCollisionDebugVisible(visible: boolean): void { this.collisionDebug.setVisible(visible) }
   public isCollisionDebugVisible(): boolean { return this.collisionDebug.isVisible() }
   public setGuidingWindTarget(point: { readonly x: number; readonly y: number } | null): void { this.vfxLayer.setGuidingWindTarget(point) }
+  public setActiveDialogNpcId(npcId: string | null): void { this.actorLayer.setActiveDialogNpcId(npcId) }
+  public getLoadedCelPackIds(): readonly string[] { return this.actorLayer.getLoadedCelPackIds() }
+  public getNpcDiagnosticStates(): ReturnType<Ws3dActorLayer['getNpcNodesDiagnostic']> { return this.actorLayer.getNpcNodesDiagnostic() }
   public setEnvironmentMode(mode: Ws3dEnvironmentMode): void { this.envMode = { timeOfDay: mode.timeOfDay, weather: mode.weather } }
   public setCameraOrbitOverride(yawDeg: number | null, elevDeg = 20.6, distM = 32.6): void {
     this.cameraOrbitOverride = yawDeg === null ? null : { yawDeg, elevDeg, distM }
-    updateTelephotoCamera(this.camera, this.lastSnapshot.player.x, this.lastSnapshot.player.y, this.cameraOrbitOverride, this.smoothHeroY)
+    updateTelephotoCamera(this.camera, this.lastSnapshot.player.x, this.lastSnapshot.player.y, this.cameraOrbitOverride, this.smoothHeroY, this.getCoordMapper())
   }
 
   public getEnvironmentState(): Ws3dEnvironmentStateSnapshot {
@@ -310,10 +328,14 @@ export class Ws3dWorldHost {
         get placedDepthCount() { return getZoneHandle()?.placedDepthCount ?? 0 },
         get hasWaterSurface() { return getZoneHandle()?.hasWaterSurface ?? false },
         get glowLightCount() { return getZoneHandle()?.glowLightCount ?? 0 },
+        get isWutongProtoActive() { return Boolean(getZoneHandle()?.heightfield) },
+        get isProtoZoneActive() { return Boolean(getZoneHandle()?.heightfield) },
       },
       projectCoreToCanvasFraction: (coreX: number, coreY: number) => this.projectCoreToCanvasFraction(coreX, coreY),
       textures: { getTextureKeys: () => [...this.assetCache.getLoadedKeys()] },
       setEnvironmentMode: (mode: Ws3dEnvironmentMode) => this.setEnvironmentMode(mode),
+      setActiveDialogNpcId: (npcId: string | null) => this.setActiveDialogNpcId(npcId),
+      getLoadedCelPackIds: () => this.getLoadedCelPackIds(),
       setCameraOrbitOverride: (yawDeg: number | null, elevDeg?: number, distM?: number) => this.setCameraOrbitOverride(yawDeg, elevDeg, distM),
       getEnvironmentState: () => this.getEnvironmentState(),
       scene: { setVisible: (visible: boolean): void => { this.canvas.style.display = visible ? 'block' : 'none' } },
@@ -321,7 +343,7 @@ export class Ws3dWorldHost {
   }
 
   public projectCoreToCanvasFraction(coreX: number, coreY: number): { readonly nx: number; readonly ny: number } {
-    const p = coreToWorldXZ(coreX, coreY)
+    const p = this.getCoordMapper().coreToWorldXZ(coreX, coreY)
     const gy = this.zoneHandle?.getGroundHeight(p.wx, p.wz) ?? 0
     this.camera.updateMatrixWorld()
     this.focusPos.set(p.wx, gy, p.wz).project(this.camera)

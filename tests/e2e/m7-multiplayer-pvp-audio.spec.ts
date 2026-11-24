@@ -233,16 +233,18 @@ async function waitForLivingZoneLoaded(
     .poll(
       async () => {
         const diag = await readWorldDiagnostics(page)
-        const hasGround = diag.textureKeys.includes('ws3d:skin:jiangnan_starter:ground_flagstone.png')
-        const hasArch = diag.textureKeys.includes('ws3d:skin:jiangnan_starter:arch_albedo.png')
-        const hasCliff = diag.textureKeys.includes('ws3d:skin:jiangnan_starter:cliff_wall.png')
+        const protoNs = expectedZoneId === 'zone_starter_courtyard' ? 'proto_wutong' : expectedZoneId
+        const hasProtoTextures =
+          diag.textureKeys.filter((k) => k.startsWith(`ws3d:zone:${protoNs}:`)).length >= 10
+        const hasSkinTextures =
+          diag.textureKeys.includes('ws3d:skin:jiangnan_starter:ground_flagstone.png') &&
+          diag.textureKeys.includes('ws3d:skin:jiangnan_starter:arch_albedo.png') &&
+          diag.textureKeys.includes('ws3d:skin:jiangnan_starter:cliff_wall.png')
         const hasWater = !options.expectWater || diag.hasWaterSurface
         const hasGlow = !options.expectGlow || diag.glowLightCount > 0
         return (
           diag.zoneId === expectedZoneId &&
-          hasGround &&
-          hasArch &&
-          hasCliff &&
+          (hasProtoTextures || hasSkinTextures) &&
           hasWater &&
           hasGlow &&
           diag.placedDepthCount >= options.minDepthLayers &&
@@ -459,9 +461,11 @@ test('M7 vertical slice: 11-btn toolbar, muted 0-.wav, Shards/Peers/Chat, 1HP Du
   await page.getByTestId('btn-close-m2-drawer').click()
 
   // 4. Unlock local relay on foot for lock test, verify Safe Zone PK guard & Convoy Fast-Travel Lock.
-  await walkToPoint(page, 1932, 1260, 48)
-  await walkToPoint(page, 1932, 1420, 48)
-  await walkToPoint(page, 2125, 1534, 52)
+  await walkToPoint(page, 1932, 1170, 24)
+  await walkToPoint(page, 1928, 1235, 24)
+  await walkToPoint(page, 1920, 1300, 24)
+  await walkToPoint(page, 1912, 1365, 24)
+  await walkToPoint(page, 1867, 1378, 28)
   await page.getByTestId('btn-drawer-multiplayer_hub').click()
   await page.getByTestId('m7-tab-convoy-pvp').click()
 
@@ -495,11 +499,11 @@ test('M7 vertical slice: 11-btn toolbar, muted 0-.wav, Shards/Peers/Chat, 1HP Du
   const beforePortalDiag = await readWorldDiagnostics(page)
   const starterPortal = beforePortalDiag.portals.find((p) => p.targetZoneId === 'town_gia_hung')
   expect(starterPortal).toBeDefined()
-  await walkToPoint(page, 1932, 1600, 48)
-  await clickWorldPointOnCanvas(page, starterPortal!.x, starterPortal!.y)
+  await walkToPoint(page, 1910, 1475, 42)
+  await clickWorldPointOnCanvas(page, starterPortal!.x, 1535)
   await expect(page.getByTestId('hud-zone')).toHaveText('Gia Hưng Trấn', { timeout: 25_000 })
 
-  await repositionSaveAnchorAndReload(page, 'town_gia_hung', 3760, 1098)
+  await repositionSaveAnchorAndReload(page, 'town_gia_hung', 4205, 1211)
   const portalToRoadSoCap = (await readWorldDiagnostics(page)).portals.find(
     (p) => p.targetZoneId === 'road_so_cap_giang_nam',
   )
@@ -521,7 +525,7 @@ test('M7 vertical slice: 11-btn toolbar, muted 0-.wav, Shards/Peers/Chat, 1HP Du
   await page.getByTestId('btn-close-m2-drawer').click()
 
   // 6. Travel via Lac Duong -> Quan Dao Hiem Dia Tay Nam & visit Hac Thuy Bien Tran cleanly.
-  await repositionSaveAnchorAndReload(page, 'town_lac_duong', 4110, 1397)
+  await repositionSaveAnchorAndReload(page, 'town_lac_duong', 4367, 1162)
   const portalToRoadHiemDia = (await readWorldDiagnostics(page)).portals.find(
     (p) => p.targetZoneId === 'road_hiem_dia_tay_nam',
   )
@@ -537,7 +541,7 @@ test('M7 vertical slice: 11-btn toolbar, muted 0-.wav, Shards/Peers/Chat, 1HP Du
   })
 
   // Quick connected portal visit into Hac Thuy Bien Tran -> verify 3D multi-tier scene + return cleanly.
-  await repositionSaveAnchorAndReload(page, 'road_hiem_dia_tay_nam', 4360, 1055)
+  await repositionSaveAnchorAndReload(page, 'road_hiem_dia_tay_nam', 4550, 1459)
   const portalToHacThuy = (await readWorldDiagnostics(page)).portals.find(
     (p) => p.targetZoneId === 'town_hac_thuy',
   )
@@ -545,12 +549,12 @@ test('M7 vertical slice: 11-btn toolbar, muted 0-.wav, Shards/Peers/Chat, 1HP Du
   await clickWorldPointOnCanvas(page, portalToHacThuy!.x, portalToHacThuy!.y)
   await expect(page.getByTestId('hud-zone')).toHaveText('Hắc Thủy Biên Trấn', { timeout: 20_000 })
   await waitForLivingZoneLoaded(page, 'town_hac_thuy', {
-    expectWater: true,
+    expectWater: false,
     expectGlow: true,
     minDepthLayers: 50,
     minNpcs: 9,
   })
-  await repositionSaveAnchorAndReload(page, 'town_hac_thuy', 650, 1098)
+  await repositionSaveAnchorAndReload(page, 'town_hac_thuy', 276, 1215)
   const portalBackToHiemDia = (await readWorldDiagnostics(page)).portals.find(
     (p) => p.targetZoneId === 'road_hiem_dia_tay_nam',
   )

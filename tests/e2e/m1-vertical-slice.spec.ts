@@ -182,42 +182,36 @@ test('M1 vertical slice: boot, enemy patrol, WASD/click move, 4 skills, combat &
   expect(t1.tickCount).toBeGreaterThan(t0.tickCount)
   expect(t1.simSeconds).toBeGreaterThan(t0.simSeconds)
 
-  // Verify multi-tier WS 3D Skin-Slot textures, water, 2D foliage, 3D kit props, and 2D sprite card baker load cleanly.
+  // Verify Wutong 1:1 proto textures (shared GPU texture bank), water, glow, actors, and 2D sprite card baker load cleanly.
   await expect
     .poll(
       async () => {
         const diag = await readSceneDiagnostics(page)
-        const foliageKeyCount = diag.textureKeys.filter((k) =>
-          k.startsWith('ws3d:skin:jiangnan_starter:tree_'),
+        const protoTexCount = diag.textureKeys.filter((k) =>
+          k.startsWith('ws3d:zone:proto_wutong:'),
         ).length
         return (
-          diag.textureKeys.includes('ws3d:skin:jiangnan_starter:ground_flagstone.png') &&
-          diag.textureKeys.includes('ws3d:skin:jiangnan_starter:cliff_wall.png') &&
-          diag.textureKeys.includes('ws3d:skin:jiangnan_starter:stair_stone.png') &&
-          diag.textureKeys.includes('ws3d:skin:jiangnan_starter:arch_albedo.png') &&
-          foliageKeyCount >= 2 &&
+          protoTexCount >= 10 &&
           diag.is2dCardActive &&
           diag.hasWaterSurface &&
           diag.glowLightCount > 0 &&
-          diag.placedDepthCount >= 50 &&
+          diag.placedDepthCount >= 100 &&
           diag.textureKeys.some((k) => k.startsWith('wuxia_sprite:mob_moc_nhan_za001:'))
         )
       },
-      { timeout: 20_000 },
+      { timeout: 30_000 },
     )
     .toBe(true)
   const bootDiag = await readSceneDiagnostics(page)
-  expect(bootDiag.textureKeys).toContain('ws3d:skin:jiangnan_starter:ground_flagstone.png')
-  expect(bootDiag.textureKeys).toContain('ws3d:skin:jiangnan_starter:cliff_wall.png')
-  expect(bootDiag.textureKeys).toContain('ws3d:skin:jiangnan_starter:stair_stone.png')
-  expect(bootDiag.textureKeys).toContain('ws3d:skin:jiangnan_starter:arch_albedo.png')
-  expect(
-    bootDiag.textureKeys.filter((k) => k.startsWith('ws3d:skin:jiangnan_starter:tree_')).length,
-  ).toBeGreaterThanOrEqual(2)
+  const protoTexCount = bootDiag.textureKeys.filter((k) =>
+    k.startsWith('ws3d:zone:proto_wutong:'),
+  ).length
+  expect(protoTexCount).toBeGreaterThanOrEqual(10)
+  expect(protoTexCount).toBeLessThanOrEqual(40)
   expect(bootDiag.is2dCardActive).toBe(true)
   expect(bootDiag.hasWaterSurface).toBe(true)
   expect(bootDiag.glowLightCount).toBeGreaterThan(0)
-  expect(bootDiag.placedDepthCount).toBeGreaterThanOrEqual(50)
+  expect(bootDiag.placedDepthCount).toBeGreaterThanOrEqual(100)
   expect(bootDiag.textureKeys.some((k) => k.startsWith('wuxia_sprite:mob_moc_nhan_za001:'))).toBe(true)
   expect(bootDiag.textureKeys.some((k) => k.includes('prop_tieu_xa'))).toBe(false)
   expect(bootDiag.textureKeys.some((k) => k.includes('dong_nhan'))).toBe(false)
@@ -244,24 +238,40 @@ test('M1 vertical slice: boot, enemy patrol, WASD/click move, 4 skills, combat &
   })
   expect(anyEnemyMoved).toBe(true)
 
-  // 3. Multi-tier stair-climb elevation proof (0.0m plaza -> +1.8m upper martial terrace) + WASD movement + Save verification.
-  await walkToPoint(page, 1564, 870, 44)
-  await page.keyboard.down('KeyW')
-  await expect
-    .poll(async () => (await readSceneDiagnostics(page)).heroGroundY, { timeout: 10_000 })
-    .toBeGreaterThanOrEqual(1.75)
-  await page.keyboard.up('KeyW')
-
-  // Step down via east side back to the plaza near the east bandit trail before combat.
-  await page.keyboard.down('KeyS')
-  await expect
-    .poll(async () => (await readSceneDiagnostics(page)).heroGroundY, { timeout: 10_000 })
-    .toBeLessThan(0.15)
-  await page.keyboard.up('KeyS')
-
+  // 3. Click-to-move on open village road (y=1148) + WASD + Multi-tier Wutong stair-climb elevation proof (0.1m -> >=1.75m) + Save.
+  await walkToPoint(page, 1932, 1148, 12)
+  await walkToPoint(page, 2110, 1148, 12)
   await page.keyboard.down('KeyD')
-  await page.waitForTimeout(450)
-  await page.keyboard.up('KeyD')
+  try {
+    await expect
+      .poll(async () => (await readSceneDiagnostics(page)).playerPos?.x ?? 0, { timeout: 12_000 })
+      .toBeGreaterThanOrEqual(2680)
+  } finally {
+    await page.keyboard.up('KeyD')
+  }
+  await walkToPoint(page, 2768, 920, 8)
+  await page.keyboard.down('KeyW')
+  try {
+    await expect
+      .poll(async () => (await readSceneDiagnostics(page)).heroGroundY, { timeout: 12_000 })
+      .toBeGreaterThanOrEqual(1.75)
+  } finally {
+    await page.keyboard.up('KeyW')
+  }
+
+  // Step down via east stairs back to village road elevation before engaging east bandit trailhead.
+  await page.keyboard.down('KeyS')
+  try {
+    await expect
+      .poll(async () => (await readSceneDiagnostics(page)).heroGroundY, { timeout: 12_000 })
+      .toBeLessThan(0.15)
+  } finally {
+    await page.keyboard.up('KeyS')
+  }
+
+  await page.keyboard.down('KeyA')
+  await page.waitForTimeout(600)
+  await page.keyboard.up('KeyA')
 
   await page.getByTestId('btn-save-now').click()
   const movedSave = await readSavedEnvelope(page)
@@ -273,9 +283,15 @@ test('M1 vertical slice: boot, enemy patrol, WASD/click move, 4 skills, combat &
     ),
   ).toBeGreaterThan(5)
 
-  // 4. Enable auto-combat briefly to engage Son Tac, then cast all 4 skills and verify hits/seals/EXP.
-  await walkToPoint(page, 1980, 1040, 64)
-  await walkToPoint(page, 2400, 1020, 64)
+  // 4. Enable auto-combat near east bandit trailhead to engage Son Tac scouts, cast all 4 skills & verify hits/seals/EXP.
+  await page.keyboard.down('KeyS')
+  try {
+    await expect
+      .poll(async () => (await readSceneDiagnostics(page)).playerPos?.y ?? 0, { timeout: 8_000 })
+      .toBeGreaterThanOrEqual(1080)
+  } finally {
+    await page.keyboard.up('KeyS')
+  }
   await page.getByTestId('btn-toggle-auto').click()
   await expect(page.getByTestId('hud-target-frame')).toBeVisible({ timeout: 12_000 })
 

@@ -103,9 +103,13 @@ export function extractPartsFromGltfScene(scene: THREE.Object3D): KitMeshPart[] 
   return parts
 }
 
-export function parseGlbBuffer(loader: GLTFLoader, buffer: ArrayBuffer): Promise<THREE.Object3D | null> {
+export function parseGlbBuffer(
+  loader: GLTFLoader,
+  buffer: ArrayBuffer,
+  resourcePath = '',
+): Promise<THREE.Object3D | null> {
   return new Promise((resolve) => {
-    loader.parse(buffer, '', (gltf) => resolve(gltf.scene), () => resolve(null))
+    loader.parse(buffer, resourcePath, (gltf) => resolve(gltf.scene), () => resolve(null))
   })
 }
 

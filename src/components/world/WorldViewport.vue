@@ -36,6 +36,7 @@ let phaserHost: MountedPhaserHost | null = null
 let disposed = false
 let lastProjectedSimSeconds = -1
 let lastUiSig = ''
+const lastInteractedNpcId = ref<string | null>(null)
 
 const controllers = createWorldViewportControllers({
   hudStore,
@@ -73,7 +74,21 @@ function formatZoneLabelById(zoneId: string): string {
 
 watch(isOverlayBlockingWorld, (blocked) => {
   phaserHost?.setWorldInputEnabled(!blocked)
+  if (!blocked) lastInteractedNpcId.value = null
 })
+
+watch(
+  [() => hudStore.activeNpcDialog?.npcId ?? null, () => hudStore.activeM2Drawer, lastInteractedNpcId],
+  ([dialogNpcId, activeDrawer, clickedNpcId]) => {
+    const talkingNpcId = dialogNpcId ?? (activeDrawer ? clickedNpcId : null)
+    phaserHost?.setActiveDialogNpcId?.(talkingNpcId)
+  },
+)
+
+function handleWorldNpcClick(npcId: string): void {
+  lastInteractedNpcId.value = npcId
+  m3Controller.handleNpcInteract(npcId)
+}
 
 function dispatchWorldCommand(cmd: CombatCommand): void {
   if (phaserHost) {
@@ -159,7 +174,7 @@ onMounted(async () => {
     translate: (key) => t(key),
     onClickPortal: m3Controller.handlePortalTrigger,
     onClickRelay: m3Controller.handleRelayClick,
-    onClickNpc: m3Controller.handleNpcInteract,
+    onClickNpc: handleWorldNpcClick,
     onReady: () => !disposed && hudStore.setPhaserReady(true),
     onZoneTransitionChange: (transitioning, zoneId) => !disposed && hudStore.setZoneTransition(transitioning, zoneId),
     onSnapshot: (snap) => {

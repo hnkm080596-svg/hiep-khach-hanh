@@ -13,27 +13,20 @@ import {
   stepSpiritOrb,
 } from './ws3dActorCanvas'
 import {
-  createActorBinding,
-  createActorSharedAssets,
-  createHeroRestRingMesh,
-  createTargetRingMesh,
-  disposeActorBinding,
-  disposeActorSharedAssets,
-  loadCelActorForBinding,
-  normalizePoseKey,
-  stepActorSpriteSheet,
-  stepBindingCelVisuals,
-  type ActorSharedAssets,
-  type ActorVisualBinding,
+  createActorBinding, createActorSharedAssets, createHeroRestRingMesh, createTargetRingMesh,
+  disposeActorBinding, disposeActorSharedAssets, loadCelActorForBinding, normalizePoseKey,
+  resolveNpcDialogPose, stepActorSpriteSheet, stepBindingCelVisuals,
+  type ActorSharedAssets, type ActorVisualBinding, type Ws3dNpcNodeDiagnostic, type Ws3dPlayerRendererDiagnostic,
 } from './ws3dActorUi'
 import type { Ws3dAssetCache } from './ws3dAssets'
 import { Ws3dCelActorCache } from './ws3dCelActorRenderer'
 import type { Ws3dDayNightState } from './ws3dDayNight'
-import { coreToWorldXZ } from './ws3dSchema'
+import { computeDeterministicPhaseOffsetSec, resolveNpcActorPackId } from './ws3dNpcVisualCatalog'
+import { DEFAULT_WS3D_COORD_MAPPER, type Ws3dCoordMapper } from './ws3dProtoSchema'
 
 interface EnemyActorEntry { readonly id: string; readonly container: { x: number; y: number }; readonly binding: ActorVisualBinding; readonly targetRing: THREE.Mesh }
-interface NpcActorEntry { readonly npcId: string; readonly container: { x: number; y: number }; readonly npc: WorldNpcPlacementDef; readonly binding: ActorVisualBinding }
-interface ActorFrameCtx { readonly elapsedSec: number; readonly dtSec: number; readonly yawAngle: number; readonly heroPos: THREE.Vector3; readonly dayNight?: Ws3dDayNightState }
+interface NpcActorEntry { readonly npcId: string; readonly packId: string; readonly phaseOffsetSec: number; readonly container: { x: number; y: number }; readonly npc: WorldNpcPlacementDef; readonly binding: ActorVisualBinding; activeAction: string; facing: CompassDirection }
+interface ActorFrameCtx { readonly elapsedSec: number; readonly dtSec: number; readonly yawAngle: number; readonly heroPos: THREE.Vector3; readonly heroMoving: boolean; readonly dayNight?: Ws3dDayNightState }
 
 const DEFAULT_HERO_PACK = 'vo_mon_nam_ba026'
 const NPC_DIRECTION_BY_ROLE: Readonly<Partial<Record<WorldNpcPlacementDef['role'], CompassDirection>>> = {
@@ -59,7 +52,9 @@ export class Ws3dActorLayer {
   private readonly enemies = new Map<string, EnemyActorEntry>()
   private readonly npcs: NpcActorEntry[] = []
   private readonly interactiveMeshes: THREE.Mesh[] = []
+  private coordMapper: Ws3dCoordMapper = DEFAULT_WS3D_COORD_MAPPER
   private groundHeightFn: (wx: number, wz: number) => number = () => 0
+  private activeDialogNpcId: string | null = null
   private disposed = false
 
   constructor(assetCache: Ws3dAssetCache, translate?: (key: string) => string) {
@@ -107,6 +102,14 @@ export class Ws3dActorLayer {
     this.assetCache.disposeByPrefix(`wuxia_sprite:${packId}:`)
   }
 
+  public setCoordMapper(mapper: Ws3dCoordMapper): void {
+    this.coordMapper = mapper
+    for (const npc of this.npcs) {
+      const pos = this.coordMapper.coreToWorldXZ(npc.npc.position.x, npc.npc.position.y)
+      npc.binding.group.position.set(pos.wx, this.groundHeightFn(pos.wx, pos.wz), pos.wz)
+    }
+  }
+
   public setGroundHeightResolver(fn: (wx: number, wz: number) => number): void {
     this.groundHeightFn = fn
     for (const npc of this.npcs) {
@@ -115,18 +118,61 @@ export class Ws3dActorLayer {
     }
   }
 
+  private async loadNpcActorPack(binding: ActorVisualBinding, npcPackId: string, phaseOffsetSec: number): Promise<void> {
+    binding.requestedPackId = npcPackId
+    const loadedCel = await loadCelActorForBinding(this.celCache, binding, npcPackId, () => this.disposed, phaseOffsetSec)
+    if (this.disposed || binding.requestedPackId !== npcPackId) return
+    if (loadedCel) {
+      binding.loadedPackId = npcPackId
+      return
+    }
+    const manifest = await this.assetCache.loadSpritePackManifest(DEFAULT_HERO_PACK)
+    if (this.disposed || binding.requestedPackId !== npcPackId || !manifest) return
+    binding.manifest = manifest
+    binding.loadedPackId = manifest.packId
+    binding.lastSheetKey = '__DIRTY'
+  }
+
+  private collectActiveKeepPacks(extraPackIds?: Iterable<string>): Set<string> {
+    const keep = new Set<string>([this.hero.requestedPackId || DEFAULT_HERO_PACK])
+    if (this.hero.loadedPackId) keep.add(this.hero.loadedPackId)
+    for (const enemy of this.enemies.values()) {
+      if (enemy.binding.requestedPackId) keep.add(enemy.binding.requestedPackId)
+      if (enemy.binding.loadedPackId) keep.add(enemy.binding.loadedPackId)
+    }
+    for (const npc of this.npcs) keep.add(npc.packId)
+    if (extraPackIds) { for (const id of extraPackIds) keep.add(id) }
+    return keep
+  }
+
+  public setActiveDialogNpcId(npcId: string | null): void {
+    this.activeDialogNpcId = npcId
+  }
+
   public setNpcPlacements(placements: readonly WorldNpcPlacementDef[]): void {
     for (const npc of this.npcs) disposeActorBinding(npc.binding)
     this.npcs.length = 0
-    for (const placement of placements) {
+    this.activeDialogNpcId = null
+
+    const nextPacks = placements.map((p) => resolveNpcActorPackId(p.npcId, p.role))
+    this.celCache.releaseUnusedTemplates(this.collectActiveKeepPacks(nextPacks))
+
+    for (let i = 0; i < placements.length; i += 1) {
+      const placement = placements[i]!
+      const packId = nextPacks[i]!
+      const phaseOffsetSec = computeDeterministicPhaseOffsetSec(placement.npcId)
+      const restDir = NPC_DIRECTION_BY_ROLE[placement.role] ?? 'south'
       const binding = createActorBinding(`npc_${placement.npcId}`, this.sharedAssets, { kind: 'npc', id: placement.npcId }, 2.55)
-      const pos = coreToWorldXZ(placement.position.x, placement.position.y)
+      const pos = this.coordMapper.coreToWorldXZ(placement.position.x, placement.position.y)
       binding.group.position.set(pos.wx, this.groundHeightFn(pos.wx, pos.wz), pos.wz)
       const label = this.translate ? this.translate(placement.nameKey) : placement.nameKey
       paintNpcPlate(binding.labelCanvas, binding.labelTex, label, placement.role)
       this.root.add(binding.group)
-      this.npcs.push({ npcId: placement.npcId, container: { x: placement.position.x, y: placement.position.y }, npc: placement, binding })
-      void this.loadActorPack(binding, placement.role === 'beggar_intel' ? 'mob_son_tac_bc003' : DEFAULT_HERO_PACK)
+      this.npcs.push({
+        npcId: placement.npcId, packId, phaseOffsetSec, container: { x: placement.position.x, y: placement.position.y },
+        npc: placement, binding, activeAction: 'idle', facing: restDir,
+      })
+      void this.loadNpcActorPack(binding, packId, phaseOffsetSec)
     }
     this.rebuildInteractiveMeshes()
   }
@@ -141,9 +187,11 @@ export class Ws3dActorLayer {
     dayNight?: Ws3dDayNightState,
   ): void {
     if (this.disposed) return
-    const pWorld = coreToWorldXZ(player.x, player.y)
+    const pWorld = this.coordMapper.coreToWorldXZ(player.x, player.y)
     this.heroWorldPos.set(pWorld.wx, this.groundHeightFn(pWorld.wx, pWorld.wz), pWorld.wz)
-    const ctx: ActorFrameCtx = { elapsedSec, dtSec, yawAngle, heroPos: this.heroWorldPos, dayNight }
+    const ctx: ActorFrameCtx = {
+      elapsedSec, dtSec, yawAngle, heroPos: this.heroWorldPos, heroMoving: player.isMoving, dayNight,
+    }
     this.syncHero(player, playerOccluded, ctx)
     this.syncEnemies(enemies, ctx)
     this.syncNpcs(ctx)
@@ -219,7 +267,7 @@ export class Ws3dActorLayer {
       entry.container.x = enemy.x
       entry.container.y = enemy.y
       const shake = enemy.pose === 'hurt' ? Math.sin(ctx.elapsedSec * 48) * 0.08 : 0
-      const pos = coreToWorldXZ(enemy.x, enemy.y)
+      const pos = this.coordMapper.coreToWorldXZ(enemy.x, enemy.y)
       entry.binding.group.position.set(pos.wx + shake, this.groundHeightFn(pos.wx, pos.wz), pos.wz)
 
       const packId = enemy.spritePackId.trim() || 'mob_son_tac_bc003'
@@ -268,11 +316,18 @@ export class Ws3dActorLayer {
 
   private syncNpcs(ctx: ActorFrameCtx): void {
     for (const npc of this.npcs) {
-      const dir = NPC_DIRECTION_BY_ROLE[npc.npc.role] ?? 'south'
-      stepActorSpriteSheet(this.assetCache, npc.binding, 'idle', dir, ctx.elapsedSec, () => this.disposed)
-      stepBindingCelVisuals(npc.binding, 'idle', dir, ctx.dtSec, ctx.heroPos, ctx.dayNight, {
+      const restDir = NPC_DIRECTION_BY_ROLE[npc.npc.role] ?? 'south'
+      const resolved = resolveNpcDialogPose(
+        npc.npcId === this.activeDialogNpcId, ctx.heroMoving, this.heroCoord, npc.npc.position,
+        npc.npc.interactRadiusPx, ctx.heroPos, npc.binding.group.position, restDir,
+      )
+      if (resolved.clearDialog) this.activeDialogNpcId = null
+      npc.facing = resolved.dir
+      stepActorSpriteSheet(this.assetCache, npc.binding, resolved.action, resolved.dir, ctx.elapsedSec + npc.phaseOffsetSec, () => this.disposed)
+      stepBindingCelVisuals(npc.binding, resolved.action, resolved.dir, ctx.dtSec, ctx.heroPos, ctx.dayNight, {
         isHero: false, occluded: false, hitFlashMs: 0, alive: true, yawAngle: ctx.yawAngle,
       })
+      npc.activeAction = npc.binding.celActor?.getActiveAction() ?? resolved.action
       npc.binding.spriteMesh.rotation.set(0, ctx.yawAngle, 0)
       npc.binding.labelMesh.rotation.set(0, ctx.yawAngle, 0)
     }
@@ -290,17 +345,7 @@ export class Ws3dActorLayer {
 
   public getInteractiveMeshes(): readonly THREE.Mesh[] { return this.interactiveMeshes }
 
-  public getPlayerRendererDiagnostic(): {
-    readonly container: { readonly x: number; readonly y: number }
-    readonly bodySprite: { readonly texture: { readonly key: string } }
-    readonly loadedPack: { readonly packId: string } | null
-    readonly silhouetteSprite: THREE.Mesh
-    readonly is3dCelActive: () => boolean
-    readonly is2dCardActive: () => boolean
-    readonly getHeroMixerStepCount: () => number
-    readonly getHeroBakeCount: () => number
-    readonly getHeroGroundY: () => number
-  } {
+  public getPlayerRendererDiagnostic(): Ws3dPlayerRendererDiagnostic {
     return {
       container: this.heroCoord, bodySprite: this.heroBodySpriteRef, loadedPack: this.heroLoadedPackRef,
       silhouetteSprite: this.hero.silhouetteMesh,
@@ -312,8 +357,14 @@ export class Ws3dActorLayer {
     }
   }
 
+  public getLoadedCelPackIds(): readonly string[] { return this.celCache.getCachedPackIds() }
   public getEnemyNodesDiagnostic(): Map<string, { readonly container: { readonly x: number; readonly y: number } }> { return this.enemies }
-  public getNpcNodesDiagnostic(): readonly { readonly container: { readonly x: number; readonly y: number } }[] { return this.npcs }
+  public getNpcNodesDiagnostic(): readonly Ws3dNpcNodeDiagnostic[] {
+    return this.npcs.map((n) => ({
+      npcId: n.npcId, packId: n.packId, phaseOffsetSec: n.phaseOffsetSec, container: n.container,
+      activeAction: n.activeAction, facing: n.facing, isCelActive: Boolean(n.binding.celActor),
+    }))
+  }
 
   public dispose(): void {
     if (this.disposed) return

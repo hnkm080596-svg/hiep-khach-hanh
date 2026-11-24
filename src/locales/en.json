@@ -1827,6 +1827,30 @@
     "road_hiem_dia_hermit_apothecary": {
       "name": "Cliffside Herbalist Hermit",
       "dialog": "Rare medicinal roots cling to these gorge ledges; gather freely at zero Stamina while watching for bandits."
+    },
+    "thanh_phong_truong_thon": {
+      "name": "Thanh Phong Village Elder",
+      "dialog": "Welcome, young hero! Green-Forest bandits have camped atop the northeast terrace; sharpen your martial skills before climbing."
+    },
+    "thanh_phong_vo_su": {
+      "name": "Village Martial Instructor",
+      "dialog": "Ready to test your stances or attempt a realm breakthrough? Spar with the wooden dummy in the square first."
+    },
+    "thanh_phong_duoc_su": {
+      "name": "Village Apothecary",
+      "dialog": "Fresh herbs grow along the southern brook; gathering and brewing cost zero Stamina."
+    },
+    "thanh_phong_thuong_nhan": {
+      "name": "Village Peddler",
+      "dialog": "No wanderer leaves without rations and salves! Take a look at our village supplies."
+    },
+    "thanh_phong_thien_co": {
+      "name": "Wandering Seer",
+      "dialog": "The south gate leads directly to Gia Hung Town, where the five martial sects and courier relays convene."
+    },
+    "thanh_phong_tieu_nhi": {
+      "name": "Village Innkeeper",
+      "dialog": "Weary from training? Rest by the lantern pavilion before setting out into the Jianghu!"
     }
   },
   "relay": {

@@ -151,7 +151,7 @@ async function walkWaypoints(
   for (let idx = 0; idx < waypoints.length; idx += 1) {
     const [wx, wy] = waypoints[idx]!
     const isLast = idx === waypoints.length - 1
-    const stopRadius = isLast && exactStopLast ? 28 : 40
+    const stopRadius = isLast && exactStopLast ? 22 : 24
     await clickWorldPointOnCanvas(page, wx, wy)
     await expect
       .poll(
@@ -180,16 +180,18 @@ async function waitForLivingZoneLoaded(
     .poll(
       async () => {
         const diag = await readWorldSceneDiagnostics(page)
-        const hasSkinGround = diag.textureKeys.includes('ws3d:skin:jiangnan_starter:ground_flagstone.png')
-        const hasSkinArch = diag.textureKeys.includes('ws3d:skin:jiangnan_starter:arch_albedo.png')
-        const hasSkinCliff = diag.textureKeys.includes('ws3d:skin:jiangnan_starter:cliff_wall.png')
+        const protoNs = expectedZoneId === 'zone_starter_courtyard' ? 'proto_wutong' : expectedZoneId
+        const hasProtoTextures =
+          diag.textureKeys.filter((k) => k.startsWith(`ws3d:zone:${protoNs}:`)).length >= 10
+        const hasSkinTextures =
+          diag.textureKeys.includes('ws3d:skin:jiangnan_starter:ground_flagstone.png') &&
+          diag.textureKeys.includes('ws3d:skin:jiangnan_starter:arch_albedo.png') &&
+          diag.textureKeys.includes('ws3d:skin:jiangnan_starter:cliff_wall.png')
         const hasWater = !options.expectWater || diag.hasWaterSurface
         const hasGlow = !options.expectGlow || diag.glowLightCount > 0
         return (
           diag.zoneId === expectedZoneId &&
-          hasSkinGround &&
-          hasSkinArch &&
-          hasSkinCliff &&
+          (hasProtoTextures || hasSkinTextures) &&
           hasWater &&
           hasGlow &&
           diag.placedDepthCount >= options.minDepthLayers &&
@@ -248,7 +250,12 @@ test('M3 vertical slice: 3-zone full-scene travel, Living HD-2D tiles, Thieu Lam
     if (!url.includes('/assets/')) return
     if (res.status() >= 400) {
       failedAssetRequests.push(`HTTP ${res.status()} ${url}`)
-    } else if (url.includes('/assets/ws3d/maps/') || url.includes('/assets/ws3d/skins/')) {
+    } else if (
+      url.includes('/assets/ws3d/proto_zones/') ||
+      url.includes('/assets/ws3d/proto_wutong/') ||
+      url.includes('/assets/ws3d/maps/') ||
+      url.includes('/assets/ws3d/skins/')
+    ) {
       loadedMapAssetUrls.push(url)
     }
   })
@@ -276,12 +283,14 @@ test('M3 vertical slice: 3-zone full-scene travel, Living HD-2D tiles, Thieu Lam
   const portalToGiaHung = starterDiag.portals.find((p) => p.targetZoneId === 'town_gia_hung')
   expect(portalToGiaHung).toBeDefined()
   await walkWaypoints(page, [
-    [1932, 1240],
-    [1932, 1380],
-    [1932, 1520],
-    [1932, 1600],
+    [1932, 1170],
+    [1928, 1235],
+    [1920, 1300],
+    [1912, 1365],
+    [1912, 1430],
+    [1910, 1475],
   ])
-  await clickWorldPointOnCanvas(page, portalToGiaHung!.x, portalToGiaHung!.y)
+  await clickWorldPointOnCanvas(page, portalToGiaHung!.x, 1535)
 
   // 2. Arrive in Gia Hung Tran and verify multi-tier WS 3D scene, water, glow, and 9 NPCs.
   await expect(page.getByTestId('hud-zone')).toHaveText('Gia Hưng Trấn', { timeout: 20_000 })
@@ -291,7 +300,7 @@ test('M3 vertical slice: 3-zone full-scene travel, Living HD-2D tiles, Thieu Lam
     minDepthLayers: 70,
     minNpcs: 9,
   })
-  expect(loadedMapAssetUrls.some((u) => u.includes('/assets/ws3d/maps/town_gia_hung/scene3d.json'))).toBe(true)
+  expect(loadedMapAssetUrls.some((u) => u.includes('/assets/ws3d/proto_zones/gia_hung/scene.json'))).toBe(true)
   expect(failedAssetRequests).toEqual([])
 
   const ghTick0 = await readSimTickCount(page)
@@ -300,7 +309,7 @@ test('M3 vertical slice: 3-zone full-scene travel, Living HD-2D tiles, Thieu Lam
   expect(ghTick1).toBeGreaterThan(ghTick0)
 
   // Travel Gia Hung -> Quan Dao So Cap -> Chua Thieu Lam Tu along the 11-zone bidirectional portal graph.
-  await repositionSaveAnchorAndReload(page, 'town_gia_hung', 3760, 1098)
+  await repositionSaveAnchorAndReload(page, 'town_gia_hung', 4205, 1211)
   const giaHungDiag = await readWorldSceneDiagnostics(page)
   const portalToRoad = giaHungDiag.portals.find((p) => p.targetZoneId === 'road_so_cap_giang_nam')
   expect(portalToRoad).toBeDefined()
@@ -314,7 +323,7 @@ test('M3 vertical slice: 3-zone full-scene travel, Living HD-2D tiles, Thieu Lam
     minNpcs: 0,
   })
 
-  await repositionSaveAnchorAndReload(page, 'road_so_cap_giang_nam', 1058, 440)
+  await repositionSaveAnchorAndReload(page, 'road_so_cap_giang_nam', 2909, 1073)
   const roadDiag = await readWorldSceneDiagnostics(page)
   const portalToThieuLam = roadDiag.portals.find(
     (p) => p.targetZoneId === 'sect_tung_son_thieu_lam',
@@ -325,13 +334,13 @@ test('M3 vertical slice: 3-zone full-scene travel, Living HD-2D tiles, Thieu Lam
   // 3. Arrive in Chua Thieu Lam Tu and verify multi-tier temple scene, depth count, and 5 NPCs.
   await expect(page.getByTestId('hud-zone')).toHaveText('Chùa Thiếu Lâm Tự', { timeout: 20_000 })
   await waitForLivingZoneLoaded(page, 'sect_tung_son_thieu_lam', 6, {
-    expectWater: true,
+    expectWater: false,
     expectGlow: true,
     minDepthLayers: 70,
     minNpcs: 5,
   })
   expect(
-    loadedMapAssetUrls.some((u) => u.includes('/assets/ws3d/maps/sect_tung_son_thieu_lam/scene3d.json')),
+    loadedMapAssetUrls.some((u) => u.includes('/assets/ws3d/proto_zones/thieu_lam/scene.json')),
   ).toBe(true)
   expect(failedAssetRequests).toEqual([])
 
@@ -340,7 +349,7 @@ test('M3 vertical slice: 3-zone full-scene travel, Living HD-2D tiles, Thieu Lam
   const tlTick1 = await readSimTickCount(page)
   expect(tlTick1).toBeGreaterThan(tlTick0)
 
-  await walkWaypoints(page, [[2300, 1280]], false)
+  await walkWaypoints(page, [[1990, 1900], [2095, 1900], [2103, 1961]], false)
 
   // 4. Open Sect drawer, complete 3 entry trials, pick branch & starter box, enroll Thieu Lam Tu.
   await page.getByTestId('btn-drawer-sect').click()
@@ -398,7 +407,7 @@ test('M3 vertical slice: 3-zone full-scene travel, Living HD-2D tiles, Thieu Lam
   await expect(page.getByTestId('hud-sect')).toHaveText('Thiếu Lâm Tự')
 
   await waitForLivingZoneLoaded(page, 'sect_tung_son_thieu_lam', 6, {
-    expectWater: true,
+    expectWater: false,
     expectGlow: true,
     minDepthLayers: 70,
     minNpcs: 5,

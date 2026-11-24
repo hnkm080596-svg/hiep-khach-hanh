@@ -137,6 +137,14 @@ describe('WS 3D World Host & Actor/VFX integration', () => {
     sceneDiag?.setCameraOrbitOverride?.(45, 22, 24)
     sceneDiag?.setCameraOrbitOverride?.(null)
 
+    expect(window.__HKH_DEBUG__).toBeDefined()
+    const starterNpcs = window.__HKH_DEBUG__?.getNpcStates() as Array<{ npcId: string; packId: string }>
+    expect(starterNpcs).toHaveLength(6)
+    expect(starterNpcs.find((n) => n.npcId === 'npc_truong_thon')?.packId).toBe('npc_truong_thon_bb018')
+    expect(starterNpcs.find((n) => n.npcId === 'npc_tieu_nhi')?.packId).toBe('npc_tieu_nhi_bc022')
+    window.__HKH_DEBUG__?.setActiveDialogNpcId('npc_truong_thon')
+    window.__HKH_DEBUG__?.setActiveDialogNpcId(null)
+
     const ticksBeforePause = coordinator.getSnapshot().simTickCount
     diagGame.scene.pause('WorldScene')
     await flushMicrotasks()
@@ -145,6 +153,7 @@ describe('WS 3D World Host & Actor/VFX integration', () => {
     diagGame.scene.resume('WorldScene')
     mounted.destroy()
     expect(window.__hkhPhaserGame).toBeUndefined()
+    expect(window.__HKH_DEBUG__).toBeUndefined()
     expect(container.querySelector('canvas')).toBeNull()
     container.remove()
   })

@@ -126,7 +126,7 @@ export class Ws3dAssetCache {
     }
   }
 
-  private async fetchAndValidate<T>(relUrl: string, parse: (raw: unknown) => T | null): Promise<T | null> {
+  public async fetchJson<T>(relUrl: string, parse: (raw: unknown) => T | null): Promise<T | null> {
     if (this.disposed || !this.fetchFn) return null
     try {
       const response = await this.fetchFn(this.resolveUrl(relUrl))
@@ -141,7 +141,7 @@ export class Ws3dAssetCache {
   public loadWs3dSceneManifest(zoneSlug: string): Promise<Ws3dSceneManifest | null> {
     const cached = this.ws3dSceneManifests.get(zoneSlug)
     if (cached) return cached
-    const promise = this.fetchAndValidate(`assets/ws3d/maps/${zoneSlug}/scene3d.json`, (raw) => {
+    const promise = this.fetchJson(`assets/ws3d/maps/${zoneSlug}/scene3d.json`, (raw) => {
       const parsed = ws3dSceneManifestSchema.safeParse(raw)
       return parsed.success ? parsed.data : null
     })
@@ -151,7 +151,7 @@ export class Ws3dAssetCache {
 
   public loadFxManifest(): Promise<Hd2dFxManifest | null> {
     if (this.fxManifestPromise) return this.fxManifestPromise
-    this.fxManifestPromise = this.fetchAndValidate('assets/hd2d/fx/fx-manifest.json', (raw) => {
+    this.fxManifestPromise = this.fetchJson('assets/hd2d/fx/fx-manifest.json', (raw) => {
       const parsed = hd2dFxManifestSchema.safeParse(raw)
       return parsed.success ? parsed.data : null
     })
@@ -162,12 +162,12 @@ export class Ws3dAssetCache {
     const cached = this.spriteManifests.get(packId)
     if (cached) return cached
     const promise = (async (): Promise<Hd2dSpritePackManifest | null> => {
-      const hd2d = await this.fetchAndValidate(`assets/hd2d/sprites/${packId}/manifest.json`, (raw) => {
+      const hd2d = await this.fetchJson(`assets/hd2d/sprites/${packId}/manifest.json`, (raw) => {
         const parsed = hd2dSpritePackSchema.safeParse(raw)
         return parsed.success ? parsed.data : null
       })
       if (hd2d) return hd2d
-      return this.fetchAndValidate(`assets/sprites/${packId}/manifest.json`, (raw) => {
+      return this.fetchJson(`assets/sprites/${packId}/manifest.json`, (raw) => {
         const parsed = hd2dSpritePackSchema.safeParse(raw)
         return parsed.success ? parsed.data : null
       })

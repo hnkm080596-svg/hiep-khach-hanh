@@ -416,6 +416,12 @@
       "lenses": ["runtime-wiring", "extensibility-intake"]
     },
     {
+      "pattern": "scripts/proto/**",
+      "layer": "tooling",
+      "risk": "low",
+      "lenses": ["boundary-security", "extensibility-intake"]
+    },
+    {
       "pattern": "scripts/*",
       "layer": "tooling",
       "risk": "low",

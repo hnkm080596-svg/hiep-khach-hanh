@@ -309,17 +309,19 @@ async function waitForLivingZoneLoaded(
       async () => {
         const diag = await readWorldDiagnostics(page)
         latestDiag = diag
-        const hasGround = diag.textureKeys.includes('ws3d:skin:jiangnan_starter:ground_flagstone.png')
-        const hasArch = diag.textureKeys.includes('ws3d:skin:jiangnan_starter:arch_albedo.png')
-        const hasCliff = diag.textureKeys.includes('ws3d:skin:jiangnan_starter:cliff_wall.png')
+        const protoNs = expectedZoneId === 'zone_starter_courtyard' ? 'proto_wutong' : expectedZoneId
+        const hasProtoTextures =
+          diag.textureKeys.filter((k) => k.startsWith(`ws3d:zone:${protoNs}:`)).length >= 10
+        const hasSkinTextures =
+          diag.textureKeys.includes('ws3d:skin:jiangnan_starter:ground_flagstone.png') &&
+          diag.textureKeys.includes('ws3d:skin:jiangnan_starter:arch_albedo.png') &&
+          diag.textureKeys.includes('ws3d:skin:jiangnan_starter:cliff_wall.png')
         const hasWater = !options.expectWater || diag.hasWaterSurface
         const hasGlow = !options.expectGlow || diag.glowLightCount > 0
         const minEnemies = options.minEnemies ?? 0
         return (
           diag.zoneId === expectedZoneId &&
-          hasGround &&
-          hasArch &&
-          hasCliff &&
+          (hasProtoTextures || hasSkinTextures) &&
           hasWater &&
           hasGlow &&
           diag.placedDepthCount >= options.minDepthLayers &&
@@ -340,7 +342,12 @@ function assertVramEvictedPreviousZones(
   evictedSlugs: readonly string[],
 ): void {
   expect(diag.zoneId).toBe(activeZoneId)
-  expect(diag.textureKeys.some((k) => k.startsWith('ws3d:skin:jiangnan_starter:'))).toBe(true)
+  const activeNs = activeZoneId === 'zone_starter_courtyard' ? 'proto_wutong' : activeZoneId
+  expect(
+    diag.textureKeys.some(
+      (k) => k.startsWith(`ws3d:zone:${activeNs}:`) || k.startsWith('ws3d:skin:jiangnan_starter:'),
+    ),
+  ).toBe(true)
   for (const oldSlug of evictedSlugs) {
     const leaked = diag.textureKeys.filter(
       (k) => k.startsWith(`hd2d:${oldSlug}:`) || k.startsWith(`ws3d:zone:${oldSlug}:`),
@@ -482,7 +489,7 @@ test('M9 vertical slice: 11-btn toolbar + Vo Do Chi Nam, 2D foliage alpha & Than
   await page.getByTestId('btn-close-m2-drawer').click()
 
   // 2. 11-zone Relay Modal + Thanh Phong Dan Lo (strictly ZERO auto-walk) from Quan Dao So Cap.
-  await repositionSaveAnchorAndReload(page, 'town_gia_hung', 3760, 1098)
+  await repositionSaveAnchorAndReload(page, 'town_gia_hung', 4205, 1211)
   const portalToRoadSoCap = (await readWorldDiagnostics(page)).portals.find(
     (p) => p.targetZoneId === 'road_so_cap_giang_nam',
   )
@@ -499,8 +506,7 @@ test('M9 vertical slice: 11-btn toolbar + Vo Do Chi Nam, 2D foliage alpha & Than
   })
   assertVramEvictedPreviousZones(roadSoCapDiag, 'road_so_cap_giang_nam', ['town_gia_hung', 'thanh_phong_thon'])
 
-  await walkToPoint(page, 790, 1027, 48)
-  await walkToPoint(page, 1196, 1027, 48)
+  await walkToPoint(page, 2260, 1206, 48)
 
   await page.getByTestId('btn-open-relays').click()
   const relayModal = page.getByTestId('relay-travel-modal')
@@ -553,7 +559,7 @@ test('M9 vertical slice: 11-btn toolbar + Vo Do Chi Nam, 2D foliage alpha & Than
   await page.getByTestId('btn-clear-guiding-wind').click()
 
   // 3. Traverse multi-tier core zones (Vo Dang -> Lac Duong -> Quan Dao Hiem Dia Tay Nam) and assert VRAM hygiene.
-  await repositionSaveAnchorAndReload(page, 'road_so_cap_giang_nam', 2346, 460)
+  await repositionSaveAnchorAndReload(page, 'road_so_cap_giang_nam', 2608, 940)
   const portalToVoDang = (await readWorldDiagnostics(page)).portals.find(
     (p) => p.targetZoneId === 'sect_vo_dang',
   )
@@ -562,14 +568,14 @@ test('M9 vertical slice: 11-btn toolbar + Vo Do Chi Nam, 2D foliage alpha & Than
 
   await expect(page.getByTestId('hud-zone')).toHaveText('Võ Đang Phái', { timeout: 25_000 })
   const voDangDiag = await waitForLivingZoneLoaded(page, 'sect_vo_dang', {
-    expectWater: true,
+    expectWater: false,
     expectGlow: true,
     minDepthLayers: 60,
     minNpcs: 4,
   })
   assertVramEvictedPreviousZones(voDangDiag, 'sect_vo_dang', ['road_so_cap_giang_nam', 'town_gia_hung'])
 
-  await repositionSaveAnchorAndReload(page, 'town_lac_duong', 4110, 1397)
+  await repositionSaveAnchorAndReload(page, 'town_lac_duong', 4367, 1162)
   const portalToHiemDia = (await readWorldDiagnostics(page)).portals.find(
     (p) => p.targetZoneId === 'road_hiem_dia_tay_nam',
   )
@@ -587,7 +593,7 @@ test('M9 vertical slice: 11-btn toolbar + Vo Do Chi Nam, 2D foliage alpha & Than
   assertVramEvictedPreviousZones(hiemDiaDiag, 'road_hiem_dia_tay_nam', ['town_lac_duong', 'sect_vo_dang'])
 
   // 4. Live Chien Bao Hoi Uc (CombatDefeatReportCard) vs Tam Ma Tong Su + hud-bottleneck-advisor + Dismiss + F5 parity.
-  await repositionSaveAnchorAndReload(page, 'road_hiem_dia_tay_nam', 3850, 884)
+  await repositionSaveAnchorAndReload(page, 'road_hiem_dia_tay_nam', 3199, 877)
   await expect(page.getByTestId('hud-zone')).toHaveText('Quan Đạo Hiểm Địa Tây Nam')
 
   const defeatCard = page.getByTestId('combat-defeat-telemetry-card')

@@ -5,9 +5,50 @@ import { COMPASS_DIRECTIONS, type CompassDirection } from '@/core/foundation/spa
 import { WUXIA_FORBIDDEN_POSES } from '@/presentation/assets/wuxiaSpritePack'
 import { createBillboardLabelCanvas } from './ws3dActorCanvas'
 import { Ws3dAssetCache } from './ws3dAssets'
-import type { Ws3dCelActorCache, Ws3dCelActorInstance } from './ws3dCelActorRenderer'
+import type { Ws3dActorPose, Ws3dCelActorCache, Ws3dCelActorInstance } from './ws3dCelActorRenderer'
 import type { Ws3dDayNightState } from './ws3dDayNight'
+import { directionFromDeltaXZ } from './ws3dNpcVisualCatalog'
 import type { Hd2dSpritePackManifest } from './ws3dSchema'
+
+export interface Ws3dNpcNodeDiagnostic {
+  readonly npcId: string
+  readonly packId: string
+  readonly phaseOffsetSec: number
+  readonly container: { readonly x: number; readonly y: number }
+  readonly activeAction: string
+  readonly facing: CompassDirection
+  readonly isCelActive: boolean
+}
+
+export interface Ws3dPlayerRendererDiagnostic {
+  readonly container: { readonly x: number; readonly y: number }
+  readonly bodySprite: { readonly texture: { readonly key: string } }
+  readonly loadedPack: { readonly packId: string } | null
+  readonly silhouetteSprite: THREE.Mesh
+  readonly is3dCelActive: () => boolean
+  readonly is2dCardActive: () => boolean
+  readonly getHeroMixerStepCount: () => number
+  readonly getHeroBakeCount: () => number
+  readonly getHeroGroundY: () => number
+}
+
+export function resolveNpcDialogPose(
+  isTalkingTarget: boolean,
+  heroMoving: boolean,
+  heroCore: { readonly x: number; readonly y: number },
+  npcCore: { readonly x: number; readonly y: number },
+  interactRadiusPx: number,
+  heroWorld: THREE.Vector3,
+  npcWorld: THREE.Vector3,
+  restDir: CompassDirection,
+): { readonly action: Ws3dActorPose; readonly dir: CompassDirection; readonly clearDialog: boolean } {
+  if (!isTalkingTarget) return { action: 'idle', dir: restDir, clearDialog: false }
+  const distPx = Math.hypot(heroCore.x - npcCore.x, heroCore.y - npcCore.y)
+  if (heroMoving && distPx > Math.max(260, interactRadiusPx + 140)) {
+    return { action: 'idle', dir: restDir, clearDialog: true }
+  }
+  return { action: 'talk', dir: directionFromDeltaXZ(heroWorld.x - npcWorld.x, heroWorld.z - npcWorld.z, restDir), clearDialog: false }
+}
 
 export interface ActorVisualBinding {
   readonly group: THREE.Group
@@ -181,12 +222,13 @@ export async function loadCelActorForBinding(
   binding: ActorVisualBinding,
   packId: string,
   isDisposed: () => boolean,
-): Promise<void> {
-  if (binding.celActor && binding.celPackId === packId) return
+  phaseOffsetSec = 0,
+): Promise<boolean> {
+  if (binding.celActor && binding.celPackId === packId) return true
   const instance = await celCache.loadActor(packId)
   if (isDisposed() || binding.requestedPackId !== packId) {
     instance?.dispose()
-    return
+    return false
   }
   if (!instance) {
     if (binding.celActor && binding.celPackId !== packId) {
@@ -195,14 +237,16 @@ export async function loadCelActorForBinding(
       binding.celPackId = null
     }
     binding.spriteMesh.visible = true
-    return
+    return false
   }
+  if (phaseOffsetSec > 0) instance.setPhaseOffset(phaseOffsetSec)
   binding.celActor?.dispose()
   binding.celActor = instance
   binding.celPackId = packId
   binding.group.add(instance.root)
   binding.spriteMesh.visible = false
   binding.labelMesh.position.y = Math.max(2.35, instance.heightM + 0.55)
+  return true
 }
 
 export function stepBindingCelVisuals(

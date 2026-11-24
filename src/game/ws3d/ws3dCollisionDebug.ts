@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import type { WorldCombatStateSnapshot } from '@/core/contracts/worldRuntime'
 import type { WorldZoneDef, WorldZoneGroundManifestDef } from '@/core/world/WorldMapContract'
 import { getWorldSpawnsForZone } from '@/data/enemies/wave1Mobs'
-import { coreToWorldXZ, WS3D_PX_PER_METER_X } from './ws3dSchema'
+import { DEFAULT_WS3D_COORD_MAPPER, type Ws3dCoordMapper } from './ws3dProtoSchema'
 
 const NOOP_RAYCAST = (): void => undefined
 
@@ -14,10 +14,11 @@ function makeLoopLine(
   color: number,
   opacity: number,
   getGroundHeight: (wx: number, wz: number) => number,
+  coordMapper: Ws3dCoordMapper,
 ): THREE.LineLoop {
   const verts: number[] = []
   for (const pt of points) {
-    const p = coreToWorldXZ(pt[0], pt[1])
+    const p = coordMapper.coreToWorldXZ(pt[0], pt[1])
     verts.push(p.wx, getGroundHeight(p.wx, p.wz) + yOffset, p.wz)
   }
   const geo = new THREE.BufferGeometry()
@@ -49,6 +50,7 @@ export class Ws3dCollisionDebugOverlay {
   private readonly enemyMat = new THREE.LineBasicMaterial({ color: 0xffd166 })
   private readonly playerRing: THREE.LineLoop
   private readonly enemyRings: THREE.LineLoop[] = []
+  private coordMapper: Ws3dCoordMapper = DEFAULT_WS3D_COORD_MAPPER
   private visible: boolean
   private disposed = false
 
@@ -60,7 +62,7 @@ export class Ws3dCollisionDebugOverlay {
 
     this.playerRing = new THREE.LineLoop(this.unitCircleGeo, this.playerMat)
     this.playerRing.raycast = NOOP_RAYCAST
-    const rPlayer = 16 / WS3D_PX_PER_METER_X
+    const rPlayer = 16 / this.coordMapper.pxPerMeterX
     this.playerRing.scale.set(rPlayer, 1, rPlayer)
     this.dynamicGroup.add(this.playerRing)
     this.root.add(this.staticGroup, this.dynamicGroup)
@@ -79,25 +81,29 @@ export class Ws3dCollisionDebugOverlay {
     zoneDef: WorldZoneDef,
     groundManifest: WorldZoneGroundManifestDef,
     getGroundHeight: (wx: number, wz: number) => number = () => 0,
+    coordMapper: Ws3dCoordMapper = DEFAULT_WS3D_COORD_MAPPER,
   ): void {
     if (this.disposed) return
+    this.coordMapper = coordMapper
+    const rPlayer = 16 / coordMapper.pxPerMeterX
+    this.playerRing.scale.set(rPlayer, 1, rPlayer)
     this.clearStatic()
 
     for (const surface of groundManifest.walkableSurfaces) {
       if (surface.points.length < 3) continue
-      const loop = makeLoopLine(surface.points, 0.08, 0x44e58a, 0.85, getGroundHeight)
+      const loop = makeLoopLine(surface.points, 0.08, 0x44e58a, 0.85, getGroundHeight, coordMapper)
       this.staticGroup.add(loop)
       this.staticDisposables.push(loop.geometry, loop.material as THREE.Material)
     }
 
     for (const obstacle of groundManifest.walkableObstacles) {
       if (obstacle.points.length < 3) continue
-      const loop = makeLoopLine(obstacle.points, 0.09, 0xff5a5a, 0.92, getGroundHeight)
+      const loop = makeLoopLine(obstacle.points, 0.09, 0xff5a5a, 0.92, getGroundHeight, coordMapper)
       this.staticGroup.add(loop)
       this.staticDisposables.push(loop.geometry, loop.material as THREE.Material)
     }
 
-    const spawnPos = coreToWorldXZ(zoneDef.safeSpawn.x, zoneDef.safeSpawn.y)
+    const spawnPos = coordMapper.coreToWorldXZ(zoneDef.safeSpawn.x, zoneDef.safeSpawn.y)
     const spawnMat = new THREE.LineBasicMaterial({ color: 0x48d8ff })
     const spawnRing = new THREE.LineLoop(this.unitCircleGeo, spawnMat)
     spawnRing.position.set(spawnPos.wx, getGroundHeight(spawnPos.wx, spawnPos.wz) + 0.1, spawnPos.wz)
@@ -107,7 +113,7 @@ export class Ws3dCollisionDebugOverlay {
 
     const relayMat = new THREE.LineBasicMaterial({ color: 0xf5d27a })
     for (const relay of zoneDef.relayStations) {
-      const rp = coreToWorldXZ(relay.position.x, relay.position.y)
+      const rp = coordMapper.coreToWorldXZ(relay.position.x, relay.position.y)
       const ring = new THREE.LineLoop(this.unitCircleGeo, relayMat)
       ring.position.set(rp.wx, getGroundHeight(rp.wx, rp.wz) + 0.1, rp.wz)
       ring.scale.set(0.55, 1, 0.55)
@@ -117,9 +123,9 @@ export class Ws3dCollisionDebugOverlay {
 
     const aggroMat = new THREE.LineBasicMaterial({ color: 0xff8f44, transparent: true, opacity: 0.45 })
     for (const spawn of getWorldSpawnsForZone(zoneDef.id)) {
-      const ep = coreToWorldXZ(spawn.position.x, spawn.position.y)
+      const ep = coordMapper.coreToWorldXZ(spawn.position.x, spawn.position.y)
       const ring = new THREE.LineLoop(this.unitCircleGeo, aggroMat)
-      const rAggro = Math.max(0.4, spawn.aggroRadiusPx / WS3D_PX_PER_METER_X)
+      const rAggro = Math.max(0.4, spawn.aggroRadiusPx / coordMapper.pxPerMeterX)
       ring.position.set(ep.wx, getGroundHeight(ep.wx, ep.wz) + 0.07, ep.wz)
       ring.scale.set(rAggro, 1, rAggro)
       this.staticGroup.add(ring)
@@ -129,12 +135,12 @@ export class Ws3dCollisionDebugOverlay {
 
   public update(snapshot: WorldCombatStateSnapshot, getGroundHeight: (wx: number, wz: number) => number = () => 0): void {
     if (this.disposed || !this.visible) return
-    const pPos = coreToWorldXZ(snapshot.player.x, snapshot.player.y)
+    const pPos = this.coordMapper.coreToWorldXZ(snapshot.player.x, snapshot.player.y)
     this.playerRing.position.set(pPos.wx, getGroundHeight(pPos.wx, pPos.wz) + 0.11, pPos.wz)
 
+    const rEnemy = 14 / this.coordMapper.pxPerMeterX
     while (this.enemyRings.length < snapshot.enemies.length) {
       const ring = new THREE.LineLoop(this.unitCircleGeo, this.enemyMat)
-      const rEnemy = 14 / WS3D_PX_PER_METER_X
       ring.scale.set(rEnemy, 1, rEnemy)
       ring.raycast = NOOP_RAYCAST
       this.enemyRings.push(ring)
@@ -149,7 +155,8 @@ export class Ws3dCollisionDebugOverlay {
         continue
       }
       ring.visible = true
-      const ePos = coreToWorldXZ(enemy.x, enemy.y)
+      ring.scale.set(rEnemy, 1, rEnemy)
+      const ePos = this.coordMapper.coreToWorldXZ(enemy.x, enemy.y)
       ring.position.set(ePos.wx, getGroundHeight(ePos.wx, ePos.wz) + 0.11, ePos.wz)
     }
   }

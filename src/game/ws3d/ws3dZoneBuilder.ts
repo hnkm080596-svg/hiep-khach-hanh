@@ -9,8 +9,13 @@ import { resolveEffectiveWeather, Ws3dAtmosphereController } from './ws3dAtmosph
 import type { Ws3dDayNightBiomeTint, Ws3dDayNightController, Ws3dDayNightState } from './ws3dDayNight'
 import { Ws3dElevationField } from './ws3dElevation'
 import { buildWs3dFoliage2dLayer } from './ws3dFoliage2d'
+import type { Ws3dHeightfield } from './ws3dHeightfield'
 import { buildZoneInteractiveMarkers } from './ws3dInteractiveMarkers'
 import { stepWs3dOccluderGroups, type Ws3dOccluderGroup } from './ws3dOcclusion'
+import { getProtoZoneRoute } from './ws3dProtoCatalog'
+import { loadProtoZonePayload } from './ws3dProtoMeshBank'
+import { buildWs3dProtoZone } from './ws3dProtoSceneLoader'
+import { DEFAULT_WS3D_COORD_MAPPER, type Ws3dCoordMapper } from './ws3dProtoSchema'
 import { Ws3dKitLoader } from './ws3dSceneLoader'
 import {
   coreToWorldXZ,
@@ -42,6 +47,8 @@ export interface Ws3dZoneHandle {
   readonly zoneRoot: THREE.Group
   readonly worldWidthM: number
   readonly worldDepthM: number
+  readonly coordMapper: Ws3dCoordMapper
+  readonly heightfield?: Ws3dHeightfield
   readonly weatherDefault: string
   readonly biomeTint: Ws3dDayNightBiomeTint
   readonly placedDepthCount: number
@@ -107,6 +114,19 @@ function buildFallbackScene(zoneDef: WorldZoneDef, slug: string): Ws3dSceneManif
 
 export async function buildWs3dZone(options: Ws3dZoneBuildOptions): Promise<Ws3dZoneHandle> {
   const { assetCache, dayNight, zoneDef, groundManifest } = options
+  const protoRoute = getProtoZoneRoute(zoneDef.id)
+  if (protoRoute) {
+    const protoPayload = await loadProtoZonePayload(assetCache, protoRoute)
+    if (protoPayload) {
+      return buildWs3dProtoZone({
+        assetCache,
+        dayNight,
+        zoneDef,
+        payload: protoPayload,
+        resourceNodes: options.resourceNodes,
+      })
+    }
+  }
   const zoneSlug = groundManifest.slug || zoneDef.id
   const loadedScene = await assetCache.loadWs3dSceneManifest(zoneSlug)
   const scene3d = loadedScene ?? buildFallbackScene(zoneDef, zoneSlug)
@@ -210,6 +230,7 @@ export async function buildWs3dZone(options: Ws3dZoneBuildOptions): Promise<Ws3d
     zoneRoot,
     worldWidthM: worldW,
     worldDepthM: worldD,
+    coordMapper: DEFAULT_WS3D_COORD_MAPPER,
     weatherDefault: scene3d.biome.weatherDefault,
     biomeTint: {
       skyTintDay: scene3d.biome.skyTintDay,

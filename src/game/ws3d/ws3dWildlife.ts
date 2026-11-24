@@ -5,8 +5,17 @@ import { Ws3dAssetCache } from './ws3dAssets'
 import type { Ws3dWorldBounds } from './ws3dAtmosphere'
 import type { Ws3dDayNightState } from './ws3dDayNight'
 import type { Hd2dFxEntryDef } from './ws3dSchema'
-import type { Ws3dElevationField, Ws3dWaterPoint } from './ws3dElevation'
+import type { Ws3dWaterPoint } from './ws3dElevation'
 import type { Ws3dWaterArea } from './ws3dWater'
+
+export interface Ws3dWildlifeElevation {
+  readonly waterSurfaceY: number
+  readonly getGroundHeight: (wx: number, wz: number) => number
+  readonly isDryAt: (wx: number, wz: number) => boolean
+  readonly getTierElevation: (wx: number, wz: number) => number
+  readonly hasWater: () => boolean
+  readonly findWaterPoints: (maxCount?: number) => readonly Ws3dWaterPoint[]
+}
 
 export interface Ws3dWildlifeSpawnSpec {
   readonly kind: string
@@ -83,7 +92,7 @@ function createHashRng(seed: number): () => number {
 function pickDryHomePoint(
   bounds: Ws3dWorldBounds,
   safeSpawnXZ: Ws3dWaterPoint | null,
-  elevation: Ws3dElevationField | null,
+  elevation: Ws3dWildlifeElevation | null,
   rng: () => number,
   spanX: number,
   spanZ: number,
@@ -107,7 +116,7 @@ export class Ws3dWildlifeController {
   private readonly waterAreas: readonly Ws3dWaterArea[]
   private readonly nocturnalBiome: boolean
   private readonly safeSpawnXZ: Ws3dWaterPoint | null
-  private readonly elevation: Ws3dElevationField | null
+  private readonly elevation: Ws3dWildlifeElevation | null
   private readonly disposables: { dispose: () => void }[] = []
   private readonly critters: CritterRuntime[] = []
   private readonly animals: AnimalRuntime[] = []
@@ -121,7 +130,7 @@ export class Ws3dWildlifeController {
     waterAreas: readonly Ws3dWaterArea[],
     nocturnalBiome = false,
     safeSpawnXZ: Ws3dWaterPoint | null = null,
-    elevation: Ws3dElevationField | null = null,
+    elevation: Ws3dWildlifeElevation | null = null,
   ) {
     this.root.name = 'WS3D_NonInteractiveWildlife'
     markNonInteractive(this.root)

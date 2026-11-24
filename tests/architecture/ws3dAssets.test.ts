@@ -4,7 +4,12 @@ import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
 import { describe, expect, it } from 'vitest'
+import { DEFAULT_PRODUCTION_ZONE_ENTRIES } from '@/data/world/giaHungTownCatalog'
 import { ws3dActorsManifestSchema } from '@/game/ws3d/ws3dCelActorRenderer'
+import { ws3dHeightfieldSchema } from '@/game/ws3d/ws3dHeightfield'
+import { NPC_ARCHETYPE_PACK_IDS, NPC_VISUAL_PACK_MAP, resolveNpcActorPackId } from '@/game/ws3d/ws3dNpcVisualCatalog'
+import { PROTO_ZONE_CATALOG, resolveProtoSharedAssetDir } from '@/game/ws3d/ws3dProtoCatalog'
+import { ws3dWutongSceneSchema } from '@/game/ws3d/ws3dProtoSchema'
 import { WS3D_SCENE_CATEGORIES, ws3dSceneManifestSchema } from '@/game/ws3d/ws3dSchema'
 import { WUXIA_FORBIDDEN_POSES } from '@/presentation/assets/wuxiaSpritePack'
 import { PROJECT_ROOT } from './helpers/scanFiles'
@@ -196,7 +201,7 @@ describe('architecture: WS 3D v2 multi-tier scenes, decoupled skin slots, modula
     }
   })
 
-  it('validates packed Co Long cel-anime actor manifest and all 5 compact GLB rigs', () => {
+  it('validates packed Co Long cel-anime actor manifest, all 39 compact GLB rigs, and 59/59 NPC visual mappings', () => {
     const actorsDir = path.join(WS3D_ROOT, 'actors')
     const manifestPath = path.join(actorsDir, 'manifest.json')
     expect(fs.existsSync(manifestPath)).toBe(true)
@@ -205,16 +210,18 @@ describe('architecture: WS 3D v2 multi-tier scenes, decoupled skin slots, modula
     expect(parsed.success, parsed.success ? '' : parsed.error.message).toBe(true)
     if (!parsed.success) return
 
-    const expectedPacks = [
+    const coreCombatPacks = [
       'vo_mon_nam_ba026',
       'vo_mon_nu_dd001',
       'mob_moc_nhan_za001',
       'mob_son_tac_bc003',
       'boss_tam_ma_tong_su',
     ]
-    for (const packId of expectedPacks) {
+    expect(Object.keys(parsed.data.packs).length).toBeGreaterThanOrEqual(39)
+
+    for (const packId of coreCombatPacks) {
       const entry = parsed.data.packs[packId]
-      expect(entry, `Missing actor pack ${packId}`).toBeDefined()
+      expect(entry, `Missing core actor pack ${packId}`).toBeDefined()
       if (!entry) continue
       assertValidGlbFile(path.join(actorsDir, entry.file), 3 * 1024 * 1024)
       expect(entry.clips).toContain('rest')
@@ -222,6 +229,31 @@ describe('architecture: WS 3D v2 multi-tier scenes, decoupled skin slots, modula
         expect(entry.clips).not.toContain(forbidden)
       }
     }
+
+    expect(NPC_ARCHETYPE_PACK_IDS).toHaveLength(34)
+    for (const packId of NPC_ARCHETYPE_PACK_IDS) {
+      const entry = parsed.data.packs[packId]
+      expect(entry, `Missing NPC actor pack ${packId}`).toBeDefined()
+      if (!entry) continue
+      assertValidGlbFile(path.join(actorsDir, entry.file), 3 * 1024 * 1024)
+      expect(entry.clips, `${packId} missing idle clip`).toContain('idle')
+      expect(entry.clips, `${packId} missing talk clip`).toContain('talk')
+      for (const forbidden of WUXIA_FORBIDDEN_POSES) {
+        expect(entry.clips).not.toContain(forbidden)
+      }
+    }
+
+    let totalNpcs = 0
+    for (const zoneEntry of DEFAULT_PRODUCTION_ZONE_ENTRIES) {
+      for (const npc of zoneEntry.zoneDef.npcPlacements ?? []) {
+        totalNpcs += 1
+        const mappedPack = NPC_VISUAL_PACK_MAP[npc.npcId]
+        expect(mappedPack, `Missing explicit NPC mapping for ${npc.npcId}`).toBeDefined()
+        const resolvedPack = resolveNpcActorPackId(npc.npcId, npc.role)
+        expect(parsed.data.packs[resolvedPack], `Manifest missing ${resolvedPack} for ${npc.npcId}`).toBeDefined()
+      }
+    }
+    expect(totalNpcs).toBe(59)
   })
 
   it('validates all 15 HD-2D FX WebP sprite sheets carry real alpha channels (zero opaque black boxes)', () => {
@@ -229,6 +261,45 @@ describe('architecture: WS 3D v2 multi-tier scenes, decoupled skin slots, modula
     expect(webpFiles.length).toBeGreaterThanOrEqual(15)
     for (const name of webpFiles) {
       assertWebpHasAlphaChannel(path.join(FX_ROOT, name))
+    }
+  })
+
+  it('validates all 11 canonical proto zones, heightfields, slot registry, landscapes, and shared pool GLBs', () => {
+    const publicRoot = path.join(PROJECT_ROOT, 'public')
+    const slotPath = path.join(WS3D_ROOT, 'proto_wutong', 'slot_registry.json')
+    expect(fs.existsSync(slotPath), 'Missing proto_wutong/slot_registry.json').toBe(true)
+
+    const routes = Object.values(PROTO_ZONE_CATALOG)
+    expect(routes.length).toBe(11)
+    const checkedGlbs = new Set<string>()
+    const checkedPngs = new Set<string>()
+
+    for (const route of routes) {
+      const sceneDir = path.join(publicRoot, route.sceneDir)
+      const scenePath = path.join(sceneDir, route.sceneFile)
+      expect(fs.existsSync(scenePath), `Missing proto scene ${scenePath}`).toBe(true)
+
+      const scene = ws3dWutongSceneSchema.parse(JSON.parse(fs.readFileSync(scenePath, 'utf8')) as unknown)
+      const sharedDir = path.join(publicRoot, resolveProtoSharedAssetDir(scene))
+      const hfPath = path.join(sceneDir, scene.landscape.heightfieldUrl)
+      expect(fs.existsSync(hfPath), `Missing heightfield ${hfPath}`).toBe(true)
+      ws3dHeightfieldSchema.parse(JSON.parse(fs.readFileSync(hfPath, 'utf8')) as unknown)
+
+      assertValidGlbFile(path.join(sceneDir, scene.landscape.glb), 5 * 1024 * 1024)
+      const albedoPath = path.join(sharedDir, scene.landscape.albedoTexture)
+      if (!checkedPngs.has(albedoPath)) {
+        checkedPngs.add(albedoPath)
+        assertValidPngFile(albedoPath)
+      }
+
+      const meshDefs = Object.values(scene.meshes)
+      expect(meshDefs.length, `${route.slug} mesh count`).toBeGreaterThanOrEqual(80)
+      for (const def of meshDefs) {
+        const glbPath = path.join(sharedDir, def.glb)
+        if (checkedGlbs.has(glbPath)) continue
+        checkedGlbs.add(glbPath)
+        assertValidGlbFile(glbPath, 4 * 1024 * 1024)
+      }
     }
   })
 })

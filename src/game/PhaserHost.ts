@@ -46,6 +46,7 @@ export interface MountedPhaserHost {
   isCollisionDebugVisible(): boolean
   setWorldInputEnabled(enabled: boolean): void
   setGuidingWindTarget(point: { readonly x: number; readonly y: number } | null): void
+  setActiveDialogNpcId?(npcId: string | null): void
   setEnvironmentMode?(mode: Ws3dEnvironmentMode): void
   destroy(): void
 }
@@ -105,7 +106,14 @@ export async function mountPhaserHost(
     },
   }
 
+  const debugBridge: HkhDebugBridge = {
+    setActiveDialogNpcId: (npcId) => worldHost.setActiveDialogNpcId(npcId),
+    getNpcStates: () => worldHost.getNpcDiagnosticStates(),
+    getLoadedCelPackIds: () => worldHost.getLoadedCelPackIds(),
+  }
+
   window.__hkhPhaserGame = diagnosticBridge
+  window.__HKH_DEBUG__ = debugBridge
 
   return {
     dispatchCommand(cmd: CombatCommand) {
@@ -182,12 +190,18 @@ export async function mountPhaserHost(
     setGuidingWindTarget(point: { readonly x: number; readonly y: number } | null) {
       worldHost.setGuidingWindTarget(point)
     },
+    setActiveDialogNpcId(npcId: string | null) {
+      worldHost.setActiveDialogNpcId(npcId)
+    },
     setEnvironmentMode(mode: Ws3dEnvironmentMode) {
       worldHost.setEnvironmentMode(mode)
     },
     destroy() {
       if (window.__hkhPhaserGame === diagnosticBridge) {
         delete window.__hkhPhaserGame
+      }
+      if (window.__HKH_DEBUG__ === debugBridge) {
+        delete window.__HKH_DEBUG__
       }
       if (arenaGame) {
         arenaGame.destroy(true)

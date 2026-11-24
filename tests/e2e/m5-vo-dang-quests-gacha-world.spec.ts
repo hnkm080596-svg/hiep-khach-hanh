@@ -231,16 +231,18 @@ async function waitForLivingZoneLoaded(
     .poll(
       async () => {
         const diag = await readWorldDiagnostics(page)
-        const hasSkinGround = diag.textureKeys.includes('ws3d:skin:jiangnan_starter:ground_flagstone.png')
-        const hasSkinArch = diag.textureKeys.includes('ws3d:skin:jiangnan_starter:arch_albedo.png')
-        const hasSkinCliff = diag.textureKeys.includes('ws3d:skin:jiangnan_starter:cliff_wall.png')
+        const protoNs = expectedZoneId === 'zone_starter_courtyard' ? 'proto_wutong' : expectedZoneId
+        const hasProtoTextures =
+          diag.textureKeys.filter((k) => k.startsWith(`ws3d:zone:${protoNs}:`)).length >= 10
+        const hasSkinTextures =
+          diag.textureKeys.includes('ws3d:skin:jiangnan_starter:ground_flagstone.png') &&
+          diag.textureKeys.includes('ws3d:skin:jiangnan_starter:arch_albedo.png') &&
+          diag.textureKeys.includes('ws3d:skin:jiangnan_starter:cliff_wall.png')
         const hasWater = !options.expectWater || diag.hasWaterSurface
         const hasGlow = !options.expectGlow || diag.glowLightCount > 0
         return (
           diag.zoneId === expectedZoneId &&
-          hasSkinGround &&
-          hasSkinArch &&
-          hasSkinCliff &&
+          (hasProtoTextures || hasSkinTextures) &&
           hasWater &&
           hasGlow &&
           diag.placedDepthCount >= options.minDepthLayers &&
@@ -300,7 +302,12 @@ test('M5 vertical slice: Wave 2 travel + relays, Vo Dang Phai, 5-tier quests + 0
     if (!url.includes('/assets/')) return
     if (res.status() >= 400) {
       failedAssetRequests.push(`HTTP ${res.status()} ${url}`)
-    } else if (url.includes('/assets/ws3d/maps/') || url.includes('/assets/ws3d/skins/')) {
+    } else if (
+      url.includes('/assets/ws3d/proto_zones/') ||
+      url.includes('/assets/ws3d/proto_wutong/') ||
+      url.includes('/assets/ws3d/maps/') ||
+      url.includes('/assets/ws3d/skins/')
+    ) {
       loadedMapAssetUrls.push(url)
     } else if (url.includes('/assets/hd2d/sprites/') || url.includes('/assets/sprites/')) {
       loadedSpriteUrls.push(url)
@@ -325,10 +332,13 @@ test('M5 vertical slice: Wave 2 travel + relays, Vo Dang Phai, 5-tier quests + 0
   const starterDiag = await readWorldDiagnostics(page)
   const portalToGiaHung = starterDiag.portals.find((p) => p.targetZoneId === 'town_gia_hung')
   expect(portalToGiaHung).toBeDefined()
-  await walkToPoint(page, 1932, 1260, 48)
-  await walkToPoint(page, 1932, 1420, 48)
-  await walkToPoint(page, 1932, 1580, 48)
-  await clickWorldPointOnCanvas(page, portalToGiaHung!.x, portalToGiaHung!.y)
+  await walkToPoint(page, 1932, 1170, 24)
+  await walkToPoint(page, 1928, 1235, 24)
+  await walkToPoint(page, 1920, 1300, 24)
+  await walkToPoint(page, 1912, 1365, 24)
+  await walkToPoint(page, 1912, 1430, 24)
+  await walkToPoint(page, 1910, 1475, 24)
+  await clickWorldPointOnCanvas(page, portalToGiaHung!.x, 1535)
 
   await expect(page.getByTestId('hud-zone')).toHaveText('Gia Hưng Trấn', { timeout: 20_000 })
   await waitForLivingZoneLoaded(page, 'town_gia_hung', 8, {
@@ -339,7 +349,7 @@ test('M5 vertical slice: Wave 2 travel + relays, Vo Dang Phai, 5-tier quests + 0
   })
 
   // 2. Travel Gia Hung -> Quan Dao So Cap via real portal + unlock relay_road_so_cap on foot.
-  await repositionSaveAnchorAndReload(page, 'town_gia_hung', 3760, 1098)
+  await repositionSaveAnchorAndReload(page, 'town_gia_hung', 4205, 1211)
   const ghDiag = await readWorldDiagnostics(page)
   const portalToRoad = ghDiag.portals.find((p) => p.targetZoneId === 'road_so_cap_giang_nam')
   expect(portalToRoad).toBeDefined()
@@ -352,20 +362,20 @@ test('M5 vertical slice: Wave 2 travel + relays, Vo Dang Phai, 5-tier quests + 0
     minDepthLayers: 70,
     minNpcs: 0,
   })
-  expect(loadedMapAssetUrls.some((u) => u.includes('/assets/ws3d/maps/road_so_cap_giang_nam/scene3d.json'))).toBe(
+  expect(loadedMapAssetUrls.some((u) => u.includes('/assets/ws3d/proto_zones/road_giang_nam/scene.json'))).toBe(
     true,
   )
 
-  await repositionSaveAnchorAndReload(page, 'road_so_cap_giang_nam', 1020, 1027)
+  await repositionSaveAnchorAndReload(page, 'road_so_cap_giang_nam', 3010, 1620)
   const beforeRoadRelay = await readSavedM5Envelope(page)
   expect(beforeRoadRelay.slices.world.unlockedRelayStationIds).not.toContain('relay_road_so_cap')
-  await walkToPoint(page, 1196, 1027, 48)
+  await walkToPoint(page, 3176, 1723, 48)
   await page.getByTestId('btn-save-now').click()
   const afterRoadRelay = await readSavedM5Envelope(page)
   expect(afterRoadRelay.slices.world.unlockedRelayStationIds).toContain('relay_road_so_cap')
 
   // 3. Travel Quan Dao So Cap -> Lac Duong Thanh via real portal + unlock relay_town_lac_duong on foot.
-  await repositionSaveAnchorAndReload(page, 'road_so_cap_giang_nam', 4180, 1027)
+  await repositionSaveAnchorAndReload(page, 'road_so_cap_giang_nam', 3174, 1112)
   const roadDiag = await readWorldDiagnostics(page)
   const portalToLacDuong = roadDiag.portals.find((p) => p.targetZoneId === 'town_lac_duong')
   expect(portalToLacDuong).toBeDefined()
@@ -373,23 +383,39 @@ test('M5 vertical slice: Wave 2 travel + relays, Vo Dang Phai, 5-tier quests + 0
 
   await expect(page.getByTestId('hud-zone')).toHaveText('Lạc Dương Thành', { timeout: 20_000 })
   await waitForLivingZoneLoaded(page, 'town_lac_duong', 18, {
-    expectWater: true,
+    expectWater: false,
     expectGlow: true,
     minDepthLayers: 70,
     minNpcs: 10,
   })
-  expect(loadedMapAssetUrls.some((u) => u.includes('/assets/ws3d/maps/town_lac_duong/scene3d.json'))).toBe(true)
+  expect(loadedMapAssetUrls.some((u) => u.includes('/assets/ws3d/proto_zones/lac_duong/scene.json'))).toBe(true)
 
-  await repositionSaveAnchorAndReload(page, 'town_lac_duong', 2460, 1412)
+  await repositionSaveAnchorAndReload(page, 'town_lac_duong', 4356, 912)
   const beforeLacDuongRelay = await readSavedM5Envelope(page)
   expect(beforeLacDuongRelay.slices.world.unlockedRelayStationIds).not.toContain('relay_town_lac_duong')
-  await walkToPoint(page, 2645, 1412, 48)
+  // Walk east then south via WASD along the open cobblestone plaza to bypass foreground pagoda roof occlusion.
+  await page.keyboard.down('KeyD')
+  try {
+    await expect
+      .poll(async () => (await readWorldDiagnostics(page)).playerPos?.x ?? 0, { timeout: 10_000 })
+      .toBeGreaterThanOrEqual(4500)
+  } finally {
+    await page.keyboard.up('KeyD')
+  }
+  await page.keyboard.down('KeyS')
+  try {
+    await expect
+      .poll(async () => (await readWorldDiagnostics(page)).playerPos?.y ?? 0, { timeout: 10_000 })
+      .toBeGreaterThanOrEqual(1005)
+  } finally {
+    await page.keyboard.up('KeyS')
+  }
   await page.getByTestId('btn-save-now').click()
   const afterLacDuongRelay = await readSavedM5Envelope(page)
   expect(afterLacDuongRelay.slices.world.unlockedRelayStationIds).toContain('relay_town_lac_duong')
 
   // 4. Travel Quan Dao So Cap -> Vo Dang Phai via real portal + unlock relay_vo_dang_tu_tieu on foot.
-  await repositionSaveAnchorAndReload(page, 'road_so_cap_giang_nam', 2346, 420)
+  await repositionSaveAnchorAndReload(page, 'road_so_cap_giang_nam', 2608, 940)
   const roadVoDangDiag = await readWorldDiagnostics(page)
   const portalToVoDang = roadVoDangDiag.portals.find((p) => p.targetZoneId === 'sect_vo_dang')
   expect(portalToVoDang).toBeDefined()
@@ -397,23 +423,23 @@ test('M5 vertical slice: Wave 2 travel + relays, Vo Dang Phai, 5-tier quests + 0
 
   await expect(page.getByTestId('hud-zone')).toHaveText('Võ Đang Phái', { timeout: 20_000 })
   await waitForLivingZoneLoaded(page, 'sect_vo_dang', 20, {
-    expectWater: true,
+    expectWater: false,
     expectGlow: true,
     minDepthLayers: 70,
     minNpcs: 4,
   })
-  expect(loadedMapAssetUrls.some((u) => u.includes('/assets/ws3d/maps/sect_vo_dang/scene3d.json'))).toBe(true)
+  expect(loadedMapAssetUrls.some((u) => u.includes('/assets/ws3d/proto_zones/vo_dang/scene.json'))).toBe(true)
 
-  await repositionSaveAnchorAndReload(page, 'sect_vo_dang', 2460, 1897)
+  await repositionSaveAnchorAndReload(page, 'sect_vo_dang', 3504, 1993)
   const beforeVoDangRelay = await readSavedM5Envelope(page)
   expect(beforeVoDangRelay.slices.world.unlockedRelayStationIds).not.toContain('relay_vo_dang_tu_tieu')
-  await walkToPoint(page, 2645, 1897, 48)
+  await walkToPoint(page, 3699, 1993, 48)
   await page.getByTestId('btn-save-now').click()
   const afterVoDangRelay = await readSavedM5Envelope(page)
   expect(afterVoDangRelay.slices.world.unlockedRelayStationIds).toContain('relay_vo_dang_tu_tieu')
 
   // Step onto central courtyard plaza before Sect and JiangHu flows.
-  await walkToPoint(page, 2392, 1750, 60)
+  await walkToPoint(page, 3609, 1993, 60)
 
   // 5. Sect #2 Vo Dang Phai: 3 trials, no branch lock, enroll, duties, and alcohol allowed (blocksAlcoholConsumables: false).
   await page.getByTestId('btn-drawer-sect').click()
@@ -577,7 +603,7 @@ test('M5 vertical slice: Wave 2 travel + relays, Vo Dang Phai, 5-tier quests + 0
   await expect(page.getByTestId('hud-player-title')).toHaveText('Tân Thủ Giang Hồ')
 
   await waitForLivingZoneLoaded(page, 'sect_vo_dang', 20, {
-    expectWater: true,
+    expectWater: false,
     expectGlow: true,
     minDepthLayers: 100,
     minNpcs: 4,

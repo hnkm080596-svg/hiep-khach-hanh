@@ -368,19 +368,6 @@ async function clickWorldPointOnCanvas(page: Page, worldX: number, worldY: numbe
   await page.mouse.click(screenX, screenY)
 }
 
-async function walkToPoint(page: Page, wx: number, wy: number, stopRadius = 40): Promise<void> {
-  await clickWorldPointOnCanvas(page, wx, wy)
-  await expect
-    .poll(
-      async () => {
-        const p = (await readWorldDiagnostics(page)).playerPos
-        return p ? Math.hypot(p.x - wx, p.y - wy) : 9999
-      },
-      { timeout: 14_000 },
-    )
-    .toBeLessThan(stopRadius)
-}
-
 async function waitForLivingZoneLoaded(
   page: Page,
   expectedZoneId: string,
@@ -398,17 +385,19 @@ async function waitForLivingZoneLoaded(
       async () => {
         const diag = await readWorldDiagnostics(page)
         latestDiag = diag
-        const hasGround = diag.textureKeys.includes('ws3d:skin:jiangnan_starter:ground_flagstone.png')
-        const hasArch = diag.textureKeys.includes('ws3d:skin:jiangnan_starter:arch_albedo.png')
-        const hasCliff = diag.textureKeys.includes('ws3d:skin:jiangnan_starter:cliff_wall.png')
+        const protoNs = expectedZoneId === 'zone_starter_courtyard' ? 'proto_wutong' : expectedZoneId
+        const hasProtoTextures =
+          diag.textureKeys.filter((k) => k.startsWith(`ws3d:zone:${protoNs}:`)).length >= 10
+        const hasSkinTextures =
+          diag.textureKeys.includes('ws3d:skin:jiangnan_starter:ground_flagstone.png') &&
+          diag.textureKeys.includes('ws3d:skin:jiangnan_starter:arch_albedo.png') &&
+          diag.textureKeys.includes('ws3d:skin:jiangnan_starter:cliff_wall.png')
         const hasWater = !options.expectWater || diag.hasWaterSurface
         const hasGlow = !options.expectGlow || diag.glowLightCount > 0
         const minEnemies = options.minEnemies ?? 0
         return (
           diag.zoneId === expectedZoneId &&
-          hasGround &&
-          hasArch &&
-          hasCliff &&
+          (hasProtoTextures || hasSkinTextures) &&
           hasWater &&
           hasGlow &&
           diag.placedDepthCount >= options.minDepthLayers &&
@@ -429,7 +418,12 @@ function assertVramEvictedPreviousZones(
   evictedSlugs: readonly string[],
 ): void {
   expect(diag.zoneId).toBe(activeZoneId)
-  expect(diag.textureKeys.some((k) => k.startsWith('ws3d:skin:jiangnan_starter:'))).toBe(true)
+  const activeNs = activeZoneId === 'zone_starter_courtyard' ? 'proto_wutong' : activeZoneId
+  expect(
+    diag.textureKeys.some(
+      (k) => k.startsWith(`ws3d:zone:${activeNs}:`) || k.startsWith('ws3d:skin:jiangnan_starter:'),
+    ),
+  ).toBe(true)
   for (const oldSlug of evictedSlugs) {
     const leaked = diag.textureKeys.filter(
       (k) => k.startsWith(`hd2d:${oldSlug}:`) || k.startsWith(`ws3d:zone:${oldSlug}:`),
@@ -587,7 +581,7 @@ test('M10 complete world release: 11/11 Relay & Guiding Wind, multi-tier core se
   await page.getByTestId('btn-clear-guiding-wind').click()
 
   // 2. Traverse multi-tier core sect zones with canvas variance + VRAM eviction checks.
-  await repositionSaveAnchorAndReload(page, 'road_so_cap_giang_nam', 1058, 490, {
+  await repositionSaveAnchorAndReload(page, 'road_so_cap_giang_nam', 2909, 1073, {
     realmId: 'great_grandmaster',
     baseStatValue: 2500,
   })
@@ -599,7 +593,7 @@ test('M10 complete world release: 11/11 Relay & Guiding Wind, multi-tier core se
 
   await expect(page.getByTestId('hud-zone')).toHaveText('Chùa Thiếu Lâm Tự', { timeout: 25_000 })
   const thieuLamDiag = await waitForLivingZoneLoaded(page, 'sect_tung_son_thieu_lam', {
-    expectWater: true,
+    expectWater: false,
     expectGlow: true,
     minDepthLayers: 60,
     minNpcs: 5,
@@ -607,7 +601,7 @@ test('M10 complete world release: 11/11 Relay & Guiding Wind, multi-tier core se
   assertVramEvictedPreviousZones(thieuLamDiag, 'sect_tung_son_thieu_lam', ['road_so_cap_giang_nam', 'thanh_phong_thon'])
   await assertCanvasRenderedWithVariance(page)
 
-  await repositionSaveAnchorAndReload(page, 'road_so_cap_giang_nam', 2208, 1630, {
+  await repositionSaveAnchorAndReload(page, 'road_so_cap_giang_nam', 2767, 1588, {
     realmId: 'great_grandmaster',
     baseStatValue: 2500,
   })
@@ -619,7 +613,7 @@ test('M10 complete world release: 11/11 Relay & Guiding Wind, multi-tier core se
 
   await expect(page.getByTestId('hud-zone')).toHaveText('Cái Bang Tổng Đà', { timeout: 25_000 })
   const caiBangDiag = await waitForLivingZoneLoaded(page, 'sect_cai_bang', {
-    expectWater: true,
+    expectWater: false,
     expectGlow: true,
     minDepthLayers: 60,
     minNpcs: 5,
@@ -627,7 +621,7 @@ test('M10 complete world release: 11/11 Relay & Guiding Wind, multi-tier core se
   assertVramEvictedPreviousZones(caiBangDiag, 'sect_cai_bang', ['road_so_cap_giang_nam', 'sect_tung_son_thieu_lam'])
   await assertCanvasRenderedWithVariance(page)
 
-  await repositionSaveAnchorAndReload(page, 'road_hiem_dia_tay_nam', 2484, 1660, {
+  await repositionSaveAnchorAndReload(page, 'road_hiem_dia_tay_nam', 2451, 1866, {
     realmId: 'great_grandmaster',
     baseStatValue: 2500,
   })
@@ -647,7 +641,7 @@ test('M10 complete world release: 11/11 Relay & Guiding Wind, multi-tier core se
   assertVramEvictedPreviousZones(daoHoaDiag, 'sect_dao_hoa_dao', ['road_hiem_dia_tay_nam', 'sect_cai_bang'])
   await assertCanvasRenderedWithVariance(page)
 
-  await repositionSaveAnchorAndReload(page, 'town_hac_thuy', 3760, 1098, {
+  await repositionSaveAnchorAndReload(page, 'town_hac_thuy', 4209, 1429, {
     realmId: 'great_grandmaster',
     baseStatValue: 2500,
   })
@@ -667,8 +661,8 @@ test('M10 complete world release: 11/11 Relay & Guiding Wind, multi-tier core se
   assertVramEvictedPreviousZones(nguDocDiag, 'sect_ngu_doc', ['town_hac_thuy', 'sect_dao_hoa_dao'])
   await assertCanvasRenderedWithVariance(page)
 
-  // 3. 3D Whole-House Bayer Dither Occluder Fade & Silhouette X-Ray behind gate_south in thanh_phong_thon.
-  await repositionSaveAnchorAndReload(page, 'zone_starter_courtyard', 1932, 1535, {
+  // 3. 3D Whole-House Bayer Dither Occluder Fade & Silhouette X-Ray behind solid Wutong pavilion in thanh_phong_thon.
+  await repositionSaveAnchorAndReload(page, 'zone_starter_courtyard', 1466, 931, {
     realmId: 'great_grandmaster',
     baseStatValue: 2500,
   })
@@ -677,15 +671,22 @@ test('M10 complete world release: 11/11 Relay & Guiding Wind, multi-tier core se
     expectWater: true,
     expectGlow: true,
     minDepthLayers: 60,
-    minNpcs: 0,
+    minNpcs: 6,
   })
   const beforeOcclusion = await readOcclusionDiagnostics(page)
   expect(beforeOcclusion.hasSilhouetteOverlay).toBe(false)
   expect(beforeOcclusion.isOccluded).toBe(false)
   expect(beforeOcclusion.minOccludingAlpha).toBeGreaterThanOrEqual(0.95)
 
-  // Walking north behind gate_south roof (1932, 1475) triggers 3D Bayer dither fade (0.34) + silhouette overlay.
-  await walkToPoint(page, 1932, 1475, 28)
+  // Walking east behind solid building SM_xsc_caopeng003 (1466 -> 1577, 931) triggers 3D Bayer dither fade + silhouette overlay.
+  await page.keyboard.down('KeyD')
+  try {
+    await expect
+      .poll(async () => (await readOcclusionDiagnostics(page)).playerPos?.x ?? 0, { timeout: 8_000 })
+      .toBeGreaterThanOrEqual(1570)
+  } finally {
+    await page.keyboard.up('KeyD')
+  }
   await expect
     .poll(async () => {
       const s = await readOcclusionDiagnostics(page)
@@ -693,7 +694,14 @@ test('M10 complete world release: 11/11 Relay & Guiding Wind, multi-tier core se
     }, { timeout: 8_000 })
     .toBe(true)
 
-  await walkToPoint(page, 1932, 1535, 28)
+  await page.keyboard.down('KeyA')
+  try {
+    await expect
+      .poll(async () => (await readOcclusionDiagnostics(page)).playerPos?.x ?? 9999, { timeout: 8_000 })
+      .toBeLessThanOrEqual(1480)
+  } finally {
+    await page.keyboard.up('KeyA')
+  }
   await expect
     .poll(async () => {
       const s = await readOcclusionDiagnostics(page)
@@ -711,7 +719,7 @@ test('M10 complete world release: 11/11 Relay & Guiding Wind, multi-tier core se
   await assertCleanVietnamesePanel(hmPanel)
   await page.getByTestId('btn-close-m2-drawer').click()
 
-  await repositionSaveAnchorAndReload(page, 'road_hiem_dia_tay_nam', 2047, 898, {
+  await repositionSaveAnchorAndReload(page, 'road_hiem_dia_tay_nam', 2732, 1381, {
     realmId: 'great_grandmaster',
     baseStatValue: 2500,
   })
@@ -733,7 +741,7 @@ test('M10 complete world release: 11/11 Relay & Guiding Wind, multi-tier core se
   expect(saveAfterSharedGather.slices.equipment?.materials?.go_tho ?? 0).toBe(goThoBeforeShared + 4)
   expect(saveAfterSharedGather.slices.player.staminaCurrent).toBeGreaterThanOrEqual(staminaBeforeGather)
 
-  await repositionSaveAnchorAndReload(page, 'sect_ngu_doc', 3496, 1141, {
+  await repositionSaveAnchorAndReload(page, 'sect_ngu_doc', 2187, 1471, {
     realmId: 'great_grandmaster',
     baseStatValue: 2500,
   })
@@ -757,8 +765,8 @@ test('M10 complete world release: 11/11 Relay & Guiding Wind, multi-tier core se
   await page.getByTestId('btn-save-now').click()
   expect((await readSavedM10Envelope(page)).slices.equipment?.materials?.co_duoc_lieu ?? 0).toBe(coDuocBeforeContested + 4)
 
-  // Live Tier 3 combat at spawn_road_hiem_dia_bandit_1 (2392, 1041) -> bounded combatExp gain, strictly 0 gear drops.
-  await repositionSaveAnchorAndReload(page, 'road_hiem_dia_tay_nam', 2392, 1041, {
+  // Live Tier 3 combat at spawn_road_hiem_dia_bandit_1 (2172, 1251) -> bounded combatExp gain, strictly 0 gear drops.
+  await repositionSaveAnchorAndReload(page, 'road_hiem_dia_tay_nam', 2172, 1251, {
     realmId: 'great_grandmaster',
     baseStatValue: 3500,
   })

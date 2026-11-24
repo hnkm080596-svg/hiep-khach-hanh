@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import type { SkillVfxEvent } from '@/core/contracts/worldRuntime'
 import { REACTION_DISPLAY_NAMES } from '@/data/reaction/ReactionDefinitions'
 import { elementHexToCss, getElementHexNumber, makeFloatingTextTexture } from './ws3dActorCanvas'
-import { coreToWorldXZ, WS3D_PX_PER_METER_X } from './ws3dSchema'
+import { DEFAULT_WS3D_COORD_MAPPER, type Ws3dCoordMapper } from './ws3dProtoSchema'
 
 interface ActiveEffectNode {
   readonly event: SkillVfxEvent
@@ -55,6 +55,7 @@ export class Ws3dVfxLayer {
   private readonly windGoldMat = new THREE.MeshBasicMaterial({ color: 0xd48a14, transparent: true, opacity: 0.85 })
   private windTarget: { readonly x: number; readonly y: number } | null = null
   private windClockSec = 0
+  private coordMapper: Ws3dCoordMapper = DEFAULT_WS3D_COORD_MAPPER
   private groundHeightFn: (wx: number, wz: number) => number = () => 0
   private disposed = false
 
@@ -74,6 +75,10 @@ export class Ws3dVfxLayer {
     }
   }
 
+  public setCoordMapper(mapper: Ws3dCoordMapper): void {
+    this.coordMapper = mapper
+  }
+
   public setGroundHeightResolver(fn: (wx: number, wz: number) => number): void {
     this.groundHeightFn = fn
   }
@@ -87,7 +92,7 @@ export class Ws3dVfxLayer {
 
   public spawnMovePulse(coreX: number, coreY: number): void {
     if (this.disposed) return
-    const pos = coreToWorldXZ(coreX, coreY)
+    const pos = this.coordMapper.coreToWorldXZ(coreX, coreY)
     const mat = new THREE.MeshBasicMaterial({
       color: 0x76e0b8, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false,
     })
@@ -109,8 +114,8 @@ export class Ws3dVfxLayer {
         const old = this.seenOrder.shift()
         if (old) this.seenIds.delete(old)
       }
-      const endPos = coreToWorldXZ(evt.x, evt.y)
-      const startPos = coreToWorldXZ(evt.fromX ?? evt.x, evt.fromY ?? evt.y)
+      const endPos = this.coordMapper.coreToWorldXZ(evt.x, evt.y)
+      const startPos = this.coordMapper.coreToWorldXZ(evt.fromX ?? evt.x, evt.fromY ?? evt.y)
       this.activeEffects.push({
         event: evt,
         delayRemainingSec: Math.max(0, evt.delayMs) * 0.001,
@@ -154,8 +159,8 @@ export class Ws3dVfxLayer {
 
   private stepGuidingWind(dt: number, px: number, py: number): void {
     if (!this.windTarget) return
-    const p0 = coreToWorldXZ(px, py)
-    const p1 = coreToWorldXZ(this.windTarget.x, this.windTarget.y)
+    const p0 = this.coordMapper.coreToWorldXZ(px, py)
+    const p1 = this.coordMapper.coreToWorldXZ(this.windTarget.x, this.windTarget.y)
     const dx = p1.wx - p0.wx
     const dz = p1.wz - p0.wz
     const dist = Math.hypot(dx, dz)
@@ -253,7 +258,7 @@ export class Ws3dVfxLayer {
 
   private spawnRingOrSlashNode(node: ActiveEffectNode, baseHex: number): void {
     const evt = node.event
-    const radiusM = Math.max(0.55, evt.radiusPx / WS3D_PX_PER_METER_X)
+    const radiusM = Math.max(0.55, evt.radiusPx / this.coordMapper.pxPerMeterX)
     const isTelegraph = evt.kind === 'telegraph' || evt.burstKind.includes('telegraph') || evt.burstKind.includes('boss')
     const isReaction = evt.kind === 'reaction_burst'
     const reactionColor = evt.reactionRelation === 'khac' ? 0xc42430 : 0xd48a14
@@ -298,7 +303,7 @@ export class Ws3dVfxLayer {
       mesh.position.set(node.startX + (node.endX - node.startX) * t, py + 1.1 + Math.sin(t * Math.PI) * 0.25, node.startZ + (node.endZ - node.startZ) * t)
       return
     }
-    const baseRadiusM = Math.max(0.55, node.event.radiusPx / WS3D_PX_PER_METER_X)
+    const baseRadiusM = Math.max(0.55, node.event.radiusPx / this.coordMapper.pxPerMeterX)
     if (node.event.kind === 'skill_burst' || node.event.kind === 'reaction_burst') {
       const expand = 0.65 + t * 0.45
       mesh.scale.set(baseRadiusM * expand, 1, baseRadiusM * expand)

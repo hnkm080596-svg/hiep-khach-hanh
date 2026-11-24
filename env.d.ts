@@ -17,6 +17,13 @@ interface HkhDiagnosticBridge {
   readonly scene: HkhDiagnosticSceneManager
 }
 
+interface HkhDebugBridge {
+  readonly setActiveDialogNpcId: (npcId: string | null) => void
+  readonly getNpcStates: () => readonly unknown[]
+  readonly getLoadedCelPackIds: () => readonly string[]
+}
+
 interface Window {
   __hkhPhaserGame?: import('phaser').Game | HkhDiagnosticBridge
+  __HKH_DEBUG__?: HkhDebugBridge
 }

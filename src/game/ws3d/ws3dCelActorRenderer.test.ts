@@ -3,6 +3,7 @@
 import * as THREE from 'three'
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { describe, expect, it } from 'vitest'
+import { DEFAULT_PRODUCTION_ZONE_ENTRIES } from '@/data/world/giaHungTownCatalog'
 import { WUXIA_FORBIDDEN_POSES } from '@/presentation/assets/wuxiaSpritePack'
 import {
   applyActorSkinSlotMaterialOverrides,
@@ -12,12 +13,20 @@ import {
   WS3D_ACTOR_SKIN_SLOTS,
   ws3dActorSkinSlotIdSchema,
 } from './ws3dActorSkinSlots'
+import { resolveNpcDialogPose } from './ws3dActorUi'
 import {
   COMPASS_TO_YAW_RAD,
   WS3D_ACTORS_SCHEMA_VERSION,
   Ws3dCelActorCache,
   ws3dActorsManifestSchema,
 } from './ws3dCelActorRenderer'
+import {
+  computeDeterministicPhaseOffsetSec,
+  directionFromDeltaXZ,
+  NPC_ARCHETYPE_PACK_IDS,
+  NPC_VISUAL_PACK_MAP,
+  resolveNpcActorPackId,
+} from './ws3dNpcVisualCatalog'
 import {
   applyCelAnimeRigMaterials,
   getSharedCelGradientMap,
@@ -362,6 +371,127 @@ describe('game/ws3d: live 3D-to-2D cel-pixel sprite baker and actor renderer', (
     const cache = new Ws3dCelActorCache({ baseUrl: '/', fetchFn: failingFetch })
     expect(await cache.loadManifest()).toBeNull()
     expect(await cache.loadActor('vo_mon_nam_ba026')).toBeNull()
+    cache.dispose()
+  })
+
+  it('maps all 59 world NPCs across 11 zones to 34 archetypes with deterministic phases and 8-way facing', () => {
+    const coreCombatPacks = new Set([
+      'vo_mon_nam_ba026', 'vo_mon_nu_dd001', 'mob_moc_nhan_za001', 'mob_son_tac_bc003', 'boss_tam_ma_tong_su',
+    ])
+    const archetypeSet = new Set(NPC_ARCHETYPE_PACK_IDS)
+    expect(NPC_ARCHETYPE_PACK_IDS).toHaveLength(34)
+    expect(archetypeSet.size).toBe(34)
+    for (const packId of NPC_ARCHETYPE_PACK_IDS) {
+      expect(coreCombatPacks.has(packId)).toBe(false)
+    }
+
+    const seenNpcIds = new Set<string>()
+    const usedPacks = new Set<string>()
+    for (const entry of DEFAULT_PRODUCTION_ZONE_ENTRIES) {
+      for (const npc of entry.zoneDef.npcPlacements ?? []) {
+        seenNpcIds.add(npc.npcId)
+        const mapped = NPC_VISUAL_PACK_MAP[npc.npcId]
+        expect(mapped, `Missing NPC_VISUAL_PACK_MAP entry for ${npc.npcId}`).toBeDefined()
+        expect(archetypeSet.has(mapped!), `Pack ${mapped} not in 34 archetypes`).toBe(true)
+        expect(resolveNpcActorPackId(npc.npcId, npc.role)).toBe(mapped)
+        usedPacks.add(mapped!)
+      }
+    }
+    expect(seenNpcIds.size).toBe(59)
+    expect(usedPacks.size).toBe(34)
+
+    expect(resolveNpcActorPackId('unknown_npc_x', 'merchant')).toBe('npc_tap_hoa_bb001')
+    expect(resolveNpcActorPackId('unknown_npc_y')).toBe('npc_truong_thon_bb018')
+
+    const p1 = computeDeterministicPhaseOffsetSec('npc_truong_thon')
+    const p2 = computeDeterministicPhaseOffsetSec('npc_truong_thon')
+    const p3 = computeDeterministicPhaseOffsetSec('npc_vo_su')
+    expect(p1).toBe(p2)
+    expect(p1).toBeGreaterThanOrEqual(0)
+    expect(p1).toBeLessThan(3)
+    expect(p1).not.toBe(p3)
+
+    expect(directionFromDeltaXZ(0, 5)).toBe('south')
+    expect(directionFromDeltaXZ(5, 0)).toBe('east')
+    expect(directionFromDeltaXZ(0, -5)).toBe('north')
+    expect(directionFromDeltaXZ(-5, 0)).toBe('west')
+    expect(directionFromDeltaXZ(4, 4)).toBe('south-east')
+    expect(directionFromDeltaXZ(-4, -4)).toBe('north-west')
+
+    const talking = resolveNpcDialogPose(
+      true, false, { x: 100, y: 100 }, { x: 140, y: 100 }, 110,
+      new THREE.Vector3(10, 0, 20), new THREE.Vector3(15, 0, 20), 'south',
+    )
+    expect(talking.action).toBe('talk')
+    expect(talking.dir).toBe('west')
+    expect(talking.clearDialog).toBe(false)
+
+    const walkedAway = resolveNpcDialogPose(
+      true, true, { x: 500, y: 100 }, { x: 140, y: 100 }, 110,
+      new THREE.Vector3(25, 0, 20), new THREE.Vector3(15, 0, 20), 'south',
+    )
+    expect(walkedAway.action).toBe('idle')
+    expect(walkedAway.clearDialog).toBe(true)
+  })
+
+  it('plays talk clip when present, falls back to idle when absent, and evicts unused zone templates', async () => {
+    const npcManifest = {
+      schemaVersion: WS3D_ACTORS_SCHEMA_VERSION,
+      packs: {
+        ...VALID_MANIFEST.packs,
+        npc_truong_thon_bb018: {
+          file: 'npc_truong_thon_bb018.glb',
+          heightM: 1.75,
+          radiusM: 0.4,
+          triCount: 4100,
+          clips: ['idle', 'talk'],
+          outlineThickness: WS3D_DEFAULT_OUTLINE_WIDTH,
+        },
+      },
+    }
+    const mockFetch = (async (input: RequestInfo | URL): Promise<Response> => {
+      const url = String(input)
+      if (url.endsWith('manifest.json')) return { ok: true, json: async () => npcManifest } as Response
+      return { ok: true, arrayBuffer: async () => new Uint8Array([1, 2, 3, 4]).buffer } as Response
+    }) as typeof fetch
+
+    const cache = new Ws3dCelActorCache({
+      baseUrl: '/',
+      fetchFn: mockFetch,
+      parseGlbFn: async (_buf, url) => {
+        const gltf = buildMockSkinnedGltf()
+        if (url.includes('npc_truong_thon_bb018')) {
+          const mk = (name: string): THREE.AnimationClip =>
+            new THREE.AnimationClip(name, 2.0, [new THREE.VectorKeyframeTrack('Bip001.position', [0, 2], [0, 0, 0, 0, 0.04, 0])])
+          gltf.animations = [mk('idle'), mk('talk')]
+        }
+        return gltf
+      },
+    })
+
+    const hero = (await cache.loadActor('vo_mon_nam_ba026'))!
+    const elder = (await cache.loadActor('npc_truong_thon_bb018'))!
+    expect(cache.getCachedPackIds()).toHaveLength(2)
+
+    // Hero pack lacks 'talk' clip -> gracefully falls back to 'idle'.
+    hero.setPose('talk', 'south', 1 / 30, 0, true)
+    expect(hero.getActiveAction()).toBe('idle')
+
+    // NPC pack has 'talk' clip -> switches cleanly to 'talk', supports deterministic phase offset, and returns to 'idle'.
+    elder.setPhaseOffset(1.25)
+    expect(elder.isDirtyForBake()).toBe(true)
+    elder.setPose('talk', 'east', 1 / 30, 2, false)
+    expect(elder.getActiveAction()).toBe('talk')
+    elder.setPose('idle', 'south', 1 / 30, 2, false)
+    expect(elder.getActiveAction()).toBe('idle')
+
+    // Disposing the elder instance and switching zone releases ONLY unused NPC template while keeping hero template.
+    elder.dispose()
+    const released = cache.releaseUnusedTemplates(new Set(['vo_mon_nam_ba026']))
+    expect(released).toBe(1)
+    expect(cache.getCachedPackIds()).toEqual(['vo_mon_nam_ba026'])
+
+    hero.dispose()
     cache.dispose()
   })
 })

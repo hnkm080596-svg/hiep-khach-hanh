@@ -6,8 +6,13 @@ import type { SessionCoordinator } from '@/core/orchestration/SessionCoordinator
 import type { WorldZoneDef, WorldZoneGroundManifestDef } from '@/core/world/WorldMapContract'
 import { getWorldZone, getZoneGroundManifest } from '@/core/world/WorldZoneRegistry'
 import { STARTER_ZONE_DEF, STARTER_ZONE_GROUND_MANIFEST } from '@/data/maps/starterZoneManifest'
+import {
+  resolveWalkableClickTarget,
+  resolveWalkableMoveDirection,
+  type Ws3dHeightfield,
+} from './ws3dHeightfield'
 import { Ws3dPostPipeline } from './ws3dPostPipeline'
-import { coreToWorldXZ, WS3D_PX_PER_METER_X, WS3D_PX_PER_METER_Z, worldXZToCore } from './ws3dSchema'
+import { DEFAULT_WS3D_COORD_MAPPER, type Ws3dCoordMapper } from './ws3dProtoSchema'
 
 // Verbatim Wandering Sword BP_SceneHero 40 deg H-FOV (23.09 deg V-FOV @ 16:9) calibrated for full courtyard click framing.
 export const WS3D_CAMERA_FOV_DEG = 23.09
@@ -28,8 +33,9 @@ export function updateTelephotoCamera(
   coreY: number,
   orbitOverride?: CameraOrbitOverride | null,
   groundY = 0,
+  coordMapper: Ws3dCoordMapper = DEFAULT_WS3D_COORD_MAPPER,
 ): void {
-  const p = coreToWorldXZ(coreX, coreY)
+  const p = coordMapper.coreToWorldXZ(coreX, coreY)
   const yawRad = orbitOverride ? THREE.MathUtils.degToRad(orbitOverride.yawDeg) : 0
   const elevRad = orbitOverride ? THREE.MathUtils.degToRad(orbitOverride.elevDeg) : WS3D_CAMERA_ELEV_RAD
   const distM = orbitOverride ? Math.max(4, Math.min(80, orbitOverride.distM)) : WS3D_CAMERA_DIST_M
@@ -81,9 +87,10 @@ export function updateSunShadowFrustum(
   sunDir: THREE.Vector3,
 ): void {
   const sx = Math.round(heroWorldPos.x * 2) * 0.5
+  const sy = Math.round(heroWorldPos.y * 2) * 0.5
   const sz = Math.round(heroWorldPos.z * 2) * 0.5
-  sunLight.target.position.set(sx, 0, sz)
-  sunLight.position.set(sx + sunDir.x * 34, Math.max(10, sunDir.y * 38), sz + sunDir.z * 34)
+  sunLight.target.position.set(sx, sy, sz)
+  sunLight.position.set(sx + sunDir.x * 34, sy + Math.max(10, sunDir.y * 38), sz + sunDir.z * 34)
   sunLight.target.updateMatrixWorld()
 }
 
@@ -92,11 +99,12 @@ export function computeTelephotoWorldView(
   coreY: number,
   viewW: number,
   viewH: number,
+  coordMapper: Ws3dCoordMapper = DEFAULT_WS3D_COORD_MAPPER,
 ): { readonly x: number; readonly y: number; readonly width: number; readonly height: number } {
   const aspect = viewW / Math.max(1, viewH)
   const halfTan = Math.tan(THREE.MathUtils.degToRad(WS3D_CAMERA_FOV_DEG * 0.5))
-  const halfSpanW = WS3D_CAMERA_DIST_M * halfTan * aspect * WS3D_PX_PER_METER_X
-  const halfSpanH = (WS3D_CAMERA_DIST_M * halfTan * WS3D_PX_PER_METER_Z) / Math.sin(WS3D_CAMERA_ELEV_RAD)
+  const halfSpanW = WS3D_CAMERA_DIST_M * halfTan * aspect * coordMapper.pxPerMeterX
+  const halfSpanH = (WS3D_CAMERA_DIST_M * halfTan * coordMapper.pxPerMeterZ) / Math.sin(WS3D_CAMERA_ELEV_RAD)
   return { x: coreX - halfSpanW, y: coreY - halfSpanH, width: halfSpanW * 2, height: halfSpanH * 2 }
 }
 
@@ -128,6 +136,9 @@ export interface Ws3dInputOptions {
   readonly getInteractiveMeshes: () => readonly THREE.Object3D[]
   readonly getTerrainMeshes?: () => readonly THREE.Object3D[]
   readonly getHeroGroundY?: () => number
+  readonly getHeroCorePos?: () => { readonly x: number; readonly y: number }
+  readonly getCoordMapper?: () => Ws3dCoordMapper
+  readonly getHeightfield?: () => Ws3dHeightfield | null
   readonly isInputEnabled: () => boolean
   readonly getSelectedTargetId: () => string | null
   readonly onCommand: (cmd: CombatCommand) => void
@@ -206,6 +217,8 @@ export class Ws3dHostInputController {
   private readonly ndc = new THREE.Vector2()
   private readonly heldKeys = new Set<string>()
   private wasKeyboardMoving = false
+  private lastSentDx = 0
+  private lastSentDy = 0
   private disposed = false
 
   constructor(options: Ws3dInputOptions) {
@@ -222,8 +235,24 @@ export class Ws3dHostInputController {
     this.heldKeys.clear()
     if (this.wasKeyboardMoving) {
       this.wasKeyboardMoving = false
+      this.lastSentDx = 0
+      this.lastSentDy = 0
       this.opts.onCommand({ kind: 'stop_move' })
     }
+  }
+
+  public stepContinuousMovementGuard(): void {
+    if (this.disposed || this.heldKeys.size === 0 || !this.opts.isInputEnabled()) return
+    this.syncMovementVector(false)
+  }
+
+  private dispatchWalkableClick(wx: number, wz: number): void {
+    const mapper = this.opts.getCoordMapper?.() ?? DEFAULT_WS3D_COORD_MAPPER
+    const hf = this.opts.getHeightfield?.() ?? null
+    const core = resolveWalkableClickTarget(wx, wz, mapper, hf, this.opts.getHeroCorePos?.())
+    if (!core) return
+    this.opts.onGroundClickVisual?.(core.x, core.y)
+    this.opts.onCommand({ kind: 'move_to_point', point: { x: core.x, y: core.y } })
   }
 
   private readonly handlePointerDown = (event: PointerEvent): void => {
@@ -244,18 +273,14 @@ export class Ws3dHostInputController {
     if (terrainMeshes.length > 0) {
       const groundHits = this.raycaster.intersectObjects(terrainMeshes as THREE.Object3D[], false)
       if (groundHits.length > 0 && groundHits[0]) {
-        const core = worldXZToCore(groundHits[0].point.x, groundHits[0].point.z)
-        this.opts.onGroundClickVisual?.(core.x, core.y)
-        this.opts.onCommand({ kind: 'move_to_point', point: { x: core.x, y: core.y } })
+        this.dispatchWalkableClick(groundHits[0].point.x, groundHits[0].point.z)
         return
       }
     }
 
     this.groundPlane.constant = -(this.opts.getHeroGroundY?.() ?? 0)
     if (this.raycaster.ray.intersectPlane(this.groundPlane, this.hitVec)) {
-      const core = worldXZToCore(this.hitVec.x, this.hitVec.z)
-      this.opts.onGroundClickVisual?.(core.x, core.y)
-      this.opts.onCommand({ kind: 'move_to_point', point: { x: core.x, y: core.y } })
+      this.dispatchWalkableClick(this.hitVec.x, this.hitVec.z)
     }
   }
 
@@ -266,9 +291,7 @@ export class Ws3dHostInputController {
     if (kind === 'npc') { this.opts.onClickNpc?.(targetId); return true }
     if (kind === 'enemy') { this.opts.onCommand({ kind: 'select_target', actorId: targetId, engage: true }); return true }
     if (kind === 'resourceNode') {
-      const core = worldXZToCore(point.x, point.z)
-      this.opts.onGroundClickVisual?.(core.x, core.y)
-      this.opts.onCommand({ kind: 'move_to_point', point: { x: core.x, y: core.y } })
+      this.dispatchWalkableClick(point.x, point.z)
       return true
     }
     return false
@@ -297,7 +320,7 @@ export class Ws3dHostInputController {
     this.clearMovementKeys()
   }
 
-  private syncMovementVector(): void {
+  private syncMovementVector(forceEmit = true): void {
     let dx = 0; let dy = 0
     if (this.heldKeys.has('KeyA') || this.heldKeys.has('ArrowLeft')) dx -= 1
     if (this.heldKeys.has('KeyD') || this.heldKeys.has('ArrowRight')) dx += 1
@@ -305,12 +328,31 @@ export class Ws3dHostInputController {
     if (this.heldKeys.has('KeyS') || this.heldKeys.has('ArrowDown')) dy += 1
     if (dx !== 0 || dy !== 0) {
       const len = Math.hypot(dx, dy)
+      const mapper = this.opts.getCoordMapper?.() ?? DEFAULT_WS3D_COORD_MAPPER
+      const hf = this.opts.getHeightfield?.() ?? null
+      const guarded = resolveWalkableMoveDirection(dx / len, dy / len, mapper, hf, this.opts.getHeroCorePos?.())
+      if (!guarded) {
+        if (this.wasKeyboardMoving) {
+          this.wasKeyboardMoving = false
+          this.lastSentDx = 0
+          this.lastSentDy = 0
+          this.opts.onCommand({ kind: 'stop_move' })
+        }
+        return
+      }
+      if (!forceEmit && this.wasKeyboardMoving && Math.hypot(guarded.dx - this.lastSentDx, guarded.dy - this.lastSentDy) < 0.04) {
+        return
+      }
       this.wasKeyboardMoving = true
-      this.opts.onCommand({ kind: 'move_direction', dx: dx / len, dy: dy / len })
+      this.lastSentDx = guarded.dx
+      this.lastSentDy = guarded.dy
+      this.opts.onCommand({ kind: 'move_direction', dx: guarded.dx, dy: guarded.dy })
       return
     }
     if (this.wasKeyboardMoving) {
       this.wasKeyboardMoving = false
+      this.lastSentDx = 0
+      this.lastSentDy = 0
       this.opts.onCommand({ kind: 'stop_move' })
     }
   }

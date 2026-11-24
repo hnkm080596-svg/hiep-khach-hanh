@@ -21,6 +21,7 @@ import {
 } from './ws3dSpriteBaker'
 
 export const WS3D_ACTORS_SCHEMA_VERSION = '1.0.0-ws3d-actors' as const
+export type Ws3dActorPose = 'idle' | 'walk' | 'run' | 'attack' | 'hurt' | 'die' | 'rest' | 'talk'
 const NEAR_FPS = 30
 const MID_FPS = 18
 const FAR_FPS = 10
@@ -142,7 +143,7 @@ export class Ws3dCelActorInstance {
   }
 
   public setPose(
-    action: string, direction: CompassDirection, dtSec: number, distToHeroM: number, isHero: boolean,
+    action: Ws3dActorPose | string, direction: CompassDirection, dtSec: number, distToHeroM: number, isHero: boolean,
   ): void {
     if (this.disposed) return
     const clampedDt = Math.max(0, Math.min(0.25, dtSec))
@@ -169,13 +170,17 @@ export class Ws3dCelActorInstance {
     }
   }
 
+  public setPhaseOffset(offsetSec: number): void {
+    if (this.disposed || !Number.isFinite(offsetSec) || offsetSec <= 0) return
+    this.mixer.update(offsetSec)
+    this.dirtyForBake = true
+  }
+
   public attachGearMesh(boneName: string, obj: THREE.Object3D): boolean {
     if (this.disposed) return false
     const needle = boneName.trim().toLowerCase()
     let targetBone: THREE.Object3D | null = null
-    this.clonedScene.traverse((node) => {
-      if (!targetBone && node.name.toLowerCase().includes(needle)) targetBone = node
-    })
+    this.clonedScene.traverse((node) => { if (!targetBone && node.name.toLowerCase().includes(needle)) targetBone = node })
     if (!targetBone) return false
     ;(targetBone as THREE.Object3D).add(obj)
     this.dirtyForBake = true
@@ -183,9 +188,7 @@ export class Ws3dCelActorInstance {
   }
 
   public setMaterialTint(color: THREE.ColorRepresentation): void {
-    if (this.disposed) return
-    this.materialSet.setMaterialTint(color)
-    this.dirtyForBake = true
+    if (!this.disposed) { this.materialSet.setMaterialTint(color); this.dirtyForBake = true }
   }
 
   public setMaterialTexture(pattern: string | RegExp, texture: THREE.Texture): number {
@@ -197,13 +200,8 @@ export class Ws3dCelActorInstance {
 
   public applySkinSlotOverride(slotId: Ws3dActorSkinSlotId, override: Ws3dActorSkinSlotOverride): boolean {
     if (this.disposed) return false
-    const changed = applyActorSkinSlotOverrideToRig(
-      this.clonedScene, this.materialSet.celMaterials, this.slotAttachments, slotId, override,
-    )
-    if (changed) {
-      this.overriddenSkinSlots.add(slotId)
-      this.dirtyForBake = true
-    }
+    const changed = applyActorSkinSlotOverrideToRig(this.clonedScene, this.materialSet.celMaterials, this.slotAttachments, slotId, override)
+    if (changed) { this.overriddenSkinSlots.add(slotId); this.dirtyForBake = true }
     return changed
   }
 
@@ -211,9 +209,7 @@ export class Ws3dCelActorInstance {
     if (this.disposed) return false
     const prev = this.slotAttachments.get(slotId)
     if (!prev) return false
-    prev.parent?.remove(prev)
-    this.slotAttachments.delete(slotId)
-    this.dirtyForBake = true
+    prev.parent?.remove(prev); this.slotAttachments.delete(slotId); this.dirtyForBake = true
     return true
   }
 
@@ -371,6 +367,20 @@ export class Ws3dCelActorCache {
   }
 
   public getCachedPackIds(): readonly string[] { return [...this.templates.keys()] }
+
+  public releaseUnusedTemplates(keepPackIds: ReadonlySet<string>): number {
+    if (this.disposed) return 0
+    const livePacks = new Set<string>()
+    for (const inst of this.liveInstances) livePacks.add(inst.packId)
+    let released = 0
+    for (const [packId, tpl] of this.templates.entries()) {
+      if (livePacks.has(packId) || keepPackIds.has(packId)) continue
+      disposeObjectGpuResources(tpl.scene)
+      this.templates.delete(packId)
+      released += 1
+    }
+    return released
+  }
 
   public dispose(): void {
     if (this.disposed) return

@@ -1827,6 +1827,30 @@
     "road_hiem_dia_hermit_apothecary": {
       "name": "Ẩn Sĩ Hái Thuốc Hẻm Núi",
       "dialog": "Dưới vách đá hiểm trở mọc nhiều mộc dược quý hiếm, kẻ hái thuốc không tốn thể lực nhưng cần đề phòng mã tặc."
+    },
+    "thanh_phong_truong_thon": {
+      "name": "Trưởng Thôn Thanh Phong",
+      "dialog": "Chào thiếu hiệp! Phía đông bắc trên triền đồi có sơn tặc Lục Lâm quấy phá, nhớ rèn võ trước khi lên núi."
+    },
+    "thanh_phong_vo_su": {
+      "name": "Võ Sư Thanh Phong",
+      "dialog": "Ngươi muốn thử quyền cước hay đột phá cảnh giới? Cứ luyện cùng mộc nhân giữa sân thôn trước đã."
+    },
+    "thanh_phong_duoc_su": {
+      "name": "Dược Sư Thôn",
+      "dialog": "Bên suối nam thôn có linh thảo tươi tốt, hái thuốc luyện đan không tốn thể lực đâu."
+    },
+    "thanh_phong_thuong_nhan": {
+      "name": "Tạp Hóa Thôn",
+      "dialog": "Hành tẩu giang hồ sao thiếu lương khô và thương dược? Ghé xem sạp hàng nhỏ này nhé!"
+    },
+    "thanh_phong_thien_co": {
+      "name": "Thiên Cơ Ẩn Sĩ",
+      "dialog": "Cổng nam thôn thông thẳng sang Gia Hưng Trấn, nơi hội tụ ngũ đại môn phái và dịch trạm thiên hạ."
+    },
+    "thanh_phong_tieu_nhi": {
+      "name": "Tiểu Nhị Khách Điếm",
+      "dialog": "Khách quan mệt rồi chăng? Mời dừng chân dùng chén trà nóng trước khi xuất thôn!"
     }
   },
   "relay": {

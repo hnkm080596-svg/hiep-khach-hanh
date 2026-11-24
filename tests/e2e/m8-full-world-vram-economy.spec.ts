@@ -256,17 +256,19 @@ async function waitForLivingZoneLoaded(
       async () => {
         const diag = await readWorldDiagnostics(page)
         latestDiag = diag
-        const hasGround = diag.textureKeys.includes('ws3d:skin:jiangnan_starter:ground_flagstone.png')
-        const hasArch = diag.textureKeys.includes('ws3d:skin:jiangnan_starter:arch_albedo.png')
-        const hasCliff = diag.textureKeys.includes('ws3d:skin:jiangnan_starter:cliff_wall.png')
+        const protoNs = expectedZoneId === 'zone_starter_courtyard' ? 'proto_wutong' : expectedZoneId
+        const hasProtoTextures =
+          diag.textureKeys.filter((k) => k.startsWith(`ws3d:zone:${protoNs}:`)).length >= 10
+        const hasSkinTextures =
+          diag.textureKeys.includes('ws3d:skin:jiangnan_starter:ground_flagstone.png') &&
+          diag.textureKeys.includes('ws3d:skin:jiangnan_starter:arch_albedo.png') &&
+          diag.textureKeys.includes('ws3d:skin:jiangnan_starter:cliff_wall.png')
         const hasWater = !options.expectWater || diag.hasWaterSurface
         const hasGlow = !options.expectGlow || diag.glowLightCount > 0
         const minEnemies = options.minEnemies ?? 0
         return (
           diag.zoneId === expectedZoneId &&
-          hasGround &&
-          hasArch &&
-          hasCliff &&
+          (hasProtoTextures || hasSkinTextures) &&
           hasWater &&
           hasGlow &&
           diag.placedDepthCount >= options.minDepthLayers &&
@@ -287,7 +289,12 @@ function assertVramEvictedPreviousZones(
   evictedSlugs: readonly string[],
 ): void {
   expect(diag.zoneId).toBe(activeZoneId)
-  expect(diag.textureKeys.some((k) => k.startsWith('ws3d:skin:jiangnan_starter:'))).toBe(true)
+  const activeNs = activeZoneId === 'zone_starter_courtyard' ? 'proto_wutong' : activeZoneId
+  expect(
+    diag.textureKeys.some(
+      (k) => k.startsWith(`ws3d:zone:${activeNs}:`) || k.startsWith('ws3d:skin:jiangnan_starter:'),
+    ),
+  ).toBe(true)
   for (const oldSlug of evictedSlugs) {
     const leaked = diag.textureKeys.filter(
       (k) => k.startsWith(`hd2d:${oldSlug}:`) || k.startsWith(`ws3d:zone:${oldSlug}:`),
@@ -380,12 +387,15 @@ test('M8 vertical slice: WebGL VRAM eviction, 11-zone topology, core cities/high
   })
   expect(starterDiag.textureKeys.some((k) => k.startsWith('wuxia_sprite:'))).toBe(true)
 
-  await walkToPoint(page, 1932, 1260, 48)
-  await walkToPoint(page, 1932, 1420, 48)
-  await walkToPoint(page, 1932, 1580, 48)
+  await walkToPoint(page, 1932, 1170, 24)
+  await walkToPoint(page, 1928, 1235, 24)
+  await walkToPoint(page, 1920, 1300, 24)
+  await walkToPoint(page, 1912, 1365, 24)
+  await walkToPoint(page, 1912, 1430, 24)
+  await walkToPoint(page, 1910, 1475, 24)
   const portalToGiaHung = starterDiag.portals.find((p) => p.targetZoneId === 'town_gia_hung')
   expect(portalToGiaHung).toBeDefined()
-  await clickWorldPointOnCanvas(page, portalToGiaHung!.x, portalToGiaHung!.y)
+  await clickWorldPointOnCanvas(page, portalToGiaHung!.x, 1535)
 
   await expect(page.getByTestId('hud-zone')).toHaveText('Gia Hưng Trấn', { timeout: 25_000 })
   const giaHungDiag = await waitForLivingZoneLoaded(page, 'town_gia_hung', {
@@ -394,14 +404,18 @@ test('M8 vertical slice: WebGL VRAM eviction, 11-zone topology, core cities/high
     minDepthLayers: 60,
     minNpcs: 9,
   })
-  assertVramEvictedPreviousZones(giaHungDiag, 'town_gia_hung', ['thanh_phong_thon', 'zone_starter_courtyard'])
+  assertVramEvictedPreviousZones(giaHungDiag, 'town_gia_hung', [
+    'thanh_phong_thon',
+    'zone_starter_courtyard',
+    'proto_wutong',
+  ])
 
   const tickBefore = await readSimTickCount(page)
   await expect.poll(async () => readSimTickCount(page), { timeout: 10_000 }).toBeGreaterThan(tickBefore + 2)
   await assertCleanVietnamesePanel(page.getByTestId('hud-m2-toolbar'))
 
   // 2. City & Highway chain: town_gia_hung -> road_so_cap_giang_nam -> town_lac_duong + 11-zone Relays.
-  await repositionSaveAnchorAndReload(page, 'town_gia_hung', 3760, 1098)
+  await repositionSaveAnchorAndReload(page, 'town_gia_hung', 4205, 1211)
   await expect(page.getByTestId('hud-zone')).toHaveText('Gia Hưng Trấn')
   const portalToRoadSoCap = (await readWorldDiagnostics(page)).portals.find(
     (p) => p.targetZoneId === 'road_so_cap_giang_nam',
@@ -419,7 +433,7 @@ test('M8 vertical slice: WebGL VRAM eviction, 11-zone topology, core cities/high
   })
   assertVramEvictedPreviousZones(roadSoCapDiag, 'road_so_cap_giang_nam', ['town_gia_hung', 'thanh_phong_thon'])
 
-  await repositionSaveAnchorAndReload(page, 'road_so_cap_giang_nam', 4200, 1027)
+  await repositionSaveAnchorAndReload(page, 'road_so_cap_giang_nam', 3174, 1112)
   const portalToLacDuong = (await readWorldDiagnostics(page)).portals.find(
     (p) => p.targetZoneId === 'town_lac_duong',
   )
@@ -428,7 +442,7 @@ test('M8 vertical slice: WebGL VRAM eviction, 11-zone topology, core cities/high
 
   await expect(page.getByTestId('hud-zone')).toHaveText('Lạc Dương Thành', { timeout: 25_000 })
   const lacDuongDiag = await waitForLivingZoneLoaded(page, 'town_lac_duong', {
-    expectWater: true,
+    expectWater: false,
     expectGlow: true,
     minDepthLayers: 60,
     minNpcs: 10,
@@ -446,7 +460,7 @@ test('M8 vertical slice: WebGL VRAM eviction, 11-zone topology, core cities/high
   await page.getByTestId('btn-close-relay-modal').click()
 
   // 3. Orthodox Lac Duong (+20% Ngu Doc surcharge) -> High-Risk Hiem Dia -> Hac Thuy (0% Free Trade + Sat Khi access).
-  await repositionSaveAnchorAndReload(page, 'town_lac_duong', 4110, 1397, 'great_grandmaster')
+  await repositionSaveAnchorAndReload(page, 'town_lac_duong', 4367, 1162, 'great_grandmaster')
   await expect(page.getByTestId('hud-zone')).toHaveText('Lạc Dương Thành')
   await expect(page.getByTestId('hud-realm')).toHaveText('Đại Tông Sư')
 
@@ -529,7 +543,7 @@ test('M8 vertical slice: WebGL VRAM eviction, 11-zone topology, core cities/high
   await expect(page.getByTestId('bounty-sat-khi-pill')).toContainText('100')
   await page.getByTestId('btn-close-m2-drawer').click()
 
-  await repositionSaveAnchorAndReload(page, 'road_hiem_dia_tay_nam', 4360, 1055)
+  await repositionSaveAnchorAndReload(page, 'road_hiem_dia_tay_nam', 4550, 1459)
   const portalToHacThuy = (await readWorldDiagnostics(page)).portals.find(
     (p) => p.targetZoneId === 'town_hac_thuy',
   )
@@ -538,7 +552,7 @@ test('M8 vertical slice: WebGL VRAM eviction, 11-zone topology, core cities/high
 
   await expect(page.getByTestId('hud-zone')).toHaveText('Hắc Thủy Biên Trấn', { timeout: 25_000 })
   const hacThuyDiag = await waitForLivingZoneLoaded(page, 'town_hac_thuy', {
-    expectWater: true,
+    expectWater: false,
     expectGlow: true,
     minDepthLayers: 50,
     minNpcs: 9,

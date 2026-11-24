@@ -218,16 +218,18 @@ async function waitForLivingZoneLoaded(
     .poll(
       async () => {
         const diag = await readWorldDiagnostics(page)
-        const hasSkinGround = diag.textureKeys.includes('ws3d:skin:jiangnan_starter:ground_flagstone.png')
-        const hasSkinArch = diag.textureKeys.includes('ws3d:skin:jiangnan_starter:arch_albedo.png')
-        const hasSkinCliff = diag.textureKeys.includes('ws3d:skin:jiangnan_starter:cliff_wall.png')
+        const protoNs = expectedZoneId === 'zone_starter_courtyard' ? 'proto_wutong' : expectedZoneId
+        const hasProtoTextures =
+          diag.textureKeys.filter((k) => k.startsWith(`ws3d:zone:${protoNs}:`)).length >= 10
+        const hasSkinTextures =
+          diag.textureKeys.includes('ws3d:skin:jiangnan_starter:ground_flagstone.png') &&
+          diag.textureKeys.includes('ws3d:skin:jiangnan_starter:arch_albedo.png') &&
+          diag.textureKeys.includes('ws3d:skin:jiangnan_starter:cliff_wall.png')
         const hasWater = !options.expectWater || diag.hasWaterSurface
         const hasGlow = !options.expectGlow || diag.glowLightCount > 0
         return (
           diag.zoneId === expectedZoneId &&
-          hasSkinGround &&
-          hasSkinArch &&
-          hasSkinCliff &&
+          (hasProtoTextures || hasSkinTextures) &&
           hasWater &&
           hasGlow &&
           diag.placedDepthCount >= options.minDepthLayers &&
@@ -245,21 +247,33 @@ async function repositionSaveAnchorAndReload(
   x: number,
   y: number,
   realmOverride?: 'postnatal' | 'innate',
+  resetRelayId?: string,
 ): Promise<void> {
   await page.getByTestId('btn-save-now').click()
   await page.evaluate(
-    ({ key, nextZoneId, nx, ny, nextRealm }) => {
+    ({ key, nextZoneId, nx, ny, nextRealm, clearRelay }) => {
       const raw = window.localStorage.getItem(key)
       if (!raw) throw new Error('Missing Save v1 before anchor update')
       const parsed = JSON.parse(raw) as SavedM6EnvelopeShape
       parsed.slices.world.currentZoneId = nextZoneId
       parsed.slices.world.position = { x: nx, y: ny }
+      if (clearRelay) {
+        parsed.slices.world.unlockedRelayStationIds =
+          parsed.slices.world.unlockedRelayStationIds.filter((id) => id !== clearRelay)
+      }
       if (nextRealm) {
         parsed.slices.player.realmId = nextRealm
       }
       window.localStorage.setItem(key, JSON.stringify(parsed))
     },
-    { key: SAVE_STORAGE_KEY, nextZoneId: zoneId, nx: x, ny: y, nextRealm: realmOverride ?? null },
+    {
+      key: SAVE_STORAGE_KEY,
+      nextZoneId: zoneId,
+      nx: x,
+      ny: y,
+      nextRealm: realmOverride ?? null,
+      clearRelay: resetRelayId ?? null,
+    },
   )
   await page.reload()
   await expect(page.locator('.wuxia-status')).toHaveAttribute('data-ready', 'true')
@@ -290,7 +304,12 @@ test('M6 vertical slice: 5/5 Sects, Wave 3 maps & relays, Cai Bang Tinh Y (12 sl
     if (!url.includes('/assets/')) return
     if (res.status() >= 400) {
       failedAssetRequests.push(`HTTP ${res.status()} ${url}`)
-    } else if (url.includes('/assets/ws3d/maps/') || url.includes('/assets/ws3d/skins/')) {
+    } else if (
+      url.includes('/assets/ws3d/proto_zones/') ||
+      url.includes('/assets/ws3d/proto_wutong/') ||
+      url.includes('/assets/ws3d/maps/') ||
+      url.includes('/assets/ws3d/skins/')
+    ) {
       loadedMapAssetUrls.push(url)
     }
   })
@@ -335,7 +354,7 @@ test('M6 vertical slice: 5/5 Sects, Wave 3 maps & relays, Cai Bang Tinh Y (12 sl
   await page.getByTestId('btn-close-m2-drawer').click()
 
   // 2. Travel Road Hiem Dia -> Dao Hoa Dao via connected portal & unlock relay_dao_hoa_bich_hai on foot.
-  await repositionSaveAnchorAndReload(page, 'road_hiem_dia_tay_nam', 2484, 1630)
+  await repositionSaveAnchorAndReload(page, 'road_hiem_dia_tay_nam', 2451, 1866)
   const hdDiag = await readWorldDiagnostics(page)
   const portalToDaoHoa = hdDiag.portals.find((p) => p.targetZoneId === 'sect_dao_hoa_dao')
   expect(portalToDaoHoa).toBeDefined()
@@ -348,18 +367,20 @@ test('M6 vertical slice: 5/5 Sects, Wave 3 maps & relays, Cai Bang Tinh Y (12 sl
     minDepthLayers: 70,
     minNpcs: 4,
   })
-  expect(loadedMapAssetUrls.some((u) => u.includes('/assets/ws3d/maps/sect_dao_hoa_dao/scene3d.json'))).toBe(true)
+  expect(loadedMapAssetUrls.some((u) => u.includes('/assets/ws3d/proto_zones/dao_hoa_dao/scene.json'))).toBe(true)
 
-  await repositionSaveAnchorAndReload(page, 'sect_dao_hoa_dao', 2260, 1725)
+  await repositionSaveAnchorAndReload(page, 'sect_dao_hoa_dao', 738, 1935, undefined, 'relay_dao_hoa_bich_hai')
   const beforeDhRelay = await readSavedM6Envelope(page)
   expect(beforeDhRelay.slices.world.unlockedRelayStationIds).not.toContain('relay_dao_hoa_bich_hai')
-  await walkToPoint(page, 2461, 1725, 48)
+  await walkToPoint(page, 785, 1900, 42)
+  await walkToPoint(page, 865, 1880, 42)
+  await walkToPoint(page, 915, 1853, 48)
   await page.getByTestId('btn-save-now').click()
   const afterDhRelay = await readSavedM6Envelope(page)
   expect(afterDhRelay.slices.world.unlockedRelayStationIds).toContain('relay_dao_hoa_bich_hai')
 
   // 3. Travel Hac Thuy -> Ngu Doc Giao via connected portal & unlock relay_ngu_doc_tan_tien on foot.
-  await repositionSaveAnchorAndReload(page, 'town_hac_thuy', 3760, 1098)
+  await repositionSaveAnchorAndReload(page, 'town_hac_thuy', 4209, 1429)
   const htNguDocDiag = await readWorldDiagnostics(page)
   const portalToNguDoc = htNguDocDiag.portals.find((p) => p.targetZoneId === 'sect_ngu_doc')
   expect(portalToNguDoc).toBeDefined()
@@ -372,18 +393,19 @@ test('M6 vertical slice: 5/5 Sects, Wave 3 maps & relays, Cai Bang Tinh Y (12 sl
     minDepthLayers: 70,
     minNpcs: 4,
   })
-  expect(loadedMapAssetUrls.some((u) => u.includes('/assets/ws3d/maps/sect_ngu_doc/scene3d.json'))).toBe(true)
+  expect(loadedMapAssetUrls.some((u) => u.includes('/assets/ws3d/proto_zones/ngu_doc/scene.json'))).toBe(true)
 
-  await repositionSaveAnchorAndReload(page, 'sect_ngu_doc', 2310, 1705)
+  await repositionSaveAnchorAndReload(page, 'sect_ngu_doc', 2144, 1697, undefined, 'relay_ngu_doc_tan_tien')
   const beforeNdRelay = await readSavedM6Envelope(page)
   expect(beforeNdRelay.slices.world.unlockedRelayStationIds).not.toContain('relay_ngu_doc_tan_tien')
-  await walkToPoint(page, 2507, 1705, 48)
+  await walkToPoint(page, 2165, 1785, 42)
+  await walkToPoint(page, 2187, 1887, 48)
   await page.getByTestId('btn-save-now').click()
   const afterNdRelay = await readSavedM6Envelope(page)
   expect(afterNdRelay.slices.world.unlockedRelayStationIds).toContain('relay_ngu_doc_tan_tien')
 
   // 4. Advance realm to innate on Road So Cap portal staging, enter Cai Bang Tong Da & unlock relay_cai_bang_temple.
-  await repositionSaveAnchorAndReload(page, 'road_so_cap_giang_nam', 2208, 1600, 'innate')
+  await repositionSaveAnchorAndReload(page, 'road_so_cap_giang_nam', 2767, 1588, 'innate')
   await expect(page.getByTestId('hud-realm')).toHaveText('Tiên Thiên')
   const roadCaiBangDiag = await readWorldDiagnostics(page)
   const portalToCaiBang = roadCaiBangDiag.portals.find((p) => p.targetZoneId === 'sect_cai_bang')
@@ -392,22 +414,22 @@ test('M6 vertical slice: 5/5 Sects, Wave 3 maps & relays, Cai Bang Tinh Y (12 sl
 
   await expect(page.getByTestId('hud-zone')).toHaveText('Cái Bang Tổng Đà', { timeout: 20_000 })
   await waitForLivingZoneLoaded(page, 'sect_cai_bang', 6, {
-    expectWater: true,
+    expectWater: false,
     expectGlow: true,
     minDepthLayers: 70,
     minNpcs: 5,
   })
-  expect(loadedMapAssetUrls.some((u) => u.includes('/assets/ws3d/maps/sect_cai_bang/scene3d.json'))).toBe(true)
+  expect(loadedMapAssetUrls.some((u) => u.includes('/assets/ws3d/proto_zones/cai_bang/scene.json'))).toBe(true)
 
-  await repositionSaveAnchorAndReload(page, 'sect_cai_bang', 2220, 1677, 'innate')
+  await repositionSaveAnchorAndReload(page, 'sect_cai_bang', 2222, 803, 'innate')
   const beforeCbRelay = await readSavedM6Envelope(page)
   expect(beforeCbRelay.slices.world.unlockedRelayStationIds).not.toContain('relay_cai_bang_temple')
-  await walkToPoint(page, 2415, 1677, 48)
+  await walkToPoint(page, 2399, 885, 48)
   await page.getByTestId('btn-save-now').click()
   const afterCbRelay = await readSavedM6Envelope(page)
   expect(afterCbRelay.slices.world.unlockedRelayStationIds).toContain('relay_cai_bang_temple')
 
-  await walkToPoint(page, 2162, 1600, 60)
+  await walkToPoint(page, 2317, 847, 60)
 
   // 5. All 5/5 Wu Xing Sects visible; enroll Cai Bang Tinh Y (12 consignment slots) + weekly chore.
   await page.getByTestId('btn-drawer-sect').click()

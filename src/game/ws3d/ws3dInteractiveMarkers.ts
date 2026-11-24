@@ -3,7 +3,7 @@
 import * as THREE from 'three'
 import type { SharedResourceNodeDef } from '@/core/contracts/professionEconomy'
 import type { WorldZoneDef } from '@/core/world/WorldMapContract'
-import { coreToWorldXZ } from './ws3dSchema'
+import { DEFAULT_WS3D_COORD_MAPPER, type Ws3dCoordMapper } from './ws3dProtoSchema'
 
 const ELEMENT_NODE_COLORS: Readonly<Record<string, number>> = {
   metal: 0xe6d294, wood: 0x52c872, water: 0x4bc4e8, fire: 0xff7b46, earth: 0xd99e56,
@@ -57,6 +57,7 @@ export function buildZoneInteractiveMarkers(
   resourceNodes: readonly SharedResourceNodeDef[],
   getGroundHeight: (wx: number, wz: number) => number,
   disposables: { dispose: () => void }[],
+  coordMapper: Ws3dCoordMapper = DEFAULT_WS3D_COORD_MAPPER,
 ): THREE.Mesh[] {
   const interactive: THREE.Mesh[] = []
   const ringGeo = new THREE.RingGeometry(0.42, 0.58, 20)
@@ -81,16 +82,16 @@ export function buildZoneInteractiveMarkers(
   }
 
   for (const portal of zoneDef.portals) {
-    const pos = coreToWorldXZ(portal.x, portal.y)
+    const pos = coordMapper.coreToWorldXZ(portal.x, portal.y)
     addMarker(pos.wx, pos.wz, 0x3ef0be, 'portal', portal.id, 0.68, 1.35)
   }
   for (const relay of zoneDef.relayStations) {
-    const pos = coreToWorldXZ(relay.position.x, relay.position.y)
+    const pos = coordMapper.coreToWorldXZ(relay.position.x, relay.position.y)
     addMarker(pos.wx, pos.wz, 0xf6c358, 'relay', relay.id, 0.6, 1.1)
   }
   for (const node of resourceNodes) {
     if (node.zoneId !== zoneDef.id) continue
-    const pos = coreToWorldXZ(node.position.x, node.position.y)
+    const pos = coordMapper.coreToWorldXZ(node.position.x, node.position.y)
     addMarker(pos.wx, pos.wz, ELEMENT_NODE_COLORS[node.element] ?? 0x77ddaa, 'resourceNode', node.nodeId, 0.62, 0.48)
   }
   return interactive
