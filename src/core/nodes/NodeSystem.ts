@@ -1,16 +1,74 @@
 // Authoritative Node Tree and Shared Passive Pool manager (Rule A3 single owner).
-// Stores node levels exclusively in combatTechniqueProgress / professionTechniqueProgress,
-// unlocks Passives into the shared pool, supports full Respec with passive revocation,
-// and enforces 4 + realmIndex passive slots bound strictly by passiveId (never slot index).
+// Enforces 4 + realmIndex passive slots bound by passiveId, Passive Qi Budget scaled by
+// Breakthrough Quality, and bounded Ngo Tinh insightCurrent discounts (<= 20%).
 
-import type { HeartMethodNodeDef, ProgressionSlice } from '../contracts/progression'
+import type { BreakthroughQualityGrade } from '../contracts/breakthrough'
+import type { HeartMethodNodeDef, ProgressionSlice, SharedPassiveDef } from '../contracts/progression'
 import type { PlayerSlice } from '../contracts/saveSlices'
 import { getRealmTierIndex, type RealmId } from '../foundation/realm'
+import { computeDiscountedNodeInsightCost } from '../stats/JianghuProfile'
 
 const BASE_PASSIVE_SLOT_COUNT = 4
+const BASE_PASSIVE_QI_BUDGET = 6
+const PASSIVE_QI_BUDGET_PER_REALM = 3
+const DEFAULT_PASSIVE_QI_WEIGHT = 1
+
+const BREAKTHROUGH_QUALITY_PASSIVE_BUDGET_BONUS: Readonly<
+  Record<BreakthroughQualityGrade, number>
+> = {
+  pham: 0,
+  huyen: 1,
+  dia: 2,
+  thien: 3,
+  vo_song: 4,
+}
 
 export function getMaxPassiveSlotsForRealm(realmId: RealmId): number {
   return BASE_PASSIVE_SLOT_COUNT + getRealmTierIndex(realmId)
+}
+
+export function getBestBreakthroughQuality(
+  progressionSlice: ProgressionSlice,
+): BreakthroughQualityGrade {
+  let best: BreakthroughQualityGrade = 'pham'
+  for (const record of Object.values(progressionSlice.breakthroughHistory)) {
+    if (!record) continue
+    if (
+      BREAKTHROUGH_QUALITY_PASSIVE_BUDGET_BONUS[record.quality] >
+      BREAKTHROUGH_QUALITY_PASSIVE_BUDGET_BONUS[best]
+    ) {
+      best = record.quality
+    }
+  }
+  return best
+}
+
+export function getMaxPassiveQiBudget(
+  realmId: RealmId,
+  bestQuality: BreakthroughQualityGrade = 'pham',
+): number {
+  return (
+    BASE_PASSIVE_QI_BUDGET +
+    PASSIVE_QI_BUDGET_PER_REALM * getRealmTierIndex(realmId) +
+    BREAKTHROUGH_QUALITY_PASSIVE_BUDGET_BONUS[bestQuality]
+  )
+}
+
+function getPassiveQiWeight(passive?: SharedPassiveDef): number {
+  const raw = passive?.passiveWeight
+  if (raw === undefined || !Number.isFinite(raw)) return DEFAULT_PASSIVE_QI_WEIGHT
+  return Math.max(0, Math.min(5, Math.trunc(raw)))
+}
+
+export function getUsedPassiveQiWeight(
+  equippedPassiveIds: readonly string[],
+  resolvePassive: (passiveId: string) => SharedPassiveDef | undefined,
+): number {
+  let total = 0
+  for (const pid of equippedPassiveIds) {
+    total += getPassiveQiWeight(resolvePassive(pid))
+  }
+  return total
 }
 
 export interface NodeUpgradeResult {
@@ -34,7 +92,12 @@ export interface NodeRespecResult {
 
 export interface PassiveEquipResult {
   readonly ok: boolean
-  readonly reason?: 'passive_not_unlocked' | 'already_equipped' | 'passive_slots_full' | 'not_equipped'
+  readonly reason?:
+    | 'passive_not_unlocked'
+    | 'already_equipped'
+    | 'passive_slots_full'
+    | 'passive_qi_budget_exceeded'
+    | 'not_equipped'
 }
 
 export function getOrCreateTechniqueProgress(
@@ -55,6 +118,7 @@ export function upgradeHeartMethodNode(input: {
   readonly techniqueId: string
   readonly nodes: readonly HeartMethodNodeDef[]
   readonly nodeId: string
+  readonly insightDiscountFraction?: number
   readonly refundTriggerRoll?: number
   readonly refundChance?: number
   readonly refundFraction?: number
@@ -81,7 +145,8 @@ export function upgradeHeartMethodNode(input: {
     }
   }
 
-  const cost = node.insightCostByLevel[currLevel] ?? 0
+  const baseCost = node.insightCostByLevel[currLevel] ?? 0
+  const cost = computeDiscountedNodeInsightCost(baseCost, input.insightDiscountFraction ?? 0)
   if (playerSlice.insightCurrent < cost) {
     return { ok: false, reason: 'insufficient_insight', newLevel: currLevel, insightSpent: 0, insightRefundedByTalent: 0 }
   }
@@ -121,6 +186,7 @@ export function respecHeartMethodNodes(input: {
   readonly scope: 'combat' | 'profession'
   readonly techniqueId: string
   readonly nodes: readonly HeartMethodNodeDef[]
+  readonly insightDiscountFraction?: number
 }): NodeRespecResult {
   const { playerSlice, progressionSlice, scope, techniqueId, nodes } = input
   const map =
@@ -132,13 +198,14 @@ export function respecHeartMethodNodes(input: {
     return { ok: true, refundedInsight: 0, revokedPassiveIds: [] }
   }
 
+  const discount = input.insightDiscountFraction ?? 0
   let refunded = 0
   const revokedPassiveIds: string[] = []
   for (const node of nodes) {
     const level = progress.nodeLevels[node.nodeId] ?? 0
     if (level <= 0) continue
     for (let i = 0; i < level; i += 1) {
-      refunded += node.insightCostByLevel[i] ?? 0
+      refunded += computeDiscountedNodeInsightCost(node.insightCostByLevel[i] ?? 0, discount)
     }
     if (node.kind === 'passive_unlock' && node.unlocksPassiveId) {
       revokedPassiveIds.push(node.unlocksPassiveId)
@@ -147,7 +214,10 @@ export function respecHeartMethodNodes(input: {
 
   progress.nodeLevels = {}
   if (refunded > 0) {
-    playerSlice.insightCurrent = Number((playerSlice.insightCurrent + refunded).toFixed(4))
+    const maxAllowedRefund = Math.max(0, playerSlice.totalInsightGained - playerSlice.insightCurrent)
+    const boundedRefund = Math.min(refunded, maxAllowedRefund)
+    playerSlice.insightCurrent = Number((playerSlice.insightCurrent + boundedRefund).toFixed(4))
+    refunded = boundedRefund
   }
   if (revokedPassiveIds.length > 0) {
     const revokedSet = new Set(revokedPassiveIds)
@@ -166,6 +236,7 @@ export function equipSharedPassive(
   playerSlice: PlayerSlice,
   progressionSlice: ProgressionSlice,
   passiveId: string,
+  resolvePassive?: (id: string) => SharedPassiveDef | undefined,
 ): PassiveEquipResult {
   if (!progressionSlice.unlockedPassiveIds.includes(passiveId)) {
     return { ok: false, reason: 'passive_not_unlocked' }
@@ -176,6 +247,15 @@ export function equipSharedPassive(
   const maxSlots = getMaxPassiveSlotsForRealm(playerSlice.realmId)
   if (progressionSlice.equippedPassiveIds.length >= maxSlots) {
     return { ok: false, reason: 'passive_slots_full' }
+  }
+  if (resolvePassive) {
+    const bestQuality = getBestBreakthroughQuality(progressionSlice)
+    const maxBudget = getMaxPassiveQiBudget(playerSlice.realmId, bestQuality)
+    const usedBudget = getUsedPassiveQiWeight(progressionSlice.equippedPassiveIds, resolvePassive)
+    const candidateWeight = getPassiveQiWeight(resolvePassive(passiveId))
+    if (usedBudget + candidateWeight > maxBudget) {
+      return { ok: false, reason: 'passive_qi_budget_exceeded' }
+    }
   }
   progressionSlice.equippedPassiveIds.push(passiveId)
   return { ok: true }

@@ -1,5 +1,6 @@
 // Player domain Save v1 slice validator and default factory (decimal FiveBaseStats + insight/stamina).
 
+import { createDefaultJianghuProfile } from '@/core/contracts/jianghu'
 import { playerSliceSchema, type PlayerSlice } from '@/core/contracts/saveSlices'
 import { DEFAULT_FIVE_BASE_STATS } from '@/core/contracts/stats'
 import type { SaveSliceValidationResult, SaveSliceValidator } from '@/core/foundation/saveContracts'
@@ -25,6 +26,7 @@ export function createDefaultPlayerSlice(nowMs = 0): PlayerSlice {
     staminaMax: BASE_POSTNATAL_STAMINA_MAX,
     staminaLastRefillMs: safeNow,
     spritePackId: DEFAULT_STARTER_SPRITE_PACK_ID,
+    jianghu: createDefaultJianghuProfile(),
   }
 }
 

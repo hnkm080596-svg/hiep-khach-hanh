@@ -134,6 +134,7 @@ function handleQuestOrEncounterCmd(
       nowMs,
       activitySource: cmd.activitySource ?? 'combat_or_profession',
       roll01,
+      fortune: ctx.playerSlice.jianghu?.fortune ?? 0,
     })
     return {
       ok: res.ok,

@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { ELEMENTS } from '../foundation/element'
 import { REALM_IDS } from '../foundation/realm'
 import { combatSkillDefSchema, skillSlotIdSchema, type CombatSkillDef } from './combat'
+import { qualificationProfileSchema, weaponQualificationKeySchema } from './qualifications'
 import { statModifierSchema, type StatModifier } from './stats'
 
 export const HEART_METHOD_SLOT_KINDS = ['cultivation', 'combat', 'profession'] as const
@@ -74,6 +75,7 @@ export const heartMethodNodeDefSchema = z
     cooldownDeltaSec: z.number().finite().optional(),
     unlocksPassiveId: z.string().min(1).optional(),
     branchOnly: z.string().min(1).optional(),
+    conditionalAffixIds: z.array(z.string().min(1)).max(4).optional(),
   })
   .strict()
   .superRefine((node, ctx) => {
@@ -105,6 +107,7 @@ export const sharedPassiveDefSchema = z
     sectExclusive: z.boolean().optional(),
     requiredSectId: z.string().min(1).nullable().optional(),
     passiveWeight: z.number().int().min(0).max(5).optional(),
+    conditionalAffixIds: z.array(z.string().min(1)).max(4).optional(),
   })
   .strict()
 
@@ -142,6 +145,7 @@ export const combatHeartMethodDefSchema = z
     descriptionKey: z.string().min(1),
     rarity: z.enum(HEART_METHOD_RARITIES),
     archetype: z.enum(COMBAT_BOX_ARCHETYPES),
+    weaponQualification: weaponQualificationKeySchema.optional(),
     sectExclusive: z.boolean(),
     requiredSectId: z.string().min(1).nullable(),
     maxLevel: z.number().int().min(1).max(30),
@@ -279,6 +283,7 @@ export const progressionSliceSchema = z
       })
       .strict()
       .optional(),
+    qualifications: qualificationProfileSchema.optional(),
   })
   .strict()
   .superRefine((slice, ctx) => {

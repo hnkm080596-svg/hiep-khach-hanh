@@ -28,6 +28,7 @@ import { recordMingJiProfessionTelemetry } from '../natal-weapon/MingJiSystem'
 import { grantNatalWeaponExp } from '../natal-weapon/NatalWeaponSystem'
 import type { MartialSectRegistry } from '../sect/MartialSectRegistry'
 import { evaluateActiveSectCombatGauge } from '../sect/MartialSectSystem'
+import { computeFortunePveProfessionBonuses } from '../stats/JianghuProfile'
 
 const RARITY_UPGRADE_ORDER: readonly EquipmentRarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary']
 const MAX_PROF_LEVEL = 15
@@ -138,8 +139,10 @@ function applyRecipeRewards(input: {
   readonly instanceIdPrefix: string
 }): { readonly silverCredited: number } {
   const { recipe, quantity, qualityBonus, equipmentSlice, economySlice, natalWeaponSlice } = input
+  const yieldBonus = computeFortunePveProfessionBonuses(input.playerSlice.jianghu?.fortune ?? 0).professionYieldBonus
   for (const [matId, qty] of Object.entries(recipe.outputMaterials)) {
-    equipmentSlice.materials[matId] = (equipmentSlice.materials[matId] ?? 0) + qty * quantity + qualityBonus
+    const baseOut = qty * quantity
+    equipmentSlice.materials[matId] = (equipmentSlice.materials[matId] ?? 0) + baseOut + Math.floor(baseOut * yieldBonus) + qualityBonus
   }
   if (recipe.rewardGemPool?.length) {
     const gemId = recipe.rewardGemPool[economySlice.dailyConvoyCount % recipe.rewardGemPool.length]!

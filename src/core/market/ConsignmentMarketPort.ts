@@ -34,6 +34,7 @@ export interface ConsignmentMarketPort {
     economySlice: ProfessionEconomySlice,
     sectSlice?: SectSlice,
     sectRegistry?: MartialSectRegistry,
+    reputation?: number,
   ): number
   listActiveListings(economySlice: ProfessionEconomySlice, nowMs: number): readonly ConsignmentListing[]
   createListing(input: {
@@ -49,6 +50,7 @@ export interface ConsignmentMarketPort {
     readonly economySlice: ProfessionEconomySlice
     readonly sectSlice?: SectSlice
     readonly sectRegistry?: MartialSectRegistry
+    readonly reputation?: number
   }): ConsignmentMarketActionResult
   buyListing(input: {
     readonly listingId: string

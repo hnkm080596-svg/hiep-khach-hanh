@@ -2,6 +2,7 @@
 
 import type { EntityVitalsSystem } from '../combat/EntityVitalsSystem'
 import type { CombatEntity } from '../contracts/combat'
+import type { ElementType } from '../foundation/element'
 import { evaluateActiveSectCombatGauge } from '../sect/MartialSectSystem'
 import type { M2CombatResolverHook } from './WorldCombatHitResolver'
 import type {
@@ -47,18 +48,22 @@ export function createM2CombatResolverHook(input: {
   readonly getContext: () => WorldCombatM2Context | null
   readonly vitals: EntityVitalsSystem
   readonly hasTargetSeal: (targetId: string) => boolean
+  readonly getTargetSealStacks?: (targetId: string) => Partial<Readonly<Record<ElementType, number>>>
   readonly reduceAgileCooldown: (sec: number) => void
 }): M2CombatResolverHook {
   return {
-    getPreHitBonuses: (slotId) => {
+    getPreHitBonuses: (slotId, skillElement = 'physical') => {
       const ctx = input.getContext()
       if (!ctx) return { armorPierceBonus: 0, scopedCritChanceBonus: 0, scopedCritDamageBonus: 0 }
       const talentSet = new Set(ctx.progression.selectedTalentIds)
       const cast = input.bridge.talentState.getSkillCastModifiers(talentSet, slotId)
+      const quals = input.bridge.resolveAttackQualifications(ctx, skillElement)
       return {
         armorPierceBonus: input.bridge.talentState.peekArmorPenetration(talentSet),
         scopedCritChanceBonus: cast.scopedCritChanceBonus,
         scopedCritDamageBonus: cast.scopedCritDamageBonus,
+        attackerWeaponQualification: quals.weaponQualification,
+        attackerElementQualification: quals.elementQualification,
       }
     },
     getIncomingDamageMultiplier: (player) => {
@@ -87,9 +92,13 @@ export function createM2CombatResolverHook(input: {
     onPlayerHit: ({ player, target, isCrit, damageElement, hpDamage }) => {
       const ctx = input.getContext()
       if (!ctx) return
+      const targetSealStacks = input.getTargetSealStacks?.(target.id) ?? {}
+      const targetMpRatio = target.combatEntity.maxMp > 0 ? target.combatEntity.currentMp / target.combatEntity.maxMp : 1
       const res = input.bridge.onPlayerHit({
         isCrit,
         targetHasSeal: input.hasTargetSeal(target.id),
+        targetSealStacks,
+        targetMpRatio,
         targetTelegraphing: target.actorState === 'windup',
         playerHasWard:
           player.combatEntity.currentWard > 0 || (player.combatEntity.externalWard?.amount ?? 0) > 0,
@@ -114,8 +123,14 @@ export function createM2CombatResolverHook(input: {
     onReactionTriggered: ({ player, target }) => {
       const ctx = input.getContext()
       if (!ctx) return
+      const targetSealStacks = input.getTargetSealStacks?.(target.id) ?? {}
       applyM2BonusOutputToEntities({
-        output: input.bridge.onReactionTriggered(player.combatEntity.stats, ctx.equipmentSuppressed),
+        output: input.bridge.onReactionTriggered(
+          player.combatEntity.stats,
+          ctx.equipmentSuppressed,
+          ctx.progression,
+          targetSealStacks,
+        ),
         vitals: input.vitals,
         playerEntity: player.combatEntity,
         targetEntity: target.combatEntity,
@@ -125,12 +140,13 @@ export function createM2CombatResolverHook(input: {
     onEnemyKilled: (expGained, playerSlice) => {
       const ctx = input.getContext()
       if (!ctx) return
-      input.bridge.onEnemyKilled(expGained, playerSlice, ctx.progression)
+      input.bridge.onEnemyKilled(expGained, playerSlice, ctx.progression, ctx)
       recordM4EnemyKillTelemetry(ctx.natalWeapon, expGained)
     },
     onPlayerDamaged: ({ player, enemy, damageTaken, hpDamage, wardAbsorbed, wardBrokeNow }) => {
       const ctx = input.getContext()
       if (!ctx) return
+      const targetSealStacks = input.getTargetSealStacks?.(enemy.id) ?? {}
       const res = input.bridge.onPlayerDamaged({
         damageTaken,
         playerHasWard:
@@ -138,6 +154,7 @@ export function createM2CombatResolverHook(input: {
         wardBrokeNow,
         stats: player.combatEntity.stats,
         progression: ctx.progression,
+        targetSealStacks,
         suppressed: ctx.equipmentSuppressed,
       })
       applyM2BonusOutputToEntities({

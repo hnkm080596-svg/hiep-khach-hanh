@@ -23,6 +23,14 @@ export function assertResolvedCombatStatsInvariants(stats: ResolvedCombatStats):
     throw new Error(`Armor mitigation out of bounds: ${stats.armorMitigationPercent}`)
   }
 
+  if (stats.criticalAvoidance < 0 || stats.criticalAvoidance > 0.5) {
+    throw new Error(`Critical avoidance out of bounds: ${stats.criticalAvoidance}`)
+  }
+
+  if (stats.critDamageReductionPercent < 0 || stats.critDamageReductionPercent > 0.45) {
+    throw new Error(`Crit damage reduction out of bounds: ${stats.critDamageReductionPercent}`)
+  }
+
   if (stats.hpRegenPerSecond < 0 || !Number.isFinite(stats.hpRegenPerSecond)) {
     throw new Error(`hpRegenPerSecond invariant violated: ${stats.hpRegenPerSecond}`)
   }

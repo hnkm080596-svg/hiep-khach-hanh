@@ -153,6 +153,7 @@ function passive(
   stat: SharedPassiveDef['modifiers'][number]['stat'],
   flat: number,
   percent?: number,
+  conditionalAffixIds?: readonly string[],
 ): SharedPassiveDef {
   return sharedPassiveDefSchema.parse({
     passiveId,
@@ -169,18 +170,19 @@ function passive(
         ...(percent !== undefined ? { percent } : {}),
       },
     ],
+    ...(conditionalAffixIds ? { conditionalAffixIds: [...conditionalAffixIds] } : {}),
   })
 }
 
 const SHARED_PASSIVE_POOL: readonly SharedPassiveDef[] = [
   passive('passive_steady_stance', ['defense', 'unarmed'], 'defense', 12),
   passive('passive_swift_qi', ['agility', 'offense'], 'speed', 8),
-  passive('passive_keen_edge', ['offense', 'sword', 'crit'], 'critRating', 55),
+  passive('passive_keen_edge', ['offense', 'sword', 'crit'], 'critRating', 55, undefined, ['affix_taiji_sword_intent']),
   passive('passive_gale_stride', ['agility', 'sword'], 'moveSpeedMultiplier', 0.08),
-  passive('passive_iron_ribs', ['defense', 'body'], 'armorRating', 60),
+  passive('passive_iron_ribs', ['defense', 'body'], 'armorRating', 60, undefined, ['affix_vajra_ward_rebound']),
   passive('passive_earth_guard', ['defense', 'ward'], 'wardMax', 45),
-  passive('passive_wuxing_harmony', ['reaction', 'palm'], 'reactionEffectPercent', 0.1),
-  passive('passive_elemental_flux', ['reaction', 'offense'], 'ailmentPotencyRating', 55),
+  passive('passive_wuxing_harmony', ['reaction', 'palm'], 'reactionEffectPercent', 0.1, undefined, ['affix_five_gu_poison_chain']),
+  passive('passive_elemental_flux', ['reaction', 'offense'], 'ailmentPotencyRating', 55, undefined, ['affix_emerald_sea_qi_drain']),
   passive('passive_smith_temper', ['profession', 'metal'], 'might', 14),
   passive('passive_herb_vitality', ['profession', 'wood'], 'hpRegenPerSecond', 2.5),
   passive('passive_healer_meridian', ['profession', 'water'], 'healingEffectivenessPercent', 0.1),

@@ -10,6 +10,13 @@ export const SKILL_SLOT_IDS = ['auto', 'special', 'agile', 'ultimate'] as const
 export const skillSlotIdSchema = z.enum(SKILL_SLOT_IDS)
 export type SkillSlotId = z.infer<typeof skillSlotIdSchema>
 
+export const COMBAT_CONTEXTS = ['pve', 'pvp_duel', 'pvp_convoy'] as const
+export type CombatContext = (typeof COMBAT_CONTEXTS)[number]
+
+export function isPvpCombatContext(context?: CombatContext): boolean {
+  return context === 'pvp_duel' || context === 'pvp_convoy'
+}
+
 const DAMAGE_TYPES = ['physical', 'primordial', 'elemental'] as const
 const damageTypeSchema = z.enum(DAMAGE_TYPES)
 export type DamageType = z.infer<typeof damageTypeSchema>

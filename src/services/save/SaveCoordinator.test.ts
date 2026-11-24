@@ -193,4 +193,33 @@ describe('Save v1 slices, repository, and coordinator', () => {
       coordinator.parseAndValidateEnvelope({ version: 1, savedAtMs: 5000, slices: omitM7 }).ok,
     ).toBe(true)
   })
+
+  it('maintains Save v1 backward compatibility for legacy saves omitting jianghu and qualifications', () => {
+    const repo = new LocalSaveRepository(createInMemorySaveStorage())
+    const coordinator = new SaveCoordinator(repo)
+    const modern = createDefaultM2SaveV1Slices(2_000)
+    modern.player.jianghu = { insight: 42, karma: 250, reputation: 800, fortune: 75 }
+    modern.progression.qualifications = {
+      weapons: { fist: 30, sword: 120, saber: 0, spear_staff: 0, dual_dagger: 0, hidden_flute: 45 },
+      elements: { wood: 10, fire: 0, earth: 90, metal: 20, water: 15 },
+    }
+    coordinator.saveSlices(modern, 3_000)
+    const loadedModern = coordinator.loadFromRepository()
+    expect(loadedModern.ok).toBe(true)
+    expect(loadedModern.slices?.player.jianghu).toEqual(modern.player.jianghu)
+    expect(loadedModern.slices?.progression?.qualifications).toEqual(modern.progression.qualifications)
+
+    // Strip new optional fields to simulate an existing legacy Save v1 payload.
+    const legacyPayload = structuredClone(modern)
+    delete legacyPayload.player.jianghu
+    delete legacyPayload.progression.qualifications
+    const parsedLegacy = coordinator.parseAndValidateEnvelope({
+      version: 1,
+      savedAtMs: 3_000,
+      slices: legacyPayload,
+    })
+    expect(parsedLegacy.ok).toBe(true)
+    expect(parsedLegacy.slices?.player.jianghu).toBeUndefined()
+    expect(parsedLegacy.slices?.progression?.qualifications).toBeUndefined()
+  })
 })

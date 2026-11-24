@@ -17,6 +17,7 @@ import {
   getCombatHeartMethodById,
   getCultivationHeartMethodById,
   getProfessionHeartMethodById,
+  getSharedPassiveById,
 } from '../../data/heart-methods/heartMethodsCatalog'
 import {
   ALL_TALENTS_BY_ID,
@@ -68,8 +69,14 @@ import {
   type NodeUpgradeResult,
   type PassiveEquipResult,
 } from '../nodes/NodeSystem'
+import { resolveJianghuProfile } from '../contracts/jianghu'
 import { MartialSectRegistry } from '../sect/MartialSectRegistry'
 import { isSectBranchNodeAllowed } from '../sect/MartialSectSystem'
+import {
+  computeEffectiveInsight,
+  computeKarmaAlignmentStatus,
+  computeNodeInsightDiscount,
+} from '../stats/JianghuProfile'
 import { pickPendingBreakthroughTalent, rollStarterTalent, type TalentRollCatalog } from '../talent/TalentSystem'
 
 const DEFAULT_TALENT_ROLL_CATALOG: TalentRollCatalog = {
@@ -205,16 +212,12 @@ export function execUpgradeHeartMethodNode(
     return { ok: false, reason: 'prerequisite_not_met', newLevel: 0, insightSpent: 0, insightRefundedByTalent: 0 }
   }
   const hasRefundTalent = progression.selectedTalentIds.includes('don_ngo_nhat_niem')
+  const jianghu = resolveJianghuProfile(slices.player.jianghu)
+  const insightDiscountFraction = computeNodeInsightDiscount(computeEffectiveInsight(slices.player.baseStats.intelligence, jianghu.insight))
   return upgradeHeartMethodNode({
-    playerSlice: slices.player,
-    progressionSlice: progression,
-    scope,
-    techniqueId,
-    nodes,
-    nodeId,
-    refundTriggerRoll: rng(),
-    refundChance: hasRefundTalent ? 0.2 : 0,
-    refundFraction: hasRefundTalent ? 0.25 : 0,
+    playerSlice: slices.player, progressionSlice: progression, scope, techniqueId, nodes, nodeId,
+    insightDiscountFraction, refundTriggerRoll: rng(),
+    refundChance: hasRefundTalent ? 0.2 : 0, refundFraction: hasRefundTalent ? 0.25 : 0,
   })
 }
 
@@ -225,17 +228,12 @@ export function execRespecHeartMethodNodes(
   sectRegistry?: MartialSectRegistry,
 ): NodeRespecResult {
   const { progression } = ensureM2SlicesPresent(slices)
-  const nodes =
-    scope === 'combat'
-      ? ((getCombatHeartMethodById(techniqueId) ?? sectRegistry?.findCombatBox(techniqueId))?.nodes ?? [])
-      : (getProfessionHeartMethodById(techniqueId)?.nodes ?? [])
-  return respecHeartMethodNodes({
-    playerSlice: slices.player,
-    progressionSlice: progression,
-    scope,
-    techniqueId,
-    nodes,
-  })
+  const nodes = scope === 'combat'
+    ? ((getCombatHeartMethodById(techniqueId) ?? sectRegistry?.findCombatBox(techniqueId))?.nodes ?? [])
+    : (getProfessionHeartMethodById(techniqueId)?.nodes ?? [])
+  const jianghu = resolveJianghuProfile(slices.player.jianghu)
+  const insightDiscountFraction = computeNodeInsightDiscount(computeEffectiveInsight(slices.player.baseStats.intelligence, jianghu.insight))
+  return respecHeartMethodNodes({ playerSlice: slices.player, progressionSlice: progression, scope, techniqueId, nodes, insightDiscountFraction })
 }
 
 export function execEquipSharedPassive(
@@ -253,7 +251,8 @@ export function execEquipSharedPassive(
   if (sectPassive?.sectExclusive && requiredOwner && activeOwner !== requiredOwner) {
     return { ok: false, reason: 'passive_not_unlocked' }
   }
-  return equipSharedPassive(slices.player, progression, passiveId)
+  const resolvePassive = (id: string) => getSharedPassiveById(id) ?? sectRegistry?.findPassive(id)
+  return equipSharedPassive(slices.player, progression, passiveId, resolvePassive)
 }
 
 export function execUnequipSharedPassive(slices: SaveV1SlicesBundle, passiveId: string): PassiveEquipResult {
@@ -365,7 +364,11 @@ export function execBuyMerchantItem(
   zoneTaxExempt = false,
 ) {
   const { progression, equipment } = ensureM2SlicesPresent(slices)
-  let discountRatio = progression.selectedTalentIds.includes('tu_hai_vi_gia') ? 0.1 : 0
+  const karmaDiscount = computeKarmaAlignmentStatus(
+    resolveJianghuProfile(slices.player.jianghu).karma,
+    slices.sect?.satKhi ?? 0,
+  ).merchantDiscountFraction
+  let discountRatio = (progression.selectedTalentIds.includes('tu_hai_vi_gia') ? 0.1 : 0) + karmaDiscount
   let surchargeRatio = 0
   const hook = sectRegistry?.get(slices.player.sectId)?.ports.merchantPriceHook
   if (hook?.adjustMerchantPrice) {

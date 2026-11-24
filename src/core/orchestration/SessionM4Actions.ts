@@ -138,7 +138,12 @@ export function execGetM4Snapshot(
   syncLedgerDayBucket(professionEconomy.silverLedger, nowMs)
 
   const activeMarketListings = DEFAULT_LOCAL_MARKET.listActiveListings(professionEconomy, nowMs)
-  const maxConsignmentSlots = DEFAULT_LOCAL_MARKET.getMaxSlots(professionEconomy, sect, sectRegistry)
+  const maxConsignmentSlots = DEFAULT_LOCAL_MARKET.getMaxSlots(
+    professionEconomy,
+    sect,
+    sectRegistry,
+    slices.player.jianghu?.reputation ?? 0,
+  )
   const silverDailyUsed =
     professionEconomy.silverLedger.utcDayBucket === getUtcDayBucket(nowMs)
       ? professionEconomy.silverLedger.dailyGeneralEarned
@@ -318,6 +323,7 @@ function execMarketAction(
       economySlice: professionEconomy,
       sectSlice: sect,
       sectRegistry,
+      reputation: slices.player.jianghu?.reputation ?? 0,
     })
     return { ok: res.ok, reason: res.reason, details: res.listing ? { listing: structuredClone(res.listing) } : undefined }
   }

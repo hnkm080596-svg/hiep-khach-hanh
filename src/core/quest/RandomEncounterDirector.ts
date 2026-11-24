@@ -13,6 +13,7 @@ import {
 import { hasQuestReceipt, recordQuestReceipt } from './ProgressReceiptLedger'
 import { getSafeUtcDayBucket } from './RecurringSchedule'
 import { applyWuxiaRewards, type RewardApplicationContext } from './WuxiaRewardApplier'
+import { computeFortunePveProfessionBonuses } from '../stats/JianghuProfile'
 
 export function createDefaultRandomEncounterState(nowMs = 0): RandomEncounterPersistedState {
   return {
@@ -55,6 +56,7 @@ export function triggerOnlineRandomEncounter(input: {
   readonly activitySource: 'zone_transition' | 'combat_or_profession' | 'low_hp_survival'
   readonly roll01: () => number
   readonly ttlMs?: number
+  readonly fortune?: number
 }): EncounterTriggerOutcome {
   const { wuxiaSlice, nowMs, activitySource, roll01 } = input
   const safeNow = Number.isFinite(nowMs) && nowMs >= 0 ? Math.trunc(nowMs) : 0
@@ -70,7 +72,8 @@ export function triggerOnlineRandomEncounter(input: {
     return { ok: false, reason: 'encounter_zone_cooldown' }
   }
   enc.lastZoneRollCheckAtMs = safeNow
-  enc.legendaryPityScore = Math.min(200, enc.legendaryPityScore + 15)
+  const pityMult = computeFortunePveProfessionBonuses(input.fortune ?? 0).encounterPityMultiplier
+  enc.legendaryPityScore = Math.min(200, Number((enc.legendaryPityScore + 15 * pityMult).toFixed(4)))
 
   const eligibleLegendary = WUXIA_QUEST_CATALOG.filter(
     (q) => q.tier === 'random_legendary' && !hasQuestReceipt(wuxiaSlice.questReceipts, q.questId),

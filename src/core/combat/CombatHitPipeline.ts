@@ -3,6 +3,7 @@
 // Delegates all vitals mutations strictly to EntityVitalsSystem.
 
 import type {
+  CombatContext,
   CombatEntity,
   CombatHitOutcome,
   DamageComponentSpec,
@@ -16,16 +17,22 @@ import {
   getHitChance,
   getRealmPressureMultiplier,
 } from './Accuracy'
+import {
+  applyCombatContextDamageCap,
+  RealtimeLeechLimiter,
+  resolveBlockChanceCap,
+  resolveEffectiveCritMultiplier,
+  resolveQualificationDamageMultiplier,
+} from './CombatRulesetGuardrails'
 import { EntityVitalsSystem, type VitalsEventMap } from './EntityVitalsSystem'
 
-const BLOCK_HARD_CAP = 0.9
 const DOT_RESISTANCE_FLOOR = -1.0
 const DOT_RESISTANCE_CAP = 0.75
-const REALTIME_HP_LEECH_CAP_PER_SECOND = 0.015
 
 export interface CombatHitRequest {
   readonly hitGroupId: string
   readonly damageType: DamageType
+  readonly combatContext?: CombatContext
   readonly components?: readonly DamageComponentSpec[]
   readonly powerMultiplier: number
   readonly flatBonusDamage?: number
@@ -33,6 +40,9 @@ export interface CombatHitRequest {
   readonly elementalPenetrationBonus?: number
   readonly scopedCritChanceBonus?: number
   readonly scopedCritDamageBonus?: number
+  readonly attackerWeaponQualification?: number
+  readonly attackerElementQualification?: number
+  readonly defenderWeaponQualification?: number
   readonly spatialHitConfirmed?: boolean
   readonly unevadable?: boolean
   readonly isCriticalOverride?: boolean
@@ -65,54 +75,18 @@ export type CombatPipelineEventMap = VitalsEventMap & {
   }
 }
 
-const ELEMENT_STAT_KEYS: Readonly<
-  Record<
-    ElementType,
-    {
-      readonly power: 'woodPower' | 'firePower' | 'earthPower' | 'metalPower' | 'waterPower'
-      readonly res:
-        | 'woodResistance'
-        | 'fireResistance'
-        | 'earthResistance'
-        | 'metalResistance'
-        | 'waterResistance'
-      readonly pen:
-        | 'woodPenetration'
-        | 'firePenetration'
-        | 'earthPenetration'
-        | 'metalPenetration'
-        | 'waterPenetration'
-    }
-  >
-> = {
+type ElementKeyTriple = {
+  readonly power: 'woodPower' | 'firePower' | 'earthPower' | 'metalPower' | 'waterPower'
+  readonly res: 'woodResistance' | 'fireResistance' | 'earthResistance' | 'metalResistance' | 'waterResistance'
+  readonly pen: 'woodPenetration' | 'firePenetration' | 'earthPenetration' | 'metalPenetration' | 'waterPenetration'
+}
+
+const ELEMENT_STAT_KEYS: Readonly<Record<ElementType, ElementKeyTriple>> = {
   wood: { power: 'woodPower', res: 'woodResistance', pen: 'woodPenetration' },
   fire: { power: 'firePower', res: 'fireResistance', pen: 'firePenetration' },
   earth: { power: 'earthPower', res: 'earthResistance', pen: 'earthPenetration' },
   metal: { power: 'metalPower', res: 'metalResistance', pen: 'metalPenetration' },
   water: { power: 'waterPower', res: 'waterResistance', pen: 'waterPenetration' },
-}
-
-class RealtimeLeechLimiter {
-  private readonly buckets = new Map<string, { used: number; ts: number }>()
-
-  grant(entityId: string, maxValue: number, requested: number, nowSeconds: number): number {
-    if (!entityId || maxValue <= 0 || requested <= 0 || !Number.isFinite(nowSeconds)) return 0
-    const cap = maxValue * REALTIME_HP_LEECH_CAP_PER_SECOND
-    const prev = this.buckets.get(entityId)
-    let used = 0
-    let ts = nowSeconds
-    if (prev) {
-      used = Math.max(0, Math.min(cap, prev.used) - Math.max(0, nowSeconds - prev.ts) * cap)
-      ts = Math.max(prev.ts, nowSeconds)
-    }
-    const granted = Math.min(requested, Math.max(0, cap - used))
-    this.buckets.set(entityId, { used: used + granted, ts })
-    return granted
-  }
-
-  reset(): void {
-    this.buckets.clear()
-  }
 }
 
 function applyEndurance(damage: number, threshold: number, percent: number): number {
@@ -156,7 +130,8 @@ export class CombatHitPipeline {
       return this.buildMissOutcome(source, target, request, 'spatial_miss', false)
     }
 
-    const hitChance = getHitChance(source.stats.accuracyRating, target.stats.evasionRating)
+    const combatContext = request.combatContext ?? 'pve'
+    const hitChance = getHitChance(source.stats.accuracyRating, target.stats.evasionRating, combatContext)
     if (!request.unevadable && this.randomSource() >= hitChance) {
       return this.buildMissOutcome(source, target, request, 'accuracy_evasion', true)
     }
@@ -164,7 +139,7 @@ export class CombatHitPipeline {
     const ignoreRes =
       request.ignoreResistance === true ||
       this.randomSource() < Math.min(1, Math.max(0, source.stats.chanceToIgnoreResistance))
-    const baseDamage = this.computeBaseDamage(source, target, request, ignoreRes)
+    const baseDamage = this.computeBaseDamage(source, target, request, ignoreRes, combatContext)
     const isCritical =
       request.isCriticalOverride ??
       this.rollCritical(source, target, request.scopedCritChanceBonus ?? 0)
@@ -173,18 +148,32 @@ export class CombatHitPipeline {
       source.realmIndex,
       target.realmIndex,
       source.realmIndex > target.realmIndex ? target.breakthroughGrade : source.breakthroughGrade,
+      combatContext,
     )
     const critMult = isCritical
-      ? Math.max(1, source.stats.criticalDamage + (request.scopedCritDamageBonus ?? 0))
+      ? resolveEffectiveCritMultiplier({
+          baseCriticalDamage: source.stats.criticalDamage,
+          scopedCritDamageBonus: request.scopedCritDamageBonus,
+          targetCritDamageReductionPercent: target.stats.critDamageReductionPercent,
+          combatContext,
+        })
       : 1
+    const qualMult = resolveQualificationDamageMultiplier({
+      attackerWeaponQualification: request.attackerWeaponQualification,
+      attackerElementQualification: request.attackerElementQualification,
+      defenderWeaponQualification: request.defenderWeaponQualification,
+      zoneTierIndex: Math.max(source.zoneTierIndex, target.zoneTierIndex),
+    })
     const skillBonus = 1 + Math.max(0, source.stats.skillDamagePercent)
     const preBlock =
       (baseDamage * Math.max(0, request.powerMultiplier) + (request.flatBonusDamage ?? 0)) *
       skillBonus *
+      qualMult *
       realmMult *
       critMult
 
-    const blocked = this.randomSource() < Math.min(BLOCK_HARD_CAP, Math.max(0, target.stats.blockChance))
+    const blockCap = resolveBlockChanceCap(combatContext)
+    const blocked = this.randomSource() < Math.min(blockCap, Math.max(0, target.stats.blockChance))
     const afterBlock = blocked
       ? preBlock * (1 - Math.min(0.75, Math.max(0, target.stats.blockEffectiveness)))
       : preBlock
@@ -196,7 +185,11 @@ export class CombatHitPipeline {
     const finalMult =
       (1 + Math.max(-1, source.stats.finalDamagePercent)) *
       (1 - Math.min(0.75, Math.max(-1, target.stats.finalDamageReductionPercent)))
-    const finalDamage = Math.max(1, Math.round(afterEndurance * Math.max(0, finalMult)))
+    const finalDamage = applyCombatContextDamageCap(
+      afterEndurance * Math.max(0, finalMult),
+      target.maxHp,
+      combatContext,
+    )
 
     this.emitHitSignals(source, target, isCritical, blocked)
     const nativeWardBefore = target.currentWard
@@ -311,6 +304,7 @@ export class CombatHitPipeline {
     target: CombatEntity,
     request: CombatHitRequest,
     ignoreResistance: boolean,
+    combatContext: CombatContext,
   ): number {
     const zoneTier = Math.max(source.zoneTierIndex, target.zoneTierIndex)
     const pierce = request.armorPierceFraction ?? 0
@@ -320,13 +314,8 @@ export class CombatHitPipeline {
       let total = 0
       for (const comp of components) {
         total += this.computeComponentDamage(
-          source,
-          target,
-          comp,
-          zoneTier,
-          pierce,
-          ignoreResistance,
-          request.elementalPenetrationBonus ?? 0,
+          source, target, comp, zoneTier, pierce, ignoreResistance,
+          request.elementalPenetrationBonus ?? 0, combatContext,
         )
       }
       return total
@@ -334,7 +323,9 @@ export class CombatHitPipeline {
     if (request.damageType === 'primordial') {
       return Math.max(0, source.stats.might + source.stats.primordialPower)
     }
-    const mitigation = ignoreResistance ? 0 : getArmorMitigationPercent(target.stats.defense, zoneTier, pierce)
+    const mitigation = ignoreResistance
+      ? 0
+      : getArmorMitigationPercent(target.stats.defense, zoneTier, pierce, combatContext)
     return Math.max(0, source.stats.might * (1 - mitigation))
   }
 
@@ -346,19 +337,22 @@ export class CombatHitPipeline {
     pierce: number,
     ignoreResistance: boolean,
     penBonus: number,
+    combatContext: CombatContext,
   ): number {
     if (comp.kind === 'primordial') {
       return Math.max(0, source.stats.might + source.stats.primordialPower) * comp.ratio
     }
     if (comp.kind === 'physical') {
-      const mitigation = ignoreResistance ? 0 : getArmorMitigationPercent(target.stats.defense, zoneTier, pierce)
+      const mitigation = ignoreResistance
+        ? 0
+        : getArmorMitigationPercent(target.stats.defense, zoneTier, pierce, combatContext)
       return Math.max(0, source.stats.might * (1 - mitigation)) * comp.ratio
     }
     const keys = ELEMENT_STAT_KEYS[comp.element!]
     const power = source.stats.might + source.stats[keys.power]
     const mitigation = ignoreResistance
       ? 0
-      : getElementResistanceMitigation(target.stats[keys.res], source.stats[keys.pen] + penBonus)
+      : getElementResistanceMitigation(target.stats[keys.res], source.stats[keys.pen] + penBonus, combatContext)
     return Math.max(0, power * (1 - mitigation)) * comp.ratio
   }
 

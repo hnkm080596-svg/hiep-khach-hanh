@@ -9,6 +9,7 @@ import { overworldAnchorSchema } from './breakthrough'
 import { SAFE_ASSET_PACK_ID_RE, worldPointSchema } from './combat'
 import { dungeonRewardSliceSchema } from './dungeonReward'
 import { equipmentSliceSchema } from './equipment'
+import { jianghuProfileSchema } from './jianghu'
 import { multiplayerSliceSchema } from './multiplayer'
 import { natalWeaponSliceSchema } from './natalWeapon'
 import { professionEconomySliceSchema } from './professionEconomy'
@@ -45,6 +46,7 @@ export const playerSliceSchema = z
     staminaMax: z.number().finite().positive(),
     staminaLastRefillMs: z.number().finite().nonnegative(),
     spritePackId: z.string().regex(SAFE_ASSET_PACK_ID_RE),
+    jianghu: jianghuProfileSchema.optional(),
   })
   .strict()
   .superRefine((data, ctx) => {
