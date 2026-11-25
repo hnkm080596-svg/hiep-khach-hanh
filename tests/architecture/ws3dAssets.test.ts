@@ -10,9 +10,14 @@ import { ws3dHeightfieldSchema } from '@/game/ws3d/ws3dHeightfield'
 import { NPC_ARCHETYPE_PACK_IDS, NPC_VISUAL_PACK_MAP, resolveNpcActorPackId } from '@/game/ws3d/ws3dNpcVisualCatalog'
 import { PROTO_ZONE_CATALOG, resolveProtoSharedAssetDir } from '@/game/ws3d/ws3dProtoCatalog'
 import { ws3dWutongSceneSchema } from '@/game/ws3d/ws3dProtoSchema'
-import { WS3D_SCENE_CATEGORIES, ws3dSceneManifestSchema } from '@/game/ws3d/ws3dSchema'
+import {
+  hd2dFxManifestSchema,
+  WS3D_SCENE_CATEGORIES,
+  ws3dSceneManifestSchema,
+} from '@/game/ws3d/ws3dSchema'
 import { WS3D_VFX_MESH_KINDS, ws3dVfxManifestSchema } from '@/game/ws3d/ws3dVfxAssetBank'
 import { WUXIA_FORBIDDEN_POSES } from '@/presentation/assets/wuxiaSpritePack'
+import { assertSafeRelativePathString, hasSyncedBinaryAssets } from './helpers/binaryAssetsGuard'
 import { PROJECT_ROOT } from './helpers/scanFiles'
 
 const WS3D_ROOT = path.join(PROJECT_ROOT, 'public', 'assets', 'ws3d')
@@ -149,22 +154,33 @@ function assertWebpHasAlphaChannel(filePath: string): void {
 
 describe('architecture: WS 3D v2 multi-tier scenes, decoupled skin slots, modular kit GLBs, rigs, and FX WebPs', () => {
   it('validates decoupled jiangnan_starter Skin-Slot PNGs and all 17 ws_modular kit GLBs', () => {
+    const checkBinaries = hasSyncedBinaryAssets()
     const skinDir = path.join(WS3D_ROOT, 'skins', 'jiangnan_starter')
     for (const fileName of REQUIRED_SKIN_OPAQUE_FILES) {
-      assertValidPngFile(path.join(skinDir, fileName))
+      const pngPath = assertSafeRelativePathString(skinDir, fileName, `skin.opaque.${fileName}`)
+      if (checkBinaries) {
+        assertValidPngFile(pngPath)
+      }
     }
     for (const fileName of REQUIRED_SKIN_FOLIAGE_FILES) {
-      assertPngTopLeftAlphaZero(path.join(skinDir, fileName))
+      const pngPath = assertSafeRelativePathString(skinDir, fileName, `skin.foliage.${fileName}`)
+      if (checkBinaries) {
+        assertPngTopLeftAlphaZero(pngPath)
+      }
     }
 
     const kitDir = path.join(WS3D_ROOT, 'kits', 'ws_modular')
     expect(fs.existsSync(path.join(kitDir, 'kit_manifest.json'))).toBe(true)
     for (const glbName of REQUIRED_MODULAR_KIT_GLBS) {
-      assertValidGlbFile(path.join(kitDir, glbName), 2 * 1024 * 1024)
+      const glbPath = assertSafeRelativePathString(kitDir, glbName, `kit.ws_modular.${glbName}`)
+      if (checkBinaries) {
+        assertValidGlbFile(glbPath, 2 * 1024 * 1024)
+      }
     }
   })
 
   it('validates all 11 core v2 scene3d.json manifests and every referenced GLB model & 2D foliage sprite', () => {
+    const checkBinaries = hasSyncedBinaryAssets()
     for (const slug of CORE_SCENE_SLUGS) {
       const scenePath = path.join(WS3D_ROOT, 'maps', slug, 'scene3d.json')
       expect(fs.existsSync(scenePath), `Missing v2 scene3d.json for ${slug}`).toBe(true)
@@ -189,7 +205,10 @@ describe('architecture: WS 3D v2 multi-tier scenes, decoupled skin slots, modula
         for (const item of scene[cat]) {
           if (checkedModels.has(item.model)) continue
           checkedModels.add(item.model)
-          assertValidGlbFile(path.join(kitDir, item.model), 2 * 1024 * 1024)
+          const glbPath = assertSafeRelativePathString(kitDir, item.model, `${slug}.${cat}.${item.model}`)
+          if (checkBinaries) {
+            assertValidGlbFile(glbPath, 2 * 1024 * 1024)
+          }
         }
       }
 
@@ -197,12 +216,16 @@ describe('architecture: WS 3D v2 multi-tier scenes, decoupled skin slots, modula
       for (const card of scene.foliage2d) {
         if (checkedSprites.has(card.sprite)) continue
         checkedSprites.add(card.sprite)
-        assertValidPngFile(path.join(skinDir, card.sprite))
+        const pngPath = assertSafeRelativePathString(skinDir, card.sprite, `${slug}.foliage2d.${card.sprite}`)
+        if (checkBinaries) {
+          assertValidPngFile(pngPath)
+        }
       }
     }
   })
 
   it('validates packed Co Long cel-anime actor manifest, all 39 compact GLB rigs, and 59/59 NPC visual mappings', () => {
+    const checkBinaries = hasSyncedBinaryAssets()
     const actorsDir = path.join(WS3D_ROOT, 'actors')
     const manifestPath = path.join(actorsDir, 'manifest.json')
     expect(fs.existsSync(manifestPath)).toBe(true)
@@ -224,8 +247,10 @@ describe('architecture: WS 3D v2 multi-tier scenes, decoupled skin slots, modula
       const entry = parsed.data.packs[packId]
       expect(entry, `Missing core actor pack ${packId}`).toBeDefined()
       if (!entry) continue
-      const glbPath = path.join(actorsDir, entry.file)
-      assertValidGlbFile(glbPath, 3 * 1024 * 1024)
+      const glbPath = assertSafeRelativePathString(actorsDir, entry.file, `actors.${packId}.file`)
+      if (checkBinaries) {
+        assertValidGlbFile(glbPath, 3 * 1024 * 1024)
+      }
       expect(entry.clips).toContain('rest')
       if (packId === 'vo_mon_nam_ba026' || packId === 'vo_mon_nu_dd001') {
         const requiredHeroClips = [
@@ -237,19 +262,21 @@ describe('architecture: WS 3D v2 multi-tier scenes, decoupled skin slots, modula
         for (const clipName of requiredHeroClips) {
           expect(entry.clips, `${packId} missing ${clipName}`).toContain(clipName)
         }
-        const buf = fs.readFileSync(glbPath)
-        const jsonLen = buf.readUInt32LE(12)
-        const gltfJson = JSON.parse(buf.subarray(20, 20 + jsonLen).toString('utf8')) as {
-          nodes?: Array<{ name?: string }>
-          animations?: Array<{ name?: string }>
-        }
-        const nodeNames = new Set((gltfJson.nodes ?? []).map((n) => n.name))
-        const animNames = new Set((gltfJson.animations ?? []).map((a) => a.name))
-        expect(nodeNames.has('hero_weapon_sword'), `${packId} missing separable hero_weapon_sword node`).toBe(true)
-        expect(nodeNames.has('ha_Hand_L'), `${packId} missing ha_Hand_L socket node`).toBe(true)
-        expect(nodeNames.has('ha_Hand_R'), `${packId} missing ha_Hand_R socket node`).toBe(true)
-        for (const clipName of requiredHeroClips) {
-          expect(animNames.has(clipName), `${packId} GLB missing animation ${clipName}`).toBe(true)
+        if (checkBinaries) {
+          const buf = fs.readFileSync(glbPath)
+          const jsonLen = buf.readUInt32LE(12)
+          const gltfJson = JSON.parse(buf.subarray(20, 20 + jsonLen).toString('utf8')) as {
+            nodes?: Array<{ name?: string }>
+            animations?: Array<{ name?: string }>
+          }
+          const nodeNames = new Set((gltfJson.nodes ?? []).map((n) => n.name))
+          const animNames = new Set((gltfJson.animations ?? []).map((a) => a.name))
+          expect(nodeNames.has('hero_weapon_sword'), `${packId} missing separable hero_weapon_sword node`).toBe(true)
+          expect(nodeNames.has('ha_Hand_L'), `${packId} missing ha_Hand_L socket node`).toBe(true)
+          expect(nodeNames.has('ha_Hand_R'), `${packId} missing ha_Hand_R socket node`).toBe(true)
+          for (const clipName of requiredHeroClips) {
+            expect(animNames.has(clipName), `${packId} GLB missing animation ${clipName}`).toBe(true)
+          }
         }
       }
       for (const forbidden of WUXIA_FORBIDDEN_POSES) {
@@ -258,39 +285,55 @@ describe('architecture: WS 3D v2 multi-tier scenes, decoupled skin slots, modula
     }
 
     // Validate shared Vi Da Phuc Ma Con modular staff GLB (<= 500 KB) and shared 8-clip Hero anim pack (<= 1.2 MB).
-    const staffWeaponGlb = path.join(WS3D_ROOT, 'weapons', 'wp4002a_staff.glb')
-    assertValidGlbFile(staffWeaponGlb, 500 * 1024)
-    const staffAnimPackGlb = path.join(actorsDir, 'anims', 'hero_anim_thieu_lam_con.glb')
-    assertValidGlbFile(staffAnimPackGlb, Math.round(1.2 * 1024 * 1024))
-    const staffAnimBuf = fs.readFileSync(staffAnimPackGlb)
-    const staffAnimJson = JSON.parse(staffAnimBuf.subarray(20, 20 + staffAnimBuf.readUInt32LE(12)).toString('utf8')) as {
-      animations?: Array<{ name?: string }>
-    }
-    const staffAnimNames = new Set((staffAnimJson.animations ?? []).map((a) => a.name))
-    for (const clipName of [
-      'combat_idle_staff', 'attack_vd_dinh_giang_1', 'attack_vd_dinh_giang_2', 'attack_vd_dinh_giang_3',
-      'skill_vd_hoanh_tao', 'skill_vd_lac_tinh', 'skill_vd_dat_ma_spin_stand_loop', 'skill_vd_dat_ma_spin_move_loop',
-    ]) {
-      expect(staffAnimNames.has(clipName), `hero_anim_thieu_lam_con.glb missing ${clipName}`).toBe(true)
+    const staffWeaponGlb = assertSafeRelativePathString(WS3D_ROOT, 'weapons/wp4002a_staff.glb', 'weapons.staff')
+    const staffAnimPackGlb = assertSafeRelativePathString(
+      actorsDir,
+      'anims/hero_anim_thieu_lam_con.glb',
+      'actors.anims.staff',
+    )
+    if (checkBinaries) {
+      assertValidGlbFile(staffWeaponGlb, 500 * 1024)
+      assertValidGlbFile(staffAnimPackGlb, Math.round(1.2 * 1024 * 1024))
+      const staffAnimBuf = fs.readFileSync(staffAnimPackGlb)
+      const staffAnimJson = JSON.parse(
+        staffAnimBuf.subarray(20, 20 + staffAnimBuf.readUInt32LE(12)).toString('utf8'),
+      ) as {
+        animations?: Array<{ name?: string }>
+      }
+      const staffAnimNames = new Set((staffAnimJson.animations ?? []).map((a) => a.name))
+      for (const clipName of [
+        'combat_idle_staff', 'attack_vd_dinh_giang_1', 'attack_vd_dinh_giang_2', 'attack_vd_dinh_giang_3',
+        'skill_vd_hoanh_tao', 'skill_vd_lac_tinh', 'skill_vd_dat_ma_spin_stand_loop', 'skill_vd_dat_ma_spin_move_loop',
+      ]) {
+        expect(staffAnimNames.has(clipName), `hero_anim_thieu_lam_con.glb missing ${clipName}`).toBe(true)
+      }
     }
 
     // Validate shared Nhien Moc Tu Bi Dao modular saber GLB (<= 500 KB) and shared 12-clip Hero anim pack (<= 1.2 MB).
-    const saberWeaponGlb = path.join(WS3D_ROOT, 'weapons', 'wp3001a_saber.glb')
-    assertValidGlbFile(saberWeaponGlb, 500 * 1024)
-    const saberAnimPackGlb = path.join(actorsDir, 'anims', 'hero_anim_thieu_lam_dao.glb')
-    assertValidGlbFile(saberAnimPackGlb, Math.round(1.2 * 1024 * 1024))
-    const saberAnimBuf = fs.readFileSync(saberAnimPackGlb)
-    const saberAnimJson = JSON.parse(saberAnimBuf.subarray(20, 20 + saberAnimBuf.readUInt32LE(12)).toString('utf8')) as {
-      animations?: Array<{ name?: string }>
-    }
-    const saberAnimNames = new Set((saberAnimJson.animations ?? []).map((a) => a.name))
-    for (const clipName of [
-      'combat_idle_saber', 'attack_nm_tu_bi_1', 'attack_nm_tu_bi_2', 'attack_nm_tu_bi_3',
-      'attack_nm_phach_tuyet_1', 'attack_nm_phach_tuyet_2', 'attack_nm_phach_tuyet_3',
-      'skill_nm_bat_phuong', 'skill_nm_khai_thien', 'skill_nm_nhat_thiem_dash',
-      'skill_nm_nhat_thiem_reappear', 'skill_nm_tu_bi_roar',
-    ]) {
-      expect(saberAnimNames.has(clipName), `hero_anim_thieu_lam_dao.glb missing ${clipName}`).toBe(true)
+    const saberWeaponGlb = assertSafeRelativePathString(WS3D_ROOT, 'weapons/wp3001a_saber.glb', 'weapons.saber')
+    const saberAnimPackGlb = assertSafeRelativePathString(
+      actorsDir,
+      'anims/hero_anim_thieu_lam_dao.glb',
+      'actors.anims.saber',
+    )
+    if (checkBinaries) {
+      assertValidGlbFile(saberWeaponGlb, 500 * 1024)
+      assertValidGlbFile(saberAnimPackGlb, Math.round(1.2 * 1024 * 1024))
+      const saberAnimBuf = fs.readFileSync(saberAnimPackGlb)
+      const saberAnimJson = JSON.parse(
+        saberAnimBuf.subarray(20, 20 + saberAnimBuf.readUInt32LE(12)).toString('utf8'),
+      ) as {
+        animations?: Array<{ name?: string }>
+      }
+      const saberAnimNames = new Set((saberAnimJson.animations ?? []).map((a) => a.name))
+      for (const clipName of [
+        'combat_idle_saber', 'attack_nm_tu_bi_1', 'attack_nm_tu_bi_2', 'attack_nm_tu_bi_3',
+        'attack_nm_phach_tuyet_1', 'attack_nm_phach_tuyet_2', 'attack_nm_phach_tuyet_3',
+        'skill_nm_bat_phuong', 'skill_nm_khai_thien', 'skill_nm_nhat_thiem_dash',
+        'skill_nm_nhat_thiem_reappear', 'skill_nm_tu_bi_roar',
+      ]) {
+        expect(saberAnimNames.has(clipName), `hero_anim_thieu_lam_dao.glb missing ${clipName}`).toBe(true)
+      }
     }
 
     expect(NPC_ARCHETYPE_PACK_IDS).toHaveLength(34)
@@ -298,7 +341,10 @@ describe('architecture: WS 3D v2 multi-tier scenes, decoupled skin slots, modula
       const entry = parsed.data.packs[packId]
       expect(entry, `Missing NPC actor pack ${packId}`).toBeDefined()
       if (!entry) continue
-      assertValidGlbFile(path.join(actorsDir, entry.file), 3 * 1024 * 1024)
+      const npcGlbPath = assertSafeRelativePathString(actorsDir, entry.file, `actors.${packId}.file`)
+      if (checkBinaries) {
+        assertValidGlbFile(npcGlbPath, 3 * 1024 * 1024)
+      }
       expect(entry.clips, `${packId} missing idle clip`).toContain('idle')
       expect(entry.clips, `${packId} missing talk clip`).toContain('talk')
       for (const forbidden of WUXIA_FORBIDDEN_POSES) {
@@ -320,14 +366,25 @@ describe('architecture: WS 3D v2 multi-tier scenes, decoupled skin slots, modula
   })
 
   it('validates all 15 HD-2D FX WebP sprite sheets carry real alpha channels (zero opaque black boxes)', () => {
-    const webpFiles = fs.readdirSync(FX_ROOT).filter((name) => name.endsWith('.webp')).sort()
-    expect(webpFiles.length).toBeGreaterThanOrEqual(15)
-    for (const name of webpFiles) {
-      assertWebpHasAlphaChannel(path.join(FX_ROOT, name))
+    const fxManifestPath = path.join(FX_ROOT, 'fx-manifest.json')
+    expect(fs.existsSync(fxManifestPath), 'Missing public/assets/hd2d/fx/fx-manifest.json').toBe(true)
+    const fxManifest = hd2dFxManifestSchema.parse(JSON.parse(fs.readFileSync(fxManifestPath, 'utf8')) as unknown)
+    expect(fxManifest.effects.length).toBeGreaterThanOrEqual(15)
+    for (const effect of fxManifest.effects) {
+      assertSafeRelativePathString(FX_ROOT, effect.sheet, `fx.${effect.id}.sheet`)
+    }
+
+    if (hasSyncedBinaryAssets()) {
+      const webpFiles = fs.readdirSync(FX_ROOT).filter((name) => name.endsWith('.webp')).sort()
+      expect(webpFiles.length).toBeGreaterThanOrEqual(15)
+      for (const name of webpFiles) {
+        assertWebpHasAlphaChannel(path.join(FX_ROOT, name))
+      }
     }
   })
 
   it('validates all 11 canonical proto zones, heightfields, slot registry, landscapes, and shared pool GLBs', () => {
+    const checkBinaries = hasSyncedBinaryAssets()
     const publicRoot = path.join(PROJECT_ROOT, 'public')
     const slotPath = path.join(WS3D_ROOT, 'proto_wutong', 'slot_registry.json')
     expect(fs.existsSync(slotPath), 'Missing proto_wutong/slot_registry.json').toBe(true)
@@ -344,29 +401,49 @@ describe('architecture: WS 3D v2 multi-tier scenes, decoupled skin slots, modula
 
       const scene = ws3dWutongSceneSchema.parse(JSON.parse(fs.readFileSync(scenePath, 'utf8')) as unknown)
       const sharedDir = path.join(publicRoot, resolveProtoSharedAssetDir(scene))
-      const hfPath = path.join(sceneDir, scene.landscape.heightfieldUrl)
+      const hfPath = assertSafeRelativePathString(
+        sceneDir,
+        scene.landscape.heightfieldUrl,
+        `${route.slug}.landscape.heightfieldUrl`,
+      )
       expect(fs.existsSync(hfPath), `Missing heightfield ${hfPath}`).toBe(true)
       ws3dHeightfieldSchema.parse(JSON.parse(fs.readFileSync(hfPath, 'utf8')) as unknown)
 
-      assertValidGlbFile(path.join(sceneDir, scene.landscape.glb), 5 * 1024 * 1024)
-      const albedoPath = path.join(sharedDir, scene.landscape.albedoTexture)
+      const landscapeGlbPath = assertSafeRelativePathString(
+        sceneDir,
+        scene.landscape.glb,
+        `${route.slug}.landscape.glb`,
+      )
+      if (checkBinaries) {
+        assertValidGlbFile(landscapeGlbPath, 5 * 1024 * 1024)
+      }
+      const albedoPath = assertSafeRelativePathString(
+        sharedDir,
+        scene.landscape.albedoTexture,
+        `${route.slug}.landscape.albedoTexture`,
+      )
       if (!checkedPngs.has(albedoPath)) {
         checkedPngs.add(albedoPath)
-        assertValidPngFile(albedoPath)
+        if (checkBinaries) {
+          assertValidPngFile(albedoPath)
+        }
       }
 
       const meshDefs = Object.values(scene.meshes)
       expect(meshDefs.length, `${route.slug} mesh count`).toBeGreaterThanOrEqual(80)
       for (const def of meshDefs) {
-        const glbPath = path.join(sharedDir, def.glb)
+        const glbPath = assertSafeRelativePathString(sharedDir, def.glb, `${route.slug}.mesh.${def.glb}`)
         if (checkedGlbs.has(glbPath)) continue
         checkedGlbs.add(glbPath)
-        assertValidGlbFile(glbPath, 4 * 1024 * 1024)
+        if (checkBinaries) {
+          assertValidGlbFile(glbPath, 4 * 1024 * 1024)
+        }
       }
     }
   })
 
   it('validates native Wandering Sword + Co Long 3D VFX pack manifest (18 GLB meshes + 54 Linear HDR PNGs < 7.8 MB)', () => {
+    const checkBinaries = hasSyncedBinaryAssets()
     const vfxDir = path.join(WS3D_ROOT, 'vfx')
     const manifestPath = path.join(vfxDir, 'manifest.json')
     const registryPath = path.join(vfxDir, 'vfx_slot_registry.json')
@@ -409,15 +486,21 @@ describe('architecture: WS 3D v2 multi-tier scenes, decoupled skin slots, modula
 
     let diskBytes = 0
     for (const mesh of manifest.meshes) {
-      const fullPath = path.join(vfxDir, mesh.file)
-      assertValidGlbFile(fullPath, 256 * 1024)
-      diskBytes += fs.statSync(fullPath).size
+      const fullPath = assertSafeRelativePathString(vfxDir, mesh.file, `vfx.mesh.${mesh.id}`)
+      if (checkBinaries) {
+        assertValidGlbFile(fullPath, 256 * 1024)
+        diskBytes += fs.statSync(fullPath).size
+      }
     }
     for (const tex of manifest.textures) {
-      const fullPath = path.join(vfxDir, tex.file)
-      assertValidPngFile(fullPath)
-      diskBytes += fs.statSync(fullPath).size
+      const fullPath = assertSafeRelativePathString(vfxDir, tex.file, `vfx.texture.${tex.id}`)
+      if (checkBinaries) {
+        assertValidPngFile(fullPath)
+        diskBytes += fs.statSync(fullPath).size
+      }
     }
-    expect(diskBytes).toBeLessThan(7.8 * 1024 * 1024)
+    if (checkBinaries) {
+      expect(diskBytes).toBeLessThan(7.8 * 1024 * 1024)
+    }
   })
 })

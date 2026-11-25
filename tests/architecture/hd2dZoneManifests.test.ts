@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { hd2dFxManifestSchema, hd2dSpritePackSchema } from '@/game/ws3d/ws3dSchema'
+import { assertSafeRelativePathString, hasSyncedBinaryAssets } from './helpers/binaryAssetsGuard'
 import { PROJECT_ROOT } from './helpers/scanFiles'
 
 const HD2D_ROOT = path.join(PROJECT_ROOT, 'public', 'assets', 'hd2d')
@@ -30,18 +31,17 @@ function readJsonFile(filePath: string): unknown {
   return JSON.parse(fs.readFileSync(filePath, 'utf8')) as unknown
 }
 
-function assertSafeRelativeAssetFile(baseDir: string, relPath: string, context: string): void {
-  expect(relPath.length, `${context}: empty asset path`).toBeGreaterThan(0)
-  expect(path.isAbsolute(relPath), `${context}: absolute path disallowed (${relPath})`).toBe(false)
-  expect(relPath.split(/[\\/]/).includes('..'), `${context}: parent traversal disallowed (${relPath})`).toBe(false)
-  const resolvedBase = path.resolve(baseDir)
-  const resolvedTarget = path.resolve(baseDir, relPath)
-  expect(
-    resolvedTarget.startsWith(resolvedBase + path.sep),
-    `${context}: path escapes base directory (${relPath})`,
-  ).toBe(true)
-  expect(fs.existsSync(resolvedTarget), `${context}: missing file ${relPath}`).toBe(true)
-  expect(fs.statSync(resolvedTarget).size, `${context}: empty file ${relPath}`).toBeGreaterThan(0)
+function assertSafeRelativeAssetFile(
+  baseDir: string,
+  relPath: string,
+  context: string,
+  checkBinaries: boolean,
+): void {
+  const resolvedTarget = assertSafeRelativePathString(baseDir, relPath, context)
+  if (checkBinaries) {
+    expect(fs.existsSync(resolvedTarget), `${context}: missing file ${relPath}`).toBe(true)
+    expect(fs.statSync(resolvedTarget).size, `${context}: empty file ${relPath}`).toBeGreaterThan(0)
+  }
 }
 
 describe('architecture: HD-2D FX, wildlife cutouts, sprite packs, and zero legacy 2D maps', () => {
@@ -50,6 +50,7 @@ describe('architecture: HD-2D FX, wildlife cutouts, sprite packs, and zero legac
   })
 
   it('validates fx-manifest.json and all referenced WebP effect sheets', () => {
+    const checkBinaries = hasSyncedBinaryAssets()
     const fxDir = path.join(HD2D_ROOT, 'fx')
     const manifestPath = path.join(fxDir, 'fx-manifest.json')
     expect(fs.existsSync(manifestPath), 'Missing public/assets/hd2d/fx/fx-manifest.json').toBe(true)
@@ -63,14 +64,15 @@ describe('architecture: HD-2D FX, wildlife cutouts, sprite packs, and zero legac
     expect(fxManifest.effects).toHaveLength(fxManifest.count)
     for (const effect of fxManifest.effects) {
       expect(effect.sheet.toLowerCase().endsWith('.webp'), `Expected .webp sheet for ${effect.id}`).toBe(true)
-      assertSafeRelativeAssetFile(fxDir, effect.sheet, `fx.${effect.id}.sheet`)
+      assertSafeRelativeAssetFile(fxDir, effect.sheet, `fx.${effect.id}.sheet`, checkBinaries)
     }
   })
 
   it('validates all 7 wildlife cutouts and all 7 HD-2D sprite pack manifests', () => {
+    const checkBinaries = hasSyncedBinaryAssets()
     const wildlifeDir = path.join(HD2D_ROOT, 'wildlife')
     for (const fileName of EXPECTED_WILDLIFE_FILES) {
-      assertSafeRelativeAssetFile(wildlifeDir, fileName, `wildlife.${fileName}`)
+      assertSafeRelativeAssetFile(wildlifeDir, fileName, `wildlife.${fileName}`, checkBinaries)
     }
 
     const spritesDir = path.join(HD2D_ROOT, 'sprites')
@@ -94,16 +96,36 @@ describe('architecture: HD-2D FX, wildlife cutouts, sprite packs, and zero legac
       for (const [actionName, actionDef] of Object.entries(parsed.data.actions)) {
         for (const [dirName, dirEntry] of Object.entries(actionDef.directions)) {
           if (dirEntry.composite) {
-            assertSafeRelativeAssetFile(packDir, dirEntry.composite, `${packId}.${actionName}.${dirName}.composite`)
+            assertSafeRelativeAssetFile(
+              packDir,
+              dirEntry.composite,
+              `${packId}.${actionName}.${dirName}.composite`,
+              checkBinaries,
+            )
           }
           if (dirEntry.layers?.body) {
-            assertSafeRelativeAssetFile(packDir, dirEntry.layers.body, `${packId}.${actionName}.${dirName}.layers.body`)
+            assertSafeRelativeAssetFile(
+              packDir,
+              dirEntry.layers.body,
+              `${packId}.${actionName}.${dirName}.layers.body`,
+              checkBinaries,
+            )
           }
           if (dirEntry.layers?.head) {
-            assertSafeRelativeAssetFile(packDir, dirEntry.layers.head, `${packId}.${actionName}.${dirName}.layers.head`)
+            assertSafeRelativeAssetFile(
+              packDir,
+              dirEntry.layers.head,
+              `${packId}.${actionName}.${dirName}.layers.head`,
+              checkBinaries,
+            )
           }
           if (dirEntry.layers?.weapon) {
-            assertSafeRelativeAssetFile(packDir, dirEntry.layers.weapon, `${packId}.${actionName}.${dirName}.layers.weapon`)
+            assertSafeRelativeAssetFile(
+              packDir,
+              dirEntry.layers.weapon,
+              `${packId}.${actionName}.${dirName}.layers.weapon`,
+              checkBinaries,
+            )
           }
         }
       }

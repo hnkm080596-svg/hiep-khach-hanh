@@ -693,8 +693,8 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
       vfx.update(0.1, 1932, 1107, 0, {
         nightFactor: 0.2,
         activeProjectiles: [{
-          projectileId: 'proj_nm_wave', x: 1960, y: 1107, vx: 360, vy: 0, rotationRad: 0, radiusPx: 54,
-          element: 'fire', burstKind: 'nm_bat_phuong_wave', vfxPackId: null,
+          projectileId: 'proj_nm_wave', ownerId: 'player', skillId: 'nhien_moc_dao_khi',
+          x: 1960, y: 1107, vx: 360, vy: 0, rotationRad: 0, radiusPx: 54, element: 'fire',
           vfx3d: {
             presetId: 'nm_bat_phuong_wave', meshKind: 'projectile_bolt', textureSlot: 'tex_nm_slash_trail_gold',
             elementPalette: 'fire', hdrIntensity: 2.0, lightRadiusM: 5, lightColorHex: '#ff8b25', hitstopMs: 14, cameraShakePx: 1.8, groundConform: false,
@@ -728,8 +728,8 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
       vfx.update(0.1, 1932, 1107, 0, {
         nightFactor: 0.3,
         activeProjectiles: [{
-          projectileId: 'proj_kt_vert_1', x: 1990, y: 1107, vx: 420, vy: 0, rotationRad: 0, radiusPx: 34,
-          element: 'fire', burstKind: 'nm_khai_thien_vertical_wave', vfxPackId: null,
+          projectileId: 'proj_kt_vert_1', ownerId: 'player', skillId: 'khai_thien_xich_viem',
+          x: 1990, y: 1107, vx: 420, vy: 0, rotationRad: 0, radiusPx: 34, element: 'fire',
           vfx3d: {
             presetId: 'nm_khai_thien_vertical_wave', meshKind: 'projectile_bolt', textureSlot: 'tex_nm_slash_trail_gold',
             elementPalette: 'fire', hdrIntensity: 2.2, lightRadiusM: 5.2, lightColorHex: '#ff6a1c', hitstopMs: 0, cameraShakePx: 0, groundConform: false,
@@ -802,9 +802,9 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
 
     // [4] Tu Bi Phap Tuong (#726 Fix #3 & #4): rotating Swastika ground aura + 5-petal golden Lotus debuff blooming 1..5 petals on enemies!
     const mkDebuffedEnemy = (stacks: number): WorldActorVisualState => ({
-      id: 'mob_lotus_1', kind: 'enemy', displayName: 'Moc Nhan', spritePackId: 'mob_moc_nhan_za001',
-      x: 2010, y: 1107, facing: 'west', pose: 'idle', alive: true, isMoving: false, isResting: false,
-      hp: 80, maxHp: 100, ward: 0, maxWard: 0, tier: 'normal', element: 'metal', isSelectedTarget: true,
+      id: 'mob_lotus_1', kind: 'enemy', templateId: 'moc_nhan', displayName: 'Moc Nhan', spritePackId: 'mob_moc_nhan_za001',
+      x: 2010, y: 1107, facing: 'west', pose: 'idle', alive: true, moveSpeedPxPerSec: 0, isMoving: false, isResting: false,
+      hp: 80, maxHp: 100, mp: 0, maxMp: 0, ward: 0, earthArmor: 0, tier: 'normal', element: 'metal', isSelectedTarget: true,
       hitFlashRemainingMs: 0, activeSeals: [],
       activeDebuffs: stacks > 0 ? [{ debuffId: 'kim_sat', visualKind: 'lotus_five_petal', stacks, maxStacks: 5 }] : [],
     })

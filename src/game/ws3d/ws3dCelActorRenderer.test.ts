@@ -764,7 +764,7 @@ describe('game/ws3d: direct 3D cel-anime actor renderer, outline/shadow LOD, wea
     lateSaber.add(new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.9, 0.04), new THREE.MeshStandardMaterial({ color: 0xffffff })))
     expect(hero.attachModularWeapon('wp3001a_saber_late', lateSaber)).toBe(true)
     expect(spectral.root.getObjectByName('modular_weapon_wp3001a_saber_late')).toBeDefined()
-    const saberCelMat = saberMesh.material as THREE.MeshToonMaterial
+    const saberCelMat = saberMesh.material as unknown as THREE.MeshToonMaterial
     expect(saberCelMat.emissive.getHex()).toBe(0xffbe2e)
     expect(saberCelMat.emissiveIntensity).toBeGreaterThan(0.2)
     // Turning aura off fades smoothly (0.40s) and restores steel emissive & spectral Phap Tuong back off.
