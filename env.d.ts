@@ -21,6 +21,15 @@ interface HkhDebugBridge {
   readonly setActiveDialogNpcId: (npcId: string | null) => void
   readonly getNpcStates: () => readonly unknown[]
   readonly getLoadedCelPackIds: () => readonly string[]
+  readonly getVfxStats: () => {
+    readonly meshPackLoaded: boolean
+    readonly activeMeshFxCount: number
+    readonly activeProjectileCount: number
+    readonly activeGroundZoneCount: number
+    readonly activeLightCount: number
+    readonly totalNativeMeshes: number
+    readonly totalNativeTextures: number
+  }
 }
 
 interface Window {

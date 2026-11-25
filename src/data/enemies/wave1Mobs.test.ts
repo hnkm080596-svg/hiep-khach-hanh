@@ -51,5 +51,12 @@ describe('Data: wave1Mobs', () => {
         }
       }
     }
+    const tieuNhi = STARTER_ZONE_DEF.npcPlacements?.find((n) => n.npcId === 'npc_tieu_nhi')
+    const mocNhan = STARTER_ZONE_SPAWNS.find((s) => s.spawnId === 'spawn_thanh_phong_moc_nhan')
+    expect(tieuNhi).toBeDefined()
+    expect(mocNhan).toBeDefined()
+    expect(
+      Math.hypot(tieuNhi!.position.x - mocNhan!.position.x, tieuNhi!.position.y - mocNhan!.position.y),
+    ).toBeGreaterThanOrEqual(90)
   })
 })

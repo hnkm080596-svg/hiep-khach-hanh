@@ -1,6 +1,7 @@
 // Authoritative registry for Martial Sect modules (defaults cleanly to sectless null)
 // and generic index of sect-contributed Cultivation, Combat, and Shared Passive definitions.
 
+import type { DualSealAffixDef } from '../contracts/dualSealAffix'
 import type {
   CombatHeartMethodDef,
   CultivationHeartMethodDef,
@@ -14,6 +15,7 @@ export class MartialSectRegistry {
   private readonly cultivationById = new Map<string, CultivationHeartMethodDef>()
   private readonly combatBoxById = new Map<string, CombatHeartMethodDef>()
   private readonly passiveById = new Map<string, SharedPassiveDef>()
+  private readonly dualSealAffixById = new Map<string, DualSealAffixDef>()
 
   register<TPersisted>(module: MartialSectModule<TPersisted>): void {
     const id = module.identity.sectId
@@ -25,6 +27,7 @@ export class MartialSectRegistry {
       for (const m of module.content.cultivationMethods) this.cultivationById.set(m.id, m)
       for (const b of module.content.combatBoxes) this.combatBoxById.set(b.id, b)
       for (const p of module.content.passives) this.passiveById.set(p.passiveId, p)
+      for (const a of module.content.dualSealAffixes ?? []) this.dualSealAffixById.set(a.affixId, a)
     }
   }
 
@@ -49,6 +52,14 @@ export class MartialSectRegistry {
 
   findPassive(id: string): SharedPassiveDef | undefined {
     return this.passiveById.get(id)
+  }
+
+  findDualSealAffix(id: string): DualSealAffixDef | undefined {
+    return this.dualSealAffixById.get(id)
+  }
+
+  listDualSealAffixes(): readonly DualSealAffixDef[] {
+    return [...this.dualSealAffixById.values()]
   }
 
   listExclusiveHeartMethodIds(sectId: SectId): readonly string[] {

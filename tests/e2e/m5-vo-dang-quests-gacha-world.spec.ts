@@ -390,26 +390,11 @@ test('M5 vertical slice: Wave 2 travel + relays, Vo Dang Phai, 5-tier quests + 0
   })
   expect(loadedMapAssetUrls.some((u) => u.includes('/assets/ws3d/proto_zones/lac_duong/scene.json'))).toBe(true)
 
-  await repositionSaveAnchorAndReload(page, 'town_lac_duong', 4356, 912)
+  await repositionSaveAnchorAndReload(page, 'town_lac_duong', 4348, 906)
   const beforeLacDuongRelay = await readSavedM5Envelope(page)
   expect(beforeLacDuongRelay.slices.world.unlockedRelayStationIds).not.toContain('relay_town_lac_duong')
-  // Walk east then south via WASD along the open cobblestone plaza to bypass foreground pagoda roof occlusion.
-  await page.keyboard.down('KeyD')
-  try {
-    await expect
-      .poll(async () => (await readWorldDiagnostics(page)).playerPos?.x ?? 0, { timeout: 10_000 })
-      .toBeGreaterThanOrEqual(4500)
-  } finally {
-    await page.keyboard.up('KeyD')
-  }
-  await page.keyboard.down('KeyS')
-  try {
-    await expect
-      .poll(async () => (await readWorldDiagnostics(page)).playerPos?.y ?? 0, { timeout: 10_000 })
-      .toBeGreaterThanOrEqual(1005)
-  } finally {
-    await page.keyboard.up('KeyS')
-  }
+  // Click & walk directly onto the open cobblestone plaza relay (MAP10-BUG-02: zero roof occlusion).
+  await walkToPoint(page, 4250, 960, 48)
   await page.getByTestId('btn-save-now').click()
   const afterLacDuongRelay = await readSavedM5Envelope(page)
   expect(afterLacDuongRelay.slices.world.unlockedRelayStationIds).toContain('relay_town_lac_duong')

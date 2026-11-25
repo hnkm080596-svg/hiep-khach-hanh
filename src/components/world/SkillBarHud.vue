@@ -36,19 +36,31 @@ const { t } = useI18n()
           :key="slot.slotId"
           type="button"
           class="skill-btn"
-          :class="{ 'is-cooling': !slot.isReady }"
+          :class="{ 'is-cooling': !slot.isReady && !slot.isPassive, 'is-locked': Boolean(slot.locked), 'is-passive': Boolean(slot.isPassive) }"
+          :disabled="Boolean(slot.locked || slot.isPassive)"
+          :data-locked="slot.locked ? 'true' : 'false'"
+          :data-passive="slot.isPassive ? 'true' : 'false'"
           :data-testid="`skill-slot-${slot.slotId}`"
           @click="emit('castSkill', slot.slotId)"
         >
           <span class="skill-key">[{{ slot.keyLabel }}]</span>
-          <span class="skill-name">{{ t(slot.nameKey) }}</span>
+          <span class="skill-name">{{ slot.locked ? t('hud.skillSlotLockedHint') : t(slot.nameKey) }}</span>
           <span class="skill-meta">
-            <span>{{ t(`elements.${slot.element}`) }}</span>
-            <span v-if="slot.mpCost > 0">
-              {{ t('hud.mpCost', { cost: slot.mpCost }) }}
-            </span>
+            <template v-if="slot.locked">
+              <span>{{ t('combat.callout.slotLocked') }}</span>
+            </template>
+            <template v-else-if="slot.isPassive">
+              <span class="passive-pill">{{ t('hud.skillSlotPassiveBadge') }}</span>
+              <span>{{ t(`elements.${slot.element}`) }}</span>
+            </template>
+            <template v-else>
+              <span>{{ t(`elements.${slot.element}`) }}</span>
+              <span v-if="slot.mpCost > 0">
+                {{ t('hud.mpCost', { cost: slot.mpCost }) }}
+              </span>
+            </template>
           </span>
-          <span v-if="slot.remainingCooldownSec > 0.05" class="skill-cd">
+          <span v-if="!slot.locked && !slot.isPassive && slot.remainingCooldownSec > 0.05" class="skill-cd">
             {{ t('hud.cooldownSec', { sec: slot.remainingCooldownSec.toFixed(1) }) }}
           </span>
         </button>
@@ -154,6 +166,27 @@ const { t } = useI18n()
 
 .skill-btn.is-cooling {
   opacity: 0.68;
+}
+
+.skill-btn.is-locked {
+  opacity: 0.45;
+  border-style: dashed;
+  border-color: #6b6456;
+  cursor: not-allowed;
+}
+
+.skill-btn.is-passive {
+  border-color: #d8a63c;
+  background: linear-gradient(180deg, #2b2314 0%, #1c1914 100%);
+  cursor: default;
+}
+
+.passive-pill {
+  padding: 0 5px;
+  border-radius: 3px;
+  background: rgba(216, 166, 60, 0.22);
+  color: #ffd875;
+  font-weight: 700;
 }
 
 .skill-key {

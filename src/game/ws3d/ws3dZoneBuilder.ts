@@ -6,7 +6,12 @@ import type { WorldZoneDef, WorldZoneGroundManifestDef } from '@/core/world/Worl
 import { SHARED_WORLD_RESOURCE_NODES } from '@/data/professions/wuXingWorldNodes'
 import type { Ws3dAssetCache } from './ws3dAssets'
 import { resolveEffectiveWeather, Ws3dAtmosphereController } from './ws3dAtmosphere'
-import type { Ws3dDayNightBiomeTint, Ws3dDayNightController, Ws3dDayNightState } from './ws3dDayNight'
+import {
+  attachWarmLanternPool,
+  type Ws3dDayNightBiomeTint,
+  type Ws3dDayNightController,
+  type Ws3dDayNightState,
+} from './ws3dDayNight'
 import { Ws3dElevationField } from './ws3dElevation'
 import { buildWs3dFoliage2dLayer } from './ws3dFoliage2d'
 import type { Ws3dHeightfield } from './ws3dHeightfield'
@@ -32,7 +37,7 @@ import {
   loadSkinTerrainTextures,
   type SkyDomeHandle,
 } from './ws3dTerrain'
-import { buildBiomeWater, updateWaterUniforms, type Ws3dWaterHandle } from './ws3dWater'
+import { buildBiomeWater, updateWaterUniforms, type Ws3dWaterUpdater } from './ws3dWater'
 import { Ws3dWildlifeController } from './ws3dWildlife'
 
 export interface Ws3dZoneBuildOptions {
@@ -142,7 +147,7 @@ export async function buildWs3dZone(options: Ws3dZoneBuildOptions): Promise<Ws3d
   const zoneRoot = new THREE.Group()
   zoneRoot.name = `WS3D_Zone_${zoneDef.id}`
   const disposables: { dispose: () => void }[] = []
-  const waterHandles: Ws3dWaterHandle[] = []
+  const waterHandles: Ws3dWaterUpdater[] = []
   const wsUniforms = createWs3dShaderUniforms(scene3d.biome.windStrength, scene3d.biome.windAngleRad)
 
   const textures = await loadSkinTerrainTextures(assetCache, scene3d.skinTheme)
@@ -187,15 +192,22 @@ export async function buildWs3dZone(options: Ws3dZoneBuildOptions): Promise<Ws3d
   const occluderMeshes = [...builtKit.occluderMeshes, ...builtFoliage.occluderMeshes]
   const occluderGroups: Ws3dOccluderGroup[] = [...builtKit.occluderGroups, ...builtFoliage.occluderGroups]
   const placedDepthCount = builtKit.placedCount + builtFoliage.placedCount
-  const glowLightCount = builtKit.glowLightCount
+  const spawnY = elevation.getGroundHeight(safeSpawnXZ.wx, safeSpawnXZ.wz)
+  const firstLamp = scene3d.lanterns[0]
+  const lanternPos: readonly [number, number, number] = firstLamp
+    ? [firstLamp.wx, elevation.getGroundHeight(firstLamp.wx, firstLamp.wz) + 2.6, firstLamp.wz]
+    : [safeSpawnXZ.wx + 1.6, spawnY + 3.4, safeSpawnXZ.wz - 1.2]
+  attachWarmLanternPool(zoneRoot, dayNight, disposables, lanternPos, {
+    intensity: 6.8,
+    distance: 22,
+    withHalo: Boolean(firstLamp),
+  })
+  const glowLightCount = builtKit.glowLightCount + 1
 
   const waterPts = elevation.findWaterPoints(8)
-  if (waterPts.length > 0) {
+  if (waterPts.length > 0 && scene3d.biome.waterKind === 'poison_marsh') {
     const wp = waterPts[0]!
-    void atmosphere.spawnFxBillboard('water/bubbles', wp.wx, elevation.waterSurfaceY + 0.06, wp.wz, 0.9)
-    if (scene3d.biome.waterKind === 'poison_marsh') {
-      void atmosphere.spawnFxBillboard('nature/poison-cloud', wp.wx, elevation.waterSurfaceY + 0.35, wp.wz, 1.4, { opacity: 0.72 })
-    }
+    void atmosphere.spawnFxBillboard('nature/poison-cloud', wp.wx, elevation.waterSurfaceY + 0.35, wp.wz, 1.4, { opacity: 0.72 })
   }
 
   buildZoneInstancedGrass(zoneRoot, textures.get('shared:grass_strip'), elevation, wsUniforms, disposables, 2200)

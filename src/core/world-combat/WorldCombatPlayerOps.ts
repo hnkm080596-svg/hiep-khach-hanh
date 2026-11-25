@@ -1,17 +1,41 @@
 // Player regeneration, 2.5D locomotion, and auto-combat target/skill selection helpers.
 
-import type { CombatCommand, CombatEntity, CombatSkillDef, SkillSlotId, SkillStageDeliverySpec } from '../contracts/combat'
+import type {
+  CombatCommand, CombatEntity, CombatSkillDef, ElementOrPhysical, SkillChannelSpec, SkillSlotId, SkillStageDeliverySpec,
+} from '../contracts/combat'
+import type { WeaponQualificationKey } from '../contracts/qualifications'
 import type { CombatSlice, PlayerSlice, WorldSlice } from '../contracts/saveSlices'
 import type { WorldPoint } from '../foundation/spatial25d'
 import type { WorldZoneDef } from '../world/WorldMapContract'
 import type { EntityVitalsSystem } from '../combat/EntityVitalsSystem'
 import type { WorldCollisionWorld, WorldSpatialActor } from './spatial/WorldCollisionWorld'
+import { COMBAT_STAMINA_REGEN_PER_SEC, MAX_COMBAT_STAMINA, PARRY_STAMINA_COST } from './WorldCombatActionRules'
 import type { WorldEnemyActor } from './WorldCombatEnemyAi'
 import {
   computePlayerAgilityMoveProfile,
   stepActorMoveToward,
   stepActorMoveVector,
 } from './WorldNavSteering'
+
+export interface ActivePlayerChannelState {
+  readonly skill: CombatSkillDef
+  readonly stage: SkillStageDeliverySpec
+  readonly spec: SkillChannelSpec
+  readonly finisherStage: SkillStageDeliverySpec | null
+  readonly castGroupId: string
+  readonly aimPoint: WorldPoint | null
+  remainingSec: number
+  tickAccumSec: number
+  tickIndex: number
+}
+
+export interface PendingReturnOriginState {
+  readonly x: number
+  readonly y: number
+  remainingSec: number
+  readonly element: ElementOrPhysical
+  readonly burstKind: string
+}
 
 export interface PlayerActorState extends WorldSpatialActor {
   readonly kind: 'player'
@@ -21,8 +45,28 @@ export interface PlayerActorState extends WorldSpatialActor {
   isMoving: boolean
   isResting: boolean
   attackPoseRemainingSec: number
+  activeAnimClip: string | null
+  activeAnimStartOffsetSec: number
+  comboEntryMode: 'chained' | 'from_stance' | null
+  activeChannel: ActivePlayerChannelState | null
+  castOriginAnchor: WorldPoint | null
+  pendingReturnOrigin: PendingReturnOriginState | null
+  facingLockTargetId: string | null
+  facingLockPoint: WorldPoint | null
+  facingLockRemainingSec: number
+  wrongWeaponCalloutCooldownSec: number
   hurtFlashRemainingMs: number
-  comboStepBySkill: Map<string, number>
+  parryCooldownRemainingSec: number
+  parryWindowRemainingSec: number
+  parryElapsedSec: number
+  riposteRemainingSec: number
+  riposteCritChanceBonus: number
+  iFrameRemainingSec: number
+  combatStamina: number
+  maxCombatStamina: number
+  combatStaminaRegenPauseSec: number
+  lastParryStaminaCost: number
+  activeParryWeaponType: WeaponQualificationKey
   cooldownBySlot: Map<SkillSlotId, number>
 }
 
@@ -33,60 +77,38 @@ function stepPlayerRealtimeRegen(
 ): void {
   if (!player.combatEntity.alive) return
   const mult = player.isResting ? 3.0 : 1.0
+  const canRegenWard =
+    player.combatEntity.stats.wardMax > 0 &&
+    (player.isResting || player.combatEntity.secondsSinceLastHitLanded >= 4.0)
+  const wardDelta = canRegenWard
+    ? player.combatEntity.stats.wardMax * (player.isResting ? 0.12 : 0.03) * dtSeconds
+    : 0
   vitals.applyRealtimeRegen(
     player.combatEntity,
     {
       hp: player.combatEntity.stats.hpRegenPerSecond * mult * dtSeconds,
       mp: player.combatEntity.stats.mpRegenPerSecond * mult * dtSeconds,
+      ...(wardDelta > 0 ? { ward: wardDelta } : {}),
     },
     'player',
   )
 }
 
 function stepPlayerLocomotion(
-  player: PlayerActorState,
-  worldSlice: WorldSlice,
-  collisionWorld: WorldCollisionWorld,
-  dtSeconds: number,
+  player: PlayerActorState, worldSlice: WorldSlice, collisionWorld: WorldCollisionWorld, dtSeconds: number,
 ): void {
-  if (!player.combatEntity.alive || player.isResting) {
-    player.isMoving = false
-    return
-  }
+  if (!player.combatEntity.alive || player.isResting) { player.isMoving = false; return }
   const profile = computePlayerAgilityMoveProfile({
-    dexterity: player.combatEntity.stats.dexterity,
-    speedStat: player.combatEntity.stats.speed,
+    dexterity: player.combatEntity.stats.dexterity, speedStat: player.combatEntity.stats.speed,
     skillMoveSpeedMultiplier: player.combatEntity.stats.moveSpeedMultiplier,
   })
-
   if (Math.hypot(player.moveDirX, player.moveDirY) > 0.01) {
-    const moved = stepActorMoveVector(
-      player.position,
-      player.moveDirX,
-      player.moveDirY,
-      profile.moveSpeedPxPerSec,
-      dtSeconds,
-      collisionWorld,
-    )
+    const moved = stepActorMoveVector(player.position, player.moveDirX, player.moveDirY, profile.moveSpeedPxPerSec, dtSeconds, collisionWorld)
     player.isMoving = moved.moved
-    if (moved.moved) {
-      player.facing = moved.facing
-      player.aimAngleRad = moved.aimAngleRad
-    }
+    if (moved.moved) { player.facing = moved.facing; player.aimAngleRad = moved.aimAngleRad }
   } else if (player.moveTargetPoint) {
-    const moved = stepActorMoveToward(
-      player.position,
-      player.moveTargetPoint,
-      profile.moveSpeedPxPerSec,
-      dtSeconds,
-      6,
-      collisionWorld,
-      14,
-      player.id,
-    )
-    player.isMoving = moved.moved
-    player.facing = moved.facing
-    player.aimAngleRad = moved.aimAngleRad
+    const moved = stepActorMoveToward(player.position, player.moveTargetPoint, profile.moveSpeedPxPerSec, dtSeconds, 6, collisionWorld, 14, player.id)
+    player.isMoving = moved.moved; player.facing = moved.facing; player.aimAngleRad = moved.aimAngleRad
     if (moved.arrived || !moved.moved) player.moveTargetPoint = null
   } else {
     player.isMoving = false
@@ -154,6 +176,7 @@ export function stepPlayerAutoCombat(input: {
   readonly collisionWorld: WorldCollisionWorld
   readonly dtSeconds: number
   readonly setSelectedTargetId: (id: string) => void
+  readonly lockedSlots?: ReadonlySet<SkillSlotId>
   readonly tryCastSkill: (slotId: SkillSlotId, aimPoint: WorldPoint) => boolean
 }): void {
   const { player, enemies, autoSkill, worldSlice, combatSlice } = input
@@ -164,64 +187,43 @@ export function stepPlayerAutoCombat(input: {
   const dist = Math.hypot(target.position.x - player.position.x, target.position.y - player.position.y)
   if (dist > autoSkill.engageRangePx * 0.9 && !player.isMoving) {
     const profile = computePlayerAgilityMoveProfile({
-      dexterity: player.combatEntity.stats.dexterity,
-      speedStat: player.combatEntity.stats.speed,
+      dexterity: player.combatEntity.stats.dexterity, speedStat: player.combatEntity.stats.speed,
       skillMoveSpeedMultiplier: player.combatEntity.stats.moveSpeedMultiplier,
     })
     const moved = stepActorMoveToward(
-      player.position,
-      target.position,
-      profile.moveSpeedPxPerSec,
-      input.dtSeconds,
-      autoSkill.engageRangePx * 0.8,
-      input.collisionWorld,
-      14,
-      player.id,
+      player.position, target.position, profile.moveSpeedPxPerSec,
+      input.dtSeconds, autoSkill.engageRangePx * 0.8, input.collisionWorld, 14, player.id,
     )
-    player.isMoving = moved.moved
-    player.facing = moved.facing
-    player.aimAngleRad = moved.aimAngleRad
+    player.isMoving = moved.moved; player.facing = moved.facing; player.aimAngleRad = moved.aimAngleRad
     worldSlice.position = { x: Math.round(player.position.x), y: Math.round(player.position.y) }
     worldSlice.facing = player.facing
     return
   }
 
   for (const slotId of ['ultimate', 'special', 'agile', 'auto'] as const) {
-    if (!combatSlice.autoCastBySlot[slotId]) continue
+    if (!combatSlice.autoCastBySlot[slotId] || input.lockedSlots?.has(slotId)) continue
     if (input.tryCastSkill(slotId, target.position)) break
   }
 }
 
+function clearLocomotionFacingLock(player: PlayerActorState): void {
+  player.facingLockRemainingSec = 0; player.facingLockTargetId = null; player.facingLockPoint = null
+}
+
 export function applyLocomotionOrRestCommand(player: PlayerActorState, cmd: CombatCommand): boolean {
   if (cmd.kind === 'move_direction') {
-    player.moveDirX = cmd.dx
-    player.moveDirY = cmd.dy
-    if (Math.hypot(cmd.dx, cmd.dy) > 0.01) {
-      player.moveTargetPoint = null
-      player.isResting = false
-    }
+    player.moveDirX = cmd.dx; player.moveDirY = cmd.dy
+    if (Math.hypot(cmd.dx, cmd.dy) > 0.01) { player.moveTargetPoint = null; player.isResting = false; clearLocomotionFacingLock(player) }
     return true
   }
   if (cmd.kind === 'move_to_point') {
-    player.moveTargetPoint = { ...cmd.point }
-    player.moveDirX = 0
-    player.moveDirY = 0
-    player.isResting = false
+    player.moveTargetPoint = { ...cmd.point }; player.moveDirX = 0; player.moveDirY = 0; player.isResting = false; clearLocomotionFacingLock(player)
     return true
   }
-  if (cmd.kind === 'stop_move') {
-    player.moveDirX = 0
-    player.moveDirY = 0
-    player.moveTargetPoint = null
-    return true
-  }
+  if (cmd.kind === 'stop_move') { player.moveDirX = 0; player.moveDirY = 0; player.moveTargetPoint = null; return true }
   if (cmd.kind === 'toggle_rest' && player.combatEntity.alive) {
     player.isResting = cmd.active ?? !player.isResting
-    if (player.isResting) {
-      player.moveDirX = 0
-      player.moveDirY = 0
-      player.moveTargetPoint = null
-    }
+    if (player.isResting) { player.moveDirX = 0; player.moveDirY = 0; player.moveTargetPoint = null; clearLocomotionFacingLock(player) }
     return true
   }
   return false
@@ -238,20 +240,22 @@ export function buildRestoredPlayerActorState(input: {
   const { entity, combatSlice, worldSlice, zone, vitals, isBlocked } = input
   const safeHpFrac = combatSlice.lastHpRatio > 0 ? Math.min(1, combatSlice.lastHpRatio) : 1
   const targetHp = Math.max(1, Math.min(entity.maxHp, Math.round(entity.maxHp * safeHpFrac)))
-  if (targetHp < entity.maxHp) {
-    vitals.applyDirectDamage(entity, entity.maxHp - targetHp, 'damage', 'restore')
-  }
+  if (targetHp < entity.maxHp) vitals.applyDirectDamage(entity, entity.maxHp - targetHp, 'damage', 'restore')
   const safeMpFrac = combatSlice.lastMpRatio >= 0 ? Math.min(1, combatSlice.lastMpRatio) : 1
-  if (safeMpFrac < 1) {
-    vitals.spendMp(entity, Math.round(entity.maxMp * (1 - safeMpFrac)), 'restore')
-  }
+  if (safeMpFrac < 1) vitals.spendMp(entity, Math.round(entity.maxMp * (1 - safeMpFrac)), 'restore')
   const startPos = isBlocked(worldSlice.position.x, worldSlice.position.y) ? { ...zone.safeSpawn } : { ...worldSlice.position }
   worldSlice.position = { ...startPos }
   return {
     id: 'player', kind: 'player', position: { ...startPos }, bodyRadiusPx: 16,
     facing: worldSlice.facing, aimAngleRad: 0, actorState: 'idle', combatEntity: entity,
     moveDirX: 0, moveDirY: 0, moveTargetPoint: null, isMoving: false, isResting: false,
-    attackPoseRemainingSec: 0, hurtFlashRemainingMs: 0, comboStepBySkill: new Map(), cooldownBySlot: new Map(),
+    attackPoseRemainingSec: 0, activeAnimClip: null, activeAnimStartOffsetSec: 0, comboEntryMode: null, activeChannel: null,
+    castOriginAnchor: null, pendingReturnOrigin: null,
+    facingLockTargetId: null, facingLockPoint: null, facingLockRemainingSec: 0,
+    wrongWeaponCalloutCooldownSec: 0, hurtFlashRemainingMs: 0,
+    parryCooldownRemainingSec: 0, parryWindowRemainingSec: 0, parryElapsedSec: 0, riposteRemainingSec: 0, riposteCritChanceBonus: 0, iFrameRemainingSec: 0,
+    combatStamina: MAX_COMBAT_STAMINA, maxCombatStamina: MAX_COMBAT_STAMINA, combatStaminaRegenPauseSec: 0, lastParryStaminaCost: PARRY_STAMINA_COST, activeParryWeaponType: 'fist',
+    cooldownBySlot: new Map(),
   }
 }
 
@@ -259,7 +263,7 @@ function isLivingEnemyActor(actor: WorldEnemyActor | null | undefined): actor is
   return Boolean(actor && actor.actorState !== 'dead' && actor.combatEntity.alive && actor.combatEntity.currentHp > 0)
 }
 
-/** Advance player cooldowns, pose/flash timers, and realtime vitals regeneration. */
+/** Advance player cooldowns, pose/flash/action timers, combat stamina, and realtime vitals regen. */
 export function tickPlayerTimersAndRegen(
   player: PlayerActorState,
   vitals: EntityVitalsSystem,
@@ -271,7 +275,25 @@ export function tickPlayerTimersAndRegen(
     if (rem > 0) player.cooldownBySlot.set(slot, Math.max(0, rem - dtSeconds))
   }
   player.attackPoseRemainingSec = Math.max(0, player.attackPoseRemainingSec - dtSeconds)
+  if (player.attackPoseRemainingSec <= 0) {
+    player.activeAnimClip = null; player.activeAnimStartOffsetSec = 0; player.comboEntryMode = null
+  }
+  player.wrongWeaponCalloutCooldownSec = Math.max(0, player.wrongWeaponCalloutCooldownSec - dtSeconds)
   player.hurtFlashRemainingMs = Math.max(0, player.hurtFlashRemainingMs - dtSeconds * 1000)
+  player.parryCooldownRemainingSec = Math.max(0, player.parryCooldownRemainingSec - dtSeconds)
+  if (player.parryWindowRemainingSec > 0) {
+    player.parryElapsedSec += dtSeconds
+    player.parryWindowRemainingSec = Math.max(0, player.parryWindowRemainingSec - dtSeconds)
+    if (player.parryWindowRemainingSec <= 0) player.parryElapsedSec = 0
+  }
+  player.riposteRemainingSec = Math.max(0, player.riposteRemainingSec - dtSeconds)
+  if (player.riposteRemainingSec <= 0) player.riposteCritChanceBonus = 0
+  player.iFrameRemainingSec = Math.max(0, player.iFrameRemainingSec - dtSeconds)
+  player.combatStaminaRegenPauseSec = Math.max(0, player.combatStaminaRegenPauseSec - dtSeconds)
+  if (player.combatEntity.alive && player.combatStaminaRegenPauseSec <= 0 && player.combatStamina < player.maxCombatStamina) {
+    player.combatStamina = Math.min(player.maxCombatStamina, player.combatStamina + COMBAT_STAMINA_REGEN_PER_SEC * dtSeconds)
+  }
+  player.combatEntity.secondsSinceLastHitLanded += dtSeconds
   stepPlayerRealtimeRegen(player, vitals, dtSeconds)
 }
 

@@ -68,6 +68,7 @@ export interface LandedAbsorbInput {
   readonly manaShieldFraction: number
   readonly reason: VitalsChangeReason
   readonly sourceId?: string
+  readonly minTargetHp?: number
 }
 
 export interface LandedAbsorbResult {
@@ -99,18 +100,19 @@ export class EntityVitalsSystem {
   }
 
   syncStatCeilings(target: CombatEntity): void {
-    const safeNextMaxHp = Math.max(1, Math.round(target.stats.maxHp))
+    const safeUnreduced = Math.max(1, Math.round(target.stats.maxHp))
+    target.unreducedMaxHp = safeUnreduced
+    const redFrac = Math.min(0.75, Math.max(0, target.effectiveMaxHpReductionFraction ?? 0))
+    const safeNextMaxHp = redFrac > 0 ? Math.max(1, Math.round(safeUnreduced * (1 - redFrac))) : safeUnreduced
     const prevMaxHp = Math.max(1, target.maxHp)
-    const snap = { hp: target.currentHp, ward: target.currentWard, mp: target.currentMp }
+    const { currentHp: hpBefore, currentWard: wardBefore, currentMp: mpBefore } = target
 
     if (safeNextMaxHp !== prevMaxHp) {
       const ratio = target.alive ? Math.max(0, Math.min(1, target.currentHp / prevMaxHp)) : 1
       target.maxHp = safeNextMaxHp
-      if (target.alive) {
-        target.currentHp = Math.max(1, Math.min(safeNextMaxHp, Math.round(safeNextMaxHp * ratio)))
-      }
-      if (target.currentHp !== snap.hp) {
-        this.emit(target, 'stat_refresh', Math.abs(target.currentHp - snap.hp), snap.hp, snap.ward, snap.mp)
+      if (target.alive) target.currentHp = Math.max(1, Math.min(safeNextMaxHp, Math.round(safeNextMaxHp * ratio)))
+      if (target.currentHp !== hpBefore) {
+        this.emit(target, 'stat_refresh', Math.abs(target.currentHp - hpBefore), hpBefore, wardBefore, mpBefore)
       }
     } else if (target.currentHp > target.maxHp) {
       target.currentHp = target.maxHp
@@ -122,12 +124,24 @@ export class EntityVitalsSystem {
     this.setMaxEarthArmor(target, target.stats.maxEarthArmor)
   }
 
+  setEffectiveMaxHpReduction(target: CombatEntity, fraction: number, sourceId?: string): void {
+    const baseMaxHp = Math.max(1, Math.round(target.unreducedMaxHp ?? target.maxHp))
+    target.unreducedMaxHp = baseMaxHp
+    const safeFrac = Math.min(0.75, Math.max(0, Number.isFinite(fraction) ? fraction : 0))
+    const prevMaxHp = target.maxHp
+    const { currentHp: hpBefore, currentWard: wardBefore, currentMp: mpBefore } = target
+    target.effectiveMaxHpReductionFraction = safeFrac
+    target.maxHp = safeFrac === 0 ? baseMaxHp : Math.max(1, Math.round(baseMaxHp * (1 - safeFrac)))
+    if (target.alive && target.currentHp > target.maxHp) target.currentHp = Math.max(1, target.maxHp)
+    if (target.maxHp !== prevMaxHp || target.currentHp !== hpBefore) {
+      this.emit(target, 'stat_refresh', Math.abs(target.currentHp - hpBefore), hpBefore, wardBefore, mpBefore, sourceId)
+    }
+  }
+
   spendMp(target: CombatEntity, amount: number, sourceId?: string): number {
     const safeAmount = Number.isFinite(amount) ? Math.max(0, amount) : 0
     if (safeAmount <= 0) return 0
-    const hpBefore = target.currentHp
-    const wardBefore = target.currentWard
-    const mpBefore = target.currentMp
+    const { currentHp: hpBefore, currentWard: wardBefore, currentMp: mpBefore } = target
     target.currentMp = Math.max(0, target.currentMp - safeAmount)
     const spent = mpBefore - target.currentMp
     if (spent > 0) this.emit(target, 'stat_refresh', 0, hpBefore, wardBefore, mpBefore, sourceId)
@@ -135,9 +149,7 @@ export class EntityVitalsSystem {
   }
 
   restoreFullHp(target: CombatEntity, reason: VitalsChangeReason = 'regen', sourceId?: string): number {
-    const hpBefore = target.currentHp
-    const wardBefore = target.currentWard
-    const mpBefore = target.currentMp
+    const { currentHp: hpBefore, currentWard: wardBefore, currentMp: mpBefore } = target
     target.alive = true
     target.currentHp = target.maxHp
     const applied = Math.max(0, target.currentHp - hpBefore)
@@ -147,9 +159,7 @@ export class EntityVitalsSystem {
 
   respawnAtFraction(target: CombatEntity, fraction: number, sourceId?: string): number {
     const safeFrac = Number.isFinite(fraction) ? Math.max(0.01, Math.min(1, fraction)) : 1
-    const hpBefore = target.currentHp
-    const wardBefore = target.currentWard
-    const mpBefore = target.currentMp
+    const { currentHp: hpBefore, currentWard: wardBefore, currentMp: mpBefore } = target
     target.alive = true
     target.currentHp =
       safeFrac >= 1 ? target.maxHp : Math.max(1, Math.min(target.maxHp, Math.round(target.maxHp * safeFrac)))
@@ -165,9 +175,7 @@ export class EntityVitalsSystem {
       target.alive = true
       return
     }
-    const hpBefore = target.currentHp
-    const wardBefore = target.currentWard
-    const mpBefore = target.currentMp
+    const { currentHp: hpBefore, currentWard: wardBefore, currentMp: mpBefore } = target
     target.currentHp = 0
     target.alive = false
     if (hpBefore !== 0) this.emit(target, 'damage', hpBefore, hpBefore, wardBefore, mpBefore, sourceId)
@@ -176,9 +184,7 @@ export class EntityVitalsSystem {
   reviveFromLethalGuard(target: CombatEntity, minHp = 1, sourceId = 'natal_weapon_guard'): number {
     const safeMinHp = Math.max(1, Math.min(target.maxHp, Math.round(minHp)))
     if (target.alive && target.currentHp >= safeMinHp) return 0
-    const hpBefore = target.currentHp
-    const wardBefore = target.currentWard
-    const mpBefore = target.currentMp
+    const { currentHp: hpBefore, currentWard: wardBefore, currentMp: mpBefore } = target
     target.alive = true
     target.currentHp = safeMinHp
     const restored = Math.max(0, target.currentHp - hpBefore)
@@ -190,9 +196,7 @@ export class EntityVitalsSystem {
     if (!target.alive) return 0
     const safeAmount = Number.isFinite(amount) ? Math.max(0, amount) : 0
     const before = Math.max(0, target.currentEarthArmor)
-    const hpBefore = target.currentHp
-    const wardBefore = target.currentWard
-    const mpBefore = target.currentMp
+    const { currentHp: hpBefore, currentWard: wardBefore, currentMp: mpBefore } = target
     target.currentEarthArmor = Math.min(Math.max(0, target.maxEarthArmor), before + safeAmount)
     const applied = target.currentEarthArmor - before
     this.emit(target, reason, applied, hpBefore, wardBefore, mpBefore, sourceId)
@@ -238,15 +242,16 @@ export class EntityVitalsSystem {
     target.secondsSinceLastHitLanded = 0
 
     const earth = this.absorbEarthArmorDamage(target, incoming, input.reason, input.sourceId)
+    const bypassWard = input.reason === 'sacrifice'
     let externalWardAbsorbed = 0
-    if (target.externalWard && target.externalWard.amount > 0) {
+    if (!bypassWard && target.externalWard && target.externalWard.amount > 0) {
       externalWardAbsorbed = Math.min(target.externalWard.amount, earth.remainingDamage)
       target.externalWard.amount -= externalWardAbsorbed
       if (target.externalWard.amount <= 0) target.externalWard = undefined
     }
 
     const afterExternal = earth.remainingDamage - externalWardAbsorbed
-    const nativeWardAbsorbed = Math.min(Math.max(0, target.currentWard), afterExternal)
+    const nativeWardAbsorbed = bypassWard ? 0 : Math.min(Math.max(0, target.currentWard), afterExternal)
     if (nativeWardAbsorbed > 0) target.currentWard = Math.max(0, target.currentWard - nativeWardAbsorbed)
 
     let remainingHpDamage = afterExternal - nativeWardAbsorbed
@@ -257,8 +262,10 @@ export class EntityVitalsSystem {
       remainingHpDamage -= manaShieldAbsorbed
     }
 
-    if (target.undefeatable) {
-      target.currentHp = Math.max(1, target.currentHp - Math.max(0, remainingHpDamage))
+    const rawFloor = Math.max(0, Math.round(input.minTargetHp ?? 0))
+    const floorHp = target.undefeatable ? 1 : (rawFloor > 0 ? Math.min(Math.max(1, hpBefore), rawFloor) : 0)
+    if (floorHp > 0) {
+      target.currentHp = Math.max(floorHp, target.currentHp - Math.max(0, remainingHpDamage))
       target.alive = true
     } else {
       target.currentHp = Math.max(0, target.currentHp - Math.max(0, remainingHpDamage))
@@ -278,20 +285,13 @@ export class EntityVitalsSystem {
     }
   }
 
-  applyDirectDamage(target: CombatEntity, amount: number, reason: VitalsChangeReason, sourceId?: string): number {
-    return this.resolveLandedHitAbsorbAndDamage(target, {
-      incomingDamage: amount,
-      manaShieldFraction: 0,
-      reason,
-      sourceId,
-    }).hpDamage
+  applyDirectDamage(target: CombatEntity, amount: number, reason: VitalsChangeReason, sourceId?: string, minTargetHp?: number): number {
+    return this.resolveLandedHitAbsorbAndDamage(target, { incomingDamage: amount, manaShieldFraction: 0, reason, sourceId, minTargetHp }).hpDamage
   }
 
   grantWard(target: CombatEntity, amount: number, reason: VitalsChangeReason, sourceId?: string): number {
     if (!target.alive) return 0
-    const hpBefore = target.currentHp
-    const wardBefore = target.currentWard
-    const mpBefore = target.currentMp
+    const { currentHp: hpBefore, currentWard: wardBefore, currentMp: mpBefore } = target
     const safeAmount = Number.isFinite(amount) ? Math.max(0, amount) : 0
     target.currentWard = Math.min(target.stats.wardMax, target.currentWard + safeAmount)
     const applied = target.currentWard - wardBefore
@@ -309,9 +309,7 @@ export class EntityVitalsSystem {
   }
 
   spendWard(target: CombatEntity, amount: number, reason: VitalsChangeReason, sourceId?: string): number {
-    const hpBefore = target.currentHp
-    const wardBefore = target.currentWard
-    const mpBefore = target.currentMp
+    const { currentHp: hpBefore, currentWard: wardBefore, currentMp: mpBefore } = target
     const safeAmount = Number.isFinite(amount) ? Math.max(0, amount) : 0
     target.currentWard = Math.max(0, target.currentWard - safeAmount)
     const spent = wardBefore - target.currentWard
@@ -321,9 +319,7 @@ export class EntityVitalsSystem {
 
   applyHealing(target: CombatEntity, amount: number, reason: VitalsChangeReason, sourceId?: string): number {
     if (!target.alive) return 0
-    const hpBefore = target.currentHp
-    const wardBefore = target.currentWard
-    const mpBefore = target.currentMp
+    const { currentHp: hpBefore, currentWard: wardBefore, currentMp: mpBefore } = target
     const safeAmount = Number.isFinite(amount) ? Math.max(0, amount) : 0
     const effectiveness = reason === 'leech' ? 0 : Math.max(0, target.stats.healingEffectivenessPercent)
     const scaled = safeAmount * (1 + effectiveness)
@@ -343,9 +339,7 @@ export class EntityVitalsSystem {
   ): { hp: number; mp: number; ward: number } {
     const applied = { hp: 0, mp: 0, ward: 0 }
     if (!target.alive) return applied
-    const hpBefore = target.currentHp
-    const wardBefore = target.currentWard
-    const mpBefore = target.currentMp
+    const { currentHp: hpBefore, currentWard: wardBefore, currentMp: mpBefore } = target
 
     if ((deltas.hp ?? 0) > 0 && Number.isFinite(deltas.hp)) {
       const scaled = deltas.hp! * (1 + Math.max(0, target.stats.healingEffectivenessPercent))

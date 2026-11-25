@@ -1,14 +1,71 @@
-// Pure TypeScript and Zod contracts for real-time 2.5D combat entities, declarative skill
-// stages (zero skillId branching), input commands, hit outcomes, and combat telemetry events.
+// Pure TypeScript and Zod contracts for real-time 2.5D combat entities and declarative skill
+// stages (zero skillId branching). Re-exports 3D delivery specs and combat command/event unions.
 
 import { z } from 'zod'
-import { ELEMENTS, type ElementType, type WuxingRelation } from '../foundation/element'
-import type { CombatEntityId, SkillId } from '../foundation/ids'
+import { ELEMENTS } from '../foundation/element'
+import type { CombatEntityId } from '../foundation/ids'
+import {
+  SKILL_SLOT_IDS,
+  combatCommandSchema,
+  damageTypeSchema,
+  skillSlotIdSchema,
+  worldPointSchema,
+  type CombatCommand,
+  type CombatHitOutcome,
+  type CombatTelemetryEvent,
+  type DamageType,
+  type SkillSlotId,
+} from './combatEvents'
+import {
+  DEBUFF_VISUAL_KINDS,
+  GROUND_AURA_KINDS,
+  WEAPON_AURA_KINDS,
+  elementOrPhysicalSchema,
+  skillChannelSpecSchema,
+  skillComboExecutionModeSchema,
+  skillDotSpecSchema,
+  skillGroundZoneSpecSchema,
+  skillProjectileSpecSchema,
+  skillRepeatHitSpecSchema,
+  skillSecondaryProjectileSpecSchema,
+  skillSelfBuffSpecSchema,
+  skillVfx3dSpecSchema,
+  type DebuffVisualKind,
+  type ElementOrPhysical,
+  type GroundAuraKind,
+  type SkillChannelSpec,
+  type SkillDotSpec,
+  type SkillGroundZoneSpec,
+  type SkillMaxHpShredSpec,
+  type WeaponAuraKind,
+} from './combatVfx3d'
+import { weaponQualificationKeySchema } from './qualifications'
 import { resolvedCombatStatsSchema, type ResolvedCombatStats } from './stats'
 
-export const SKILL_SLOT_IDS = ['auto', 'special', 'agile', 'ultimate'] as const
-export const skillSlotIdSchema = z.enum(SKILL_SLOT_IDS)
-export type SkillSlotId = z.infer<typeof skillSlotIdSchema>
+export {
+  DEBUFF_VISUAL_KINDS,
+  GROUND_AURA_KINDS,
+  SKILL_SLOT_IDS,
+  WEAPON_AURA_KINDS,
+  combatCommandSchema,
+  elementOrPhysicalSchema,
+  skillSlotIdSchema,
+  skillVfx3dSpecSchema,
+  worldPointSchema,
+  type CombatCommand,
+  type CombatHitOutcome,
+  type CombatTelemetryEvent,
+  type DamageType,
+  type DebuffVisualKind,
+  type ElementOrPhysical,
+  type GroundAuraKind,
+  type SkillChannelSpec,
+  type SkillDotSpec,
+  type SkillGroundZoneSpec,
+  type SkillMaxHpShredSpec,
+  type SkillSlotId,
+  type WeaponAuraKind,
+}
 
 export const COMBAT_CONTEXTS = ['pve', 'pvp_duel', 'pvp_convoy'] as const
 export type CombatContext = (typeof COMBAT_CONTEXTS)[number]
@@ -17,13 +74,12 @@ export function isPvpCombatContext(context?: CombatContext): boolean {
   return context === 'pvp_duel' || context === 'pvp_convoy'
 }
 
-const DAMAGE_TYPES = ['physical', 'primordial', 'elemental'] as const
-const damageTypeSchema = z.enum(DAMAGE_TYPES)
-export type DamageType = z.infer<typeof damageTypeSchema>
-
-const ELEMENT_OR_PHYSICAL_VALUES = [...ELEMENTS, 'physical'] as const
-export const elementOrPhysicalSchema = z.enum(ELEMENT_OR_PHYSICAL_VALUES)
-export type ElementOrPhysical = z.infer<typeof elementOrPhysicalSchema>
+export const HIT_RESOLUTION_MODES = [
+  'melee_glancing',
+  'projectile_evadable',
+  'aoe_guaranteed',
+] as const
+export type HitResolutionMode = (typeof HIT_RESOLUTION_MODES)[number]
 
 const SKILL_SPATIAL_TARGETING_MODES = [
   'single_target',
@@ -33,6 +89,7 @@ const SKILL_SPATIAL_TARGETING_MODES = [
   'line_pierce',
   'projectile',
   'dash_strike',
+  'ground_zone',
 ] as const
 const skillSpatialTargetingModeSchema = z.enum(SKILL_SPATIAL_TARGETING_MODES)
 
@@ -66,6 +123,8 @@ const skillVfxDeliverySpecSchema = z
     verticalOffsetPx: z.number().finite(),
     worldScale: z.number().finite().positive(),
     audioId: z.string().min(1).optional(),
+    hasBellWardVisual: z.boolean().optional(),
+    vfx3d: skillVfx3dSpecSchema.optional(),
   })
   .strict()
   .superRefine((vfx, ctx) => {
@@ -82,9 +141,17 @@ export const skillStageDeliverySpecSchema = z
   .object({
     stageId: z.string().min(1),
     animKey: z.enum(['idle', 'walk', 'run', 'attack', 'hurt', 'die', 'rest']),
+    animClipOverride: z.string().min(1).optional(),
     animFrames: z.number().int().positive(),
     animFps: z.number().finite().positive(),
     contactFrame: z.number().int().nonnegative(),
+    chainStartFrame: z.number().int().nonnegative().optional(),
+    chainFollowThroughFrame: z.number().int().positive().optional(),
+    stagePowerRatio: z.number().finite().min(0.15).max(1.5).default(1),
+    stageCadenceSec: z.number().finite().min(0.2).max(2.0).optional(),
+    breakDamage: z.number().finite().min(0).max(120).optional(),
+    windupBreakDamage: z.number().finite().min(0).max(180).optional(),
+    armorPierceFraction: z.number().finite().min(0).max(1).optional(),
     targetingMode: skillSpatialTargetingModeSchema,
     forwardGroundOffsetPx: z.number().finite().nonnegative(),
     defaultAoeRadiusPx: z.number().finite().nonnegative(),
@@ -92,6 +159,22 @@ export const skillStageDeliverySpecSchema = z
     lineWidthPx: z.number().finite().positive().optional(),
     projectileSpeedPxPerSec: z.number().finite().positive().optional(),
     dashDistancePx: z.number().finite().positive().optional(),
+    dashStopBeforeTarget: z.boolean().optional(),
+    projectileSpec: skillProjectileSpecSchema.optional(),
+    secondaryProjectileSpec: skillSecondaryProjectileSpecSchema.optional(),
+    groundZoneSpec: skillGroundZoneSpecSchema.optional(),
+    dotOnHitSpec: skillDotSpecSchema.optional(),
+    selfBuffSpec: skillSelfBuffSpecSchema.optional(),
+    channelSpec: skillChannelSpecSchema.optional(),
+    repeatHitSpec: skillRepeatHitSpecSchema.optional(),
+    knockbackPx: z.number().finite().min(0).max(90).optional(),
+    radialKnockback: z.boolean().optional(),
+    staggerSec: z.number().finite().min(0).max(0.75).optional(),
+    iFrameDurationSec: z.number().finite().min(0).max(0.5).optional(),
+    bonusMaxHpShredStacks: z.number().int().min(1).max(5).optional(),
+    suppressPrimaryMaxHpShred: z.boolean().optional(),
+    returnToOriginAfterSec: z.number().finite().min(0.05).max(5.0).optional(),
+    returnBurstKind: z.string().min(1).optional(),
     vfx: skillVfxDeliverySpecSchema,
   })
   .strict()
@@ -101,6 +184,20 @@ export const skillStageDeliverySpecSchema = z
         code: z.ZodIssueCode.custom,
         path: ['contactFrame'],
         message: `contactFrame (${stage.contactFrame}) must be < animFrames (${stage.animFrames})`,
+      })
+    }
+    if (stage.targetingMode === 'projectile' && !stage.projectileSpec) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['projectileSpec'],
+        message: 'targetingMode projectile requires projectileSpec',
+      })
+    }
+    if (stage.targetingMode === 'ground_zone' && !stage.groundZoneSpec) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['groundZoneSpec'],
+        message: 'targetingMode ground_zone requires groundZoneSpec',
       })
     }
   })
@@ -126,12 +223,31 @@ export const combatSkillDefSchema = z
     sealStacksToAdd: z.number().int().nonnegative().optional(),
     canTriggerReactions: z.boolean(),
     moveSpeedMultiplier: z.number().finite().positive().optional(),
+    fixedCadenceSec: z.number().finite().min(0.2).max(2.0).optional(),
+    comboCycleCooldownSec: z.number().finite().min(0).max(5.0).optional(),
+    comboResetTimeoutSec: z.number().finite().min(0.4).max(8.0).optional(),
+    weaponQualification: weaponQualificationKeySchema.optional(),
+    comboExecutionMode: skillComboExecutionModeSchema.default('per_cast_cycle'),
+    isPassiveSlot: z.boolean().optional(),
     audioId: z.string().min(1).optional(),
     stages: z.array(skillStageDeliverySpecSchema).min(1),
   })
   .strict()
+  .superRefine((skill, ctx) => {
+    if (skill.comboExecutionMode === 'multi_hit_sequence') {
+      const ratioSum = skill.stages.reduce((acc, stage) => acc + stage.stagePowerRatio, 0)
+      if (Math.abs(ratioSum - 1) > 0.005) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['stages'],
+          message: `multi_hit_sequence stagePowerRatio sum must equal 1.0 (got ${ratioSum.toFixed(4)})`,
+        })
+      }
+    }
+  })
 
 export type CombatSkillDef = z.infer<typeof combatSkillDefSchema>
+export type CombatSkillDefInput = z.input<typeof combatSkillDefSchema>
 
 export interface CombatEntity {
   id: CombatEntityId
@@ -194,147 +310,3 @@ export const combatEntitySchema = z
     undefeatable: z.boolean().optional(),
   })
   .strict()
-
-export const worldPointSchema = z
-  .object({
-    x: z.number().finite(),
-    y: z.number().finite(),
-  })
-  .strict()
-
-export const combatCommandSchema = z.discriminatedUnion('kind', [
-  z
-    .object({
-      kind: z.literal('move_direction'),
-      dx: z.number().finite(),
-      dy: z.number().finite(),
-    })
-    .strict(),
-  z
-    .object({
-      kind: z.literal('move_to_point'),
-      point: worldPointSchema,
-    })
-    .strict(),
-  z.object({ kind: z.literal('stop_move') }).strict(),
-  z
-    .object({
-      kind: z.literal('select_target'),
-      actorId: z.string().min(1).nullable(),
-      engage: z.boolean().optional(),
-    })
-    .strict(),
-  z
-    .object({
-      kind: z.literal('cast_skill'),
-      slotId: skillSlotIdSchema,
-      aimPoint: worldPointSchema.nullable().optional(),
-    })
-    .strict(),
-  z
-    .object({
-      kind: z.literal('toggle_rest'),
-      active: z.boolean().optional(),
-    })
-    .strict(),
-  z
-    .object({
-      kind: z.literal('toggle_auto_combat'),
-      enabled: z.boolean(),
-    })
-    .strict(),
-  z
-    .object({
-      kind: z.literal('use_portal'),
-      portalId: z.string().min(1),
-    })
-    .strict(),
-  z
-    .object({
-      kind: z.literal('interact_relay'),
-      relayId: z.string().min(1),
-    })
-    .strict(),
-  z.object({ kind: z.literal('respawn_player') }).strict(),
-])
-
-export type CombatCommand = z.infer<typeof combatCommandSchema>
-
-export type HitOutcome = 'miss' | 'absorbed' | 'taken'
-export type EvadeLayer = 'none' | 'spatial_miss' | 'accuracy_evasion'
-
-export interface CombatHitOutcome {
-  readonly sourceId: CombatEntityId
-  readonly targetId: CombatEntityId
-  readonly hitGroupId: string
-  readonly outcome: HitOutcome
-  readonly damageType: DamageType
-  readonly rawDamage: number
-  readonly finalDamage: number
-  readonly hpDamage: number
-  readonly earthArmorAbsorbed: number
-  readonly externalWardAbsorbed: number
-  readonly wardAbsorbed: number
-  readonly manaShieldAbsorbed: number
-  readonly critical: boolean
-  readonly dodged: boolean
-  readonly blocked: boolean
-  readonly evadeLayer: EvadeLayer
-  readonly targetKilled: boolean
-  readonly triggeredReaction?: {
-    readonly reactionId: string
-    readonly relation: Exclude<WuxingRelation, 'neutral'>
-    readonly triggerElement: ElementType
-    readonly damageDealt: number
-  }
-}
-
-export type CombatTelemetryEvent =
-  | {
-      readonly type: 'skill_cast'
-      readonly timestampMs: number
-      readonly actorId: string
-      readonly skillId: SkillId
-      readonly slotId: SkillSlotId
-      readonly element: ElementOrPhysical
-    }
-  | {
-      readonly type: 'hit_resolved'
-      readonly timestampMs: number
-      readonly outcome: CombatHitOutcome
-    }
-  | {
-      readonly type: 'reaction_triggered'
-      readonly timestampMs: number
-      readonly sourceId: string
-      readonly targetId: string
-      readonly reactionId: string
-      readonly relation: 'sinh' | 'khac'
-      readonly triggerElement: ElementType
-      readonly damageDealt: number
-      readonly x: number
-      readonly y: number
-    }
-  | {
-      readonly type: 'actor_defeated'
-      readonly timestampMs: number
-      readonly actorId: string
-      readonly killerId: string
-      readonly templateId?: string
-      readonly isBoss: boolean
-      readonly isElite: boolean
-      readonly combatExpGained: number
-    }
-  | {
-      readonly type: 'vitals_changed'
-      readonly timestampMs: number
-      readonly entityId: string
-      readonly hpBefore: number
-      readonly hpAfter: number
-      readonly maxHp: number
-      readonly mpAfter: number
-      readonly maxMp: number
-      readonly wardAfter: number
-      readonly earthArmorAfter: number
-      readonly reason: string
-    }

@@ -164,8 +164,7 @@ export function resolveSkillStageDelivery<TActor extends WorldSpatialActor>(
         effectiveAoeRadiusPx: radius,
       }
     }
-    case 'line_pierce':
-    case 'projectile': {
+    case 'line_pierce': {
       const hitTargets = collisionWorld.queryActorsInLinePierce(
         caster.position,
         aimAngleRad,
@@ -185,22 +184,70 @@ export function resolveSkillStageDelivery<TActor extends WorldSpatialActor>(
         effectiveAoeRadiusPx: radius,
       }
     }
-    case 'dash_strike': {
-      const sweep = collisionWorld.sweepDashStrike(
-        caster.position,
-        aimAngleRad,
-        stage.dashDistancePx ?? skill.engageRangePx,
-        stage.defaultAoeRadiusPx,
-        true,
-        enemies,
-        14,
-      )
+    case 'projectile': {
+      const hitTargets = stage.projectileSpec
+        ? []
+        : collisionWorld.queryActorsInLinePierce(
+            caster.position,
+            aimAngleRad,
+            Math.max(radius, skill.engageRangePx),
+            stage.lineWidthPx ?? 48,
+            enemies,
+          )
+      const impact = resolveGroundImpactPoint(caster, hitTargets[0] ?? primary, aimPoint, aimAngleRad, skill.engageRangePx, stage)
       return {
         stage,
         timing,
-        primaryTarget: sweep.hitActors[0] ?? null,
-        hitTargets: sweep.hitActors,
-        impactGroundPoint: sweep.destination,
+        primaryTarget: hitTargets[0] ?? primary ?? null,
+        hitTargets,
+        impactGroundPoint: impact,
+        dashDestination: null,
+        aimAngleRad,
+        effectiveAoeRadiusPx: stage.projectileSpec?.radiusPx ?? radius,
+      }
+    }
+    case 'ground_zone': {
+      const impact = resolveGroundImpactPoint(caster, primary, aimPoint, aimAngleRad, skill.engageRangePx, stage)
+      const zoneRadius = stage.groundZoneSpec?.radiusPx ?? radius
+      const hitTargets = collisionWorld.queryActorsInCircle(impact, zoneRadius, enemies)
+      return {
+        stage,
+        timing,
+        primaryTarget: primary ?? hitTargets[0] ?? null,
+        hitTargets,
+        impactGroundPoint: impact,
+        dashDestination: null,
+        aimAngleRad,
+        effectiveAoeRadiusPx: zoneRadius,
+      }
+    }
+    case 'dash_strike': {
+      const stopBeforeTarget = Boolean(stage.dashStopBeforeTarget)
+      const maxDash = stage.dashDistancePx ?? skill.engageRangePx
+      const primaryDist = primary ? Math.hypot(primary.position.x - caster.position.x, primary.position.y - caster.position.y) : maxDash
+      const effectiveDash = stopBeforeTarget && primary ? Math.max(0, Math.min(maxDash, primaryDist - 36)) : maxDash
+      const sweep = collisionWorld.sweepDashStrike(
+        caster.position,
+        aimAngleRad,
+        effectiveDash,
+        stage.defaultAoeRadiusPx,
+        !stopBeforeTarget,
+        enemies,
+        14,
+      )
+      const impact = stopBeforeTarget
+        ? {
+            x: sweep.destination.x + Math.cos(aimAngleRad) * Math.min(36, stage.forwardGroundOffsetPx),
+            y: sweep.destination.y + Math.sin(aimAngleRad) * Math.min(36, stage.forwardGroundOffsetPx),
+          }
+        : sweep.destination
+      const hitTargets = stopBeforeTarget ? collisionWorld.queryActorsInCircle(impact, radius, enemies) : sweep.hitActors
+      return {
+        stage,
+        timing,
+        primaryTarget: primary ?? hitTargets[0] ?? null,
+        hitTargets,
+        impactGroundPoint: impact,
         dashDestination: sweep.destination,
         aimAngleRad,
         effectiveAoeRadiusPx: radius,
@@ -235,6 +282,13 @@ export function buildSkillVfxEvent(input: {
     verticalOffsetPx: vfx.verticalOffsetPx,
     element: skill.element,
     delayMs: delivery.timing.vfxDelayMs,
-    ttlMs: Math.max(250, delivery.timing.animDurationMs),
+    ttlMs: Math.max(
+      250,
+      delivery.stage.channelSpec
+        ? Math.round(delivery.stage.channelSpec.durationSec * 1000)
+        : delivery.timing.animDurationMs,
+    ),
+    hasBellWardVisual: vfx.hasBellWardVisual ?? false,
+    ...(vfx.vfx3d ? { vfx3d: vfx.vfx3d } : {}),
   }
 }

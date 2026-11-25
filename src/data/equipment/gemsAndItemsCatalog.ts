@@ -9,6 +9,7 @@ import {
   type EquipmentSlotId,
   type WuXingGemDef,
 } from '../../core/contracts/equipment'
+import type { WeaponQualificationKey } from '../../core/contracts/qualifications'
 import type { StatKey, StatModifier } from '../../core/contracts/stats'
 import type { ElementType } from '../../core/foundation/element'
 
@@ -20,6 +21,7 @@ function makeGem(
   targetTags: readonly string[],
   socketStat: StatKey,
   value: { readonly flat?: number; readonly percent?: number },
+  extraModifiers: readonly StatModifier[] = [],
 ): WuXingGemDef {
   return {
     gemId,
@@ -40,6 +42,7 @@ function makeGem(
         ...(value.flat !== undefined ? { flat: value.flat } : {}),
         ...(value.percent !== undefined ? { percent: value.percent } : {}),
       },
+      ...extraModifiers,
     ],
   }
 }
@@ -69,12 +72,26 @@ const RAW_WU_XING_GEMS: readonly WuXingGemDef[] = [
   makeGem('tinh_nhan', 'metal', ['weapon', 'ring'], 'raise_sub_roll', ['primary_half'], 'critRating', {
     flat: 65,
   }),
-  makeGem('tran_son', 'earth', ['armor', 'helmet'], 'boost_affix_group', ['armorRating', 'resistance', 'finalDamageReductionPercent'], 'armorRating', {
-    flat: 80,
-  }),
-  makeGem('bat_dong', 'earth', ['helmet', 'boots'], 'raise_sub_roll', ['sub_half'], 'wardMax', {
-    flat: 220,
-  }),
+  makeGem(
+    'tran_son',
+    'earth',
+    ['armor', 'helmet'],
+    'boost_affix_group',
+    ['armorRating', 'guardRating', 'resistance', 'finalDamageReductionPercent'],
+    'armorRating',
+    { flat: 80 },
+    [{ id: 'gem_socket_tran_son_guard', sourceId: 'tran_son', sourceType: 'equipment', stat: 'guardRating', flat: 65 }],
+  ),
+  makeGem(
+    'bat_dong',
+    'earth',
+    ['helmet', 'boots'],
+    'raise_sub_roll',
+    ['sub_half', 'critAvoidanceRating'],
+    'wardMax',
+    { flat: 220 },
+    [{ id: 'gem_socket_bat_dong_crit_avoid', sourceId: 'bat_dong', sourceType: 'equipment', stat: 'critAvoidanceRating', flat: 60 }],
+  ),
 ]
 
 export const WU_XING_GEM_CATALOG: readonly WuXingGemDef[] = RAW_WU_XING_GEMS.map((gem) =>
@@ -91,11 +108,13 @@ export const SUB_AFFIX_POOL_KEYS: readonly StatKey[] = [
   'maxHp',
   'maxMp',
   'critRating',
+  'critDamageRating',
+  'critAvoidanceRating',
+  'guardRating',
   'evasionRating',
   'accuracyRating',
   'armorRating',
   'hpRegenPerSecond',
-  'speed',
 ]
 
 const RARITY_MULTIPLIER: Readonly<Record<EquipmentRarity, number>> = {
@@ -118,13 +137,34 @@ export function buildSlotBaseModifiers(
     return [{ id: `${templateId}_might`, sourceId: templateId, sourceType: 'equipment', stat: 'might', flat: Math.round(45 * mult) }]
   }
   if (slotId === 'helmet') {
-    return [{ id: `${templateId}_hp`, sourceId: templateId, sourceType: 'equipment', stat: 'maxHp', flat: Math.round(220 * mult) }]
+    const mods: StatModifier[] = [
+      { id: `${templateId}_hp`, sourceId: templateId, sourceType: 'equipment', stat: 'maxHp', flat: Math.round(220 * mult) },
+    ]
+    if (tierIndex >= 1) {
+      const resFlat = 10 * Math.min(3, tierIndex)
+      mods.push(
+        { id: `${templateId}_cavoid`, sourceId: templateId, sourceType: 'equipment', stat: 'critAvoidanceRating', flat: Math.round(25 * mult) },
+        { id: `${templateId}_water_res`, sourceId: templateId, sourceType: 'equipment', stat: 'waterResistance', flat: resFlat },
+        { id: `${templateId}_fire_res`, sourceId: templateId, sourceType: 'equipment', stat: 'fireResistance', flat: resFlat },
+      )
+    }
+    return mods
   }
   if (slotId === 'armor') {
-    return [
+    const mods: StatModifier[] = [
       { id: `${templateId}_def`, sourceId: templateId, sourceType: 'equipment', stat: 'defense', flat: Math.round(35 * mult) },
       { id: `${templateId}_hp`, sourceId: templateId, sourceType: 'equipment', stat: 'maxHp', flat: Math.round(280 * mult) },
     ]
+    if (tierIndex >= 1) {
+      const resFlat = 10 * Math.min(3, tierIndex)
+      mods.push(
+        { id: `${templateId}_guard`, sourceId: templateId, sourceType: 'equipment', stat: 'guardRating', flat: Math.round(28 * mult) },
+        { id: `${templateId}_metal_res`, sourceId: templateId, sourceType: 'equipment', stat: 'metalResistance', flat: resFlat },
+        { id: `${templateId}_wood_res`, sourceId: templateId, sourceType: 'equipment', stat: 'woodResistance', flat: resFlat },
+        { id: `${templateId}_earth_res`, sourceId: templateId, sourceType: 'equipment', stat: 'earthResistance', flat: resFlat },
+      )
+    }
+    return mods
   }
   if (slotId === 'boots') {
     return [
@@ -149,6 +189,7 @@ export function createEquipmentItemInstance(input: {
   readonly templateId: string
   readonly nameKey: string
   readonly slotId: EquipmentSlotId
+  readonly weaponType?: WeaponQualificationKey
   readonly tierIndex: number
   readonly rarity: EquipmentRarity
   readonly origin: EquipmentOrigin
@@ -161,6 +202,7 @@ export function createEquipmentItemInstance(input: {
     templateId: input.templateId,
     nameKey: input.nameKey,
     slotId: input.slotId,
+    ...(input.weaponType && input.slotId === 'weapon' ? { weaponType: input.weaponType } : {}),
     tierIndex: input.tierIndex,
     rarity: input.rarity,
     ...(input.setId ? { setId: input.setId } : {}),

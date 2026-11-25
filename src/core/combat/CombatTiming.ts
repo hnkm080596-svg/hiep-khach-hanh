@@ -1,11 +1,43 @@
 // Real-time 2.5D combat cadence, attack interval, cooldown, and stage contact timing helpers.
 
-import { isPvpCombatContext, type CombatContext, type SkillStageDeliverySpec } from '../contracts/combat'
+import {
+  isPvpCombatContext,
+  type CombatContext,
+  type CombatSkillDef,
+  type SkillStageDeliverySpec,
+} from '../contracts/combat'
+import type { WeaponQualificationKey } from '../contracts/qualifications'
 
-const MIN_BASIC_ATTACK_SPEED = 10
+const MIN_BASIC_ATTACK_SPEED = 40
+const MAX_BASIC_ATTACK_SPEED = 285
+export const MIN_BASIC_ATTACK_INTERVAL_SEC = 0.35
+const MIN_EXPLICIT_STAGE_CADENCE_SEC = 0.22
 export const MIN_ENEMY_ATTACK_INTERVAL_SEC = 1.85
 const MAX_COOLDOWN_REDUCTION_PVE = 0.6
 export const MAX_COOLDOWN_REDUCTION_PVP = 0.45
+
+export const FIXED_WEAPON_AUTO_CADENCE_SEC: Readonly<Record<WeaponQualificationKey, number>> = {
+  dual_dagger: 0.55,
+  fist: 0.65,
+  sword: 0.7,
+  hidden_flute: 0.72,
+  saber: 0.8,
+  spear_staff: 0.85,
+}
+
+export function resolvePlayerAutoCadenceSec(
+  skill: Pick<CombatSkillDef, 'fixedCadenceSec'>,
+  weaponKey: WeaponQualificationKey,
+  stage?: Pick<SkillStageDeliverySpec, 'stageCadenceSec'>,
+): number {
+  if (stage?.stageCadenceSec !== undefined && Number.isFinite(stage.stageCadenceSec) && stage.stageCadenceSec > 0) {
+    return Math.max(MIN_EXPLICIT_STAGE_CADENCE_SEC, stage.stageCadenceSec)
+  }
+  if (skill.fixedCadenceSec !== undefined && Number.isFinite(skill.fixedCadenceSec) && skill.fixedCadenceSec > 0) {
+    return Math.max(MIN_EXPLICIT_STAGE_CADENCE_SEC, skill.fixedCadenceSec)
+  }
+  return FIXED_WEAPON_AUTO_CADENCE_SEC[weaponKey]
+}
 
 export interface DerivedSkillStageTiming {
   readonly animDurationMs: number
@@ -16,9 +48,9 @@ export interface DerivedSkillStageTiming {
 
 export function basicAttackIntervalSeconds(speed: number): number {
   const safeSpeed = Number.isFinite(speed)
-    ? Math.max(MIN_BASIC_ATTACK_SPEED, speed)
+    ? Math.min(MAX_BASIC_ATTACK_SPEED, Math.max(MIN_BASIC_ATTACK_SPEED, speed))
     : MIN_BASIC_ATTACK_SPEED
-  return 100 / safeSpeed
+  return Math.max(MIN_BASIC_ATTACK_INTERVAL_SEC, 100 / safeSpeed)
 }
 
 export function computeEnemyBasicAttackIntervalSec(speed: number): number {

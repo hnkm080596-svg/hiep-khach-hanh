@@ -2,6 +2,7 @@
 // Defines 3 Slot-1 Cultivation methods, 3 Slot-2 Combat Boxes, 8 72-Tuyet-Ky Passives, and dual rank ladders.
 
 import type { CombatSkillDef } from '../../../contracts/combat'
+import { dualSealAffixDefSchema, type DualSealAffixDef } from '../../../contracts/dualSealAffix'
 import {
   combatHeartMethodDefSchema,
   cultivationHeartMethodDefSchema,
@@ -12,9 +13,12 @@ import {
   type HeartMethodNodeDef,
   type SharedPassiveDef,
 } from '../../../contracts/progression'
+import type { WeaponQualificationKey } from '../../../contracts/qualifications'
 import type { StatKey } from '../../../contracts/stats'
-import type { ElementType } from '../../../foundation/element'
 import type { SectRankDuty } from '../../MartialSectKit'
+import { LA_HAN_BAN_NHUOC_SKILLS } from './laHanBanNhuocSkills'
+import { NHIEN_MOC_EMPOWERED_SKILLS, NHIEN_MOC_TU_BI_SKILLS } from './nhienMocTuBiSkills'
+import { VI_DA_PHUC_MA_SKILLS } from './viDaPhucMaSkills'
 
 export const THIEU_LAM_SECT_ID = 'thieu_lam'
 
@@ -76,66 +80,6 @@ export const THIEU_LAM_CULTIVATION_METHODS: readonly CultivationHeartMethodDef[]
   },
 ].map((m) => cultivationHeartMethodDefSchema.parse(m))
 
-function makeShaolinSkill(
-  skillId: string,
-  slotId: CombatSkillDef['slotId'],
-  element: ElementType | 'physical',
-  powerMultiplier: number,
-  mpCost: number,
-  cooldownSec: number,
-  engageRangePx: number,
-  targetingMode: CombatSkillDef['stages'][number]['targetingMode'],
-  aoeRadiusPx: number,
-): CombatSkillDef {
-  return {
-    skillId,
-    slotId,
-    nameKey: `skills.${skillId}.name`,
-    descriptionKey: `skills.${skillId}.desc`,
-    element,
-    damageType: element === 'physical' ? 'physical' : 'elemental',
-    damageComponents:
-      element === 'physical'
-        ? [{ kind: 'physical', ratio: 1 }]
-        : [
-            { kind: 'physical', ratio: 0.5 },
-            { kind: 'element', element, ratio: 0.5 },
-          ],
-    powerMultiplier,
-    mpCost,
-    cooldownSec,
-    engageRangePx,
-    ...(element === 'physical' ? {} : { sealElement: element, sealStacksToAdd: 1 }),
-    canTriggerReactions: element !== 'physical',
-    audioId: 'gl_skill_empty_001',
-    stages: [
-      {
-        stageId: `${skillId}_stage_1`,
-        animKey: 'attack',
-        animFrames: 8,
-        animFps: 16,
-        contactFrame: 4,
-        targetingMode,
-        forwardGroundOffsetPx: 30,
-        defaultAoeRadiusPx: aoeRadiusPx,
-        ...(targetingMode === 'melee_arc' ? { arcAngleDeg: 140 } : {}),
-        ...(targetingMode === 'dash_strike' ? { dashDistancePx: Math.min(180, engageRangePx) } : {}),
-        vfx: {
-          burstKind: `${skillId}_fx`,
-          vfxPackId: slotId === 'ultimate' ? 'vfx_wuxing_burst' : 'vfx_slash_basic',
-          vfxFps: 24,
-          vfxStartFrame: 0,
-          vfxEndFrame: 10,
-          vfxPeakFrame: 4,
-          anchorPlane: slotId === 'ultimate' ? 'ground_25d' : 'body_25d',
-          verticalOffsetPx: 0,
-          worldScale: slotId === 'ultimate' ? 1.5 : 1.0,
-        },
-      },
-    ],
-  }
-}
-
 function makeBranchNode(
   nodeId: string,
   branchTag: 'thien_vo' | 'sat_phat',
@@ -162,10 +106,12 @@ function makeBranchNode(
 function makeBox(
   id: string,
   archetype: CombatBoxArchetype,
+  weaponQualification: WeaponQualificationKey,
   skills: readonly CombatSkillDef[],
   thienNode: HeartMethodNodeDef,
   satNode: HeartMethodNodeDef,
   passiveUnlockNode: HeartMethodNodeDef,
+  empoweredSkills?: readonly CombatSkillDef[],
 ): CombatHeartMethodDef {
   return combatHeartMethodDefSchema.parse({
     id,
@@ -173,10 +119,12 @@ function makeBox(
     descriptionKey: `heartMethods.${id}.desc`,
     rarity: 'epic',
     archetype,
+    weaponQualification,
     sectExclusive: true,
     requiredSectId: THIEU_LAM_SECT_ID,
     maxLevel: 20,
     skills: [...skills],
+    ...(empoweredSkills ? { empoweredSkills: [...empoweredSkills] } : {}),
     nodes: [thienNode, satNode, passiveUnlockNode],
   })
 }
@@ -199,41 +147,30 @@ export const THIEU_LAM_COMBAT_BOXES: readonly CombatHeartMethodDef[] = [
   makeBox(
     'shaolin_la_han_ban_nhuoc',
     'body',
-    [
-      makeShaolinSkill('la_han_phuc_ho_quyen', 'auto', 'metal', 1.08, 0, 0, 76, 'single_target', 48),
-      makeShaolinSkill('dai_luc_kim_cang_chuong', 'special', 'metal', 1.6, 16, 4.8, 120, 'melee_arc', 86),
-      makeShaolinSkill('kim_cang_tram_bo', 'agile', 'physical', 1.25, 12, 6.0, 150, 'dash_strike', 54),
-      makeShaolinSkill('su_tu_hong', 'ultimate', 'metal', 2.4, 30, 11.0, 150, 'self_aoe', 140),
-    ],
+    'fist',
+    LA_HAN_BAN_NHUOC_SKILLS,
     makeBranchNode('tl_bn_thien_shield', 'thien_vo', 'wardMax', 120, [], 'ultimate'),
-    makeBranchNode('tl_bn_sat_pierce', 'sat_phat', 'metalPenetration', 0.06, ['tl_bn_thien_shield'], 'special'),
+    makeBranchNode('tl_bn_sat_pierce', 'sat_phat', 'metalPenetration', 6, ['tl_bn_thien_shield'], 'special'),
     makePassiveNode('tl_bn_unlock_thiet_bo', 'tl_thiet_bo_sam', ['tl_bn_thien_shield']),
   ),
   makeBox(
     'shaolin_vi_da_phuc_ma',
-    'unarmed',
-    [
-      makeShaolinSkill('vi_da_tao_duong', 'auto', 'metal', 1.06, 0, 0, 92, 'melee_arc', 64),
-      makeShaolinSkill('phong_ma_toan_truong', 'special', 'metal', 1.55, 16, 5.0, 115, 'self_aoe', 98),
-      makeShaolinSkill('dat_ma_do_giang', 'agile', 'physical', 1.2, 12, 5.5, 190, 'dash_strike', 56),
-      makeShaolinSkill('kim_cang_phuc_ma_khuyen', 'ultimate', 'metal', 2.35, 28, 11.5, 145, 'ground_target', 130),
-    ],
+    'spear_staff',
+    'spear_staff',
+    VI_DA_PHUC_MA_SKILLS,
     makeBranchNode('tl_vd_thien_ward', 'thien_vo', 'defense', 24, [], 'special'),
     makeBranchNode('tl_vd_sat_crit', 'sat_phat', 'critRating', 55, ['tl_vd_thien_ward'], 'ultimate'),
     makePassiveNode('tl_vd_unlock_lahan', 'tl_la_han_thap_bat_thu', ['tl_vd_thien_ward']),
   ),
   makeBox(
     'shaolin_nhien_moc_tu_bi',
-    'sword',
-    [
-      makeShaolinSkill('tu_bi_dao_phap', 'auto', 'metal', 1.05, 0, 0, 86, 'melee_arc', 58),
-      makeShaolinSkill('phuc_ma_lien_hoan_tram', 'special', 'fire', 1.58, 16, 4.6, 155, 'dash_strike', 66),
-      makeShaolinSkill('bat_dao_tram_anh', 'agile', 'metal', 1.25, 12, 5.8, 165, 'dash_strike', 54),
-      makeShaolinSkill('nhien_moc_phan_thien_dao', 'ultimate', 'fire', 2.45, 30, 11.0, 140, 'melee_arc', 120),
-    ],
+    'saber',
+    'saber',
+    NHIEN_MOC_TU_BI_SKILLS,
     makeBranchNode('tl_nm_thien_flow', 'thien_vo', 'mpRegenPerSecond', 2.2, [], 'auto'),
-    makeBranchNode('tl_nm_sat_burn', 'sat_phat', 'firePower', 55, ['tl_nm_thien_flow'], 'ultimate'),
+    makeBranchNode('tl_nm_sat_burn', 'sat_phat', 'metalPower', 55, ['tl_nm_thien_flow'], 'ultimate'),
     makePassiveNode('tl_nm_unlock_longtrao', 'tl_long_trao_thu', ['tl_nm_thien_flow']),
+    NHIEN_MOC_EMPOWERED_SKILLS,
   ),
 ]
 
@@ -243,6 +180,8 @@ function makeShaolinPassive(
   stat: StatKey,
   flat: number,
   extraTags: readonly string[],
+  conditionalAffixIds?: readonly string[],
+  extraModifiers: readonly SharedPassiveDef['modifiers'][number][] = [],
 ): SharedPassiveDef {
   return sharedPassiveDefSchema.parse({
     passiveId,
@@ -252,17 +191,51 @@ function makeShaolinPassive(
     sectExclusive: true,
     requiredSectId: THIEU_LAM_SECT_ID,
     passiveWeight,
-    modifiers: [{ id: `mod_${passiveId}`, sourceId: passiveId, sourceType: 'sect', stat, flat }],
+    modifiers: [{ id: `mod_${passiveId}`, sourceId: passiveId, sourceType: 'sect', stat, flat }, ...extraModifiers],
+    ...(conditionalAffixIds ? { conditionalAffixIds: [...conditionalAffixIds] } : {}),
   })
 }
+
+export const THIEU_LAM_DUAL_SEAL_AFFIXES: readonly DualSealAffixDef[] = [
+  dualSealAffixDefSchema.parse({
+    affixId: 'affix_sect_thieu_lam_kim_cang_chan',
+    nameKey: 'dualSealAffixes.affix_sect_thieu_lam_kim_cang_chan.name',
+    descriptionKey: 'dualSealAffixes.affix_sect_thieu_lam_kim_cang_chan.desc',
+    tags: ['sect', 'metal', 'ward', 'guard'],
+    buildStackOnEvent: 'on_damage_taken',
+    triggerEvent: 'on_ward_break',
+    requiredTargetSeal: 'metal',
+    requiredTargetSealStacks: 1,
+    selfStackId: 'kim_cang_chan_y',
+    requiredSelfStacks: 3,
+    maxSelfStacks: 5,
+    consumeSelfStacks: 3,
+    selfStackDecaySec: 10,
+    icdSeconds: 6,
+    qualificationRequirement: { element: 'metal', minElement: 80 },
+    payoff: {
+      bonusDamageMightRatio: 0.7,
+      bonusDamageElement: 'metal',
+      shieldWardMaxHpRatio: 0.14,
+      buffDurationSec: 4,
+      buffModifiers: [
+        { id: 'ds_tl_guard', sourceId: 'affix_sect_thieu_lam_kim_cang_chan', sourceType: 'sect', stat: 'guardRating', percent: 0.18 },
+        { id: 'ds_tl_cavoid', sourceId: 'affix_sect_thieu_lam_kim_cang_chan', sourceType: 'sect', stat: 'critAvoidanceRating', percent: 0.18 },
+      ],
+    },
+  }),
+]
 
 export const THIEU_LAM_PASSIVES: readonly SharedPassiveDef[] = [
   makeShaolinPassive('tl_thiet_bo_sam', 1, 'armorRating', 85, ['lower_tier', 'defense']),
   makeShaolinPassive('tl_la_han_thap_bat_thu', 1, 'speed', 12, ['lower_tier', 'offense']),
   makeShaolinPassive('tl_long_trao_thu', 2, 'might', 48, ['lower_tier', 'offense']),
-  makeShaolinPassive('tl_ca_sa_phuc_ma', 2, 'ailmentResistRating', 75, ['lower_tier', 'defense']),
-  makeShaolinPassive('tl_ma_sat_sinh_hoa', 3, 'metalPenetration', 0.08, ['lower_tier', 'heavy']),
-  makeShaolinPassive('tl_kim_chung_trao', 2, 'wardMax', 240, ['upper_tier', 'xuat_gia']),
+  makeShaolinPassive('tl_ca_sa_phuc_ma', 2, 'ailmentResistRating', 75, ['lower_tier', 'defense'], undefined, [
+    { id: 'mod_tl_ca_sa_guard', sourceId: 'tl_ca_sa_phuc_ma', sourceType: 'sect', stat: 'guardRating', flat: 45 },
+    { id: 'mod_tl_ca_sa_cavoid', sourceId: 'tl_ca_sa_phuc_ma', sourceType: 'sect', stat: 'critAvoidanceRating', flat: 40 },
+  ]),
+  makeShaolinPassive('tl_ma_sat_sinh_hoa', 3, 'metalPenetration', 8, ['lower_tier', 'heavy']),
+  makeShaolinPassive('tl_kim_chung_trao', 3, 'wardMax', 240, ['upper_tier', 'xuat_gia'], ['affix_sect_thieu_lam_kim_cang_chan']),
   makeShaolinPassive('tl_niem_hoa_chi', 2, 'accuracyRating', 95, ['upper_tier', 'xuat_gia']),
   makeShaolinPassive('tl_nhat_chi_thien', 3, 'critRating', 110, ['upper_tier', 'xuat_gia']),
 ]

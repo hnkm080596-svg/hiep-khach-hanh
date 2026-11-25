@@ -93,7 +93,7 @@ export const STARTER_ZONE_DEF: WorldZoneDef = {
       npcId: 'npc_tieu_nhi',
       nameKey: 'npc.thanh_phong_tieu_nhi.name',
       role: 'merchant',
-      position: { x: 1961, y: 1382 },
+      position: { x: 2040, y: 1305 },
       interactRadiusPx: 105,
       dialogKey: 'npc.thanh_phong_tieu_nhi.dialog',
     },

@@ -50,7 +50,7 @@ function submitChat(): void {
   if (!trimmed) return
   emit('action', {
     kind: 'post_chat',
-    senderName: 'Hiep Khach',
+    senderName: t('multiplayer.chat.defaultSenderName'),
     channel: chatChannel.value,
     text: trimmed,
   })

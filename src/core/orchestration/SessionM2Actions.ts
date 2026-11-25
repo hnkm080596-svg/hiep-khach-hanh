@@ -51,6 +51,7 @@ import {
   unsocketGemFromEquippedSlot,
   washEquipmentSubAffixes,
 } from '../equipment/EquipmentSystem'
+import { isPlayerBareHanded } from '../equipment/UnarmedMastery'
 import type { RealmId } from '../foundation/realm'
 import {
   createDefaultProgressionSlice,
@@ -252,7 +253,13 @@ export function execEquipSharedPassive(
     return { ok: false, reason: 'passive_not_unlocked' }
   }
   const resolvePassive = (id: string) => getSharedPassiveById(id) ?? sectRegistry?.findPassive(id)
-  return equipSharedPassive(slices.player, progression, passiveId, resolvePassive)
+  return equipSharedPassive(
+    slices.player,
+    progression,
+    passiveId,
+    resolvePassive,
+    isPlayerBareHanded(slices.equipment, false),
+  )
 }
 
 export function execUnequipSharedPassive(slices: SaveV1SlicesBundle, passiveId: string): PassiveEquipResult {

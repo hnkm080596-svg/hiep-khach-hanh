@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_FIVE_BASE_STATS } from '../contracts/stats'
-import { VO_MON_BASIC_KIT_ID, VO_MON_SKILL_BY_SLOT } from '../../data/martial-arts/voMonBasicKit'
+import { VO_MON_SKILL_BY_SLOT } from '../../data/martial-arts/voMonBasicKit'
 import { CANONICAL_REACTIONS } from '../../data/reaction/ReactionDefinitions'
 import { WAVE1_ENEMY_TEMPLATES } from '../../data/enemies/wave1Mobs'
 import { ROAD_HIEM_DIA_SPAWNS } from '../../data/enemies/wave4WorldSpawns'
@@ -166,7 +166,7 @@ describe('CombatDefeatTelemetry & RingBuffer(64)', () => {
       spawnKillCounts: {},
     }
     const combatSlice = {
-      equippedCombatKitId: VO_MON_BASIC_KIT_ID,
+      equippedCombatKitId: 'kim_cang_ban_thach_cong',
       skillLevels: { vo_mon_tam_bo_quyen: 1 },
       autoCombatEnabled: false,
       autoCastBySlot: { auto: true, special: true, agile: true, ultimate: true },

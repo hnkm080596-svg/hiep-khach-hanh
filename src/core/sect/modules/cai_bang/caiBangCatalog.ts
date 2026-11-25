@@ -3,6 +3,7 @@
 // 6 Passives, 8 Branch Ranks, and 3 Trial steps.
 
 import type { CombatSkillDef } from '../../../contracts/combat'
+import { dualSealAffixDefSchema, type DualSealAffixDef } from '../../../contracts/dualSealAffix'
 import {
   combatHeartMethodDefSchema,
   cultivationHeartMethodDefSchema,
@@ -13,6 +14,7 @@ import {
   type HeartMethodNodeDef,
   type SharedPassiveDef,
 } from '../../../contracts/progression'
+import type { WeaponQualificationKey } from '../../../contracts/qualifications'
 import type { StatKey } from '../../../contracts/stats'
 import type { ElementType } from '../../../foundation/element'
 import type { SectRankDuty } from '../../MartialSectKit'
@@ -102,6 +104,7 @@ function makeCaiBangSkill(
     engageRangePx,
     ...(element === 'physical' ? {} : { sealElement: element, sealStacksToAdd: 1 }),
     canTriggerReactions: element !== 'physical',
+    comboExecutionMode: 'per_cast_cycle',
     audioId: 'gl_skill_empty_001',
     stages: [
       {
@@ -110,6 +113,7 @@ function makeCaiBangSkill(
         animFrames: 8,
         animFps: 16,
         contactFrame: 4,
+        stagePowerRatio: 1,
         targetingMode,
         forwardGroundOffsetPx: 30,
         defaultAoeRadiusPx: aoeRadiusPx,
@@ -172,6 +176,7 @@ function makeCaiBangPassiveNode(
 function makeCaiBangBox(
   id: string,
   archetype: CombatBoxArchetype,
+  weaponQualification: WeaponQualificationKey,
   skills: readonly CombatSkillDef[],
   nodes: readonly HeartMethodNodeDef[],
 ): CombatHeartMethodDef {
@@ -181,6 +186,7 @@ function makeCaiBangBox(
     descriptionKey: `heartMethods.${id}.desc`,
     rarity: 'epic',
     archetype,
+    weaponQualification,
     sectExclusive: true,
     requiredSectId: CAI_BANG_SECT_ID,
     maxLevel: 20,
@@ -193,6 +199,7 @@ export const CAI_BANG_COMBAT_BOXES: readonly CombatHeartMethodDef[] = [
   makeCaiBangBox(
     'caibang_hang_long_thap_bat',
     'palm',
+    'fist',
     [
       makeCaiBangSkill('kien_long_tai_dien', 'auto', 'fire', 1.08, 0, 0, 86, 'melee_arc', 72),
       makeCaiBangSkill('phi_long_tai_thien', 'special', 'fire', 1.66, 20, 4.6, 130, 'ground_target', 112),
@@ -200,14 +207,15 @@ export const CAI_BANG_COMBAT_BOXES: readonly CombatHeartMethodDef[] = [
       makeCaiBangSkill('khang_long_huu_hoi', 'ultimate', 'fire', 2.65, 36, 10.2, 135, 'melee_arc', 140),
     ],
     [
-      makeCaiBangNode('cb_hl_fire_pen', 'firePenetration', 0.08, [], 'special'),
+      makeCaiBangNode('cb_hl_fire_pen', 'firePenetration', 8, [], 'special'),
       makeCaiBangNode('cb_hl_might', 'might', 28, ['cb_hl_fire_pen'], 'ultimate'),
       makeCaiBangPassiveNode('cb_hl_unlock_liet_diem', 'cb_hang_long_liet_diem', ['cb_hl_fire_pen']),
     ],
   ),
   makeCaiBangBox(
     'caibang_da_cau_bong_phap',
-    'sword',
+    'spear_staff',
+    'spear_staff',
     [
       makeCaiBangSkill('trien_tu_bong_quyet', 'auto', 'physical', 1.05, 0, 0, 102, 'melee_arc', 68),
       makeCaiBangSkill('ban_tu_quet_nga', 'special', 'physical', 1.54, 14, 4.8, 115, 'melee_arc', 95),
@@ -223,6 +231,7 @@ export const CAI_BANG_COMBAT_BOXES: readonly CombatHeartMethodDef[] = [
   makeCaiBangBox(
     'caibang_tuy_hoa_lien_hoa',
     'body',
+    'fist',
     [
       makeCaiBangSkill('lien_hoa_hoa_chuong', 'auto', 'fire', 1.04, 0, 0, 130, 'single_target', 58),
       makeCaiBangSkill('phun_tuu_thanh_hoa', 'special', 'fire', 1.58, 16, 4.8, 155, 'ground_target', 130),
@@ -243,6 +252,7 @@ function makeCaiBangPassive(
   stat: StatKey,
   flat: number,
   extraTags: readonly string[],
+  conditionalAffixIds?: readonly string[],
 ): SharedPassiveDef {
   return sharedPassiveDefSchema.parse({
     passiveId,
@@ -253,11 +263,43 @@ function makeCaiBangPassive(
     requiredSectId: CAI_BANG_SECT_ID,
     passiveWeight,
     modifiers: [{ id: `mod_${passiveId}`, sourceId: passiveId, sourceType: 'sect', stat, flat }],
+    ...(conditionalAffixIds ? { conditionalAffixIds: [...conditionalAffixIds] } : {}),
   })
 }
 
+export const CAI_BANG_DUAL_SEAL_AFFIXES: readonly DualSealAffixDef[] = [
+  dualSealAffixDefSchema.parse({
+    affixId: 'affix_sect_cai_bang_khang_long_pha',
+    nameKey: 'dualSealAffixes.affix_sect_cai_bang_khang_long_pha.name',
+    descriptionKey: 'dualSealAffixes.affix_sect_cai_bang_khang_long_pha.desc',
+    tags: ['sect', 'fire', 'crit', 'burst'],
+    buildStackOnEvent: 'on_hit',
+    triggerEvent: 'on_crit',
+    requiredTargetSeal: 'fire',
+    requiredTargetSealStacks: 2,
+    selfStackId: 'long_khi_cuong',
+    requiredSelfStacks: 3,
+    maxSelfStacks: 5,
+    consumeSelfStacks: 3,
+    selfStackDecaySec: 9,
+    icdSeconds: 5,
+    qualificationRequirement: { element: 'fire', minElement: 80 },
+    payoff: {
+      bonusDamageMightRatio: 0.65,
+      bonusDamageElement: 'fire',
+      cooldownReduceSlot: 'special',
+      cooldownReduceSec: 1.2,
+      buffDurationSec: 4,
+      buffModifiers: [
+        { id: 'ds_cb_fpen', sourceId: 'affix_sect_cai_bang_khang_long_pha', sourceType: 'sect', stat: 'firePenetration', flat: 14 },
+        { id: 'ds_cb_might', sourceId: 'affix_sect_cai_bang_khang_long_pha', sourceType: 'sect', stat: 'might', percent: 0.12 },
+      ],
+    },
+  }),
+]
+
 export const CAI_BANG_PASSIVES: readonly SharedPassiveDef[] = [
-  makeCaiBangPassive('cb_hang_long_liet_diem', 1, 'firePenetration', 0.08, ['offense', 'fire']),
+  makeCaiBangPassive('cb_hang_long_liet_diem', 3, 'firePenetration', 8, ['offense', 'fire'], ['affix_sect_cai_bang_khang_long_pha']),
   makeCaiBangPassive('cb_da_cau_bat_quyet', 1, 'accuracyRating', 90, ['control']),
   makeCaiBangPassive('cb_tuy_y_hao_khi', 2, 'firePower', 44, ['offense', 'fire']),
   makeCaiBangPassive('cb_khieu_hoa_ke_khi', 2, 'healingEffectivenessPercent', 0.1, ['food', 'fire']),

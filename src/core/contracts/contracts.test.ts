@@ -17,6 +17,15 @@ import {
   skillStageDeliverySpecSchema,
 } from './combat'
 import {
+  VFX3D_MESH_KINDS,
+  skillComboExecutionModeSchema,
+  skillDotSpecSchema,
+  skillGroundZoneSpecSchema,
+  skillProjectileSpecSchema,
+  skillSelfBuffSpecSchema,
+  skillVfx3dSpecSchema,
+} from './combatVfx3d'
+import {
   SAVE_SLICE_KEYS,
   clockSliceSchema,
   combatSliceSchema,
@@ -147,8 +156,47 @@ describe('Phase 1 core contracts and Zod schemas', () => {
       combatCommandSchema.safeParse({ kind: 'cast_skill', slotId: 'special', aimPoint: { x: 10, y: 20 } })
         .success,
     ).toBe(true)
+    expect(combatCommandSchema.safeParse({ kind: 'parry' }).success).toBe(true)
     expect(combatCommandSchema.safeParse({ kind: 'toggle_rest', active: true }).success).toBe(true)
     expect(combatCommandSchema.safeParse({ kind: 'unknown_cmd' }).success).toBe(false)
+    expect(VFX3D_MESH_KINDS.length).toBe(7)
+    expect(skillComboExecutionModeSchema.safeParse('multi_hit_sequence').success).toBe(true)
+    expect(
+      skillProjectileSpecSchema.safeParse({
+        speedPxPerSec: 600, radiusPx: 18, maxRangePx: 260, pierceCount: 1, spreadCount: 3, spreadAngleDeg: 30, stopsAtObstacle: true,
+      }).success,
+    ).toBe(true)
+    expect(
+      skillDotSpecSchema.safeParse({ effectId: 'burn_1', dpsMightRatio: 0.2, durationSec: 4, maxStacks: 3 }).success,
+    ).toBe(true)
+    expect(
+      skillGroundZoneSpecSchema.safeParse({
+        zoneVisualId: 'gz_1', radiusPx: 80, durationSec: 4, tickIntervalSec: 1,
+        tickPowerMultiplier: 0.3, applySealEveryNTicks: 2, maxActivePerCaster: 1,
+      }).success,
+    ).toBe(true)
+    expect(skillSelfBuffSpecSchema.safeParse({ grantWardFraction: 0.12, durationSec: 4 }).success).toBe(true)
+    expect(
+      skillVfx3dSpecSchema.safeParse({
+        presetId: 'vfx_sword_arc_1', meshKind: 'slash_arc_wide', textureSlot: 'tex_slash_sword_light',
+        elementPalette: 'metal', hdrIntensity: 2.0, lightRadiusM: 4.5, lightColorHex: '#ffd166',
+        hitstopMs: 24, cameraShakePx: 4, groundConform: false,
+      }).success,
+    ).toBe(true)
+    // Rejects ground_zone without groundZoneSpec and multi_hit_sequence whose stagePowerRatios do not sum to 1.0.
+    expect(skillStageDeliverySpecSchema.safeParse({ ...stage, targetingMode: 'ground_zone' }).success).toBe(false)
+    expect(
+      combatSkillDefSchema.safeParse({
+        skillId: 'bad_multi_hit', slotId: 'special', nameKey: 'a', descriptionKey: 'b',
+        element: 'fire', damageType: 'elemental', damageComponents: [{ kind: 'element', element: 'fire', ratio: 1 }],
+        powerMultiplier: 1.8, mpCost: 15, cooldownSec: 4, engageRangePx: 80, canTriggerReactions: true,
+        comboExecutionMode: 'multi_hit_sequence',
+        stages: [
+          { ...stage, stageId: 's1', stagePowerRatio: 0.5 },
+          { ...stage, stageId: 's2', stagePowerRatio: 0.2 },
+        ],
+      }).success,
+    ).toBe(false)
     expect(
       skillStageDeliverySpecSchema.safeParse({ ...stage, contactFrame: 8 }).success,
     ).toBe(false)

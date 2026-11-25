@@ -7,7 +7,7 @@ import type { WorldZoneDef } from '@/core/world/WorldMapContract'
 import { SHARED_WORLD_RESOURCE_NODES } from '@/data/professions/wuXingWorldNodes'
 import { Ws3dAssetCache } from './ws3dAssets'
 import { resolveEffectiveWeather, Ws3dAtmosphereController } from './ws3dAtmosphere'
-import type { Ws3dDayNightController } from './ws3dDayNight'
+import { attachWarmLanternPool, type Ws3dDayNightController } from './ws3dDayNight'
 import type { Ws3dHeightfield } from './ws3dHeightfield'
 import { buildZoneInteractiveMarkers } from './ws3dInteractiveMarkers'
 import { parseGlbBuffer, stepWs3dOccluderGroups, type Ws3dOccluderGroup } from './ws3dOcclusion'
@@ -25,7 +25,7 @@ import {
   loadProtoOverrideTextures,
   type ProtoZonePayload,
 } from './ws3dProtoMeshBank'
-import { createProtoCoordMapper, type Ws3dWutongScene } from './ws3dProtoSchema'
+import { createProtoCoordMapper, type Ws3dCoordMapper, type Ws3dWutongScene } from './ws3dProtoSchema'
 import {
   applyWsTerrainShader,
   createWs3dShaderUniforms,
@@ -33,7 +33,13 @@ import {
   type Ws3dShaderUniforms,
 } from './ws3dShaders'
 import { buildSkyDome } from './ws3dTerrain'
-import { createBiomeWaterMaterial, updateWaterUniforms, type Ws3dWaterArea, type Ws3dWaterHandle } from './ws3dWater'
+import {
+  buildWaterSurfaceRipples,
+  createBiomeWaterMaterial,
+  updateWaterUniforms,
+  type Ws3dWaterArea,
+  type Ws3dWaterUpdater,
+} from './ws3dWater'
 import { Ws3dWildlifeController, type Ws3dWildlifeElevation } from './ws3dWildlife'
 import type { Ws3dZoneHandle } from './ws3dZoneBuilder'
 
@@ -111,7 +117,7 @@ function buildProtoWaterPlanes(
   root: THREE.Group,
   scene: Ws3dWutongScene,
   theme: ProtoZoneBiomeTheme,
-  waterHandles: Ws3dWaterHandle[],
+  waterHandles: Ws3dWaterUpdater[],
   disposables: { dispose: () => void }[],
 ): Ws3dWaterArea[] {
   const areas: Ws3dWaterArea[] = []
@@ -137,54 +143,47 @@ function buildProtoWaterPlanes(
       maxZ: wp.center[2] + d * 0.5,
     })
   }
+  const ripples = buildWaterSurfaceRipples(root, areas, scene.waterPlanes[0]?.waterY ?? -0.25, disposables)
+  if (ripples) waterHandles.push(ripples)
   return areas
-}
-
-function addProtoGlowLight(
-  root: THREE.Group,
-  dayNight: Ws3dDayNightController,
-  pos: readonly [number, number, number],
-  color: string,
-  baseIntensity: number,
-  distance: number,
-): void {
-  const light = new THREE.PointLight(color, baseIntensity, distance, 1.25)
-  light.position.set(pos[0], pos[1], pos[2])
-  root.add(light)
-  dayNight.registerGlowTarget({
-    light,
-    baseIntensity,
-    alwaysLit: false,
-    flickerSeed: pos[0] * 0.37 + pos[2] * 0.53,
-  })
 }
 
 function buildProtoPointLights(
   root: THREE.Group,
   scene: Ws3dWutongScene,
+  zoneDef: WorldZoneDef,
+  coordMapper: Ws3dCoordMapper,
+  heightfield: Ws3dHeightfield,
   dayNight: Ws3dDayNightController,
+  disposables: { dispose: () => void }[],
 ): number {
-  const [sx, , sz] = scene.anchors.spawn
-  const ranked = [...scene.pointLights].sort((a, b) => {
-    const da = Math.hypot(a.pos[0] - sx, a.pos[2] - sz)
-    const db = Math.hypot(b.pos[0] - sx, b.pos[2] - sz)
-    return da - db
-  })
+  const [sx, sy, sz] = scene.anchors.spawn
   const placed: Array<{ readonly x: number; readonly z: number }> = []
-  for (const item of ranked) {
-    if (placed.length >= MAX_PROTO_POINT_LIGHTS) break
-    if (placed.some((p) => Math.hypot(p.x - item.pos[0], p.z - item.pos[2]) < MIN_LIGHT_SPACING_M)) continue
-    placed.push({ x: item.pos[0], z: item.pos[2] })
-    const baseIntensity = Math.min(10, Math.max(1.2, item.intensity))
-    addProtoGlowLight(root, dayNight, item.pos, item.color, baseIntensity, Math.max(6, Math.min(28, item.distance)))
+  const tryPlace = (pos: readonly [number, number, number], minSpacing: number, color: string, intensity: number, distance: number, withHalo: boolean): void => {
+    if (placed.length >= MAX_PROTO_POINT_LIGHTS) return
+    if (placed.some((p) => Math.hypot(p.x - pos[0], p.z - pos[2]) < minSpacing)) return
+    placed.push({ x: pos[0], z: pos[2] })
+    attachWarmLanternPool(root, dayNight, disposables, pos, { color, intensity, distance, withHalo })
   }
-  if (placed.length === 0) {
-    const fallbacks = [scene.anchors.shrine, scene.anchors.spawn]
-    for (const anchor of fallbacks) {
-      if (placed.some((p) => Math.hypot(p.x - anchor[0], p.z - anchor[2]) < MIN_LIGHT_SPACING_M)) continue
-      placed.push({ x: anchor[0], z: anchor[2] })
-      addProtoGlowLight(root, dayNight, [anchor[0], anchor[1] + 2.4, anchor[2]], '#ffba66', 2.4, 15)
-    }
+
+  // Anchor warm overhead golden-amber PointLight pools at spawn plaza and main NPC/Inn hubs (no floating mid-road discs);
+  // attach soft radial-gradient halo sprites only to real scene lamp fixtures.
+  tryPlace([sx + 1.2, sy + 3.4, sz - 1.0], MIN_LIGHT_SPACING_M, '#ffbc62', 7.8, 24, false)
+  const hubCandidates: Array<{ readonly wx: number; readonly wz: number }> = [
+    ...(zoneDef.npcPlacements ?? []).map((n) => coordMapper.coreToWorldXZ(n.position.x, n.position.y)),
+    ...zoneDef.relayStations.map((r) => coordMapper.coreToWorldXZ(r.position.x, r.position.y)),
+    { wx: scene.anchors.shrine[0], wz: scene.anchors.shrine[2] },
+  ]
+  for (const hub of hubCandidates) {
+    if (placed.length >= 4) break
+    const gy = heightfield.sampleHeight(hub.wx, hub.wz)
+    tryPlace([hub.wx + 1.0, gy + 3.4, hub.wz - 0.8], 7.5, '#ffb85a', 6.8, 21, false)
+  }
+
+  const ranked = [...scene.pointLights].sort((a, b) => Math.hypot(a.pos[0] - sx, a.pos[2] - sz) - Math.hypot(b.pos[0] - sx, b.pos[2] - sz))
+  for (const item of ranked) {
+    const distToSpawn = Math.hypot(item.pos[0] - sx, item.pos[2] - sz)
+    tryPlace(item.pos, MIN_LIGHT_SPACING_M, item.color, Math.min(9.5, Math.max(2.6, item.intensity)), Math.max(12, Math.min(28, item.distance)), distToSpawn <= 36)
   }
   return placed.length
 }
@@ -217,7 +216,7 @@ export async function buildWs3dProtoZone(options: Ws3dProtoZoneOptions): Promise
   zoneRoot.name = `WS3D_Proto_${route.slug}_${zoneDef.id}`
 
   const disposables: { dispose: () => void }[] = []
-  const waterHandles: Ws3dWaterHandle[] = []
+  const waterHandles: Ws3dWaterUpdater[] = []
   const terrainMeshes: THREE.Mesh[] = []
   const occluderMeshes: THREE.Mesh[] = []
   const occluderGroups: Ws3dOccluderGroup[] = []
@@ -265,7 +264,7 @@ export async function buildWs3dProtoZone(options: Ws3dProtoZoneOptions): Promise
   const staticCount = buildProtoStaticActors(actorsCtx)
   const instCount = buildProtoInstancedBatches(actorsCtx)
   const waterAreas = buildProtoWaterPlanes(zoneRoot, scene, theme, waterHandles, disposables)
-  const glowLightCount = buildProtoPointLights(zoneRoot, scene, dayNight)
+  const glowLightCount = buildProtoPointLights(zoneRoot, scene, zoneDef, coordMapper, heightfield, dayNight, disposables)
 
   const atmosphere = new Ws3dAtmosphereController(
     assetCache,

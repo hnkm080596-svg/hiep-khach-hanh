@@ -7,10 +7,15 @@ import { REALM_IDS } from '../foundation/realm'
 import { COMPASS_DIRECTIONS } from '../foundation/spatial25d'
 import { audioTriggerEventSchema } from './audio'
 import { natalWeaponVisualSchema } from './natalWeapon'
+import { weaponQualificationKeySchema } from './qualifications'
 import {
+  DEBUFF_VISUAL_KINDS,
+  GROUND_AURA_KINDS,
   SAFE_ASSET_PACK_ID_RE,
+  WEAPON_AURA_KINDS,
   elementOrPhysicalSchema,
   skillSlotIdSchema,
+  skillVfx3dSpecSchema,
   skillVfxAnchorPlaneSchema,
   worldPointSchema,
 } from './combat'
@@ -50,6 +55,19 @@ export const elementSealBadgeVisualSchema = z
 
 export type ElementSealBadgeVisual = z.infer<typeof elementSealBadgeVisualSchema>
 
+export const actorDebuffVisualSchema = z
+  .object({
+    debuffId: z.string().min(1),
+    visualKind: z.enum(DEBUFF_VISUAL_KINDS),
+    stacks: z.number().int().positive(),
+    maxStacks: z.number().int().positive(),
+    completed: z.boolean().optional(),
+    maxHpReductionPercent: z.number().finite().nonnegative().optional(),
+  })
+  .strict()
+
+export type ActorDebuffVisual = z.infer<typeof actorDebuffVisualSchema>
+
 export const worldActorVisualStateSchema = z
   .object({
     id: z.string().min(1),
@@ -60,6 +78,7 @@ export const worldActorVisualStateSchema = z
     x: z.number().finite(),
     y: z.number().finite(),
     facing: z.enum(COMPASS_DIRECTIONS),
+    aimAngleRad: z.number().finite().optional(),
     pose: worldActorPoseSchema,
     hp: z.number().finite().nonnegative(),
     maxHp: z.number().finite().positive(),
@@ -77,6 +96,24 @@ export const worldActorVisualStateSchema = z
     hitFlashRemainingMs: z.number().finite().nonnegative(),
     activeSeals: z.array(elementSealBadgeVisualSchema),
     natalWeaponVisual: natalWeaponVisualSchema.optional(),
+    parryCooldownSec: z.number().finite().nonnegative().optional(),
+    parryAvailable: z.boolean().optional(),
+    iFrameRemainingSec: z.number().finite().nonnegative().optional(),
+    combatStamina: z.number().finite().nonnegative().optional(),
+    maxCombatStamina: z.number().finite().positive().optional(),
+    postureBreakStacks: z.number().int().nonnegative().optional(),
+    breakGauge: z.number().finite().nonnegative().optional(),
+    maxBreakGauge: z.number().finite().nonnegative().optional(),
+    isBroken: z.boolean().optional(),
+    equippedWeaponType: weaponQualificationKeySchema.optional(),
+    activeAnimClip: z.string().min(1).optional(),
+    activeAnimStartOffsetSec: z.number().finite().nonnegative().optional(),
+    comboEntryMode: z.enum(['chained', 'from_stance']).optional(),
+    weaponAuraKind: z.enum(WEAPON_AURA_KINDS).optional(),
+    groundAuraKind: z.enum(GROUND_AURA_KINDS).optional(),
+    activeTransformBuffId: z.string().min(1).optional(),
+    activeTransformBuffRemainingSec: z.number().finite().nonnegative().optional(),
+    activeDebuffs: z.array(actorDebuffVisualSchema).optional(),
   })
   .strict()
 
@@ -117,6 +154,7 @@ const SKILL_VFX_EVENT_KINDS = [
   'heal_pulse',
   'death_dissolve',
   'respawn_beam',
+  'parry_clash',
 ] as const
 
 export const skillVfxEventSchema = z
@@ -143,10 +181,48 @@ export const skillVfxEventSchema = z
     labelText: z.string().optional(),
     delayMs: z.number().finite().nonnegative(),
     ttlMs: z.number().finite().positive(),
+    hasBellWardVisual: z.boolean().optional(),
+    vfx3d: skillVfx3dSpecSchema.optional(),
   })
   .strict()
 
 export type SkillVfxEvent = z.infer<typeof skillVfxEventSchema>
+
+export const worldProjectileVisualStateSchema = z
+  .object({
+    projectileId: z.string().min(1),
+    ownerId: z.string().min(1),
+    skillId: z.string().min(1),
+    x: z.number().finite(),
+    y: z.number().finite(),
+    vx: z.number().finite(),
+    vy: z.number().finite(),
+    rotationRad: z.number().finite(),
+    radiusPx: z.number().finite().positive(),
+    element: elementOrPhysicalSchema,
+    vfx3d: skillVfx3dSpecSchema.optional(),
+  })
+  .strict()
+
+export type WorldProjectileVisualState = z.infer<typeof worldProjectileVisualStateSchema>
+
+export const worldGroundZoneVisualStateSchema = z
+  .object({
+    zoneId: z.string().min(1),
+    ownerId: z.string().min(1),
+    skillId: z.string().min(1),
+    zoneVisualId: z.string().min(1),
+    x: z.number().finite(),
+    y: z.number().finite(),
+    radiusPx: z.number().finite().positive(),
+    remainingSec: z.number().finite().nonnegative(),
+    durationSec: z.number().finite().positive(),
+    element: elementOrPhysicalSchema,
+    vfx3d: skillVfx3dSpecSchema.optional(),
+  })
+  .strict()
+
+export type WorldGroundZoneVisualState = z.infer<typeof worldGroundZoneVisualStateSchema>
 
 export const worldSkillSlotHudStateSchema = z
   .object({
@@ -160,6 +236,8 @@ export const worldSkillSlotHudStateSchema = z
     remainingCooldownSec: z.number().finite().nonnegative(),
     engageRangePx: z.number().finite().nonnegative(),
     isReady: z.boolean(),
+    locked: z.boolean().optional(),
+    isPassive: z.boolean().optional(),
   })
   .strict()
 
@@ -177,6 +255,8 @@ export const worldCombatStateSnapshotSchema = z
     skillSlots: z.array(worldSkillSlotHudStateSchema),
     vfxEvents: z.array(skillVfxEventSchema),
     audioEvents: z.array(audioTriggerEventSchema),
+    activeProjectiles: z.array(worldProjectileVisualStateSchema).optional(),
+    activeGroundZones: z.array(worldGroundZoneVisualStateSchema).optional(),
     isInCombat: z.boolean(),
     autoCombatEnabled: z.boolean(),
     isResting: z.boolean(),

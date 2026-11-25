@@ -96,7 +96,7 @@ export const CANONICAL_DUAL_SEAL_AFFIXES: readonly DualSealAffixDef[] = [
     buildStackOnEvent: 'on_hit',
     triggerEvent: 'on_reaction_triggered',
     requiredTargetSeal: 'wood',
-    requiredTargetSealStacks: 4,
+    requiredTargetSealStacks: 2,
     selfStackId: 'co_doc_an',
     requiredSelfStacks: 3,
     maxSelfStacks: 5,
@@ -137,7 +137,6 @@ export const CANONICAL_DUAL_SEAL_AFFIXES: readonly DualSealAffixDef[] = [
     selfStackDecaySec: 9,
     icdSeconds: 4.5,
     qualificationRequirement: { weapon: 'hidden_flute', minWeapon: 120 },
-    maxTargetMpRatio: 0.4,
     payoff: {
       targetMpDrainMaxRatio: 0.04,
       slowFraction: 0.25,

@@ -154,12 +154,15 @@ function passive(
   flat: number,
   percent?: number,
   conditionalAffixIds?: readonly string[],
+  passiveWeight = 1,
+  extraModifiers: readonly SharedPassiveDef['modifiers'][number][] = [],
 ): SharedPassiveDef {
   return sharedPassiveDefSchema.parse({
     passiveId,
     nameKey: `passives.${passiveId}.name`,
     descriptionKey: `passives.${passiveId}.desc`,
     tags,
+    passiveWeight,
     modifiers: [
       {
         id: `passive_mod_${passiveId}`,
@@ -169,25 +172,38 @@ function passive(
         ...(flat !== 0 ? { flat } : {}),
         ...(percent !== undefined ? { percent } : {}),
       },
+      ...extraModifiers,
     ],
     ...(conditionalAffixIds ? { conditionalAffixIds: [...conditionalAffixIds] } : {}),
   })
 }
 
 const SHARED_PASSIVE_POOL: readonly SharedPassiveDef[] = [
-  passive('passive_steady_stance', ['defense', 'unarmed'], 'defense', 12),
-  passive('passive_swift_qi', ['agility', 'offense'], 'speed', 8),
-  passive('passive_keen_edge', ['offense', 'sword', 'crit'], 'critRating', 55, undefined, ['affix_taiji_sword_intent']),
-  passive('passive_gale_stride', ['agility', 'sword'], 'moveSpeedMultiplier', 0.08),
-  passive('passive_iron_ribs', ['defense', 'body'], 'armorRating', 60, undefined, ['affix_vajra_ward_rebound']),
-  passive('passive_earth_guard', ['defense', 'ward'], 'wardMax', 45),
-  passive('passive_wuxing_harmony', ['reaction', 'palm'], 'reactionEffectPercent', 0.1, undefined, ['affix_five_gu_poison_chain']),
-  passive('passive_elemental_flux', ['reaction', 'offense'], 'ailmentPotencyRating', 55, undefined, ['affix_emerald_sea_qi_drain']),
-  passive('passive_smith_temper', ['profession', 'metal'], 'might', 14),
-  passive('passive_herb_vitality', ['profession', 'wood'], 'hpRegenPerSecond', 2.5),
-  passive('passive_healer_meridian', ['profession', 'water'], 'healingEffectivenessPercent', 0.1),
-  passive('passive_hearth_vigor', ['profession', 'fire'], 'mpRegenPerSecond', 1.8),
-  passive('passive_escort_stride', ['profession', 'earth'], 'moveSpeedMultiplier', 0.06),
+  passive('passive_steady_stance', ['defense', 'unarmed'], 'defense', 12, undefined, undefined, 1),
+  passive('passive_swift_qi', ['agility', 'offense'], 'speed', 8, undefined, undefined, 1),
+  passive('passive_keen_edge', ['offense', 'sword', 'crit'], 'critRating', 55, undefined, ['affix_taiji_sword_intent'], 2),
+  passive('passive_gale_stride', ['agility', 'sword'], 'moveSpeedMultiplier', 0.08, undefined, undefined, 1),
+  passive(
+    'passive_iron_ribs',
+    ['defense', 'body'],
+    'armorRating',
+    60,
+    undefined,
+    ['affix_vajra_ward_rebound'],
+    2,
+    [
+      { id: 'passive_mod_iron_ribs_guard', sourceId: 'passive_iron_ribs', sourceType: 'heart_method', stat: 'guardRating', flat: 45 },
+      { id: 'passive_mod_iron_ribs_cavoid', sourceId: 'passive_iron_ribs', sourceType: 'heart_method', stat: 'critAvoidanceRating', flat: 40 },
+    ],
+  ),
+  passive('passive_earth_guard', ['defense', 'ward'], 'wardMax', 45, undefined, undefined, 1),
+  passive('passive_wuxing_harmony', ['reaction', 'palm'], 'reactionEffectPercent', 0.1, undefined, ['affix_five_gu_poison_chain'], 3),
+  passive('passive_elemental_flux', ['reaction', 'offense'], 'ailmentPotencyRating', 55, undefined, ['affix_emerald_sea_qi_drain'], 3),
+  passive('passive_smith_temper', ['profession', 'metal'], 'might', 14, undefined, undefined, 1),
+  passive('passive_herb_vitality', ['profession', 'wood'], 'hpRegenPerSecond', 2.5, undefined, undefined, 1),
+  passive('passive_healer_meridian', ['profession', 'water'], 'healingEffectivenessPercent', 0.1, undefined, undefined, 1),
+  passive('passive_hearth_vigor', ['profession', 'fire'], 'mpRegenPerSecond', 1.8, undefined, undefined, 1),
+  passive('passive_escort_stride', ['profession', 'earth'], 'moveSpeedMultiplier', 0.06, undefined, undefined, 1),
 ]
 
 export function getCultivationHeartMethodById(id: string): CultivationHeartMethodDef | undefined {

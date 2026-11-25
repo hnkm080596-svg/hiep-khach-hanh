@@ -41,8 +41,8 @@
   },
   "skills": {
     "vo_mon_tam_bo_quyen": {
-      "name": "Three-Step Fist",
-      "desc": "Three-stage martial combo applying Wood seals."
+      "name": "Wild Fist (Da Cau Quyen)",
+      "desc": "Fundamental Jianghu unarmed 3-hit combo: Straight Jab, Hook Punch, and Heavy Finisher with knockback and 10% armor pierce."
     },
     "vo_mon_liem_hoa_chuong": {
       "name": "Blazing Lotus Palm",
@@ -105,52 +105,64 @@
       "desc": "Expansive burst detonating elemental convergence."
     },
     "la_han_phuc_ho_quyen": {
-      "name": "Arhat Tiger-Taming Fist",
-      "desc": "Heavy Shaolin close-quarters strike carrying Metal force."
+      "name": "Arhat Tiger-Subduing Fist",
+      "desc": "Continuous 3-hit Metal combo (Straight Jab, Hook Punch, Iron Shoulder); Hit 3 pierces armor, knocks back, grants 3% Ward, and pressures enemy Break."
     },
     "dai_luc_kim_cang_chuong": {
-      "name": "Vajra Might Palm",
-      "desc": "Sweeping Metal palm shock breaking defensive stances."
+      "name": "Iron Shirt (Thiet Bo Sam)",
+      "desc": "Radial golden qi burst applying 2 Metal Seals, knockback, and heavy Break while granting a 20% Max HP Ward and +18% Armor for 4s."
     },
     "kim_cang_tram_bo": {
-      "name": "Vajra Standing Step",
-      "desc": "Steady outer-body dash slamming into enemy lines."
+      "name": "Ten-Thousand Buddhas Golden Mountain",
+      "desc": "Force-cancel leaping slam (0.22s I-frame) blazing a golden Swastika seal on impact, granting 10% Ward, +15% move speed, and heavy Break damage."
     },
     "su_tu_hong": {
-      "name": "Lion's Roar",
-      "desc": "Resonant Buddhist inner-qi burst shaking foes around."
+      "name": "Righteous Yang Buddha Palm (Tathagata Sky Palm)",
+      "desc": "Locks a golden Swastika and drops a giant Sky Buddha Palm (+20% armor pierce, 68 Break), leaving a 5s ground array shredding -12% armor and restoring 4% Ward/s."
     },
     "vi_da_tao_duong": {
-      "name": "Skanda Hall Sweep",
-      "desc": "Crisp Metal staff arc applying Metal seals ahead."
+      "name": "River-Calming Staff (Dinh Giang Con)",
+      "desc": "Continuous 3-hit Metal staff combo; Hit 3 pierces +12% armor, knocks back, grants 3% Ward, and pressures enemy Break."
     },
     "phong_ma_toan_truong": {
-      "name": "Demon-Suppressing Whirl",
-      "desc": "Spinning staff wave knocking back nearby foes."
+      "name": "Sweeping Fallen Leaves (Hoanh Tao Lac Diep)",
+      "desc": "360-degree golden staff cyclone applying 2 Metal Seals, radial outward knockback, 12% Ward, and heavy Break damage."
     },
     "dat_ma_do_giang": {
-      "name": "Bodhidharma Crosses River",
-      "desc": "Swift body-technique dash crossing melee range."
+      "name": "Well-Drop Vajra Leap (Lac Tinh Ha Thach)",
+      "desc": "Force-cancel soaring staff leap (0.24s I-frame) releasing a 360-degree golden Vajra qi shockwave on landing, granting 10% Ward and +15% move speed."
     },
     "kim_cang_phuc_ma_khuyen": {
-      "name": "Vajra Subduing Circle",
-      "desc": "AoE Metal staff slam at the targeted point."
+      "name": "Bodhidharma Spinning Staff (Vajra Subduing Circle)",
+      "desc": "Channels a 3s moving staff whirlwind (65% move speed, reflects 100% hostile projectiles), finishing automatically with a massive 360-degree Hoanh Tao Lac Diep radial knockback and 18% Ward."
     },
     "tu_bi_dao_phap": {
-      "name": "Compassion Blade",
-      "desc": "Lay-disciple sweeping Metal blade technique."
+      "name": "Compassion Saber",
+      "desc": "Tight 3-hit Metal saber combo (Horizontal Slash -> Vertical Cleave -> Sweeping Finisher) with crisp chaining and 3rd-hit knockback."
     },
     "phuc_ma_lien_hoan_tram": {
-      "name": "Demon-Bane Chain Slash",
-      "desc": "Blazing dash combo scorching foes along the path."
+      "name": "Burning-Wood Blade Wave",
+      "desc": "Unleashes a heavy close-range melee cleave (75% damage, high Break) followed by a piercing blazing crescent blade-wave (25% damage, up to 4 foes) applying Fire seals."
     },
     "bat_dao_tram_anh": {
-      "name": "Shadow-Draw Slash",
-      "desc": "Sudden unsheathed Metal dash cutting through shadows."
+      "name": "Merciful Flash (Nhat Thiem)",
+      "desc": "Vanishes with 0.50s I-frames as two diagonal flash afterimages carve an X through the foe, reappears in front for a detonating horizontal cleave, then blinks back to cast origin."
     },
     "nhien_moc_phan_thien_dao": {
-      "name": "Sky-Burning Wood Blade",
-      "desc": "Fierce Fire-Metal arc unleashing scorching flames."
+      "name": "Buddha Aspect (Instant Enlightenment)",
+      "desc": "Roars to invoke the Golden Buddha Aspect & Swastika Aura for 12s (+18% Ward, +85% damage, golden flame blade, empowering [1] Snow-Cleaving Golden Saber, [2] Sky-Cleaving Crimson Gold, [3] Passive Golden-Bane Lotus). Dual Vows: Mercy (foes stay >= 1 HP) & Enlightenment (caster immortal >= 1 HP); all DoTs & Kim Sat stacks bypass resistance."
+    },
+    "phach_tuyet_kim_dao": {
+      "name": "Snow-Cleaving Golden Saber",
+      "desc": "Empowered stance: blistering 3-stage Metal-Fire flurry striking twice per swing and stacking unresistable Kim Sat."
+    },
+    "khai_thien_xich_viem_hoang_kim": {
+      "name": "Sky-Cleaving Crimson Gold",
+      "desc": "Empowered stance: overhead fiery sky-cleave opening a 3.0s burning fissure and launching 5 vertical cone blade-waves, each adding +1 Kim Sat stack on hit."
+    },
+    "kim_sat_thien_lien": {
+      "name": "Golden-Bane Five-Petal Lotus",
+      "desc": "Empowered passive: every landed hit inflicts unresistable Kim Sat (-5% Max HP per stack, max 5 stacks -25%). Five golden lotus petals bloom and detonate into a persistent Kim Sat debuff seal until out of combat."
     },
     "nhieu_chi_nhu_kiem": {
       "name": "Coiling Soft Sword",
@@ -390,6 +402,8 @@
     "collisionDebug": "Collision [F3]",
     "mpCost": "{cost} Qi",
     "cooldownSec": "{sec}s",
+    "skillSlotLockedHint": "Join Sect",
+    "skillSlotPassiveBadge": "Passive",
     "controlsHint": "WASD: Move | Click: Move / Target | 1-4: Skills | R: Rest",
     "m2": {
       "heartMethods": "Heart Methods",
@@ -474,8 +488,8 @@
       "desc": "Harmonizes inner focus, boosting Intelligence and Attunement."
     },
     "vo_mon_basic_kit": {
-      "name": "Wumen Introductory Fist",
-      "desc": "Versatile 4-skill martial box bridging multiple Wu Xing elements."
+      "name": "Tattered Martial Page",
+      "desc": "A tattered martial page recovered from the village starter quest containing only the foundational Wild Fist (Da Cau Quyen). Join a Martial Sect to unlock a full 4-skill combat heart method!"
     },
     "thanh_phong_kiem_quyet": {
       "name": "Qingfeng Sword Manual",
@@ -1318,6 +1332,12 @@
     "templates": {
       "iron_dao_t0": {
         "name": "Villager Iron Saber"
+      },
+      "cuu_hoan_gioi_dao_t0": {
+        "name": "Nine-Ring Precept Saber"
+      },
+      "thien_co_kim_bong_t0": {
+        "name": "Heavenly Pivot Golden Staff"
       },
       "cloth_cap_t0": {
         "name": "Qingfeng Cloth Cap"
@@ -3076,6 +3096,7 @@
       "emptyHint": "No messages yet. Greet nearby wanderers!",
       "placeholder": "Send a message across the realm...",
       "sendBtn": "Send",
+      "defaultSenderName": "Wandering Hero",
       "channels": {
         "world": "World",
         "shard": "Shard",
@@ -3317,6 +3338,40 @@
     "affix_emerald_sea_qi_drain": {
       "name": "Emerald Sea Qi Drain",
       "desc": "Skill casts build Harmonic Resonance; hitting a Water-sealed foe below 40% MP drains MP and slows them."
+    },
+    "affix_sect_thieu_lam_kim_cang_chan": {
+      "name": "Vajra Rebound Intent",
+      "desc": "On ward break against a Metal-sealed target (3 taken-hit stacks): burst 70% Metal damage, gain 14% Max HP Ward, and +18% Guard & Crit Avoidance for 4s."
+    },
+    "affix_sect_vo_dang_luong_nghi_kiem": {
+      "name": "Two-Poles Sword Intent",
+      "desc": "On Qinggong cast against >=2 Earth seals (3 hit stacks): reduce Ultimate cooldown by 1.5s, gain +14 Earth Penetration and +90 Crit Damage Rating for 4s."
+    },
+    "affix_sect_ngu_doc_van_co_thuc": {
+      "name": "Myriad-Gu Corrosion Seal",
+      "desc": "On hit against >=3 Wood seals (3 hit stacks): burst 50% Wood damage, apply 35% Heal Cut, 20% Slow, and +18% Ailment Potency for 4s."
+    },
+    "affix_sect_dao_hoa_bich_hai_am": {
+      "name": "Emerald Sea Resonance",
+      "desc": "On hit against >=2 Water seals (3 skill-cast stacks): drain 6% target MP, restore 6% own MP, apply 28% Slow, and +15% Ailment Potency for 3.5s."
+    },
+    "affix_sect_cai_bang_khang_long_pha": {
+      "name": "Proud Dragon Breaker",
+      "desc": "On Crit against >=2 Fire seals (3 hit stacks): burst 65% Fire damage, reduce Special cooldown by 1.2s, gain +14 Fire Penetration and +12% Might for 4s."
+    }
+  },
+  "combat": {
+    "callout": {
+      "glancing": "Glancing",
+      "backstab": "Backstab",
+      "parry": "Parry!",
+      "perfectParry": "Perfect Parry!",
+      "perfectRiposte": "Finisher!",
+      "postureBroken": "Posture Broken!",
+      "iframe": "Evaded",
+      "wrongWeapon": "Incompatible weapon!",
+      "slotLocked": "Join a Sect to unlock!",
+      "projectileReflected": "Reflected!"
     }
   }
 }

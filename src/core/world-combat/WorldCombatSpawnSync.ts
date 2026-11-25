@@ -1,14 +1,17 @@
 // CombatEntity factory and zone encounter spawn synchronization for 2.5D world combat.
 
-import type { CombatEntity } from '../contracts/combat'
+import type { CombatEntity, ElementOrPhysical } from '../contracts/combat'
+import type { WeaponQualificationKey } from '../contracts/qualifications'
 import type { WorldSlice } from '../contracts/saveSlices'
-import type { FiveBaseStats } from '../contracts/stats'
+import type { FiveBaseStats, StatModifier } from '../contracts/stats'
 import type { WorldEnemySpawnSpec } from '../contracts/worldRuntime'
+import { WUXING_OVERCOMING, type ElementType } from '../foundation/element'
 import { asCombatEntityId } from '../foundation/ids'
 import { getRealmTierIndex } from '../foundation/realm'
 import { resolveCombatStats } from '../stats/StatCalculator'
 import type { WorldZoneDef } from '../world/WorldMapContract'
 import type { WorldCollisionWorld } from './spatial/WorldCollisionWorld'
+import { resolveMaxBreakGaugeForTier } from './WorldCombatActionRules'
 import type { WorldEnemyActor } from './WorldCombatEnemyAi'
 
 export interface EnemyTemplateEntry {
@@ -19,6 +22,51 @@ export interface EnemyTemplateEntry {
   readonly speed: number
   readonly combatExpReward: number
   readonly isImmortalDummy: boolean
+  readonly weaponQualification?: WeaponQualificationKey
+}
+
+const RESISTANCE_STAT_BY_ELEMENT: Readonly<
+  Record<ElementType, 'woodResistance' | 'fireResistance' | 'earthResistance' | 'metalResistance' | 'waterResistance'>
+> = {
+  wood: 'woodResistance',
+  fire: 'fireResistance',
+  earth: 'earthResistance',
+  metal: 'metalResistance',
+  water: 'waterResistance',
+}
+
+function getCounteringElement(defenderElement: ElementType): ElementType {
+  for (const [attacker, defender] of Object.entries(WUXING_OVERCOMING) as [ElementType, ElementType][]) {
+    if (defender === defenderElement) return attacker
+  }
+  return defenderElement
+}
+
+function buildEnemyNaturalResistanceMods(
+  id: string,
+  element: ElementOrPhysical | undefined,
+  isElite: boolean | undefined,
+  isBoss: boolean | undefined,
+): StatModifier[] {
+  if (!element || element === 'physical') return []
+  const nativeRes = isBoss ? 35 : isElite ? 25 : 15
+  const weaknessElem = getCounteringElement(element)
+  return [
+    {
+      id: `${id}_native_res`,
+      sourceId: id,
+      sourceType: 'realm',
+      stat: RESISTANCE_STAT_BY_ELEMENT[element],
+      flat: nativeRes,
+    },
+    {
+      id: `${id}_weak_res`,
+      sourceId: id,
+      sourceType: 'realm',
+      stat: RESISTANCE_STAT_BY_ELEMENT[weaknessElem],
+      flat: -10,
+    },
+  ]
 }
 
 export function createInitialCombatEntity(input: {
@@ -29,24 +77,28 @@ export function createInitialCombatEntity(input: {
   readonly baseStats: FiveBaseStats
   readonly zoneTierIndex: number
   readonly realmIndex: number
+  readonly element?: ElementOrPhysical
   readonly maxHpBonus?: number
   readonly speedOverride?: number
   readonly undefeatable?: boolean
   readonly isElite?: boolean
   readonly isBoss?: boolean
 }): CombatEntity {
-  const mods =
+  const mods: StatModifier[] =
     (input.maxHpBonus ?? 0) > 0
       ? [
           {
             id: 'tpl_hp',
             sourceId: input.id,
-            sourceType: 'realm' as const,
-            stat: 'maxHp' as const,
+            sourceType: 'realm',
+            stat: 'maxHp',
             flat: input.maxHpBonus,
           },
         ]
       : []
+  if (input.type === 'enemy') {
+    mods.push(...buildEnemyNaturalResistanceMods(input.id, input.element, input.isElite, input.isBoss))
+  }
   const resolved = resolveCombatStats(input.baseStats, mods, { zoneTierIndex: input.zoneTierIndex })
   const finalStats =
     input.speedOverride !== undefined ? { ...resolved, speed: Math.max(10, input.speedOverride) } : resolved
@@ -141,6 +193,7 @@ function buildSpawnedEnemyActor(
     },
     zoneTierIndex: spec.zoneTierIndex,
     realmIndex: getRealmTierIndex(spec.realmId),
+    element: spec.element,
     maxHpBonus: tpl?.maxHpBonus ?? 0,
     speedOverride: tpl?.speed,
     undefeatable: spec.isImmortalDummy,
@@ -148,10 +201,16 @@ function buildSpawnedEnemyActor(
     isBoss: spec.tier === 'boss',
   })
 
+  const tierQualBonus = spec.tier === 'boss' ? 45 : spec.tier === 'elite' ? 20 : 0
+  const weaponQualificationValue = 20 + spec.zoneTierIndex * 40 + tierQualBonus
+  const maxBreakGauge = spec.isImmortalDummy ? 0 : resolveMaxBreakGaugeForTier(spec.tier)
+
   return {
     id: actorId,
     kind: 'enemy_actor',
     spawnSpec: spec,
+    weaponQualification: tpl?.weaponQualification ?? 'fist',
+    weaponQualificationValue,
     homePosition: { ...pos },
     position: { ...pos },
     patrolWaypoints,
@@ -171,6 +230,11 @@ function buildSpawnedEnemyActor(
     lastProgressDistPx: 0,
     lastCombatTimestampMs: nowMs,
     hitFlashRemainingMs: 0,
+    postureBreakStacks: 0,
+    breakGauge: maxBreakGauge,
+    maxBreakGauge,
+    breakRegenDelayRemainingSec: 0,
+    brokenRemainingSec: 0,
   }
 }
 

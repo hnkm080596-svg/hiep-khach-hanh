@@ -15,7 +15,16 @@ export type HeartMethodSlotKind = (typeof HEART_METHOD_SLOT_KINDS)[number]
 export const HEART_METHOD_RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary'] as const
 export type HeartMethodRarity = (typeof HEART_METHOD_RARITIES)[number]
 
-export const COMBAT_BOX_ARCHETYPES = ['unarmed', 'sword', 'body', 'palm'] as const
+export const COMBAT_BOX_ARCHETYPES = [
+  'unarmed',
+  'sword',
+  'body',
+  'palm',
+  'saber',
+  'spear_staff',
+  'dual_dagger',
+  'hidden_flute',
+] as const
 export type CombatBoxArchetype = (typeof COMBAT_BOX_ARCHETYPES)[number]
 
 export const HEART_METHOD_NODE_KINDS = ['direct_enhancement', 'passive_unlock'] as const
@@ -145,11 +154,13 @@ export const combatHeartMethodDefSchema = z
     descriptionKey: z.string().min(1),
     rarity: z.enum(HEART_METHOD_RARITIES),
     archetype: z.enum(COMBAT_BOX_ARCHETYPES),
-    weaponQualification: weaponQualificationKeySchema.optional(),
+    weaponQualification: weaponQualificationKeySchema,
     sectExclusive: z.boolean(),
     requiredSectId: z.string().min(1).nullable(),
     maxLevel: z.number().int().min(1).max(30),
+    lockedSlots: z.array(skillSlotIdSchema).optional(),
     skills: z.array(combatSkillDefSchema).length(4),
+    empoweredSkills: z.array(combatSkillDefSchema).optional(),
     nodes: z.array(heartMethodNodeDefSchema),
   })
   .strict()

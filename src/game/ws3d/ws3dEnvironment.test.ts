@@ -120,15 +120,24 @@ describe('game/ws3d: atmosphere, additive fireflies, 2D pixel foliage, and v2 mu
     cache.disposeAll()
   })
 
-  it('uses AdditiveBlending + depthWrite:false on fireflies and skips water critters on dry elevation fields', async () => {
+  it('uses procedural 0-VRAM instanced AdditiveBlending fireflies, alphaTest fish-school, and skips water critters on dry fields', async () => {
     const fakeImg = { naturalWidth: 64, naturalHeight: 64 } as HTMLImageElement
+    const loadedUrls: string[] = []
     const mockFetch = (async (input: RequestInfo | URL): Promise<Response> => {
-      if (String(input).endsWith('fx-manifest.json')) return new Response(JSON.stringify(SAMPLE_FX_MANIFEST), { status: 200 })
+      const url = String(input)
+      loadedUrls.push(url)
+      if (url.endsWith('fx-manifest.json')) return new Response(JSON.stringify(SAMPLE_FX_MANIFEST), { status: 200 })
       return new Response('{}', { status: 404 })
     }) as typeof fetch
 
-    const cache = new Ws3dAssetCache({ baseUrl: '/', fetchFn: mockFetch, loadImageFn: async () => fakeImg })
-    const dnState = new Ws3dDayNightController().update(0, 0.1, 'night')
+    const cache = new Ws3dAssetCache({
+      baseUrl: '/',
+      fetchFn: mockFetch,
+      loadImageFn: async (src) => { loadedUrls.push(src); return fakeImg },
+    })
+    const dnCtrl = new Ws3dDayNightController()
+    const noonState = dnCtrl.update(0, 0.1, 'noon')
+    const nightState = dnCtrl.update(0, 0.1, 'night')
     const dryField = new Ws3dElevationField(null, 40, 40)
     const wildlife = new Ws3dWildlifeController(cache, { minX: 0, maxX: 40, minZ: 0, maxZ: 40 }, [], false, { wx: 20, wz: 20 }, dryField)
     await wildlife.spawnAll([
@@ -137,21 +146,41 @@ describe('game/ws3d: atmosphere, additive fireflies, 2D pixel foliage, and v2 mu
       { kind: 'fireflies', count: 2 },
     ])
     expect(wildlife.getCount()).toBe(4)
+    expect(loadedUrls.some((u) => u.includes('fireflies.webp'))).toBe(false)
 
-    let additiveFireflyCount = 0
+    let instancedFireflyLayers = 0
     wildlife.root.traverse((obj) => {
-      if (obj instanceof THREE.Mesh && obj.material instanceof THREE.MeshBasicMaterial && obj.material.blending === THREE.AdditiveBlending) {
+      if (obj instanceof THREE.InstancedMesh && obj.material instanceof THREE.MeshBasicMaterial && obj.material.blending === THREE.AdditiveBlending) {
         expect(obj.material.depthWrite).toBe(false)
-        additiveFireflyCount += 1
+        expect(obj.material.map).toBeNull()
+        expect(obj.count).toBeGreaterThanOrEqual(4)
+        instancedFireflyLayers += 1
       }
     })
-    expect(additiveFireflyCount).toBe(2)
+    expect(instancedFireflyLayers).toBe(2)
 
-    wildlife.update(0.05, 1.0, dnState, new THREE.Vector3(0, 0, -1))
+    wildlife.update(0.05, 0.5, noonState, new THREE.Vector3(0, 0, -1))
+    expect(wildlife.root.getObjectByName('WS3D_ProceduralFireflyCores')?.visible).toBe(false)
+    wildlife.update(0.05, 1.0, nightState, new THREE.Vector3(0, 0, -1))
+    expect(wildlife.root.getObjectByName('WS3D_ProceduralFireflyCores')?.visible).toBe(true)
     wildlife.root.updateMatrixWorld(true)
     const raycaster = new THREE.Raycaster(new THREE.Vector3(20, 20, 20), new THREE.Vector3(0, -1, 0))
     expect(raycaster.intersectObject(wildlife.root, true)).toHaveLength(0)
 
+    // Verify wet-field fish-school carries alphaTest >= 0.25 to eliminate dark box artifact (VFX-BUG-03).
+    const wetField = new Ws3dElevationField(SAMPLE_SCENE3D)
+    const wetWildlife = new Ws3dWildlifeController(cache, { minX: 0, maxX: 84, minZ: 0, maxZ: 64 }, [], false, { wx: 42, wz: 34 }, wetField)
+    await wetWildlife.spawnAll([{ kind: 'fish-school', count: 1 }])
+    let sawFishAlphaCutoff = false
+    wetWildlife.root.traverse((obj) => {
+      if (obj instanceof THREE.Mesh && obj.material instanceof THREE.MeshBasicMaterial && obj.rotation.x < -1) {
+        expect(obj.material.alphaTest).toBeGreaterThanOrEqual(0.25)
+        sawFishAlphaCutoff = true
+      }
+    })
+    expect(sawFishAlphaCutoff).toBe(true)
+
+    wetWildlife.dispose()
     wildlife.dispose()
     cache.disposeAll()
   })
@@ -180,6 +209,16 @@ describe('game/ws3d: atmosphere, additive fireflies, 2D pixel foliage, and v2 mu
     expect(built.worldWidthM).toBeCloseTo(84, 3)
     expect(built.worldDepthM).toBeCloseTo(64, 3)
     expect(built.hasWaterSurface).toBe(true)
+    expect(built.zoneRoot.getObjectByName('WS3D_WaterSurfaceRipples')).toBeDefined()
+    const lanternHalo = built.zoneRoot.getObjectByName('WS3D_NightLanternHalo') as THREE.Sprite | undefined
+    expect(lanternHalo).toBeInstanceOf(THREE.Sprite)
+    const haloTex = lanternHalo?.material.map as THREE.DataTexture | null
+    expect(haloTex).not.toBeNull()
+    expect((haloTex!.image.data as Uint8Array)[3]).toBe(0)
+    dayNight.update(0, 0.1, 'noon')
+    expect(lanternHalo?.visible).toBe(false)
+    dayNight.update(0, 0.1, 'night')
+    expect(lanternHalo?.visible).toBe(true)
     expect(built.interactiveMeshes).toHaveLength(2)
     expect(built.placedDepthCount).toBe(5)
     expect(built.getGroundHeight(42, 34)).toBeCloseTo(0, 2)

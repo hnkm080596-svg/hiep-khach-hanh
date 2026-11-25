@@ -41,6 +41,7 @@ function makeSkill(
     engageRangePx,
     ...(element === 'physical' ? {} : { sealElement: element, sealStacksToAdd: 1 }),
     canTriggerReactions: element !== 'physical',
+    comboExecutionMode: 'per_cast_cycle',
     audioId: 'gl_skill_empty_001',
     stages: [
       {
@@ -49,6 +50,7 @@ function makeSkill(
         animFrames: 8,
         animFps: 16,
         contactFrame: 4,
+        stagePowerRatio: 1,
         targetingMode,
         forwardGroundOffsetPx: 32,
         defaultAoeRadiusPx: aoeRadiusPx,
@@ -127,9 +129,11 @@ const RAW_COMBAT_HEART_METHODS: readonly CombatHeartMethodDef[] = [
     descriptionKey: 'heartMethods.vo_mon_basic_kit.desc',
     rarity: 'common',
     archetype: 'unarmed',
+    weaponQualification: 'fist',
     sectExclusive: false,
     requiredSectId: null,
     maxLevel: 15,
+    lockedSlots: ['special', 'agile', 'ultimate'],
     skills: [...VO_MON_BASIC_SKILLS],
     nodes: [
       makeDirectNode('vo_mon_node_might', 'might', 6, [], 'auto', 0.06),
@@ -144,6 +148,7 @@ const RAW_COMBAT_HEART_METHODS: readonly CombatHeartMethodDef[] = [
     descriptionKey: 'heartMethods.thanh_phong_kiem_quyet.desc',
     rarity: 'uncommon',
     archetype: 'sword',
+    weaponQualification: 'sword',
     sectExclusive: false,
     requiredSectId: null,
     maxLevel: 18,
@@ -154,7 +159,7 @@ const RAW_COMBAT_HEART_METHODS: readonly CombatHeartMethodDef[] = [
       makeSkill('thanh_phong_van_kiem', 'ultimate', 'metal', 2.25, 28, 10.5, 140, 'self_aoe', 'vfx_wuxing_burst', 120),
     ],
     nodes: [
-      makeDirectNode('tpkq_node_pierce', 'metalPenetration', 0.04, [], 'special', 0.08),
+      makeDirectNode('tpkq_node_pierce', 'metalPenetration', 4, [], 'special', 0.08),
       makeDirectNode('tpkq_node_crit', 'critRating', 35, ['tpkq_node_pierce'], 'ultimate', 0.08),
       makePassiveNode('tpkq_node_p_edge', 'passive_keen_edge', ['tpkq_node_pierce']),
       makePassiveNode('tpkq_node_p_gale', 'passive_gale_stride', ['tpkq_node_crit']),
@@ -166,6 +171,7 @@ const RAW_COMBAT_HEART_METHODS: readonly CombatHeartMethodDef[] = [
     descriptionKey: 'heartMethods.kim_cang_ban_thach_cong.desc',
     rarity: 'rare',
     archetype: 'body',
+    weaponQualification: 'fist',
     sectExclusive: false,
     requiredSectId: null,
     maxLevel: 20,
@@ -177,7 +183,14 @@ const RAW_COMBAT_HEART_METHODS: readonly CombatHeartMethodDef[] = [
     ],
     nodes: [
       makeDirectNode('kcbc_node_armor', 'armorRating', 45, [], 'special', 0.07),
-      makeDirectNode('kcbc_node_hp', 'maxHp', 60, ['kcbc_node_armor'], 'ultimate', 0.08),
+      {
+        ...makeDirectNode('kcbc_node_hp', 'maxHp', 60, ['kcbc_node_armor'], 'ultimate', 0.08),
+        statModifiers: [
+          { id: 'node_mod_kcbc_node_hp', sourceId: 'kcbc_node_hp', sourceType: 'heart_method', stat: 'maxHp', flat: 60 },
+          { id: 'node_mod_kcbc_node_guard', sourceId: 'kcbc_node_hp', sourceType: 'heart_method', stat: 'guardRating', flat: 35 },
+          { id: 'node_mod_kcbc_node_cavoid', sourceId: 'kcbc_node_hp', sourceType: 'heart_method', stat: 'critAvoidanceRating', flat: 30 },
+        ],
+      },
       makePassiveNode('kcbc_node_p_iron', 'passive_iron_ribs', ['kcbc_node_armor']),
       makePassiveNode('kcbc_node_p_earth', 'passive_earth_guard', ['kcbc_node_hp']),
     ],
@@ -188,6 +201,7 @@ const RAW_COMBAT_HEART_METHODS: readonly CombatHeartMethodDef[] = [
     descriptionKey: 'heartMethods.ngu_hanh_am_duong_chuong.desc',
     rarity: 'rare',
     archetype: 'palm',
+    weaponQualification: 'fist',
     sectExclusive: false,
     requiredSectId: null,
     maxLevel: 20,

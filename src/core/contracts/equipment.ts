@@ -5,6 +5,7 @@
 import { z } from 'zod'
 import { ELEMENTS } from '../foundation/element'
 import { REALM_IDS } from '../foundation/realm'
+import { weaponQualificationKeySchema } from './qualifications'
 import { statModifierSchema } from './stats'
 
 export const EQUIPMENT_SLOT_IDS = [
@@ -45,6 +46,7 @@ export const equipmentItemInstanceSchema = z
     templateId: z.string().min(1),
     nameKey: z.string().min(1),
     slotId: z.enum(EQUIPMENT_SLOT_IDS),
+    weaponType: weaponQualificationKeySchema.optional(),
     tierIndex: z.number().int().min(0).max(5),
     rarity: z.enum(EQUIPMENT_RARITIES),
     setId: z.string().min(1).optional(),
@@ -132,6 +134,7 @@ export const merchantCatalogEntrySchema = z
     templateId: z.string().min(1),
     nameKey: z.string().min(1),
     slotId: z.enum(EQUIPMENT_SLOT_IDS),
+    weaponType: weaponQualificationKeySchema.optional(),
     tierIndex: z.number().int().min(0).max(5),
     rarity: z.enum(EQUIPMENT_RARITIES),
     silverPrice: z.number().int().positive(),

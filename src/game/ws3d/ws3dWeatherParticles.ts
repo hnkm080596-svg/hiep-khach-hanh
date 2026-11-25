@@ -269,3 +269,82 @@ void main() {
   if (alpha < 0.003) discard;
   gl_FragColor = vec4(uFogColor, alpha);
 }`
+
+export interface FireflyMoteState {
+  readonly homeX: number; readonly homeZ: number; readonly baseY: number
+  readonly phase: number; readonly speed: number; readonly radiusX: number; readonly radiusZ: number
+}
+
+export interface FireflyPoolRuntime {
+  readonly coreMesh: THREE.InstancedMesh
+  readonly haloMesh: THREE.InstancedMesh
+  readonly coreMat: THREE.MeshBasicMaterial
+  readonly haloMat: THREE.MeshBasicMaterial
+  readonly motes: readonly FireflyMoteState[]
+}
+
+const NOOP_FIREFLY_RAYCAST = (): void => undefined
+
+export function createProceduralFireflyPool(
+  root: THREE.Group,
+  clusterCount: number,
+  bounds: { readonly minX: number; readonly maxX: number; readonly minZ: number; readonly maxZ: number },
+  getGroundHeight: (wx: number, wz: number) => number,
+  rng: () => number,
+  disposables: { dispose: () => void }[],
+): FireflyPoolRuntime {
+  const spanX = Math.max(8, bounds.maxX - bounds.minX)
+  const spanZ = Math.max(8, bounds.maxZ - bounds.minZ)
+  const moteCount = Math.min(48, Math.max(4, clusterCount * 5))
+  const motes: FireflyMoteState[] = []
+  for (let i = 0; i < moteCount; i += 1) {
+    const homeX = bounds.minX + spanX * (0.14 + rng() * 0.72)
+    const homeZ = bounds.minZ + spanZ * (0.14 + rng() * 0.72)
+    motes.push({
+      homeX, homeZ, baseY: getGroundHeight(homeX, homeZ) + 0.95 + rng() * 1.15,
+      phase: rng() * Math.PI * 2, speed: 0.55 + rng() * 0.65, radiusX: 1.6 + rng() * 2.2, radiusZ: 1.4 + rng() * 2.0,
+    })
+  }
+  const coreGeo = new THREE.IcosahedronGeometry(0.042, 1)
+  const haloGeo = new THREE.IcosahedronGeometry(0.115, 1)
+  const coreMat = new THREE.MeshBasicMaterial({ color: 0xf4ffaa, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })
+  const haloMat = new THREE.MeshBasicMaterial({ color: 0xffd966, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })
+  const coreMesh = new THREE.InstancedMesh(coreGeo, coreMat, moteCount)
+  const haloMesh = new THREE.InstancedMesh(haloGeo, haloMat, moteCount)
+  coreMesh.name = 'WS3D_ProceduralFireflyCores'; haloMesh.name = 'WS3D_ProceduralFireflyHalos'
+  coreMesh.frustumCulled = false; haloMesh.frustumCulled = false
+  coreMesh.renderOrder = 7; haloMesh.renderOrder = 7
+  coreMesh.visible = false; haloMesh.visible = false
+  coreMesh.raycast = NOOP_FIREFLY_RAYCAST; haloMesh.raycast = NOOP_FIREFLY_RAYCAST
+  disposables.push(coreGeo, haloGeo, coreMat, haloMat)
+  root.add(haloMesh, coreMesh)
+  return { coreMesh, haloMesh, coreMat, haloMat, motes }
+}
+
+export function stepProceduralFireflyPool(
+  pool: FireflyPoolRuntime | null,
+  dummy: THREE.Object3D,
+  elapsedSec: number,
+  nightFactor: number,
+): void {
+  if (!pool) return
+  const nightVis = Math.max(0, Math.min(1, (nightFactor - 0.25) / 0.32))
+  const visible = nightVis > 0.02
+  pool.coreMesh.visible = visible
+  pool.haloMesh.visible = visible
+  if (!visible) return
+  pool.coreMat.opacity = 0.88 * nightVis
+  pool.haloMat.opacity = 0.16 * nightVis
+  for (let i = 0; i < pool.motes.length; i += 1) {
+    const m = pool.motes[i]!
+    const t = elapsedSec * m.speed + m.phase
+    const pulse = 0.55 + 0.45 * Math.sin(elapsedSec * 3.4 + m.phase * 2.3)
+    dummy.position.set(m.homeX + Math.sin(t * 0.65) * m.radiusX, m.baseY + Math.sin(t * 1.45 + m.phase) * 0.42, m.homeZ + Math.cos(t * 0.52) * m.radiusZ)
+    dummy.scale.setScalar(0.75 + pulse * 0.55); dummy.updateMatrix()
+    pool.coreMesh.setMatrixAt(i, dummy.matrix)
+    dummy.scale.setScalar(0.85 + pulse * 0.75); dummy.updateMatrix()
+    pool.haloMesh.setMatrixAt(i, dummy.matrix)
+  }
+  pool.coreMesh.instanceMatrix.needsUpdate = true
+  pool.haloMesh.instanceMatrix.needsUpdate = true
+}

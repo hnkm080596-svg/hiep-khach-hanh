@@ -1,6 +1,7 @@
 // Rule A13 Martial Sect Isolation Kit with 8 narrow extension ports covering all 5 Wu Xing sects.
 // Core systems only invoke this narrow interface and never branch on concrete sectId values.
 
+import type { DualSealAffixDef } from '../contracts/dualSealAffix'
 import type {
   CombatHeartMethodDef,
   CultivationHeartMethodDef,
@@ -155,6 +156,7 @@ export interface SectModuleContentCatalog {
   readonly cultivationMethods: readonly CultivationHeartMethodDef[]
   readonly combatBoxes: readonly CombatHeartMethodDef[]
   readonly passives: readonly SharedPassiveDef[]
+  readonly dualSealAffixes?: readonly DualSealAffixDef[]
 }
 
 export interface MartialSectModule<TPersisted = Record<string, unknown>> {

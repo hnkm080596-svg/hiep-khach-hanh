@@ -50,7 +50,7 @@ export const THIEU_LAM_ZONE_DEF: WorldZoneDef = {
       npcId: 'npc_thieu_lam_huyen_tu',
       nameKey: 'npc.thieu_lam_huyen_tu.name',
       role: 'sect_envoy',
-      position: { x: 1990, y: 1861 },
+      position: { x: 1926, y: 1795 },
       interactRadiusPx: 110,
       sectId: 'thieu_lam',
       dialogKey: 'npc.thieu_lam_huyen_tu.dialog',

@@ -1,7 +1,10 @@
 // Detached M2/M3 combat hit-resolver hook & bonus output applier for WorldCombatRuntime.
 
+import { applyCombatContextDamageCap } from '../combat/CombatRulesetGuardrails'
 import type { EntityVitalsSystem } from '../combat/EntityVitalsSystem'
-import type { CombatEntity } from '../contracts/combat'
+import type { CombatContext, CombatEntity, SkillSlotId } from '../contracts/combat'
+import type { WeaponQualificationKey } from '../contracts/qualifications'
+import { isPlayerBareHanded, UNARMED_NATURAL_ARMOR_PIERCE_BONUS } from '../equipment/UnarmedMastery'
 import type { ElementType } from '../foundation/element'
 import { evaluateActiveSectCombatGauge } from '../sect/MartialSectSystem'
 import type { M2CombatResolverHook } from './WorldCombatHitResolver'
@@ -18,29 +21,82 @@ import {
   tryTriggerNatalLethalGuard,
 } from './WorldCombatM4Helper'
 
+function applySlotCooldownReductions(
+  output: M2CombatBonusOutput,
+  reduceSlotCooldownFn?: (slotId: SkillSlotId, sec: number) => void,
+  agileCooldownReduceFn?: (sec: number) => void,
+): void {
+  const slotMap = output.cooldownReduceBySlot
+  if (slotMap && reduceSlotCooldownFn) {
+    for (const [slotId, sec] of Object.entries(slotMap) as [SkillSlotId, number][]) {
+      if (sec > 0) reduceSlotCooldownFn(slotId, sec)
+    }
+    const extraAgile = output.agileCooldownReduceSec - (slotMap.agile ?? 0)
+    if (extraAgile > 0) reduceSlotCooldownFn('agile', extraAgile)
+    return
+  }
+  if (output.agileCooldownReduceSec <= 0) return
+  if (reduceSlotCooldownFn) reduceSlotCooldownFn('agile', output.agileCooldownReduceSec)
+  else agileCooldownReduceFn?.(output.agileCooldownReduceSec)
+}
+
+function applyM2TargetEffects(input: {
+  readonly output: M2CombatBonusOutput
+  readonly vitals: EntityVitalsSystem
+  readonly playerId: string
+  readonly targetEntity?: CombatEntity
+  readonly applyTargetDebuffsFn?: (
+    targetId: string,
+    debuffs: { readonly healCutFraction?: number; readonly slowFraction?: number },
+  ) => void
+  readonly combatContext: CombatContext
+  readonly minTargetHp?: number
+}): void {
+  const { output, vitals, playerId, targetEntity, applyTargetDebuffsFn, combatContext } = input
+  if (!targetEntity || !targetEntity.alive) return
+  if (output.bonusDamage > 0) {
+    const capped = applyCombatContextDamageCap(Math.round(output.bonusDamage), targetEntity.maxHp, combatContext)
+    vitals.applyDirectDamage(targetEntity, Math.round(capped), 'damage', playerId, input.minTargetHp)
+  }
+  if ((output.targetMpDrainRatio ?? 0) > 0 && targetEntity.maxMp > 0) {
+    vitals.spendMp(targetEntity, Math.max(1, Math.round(targetEntity.maxMp * output.targetMpDrainRatio!)), playerId)
+  }
+  if (applyTargetDebuffsFn && ((output.healCutFraction ?? 0) > 0 || (output.slowFraction ?? 0) > 0)) {
+    applyTargetDebuffsFn(targetEntity.id, {
+      healCutFraction: output.healCutFraction,
+      slowFraction: output.slowFraction,
+    })
+  }
+}
+
 export function applyM2BonusOutputToEntities(input: {
   readonly output: M2CombatBonusOutput
   readonly vitals: EntityVitalsSystem
   readonly playerEntity: CombatEntity
   readonly targetEntity?: CombatEntity
   readonly agileCooldownReduceFn?: (sec: number) => void
+  readonly reduceSlotCooldownFn?: (slotId: SkillSlotId, sec: number) => void
+  readonly applyTargetDebuffsFn?: (
+    targetId: string,
+    debuffs: { readonly healCutFraction?: number; readonly slowFraction?: number },
+  ) => void
+  readonly combatContext?: CombatContext
+  readonly minTargetHp?: number
 }): void {
-  const { output, vitals, playerEntity, targetEntity, agileCooldownReduceFn } = input
-  if (output.healHp > 0) {
-    vitals.applyHealing(playerEntity, output.healHp, 'healing', 'm2_bonus')
-  }
-  if (output.restoreMp > 0) {
-    vitals.applyRealtimeRegen(playerEntity, { mp: output.restoreMp }, 'm2_bonus')
-  }
-  if (output.shieldWard > 0) {
-    vitals.grantExternalWard(playerEntity, output.shieldWard, 'm2_set_shield')
-  }
-  if (output.bonusDamage > 0 && targetEntity && targetEntity.alive) {
-    vitals.applyDirectDamage(targetEntity, Math.round(output.bonusDamage), 'damage', playerEntity.id)
-  }
-  if (output.agileCooldownReduceSec > 0 && agileCooldownReduceFn) {
-    agileCooldownReduceFn(output.agileCooldownReduceSec)
-  }
+  const { output, vitals, playerEntity, targetEntity, agileCooldownReduceFn, reduceSlotCooldownFn, applyTargetDebuffsFn } = input
+  if (output.healHp > 0) vitals.applyHealing(playerEntity, output.healHp, 'healing', 'm2_bonus')
+  if (output.restoreMp > 0) vitals.applyRealtimeRegen(playerEntity, { mp: output.restoreMp }, 'm2_bonus')
+  if (output.shieldWard > 0) vitals.grantExternalWard(playerEntity, output.shieldWard, 'm2_set_shield')
+  applyM2TargetEffects({
+    output,
+    vitals,
+    playerId: playerEntity.id,
+    targetEntity,
+    applyTargetDebuffsFn,
+    combatContext: input.combatContext ?? 'pve',
+    minTargetHp: input.minTargetHp,
+  })
+  applySlotCooldownReductions(output, reduceSlotCooldownFn, agileCooldownReduceFn)
 }
 
 export function createM2CombatResolverHook(input: {
@@ -49,22 +105,41 @@ export function createM2CombatResolverHook(input: {
   readonly vitals: EntityVitalsSystem
   readonly hasTargetSeal: (targetId: string) => boolean
   readonly getTargetSealStacks?: (targetId: string) => Partial<Readonly<Record<ElementType, number>>>
+  readonly getMinTargetHp?: (casterId: string) => number
   readonly reduceAgileCooldown: (sec: number) => void
+  readonly reduceSlotCooldown?: (slotId: SkillSlotId, sec: number) => void
+  readonly applyTargetDebuffs?: (
+    targetId: string,
+    debuffs: { readonly healCutFraction?: number; readonly slowFraction?: number },
+  ) => void
 }): M2CombatResolverHook {
   return {
-    getPreHitBonuses: (slotId, skillElement = 'physical') => {
+    getPreHitBonuses: (slotId, skillElement = 'physical', skillWeaponQualification?: WeaponQualificationKey) => {
       const ctx = input.getContext()
       if (!ctx) return { armorPierceBonus: 0, scopedCritChanceBonus: 0, scopedCritDamageBonus: 0 }
       const talentSet = new Set(ctx.progression.selectedTalentIds)
       const cast = input.bridge.talentState.getSkillCastModifiers(talentSet, slotId)
-      const quals = input.bridge.resolveAttackQualifications(ctx, skillElement)
+      const quals = input.bridge.resolveAttackQualifications(ctx, skillElement, skillWeaponQualification)
+      const unarmedPierce = isPlayerBareHanded(ctx.equipment, ctx.equipmentSuppressed)
+        ? UNARMED_NATURAL_ARMOR_PIERCE_BONUS
+        : 0
       return {
-        armorPierceBonus: input.bridge.talentState.peekArmorPenetration(talentSet),
+        armorPierceBonus: input.bridge.talentState.peekArmorPenetration(talentSet) + unarmedPierce,
         scopedCritChanceBonus: cast.scopedCritChanceBonus,
         scopedCritDamageBonus: cast.scopedCritDamageBonus,
+        attackerWeaponKey: quals.weaponKey,
         attackerWeaponQualification: quals.weaponQualification,
         attackerElementQualification: quals.elementQualification,
       }
+    },
+    getDefenderWeaponQualification: (weaponKey) => {
+      const ctx = input.getContext()
+      return ctx ? input.bridge.resolveDefenderWeaponQualification(ctx.progression, weaponKey) : 0
+    },
+    tryGetGemSealInjectionElement: (slotId) => {
+      const ctx = input.getContext()
+      if (!ctx) return null
+      return input.bridge.tryConsumeGemSealInjection(slotId, ctx.equipment, ctx.equipmentSuppressed)
     },
     getIncomingDamageMultiplier: (player) => {
       const ctx = input.getContext()
@@ -107,40 +182,53 @@ export function createM2CombatResolverHook(input: {
         progression: ctx.progression,
         suppressed: ctx.equipmentSuppressed,
       })
-      const extra =
-        res.extraFinalDamageMult > 1
-          ? Math.round(player.combatEntity.stats.might * (res.extraFinalDamageMult - 1))
-          : 0
+      const extra = res.extraFinalDamageMult > 1 ? Math.round(hpDamage * (res.extraFinalDamageMult - 1)) : 0
       applyM2BonusOutputToEntities({
         output: { ...res, bonusDamage: res.bonusDamage + extra },
         vitals: input.vitals,
         playerEntity: player.combatEntity,
         targetEntity: target.combatEntity,
         agileCooldownReduceFn: input.reduceAgileCooldown,
+        reduceSlotCooldownFn: input.reduceSlotCooldown,
+        applyTargetDebuffsFn: input.applyTargetDebuffs,
+        minTargetHp: input.getMinTargetHp?.(player.id),
       })
       recordM4PlayerHitTelemetry({ natalWeapon: ctx.natalWeapon, damageElement, hpDamage, healHp: res.healHp })
     },
-    onReactionTriggered: ({ player, target }) => {
+    onReactionTriggered: ({ player, target, preReactionSeals, triggerElement, playerSlice }) => {
       const ctx = input.getContext()
       if (!ctx) return
-      const targetSealStacks = input.getTargetSealStacks?.(target.id) ?? {}
+      const targetSealStacks = preReactionSeals ?? input.getTargetSealStacks?.(target.id) ?? {}
       applyM2BonusOutputToEntities({
         output: input.bridge.onReactionTriggered(
           player.combatEntity.stats,
           ctx.equipmentSuppressed,
           ctx.progression,
           targetSealStacks,
+          triggerElement,
+          playerSlice,
         ),
         vitals: input.vitals,
         playerEntity: player.combatEntity,
         targetEntity: target.combatEntity,
+        agileCooldownReduceFn: input.reduceAgileCooldown,
+        reduceSlotCooldownFn: input.reduceSlotCooldown,
+        applyTargetDebuffsFn: input.applyTargetDebuffs,
+        minTargetHp: input.getMinTargetHp?.(player.id),
       })
       recordM4ReactionTelemetry(ctx.natalWeapon)
     },
-    onEnemyKilled: (expGained, playerSlice) => {
+    onEnemyKilled: (expGained, playerSlice, killElement, skillWeaponQualification) => {
       const ctx = input.getContext()
       if (!ctx) return
-      input.bridge.onEnemyKilled(expGained, playerSlice, ctx.progression, ctx)
+      input.bridge.onEnemyKilled(
+        expGained,
+        playerSlice,
+        ctx.progression,
+        ctx,
+        killElement,
+        skillWeaponQualification,
+      )
       recordM4EnemyKillTelemetry(ctx.natalWeapon, expGained)
     },
     onPlayerDamaged: ({ player, enemy, damageTaken, hpDamage, wardAbsorbed, wardBrokeNow }) => {
@@ -162,6 +250,10 @@ export function createM2CombatResolverHook(input: {
         vitals: input.vitals,
         playerEntity: player.combatEntity,
         targetEntity: enemy.combatEntity,
+        agileCooldownReduceFn: input.reduceAgileCooldown,
+        reduceSlotCooldownFn: input.reduceSlotCooldown,
+        applyTargetDebuffsFn: input.applyTargetDebuffs,
+        minTargetHp: input.getMinTargetHp?.(player.id),
       })
       recordM4PlayerDamagedTelemetry({ natalWeapon: ctx.natalWeapon, hpDamage, wardAbsorbed })
     },

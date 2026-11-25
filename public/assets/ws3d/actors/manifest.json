@@ -13,7 +13,18 @@
         "attack",
         "hurt",
         "die",
-        "rest"
+        "rest",
+        "attack_fist_1",
+        "attack_fist_2",
+        "attack_fist_3",
+        "combat_idle_fist",
+        "combat_idle_single",
+        "attack_tl_jab",
+        "attack_tl_hook",
+        "attack_tl_shoulder",
+        "skill_tl_thiet_bo_sam",
+        "skill_tl_van_phat_leap",
+        "skill_tl_nhu_lai_palm"
       ],
       "outlineThickness": 0.01
     },
@@ -29,7 +40,18 @@
         "attack",
         "hurt",
         "die",
-        "rest"
+        "rest",
+        "attack_fist_1",
+        "attack_fist_2",
+        "attack_fist_3",
+        "combat_idle_fist",
+        "combat_idle_single",
+        "attack_tl_jab",
+        "attack_tl_hook",
+        "attack_tl_shoulder",
+        "skill_tl_thiet_bo_sam",
+        "skill_tl_van_phat_leap",
+        "skill_tl_nhu_lai_palm"
       ],
       "outlineThickness": 0.01
     },

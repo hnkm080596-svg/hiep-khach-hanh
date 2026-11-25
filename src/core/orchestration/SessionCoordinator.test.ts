@@ -209,10 +209,12 @@ describe('SessionCoordinator lifecycle, restore order, and 60Hz/1Hz orchestratio
     expect(session.getDetachedSlices().progression?.selectedTalentIds).toHaveLength(1)
     expect(session.advanceHiddenBodyTrial('innate').completedHiddenBodyRealm).toBe('innate')
 
-    // Wire Huyet Chien Bat Khuat (<45% HP heal bonus), Co Chu Nhat Trich (+10% MP), and full Huyen Thiet 6pc thorns.
+    // Wire Huyet Chien Bat Khuat (<45% HP heal bonus), Co Chu Nhat Trich (+10% MP), and bare-handed 5pc->6pc Huyen Thiet.
     const slices = session.getDetachedSlices()
+    slices.progression!.ownedCombatHeartMethodIds.push('kim_cang_ban_thach_cong')
+    slices.combat.equippedCombatKitId = 'kim_cang_ban_thach_cong'
     slices.progression!.selectedTalentIds = ['co_chu_nhat_trich', 'huyet_chien_bat_khuat', 'boi_thuy_nhat_chien']
-    const slots = ['weapon', 'helmet', 'armor', 'boots', 'ring', 'necklace'] as const
+    const slots = ['helmet', 'armor', 'boots', 'ring', 'necklace'] as const
     for (const s of slots) {
       slices.equipment!.equipped[s] = createEquipmentItemInstance({
         instanceId: `ht_${s}`,

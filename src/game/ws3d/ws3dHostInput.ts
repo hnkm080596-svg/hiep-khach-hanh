@@ -149,12 +149,7 @@ export interface Ws3dInputOptions {
 }
 
 const DIRECTION_KEYS = new Set(['KeyW', 'KeyS', 'KeyA', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'])
-const SKILL_BY_CODE: Readonly<Record<string, SkillSlotId>> = {
-  Digit1: 'auto',
-  Digit2: 'special',
-  Digit3: 'agile',
-  Digit4: 'ultimate',
-}
+const SKILL_BY_CODE: Readonly<Record<string, SkillSlotId>> = { Digit1: 'auto', Digit2: 'special', Digit3: 'agile', Digit4: 'ultimate' }
 
 function isEditableEventTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false
@@ -168,13 +163,8 @@ export function resolveWs3dZoneAndManifest(
   fallbackZoneDef: WorldZoneDef,
   fallbackManifest: WorldZoneGroundManifestDef,
 ): { readonly zoneDef: WorldZoneDef; readonly groundManifest: WorldZoneGroundManifestDef } {
-  const zoneDef =
-    coordinator.getResolvedWorldZone(zoneId) ??
-    getWorldZone(zoneId) ??
-    (fallbackZoneDef.id === zoneId ? fallbackZoneDef : STARTER_ZONE_DEF)
-  const groundManifest =
-    getZoneGroundManifest(zoneDef.id) ??
-    (fallbackManifest.zoneId === zoneDef.id ? fallbackManifest : STARTER_ZONE_GROUND_MANIFEST)
+  const zoneDef = coordinator.getResolvedWorldZone(zoneId) ?? getWorldZone(zoneId) ?? (fallbackZoneDef.id === zoneId ? fallbackZoneDef : STARTER_ZONE_DEF)
+  const groundManifest = getZoneGroundManifest(zoneDef.id) ?? (fallbackManifest.zoneId === zoneDef.id ? fallbackManifest : STARTER_ZONE_GROUND_MANIFEST)
   return { zoneDef, groundManifest }
 }
 
@@ -207,6 +197,50 @@ export function pollAutoWalkPortalTrigger(
       return
     }
   }
+}
+
+function raymarchHeightfield(ray: THREE.Ray, heightfield: Ws3dHeightfield, outVec: THREE.Vector3): boolean {
+  const { origin, direction } = ray
+  if (direction.y >= -0.02) return false
+  let prevT = 1
+  let prevDiff = origin.y + direction.y * prevT - heightfield.sampleHeight(origin.x + direction.x * prevT, origin.z + direction.z * prevT)
+  for (let t = 1.6; t <= 115; t += 0.6) {
+    const diff = origin.y + direction.y * t - heightfield.sampleHeight(origin.x + direction.x * t, origin.z + direction.z * t)
+    if (prevDiff >= 0 && diff <= 0) {
+      let lo = prevT; let hi = t
+      for (let b = 0; b < 6; b += 1) {
+        const mid = (lo + hi) * 0.5
+        if (origin.y + direction.y * mid - heightfield.sampleHeight(origin.x + direction.x * mid, origin.z + direction.z * mid) > 0) lo = mid
+        else hi = mid
+      }
+      outVec.copy(origin).addScaledVector(direction, (lo + hi) * 0.5)
+      return true
+    }
+    prevT = t; prevDiff = diff
+  }
+  return false
+}
+
+export function resolveGroundClickRay(
+  raycaster: THREE.Raycaster,
+  terrainMeshes: readonly THREE.Object3D[],
+  heightfield: Ws3dHeightfield | null,
+  heroGroundY: number,
+  groundPlane: THREE.Plane,
+  outVec: THREE.Vector3,
+): boolean {
+  if (terrainMeshes.length > 0) {
+    const groundHits = raycaster.intersectObjects(terrainMeshes as THREE.Object3D[], false)
+    for (const hit of groundHits) {
+      if (!heightfield || Math.abs(hit.point.y - heightfield.sampleHeight(hit.point.x, hit.point.z)) <= 0.85) {
+        outVec.copy(hit.point)
+        return true
+      }
+    }
+  }
+  if (heightfield && raymarchHeightfield(raycaster.ray, heightfield, outVec)) return true
+  groundPlane.constant = -heroGroundY
+  return raycaster.ray.intersectPlane(groundPlane, outVec) !== null
 }
 
 export class Ws3dHostInputController {
@@ -270,16 +304,8 @@ export class Ws3dHostInputController {
     }
 
     const terrainMeshes = this.opts.getTerrainMeshes?.() ?? []
-    if (terrainMeshes.length > 0) {
-      const groundHits = this.raycaster.intersectObjects(terrainMeshes as THREE.Object3D[], false)
-      if (groundHits.length > 0 && groundHits[0]) {
-        this.dispatchWalkableClick(groundHits[0].point.x, groundHits[0].point.z)
-        return
-      }
-    }
-
-    this.groundPlane.constant = -(this.opts.getHeroGroundY?.() ?? 0)
-    if (this.raycaster.ray.intersectPlane(this.groundPlane, this.hitVec)) {
+    const hf = this.opts.getHeightfield?.() ?? null
+    if (resolveGroundClickRay(this.raycaster, terrainMeshes, hf, this.opts.getHeroGroundY?.() ?? 0, this.groundPlane, this.hitVec)) {
       this.dispatchWalkableClick(this.hitVec.x, this.hitVec.z)
     }
   }
@@ -307,6 +333,7 @@ export class Ws3dHostInputController {
     if (event.repeat) return
     const slot = SKILL_BY_CODE[event.code]
     if (slot) { this.opts.onCommand({ kind: 'cast_skill', slotId: slot }); return }
+    if (event.code === 'KeyQ') { this.opts.onCommand({ kind: 'parry' }); return }
     if (event.code === 'KeyR') this.opts.onCommand({ kind: 'toggle_rest' })
   }
 

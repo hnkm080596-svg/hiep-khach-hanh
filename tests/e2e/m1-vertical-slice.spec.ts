@@ -46,7 +46,7 @@ async function readSavedEnvelope(page: Page): Promise<SavedEnvelopeShape> {
 async function readSceneDiagnostics(page: Page): Promise<{
   playerPos: { x: number; y: number } | null
   heroGroundY: number
-  is2dCardActive: boolean
+  is3dCelActive: boolean
   enemies: Record<string, { x: number; y: number }>
   textureKeys: string[]
   hasWaterSurface: boolean
@@ -61,7 +61,7 @@ async function readSceneDiagnostics(page: Page): Promise<{
             playerRenderer?: {
               container?: { x: number; y: number }
               getHeroGroundY?: () => number
-              is2dCardActive?: () => boolean
+              is3dCelActive?: () => boolean
             }
             enemyRenderer?: {
               nodes?: Map<string, { container: { x: number; y: number } }>
@@ -90,7 +90,7 @@ async function readSceneDiagnostics(page: Page): Promise<{
     return {
       playerPos: playerContainer ? { x: playerContainer.x, y: playerContainer.y } : null,
       heroGroundY: scene?.playerRenderer?.getHeroGroundY?.() ?? 0,
-      is2dCardActive: Boolean(scene?.playerRenderer?.is2dCardActive?.()),
+      is3dCelActive: Boolean(scene?.playerRenderer?.is3dCelActive?.()),
       enemies,
       textureKeys: scene?.textures?.getTextureKeys?.() ?? [],
       hasWaterSurface: Boolean(scene?.zoneBuilder?.hasWaterSurface),
@@ -182,7 +182,7 @@ test('M1 vertical slice: boot, enemy patrol, WASD/click move, 4 skills, combat &
   expect(t1.tickCount).toBeGreaterThan(t0.tickCount)
   expect(t1.simSeconds).toBeGreaterThan(t0.simSeconds)
 
-  // Verify Wutong 1:1 proto textures (shared GPU texture bank), water, glow, actors, and 2D sprite card baker load cleanly.
+  // Verify Wutong 1:1 proto textures (shared GPU texture bank), water, glow, and direct 3D cel-anime actors load cleanly.
   await expect
     .poll(
       async () => {
@@ -192,7 +192,7 @@ test('M1 vertical slice: boot, enemy patrol, WASD/click move, 4 skills, combat &
         ).length
         return (
           protoTexCount >= 10 &&
-          diag.is2dCardActive &&
+          diag.is3dCelActive &&
           diag.hasWaterSurface &&
           diag.glowLightCount > 0 &&
           diag.placedDepthCount >= 100 &&
@@ -208,7 +208,7 @@ test('M1 vertical slice: boot, enemy patrol, WASD/click move, 4 skills, combat &
   ).length
   expect(protoTexCount).toBeGreaterThanOrEqual(10)
   expect(protoTexCount).toBeLessThanOrEqual(40)
-  expect(bootDiag.is2dCardActive).toBe(true)
+  expect(bootDiag.is3dCelActive).toBe(true)
   expect(bootDiag.hasWaterSurface).toBe(true)
   expect(bootDiag.glowLightCount).toBeGreaterThan(0)
   expect(bootDiag.placedDepthCount).toBeGreaterThanOrEqual(100)
@@ -295,17 +295,16 @@ test('M1 vertical slice: boot, enemy patrol, WASD/click move, 4 skills, combat &
   await page.getByTestId('btn-toggle-auto').click()
   await expect(page.getByTestId('hud-target-frame')).toBeVisible({ timeout: 12_000 })
 
-  // Wait until player closes range and enters combat, then fire all 4 skill slots.
+  // Wait until player closes range and enters combat, verify starter Tattered Page locks [2]/[3]/[4], and fight with [1] Da Cau Quyen.
   await expect(page.getByTestId('hud-combat-vitals')).toContainText(/Đang Giao Chiến|Mục Tiêu/)
+  await expect(page.getByTestId('skill-slot-auto')).toHaveAttribute('data-locked', 'false')
+  await expect(page.getByTestId('skill-slot-auto')).toContainText('Dã Cầu Quyền')
+  await expect(page.getByTestId('skill-slot-special')).toHaveAttribute('data-locked', 'true')
+  await expect(page.getByTestId('skill-slot-agile')).toHaveAttribute('data-locked', 'true')
+  await expect(page.getByTestId('skill-slot-ultimate')).toHaveAttribute('data-locked', 'true')
   await page.waitForTimeout(1800)
 
   await page.getByTestId('skill-slot-auto').click()
-  await page.getByTestId('skill-slot-special').click()
-  await page.getByTestId('skill-slot-agile').click()
-  await page.getByTestId('skill-slot-ultimate').click()
-
-  // Cooldown badges should appear on special/agile/ultimate after casting.
-  await expect(page.getByTestId('skill-slot-ultimate').locator('.skill-cd')).toBeVisible()
 
   // Let combat finish defeating at least one Son Tac pack for bounded combatExp > 0.
   await expect

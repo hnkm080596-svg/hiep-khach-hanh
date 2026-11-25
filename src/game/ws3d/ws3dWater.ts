@@ -7,10 +7,13 @@ import type { Ws3dSceneManifest } from './ws3dSchema'
 
 export interface Ws3dWaterArea { readonly minX: number; readonly maxX: number; readonly minZ: number; readonly maxZ: number }
 
-export interface Ws3dWaterHandle {
-  readonly material: THREE.ShaderMaterial
+export interface Ws3dWaterUpdater {
   readonly update: (elapsedSec: number, dayNight: Ws3dDayNightState, wetness?: number) => void
   readonly dispose: () => void
+}
+
+export interface Ws3dWaterHandle extends Ws3dWaterUpdater {
+  readonly material: THREE.ShaderMaterial
 }
 
 interface BiomeWaterTuning {
@@ -207,8 +210,68 @@ export function createBiomeWaterMaterial(
   }
 }
 
-export function updateWaterUniforms(handles: readonly Ws3dWaterHandle[], elapsedSec: number, dayNight: Ws3dDayNightState, wetness = 0): void {
+export function updateWaterUniforms(handles: readonly Ws3dWaterUpdater[], elapsedSec: number, dayNight: Ws3dDayNightState, wetness = 0): void {
   for (const handle of handles) handle.update(elapsedSec, dayNight, wetness)
+}
+
+const NOOP_WATER_RAYCAST = (): void => undefined
+
+export function buildWaterSurfaceRipples(
+  zoneRoot: THREE.Group,
+  waterAreas: readonly Ws3dWaterArea[],
+  waterSurfaceY: number,
+  disposables: { dispose: () => void }[],
+): Ws3dWaterUpdater | null {
+  if (waterAreas.length === 0) return null
+  const ringCount = Math.min(8, Math.max(2, waterAreas.length))
+  const ringGeo = new THREE.RingGeometry(0.18, 0.25, 24)
+  ringGeo.rotateX(-Math.PI / 2)
+  disposables.push(ringGeo)
+
+  const rippleGroup = new THREE.Group()
+  rippleGroup.name = 'WS3D_WaterSurfaceRipples'
+  rippleGroup.raycast = NOOP_WATER_RAYCAST
+
+  const rings: Array<{ readonly mesh: THREE.Mesh; readonly mat: THREE.MeshBasicMaterial; readonly phase: number; readonly maxScale: number }> = []
+  for (let i = 0; i < ringCount; i += 1) {
+    const areaIdx = Math.floor((i * waterAreas.length) / ringCount) % waterAreas.length
+    const area = waterAreas[areaIdx]!
+    const spanX = Math.max(0.4, area.maxX - area.minX)
+    const spanZ = Math.max(0.4, area.maxZ - area.minZ)
+    const fracX = 0.25 + ((i * 0.37) % 0.5)
+    const fracZ = 0.25 + ((i * 0.53) % 0.5)
+    const mat = new THREE.MeshBasicMaterial({
+      color: 0xe4f7f4,
+      transparent: true,
+      opacity: 0.0,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    })
+    const mesh = new THREE.Mesh(ringGeo, mat)
+    mesh.position.set(area.minX + spanX * fracX, waterSurfaceY + 0.02, area.minZ + spanZ * fracZ)
+    mesh.renderOrder = 3
+    mesh.raycast = NOOP_WATER_RAYCAST
+    disposables.push(mat)
+    rippleGroup.add(mesh)
+    rings.push({ mesh, mat, phase: (i / ringCount) + 0.13 * (i % 3), maxScale: 1.45 + (i % 3) * 0.35 })
+  }
+  zoneRoot.add(rippleGroup)
+
+  return {
+    update(elapsedSec: number, dayNight: Ws3dDayNightState) {
+      const peakAlpha = 0.28 - dayNight.nightFactor * 0.08
+      for (const r of rings) {
+        const p = (elapsedSec * 0.32 + r.phase) % 1
+        const s = 0.4 + p * r.maxScale
+        r.mesh.scale.set(s, 1, s)
+        r.mat.opacity = Math.sin(p * Math.PI) * peakAlpha
+        r.mat.color.copy(dayNight.tintColor).lerp(dayNight.skyHorizonColor, 0.2)
+      }
+    },
+    dispose() {
+      rippleGroup.parent?.remove(rippleGroup)
+    },
+  }
 }
 
 export function buildBiomeWater(
@@ -216,7 +279,7 @@ export function buildBiomeWater(
   scene3d: Ws3dSceneManifest | null,
   elevation: Ws3dElevationField,
   splatTex: THREE.DataTexture,
-  waterHandles: Ws3dWaterHandle[],
+  waterHandles: Ws3dWaterUpdater[],
   disposables: { dispose: () => void }[],
 ): Ws3dWaterArea[] {
   if (!elevation.hasWater()) return []
@@ -238,5 +301,8 @@ export function buildBiomeWater(
   disposables.push(geo)
   waterHandles.push(waterHandle)
   zoneRoot.add(mesh)
-  return elevation.findWaterPoints(28).map((p) => ({ minX: p.wx - 1.2, maxX: p.wx + 1.2, minZ: p.wz - 1.0, maxZ: p.wz + 1.0 }))
+  const areas = elevation.findWaterPoints(28).map((p) => ({ minX: p.wx - 1.2, maxX: p.wx + 1.2, minZ: p.wz - 1.0, maxZ: p.wz + 1.0 }))
+  const ripples = buildWaterSurfaceRipples(zoneRoot, areas, elevation.waterSurfaceY, disposables)
+  if (ripples) waterHandles.push(ripples)
+  return areas
 }

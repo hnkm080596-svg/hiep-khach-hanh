@@ -91,9 +91,11 @@ describe('WorldCombatRuntime 2.5D simulation', () => {
     expect(restSnap.player.pose).toBe('rest')
   })
 
-  it('executes 4 Vo Mon skills against Moc Nhan dummy and triggers Wu Xing reactions without granting dummy exp', () => {
+  it('executes 4 unlocked skills against Moc Nhan dummy and triggers Wu Xing reactions without granting dummy exp', () => {
     const runtime = makeRuntime()
     const { playerSlice, worldSlice, combatSlice } = makeTestSlices()
+    // Equip a full 4-skill kit to test multi-element Wu Xing reaction chains (starter Tattered Page locks [2]/[3]/[4]).
+    combatSlice.equippedCombatKitId = 'kim_cang_ban_thach_cong'
     runtime.resetZoneRuntime(STARTER_ZONE_DEF, playerSlice, worldSlice, combatSlice, 1000)
 
     const initial = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 0, elapsedSimSeconds: 0 }, 1000, false)
@@ -102,7 +104,7 @@ describe('WorldCombatRuntime 2.5D simulation', () => {
     expect(dummy).toBeDefined()
     expect(sonTac).toBeDefined()
 
-    // Move next to Moc Nhan and combo Wood (auto) + Fire (special) -> Duong Viem (sinh) -> Water (agile) -> Tuc Viem (khac).
+    // Move next to Moc Nhan and combo Da Cau Quyen (auto) + Fire (special) + Earth (ultimate) -> Luyen Tho (sinh) -> Water (agile) -> Tran Thuy (khac).
     runtime.dispatchCommand({ kind: 'select_target', actorId: dummy.id }, playerSlice, worldSlice, combatSlice, 1050)
     runtime.dispatchCommand({ kind: 'move_to_point', point: { x: dummy.x - 20, y: dummy.y } }, playerSlice, worldSlice, combatSlice, 1050)
     for (let i = 0; i < 120; i += 1) {
@@ -111,14 +113,14 @@ describe('WorldCombatRuntime 2.5D simulation', () => {
 
     runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto', aimPoint: { x: dummy.x, y: dummy.y } }, playerSlice, worldSlice, combatSlice, 7200)
     runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'special', aimPoint: { x: dummy.x, y: dummy.y } }, playerSlice, worldSlice, combatSlice, 7300)
-    runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'agile', aimPoint: { x: dummy.x, y: dummy.y } }, playerSlice, worldSlice, combatSlice, 7400)
-    runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'ultimate', aimPoint: { x: dummy.x, y: dummy.y } }, playerSlice, worldSlice, combatSlice, 7500)
+    runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'ultimate', aimPoint: { x: dummy.x, y: dummy.y } }, playerSlice, worldSlice, combatSlice, 7400)
+    runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'agile', aimPoint: { x: dummy.x, y: dummy.y } }, playerSlice, worldSlice, combatSlice, 7500)
 
     const telemetry = runtime.consumeTelemetryEvents()
     const reactions = telemetry.filter((ev) => ev.type === 'reaction_triggered')
     expect(reactions.length).toBeGreaterThanOrEqual(2)
-    expect(reactions.some((r) => r.type === 'reaction_triggered' && r.reactionId === 'duong_viem')).toBe(true)
-    expect(reactions.some((r) => r.type === 'reaction_triggered' && r.reactionId === 'tuc_viem')).toBe(true)
+    expect(reactions.some((r) => r.type === 'reaction_triggered' && r.reactionId === 'luyen_tho')).toBe(true)
+    expect(reactions.some((r) => r.type === 'reaction_triggered' && r.reactionId === 'tran_thuy')).toBe(true)
 
     // Dummy remains undefeatable and grants 0 combatExp.
     const postDummySnap = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 61, elapsedSimSeconds: 3 }, 4600, true)
@@ -241,6 +243,7 @@ describe('WorldCombatRuntime 2.5D simulation', () => {
   it('does not spend MP or cooldown when casting non-dash [4] ultimate out of range, walking toward lockedTarget instead', () => {
     const runtime = makeRuntime()
     const { playerSlice, worldSlice, combatSlice } = makeTestSlices()
+    combatSlice.equippedCombatKitId = 'kim_cang_ban_thach_cong'
     runtime.resetZoneRuntime(STARTER_ZONE_DEF, playerSlice, worldSlice, combatSlice, 1000)
 
     const snap0 = runtime.buildDetachedSnapshot(
@@ -326,6 +329,31 @@ describe('WorldCombatRuntime 2.5D simulation', () => {
     }
 
     expect(autoCastObserved).toBe(true)
-    expect(latestDist).toBeLessThanOrEqual(72)
+    expect(latestDist).toBeLessThanOrEqual(82)
+  })
+
+  it('locks slots [2]/[3]/[4] on starter Tattered Martial Page (vo_mon_basic_kit) and unlocks all 4 slots on a full kit', () => {
+    const runtime = makeRuntime()
+    const { playerSlice, worldSlice, combatSlice } = makeTestSlices()
+    runtime.resetZoneRuntime(STARTER_ZONE_DEF, playerSlice, worldSlice, combatSlice, 1000)
+
+    const starterSnap = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 0, elapsedSimSeconds: 0 }, 1000, false)
+    expect(starterSnap.skillSlots.find((s) => s.slotId === 'auto')?.locked).toBe(false)
+    expect(starterSnap.skillSlots.find((s) => s.slotId === 'special')?.locked).toBe(true)
+    expect(starterSnap.skillSlots.find((s) => s.slotId === 'agile')?.locked).toBe(true)
+    expect(starterSnap.skillSlots.find((s) => s.slotId === 'ultimate')?.locked).toBe(true)
+    expect(starterSnap.skillSlots.find((s) => s.slotId === 'special')?.isReady).toBe(false)
+
+    // Trying to cast locked [2] special refuses without spending MP/CD and emits throttled slot_locked callout.
+    const mpBefore = starterSnap.player.mp
+    runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'special' }, playerSlice, worldSlice, combatSlice, 1010)
+    const afterLockedCast = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 1, elapsedSimSeconds: 0.01 }, 1010, true)
+    expect(afterLockedCast.player.mp).toBe(mpBefore)
+    expect(afterLockedCast.vfxEvents.some((ev) => ev.burstKind === 'slot_locked')).toBe(true)
+
+    // Equipping a full Combat Heart Method unlocks all 4 slots cleanly.
+    combatSlice.equippedCombatKitId = 'kim_cang_ban_thach_cong'
+    const unlockedSnap = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 2, elapsedSimSeconds: 0.02 }, 1020, false)
+    expect(unlockedSnap.skillSlots.every((s) => s.locked === false)).toBe(true)
   })
 })

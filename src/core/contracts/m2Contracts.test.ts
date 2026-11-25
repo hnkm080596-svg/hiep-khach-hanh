@@ -148,6 +148,7 @@ describe('M2 Phase 1 contracts and Save v1 extensions', () => {
       descriptionKey: 'kits.vo_mon.desc',
       rarity: 'common',
       archetype: 'unarmed',
+      weaponQualification: 'fist',
       sectExclusive: false,
       requiredSectId: null,
       maxLevel: 12,

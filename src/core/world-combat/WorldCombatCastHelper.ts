@@ -1,0 +1,375 @@
+// Helper functions keeping WorldCombatRuntime concise (< 380 LOC, cognitive <= 25):
+// resolves equipped weapon qualification, schedules multi-hit stage queues, and applies
+// post-cast M2 Dual-Seal / sect backlash / debuff outputs cleanly.
+
+import { COMBAT_HEART_METHODS, getCombatHeartMethodById } from '../../data/heart-methods/heartMethodsCatalog'
+import type { CombatHitPipeline } from '../combat/CombatHitPipeline'
+import type { EntityVitalsSystem } from '../combat/EntityVitalsSystem'
+import { deriveSkillStageTiming } from '../combat/CombatTiming'
+import type { AudioTriggerEvent } from '../contracts/audio'
+import type { CombatSkillDef, SkillSlotId, SkillStageDeliverySpec } from '../contracts/combat'
+import type { WeaponQualificationKey } from '../contracts/qualifications'
+import type { CombatSlice, PlayerSlice, WorldSlice } from '../contracts/saveSlices'
+import type { SkillVfxEvent } from '../contracts/worldRuntime'
+import type { WorldPoint } from '../foundation/spatial25d'
+import { resolveEquippedWeaponQualification } from '../equipment/EquipmentSystem'
+import type { RealtimeReactionAdapter } from '../reaction/RealtimeReactionAdapter'
+import { isWeaponCompatibleWithSkill, resolveArchetypeWeaponQualification } from '../stats/QualificationSystem'
+import { resolveCombatStats } from '../stats/StatCalculator'
+import type { WorldZoneDef } from '../world/WorldMapContract'
+import type { WorldCollisionWorld } from './spatial/WorldCollisionWorld'
+import {
+  applyStageSelfBuffsAndIFrames,
+  buildCalloutVfxEvent,
+  type PendingMultiHitStage,
+} from './WorldCombatActionRules'
+import { getBreakthroughGradeFromProgression } from './WorldCombatDualSealHelper'
+import {
+  buildRepeatHitPulses,
+  buildSecondaryProjectilePending,
+  buildSecondaryProjectileStage,
+  executeRepeatHitPulse,
+  executeSecondaryProjectileLaunch,
+  stepPlayerChannel,
+  stepPlayerReturnToOrigin,
+} from './WorldCombatChannelHelper'
+import type { WorldEnemyActor } from './WorldCombatEnemyAi'
+import type { WorldCombatHitResolver } from './WorldCombatHitResolver'
+import type { WorldCombatM2Bridge, WorldCombatM2Context } from './WorldCombatM2Bridge'
+import { applyM2BonusOutputToEntities } from './WorldCombatM2Hook'
+import { buildSpiritStrikeVfx, stepNatalWeaponCombatTimers } from './WorldCombatM4Helper'
+import type { PlayerActorState } from './WorldCombatPlayerOps'
+import type { WorldGroundZoneSystem } from './WorldGroundZoneSystem'
+import type { WorldProjectileSystem } from './WorldProjectileSystem'
+import { buildSkillVfxEvent, resolveSkillStageDelivery } from './WorldSkillDeliverySystem'
+import type { WorldTimedStatusSystem } from './WorldTimedStatusSystem'
+
+export function resolveEquippedWeaponKey(
+  combatSlice: CombatSlice,
+  m2Context: WorldCombatM2Context | null,
+  skill?: CombatSkillDef,
+): WeaponQualificationKey {
+  if (skill?.weaponQualification) return skill.weaponQualification
+  const kit =
+    getCombatHeartMethodById(combatSlice.equippedCombatKitId) ??
+    m2Context?.sectRegistry?.findCombatBox(combatSlice.equippedCombatKitId) ??
+    COMBAT_HEART_METHODS[0]
+  return kit ? resolveArchetypeWeaponQualification(kit.archetype, kit.weaponQualification) : 'fist'
+}
+
+export function resolveActiveParryWeapon(
+  combatSlice: CombatSlice,
+  m2Context: WorldCombatM2Context | null,
+): WeaponQualificationKey {
+  if (m2Context && !m2Context.equipmentSuppressed && m2Context.equipment.equipped.weapon) {
+    return resolveEquippedWeaponQualification(m2Context.equipment, false)
+  }
+  return resolveEquippedWeaponKey(combatSlice, m2Context)
+}
+
+export function getLockedSlotsForActiveKit(
+  combatSlice: CombatSlice,
+  m2Context: WorldCombatM2Context | null,
+): ReadonlySet<SkillSlotId> {
+  if (m2Context?.sect?.activeSectId) return new Set()
+  const kit =
+    getCombatHeartMethodById(combatSlice.equippedCombatKitId) ??
+    m2Context?.sectRegistry?.findCombatBox(combatSlice.equippedCombatKitId)
+  if (!kit?.lockedSlots || kit.lockedSlots.length === 0) return new Set()
+  return new Set(kit.lockedSlots)
+}
+
+export function checkSkillSlotUnlockedAndNotify(input: {
+  readonly player: PlayerActorState; readonly slotId: SkillSlotId; readonly lockedSlots: ReadonlySet<SkillSlotId>
+  readonly nextSeq: () => number; readonly pushVfx: (ev: SkillVfxEvent) => void
+}): boolean {
+  if (!input.lockedSlots.has(input.slotId)) return true
+  if (input.player.wrongWeaponCalloutCooldownSec <= 0) {
+    input.player.wrongWeaponCalloutCooldownSec = 1.5
+    input.pushVfx(buildCalloutVfxEvent({ seq: input.nextSeq(), burstKind: 'slot_locked', labelText: 'Nhập môn phái để lĩnh ngộ!', position: input.player.position, element: 'physical' }))
+  }
+  return false
+}
+
+export function checkSkillWeaponCompatibilityAndNotify(input: {
+  readonly player: PlayerActorState; readonly combatSlice: CombatSlice; readonly m2Context: WorldCombatM2Context | null
+  readonly skill: CombatSkillDef; readonly nextSeq: () => number; readonly pushVfx: (ev: SkillVfxEvent) => void
+}): boolean {
+  const equippedWeapon = resolveEquippedWeaponQualification(input.m2Context?.equipment, input.m2Context?.equipmentSuppressed)
+  const requiredWeapon = resolveEquippedWeaponKey(input.combatSlice, input.m2Context, input.skill)
+  if (isWeaponCompatibleWithSkill(equippedWeapon, requiredWeapon)) return true
+  if (input.player.wrongWeaponCalloutCooldownSec <= 0) {
+    input.player.wrongWeaponCalloutCooldownSec = 1.5
+    input.pushVfx(buildCalloutVfxEvent({ seq: input.nextSeq(), burstKind: 'wrong_weapon', labelText: 'Binh khí không phù hợp!', position: input.player.position, element: 'physical' }))
+  }
+  return false
+}
+
+export function buildTrailingMultiHitStages(
+  skill: CombatSkillDef,
+  firstStage: SkillStageDeliverySpec,
+  aimPoint: WorldPoint | null,
+  castGroupId: string,
+  startIndex = 1,
+  castAimAngleRad = 0,
+): PendingMultiHitStage[] {
+  if (firstStage.channelSpec) return []
+  const queued: PendingMultiHitStage[] = [
+    ...buildRepeatHitPulses(skill, firstStage, aimPoint, castGroupId, 0),
+    ...buildSecondaryProjectilePending(skill, firstStage, aimPoint, castGroupId, castAimAngleRad, 0),
+  ]
+  if (skill.comboExecutionMode !== 'multi_hit_sequence' || skill.stages.length <= startIndex) return queued
+  let delayAccumSec = Math.max(0.12, deriveSkillStageTiming(firstStage).animDurationMs / 1000)
+  for (let i = startIndex; i < skill.stages.length; i += 1) {
+    const nextStage = skill.stages[i]!
+    queued.push({ skill, stage: nextStage, aimPoint: aimPoint ? { ...aimPoint } : null, castGroupId, remainingDelaySec: delayAccumSec })
+    queued.push(...buildRepeatHitPulses(skill, nextStage, aimPoint, castGroupId, delayAccumSec))
+    queued.push(...buildSecondaryProjectilePending(skill, nextStage, aimPoint, castGroupId, castAimAngleRad, delayAccumSec))
+    delayAccumSec += Math.max(0.12, deriveSkillStageTiming(nextStage).animDurationMs / 1000)
+  }
+  return queued
+}
+
+export function applyPostCastM2Effects(input: {
+  readonly slotId: SkillSlotId
+  readonly player: PlayerActorState
+  readonly sealTarget: WorldEnemyActor | null
+  readonly m2Bridge: WorldCombatM2Bridge
+  readonly m2Context: WorldCombatM2Context
+  readonly vitals: EntityVitalsSystem
+  readonly reactionAdapter: RealtimeReactionAdapter
+  readonly timedStatuses: WorldTimedStatusSystem
+  readonly reduceSlotCooldown: (slotId: SkillSlotId, sec: number) => void
+}): void {
+  const { slotId, player, sealTarget, m2Bridge, m2Context, vitals, reactionAdapter, timedStatuses, reduceSlotCooldown } = input
+  const drainFrac = m2Bridge.getSkillHpDrainFraction(slotId, m2Context)
+  if (drainFrac > 0 && player.combatEntity.currentHp > 1) {
+    const drain = Math.min(player.combatEntity.currentHp - 1, Math.round(player.combatEntity.currentHp * drainFrac))
+    if (drain > 0) vitals.applyDirectDamage(player.combatEntity, drain, 'sacrifice', 'sect_backlash')
+  }
+  const targetSealStacks = sealTarget
+    ? Object.fromEntries(reactionAdapter.getActiveSealBadges(sealTarget.id).map((b) => [b.element, b.stacks]))
+    : {}
+  const castRes = m2Bridge.onSkillCast(slotId, player.combatEntity.stats, m2Context.progression, m2Context.equipmentSuppressed, targetSealStacks)
+  applyM2BonusOutputToEntities({
+    output: castRes, vitals, playerEntity: player.combatEntity, targetEntity: sealTarget?.combatEntity, reduceSlotCooldownFn: reduceSlotCooldown,
+    minTargetHp: timedStatuses.getCasterNonLethalFloorHp(player.id),
+    applyTargetDebuffsFn: (tid, d) => {
+      if ((d.healCutFraction ?? 0) > 0) timedStatuses.applyHealCut(tid, d.healCutFraction!, 4.0)
+      if ((d.slowFraction ?? 0) > 0) timedStatuses.applySlow(tid, d.slowFraction!, 3.0)
+    },
+  })
+}
+
+export function stepActiveWorldCombatEffects(input: {
+  readonly dtSeconds: number
+  readonly player: PlayerActorState
+  readonly enemies: readonly WorldEnemyActor[]
+  readonly pendingMultiHitStages: PendingMultiHitStage[]
+  readonly projectiles: WorldProjectileSystem
+  readonly groundZones: WorldGroundZoneSystem
+  readonly timedStatuses: WorldTimedStatusSystem
+  readonly collisionWorld: WorldCollisionWorld
+  readonly hitPipeline: CombatHitPipeline
+  readonly hitResolver: WorldCombatHitResolver
+  readonly playerSlice: PlayerSlice
+  readonly worldSlice: WorldSlice
+  readonly nowMs: number
+  readonly nextSeq: () => number
+  readonly pushVfx: (ev: SkillVfxEvent) => void
+  readonly pushAudio: (id: string, category: AudioTriggerEvent['category'], action: AudioTriggerEvent['action'], timestampMs: number, worldPoint?: WorldPoint) => void
+  readonly executeStage: (
+    player: PlayerActorState, skill: CombatSkillDef, stage: SkillStageDeliverySpec, aimPoint: WorldPoint | null,
+    castGroupId: string, playerSlice: PlayerSlice, worldSlice: WorldSlice, nowMs: number,
+  ) => void
+}): PendingMultiHitStage[] {
+  const { dtSeconds, player, enemies, projectiles, groundZones, timedStatuses, collisionWorld, hitPipeline, hitResolver, playerSlice, worldSlice, nowMs } = input
+  let nextPending = input.pendingMultiHitStages
+  if (nextPending.length > 0 && player.combatEntity.alive) {
+    const remaining: PendingMultiHitStage[] = []
+    for (const item of nextPending) {
+      item.remainingDelaySec -= dtSeconds
+      if (item.remainingDelaySec <= 0) {
+        if (item.isPulseTick) executeRepeatHitPulse({ item, player, enemies, collisionWorld, hitResolver, playerSlice, worldSlice, nowMs, pushAudio: input.pushAudio })
+        else if (item.isSecondaryProjectile) {
+          executeSecondaryProjectileLaunch({
+            skill: item.skill, projStage: item.stage, castGroupId: item.castGroupId, aimAngleRad: item.aimAngleRad ?? player.aimAngleRad,
+            player, projectiles, nextSeq: input.nextSeq, pushVfx: input.pushVfx, pushAudio: input.pushAudio, nowMs,
+          })
+        } else input.executeStage(player, item.skill, item.stage, item.aimPoint, item.castGroupId, playerSlice, worldSlice, nowMs)
+      } else {
+        remaining.push(item)
+      }
+    }
+    nextPending = remaining
+  }
+  stepPlayerReturnToOrigin({ dtSeconds, player, worldSlice, collisionWorld, nextSeq: input.nextSeq, pushVfx: input.pushVfx })
+  stepPlayerChannel({
+    dtSeconds, player, enemies, collisionWorld, projectiles, timedStatuses, hitResolver, playerSlice, worldSlice, nowMs,
+    nextSeq: input.nextSeq, pushVfx: input.pushVfx, pushAudio: input.pushAudio,
+    onChannelCompletedFinisher: (sk, finStage, aim, cg) => {
+      input.executeStage(player, sk, finStage, aim, cg, playerSlice, worldSlice, nowMs)
+      nextPending.push(...buildTrailingMultiHitStages(sk, finStage, aim, cg, 2))
+    },
+  })
+  projectiles.tick({
+    dtSeconds, collisionWorld, enemies,
+    playerActor: {
+      id: player.id, position: player.position, bodyRadiusPx: player.bodyRadiusPx,
+      alive: player.combatEntity.alive, iFrameRemainingSec: player.iFrameRemainingSec,
+    },
+    onHitTarget: (ev) => {
+      hitResolver.resolvePlayerHitOnTarget({
+        player, target: ev.target, allEnemies: enemies, skill: ev.projectile.skill, stage: ev.projectile.stage,
+        stagePowerRatio: ev.projectile.stage.stagePowerRatio * ev.shotgunDamageScale,
+        allowSealApplication: ev.allowSealApplication, aimAngleRad: ev.projectile.rotationRad,
+        hitGroupId: `${ev.projectile.castGroupId}_${ev.projectile.projectileId}`, playerSlice, worldSlice, nowMs,
+      })
+    },
+    onHostileHitPlayer: (proj) => {
+      hitPipeline.vitals.resolveLandedHitAbsorbAndDamage(player.combatEntity, {
+        incomingDamage: proj.hostileBaseDamage ?? 20,
+        manaShieldFraction: player.combatEntity.stats.manaShieldPercent,
+        reason: 'damage',
+        sourceId: proj.originOwnerId,
+        minTargetHp: timedStatuses.getCasterSelfNonLethalFloorHp(player.id),
+      })
+      player.hurtFlashRemainingMs = 160
+    },
+  })
+  groundZones.tick({
+    dtSeconds, collisionWorld, casterPos: player.position, casterEntity: player.combatEntity,
+    enemies, vitals: hitPipeline.vitals, timedStatuses,
+    onZoneHitEnemy: (ev) => {
+      hitResolver.resolvePlayerHitOnTarget({
+        player, target: ev.target, allEnemies: enemies, skill: ev.zone.skill, stage: ev.zone.stage,
+        hitPowerOverride: ev.tickPowerMultiplier, breakDamageOverride: ev.breakDamageOverride,
+        allowSealApplication: ev.applySeal,
+        hitGroupId: `hg_gz_${ev.zone.zoneId}_${ev.zone.tickIndex}`, playerSlice, worldSlice, nowMs,
+      })
+    },
+  })
+  timedStatuses.tick({
+    dtSeconds, enemies, playerEntity: player.combatEntity, hitPipeline,
+    onDotTickApplied: (target) => hitResolver.settleEnemyDefeatIfDead(player.id, target, enemies, playerSlice, worldSlice, nowMs),
+  })
+  return nextPending
+}
+
+export function buildEnemyTelegraphVfx(enemy: WorldEnemyActor, aimRad: number, nowMs: number): SkillVfxEvent {
+  return {
+    id: `tele_${enemy.id}_${nowMs}`, kind: 'telegraph', burstKind: 'enemy_telegraph', vfxPackId: null,
+    x: enemy.position.x, y: enemy.position.y, rotationRad: aimRad, radiusPx: enemy.spawnSpec.attackRangePx,
+    worldScale: 1, anchorPlane: 'ground_25d', verticalOffsetPx: 0, element: enemy.spawnSpec.element, delayMs: 0, ttlMs: 320,
+  }
+}
+
+export function buildRespawnBeamVfx(seq: number, pos: WorldPoint): SkillVfxEvent {
+  return {
+    id: `vfx_respawn_${seq}`, seq, kind: 'respawn_beam', burstKind: 'respawn_beam',
+    vfxPackId: null, x: pos.x, y: pos.y, rotationRad: 0, radiusPx: 48, worldScale: 1,
+    anchorPlane: 'ground_25d', verticalOffsetPx: 0, element: 'physical', delayMs: 0, ttlMs: 500,
+  }
+}
+
+export function syncPlayerStatsAndTickM2(input: {
+  readonly dtSeconds: number; readonly zone: WorldZoneDef; readonly player: PlayerActorState
+  readonly enemies: readonly WorldEnemyActor[]; readonly selectedTargetId: string | null
+  readonly playerSlice: PlayerSlice; readonly worldSlice: WorldSlice; readonly combatSlice: CombatSlice
+  readonly m2Context: WorldCombatM2Context | null; readonly m2Bridge: WorldCombatM2Bridge
+  readonly timedStatuses: WorldTimedStatusSystem; readonly hitPipeline: CombatHitPipeline
+  readonly reactionAdapter: RealtimeReactionAdapter; readonly hitResolver: WorldCombatHitResolver
+  readonly nextSeq: () => number; readonly pushVfx: (ev: SkillVfxEvent) => void; readonly nowMs: number
+}): void {
+  const { dtSeconds, zone, player, enemies, selectedTargetId, playerSlice, worldSlice, combatSlice, m2Context, m2Bridge, timedStatuses, hitPipeline, reactionAdapter, hitResolver, nextSeq, pushVfx, nowMs } = input
+  const playerHpFrac = player.combatEntity.currentHp / Math.max(1, player.combatEntity.maxHp)
+  const tickCtx = m2Context ? { ...m2Context, runtimeNowMs: nowMs } : null
+  const timedMods = timedStatuses.getActiveCasterStatModifiers(player.id)
+  const nextStats = tickCtx
+    ? m2Bridge.resolvePlayerStats({ zoneTierIndex: zone.zoneTierIndex, playerSlice, combatSlice, context: tickCtx, playerHpFraction: playerHpFrac, extraTimedModifiers: timedMods })
+    : resolveCombatStats(playerSlice.baseStats, timedMods, { zoneTierIndex: zone.zoneTierIndex })
+  player.combatEntity.stats = nextStats; player.combatEntity.baseStats = nextStats
+  if (tickCtx) player.combatEntity.breakthroughGrade = getBreakthroughGradeFromProgression(tickCtx.progression)
+  hitPipeline.vitals.syncStatCeilings(player.combatEntity)
+  if (!tickCtx) return
+
+  const m2Tick = m2Bridge.tick(dtSeconds, nextStats, tickCtx.equipmentSuppressed)
+  const target = enemies.find((e) => e.id === selectedTargetId && e.combatEntity.alive)
+  const minTargetHp = timedStatuses.getCasterNonLethalFloorHp(player.id)
+  applyM2BonusOutputToEntities({ output: m2Tick, vitals: hitPipeline.vitals, playerEntity: player.combatEntity, targetEntity: target?.combatEntity, minTargetHp })
+  const strike = stepNatalWeaponCombatTimers({
+    timers: m2Bridge.m4Timers, dtSeconds, natalWeapon: tickCtx.natalWeapon, progression: tickCtx.progression,
+    equipmentSuppressed: tickCtx.equipmentSuppressed, player, target, vitals: hitPipeline.vitals,
+    hitPipeline, reactionAdapter, nowMs, minTargetHp,
+  })
+  if (strike.spiritStrikeDamage > 0 && target) pushVfx(buildSpiritStrikeVfx(nextSeq(), target, strike.spiritStrikeDamage))
+  if (target) hitResolver.settleEnemyDefeatIfDead(player.id, target, enemies, playerSlice, worldSlice, nowMs, strike.strikeElement)
+}
+
+function armStageReturnAndImmediateSecondary(input: {
+  readonly skill: CombatSkillDef; readonly stage: SkillStageDeliverySpec; readonly castGroupId: string
+  readonly aimAngleRad: number; readonly player: PlayerActorState; readonly projectiles: WorldProjectileSystem
+  readonly nextSeq: () => number; readonly pushVfx: (ev: SkillVfxEvent) => void; readonly nowMs: number
+  readonly pushAudio: (id: string, category: AudioTriggerEvent['category'], action: AudioTriggerEvent['action'], timestampMs: number, worldPoint?: WorldPoint) => void
+}): void {
+  const { skill, stage, player } = input
+  if (stage.returnToOriginAfterSec && player.castOriginAnchor) {
+    player.pendingReturnOrigin = {
+      x: player.castOriginAnchor.x, y: player.castOriginAnchor.y, remainingSec: stage.returnToOriginAfterSec,
+      element: skill.element, burstKind: stage.returnBurstKind ?? 'skill_return_origin',
+    }
+  }
+  if (stage.secondaryProjectileSpec && stage.secondaryProjectileSpec.delaySec <= 0) {
+    const projStage = buildSecondaryProjectileStage(stage)
+    if (projStage) executeSecondaryProjectileLaunch({ ...input, projStage })
+  }
+}
+
+export function executeWorldSkillStage(input: {
+  readonly player: PlayerActorState; readonly enemies: readonly WorldEnemyActor[]; readonly selectedTargetId: string | null
+  readonly skill: CombatSkillDef; readonly stage: SkillStageDeliverySpec; readonly aimPoint: WorldPoint | null; readonly castGroupId: string
+  readonly collisionWorld: WorldCollisionWorld; readonly hitPipeline: CombatHitPipeline; readonly hitResolver: WorldCombatHitResolver
+  readonly projectiles: WorldProjectileSystem; readonly groundZones: WorldGroundZoneSystem; readonly timedStatuses: WorldTimedStatusSystem
+  readonly playerSlice: PlayerSlice; readonly worldSlice: WorldSlice; readonly equippedWeaponType?: WeaponQualificationKey
+  readonly comboAnimStartOffsetSec?: number; readonly comboEntryMode?: 'chained' | 'from_stance'; readonly attackPoseDurationOverrideSec?: number
+  readonly nowMs: number; readonly nextSeq: () => number; readonly pushVfx: (ev: SkillVfxEvent) => void
+  readonly pushAudio: (id: string, category: AudioTriggerEvent['category'], action: AudioTriggerEvent['action'], timestampMs: number, worldPoint?: WorldPoint) => void
+}): WorldEnemyActor | null {
+  const { player, enemies, selectedTargetId, skill, stage, aimPoint, castGroupId, collisionWorld, hitPipeline, hitResolver, projectiles, groundZones, timedStatuses, playerSlice, worldSlice, nowMs, nextSeq, pushVfx, pushAudio } = input
+  applyStageSelfBuffsAndIFrames({ skill, stage, player, vitals: hitPipeline.vitals, timedStatuses, equippedWeaponType: input.equippedWeaponType })
+  const lockedTarget = enemies.find((e) => e.id === selectedTargetId) ?? null
+  const delivery = resolveSkillStageDelivery({ skill, stage, caster: player, lockedTarget, enemies, collisionWorld, aimPoint })
+  const castOriginPos = { x: player.position.x, y: player.position.y }
+  if (delivery.dashDestination) {
+    player.position.x = delivery.dashDestination.x; player.position.y = delivery.dashDestination.y
+    worldSlice.position = { x: Math.round(player.position.x), y: Math.round(player.position.y) }
+  }
+  player.aimAngleRad = delivery.aimAngleRad
+  player.attackPoseRemainingSec = input.attackPoseDurationOverrideSec ?? Math.max(0.25, delivery.timing.animDurationMs / 1000)
+  player.activeAnimClip = stage.animClipOverride ?? null
+  player.activeAnimStartOffsetSec = input.comboAnimStartOffsetSec ?? 0
+  player.comboEntryMode = stage.animClipOverride ? (input.comboEntryMode ?? 'from_stance') : null
+
+  const vfxSeq = nextSeq()
+  pushVfx(buildSkillVfxEvent({ id: `vfx_skill_${vfxSeq}`, seq: vfxSeq, skill, delivery, casterPos: castOriginPos }))
+  const audioId = stage.vfx.audioId ?? skill.audioId
+  if (audioId) pushAudio(audioId, 'combat', 'play_sfx', nowMs, delivery.impactGroundPoint)
+
+  armStageReturnAndImmediateSecondary({ skill, stage, castGroupId, aimAngleRad: delivery.aimAngleRad, player, projectiles, nextSeq, pushVfx, pushAudio, nowMs })
+  if (stage.channelSpec) return delivery.hitTargets[0] ?? delivery.primaryTarget
+  if (stage.targetingMode === 'projectile' && stage.projectileSpec) {
+    projectiles.spawnFromStage({ ownerId: player.id, skill, stage, origin: player.position, aimAngleRad: delivery.aimAngleRad, castGroupId })
+    return delivery.primaryTarget
+  }
+  if (stage.targetingMode === 'ground_zone' && stage.groundZoneSpec) groundZones.spawnZone({ ownerId: player.id, skill, stage, center: delivery.impactGroundPoint })
+  const hitGroupId = `hg_${skill.skillId}_${nextSeq()}`
+  const initialPowerRatio = stage.repeatHitSpec ? stage.repeatHitSpec.perHitPowerRatio : stage.stagePowerRatio
+  const initialBreakOverride = stage.repeatHitSpec ? stage.repeatHitSpec.perHitBreakDamage : undefined
+  for (const target of delivery.hitTargets) {
+    hitResolver.resolvePlayerHitOnTarget({
+      player, target, allEnemies: enemies, skill, stage, stagePowerRatio: initialPowerRatio,
+      breakDamageOverride: initialBreakOverride, aimAngleRad: delivery.aimAngleRad, hitGroupId, playerSlice, worldSlice, nowMs,
+    })
+  }
+  return delivery.hitTargets[0] ?? delivery.primaryTarget
+}

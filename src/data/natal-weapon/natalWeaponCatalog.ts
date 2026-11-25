@@ -201,7 +201,7 @@ export const MING_JI_INSCRIPTIONS: Readonly<Record<MingJiCharacterId, MingJiInsc
     makeMingJiMod('tinh', 'ailmentPotencyRating', { flat: 85 }, 'pot'),
   ]),
   khi: makeInscription('khi', 'Khi', 'profession', [
-    makeMingJiMod('khi', 'metalPenetration', { flat: 0.08 }, 'mpen'),
+    makeMingJiMod('khi', 'metalPenetration', { flat: 8 }, 'mpen'),
     makeMingJiMod('khi', 'might', { flat: 65 }, 'might'),
   ]),
   khoang: makeInscription('khoang', 'Khoang', 'profession', [

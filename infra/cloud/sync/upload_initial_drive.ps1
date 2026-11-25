@@ -1,24 +1,28 @@
-# One-time migration script to upload heavy local assets & external source bundles to 30 TB Google Drive.
+# One-time migration script to upload heavy local assets & full reference game archives to 60 TiB Google Drive.
 # Uses rclone so transfers are resumable, checksum-verified, and do NOT modify or delete local files.
 #
 # Prerequisites on Windows Thin Client (one-time only):
 #   winget install Rclone.Rclone
-#   rclone config   # Create remote named "gdrive" (type: Google Drive)
+#   rclone config create gdrive drive scope=drive
 #
 # Usage:
 #   .\upload_initial_drive.ps1 -DryRun
 #   .\upload_initial_drive.ps1
-#   .\upload_initial_drive.ps1 -IncludeAllArchives   # Also uploads work (14.8 GB), GuLong (23.1 GB), QCBH (28.3 GB)
+#   .\upload_initial_drive.ps1 -IncludeAllArchives
+#     Uploads art-source (0.4 GB), public/assets (1.0 GB), work (14.8 GB),
+#     full Co Long (27.5 GB), full Quy Coc Bat Hoang / QCBH (28.3 GB), and full Wandering Sword (6.2 GB).
 
 param(
     [string]$RcloneRemote = "gdrive",
     [string]$DriveRootFolder = "HiepKhachHanh_Cloud",
     [string]$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..\..")).Path,
-    [string]$GuLongBundlesPath = "E:\AS555\Gu.Long.Fengyun.Lu.v20240329-GoldBerg\AssetBundles",
+    [string]$GuLongPath = "E:\AS555\Gu.Long.Fengyun.Lu.v20240329-GoldBerg",
     [string]$QcbhPath = "E:\Main\steamapps\common\QCBH",
+    [string]$WanderingSwordPath = "E:\Games\Wandering Sword",
     [switch]$IncludeRawWork,
     [switch]$IncludeGuLong,
     [switch]$IncludeQcbh,
+    [switch]$IncludeWanderingSword,
     [switch]$IncludeAllArchives,
     [switch]$DryRun
 )
@@ -29,6 +33,7 @@ if ($IncludeAllArchives) {
     $IncludeRawWork = $true
     $IncludeGuLong = $true
     $IncludeQcbh = $true
+    $IncludeWanderingSword = $true
 }
 
 if (-not (Get-Command rclone -ErrorAction SilentlyContinue)) {
@@ -65,9 +70,9 @@ function Invoke-Upload($localPath, $remoteSubPath, $label) {
 # Create canonical Drive directory hierarchy
 if (-not $DryRun) {
     foreach ($sub in @(
-        "00_raw_archives/bundles",
-        "00_raw_archives/gulong_assetbundles",
+        "00_raw_archives/gulong_full",
         "00_raw_archives/qcbh",
+        "00_raw_archives/wandering_sword",
         "00_raw_archives/toolchains",
         "01_art_source",
         "01_art_source/audio/flow_raw/bgm",
@@ -98,17 +103,23 @@ if ($IncludeRawWork) {
     Write-Host "[INFO] Skipped work/ (14.8 GB). Pass -IncludeRawWork or -IncludeAllArchives to include." -ForegroundColor Yellow
 }
 
-# 4. External game source archives used by extraction agents (51.4 GB total)
+# 4. Full reference game archives (Co Long 27.5 GB, Quy Coc Bat Hoang 28.3 GB, Wandering Sword 6.2 GB)
 if ($IncludeGuLong) {
-    Invoke-Upload $GuLongBundlesPath "00_raw_archives/gulong_assetbundles" "GuLong AssetBundles (23.1 GB)"
+    Invoke-Upload $GuLongPath "00_raw_archives/gulong_full" "Full Co Long game (27.5 GB)"
 } else {
-    Write-Host "[INFO] Skipped GuLong AssetBundles (23.1 GB). Pass -IncludeGuLong or -IncludeAllArchives to include." -ForegroundColor Yellow
+    Write-Host "[INFO] Skipped Full Co Long (27.5 GB). Pass -IncludeGuLong or -IncludeAllArchives to include." -ForegroundColor Yellow
 }
 
 if ($IncludeQcbh) {
-    Invoke-Upload $QcbhPath "00_raw_archives/qcbh" "QCBH source archive (28.3 GB)"
+    Invoke-Upload $QcbhPath "00_raw_archives/qcbh" "Full Quy Coc Bat Hoang / QCBH game (28.3 GB)"
 } else {
-    Write-Host "[INFO] Skipped QCBH (28.3 GB). Pass -IncludeQcbh or -IncludeAllArchives to include." -ForegroundColor Yellow
+    Write-Host "[INFO] Skipped Full QCBH (28.3 GB). Pass -IncludeQcbh or -IncludeAllArchives to include." -ForegroundColor Yellow
+}
+
+if ($IncludeWanderingSword) {
+    Invoke-Upload $WanderingSwordPath "00_raw_archives/wandering_sword" "Full Wandering Sword game (6.2 GB)"
+} else {
+    Write-Host "[INFO] Skipped Full Wandering Sword (6.2 GB). Pass -IncludeWanderingSword or -IncludeAllArchives to include." -ForegroundColor Yellow
 }
 
 Write-Host ""

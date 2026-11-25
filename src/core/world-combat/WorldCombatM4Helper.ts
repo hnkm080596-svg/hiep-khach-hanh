@@ -1,18 +1,27 @@
 // Detached M4 helper bridging Natal Weapon Stage 3 Lethal Guard, Stage 4 3.0s Spirit Strike,
 // real 2.5D Ming Ji telemetry accumulation, and active Profession Consumable buffs.
 
+import type { CombatHitPipeline } from '../combat/CombatHitPipeline'
 import type { EntityVitalsSystem } from '../combat/EntityVitalsSystem'
 import type { ElementOrPhysical } from '../contracts/combat'
 import type { NatalWeaponSlice } from '../contracts/natalWeapon'
 import type { ProfessionEconomySlice } from '../contracts/professionEconomy'
+import type { ProgressionSlice } from '../contracts/progression'
 import type { StatModifier } from '../contracts/stats'
 import type { SkillVfxEvent } from '../contracts/worldRuntime'
+import type { ElementType } from '../foundation/element'
 import { recordMingJiCombatTelemetry } from '../natal-weapon/MingJiSystem'
 import {
   grantNatalWeaponExp,
   resolveNatalWeaponStatModifiers,
 } from '../natal-weapon/NatalWeaponSystem'
-import { resolveProfessionConsumableStatModifiers } from '../profession/WuXingProfessionSystem'
+import {
+  getEquippedProfessionElement,
+  resolveProfessionConsumableStatModifiers,
+} from '../profession/WuXingProfessionSystem'
+import { ALL_WUXING_REACTION_CAPABILITY } from '../reaction/ReactionCapabilities'
+import { createDefaultSealProvenance } from '../reaction/ReactionProvenance'
+import type { RealtimeReactionAdapter } from '../reaction/RealtimeReactionAdapter'
 import type { WorldEnemyActor } from './WorldCombatEnemyAi'
 import type { PlayerVisualSource } from './WorldCombatSnapshot'
 
@@ -56,17 +65,57 @@ export function buildM4CombatStatModifiers(input: {
   return mods
 }
 
+const MING_JI_ELEMENT_MAP: Readonly<Record<string, ElementType>> = {
+  khi: 'metal',
+  khoang: 'earth',
+  lam: 'wood',
+  thao: 'wood',
+  dan: 'water',
+  tuu: 'fire',
+}
+
+function resolveNatalSpiritStrikeElement(
+  natalWeapon: NatalWeaponSlice,
+  progression?: ProgressionSlice,
+): ElementType {
+  if (progression) {
+    const profElem = getEquippedProfessionElement(progression)
+    if (profElem) return profElem
+  }
+  const activeMingJi = natalWeapon.inscribedCharacterId
+  if (activeMingJi && MING_JI_ELEMENT_MAP[activeMingJi]) {
+    return MING_JI_ELEMENT_MAP[activeMingJi]!
+  }
+  return natalWeapon.weaponType === 'seal' ? 'earth' : 'metal'
+}
+
 export function stepNatalWeaponCombatTimers(input: {
   readonly timers: NatalWeaponCombatTimers
   readonly dtSeconds: number
   readonly natalWeapon?: NatalWeaponSlice
+  readonly progression?: ProgressionSlice
   readonly equipmentSuppressed?: boolean
   readonly player: PlayerVisualSource
   readonly target?: WorldEnemyActor
   readonly vitals: EntityVitalsSystem
+  readonly hitPipeline?: CombatHitPipeline
+  readonly reactionAdapter?: RealtimeReactionAdapter
   readonly nowMs?: number
-}): { readonly spiritStrikeDamage: number } {
-  const { timers, dtSeconds, natalWeapon, equipmentSuppressed, player, target, vitals, nowMs } = input
+  readonly minTargetHp?: number
+}): { readonly spiritStrikeDamage: number; readonly strikeElement?: ElementOrPhysical } {
+  const {
+    timers,
+    dtSeconds,
+    natalWeapon,
+    progression,
+    equipmentSuppressed,
+    player,
+    target,
+    vitals,
+    hitPipeline,
+    reactionAdapter,
+    nowMs,
+  } = input
   timers.lethalGuardInvulnRemainingSec = Math.max(0, timers.lethalGuardInvulnRemainingSec - dtSeconds)
   timers.lethalGuardCooldownRemainingSec = Math.max(0, timers.lethalGuardCooldownRemainingSec - dtSeconds)
 
@@ -80,15 +129,45 @@ export function stepNatalWeaponCombatTimers(input: {
   }
   timers.spiritStrikeTimerSec -= SPIRIT_STRIKE_INTERVAL_SECONDS
 
-  const rawDamage = Math.max(8, Math.round(player.combatEntity.stats.might * 0.45))
-  const dealt = vitals.applyDirectDamage(target.combatEntity, rawDamage, 'damage', 'natal_spirit_strike')
+  const strikeElement = resolveNatalSpiritStrikeElement(natalWeapon, progression)
+  let dealt = 0
+  if (hitPipeline) {
+    const outcome = hitPipeline.resolveActionHit(player.combatEntity, target.combatEntity, {
+      hitGroupId: `hg_natal_${nowMs ?? 0}_${target.id}`,
+      damageType: 'elemental',
+      components: [{ kind: 'element', element: strikeElement, ratio: 1 }],
+      powerMultiplier: 0.45,
+      spatialHitConfirmed: true,
+      unevadable: true,
+      minTargetHp: input.minTargetHp,
+    })
+    dealt = Math.max(outcome.hpDamage, Math.round(outcome.finalDamage))
+    if (target.combatEntity.alive && reactionAdapter) {
+      reactionAdapter.resolveHitPhase({
+        targetId: target.id,
+        appliedStacks: 1,
+        provenance: createDefaultSealProvenance(player.combatEntity.id, 'natal_spirit_strike'),
+        phase: {
+          hitGroupId: `hg_natal_${nowMs ?? 0}_${target.id}`,
+          phaseIndex: 0,
+          element: strikeElement,
+          sourceId: player.id,
+          capability: ALL_WUXING_REACTION_CAPABILITY,
+        },
+      })
+    }
+  } else {
+    const rawDamage = Math.max(8, Math.round(player.combatEntity.stats.might * 0.45))
+    dealt = Math.max(rawDamage, vitals.applyDirectDamage(target.combatEntity, rawDamage, 'damage', 'natal_spirit_strike', input.minTargetHp))
+  }
   if (nowMs !== undefined) target.lastCombatTimestampMs = nowMs
+  target.dummyOutOfCombatSec = 0
   target.hitFlashRemainingMs = 160
   recordMingJiCombatTelemetry(natalWeapon, {
-    damageElement: 'physical',
-    damageAmount: Math.max(dealt, rawDamage),
+    damageElement: strikeElement,
+    damageAmount: dealt,
   })
-  return { spiritStrikeDamage: Math.max(dealt, rawDamage) }
+  return { spiritStrikeDamage: dealt, strikeElement }
 }
 
 export function tryTriggerNatalLethalGuard(input: {

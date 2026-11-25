@@ -1,10 +1,12 @@
 // Enemy AI state machine (idle, patrol, chase with separation, windup, attack, leash, dummy refill).
 // Modular per-state helpers keep cognitive complexity well below 25.
 
+import type { WeaponQualificationKey } from '../contracts/qualifications'
 import type { WorldEnemySpawnSpec } from '../contracts/worldRuntime'
 import type { WorldPoint } from '../foundation/spatial25d'
 import { computeEnemyBasicAttackIntervalSec } from '../combat/CombatTiming'
 import type { WorldCollisionWorld, WorldSpatialActor } from './spatial/WorldCollisionWorld'
+import { PARRY_TUNING_CONFIG } from './ParryTuningConfig'
 import { angleToWorldDirection, stepActorMoveToward, velocityToCompassDirection } from './WorldNavSteering'
 
 const SEPARATION_RADIUS_PX = 64
@@ -17,6 +19,8 @@ const ENEMY_CHASE_STUCK_MS = 2800
 export interface WorldEnemyActor extends WorldSpatialActor {
   readonly kind: 'enemy_actor'
   readonly spawnSpec: WorldEnemySpawnSpec
+  readonly weaponQualification?: WeaponQualificationKey
+  readonly weaponQualificationValue?: number
   readonly homePosition: WorldPoint
   readonly patrolWaypoints: readonly WorldPoint[]
   readonly displayName: string
@@ -29,7 +33,14 @@ export interface WorldEnemyActor extends WorldSpatialActor {
   lastPathProgressAtMs: number
   lastProgressDistPx: number
   lastCombatTimestampMs: number
+  dummyOutOfCombatSec?: number
   hitFlashRemainingMs: number
+  postureBreakStacks?: number
+  breakGauge?: number
+  maxBreakGauge?: number
+  breakRegenDelayRemainingSec?: number
+  brokenRemainingSec?: number
+  isMoving?: boolean
 }
 
 export interface EnemyAiStepContext {
@@ -38,8 +49,12 @@ export interface EnemyAiStepContext {
   readonly playerActor: WorldSpatialActor
   readonly enemies: readonly WorldEnemyActor[]
   readonly collisionWorld: WorldCollisionWorld
+  readonly getSlowFraction?: (actorId: string) => number
+  readonly getAttackSlowFraction?: (actorId: string) => number
+  readonly isStaggered?: (actorId: string) => boolean
   onEnemyStrikePlayer(enemy: WorldEnemyActor, aimAngleRad: number): void
   onRefillDummy(enemy: WorldEnemyActor): void
+  onEnemyLeaveCombat?(enemy: WorldEnemyActor): void
   onEmitWindupTelegraph(enemy: WorldEnemyActor, aimAngleRad: number, progress: number): void
 }
 
@@ -74,6 +89,7 @@ function stepChaseSeparation(
   allAlive: readonly WorldEnemyActor[],
   collisionWorld: WorldCollisionWorld,
   dtSeconds: number,
+  slowFraction = 0,
 ): boolean {
   const dx = targetPos.x - actor.position.x
   const dy = targetPos.y - actor.position.y
@@ -90,7 +106,8 @@ function stepChaseSeparation(
     dirY = combY / combLen
   }
 
-  const chaseSpeed = Math.round(110 * Math.sqrt(Math.max(10, actor.combatEntity.stats.speed) / 100))
+  const slowScale = Math.max(0.55, 1 - Math.max(0, slowFraction))
+  const chaseSpeed = Math.round(110 * Math.sqrt(Math.max(10, actor.combatEntity.stats.speed) / 100) * slowScale)
   const stepTarget = {
     x: actor.position.x + dirX * chaseSpeed * dtSeconds,
     y: actor.position.y + dirY * chaseSpeed * dtSeconds,
@@ -134,7 +151,8 @@ function stepIdleOrPatrol(
         x: actor.position.x + sepX * ENEMY_PATROL_SPEED * ctx.dtSeconds,
         y: actor.position.y + sepY * ENEMY_PATROL_SPEED * ctx.dtSeconds,
       }
-      stepActorMoveToward(actor.position, nudgeTarget, ENEMY_PATROL_SPEED, ctx.dtSeconds, 0.1, ctx.collisionWorld, 12, actor.id)
+      const sepStep = stepActorMoveToward(actor.position, nudgeTarget, ENEMY_PATROL_SPEED, ctx.dtSeconds, 0.1, ctx.collisionWorld, 12, actor.id)
+      actor.isMoving = sepStep.moved
     }
     return
   }
@@ -160,6 +178,7 @@ function stepIdleOrPatrol(
   }
   const step = stepActorMoveToward(actor.position, patrolTarget, ENEMY_PATROL_SPEED, ctx.dtSeconds, 6, ctx.collisionWorld, 12, actor.id)
   actor.facing = step.facing
+  actor.isMoving = step.moved && wpDist > 8
   if (wpDist <= 8 || !step.moved) {
     actor.patrolWaypointIndex = (wpIdx + 1) % actor.patrolWaypoints.length
     actor.patrolWaitUntilMs = ctx.nowMs + 1800
@@ -191,7 +210,9 @@ function stepChase(
     actor.lastPathProgressAtMs = ctx.nowMs
     actor.lastProgressDistPx = distToPlayer
     if (actor.basicCooldownRemainingSec <= 0.001) {
-      actor.basicCooldownRemainingSec = computeEnemyBasicAttackIntervalSec(actor.combatEntity.stats.speed)
+      const attackSlow = Math.min(0.4, Math.max(0, ctx.getAttackSlowFraction?.(actor.id) ?? 0))
+      const baseCd = computeEnemyBasicAttackIntervalSec(actor.combatEntity.stats.speed)
+      actor.basicCooldownRemainingSec = Number((baseCd / Math.max(0.5, 1 - attackSlow)).toFixed(4))
       actor.windupElapsedSec = 0
       actor.windupDurationSec = actor.spawnSpec.tier === 'boss' ? 0.55 : 0.35
       actor.actorState = 'windup'
@@ -199,7 +220,16 @@ function stepChase(
     return
   }
 
-  const moved = stepChaseSeparation(actor, ctx.playerActor.position, aliveEnemies, ctx.collisionWorld, ctx.dtSeconds)
+  const slowFrac = ctx.getSlowFraction?.(actor.id) ?? 0
+  const moved = stepChaseSeparation(
+    actor,
+    ctx.playerActor.position,
+    aliveEnemies,
+    ctx.collisionWorld,
+    ctx.dtSeconds,
+    slowFrac,
+  )
+  actor.isMoving = moved
   const nextDist = Math.hypot(ctx.playerActor.position.x - actor.position.x, ctx.playerActor.position.y - actor.position.y)
   if (moved && nextDist < actor.lastProgressDistPx - 2) {
     actor.lastProgressDistPx = nextDist
@@ -239,12 +269,40 @@ function stepLeash(actor: WorldEnemyActor, ctx: EnemyAiStepContext): void {
     actor.id,
   )
   actor.facing = step.facing
+  actor.isMoving = step.moved && !step.arrived
   if (step.arrived || !step.moved) {
     actor.position.x = actor.homePosition.x
     actor.position.y = actor.homePosition.y
     actor.actorState = 'idle'
+    actor.postureBreakStacks = 0
+    if ((actor.maxBreakGauge ?? 0) > 0) actor.breakGauge = actor.maxBreakGauge
+    actor.brokenRemainingSec = 0
+    actor.breakRegenDelayRemainingSec = 0
     actor.patrolWaitUntilMs = ctx.nowMs + 1200
+    ctx.onEnemyLeaveCombat?.(actor)
   }
+}
+
+function stepEnemyBreakGauge(actor: WorldEnemyActor, dtSeconds: number): void {
+  const maxBreak = actor.maxBreakGauge ?? 0
+  if (maxBreak <= 0 || actor.spawnSpec.isImmortalDummy) return
+  if ((actor.brokenRemainingSec ?? 0) > 0) {
+    actor.brokenRemainingSec = Math.max(0, actor.brokenRemainingSec! - dtSeconds)
+    if (actor.brokenRemainingSec <= 0) {
+      actor.breakGauge = maxBreak
+      actor.breakRegenDelayRemainingSec = 0
+      actor.postureBreakStacks = 0
+    }
+    return
+  }
+  const current = actor.breakGauge ?? maxBreak
+  if (current >= maxBreak) return
+  if ((actor.breakRegenDelayRemainingSec ?? 0) > 0) {
+    actor.breakRegenDelayRemainingSec = Math.max(0, actor.breakRegenDelayRemainingSec! - dtSeconds)
+    return
+  }
+  actor.breakGauge = Math.min(maxBreak, current + PARRY_TUNING_CONFIG.breakRegenPerSec * dtSeconds)
+  actor.postureBreakStacks = Math.min(3, Math.floor(((maxBreak - actor.breakGauge) / maxBreak) * 3))
 }
 
 export function aggroEnemyActor(actor: WorldEnemyActor, nowMs: number, distToPlayer: number): void {
@@ -257,6 +315,14 @@ export function aggroEnemyActor(actor: WorldEnemyActor, nowMs: number, distToPla
   }
 }
 
+function stepImmortalDummyOutOfCombat(actor: WorldEnemyActor, ctx: EnemyAiStepContext): void {
+  actor.actorState = 'idle'
+  actor.dummyOutOfCombatSec = (actor.dummyOutOfCombatSec ?? 0) + ctx.dtSeconds
+  if (actor.dummyOutOfCombatSec < 3.5) return
+  if ((actor.combatEntity.effectiveMaxHpReductionFraction ?? 0) > 0) ctx.onEnemyLeaveCombat?.(actor)
+  if (actor.combatEntity.currentHp < actor.combatEntity.maxHp) ctx.onRefillDummy(actor)
+}
+
 export function tickEnemyActorsAi(ctx: EnemyAiStepContext): void {
   if (!ctx.playerActor.combatEntity.alive || ctx.playerActor.combatEntity.currentHp <= 0) return
 
@@ -265,14 +331,16 @@ export function tickEnemyActorsAi(ctx: EnemyAiStepContext): void {
   )
 
   for (const actor of aliveEnemies) {
+    actor.isMoving = false
     actor.hitFlashRemainingMs = Math.max(0, actor.hitFlashRemainingMs - ctx.dtSeconds * 1000)
     actor.basicCooldownRemainingSec = Math.max(0, actor.basicCooldownRemainingSec - ctx.dtSeconds)
+    stepEnemyBreakGauge(actor, ctx.dtSeconds)
 
     if (actor.spawnSpec.isImmortalDummy) {
-      actor.actorState = 'idle'
-      if (actor.combatEntity.currentHp < actor.combatEntity.maxHp && ctx.nowMs - actor.lastCombatTimestampMs >= 3500) {
-        ctx.onRefillDummy(actor)
-      }
+      stepImmortalDummyOutOfCombat(actor, ctx)
+      continue
+    }
+    if (ctx.isStaggered?.(actor.id)) {
       continue
     }
 

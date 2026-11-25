@@ -41,8 +41,8 @@
   },
   "skills": {
     "vo_mon_tam_bo_quyen": {
-      "name": "Tam Bộ Quyền",
-      "desc": "Liên hoàn ba thức quyền cước gắn ấn Mộc."
+      "name": "Dã Cầu Quyền",
+      "desc": "Quyền pháp căn bản giang hồ gồm 3 nhịp: Đấm Thẳng, Đấm Móc và Trọng Quyền đẩy lùi kèm phá giáp 10%."
     },
     "vo_mon_liem_hoa_chuong": {
       "name": "Liễm Hỏa Chưởng",
@@ -106,51 +106,63 @@
     },
     "la_han_phuc_ho_quyen": {
       "name": "La Hán Phục Hổ Quyền",
-      "desc": "Quyền thế Thiếu Lâm nặng chắc, đánh cận thân mang Kim kình."
+      "desc": "Liên kích 3 nhịp Kim kình liên tục (Chính Kích → Câu Quyền → Thiết Sơn Kháo); nhịp 3 xuyên giáp, đẩy lùi, tạo 3% Hộ Thuẫn và ép mạnh thanh Phá Thế."
     },
     "dai_luc_kim_cang_chuong": {
-      "name": "Đại Lực Kim Cang Chưởng",
-      "desc": "Chưởng lực cương mãnh quét hình quạt phá thế thủ địch."
+      "name": "Thiết Bố Sam",
+      "desc": "Tụ Kim khí bộc phát chấn diện rộng quanh thân, gắn 2 Ấn Kim, đẩy lùi phá thế, tạo 20% Hộ Thuẫn và tăng +18% Giáp trong 4 giây."
     },
     "kim_cang_tram_bo": {
-      "name": "Kim Cang Trạm Bộ",
-      "desc": "Thân pháp xung kích ngoại gia trấn giữ trận tuyến."
+      "name": "Vạn Phật Kim Sơn",
+      "desc": "Thân pháp cưỡng ép hủy chiêu (0.22s vô địch) nhảy giáng ấn Chữ Vạn Kim quang, tạo 10% Hộ Thuẫn, tăng +15% tốc chạy và phá mạnh thanh Phá Thế."
     },
     "su_tu_hong": {
-      "name": "Sư Tử Hống",
-      "desc": "Nội công Phật môn chấn động diện rộng quanh bản thân."
+      "name": "Chính Dương Phật Thủ · Như Lai Thần Chưởng",
+      "desc": "Khóa Chữ Vạn triệu hồi Như Lai Thần Chưởng giáng từ trời cao (+20% xuyên giáp, 68 Phá Thế), mở trận Chữ Vạn 5s bào giáp -12% và hồi 4% Hộ Thuẫn mỗi giây."
     },
     "vi_da_tao_duong": {
-      "name": "Vi Đà Tạo Đường",
-      "desc": "Chiêu thức cương mãnh gắn ấn Kim quét địch phía trước."
+      "name": "Định Giang Côn",
+      "desc": "Liên kích 3 nhịp trường côn Kim kình liên tục; nhịp 3 xuyên giáp +12%, đẩy lùi, tạo 3% Hộ Thuẫn và ép mạnh thanh Phá Thế."
     },
     "phong_ma_toan_truong": {
-      "name": "Phong Ma Toàn Trượng",
-      "desc": "Trượng pháp xoay vòng đánh bật kẻ địch áp sát."
+      "name": "Hoành Tảo Lạc Diệp",
+      "desc": "Xoay côn tạo đại lốc Kim quang 360° gắn 2 Ấn Kim, đẩy văng toàn bộ kẻ địch tỏa tròn ra ngoài, tạo 12% Hộ Thuẫn và phá mạnh thanh Phá Thế."
     },
     "dat_ma_do_giang": {
-      "name": "Đạt Ma Độ Giang",
-      "desc": "Khinh công lướt thẳng xuyên qua giao tranh với thân pháp chuẩn xác."
+      "name": "Lạc Tỉnh Hạ Thạch",
+      "desc": "Thân pháp cưỡng ép hủy chiêu (0.24s vô địch) nhảy vọt giáng sóng chân khí Kim Cang 360° khi đáp đất, tạo 10% Hộ Thuẫn và tăng +15% tốc chạy."
     },
     "kim_cang_phuc_ma_khuyen": {
-      "name": "Kim Cang Phục Ma Khuyên",
-      "desc": "Trượng ảnh giáng xuống điểm chỉ định gây sát thương Kim diện rộng."
+      "name": "Đạt Ma Trượng Pháp · Kim Cang Phục Ma Khuyên",
+      "desc": "Xoay côn hộ thân suốt 3 giây (vừa di chuyển 65% tốc độ vừa phản 100% đạn đạo phe địch), kết thúc tự tung đại lốc Hoành Tảo Lạc Diệp 360° đẩy văng và tạo 18% Hộ Thuẫn."
     },
     "tu_bi_dao_phap": {
       "name": "Từ Bi Đao Pháp",
-      "desc": "Đao thức Tục Gia Thiếu Lâm chém quét sắc bén hệ Kim."
+      "desc": "Đao pháp 3 liên kích sắc bén hành Kim: Hoành Trảm -> Phách Đỉnh -> Đao Quét Liên Hoàn, nhịp nối đòn chặt và đẩy lùi mục tiêu ở đòn thứ ba."
     },
     "phuc_ma_lien_hoan_tram": {
-      "name": "Phục Ma Liên Hoàn Trảm",
-      "desc": "Xung kích chém liên hoàn cuốn hỏa khí thiêu đốt mục tiêu."
+      "name": "Nhiên Mộc Đao Khí",
+      "desc": "Vung đao chém cận chiến uy lực (75% sát thương, phá thế mạnh), đồng thời phóng sóng đao khí trăng khuyết xuyên tối đa 4 mục tiêu phía trước (25% sát thương) và khắc ấn Hỏa."
     },
     "bat_dao_tram_anh": {
-      "name": "Bạt Đao Trảm Ảnh",
-      "desc": "Thu đao lướt nhanh chém xuyên ảnh địch theo đường thẳng."
+      "name": "Từ Bi Nhất Thiểm",
+      "desc": "Ẩn thân 0.5 giây vô địch, phân 2 tàn ảnh lướt chéo khắc chữ X qua mục tiêu, hiện hình trước mặt chém ngang kích nổ rồi thu thân trở về đúng vị trí cũ."
     },
     "nhien_moc_phan_thien_dao": {
-      "name": "Nhiên Mộc Phần Thiên Đao",
-      "desc": "Tuyệt kỹ Hỏa-Kim bùng nổ ngọn lửa phần thiên phía trước."
+      "name": "Lập Địa Thành Phật · Từ Bi Pháp Tướng",
+      "desc": "Gầm rống triệu hồi Pháp Tướng Phật & Chữ Vạn Kim Quang suốt 12 giây (+18% Hộ Thuẫn, +85% sát thương, phủ Kim Diễm lên đao, chuyển hóa [1] Phách Tuyết Kim Đao, [2] Khai Thiên Xích Viêm Hoàng Kim, [3] bị động Kim Sát Thiên Liên). Giữ song giới Từ Bi (địch luôn >= 1 HP) & Lập Địa (bản thân bất tử >= 1 HP); mọi hiệu ứng bất lợi & Kim Sát không thể bị kháng."
+    },
+    "phach_tuyet_kim_dao": {
+      "name": "Phách Tuyết Kim Đao",
+      "desc": "Trạng thái Pháp Tướng: 3 liên kích cuồng đao Kim-Hỏa tốc độ cực nhanh, mỗi đòn tung 2 nhát chém rực lửa liên tiếp và khắc tầng Kim Sát."
+    },
+    "khai_thien_xich_viem_hoang_kim": {
+      "name": "Khai Thiên Xích Viêm Hoàng Kim",
+      "desc": "Trạng thái Pháp Tướng: Bổ dọc xé đất tạo khe nứt hỏa kim 3 giây, đồng thời phóng 5 luồng đao khí dọc hình quạt — mỗi luồng trúng mục tiêu lập tức khắc +1 tầng Kim Sát."
+    },
+    "kim_sat_thien_lien": {
+      "name": "Kim Sát Thiên Liên",
+      "desc": "Bị động Pháp Tướng: Mỗi đòn đánh trúng khắc Kim Sát không thể kháng (-5% Máu Tối Đa mỗi tầng, tối đa 5 tầng -25%). Nở dần 5 cánh sen vàng rồi bùng nổ chuyển hóa thành ấn Kim Sát vĩnh viễn tới khi rời giao tranh."
     },
     "nhieu_chi_nhu_kiem": {
       "name": "Nhiễu Chỉ Nhu Kiếm",
@@ -390,9 +402,11 @@
     "collisionDebug": "Va Chạm [F3]",
     "mpCost": "{cost} Nội Lực",
     "cooldownSec": "{sec}g",
+    "skillSlotLockedHint": "Nhập phái mở",
+    "skillSlotPassiveBadge": "Bị Động",
     "controlsHint": "WASD: Di chuyển | Chuột trái: Chỉ định / Tấn công | 1-4: Chiêu thức | R: Điều tức",
     "m2": {
-      "heartMethods": "Tam Pháp",
+      "heartMethods": "Tâm Pháp",
       "progression": "Luyện Thể",
       "equipment": "Trang Bị",
       "natalWeapon": "Thần Binh",
@@ -422,7 +436,7 @@
     "claimButton": "Lĩnh Hội"
   },
   "heartMethods": {
-    "panelTitle": "Tam Pháp Võ Học",
+    "panelTitle": "Tâm Pháp Võ Học",
     "cultivationTab": "Tu Luyện",
     "combatTab": "Chiến Đấu",
     "professionTab": "Nghề Ngũ Hành",
@@ -474,8 +488,8 @@
       "desc": "Luân chuyển nội tức cân bằng, tăng mạnh Ngộ Tính và Nội Tức."
     },
     "vo_mon_basic_kit": {
-      "name": "Võ Môn Nhập Môn Quyền",
-      "desc": "Bộ 4 chiêu quyền cước cơ bản linh hoạt nhiều hệ Ngũ Hành."
+      "name": "Trang Giấy Rách Rưới",
+      "desc": "Tờ giấy võ học rách rưới nhặt được từ nhiệm vụ tân thủ trong thôn, chỉ ghi lại duy nhất chiêu căn bản Dã Cầu Quyền. Nhập môn phái để lĩnh ngộ trọn bộ 4 chiêu tâm pháp!"
     },
     "thanh_phong_kiem_quyet": {
       "name": "Thanh Phong Kiếm Quyết",
@@ -1318,6 +1332,12 @@
     "templates": {
       "iron_dao_t0": {
         "name": "Thiết Đao Thôn Dân"
+      },
+      "cuu_hoan_gioi_dao_t0": {
+        "name": "Cửu Hoàn Giới Đao"
+      },
+      "thien_co_kim_bong_t0": {
+        "name": "Thiên Cơ Kim Bổng"
       },
       "cloth_cap_t0": {
         "name": "Mũ Vải Thanh Phong"
@@ -2235,8 +2255,8 @@
       "earth": "Thổ · Tiêu Sư"
     },
     "activeElementLabel": "Đang Gắn Nghề: {element} (Cấp {level} | EXP {exp})",
-    "noProfessionBound": "Chưa trang bị Tâm Pháp Nghề tại Ô 3 (Tam Pháp).",
-    "openHeartMethodsBtn": "Mở Tam Pháp Chọn Nghề",
+    "noProfessionBound": "Chưa trang bị Tâm Pháp Nghề tại Ô 3 (Tâm Pháp).",
+    "openHeartMethodsBtn": "Mở Tâm Pháp Chọn Nghề",
     "utcSilverCap": "Trần Bạc Thường UTC+0: {used} / {cap}",
     "dailyConvoyLabel": "Áp Tiêu Hôm Nay: {used} / {cap}",
     "allElementsFilter": "Tất Cả 5 Hành",
@@ -3076,6 +3096,7 @@
       "emptyHint": "Chưa có tin nhắn nào. Hãy gửi lời chào đến võ lâm đồng đạo.",
       "placeholder": "Nhập tin nhắn giang hồ...",
       "sendBtn": "Gửi Tin",
+      "defaultSenderName": "Hiệp Khách",
       "channels": {
         "world": "Thế Giới",
         "shard": "Phân Tầng",
@@ -3199,7 +3220,7 @@
       },
       "sectUnjoined": {
         "title": "Chưa Bái Nhập Môn Phái",
-        "desc": "Tìm 5 đại môn phái học Tam Pháp và nhận phúc lợi."
+        "desc": "Tìm 5 đại môn phái học Tâm Pháp và nhận phúc lợi."
       }
     }
   },
@@ -3317,6 +3338,40 @@
     "affix_emerald_sea_qi_drain": {
       "name": "Bích Hải Tán Khí",
       "desc": "Thi triển chiêu tích Âm Luật Vận; đánh trúng địch dưới 40% Nội Lực đang dính Ấn Thủy sẽ đốt Nội Lực và làm chậm."
+    },
+    "affix_sect_thieu_lam_kim_cang_chan": {
+      "name": "Kim Cang Chấn Ý",
+      "desc": "Khi Hộ Thuẫn vỡ trên địch mang Ấn Kim (tích 3 tầng chịu đòn): bùng nổ 70% Kim, nhận 14% Máu Tối Đa Hộ Thuẫn và +18% Hộ Thể & Hộ Tâm trong 4 giây."
+    },
+    "affix_sect_vo_dang_luong_nghi_kiem": {
+      "name": "Lưỡng Nghi Kiếm Ý",
+      "desc": "Khi thi triển Khinh Công lên địch mang >=2 Ấn Thổ (tích 3 tầng đánh trúng): giảm 1.5 giây hồi chiêu Tuyệt Kỹ, +14 Xuyên Thổ và +90 Sát Thương Chí Mạng trong 4 giây."
+    },
+    "affix_sect_ngu_doc_van_co_thuc": {
+      "name": "Vạn Cổ Thực Tâm Ấn",
+      "desc": "Khi đánh trúng địch mang >=3 Ấn Mộc (tích 3 tầng đánh trúng): nổ 50% Mộc, giảm 35% hồi máu, làm chậm 20% và +18% Cường Hóa Trạng Thái trong 4 giây."
+    },
+    "affix_sect_dao_hoa_bich_hai_am": {
+      "name": "Bích Hải Âm Vận",
+      "desc": "Khi đánh trúng địch mang >=2 Ấn Thủy (tích 3 tầng thi triển): đốt 6% Nội Lực địch, hồi 6% Nội Lực bản thân, làm chậm 28% và +15% Cường Hóa Trạng Thái trong 3.5 giây."
+    },
+    "affix_sect_cai_bang_khang_long_pha": {
+      "name": "Kháng Long Phá Giáp",
+      "desc": "Khi Chí Mạng lên địch mang >=2 Ấn Hỏa (tích 3 tầng đánh trúng): bùng nổ 65% Hỏa, giảm 1.2 giây hồi chiêu Võ Kỹ, +14 Xuyên Hỏa và +12% Lực Đánh trong 4 giây."
+    }
+  },
+  "combat": {
+    "callout": {
+      "glancing": "Sượt",
+      "backstab": "Đánh Lưng",
+      "parry": "Cách Đở!",
+      "perfectParry": "Tuyệt Đở!",
+      "perfectRiposte": "Xử Quyết!",
+      "postureBroken": "Vỡ Thế!",
+      "iframe": "Lách Đòn",
+      "wrongWeapon": "Binh khí không phù hợp!",
+      "slotLocked": "Nhập môn phái để lĩnh ngộ!",
+      "projectileReflected": "Phản Đạn!"
     }
   }
 }

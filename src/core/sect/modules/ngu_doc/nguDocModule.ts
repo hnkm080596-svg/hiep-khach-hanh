@@ -14,6 +14,7 @@ import {
   NGU_DOC_BUG_TYPES,
   NGU_DOC_COMBAT_BOXES,
   NGU_DOC_CULTIVATION_METHODS,
+  NGU_DOC_DUAL_SEAL_AFFIXES,
   NGU_DOC_PASSIVES,
   NGU_DOC_RANKS,
   NGU_DOC_SECT_ID,
@@ -163,6 +164,7 @@ export const nguDocModule: MartialSectModule<NguDocPersistedState> = {
     cultivationMethods: NGU_DOC_CULTIVATION_METHODS,
     combatBoxes: NGU_DOC_COMBAT_BOXES,
     passives: NGU_DOC_PASSIVES,
+    dualSealAffixes: NGU_DOC_DUAL_SEAL_AFFIXES,
   },
   createDefaultState(params?: Record<string, unknown>): NguDocPersistedState {
     const starterBox = typeof params?.starterBoxId === 'string' ? params.starterBoxId : 'ngudoc_kim_xa_toa_hon'

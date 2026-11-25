@@ -240,6 +240,8 @@ export const PROFESSION_CONSUMABLES: readonly ProfessionConsumableDef[] = [
     statModifiers: [
       { id: 'buff_luong_kho_hp', sourceId: 'luong_kho_chien_tieu', sourceType: 'buff', stat: 'maxHp', flat: 180 },
       { id: 'buff_luong_kho_reg', sourceId: 'luong_kho_chien_tieu', sourceType: 'buff', stat: 'hpRegenPerSecond', flat: 6 },
+      { id: 'buff_luong_kho_fire_res', sourceId: 'luong_kho_chien_tieu', sourceType: 'buff', stat: 'fireResistance', flat: 10 },
+      { id: 'buff_luong_kho_metal_res', sourceId: 'luong_kho_chien_tieu', sourceType: 'buff', stat: 'metalResistance', flat: 10 },
     ],
   },
   {
@@ -251,6 +253,9 @@ export const PROFESSION_CONSUMABLES: readonly ProfessionConsumableDef[] = [
     insightBonusMultiplier: 1.12,
     statModifiers: [
       { id: 'buff_tra_mpreg', sourceId: 'thanh_tam_tra', sourceType: 'buff', stat: 'mpRegenPerSecond', flat: 4 },
+      { id: 'buff_tra_water_res', sourceId: 'thanh_tam_tra', sourceType: 'buff', stat: 'waterResistance', flat: 10 },
+      { id: 'buff_tra_wood_res', sourceId: 'thanh_tam_tra', sourceType: 'buff', stat: 'woodResistance', flat: 10 },
+      { id: 'buff_tra_earth_res', sourceId: 'thanh_tam_tra', sourceType: 'buff', stat: 'earthResistance', flat: 10 },
     ],
   },
   {

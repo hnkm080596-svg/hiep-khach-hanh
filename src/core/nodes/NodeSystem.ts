@@ -12,6 +12,7 @@ const BASE_PASSIVE_SLOT_COUNT = 4
 const BASE_PASSIVE_QI_BUDGET = 6
 const PASSIVE_QI_BUDGET_PER_REALM = 3
 const DEFAULT_PASSIVE_QI_WEIGHT = 1
+const UNARMED_PASSIVE_QI_BUDGET_BONUS = 1
 
 const BREAKTHROUGH_QUALITY_PASSIVE_BUDGET_BONUS: Readonly<
   Record<BreakthroughQualityGrade, number>
@@ -46,11 +47,13 @@ export function getBestBreakthroughQuality(
 export function getMaxPassiveQiBudget(
   realmId: RealmId,
   bestQuality: BreakthroughQualityGrade = 'pham',
+  bareHanded = false,
 ): number {
   return (
     BASE_PASSIVE_QI_BUDGET +
     PASSIVE_QI_BUDGET_PER_REALM * getRealmTierIndex(realmId) +
-    BREAKTHROUGH_QUALITY_PASSIVE_BUDGET_BONUS[bestQuality]
+    BREAKTHROUGH_QUALITY_PASSIVE_BUDGET_BONUS[bestQuality] +
+    (bareHanded ? UNARMED_PASSIVE_QI_BUDGET_BONUS : 0)
   )
 }
 
@@ -237,6 +240,7 @@ export function equipSharedPassive(
   progressionSlice: ProgressionSlice,
   passiveId: string,
   resolvePassive?: (id: string) => SharedPassiveDef | undefined,
+  bareHanded = false,
 ): PassiveEquipResult {
   if (!progressionSlice.unlockedPassiveIds.includes(passiveId)) {
     return { ok: false, reason: 'passive_not_unlocked' }
@@ -250,7 +254,7 @@ export function equipSharedPassive(
   }
   if (resolvePassive) {
     const bestQuality = getBestBreakthroughQuality(progressionSlice)
-    const maxBudget = getMaxPassiveQiBudget(playerSlice.realmId, bestQuality)
+    const maxBudget = getMaxPassiveQiBudget(playerSlice.realmId, bestQuality, bareHanded)
     const usedBudget = getUsedPassiveQiWeight(progressionSlice.equippedPassiveIds, resolvePassive)
     const candidateWeight = getPassiveQiWeight(resolvePassive(passiveId))
     if (usedBudget + candidateWeight > maxBudget) {

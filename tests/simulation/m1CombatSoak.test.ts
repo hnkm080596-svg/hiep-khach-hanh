@@ -48,6 +48,19 @@ describe('simulation: 300s @ 60Hz deterministic M1 combat soak', () => {
     const dummySpawn = STARTER_ZONE_SPAWNS.find((s) => s.isImmortalDummy)!
     expect(dummySpawn).toBeDefined()
 
+    // Verify fresh starter boot begins on Trang Giay Rach Ruoi with only [1] auto unlocked.
+    const starterSnap = session.getSnapshot()
+    expect(starterSnap.skillSlots.find((s) => s.slotId === 'auto')?.locked).toBe(false)
+    expect(starterSnap.skillSlots.find((s) => s.slotId === 'special')?.locked).toBe(true)
+    expect(starterSnap.skillSlots.find((s) => s.slotId === 'agile')?.locked).toBe(true)
+    expect(starterSnap.skillSlots.find((s) => s.slotId === 'ultimate')?.locked).toBe(true)
+
+    // Equip bare-handed 4-element Jianghu box (ngu_hanh_am_duong_chuong) for full 4-slot + Wu Xing reaction soak.
+    const soakSlices = session.getDetachedSlices()
+    soakSlices.progression!.ownedCombatHeartMethodIds.push('ngu_hanh_am_duong_chuong')
+    soakSlices.combat.equippedCombatKitId = 'ngu_hanh_am_duong_chuong'
+    session.restoreAndSettle({ version: 1, savedAtMs: 1_700_000_000_000, slices: soakSlices }, 1_700_000_000_000)
+
     // Phase A (first 60s = 3,600 ticks): engage Moc Nhan dummy and rotate all 4 skills.
     const initSnap = session.getSnapshot()
     const dummy = initSnap.enemies.find((e) => e.templateId === 'moc_nhan_za001')!

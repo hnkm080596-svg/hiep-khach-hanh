@@ -14,6 +14,7 @@ import {
   THIEU_LAM_ALL_RANKS,
   THIEU_LAM_COMBAT_BOXES,
   THIEU_LAM_CULTIVATION_METHODS,
+  THIEU_LAM_DUAL_SEAL_AFFIXES,
   THIEU_LAM_PASSIVES,
   THIEU_LAM_SECT_ID,
   THIEU_LAM_UPPER_TIER_PASSIVES,
@@ -212,6 +213,7 @@ export const thieuLamModule: MartialSectModule<ShaolinPersistedState> = {
     cultivationMethods: THIEU_LAM_CULTIVATION_METHODS,
     combatBoxes: THIEU_LAM_COMBAT_BOXES,
     passives: THIEU_LAM_PASSIVES,
+    dualSealAffixes: THIEU_LAM_DUAL_SEAL_AFFIXES,
   },
   createDefaultState(params?: Record<string, unknown>): ShaolinPersistedState {
     const branch: ThieuLamBranch = params?.branch === 'tuc_gia' ? 'tuc_gia' : 'xuat_gia'

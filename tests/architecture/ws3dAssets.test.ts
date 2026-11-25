@@ -11,6 +11,7 @@ import { NPC_ARCHETYPE_PACK_IDS, NPC_VISUAL_PACK_MAP, resolveNpcActorPackId } fr
 import { PROTO_ZONE_CATALOG, resolveProtoSharedAssetDir } from '@/game/ws3d/ws3dProtoCatalog'
 import { ws3dWutongSceneSchema } from '@/game/ws3d/ws3dProtoSchema'
 import { WS3D_SCENE_CATEGORIES, ws3dSceneManifestSchema } from '@/game/ws3d/ws3dSchema'
+import { WS3D_VFX_MESH_KINDS, ws3dVfxManifestSchema } from '@/game/ws3d/ws3dVfxAssetBank'
 import { WUXIA_FORBIDDEN_POSES } from '@/presentation/assets/wuxiaSpritePack'
 import { PROJECT_ROOT } from './helpers/scanFiles'
 
@@ -223,11 +224,73 @@ describe('architecture: WS 3D v2 multi-tier scenes, decoupled skin slots, modula
       const entry = parsed.data.packs[packId]
       expect(entry, `Missing core actor pack ${packId}`).toBeDefined()
       if (!entry) continue
-      assertValidGlbFile(path.join(actorsDir, entry.file), 3 * 1024 * 1024)
+      const glbPath = path.join(actorsDir, entry.file)
+      assertValidGlbFile(glbPath, 3 * 1024 * 1024)
       expect(entry.clips).toContain('rest')
+      if (packId === 'vo_mon_nam_ba026' || packId === 'vo_mon_nu_dd001') {
+        const requiredHeroClips = [
+          'combat_idle_fist', 'combat_idle_single',
+          'attack_fist_1', 'attack_fist_2', 'attack_fist_3',
+          'attack_tl_jab', 'attack_tl_hook', 'attack_tl_shoulder',
+          'skill_tl_thiet_bo_sam', 'skill_tl_van_phat_leap', 'skill_tl_nhu_lai_palm',
+        ]
+        for (const clipName of requiredHeroClips) {
+          expect(entry.clips, `${packId} missing ${clipName}`).toContain(clipName)
+        }
+        const buf = fs.readFileSync(glbPath)
+        const jsonLen = buf.readUInt32LE(12)
+        const gltfJson = JSON.parse(buf.subarray(20, 20 + jsonLen).toString('utf8')) as {
+          nodes?: Array<{ name?: string }>
+          animations?: Array<{ name?: string }>
+        }
+        const nodeNames = new Set((gltfJson.nodes ?? []).map((n) => n.name))
+        const animNames = new Set((gltfJson.animations ?? []).map((a) => a.name))
+        expect(nodeNames.has('hero_weapon_sword'), `${packId} missing separable hero_weapon_sword node`).toBe(true)
+        expect(nodeNames.has('ha_Hand_L'), `${packId} missing ha_Hand_L socket node`).toBe(true)
+        expect(nodeNames.has('ha_Hand_R'), `${packId} missing ha_Hand_R socket node`).toBe(true)
+        for (const clipName of requiredHeroClips) {
+          expect(animNames.has(clipName), `${packId} GLB missing animation ${clipName}`).toBe(true)
+        }
+      }
       for (const forbidden of WUXIA_FORBIDDEN_POSES) {
         expect(entry.clips).not.toContain(forbidden)
       }
+    }
+
+    // Validate shared Vi Da Phuc Ma Con modular staff GLB (<= 500 KB) and shared 8-clip Hero anim pack (<= 1.2 MB).
+    const staffWeaponGlb = path.join(WS3D_ROOT, 'weapons', 'wp4002a_staff.glb')
+    assertValidGlbFile(staffWeaponGlb, 500 * 1024)
+    const staffAnimPackGlb = path.join(actorsDir, 'anims', 'hero_anim_thieu_lam_con.glb')
+    assertValidGlbFile(staffAnimPackGlb, Math.round(1.2 * 1024 * 1024))
+    const staffAnimBuf = fs.readFileSync(staffAnimPackGlb)
+    const staffAnimJson = JSON.parse(staffAnimBuf.subarray(20, 20 + staffAnimBuf.readUInt32LE(12)).toString('utf8')) as {
+      animations?: Array<{ name?: string }>
+    }
+    const staffAnimNames = new Set((staffAnimJson.animations ?? []).map((a) => a.name))
+    for (const clipName of [
+      'combat_idle_staff', 'attack_vd_dinh_giang_1', 'attack_vd_dinh_giang_2', 'attack_vd_dinh_giang_3',
+      'skill_vd_hoanh_tao', 'skill_vd_lac_tinh', 'skill_vd_dat_ma_spin_stand_loop', 'skill_vd_dat_ma_spin_move_loop',
+    ]) {
+      expect(staffAnimNames.has(clipName), `hero_anim_thieu_lam_con.glb missing ${clipName}`).toBe(true)
+    }
+
+    // Validate shared Nhien Moc Tu Bi Dao modular saber GLB (<= 500 KB) and shared 12-clip Hero anim pack (<= 1.2 MB).
+    const saberWeaponGlb = path.join(WS3D_ROOT, 'weapons', 'wp3001a_saber.glb')
+    assertValidGlbFile(saberWeaponGlb, 500 * 1024)
+    const saberAnimPackGlb = path.join(actorsDir, 'anims', 'hero_anim_thieu_lam_dao.glb')
+    assertValidGlbFile(saberAnimPackGlb, Math.round(1.2 * 1024 * 1024))
+    const saberAnimBuf = fs.readFileSync(saberAnimPackGlb)
+    const saberAnimJson = JSON.parse(saberAnimBuf.subarray(20, 20 + saberAnimBuf.readUInt32LE(12)).toString('utf8')) as {
+      animations?: Array<{ name?: string }>
+    }
+    const saberAnimNames = new Set((saberAnimJson.animations ?? []).map((a) => a.name))
+    for (const clipName of [
+      'combat_idle_saber', 'attack_nm_tu_bi_1', 'attack_nm_tu_bi_2', 'attack_nm_tu_bi_3',
+      'attack_nm_phach_tuyet_1', 'attack_nm_phach_tuyet_2', 'attack_nm_phach_tuyet_3',
+      'skill_nm_bat_phuong', 'skill_nm_khai_thien', 'skill_nm_nhat_thiem_dash',
+      'skill_nm_nhat_thiem_reappear', 'skill_nm_tu_bi_roar',
+    ]) {
+      expect(saberAnimNames.has(clipName), `hero_anim_thieu_lam_dao.glb missing ${clipName}`).toBe(true)
     }
 
     expect(NPC_ARCHETYPE_PACK_IDS).toHaveLength(34)
@@ -301,5 +364,60 @@ describe('architecture: WS 3D v2 multi-tier scenes, decoupled skin slots, modula
         assertValidGlbFile(glbPath, 4 * 1024 * 1024)
       }
     }
+  })
+
+  it('validates native Wandering Sword + Co Long 3D VFX pack manifest (18 GLB meshes + 54 Linear HDR PNGs < 7.8 MB)', () => {
+    const vfxDir = path.join(WS3D_ROOT, 'vfx')
+    const manifestPath = path.join(vfxDir, 'manifest.json')
+    const registryPath = path.join(vfxDir, 'vfx_slot_registry.json')
+    expect(fs.existsSync(manifestPath), 'Missing public/assets/ws3d/vfx/manifest.json').toBe(true)
+    expect(fs.existsSync(registryPath), 'Missing public/assets/ws3d/vfx/vfx_slot_registry.json').toBe(true)
+
+    const parsed = ws3dVfxManifestSchema.safeParse(JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as unknown)
+    expect(parsed.success, parsed.success ? '' : parsed.error.message).toBe(true)
+    if (!parsed.success) return
+
+    const manifest = parsed.data
+    expect(manifest.meshes.length).toBeGreaterThanOrEqual(18)
+    expect(manifest.textures.length).toBeGreaterThanOrEqual(54)
+    expect(manifest.totalBytes).toBeLessThan(7.8 * 1024 * 1024)
+
+    const meshIds = new Set(manifest.meshes.map((m) => m.id))
+    for (const kind of [
+      ...WS3D_VFX_MESH_KINDS,
+      'buddha_palm_sky', 'rock_chunk_gold',
+      'cyclone_funnel_wide', 'cyclone_ribbon_sweep', 'cyclone_cone_shell',
+      'staff_spin_twist', 'fluid_shock_disc',
+      'buddha_phap_tuong_avatar', 'buddha_halo_ring', 'saber_wave_crescent', 'saber_flurry_arc',
+    ]) {
+      expect(meshIds.has(kind), `Missing required 3D VFX mesh kind ${kind}`).toBe(true)
+    }
+    const texIds = new Set(manifest.textures.map((t) => t.id))
+    for (const reqTex of [
+      'tex_kim_swastika', 'tex_kim_decal_seal', 'tex_hit_flashes_7x4',
+      'tex_tho_crater_line', 'tex_fx_caustics_gold', 'tex_fx_fog_dust_8x8',
+      'tex_vd_ink_dissolve_noise', 'tex_vd_cyclone_flow', 'tex_vd_cyclone_smoke',
+      'tex_vd_spin_ribbon', 'tex_vd_sand_powder_2x2', 'tex_vd_sand_smoke',
+      'tex_vd_hit_flashes_3x3', 'tex_vd_hit_shock_burst', 'tex_vd_airflow_ring',
+      'tex_vd_fluid_wave_lines',
+      'tex_nm_slash_trail_gold', 'tex_nm_fire_blade_aura', 'tex_nm_buddha_script_ring',
+      'tex_nm_earth_fissure_gold', 'tex_nm_x_flash_beam', 'tex_nm_ember_sparks',
+      'tex_nm_swastika_aura', 'tex_nm_lotus_petal',
+    ]) {
+      expect(texIds.has(reqTex), `Missing Shaolin/Vi Da/Nhien Moc VFX texture ${reqTex}`).toBe(true)
+    }
+
+    let diskBytes = 0
+    for (const mesh of manifest.meshes) {
+      const fullPath = path.join(vfxDir, mesh.file)
+      assertValidGlbFile(fullPath, 256 * 1024)
+      diskBytes += fs.statSync(fullPath).size
+    }
+    for (const tex of manifest.textures) {
+      const fullPath = path.join(vfxDir, tex.file)
+      assertValidPngFile(fullPath)
+      diskBytes += fs.statSync(fullPath).size
+    }
+    expect(diskBytes).toBeLessThan(7.8 * 1024 * 1024)
   })
 })

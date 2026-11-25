@@ -47,6 +47,12 @@ export interface RealtimeReactionPayoffOutcome {
   readonly healFraction: number
   readonly healCapRatio: number
   readonly appliedStatusIds: readonly string[]
+  readonly childPeriodicDamageMultiplier?: number
+  readonly childElementalPenetrationBonus?: number
+  readonly extendedChildDurationSec?: number
+  readonly extendedChildMaxRemainingSec?: number
+  readonly appliedStatusDurations?: Readonly<Record<string, number>>
+  readonly appliedStatusPotency?: Readonly<Record<string, number>>
 }
 
 export interface RealtimeTriggeredReactionSummary {
@@ -79,31 +85,87 @@ export interface RealtimeReactionAdapterOptions {
   readonly areAllies?: (a: string, b: string) => boolean
 }
 
-function evaluatePayoffSteps(def: ReactionDefinition, roleStacks: ReactionRoleStacks): RealtimeReactionPayoffOutcome {
-  let reactionDamageCoefficient = 0
-  let staggerFraction = 0
-  let healFraction = 0
-  let healCapRatio = 0
-  const appliedStatusIds: string[] = []
+interface PayoffAcc {
+  reactionDamageCoefficient: number
+  staggerFraction: number
+  healFraction: number
+  healCapRatio: number
+  childPeriodicDamageMultiplier: number
+  childElementalPenetrationBonus: number
+  extendedChildDurationSec: number
+  extendedChildMaxRemainingSec: number
+  readonly appliedStatusIds: string[]
+  readonly appliedStatusDurations: Record<string, number>
+  readonly appliedStatusPotency: Record<string, number>
+}
 
-  for (const step of def.payoff.steps) {
-    if (step.kind === 'reaction_damage') {
-      reactionDamageCoefficient += Math.max(0, evalReactionStackExpr(step.coefficient, roleStacks, def.id))
-    } else if (step.kind === 'push_gauge') {
-      staggerFraction += Math.abs(evalReactionStackExpr(step.fractionOfMax, roleStacks, def.id))
-    } else if (step.kind === 'heal_from_damage') {
-      healFraction += Math.max(0, evalReactionStackExpr(step.fraction, roleStacks, def.id))
-      healCapRatio = Math.max(healCapRatio, step.capRatio)
-    } else if (step.kind === 'apply_status') {
-      const condOk =
-        !step.when ||
-        (step.when.op === 'gte'
-          ? (roleStacks[step.when.role] ?? 0) >= step.when.value
-          : (roleStacks[step.when.role] ?? 0) < step.when.value)
-      if (condOk) appliedStatusIds.push(step.definitionId)
+function isStatusConditionMet(
+  when: Extract<ReactionDefinition['payoff']['steps'][number], { readonly kind: 'apply_status' }>['when'],
+  roleStacks: ReactionRoleStacks,
+): boolean {
+  if (!when) return true
+  const val = roleStacks[when.role] ?? 0
+  return when.op === 'gte' ? val >= when.value : val < when.value
+}
+
+function accumulatePayoffStep(
+  step: ReactionDefinition['payoff']['steps'][number],
+  defId: string,
+  roleStacks: ReactionRoleStacks,
+  acc: PayoffAcc,
+): void {
+  if (step.kind === 'reaction_damage') {
+    acc.reactionDamageCoefficient += Math.max(0, evalReactionStackExpr(step.coefficient, roleStacks, defId))
+  } else if (step.kind === 'push_gauge') {
+    acc.staggerFraction += Math.abs(evalReactionStackExpr(step.fractionOfMax, roleStacks, defId))
+  } else if (step.kind === 'heal_from_damage') {
+    acc.healFraction += Math.max(0, evalReactionStackExpr(step.fraction, roleStacks, defId))
+    acc.healCapRatio = Math.max(acc.healCapRatio, step.capRatio)
+  } else if (step.kind === 'add_child_modifier') {
+    const val = Math.max(0, evalReactionStackExpr(step.value, roleStacks, defId))
+    if (step.channel === 'periodic_damage') acc.childPeriodicDamageMultiplier = Math.max(acc.childPeriodicDamageMultiplier, val)
+    else if (step.channel === 'elemental_penetration') acc.childElementalPenetrationBonus += val
+  } else if (step.kind === 'extend_child_duration') {
+    acc.extendedChildDurationSec += Math.max(0, evalReactionStackExpr(step.seconds, roleStacks, defId))
+    acc.extendedChildMaxRemainingSec = Math.max(acc.extendedChildMaxRemainingSec, step.maxRemaining)
+  } else if (step.kind === 'apply_status' && isStatusConditionMet(step.when, roleStacks)) {
+    acc.appliedStatusIds.push(step.definitionId)
+    if (step.durationOverride) {
+      acc.appliedStatusDurations[step.definitionId] = Math.max(0.5, evalReactionStackExpr(step.durationOverride, roleStacks, defId))
+    }
+    if (step.modifier) {
+      acc.appliedStatusPotency[step.definitionId] = Math.max(1, evalReactionStackExpr(step.modifier.value, roleStacks, defId))
     }
   }
-  return { reactionDamageCoefficient, staggerFraction, healFraction, healCapRatio, appliedStatusIds }
+}
+
+function evaluatePayoffSteps(def: ReactionDefinition, roleStacks: ReactionRoleStacks): RealtimeReactionPayoffOutcome {
+  const acc: PayoffAcc = {
+    reactionDamageCoefficient: 0,
+    staggerFraction: 0,
+    healFraction: 0,
+    healCapRatio: 0,
+    childPeriodicDamageMultiplier: 1,
+    childElementalPenetrationBonus: 0,
+    extendedChildDurationSec: 0,
+    extendedChildMaxRemainingSec: 0,
+    appliedStatusIds: [],
+    appliedStatusDurations: {},
+    appliedStatusPotency: {},
+  }
+  for (const step of def.payoff.steps) accumulatePayoffStep(step, def.id, roleStacks, acc)
+  return {
+    reactionDamageCoefficient: acc.reactionDamageCoefficient,
+    staggerFraction: acc.staggerFraction,
+    healFraction: acc.healFraction,
+    healCapRatio: acc.healCapRatio,
+    appliedStatusIds: acc.appliedStatusIds,
+    ...(acc.childPeriodicDamageMultiplier > 1 ? { childPeriodicDamageMultiplier: acc.childPeriodicDamageMultiplier } : {}),
+    ...(acc.childElementalPenetrationBonus > 0 ? { childElementalPenetrationBonus: acc.childElementalPenetrationBonus } : {}),
+    ...(acc.extendedChildDurationSec > 0 ? { extendedChildDurationSec: acc.extendedChildDurationSec, extendedChildMaxRemainingSec: acc.extendedChildMaxRemainingSec } : {}),
+    ...(Object.keys(acc.appliedStatusDurations).length > 0 ? { appliedStatusDurations: acc.appliedStatusDurations } : {}),
+    ...(Object.keys(acc.appliedStatusPotency).length > 0 ? { appliedStatusPotency: acc.appliedStatusPotency } : {}),
+  }
 }
 
 export class RealtimeReactionAdapter {
@@ -288,6 +350,7 @@ export class RealtimeReactionAdapter {
         ? { parent: firstStacks, child: secondStacks }
         : { attacker: firstStacks, defender: secondStacks }
 
+    const payoff = evaluatePayoffSteps(def, roleStacks)
     this.consumeSealElement(targetId, phase.sourceId, firstElem, phase.hitGroupId)
     if (def.relation === 'sinh') {
       this.applySeal({
@@ -296,6 +359,14 @@ export class RealtimeReactionAdapter {
         stacks: Math.ceil(firstStacks / SINH_CONVERT_DIVISOR),
         provenance: { ...input.provenance, residualLockedHitGroupId: phase.hitGroupId },
       })
+      if ((payoff.extendedChildDurationSec ?? 0) > 0) {
+        const capSec = payoff.extendedChildMaxRemainingSec ?? this.defaultDurationSec
+        for (const entry of this.sealsByTarget.get(targetId) ?? []) {
+          if (entry.element === secondElem) {
+            entry.remainingSeconds = Math.min(capSec, entry.remainingSeconds + payoff.extendedChildDurationSec!)
+          }
+        }
+      }
     } else {
       this.consumeSealElement(targetId, phase.sourceId, secondElem, phase.hitGroupId)
     }
@@ -311,7 +382,7 @@ export class RealtimeReactionAdapter {
         childOrDefenderElement: secondElem,
         parentOrAttackerStacks: firstStacks,
         childOrDefenderStacks: secondStacks,
-        payoff: evaluatePayoffSteps(def, roleStacks),
+        payoff,
       },
     }
   }
@@ -319,13 +390,7 @@ export class RealtimeReactionAdapter {
   private consumeSealElement(targetId: string, sourceId: string, element: ElementType, hitGroupId: string): void {
     const list = this.sealsByTarget.get(targetId)
     if (!list) return
-    const kept = list.filter(
-      (entry) =>
-        !(
-          entry.element === element &&
-          isSealVisibleToTrigger(entry.provenance, sourceId, hitGroupId, this.opts.areAllies)
-        ),
-    )
+    const kept = list.filter((e) => !(e.element === element && isSealVisibleToTrigger(e.provenance, sourceId, hitGroupId, this.opts.areAllies)))
     if (kept.length > 0) this.sealsByTarget.set(targetId, kept)
     else this.sealsByTarget.delete(targetId)
   }

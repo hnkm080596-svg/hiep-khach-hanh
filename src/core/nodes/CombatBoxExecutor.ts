@@ -70,6 +70,10 @@ const EXECUTORS_BY_ARCHETYPE: Readonly<Record<CombatBoxArchetype, GenericCombatB
   sword: new GenericCombatBoxExecutor('sword'),
   body: new GenericCombatBoxExecutor('body'),
   palm: new GenericCombatBoxExecutor('palm'),
+  saber: new GenericCombatBoxExecutor('saber'),
+  spear_staff: new GenericCombatBoxExecutor('spear_staff'),
+  dual_dagger: new GenericCombatBoxExecutor('dual_dagger'),
+  hidden_flute: new GenericCombatBoxExecutor('hidden_flute'),
 }
 
 export function getCombatBoxExecutor(archetype: CombatBoxArchetype): GenericCombatBoxExecutor {

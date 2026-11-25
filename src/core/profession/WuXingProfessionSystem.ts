@@ -29,6 +29,7 @@ import { grantNatalWeaponExp } from '../natal-weapon/NatalWeaponSystem'
 import type { MartialSectRegistry } from '../sect/MartialSectRegistry'
 import { evaluateActiveSectCombatGauge } from '../sect/MartialSectSystem'
 import { computeFortunePveProfessionBonuses } from '../stats/JianghuProfile'
+import { applyQualificationGains } from '../stats/QualificationSystem'
 
 const RARITY_UPGRADE_ORDER: readonly EquipmentRarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary']
 const MAX_PROF_LEVEL = 15
@@ -150,35 +151,25 @@ function applyRecipeRewards(input: {
   }
   for (let i = 0; i < quantity; i += 1) {
     craftBatchEquipmentOutput({
-      recipe,
-      equipmentSlice,
-      economySlice,
-      instanceId: `${input.instanceIdPrefix}_${i}`,
-      assistGemId: input.assistGemId,
-      targetSetId: input.targetSetId,
-      qualityBonus,
+      recipe, equipmentSlice, economySlice, instanceId: `${input.instanceIdPrefix}_${i}`,
+      assistGemId: input.assistGemId, targetSetId: input.targetSetId, qualityBonus,
     })
   }
   let silverCredited = 0
   if (recipe.rewardSilver && recipe.rewardSilver > 0) {
-    const credit = creditSilver(
-      equipmentSlice,
-      economySlice.silverLedger,
-      recipe.rewardSilver * quantity,
-      recipe.mode === 'convoy' ? 'convoy' : 'general',
-      input.playerSlice.realmId,
-      input.nowMs,
-    )
-    silverCredited = credit.credited
+    silverCredited = creditSilver(
+      equipmentSlice, economySlice.silverLedger, recipe.rewardSilver * quantity,
+      recipe.mode === 'convoy' ? 'convoy' : 'general', input.playerSlice.realmId, input.nowMs,
+    ).credited
   }
   addProfessionExp(economySlice, recipe.element, recipe.professionExpGain * quantity)
+  input.progressionSlice.qualifications = applyQualificationGains({
+    profile: input.progressionSlice.qualifications, realmId: input.playerSlice.realmId,
+    elementDeltas: { [recipe.element]: 0.5 * quantity },
+  })
   if (natalWeaponSlice) {
     grantNatalWeaponExp(natalWeaponSlice, recipe.natalWeaponExpGain * quantity)
-    recordMingJiProfessionTelemetry(natalWeaponSlice, {
-      element: recipe.element,
-      crafts: quantity,
-      convoys: recipe.mode === 'convoy' ? quantity : 0,
-    })
+    recordMingJiProfessionTelemetry(natalWeaponSlice, { element: recipe.element, crafts: quantity, convoys: recipe.mode === 'convoy' ? quantity : 0 })
   }
   return { silverCredited }
 }

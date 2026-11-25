@@ -38,10 +38,37 @@ export interface Ws3dCelMaterialSet {
   applyDayNight(nightFactor: number, tintColor: THREE.Color): void
   setHitFlash(intensity01: number): void
   setOpacity(opacity01: number): void
+  setOutlineEnabled(enabled: boolean): void
   setOccluded(occluded: boolean): void
+  syncVisibilityStates(): void
   setMaterialTint(color: THREE.ColorRepresentation): void
   setMaterialTexture(pattern: string | RegExp, texture: THREE.Texture): number
   dispose(): void
+}
+
+export function disposeObjectGpuResources(root: THREE.Object3D): void {
+  const geometries = new Set<THREE.BufferGeometry>()
+  const materials = new Set<THREE.Material>()
+  const textures = new Set<THREE.Texture>()
+  root.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh)) return
+    geometries.add(obj.geometry)
+    const mats = Array.isArray(obj.material) ? obj.material : [obj.material]
+    for (const mat of mats) {
+      materials.add(mat)
+      if (
+        (mat instanceof THREE.MeshStandardMaterial ||
+          mat instanceof THREE.MeshBasicMaterial ||
+          mat instanceof THREE.MeshToonMaterial) &&
+        mat.map
+      ) {
+        textures.add(mat.map)
+      }
+    }
+  })
+  for (const geo of geometries) geo.dispose()
+  for (const tex of textures) tex.dispose()
+  for (const mat of materials) mat.dispose()
 }
 
 export function getSharedCelGradientMap(): THREE.DataTexture {
@@ -209,6 +236,7 @@ function createBoundSiblingMesh(
     sibling.bind(sourceMesh.skeleton, sourceMesh.bindMatrix)
   }
   sibling.name = `${sourceMesh.name}_${nameSuffix}`
+  sibling.userData.ws3dSourceMesh = sourceMesh
   sibling.position.copy(sourceMesh.position)
   sibling.quaternion.copy(sourceMesh.quaternion)
   sibling.scale.copy(sourceMesh.scale)
@@ -239,7 +267,10 @@ function convertMeshMaterials(
     const outMat = built.skipOutline
       ? new THREE.MeshBasicMaterial({ visible: false })
       : createInvertedHullOutlineMaterial(outlineThickness, built.isCutout ? built.map : null, built.isCutout ? 0.42 : 0)
-    if (!built.skipOutline) anyOutline = true
+    if (!built.skipOutline) {
+      outMat.name = `ws3d_ink_outline_${srcMat.name || 'body'}`
+      anyOutline = true
+    }
     outList.push(outMat)
     outlineMaterials.push(outMat)
   }
@@ -261,30 +292,45 @@ function buildCelMaterialHandle(parts: {
   readonly xrayMeshes: THREE.Mesh[]
   readonly bodyMeshes: THREE.Mesh[]
 }): Ws3dCelMaterialSet {
+  let curOpacity = 1
+  let outlineLodEnabled = true
+  let curOccluded = false
+  const syncVisibilityStates = (): void => {
+    const showOutline = outlineLodEnabled && curOpacity > 0.5
+    for (const om of parts.outlineMeshes) {
+      const src = om.userData.ws3dSourceMesh as THREE.Mesh | undefined
+      om.visible = showOutline && (src ? src.visible : true)
+    }
+    for (const xm of parts.xrayMeshes) {
+      const src = xm.userData.ws3dSourceMesh as THREE.Mesh | undefined
+      xm.visible = curOccluded && (src ? src.visible : true)
+    }
+  }
   return {
     ...parts,
     applyDayNight(nightFactor: number, tintColor: THREE.Color): void {
       const nf = Math.max(0, Math.min(1, nightFactor))
-      for (const u of parts.celUniforms) {
-        u.uNightFactor.value = nf
-        u.uDayNightTint.value.copy(tintColor)
-      }
+      for (const u of parts.celUniforms) { u.uNightFactor.value = nf; u.uDayNightTint.value.copy(tintColor) }
     },
     setHitFlash(intensity01: number): void {
       const clamped = Math.max(0, Math.min(1, intensity01))
       for (const u of parts.celUniforms) u.uHitFlash.value = clamped
     },
     setOpacity(opacity01: number): void {
-      const clamped = Math.max(0, Math.min(1, opacity01))
-      for (const m of parts.celMaterials) {
-        m.transparent = clamped < 0.99
-        m.opacity = clamped
-      }
-      for (const om of parts.outlineMeshes) om.visible = clamped > 0.5
+      curOpacity = Math.max(0, Math.min(1, opacity01))
+      for (const m of parts.celMaterials) { m.transparent = curOpacity < 0.99; m.opacity = curOpacity }
+      syncVisibilityStates()
+    },
+    setOutlineEnabled(enabled: boolean): void {
+      if (outlineLodEnabled === enabled) return
+      outlineLodEnabled = enabled
+      syncVisibilityStates()
     },
     setOccluded(occluded: boolean): void {
-      for (const xm of parts.xrayMeshes) xm.visible = occluded
+      curOccluded = occluded
+      syncVisibilityStates()
     },
+    syncVisibilityStates,
     setMaterialTint(color: THREE.ColorRepresentation): void {
       for (const m of parts.celMaterials) m.color.set(color)
     },
@@ -293,9 +339,7 @@ function buildCelMaterialHandle(parts: {
       const rx = typeof pattern === 'string' ? new RegExp(pattern, 'i') : pattern
       for (const m of parts.celMaterials) {
         if (!rx.test(m.name)) continue
-        m.map = texture
-        m.needsUpdate = true
-        updated += 1
+        m.map = texture; m.needsUpdate = true; updated += 1
       }
       return updated
     },

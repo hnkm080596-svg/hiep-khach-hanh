@@ -13,6 +13,7 @@ import {
 import {
   VO_DANG_COMBAT_BOXES,
   VO_DANG_CULTIVATION_METHODS,
+  VO_DANG_DUAL_SEAL_AFFIXES,
   VO_DANG_PASSIVES,
   VO_DANG_PURITY_CAP_BY_REALM,
   VO_DANG_RANKS,
@@ -177,6 +178,7 @@ export const voDangModule: MartialSectModule<VoDangPersistedState> = {
     cultivationMethods: VO_DANG_CULTIVATION_METHODS,
     combatBoxes: VO_DANG_COMBAT_BOXES,
     passives: VO_DANG_PASSIVES,
+    dualSealAffixes: VO_DANG_DUAL_SEAL_AFFIXES,
   },
   createDefaultState(params?: Record<string, unknown>): VoDangPersistedState {
     const starterBox = typeof params?.starterBoxId === 'string' ? params.starterBoxId : 'wudang_thai_cuc_vo_chieu'

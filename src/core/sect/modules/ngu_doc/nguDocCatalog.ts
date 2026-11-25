@@ -2,6 +2,7 @@
 // Defines 2 Slot-1 Cultivation methods, 3 Slot-2 Combat Boxes, 6 Passives, 4 Ranks, and 3 Trial steps.
 
 import type { CombatSkillDef } from '../../../contracts/combat'
+import { dualSealAffixDefSchema, type DualSealAffixDef } from '../../../contracts/dualSealAffix'
 import {
   combatHeartMethodDefSchema,
   cultivationHeartMethodDefSchema,
@@ -12,6 +13,7 @@ import {
   type HeartMethodNodeDef,
   type SharedPassiveDef,
 } from '../../../contracts/progression'
+import type { WeaponQualificationKey } from '../../../contracts/qualifications'
 import type { StatKey } from '../../../contracts/stats'
 import type { ElementType } from '../../../foundation/element'
 import type { SectRankDuty } from '../../MartialSectKit'
@@ -100,6 +102,7 @@ function makeNguDocSkill(
     engageRangePx,
     ...(element === 'physical' ? {} : { sealElement: element, sealStacksToAdd: 1 }),
     canTriggerReactions: element !== 'physical',
+    comboExecutionMode: 'per_cast_cycle',
     audioId: 'gl_skill_empty_001',
     stages: [
       {
@@ -108,6 +111,7 @@ function makeNguDocSkill(
         animFrames: 8,
         animFps: 16,
         contactFrame: 4,
+        stagePowerRatio: 1,
         targetingMode,
         forwardGroundOffsetPx: 30,
         defaultAoeRadiusPx: aoeRadiusPx,
@@ -170,6 +174,7 @@ function makeNguDocPassiveNode(
 function makeNguDocBox(
   id: string,
   archetype: CombatBoxArchetype,
+  weaponQualification: WeaponQualificationKey,
   skills: readonly CombatSkillDef[],
   nodes: readonly HeartMethodNodeDef[],
 ): CombatHeartMethodDef {
@@ -179,6 +184,7 @@ function makeNguDocBox(
     descriptionKey: `heartMethods.${id}.desc`,
     rarity: 'epic',
     archetype,
+    weaponQualification,
     sectExclusive: true,
     requiredSectId: NGU_DOC_SECT_ID,
     maxLevel: 20,
@@ -190,7 +196,8 @@ function makeNguDocBox(
 export const NGU_DOC_COMBAT_BOXES: readonly CombatHeartMethodDef[] = [
   makeNguDocBox(
     'ngudoc_kim_xa_toa_hon',
-    'body',
+    'dual_dagger',
+    'dual_dagger',
     [
       makeNguDocSkill('ngo_cong_lien_hoan', 'auto', 'wood', 1.04, 0, 0, 125, 'melee_arc', 68),
       makeNguDocSkill('thiet_cau_cau_hon', 'special', 'wood', 1.54, 15, 4.8, 165, 'single_target', 64),
@@ -199,13 +206,14 @@ export const NGU_DOC_COMBAT_BOXES: readonly CombatHeartMethodDef[] = [
     ],
     [
       makeNguDocNode('nd_kx_potency', 'ailmentPotencyRating', 85, [], 'special'),
-      makeNguDocNode('nd_kx_wood_pierce', 'woodPenetration', 0.07, ['nd_kx_potency'], 'ultimate'),
+      makeNguDocNode('nd_kx_wood_pierce', 'woodPenetration', 7, ['nd_kx_potency'], 'ultimate'),
       makeNguDocPassiveNode('nd_kx_unlock_cong_huong', 'nd_ngu_co_cong_huong', ['nd_kx_potency']),
     ],
   ),
   makeNguDocBox(
     'ngudoc_ham_sa_xa_anh',
-    'palm',
+    'hidden_flute',
+    'hidden_flute',
     [
       makeNguDocSkill('vo_anh_doc_cham', 'auto', 'wood', 1.02, 0, 0, 165, 'single_target', 52),
       makeNguDocSkill('bang_tam_phun_suong', 'special', 'wood', 1.56, 16, 5.0, 165, 'ground_target', 132),
@@ -220,7 +228,8 @@ export const NGU_DOC_COMBAT_BOXES: readonly CombatHeartMethodDef[] = [
   ),
   makeNguDocBox(
     'ngudoc_van_co_thuc_tam',
-    'unarmed',
+    'dual_dagger',
+    'dual_dagger',
     [
       makeNguDocSkill('xich_yet_doc_trao', 'auto', 'wood', 1.07, 0, 0, 82, 'melee_arc', 58),
       makeNguDocSkill('dan_doc_cong_tam', 'special', 'wood', 1.6, 15, 4.6, 115, 'single_target', 72),
@@ -241,6 +250,7 @@ function makeNguDocPassive(
   stat: StatKey,
   flat: number,
   extraTags: readonly string[],
+  conditionalAffixIds?: readonly string[],
 ): SharedPassiveDef {
   return sharedPassiveDefSchema.parse({
     passiveId,
@@ -251,14 +261,45 @@ function makeNguDocPassive(
     requiredSectId: NGU_DOC_SECT_ID,
     passiveWeight,
     modifiers: [{ id: `mod_${passiveId}`, sourceId: passiveId, sourceType: 'sect', stat, flat }],
+    ...(conditionalAffixIds ? { conditionalAffixIds: [...conditionalAffixIds] } : {}),
   })
 }
+
+export const NGU_DOC_DUAL_SEAL_AFFIXES: readonly DualSealAffixDef[] = [
+  dualSealAffixDefSchema.parse({
+    affixId: 'affix_sect_ngu_doc_van_co_thuc',
+    nameKey: 'dualSealAffixes.affix_sect_ngu_doc_van_co_thuc.name',
+    descriptionKey: 'dualSealAffixes.affix_sect_ngu_doc_van_co_thuc.desc',
+    tags: ['sect', 'wood', 'poison', 'heal_cut'],
+    buildStackOnEvent: 'on_hit',
+    triggerEvent: 'on_hit',
+    requiredTargetSeal: 'wood',
+    requiredTargetSealStacks: 3,
+    selfStackId: 'van_co_an',
+    requiredSelfStacks: 3,
+    maxSelfStacks: 5,
+    consumeSelfStacks: 3,
+    selfStackDecaySec: 10,
+    icdSeconds: 5,
+    qualificationRequirement: { element: 'wood', minElement: 80 },
+    payoff: {
+      bonusDamageMightRatio: 0.5,
+      bonusDamageElement: 'wood',
+      healCutFraction: 0.35,
+      slowFraction: 0.2,
+      buffDurationSec: 4,
+      buffModifiers: [
+        { id: 'ds_nd_potency', sourceId: 'affix_sect_ngu_doc_van_co_thuc', sourceType: 'sect', stat: 'ailmentPotencyRating', percent: 0.18 },
+      ],
+    },
+  }),
+]
 
 export const NGU_DOC_PASSIVES: readonly SharedPassiveDef[] = [
   makeNguDocPassive('nd_ngu_co_cong_huong', 1, 'woodPower', 42, ['dot', 'wood']),
   makeNguDocPassive('nd_thien_doc_bat_xam', 1, 'dotResistancePercent', 0.14, ['defense']),
   makeNguDocPassive('nd_thiem_thu_lan_doc', 2, 'ailmentPotencyRating', 110, ['dot', 'aoe']),
-  makeNguDocPassive('nd_kim_xa_moc_xich', 2, 'woodPenetration', 0.08, ['offense', 'wood']),
+  makeNguDocPassive('nd_kim_xa_moc_xich', 2, 'woodPenetration', 8, ['offense', 'wood']),
   makeNguDocPassive('nd_bang_tam_tuyet_mach', 2, 'chanceToIgnoreResistance', 0.06, ['offense']),
-  makeNguDocPassive('nd_di_doc_cong_doc', 3, 'ailmentPotencyPercent', 0.12, ['dot', 'wood']),
+  makeNguDocPassive('nd_di_doc_cong_doc', 3, 'ailmentPotencyPercent', 0.12, ['dot', 'wood'], ['affix_sect_ngu_doc_van_co_thuc']),
 ]

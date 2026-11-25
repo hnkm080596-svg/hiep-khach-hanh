@@ -1,4 +1,4 @@
-// Non-interactive living wildlife system: AdditiveBlending fireflies, animated pixelfx critters, and ground animals.
+// Non-interactive living wildlife system: procedural instanced firefly motes, animated pixelfx critters, and ground animals.
 
 import * as THREE from 'three'
 import { Ws3dAssetCache } from './ws3dAssets'
@@ -7,6 +7,7 @@ import type { Ws3dDayNightState } from './ws3dDayNight'
 import type { Hd2dFxEntryDef } from './ws3dSchema'
 import type { Ws3dWaterPoint } from './ws3dElevation'
 import type { Ws3dWaterArea } from './ws3dWater'
+import { createProceduralFireflyPool, stepProceduralFireflyPool, type FireflyPoolRuntime } from './ws3dWeatherParticles'
 
 export interface Ws3dWildlifeElevation {
   readonly waterSurfaceY: number
@@ -48,7 +49,7 @@ interface AnimalRuntime {
 
 const FX_CRITTER_IDS: Readonly<Record<string, string>> = {
   bird: 'critters/bird', butterfly: 'critters/butterfly', 'fish-school': 'critters/fish-school',
-  frog: 'critters/frog', bat: 'critters/bat', fireflies: 'weather/fireflies',
+  frog: 'critters/frog', bat: 'critters/bat',
 }
 
 const ANIMAL_CUTOUT_FILES: Readonly<Record<string, readonly [string, number, number]>> = {
@@ -58,7 +59,7 @@ const ANIMAL_CUTOUT_FILES: Readonly<Record<string, readonly [string, number, num
 }
 
 const CRITTER_SCALE_BY_KIND: Readonly<Record<string, number>> = {
-  bird: 0.85, butterfly: 0.65, frog: 0.78, bat: 0.9, 'fish-school': 0.75, fireflies: 1.55,
+  bird: 0.85, butterfly: 0.65, frog: 0.78, bat: 0.9, 'fish-school': 0.75,
 }
 
 type TrajectoryFn = (hx: number, hz: number, t: number) => readonly [number, number, number]
@@ -67,9 +68,8 @@ const CRITTER_TRAJECTORY: Readonly<Record<string, TrajectoryFn>> = {
   bird: (hx, hz, t) => [hx + Math.sin(t * 0.55) * 6.5, 4.9 + Math.sin(t * 1.4) * 0.75, hz + Math.cos(t * 0.42) * 4.5],
   bat: (hx, hz, t) => [hx + Math.sin(t * 0.7) * 5.8, 3.2 + Math.sin(t * 1.8) * 0.65, hz + Math.cos(t * 0.52) * 4.0],
   butterfly: (hx, hz, t) => [hx + Math.sin(t * 1.15) * 2.2, 1.15 + Math.sin(t * 2.7) * 0.42, hz + Math.cos(t * 0.95) * 1.9],
-  'fish-school': (hx, hz, t) => [hx + Math.sin(t * 0.45) * 1.4, -0.18, hz + Math.cos(t * 0.35) * 1.0],
+  'fish-school': (hx, hz, t) => [hx + Math.sin(t * 0.45) * 1.4, 0.03, hz + Math.cos(t * 0.35) * 1.0],
   frog: (hx, hz, t) => [hx + Math.sin(t * 0.25) * 0.7, -0.06 + Math.max(0, Math.sin(t * 1.6)) * 0.34, hz],
-  fireflies: (hx, hz, t) => [hx + Math.sin(t * 0.6) * 2.8, 1.3 + Math.sin(t * 1.3) * 0.45, hz + Math.cos(t * 0.5) * 2.4],
 }
 
 const NOOP_RAYCAST = (): void => undefined
@@ -120,6 +120,9 @@ export class Ws3dWildlifeController {
   private readonly disposables: { dispose: () => void }[] = []
   private readonly critters: CritterRuntime[] = []
   private readonly animals: AnimalRuntime[] = []
+  private readonly fireflyDummy = new THREE.Object3D()
+  private fireflyPool: FireflyPoolRuntime | null = null
+  private fireflyClusterCount = 0
   private readonly shadowGeo: THREE.PlaneGeometry
   private readonly shadowMat: THREE.MeshBasicMaterial
   private disposed = false
@@ -148,20 +151,23 @@ export class Ws3dWildlifeController {
   }
 
   public getCount(): number {
-    return this.critters.length + this.animals.length
+    return this.critters.length + this.animals.length + this.fireflyClusterCount
   }
 
   public async spawnAll(specs: readonly Ws3dWildlifeSpawnSpec[]): Promise<void> {
     if (this.disposed) return
-    const fxManifest = await this.assetCache.loadFxManifest()
+    const needsFxManifest = specs.some((s) => Boolean(FX_CRITTER_IDS[s.kind]) && s.count > 0)
+    const fxManifest = needsFxManifest ? await this.assetCache.loadFxManifest() : null
     if (this.disposed) return
 
     const rng = createHashRng(18493)
     const spanX = Math.max(8, this.bounds.maxX - this.bounds.minX)
     const spanZ = Math.max(8, this.bounds.maxZ - this.bounds.minZ)
+    let requestedFireflies = 0
 
     for (const spec of specs) {
       const safeCount = Math.max(0, Math.min(24, spec.count))
+      if (spec.kind === 'fireflies') { requestedFireflies += safeCount; continue }
       const fxId = FX_CRITTER_IDS[spec.kind]
       if (fxId && fxManifest) {
         const entry = fxManifest.effects.find((e) => e.id === fxId)
@@ -170,6 +176,12 @@ export class Ws3dWildlifeController {
       }
       const animalSpec = ANIMAL_CUTOUT_FILES[spec.kind]
       if (animalSpec) await this.spawnAnimalGroup(spec.kind, safeCount, animalSpec, rng, spanX, spanZ)
+    }
+    if (requestedFireflies > 0 && !this.disposed) {
+      this.fireflyPool = createProceduralFireflyPool(
+        this.root, requestedFireflies, this.bounds, (wx, wz) => this.elevation?.getGroundHeight(wx, wz) ?? 0, rng, this.disposables,
+      )
+      this.fireflyClusterCount += requestedFireflies
     }
   }
 
@@ -190,7 +202,7 @@ export class Ws3dWildlifeController {
     const scale = CRITTER_SCALE_BY_KIND[kind] ?? 0.85
     const geo = new THREE.PlaneGeometry((entry.frameWidth / 96) * scale, (entry.frameHeight / 96) * scale)
     this.disposables.push(geo)
-    const isFirefly = kind === 'fireflies'
+    const isFish = kind === 'fish-school'
 
     for (let i = 0; i < count; i += 1) {
       const tex = baseTex.clone()
@@ -203,9 +215,10 @@ export class Ws3dWildlifeController {
       const mat = new THREE.MeshBasicMaterial({
         map: tex,
         transparent: true,
-        opacity: kind === 'bird' ? 0.86 : isFirefly ? 0.92 : 0.96,
+        alphaTest: isFish ? 0.30 : 0.08,
+        opacity: isFish ? 0.88 : kind === 'bird' ? 0.86 : 0.96,
         depthWrite: false,
-        blending: isFirefly ? THREE.AdditiveBlending : THREE.NormalBlending,
+        blending: THREE.NormalBlending,
         side: THREE.DoubleSide,
       })
       const mesh = new THREE.Mesh(geo, mat)
@@ -273,34 +286,26 @@ export class Ws3dWildlifeController {
     if (this.disposed) return
     const yawAngle = Math.atan2(-camAwayXZ.x, -camAwayXZ.z)
     this.stepCritters(elapsedSec, dayNight, yawAngle)
+    stepProceduralFireflyPool(this.fireflyPool, this.fireflyDummy, elapsedSec, dayNight.nightFactor)
     this.stepAnimals(deltaSec, elapsedSec, yawAngle)
   }
 
   private stepCritters(elapsedSec: number, dayNight: Ws3dDayNightState, yawAngle: number): void {
     const batAwake = this.nocturnalBiome || dayNight.nightFactor > 0.3
-    const fireflyAlpha = Math.max(0, Math.min(1, (dayNight.nightFactor - 0.25) / 0.32))
 
     for (const c of this.critters) {
-      if (!this.syncCritterVisibility(c, batAwake, fireflyAlpha)) continue
+      if (c.kind === 'bat') { c.mesh.visible = batAwake; if (!batAwake) continue }
       const prevX = c.mesh.position.x
-      const traj = CRITTER_TRAJECTORY[c.kind] ?? CRITTER_TRAJECTORY.fireflies!
+      const traj = CRITTER_TRAJECTORY[c.kind] ?? CRITTER_TRAJECTORY.butterfly!
       const [px, py, pz] = traj(c.homeX, c.homeZ, elapsedSec * c.speed + c.phase)
-      const baseY = c.kind === 'fish-school' || c.kind === 'frog' ? 0 : (this.elevation?.getGroundHeight(px, pz) ?? 0)
+      const baseY = c.kind === 'fish-school'
+        ? (this.elevation?.waterSurfaceY ?? -0.22)
+        : c.kind === 'frog' ? 0 : (this.elevation?.getGroundHeight(px, pz) ?? 0)
       c.mesh.position.set(px, baseY + py, pz)
       if (Math.abs(px - prevX) > 0.002) c.facingLeft = px < prevX
       c.mesh.rotation.set(c.kind === 'fish-school' ? -Math.PI / 2 : 0, c.kind === 'fish-school' ? 0 : yawAngle, 0)
       this.syncCritterSpriteFrame(c, elapsedSec)
     }
-  }
-
-  private syncCritterVisibility(c: CritterRuntime, batAwake: boolean, fireflyAlpha: number): boolean {
-    if (c.kind === 'bat') { c.mesh.visible = batAwake; return batAwake }
-    if (c.kind === 'fireflies') {
-      c.mesh.visible = fireflyAlpha > 0.02
-      c.material.opacity = 0.92 * fireflyAlpha
-      return c.mesh.visible
-    }
-    return true
   }
 
   private syncCritterSpriteFrame(c: CritterRuntime, elapsedSec: number): void {
@@ -359,5 +364,7 @@ export class Ws3dWildlifeController {
     this.disposables.length = 0
     this.critters.length = 0
     this.animals.length = 0
+    this.fireflyPool = null
+    this.fireflyClusterCount = 0
   }
 }

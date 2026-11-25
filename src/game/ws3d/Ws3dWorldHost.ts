@@ -13,23 +13,15 @@ import { resolveEffectiveWeather } from './ws3dAtmosphere'
 import { Ws3dCollisionDebugOverlay } from './ws3dCollisionDebug'
 import { Ws3dDayNightController } from './ws3dDayNight'
 import {
-  collectArrivalSuppressedPortals,
-  computeTelephotoWorldView,
-  createWs3dSceneLights,
-  createWs3dWebglPipeline,
-  pollAutoWalkPortalTrigger,
-  resolveWs3dZoneAndManifest,
-  updateSunShadowFrustum,
-  updateTelephotoCamera,
-  WS3D_CAMERA_FOCUS_Y,
-  WS3D_CAMERA_FOV_DEG,
-  Ws3dHostInputController,
-  type CameraOrbitOverride,
+  collectArrivalSuppressedPortals, computeTelephotoWorldView, createWs3dSceneLights,
+  createWs3dWebglPipeline, pollAutoWalkPortalTrigger, resolveWs3dZoneAndManifest,
+  updateSunShadowFrustum, updateTelephotoCamera, WS3D_CAMERA_FOCUS_Y, WS3D_CAMERA_FOV_DEG,
+  Ws3dHostInputController, type CameraOrbitOverride,
 } from './ws3dHostInput'
 import type { Ws3dPostPipeline } from './ws3dPostPipeline'
 import { DEFAULT_WS3D_COORD_MAPPER, type Ws3dCoordMapper } from './ws3dProtoSchema'
 import type { Ws3dEnvironmentMode } from './ws3dSchema'
-import { Ws3dVfxLayer } from './ws3dVfxLayer'
+import { Ws3dVfxLayer, type Ws3dVfxStatsSnapshot } from './ws3dVfxLayer'
 import { buildWs3dZone, type Ws3dZoneHandle } from './ws3dZoneBuilder'
 
 export interface Ws3dWorldHostOptions {
@@ -70,7 +62,7 @@ export class Ws3dWorldHost {
   private readonly sunLight: THREE.DirectionalLight
   private readonly dayNight: Ws3dDayNightController
   private readonly actorLayer: Ws3dActorLayer
-  private readonly vfxLayer = new Ws3dVfxLayer()
+  private readonly vfxLayer: Ws3dVfxLayer
   private readonly collisionDebug: Ws3dCollisionDebugOverlay
   private readonly ambientAudio: WorldAmbientAudioController
   private readonly inputController: Ws3dHostInputController
@@ -85,6 +77,7 @@ export class Ws3dWorldHost {
   private envMode: Ws3dEnvironmentMode = { timeOfDay: 'auto', weather: 'biome' }
   private cameraOrbitOverride: CameraOrbitOverride | null = null
   private smoothHeroY = 0
+  private hitstopRemainingSec = 0; private shakeAmplitudePx = 0; private shakeClockSec = 0
   private viewW = 1280
   private viewH = 720
   private worldInputEnabled: boolean
@@ -122,13 +115,15 @@ export class Ws3dWorldHost {
 
     this.dayNight = new Ws3dDayNightController({ scene: this.scene, sunLight, hemiLight, bounceLight })
     this.actorLayer = new Ws3dActorLayer(this.assetCache, options.translate)
+    this.vfxLayer = new Ws3dVfxLayer(this.assetCache)
+    this.vfxLayer.setHeroHandPositionResolver((l, r) => this.actorLayer.sampleHeroHandWorldPositions(l, r))
+    this.vfxLayer.setHeroAfterimageSpawner((clip, hex) => this.actorLayer.spawnHeroAfterimageClone(clip, hex))
     this.collisionDebug = new Ws3dCollisionDebugOverlay(options.initialCollisionDebug ?? false)
     this.ambientAudio = new WorldAmbientAudioController(options.audioBridge)
     this.scene.add(this.actorLayer.root, this.vfxLayer.root, this.collisionDebug.root)
 
     this.inputController = new Ws3dHostInputController({
-      domElement: this.canvas,
-      getCamera: () => this.camera,
+      domElement: this.canvas, getCamera: () => this.camera,
       getInteractiveMeshes: () => this.collectInteractiveMeshes(),
       getTerrainMeshes: () => this.zoneHandle?.terrainMeshes ?? [],
       getHeroGroundY: () => this.smoothHeroY,
@@ -138,9 +133,7 @@ export class Ws3dWorldHost {
       isInputEnabled: () => this.worldInputEnabled && !this.paused,
       getSelectedTargetId: () => this.lastSnapshot.selectedTargetId,
       onCommand: (cmd) => this.dispatchCommand(cmd),
-      onClickPortal: options.onClickPortal,
-      onClickRelay: options.onClickRelay,
-      onClickNpc: options.onClickNpc,
+      onClickPortal: options.onClickPortal, onClickRelay: options.onClickRelay, onClickNpc: options.onClickNpc,
       onGroundClickVisual: (x, y) => this.vfxLayer.spawnMovePulse(x, y),
     })
 
@@ -183,6 +176,7 @@ export class Ws3dWorldHost {
     this.activeManifest = groundManifest
     this.dayNight.clearGlowTargets()
     this.suppressedPortals = collectArrivalSuppressedPortals(zoneDef, this.lastSnapshot.player.x, this.lastSnapshot.player.y)
+    this.actorLayer.clearEnemies()
     this.actorLayer.setNpcPlacements(zoneDef.npcPlacements ?? [])
     this.collisionDebug.buildStatic(zoneDef, groundManifest)
 
@@ -226,6 +220,15 @@ export class Ws3dWorldHost {
     this.rafId = requestAnimationFrame(tick)
   }
 
+  private applyPresentationShake(dtSec: number): void {
+    if (this.shakeAmplitudePx <= 0.08) { this.shakeAmplitudePx = 0; return }
+    this.shakeClockSec += dtSec
+    const ampM = this.shakeAmplitudePx * 0.012
+    this.camera.position.x += Math.sin(this.shakeClockSec * 78) * ampM
+    this.camera.position.y += Math.cos(this.shakeClockSec * 94) * ampM * 0.65
+    this.shakeAmplitudePx *= Math.exp(-dtSec / 0.055)
+  }
+
   public stepSimulationFrame(deltaMs: number): void {
     if (this.destroyed || this.paused) return
     this.inputController.stepContinuousMovementGuard()
@@ -246,14 +249,26 @@ export class Ws3dWorldHost {
     this.smoothHeroY += (groundY - this.smoothHeroY) * Math.min(1, Math.max(0.12, dtSec * 10))
     this.heroWorldPos.set(pWorld.wx, groundY, pWorld.wz)
     updateTelephotoCamera(this.camera, snapshot.player.x, snapshot.player.y, this.cameraOrbitOverride, this.smoothHeroY, mapper)
+    this.applyPresentationShake(dtSec)
 
     const dayNightState = this.dayNight.update(snapshot.simElapsedSeconds, dtSec, this.envMode.timeOfDay, this.zoneHandle?.biomeTint)
     updateSunShadowFrustum(this.sunLight, this.heroWorldPos, dayNightState.sunDir)
     const camYawRad = this.cameraOrbitOverride ? THREE.MathUtils.degToRad(this.cameraOrbitOverride.yawDeg) : 0
     this.zoneHandle?.update(dtSec, snapshot.simElapsedSeconds, this.camera.position, this.heroWorldPos, dayNightState, this.envMode.weather, CAM_AWAY_XZ)
-    this.actorLayer.update(snapshot.player, snapshot.enemies, snapshot.simElapsedSeconds, camYawRad, this.zoneHandle?.isPlayerOccluded() ?? false, dtSec, dayNightState)
+    const actorDtSec = this.hitstopRemainingSec > 0 ? 0 : dtSec
+    if (this.hitstopRemainingSec > 0) this.hitstopRemainingSec = Math.max(0, this.hitstopRemainingSec - dtSec)
+    this.actorLayer.update(snapshot.player, snapshot.enemies, snapshot.simElapsedSeconds, camYawRad, this.zoneHandle?.isPlayerOccluded() ?? false, actorDtSec, dayNightState)
     this.vfxLayer.enqueueEvents(snapshot.vfxEvents)
-    this.vfxLayer.update(dtSec, snapshot.player.x, snapshot.player.y, camYawRad)
+    this.vfxLayer.update(dtSec, snapshot.player.x, snapshot.player.y, camYawRad, {
+      activeProjectiles: snapshot.activeProjectiles, activeGroundZones: snapshot.activeGroundZones, activeEnemies: snapshot.enemies,
+      nightFactor: dayNightState.nightFactor, playerActiveAnimClip: snapshot.player.activeAnimClip ?? null,
+      playerWeaponAuraKind: snapshot.player.weaponAuraKind ?? null, playerGroundAuraKind: snapshot.player.groundAuraKind ?? null,
+      playerTransformBuffRemainingSec: snapshot.player.activeTransformBuffRemainingSec ?? 0, playerFacingYawRad: this.actorLayer.getHeroVisualYawRad(),
+    })
+    this.actorLayer.setHeroVisualVanished(this.vfxLayer.isHeroVisualVanished())
+    const impulse = this.vfxLayer.consumePresentationImpulses()
+    if (impulse.hitstopMs > 0) this.hitstopRemainingSec = Math.max(this.hitstopRemainingSec, impulse.hitstopMs * 0.001)
+    if (impulse.cameraShakePx > 0) this.shakeAmplitudePx = Math.max(this.shakeAmplitudePx, impulse.cameraShakePx)
     this.collisionDebug.update(snapshot, this.zoneHandle?.getGroundHeight)
 
     pollAutoWalkPortalTrigger(this.activeZoneDef, snapshot.player.x, snapshot.player.y, this.suppressedPortals, this.options.onClickPortal)
@@ -261,7 +276,6 @@ export class Ws3dWorldHost {
     this.ambientAudio.update(snapshot, deltaMs, snapshot.snapshotTimestampMs)
 
     if (this.postPipeline) {
-      this.actorLayer.bakeDirtyActors(this.renderer, dayNightState)
       this.focusPos.set(pWorld.wx, this.smoothHeroY + WS3D_CAMERA_FOCUS_Y, pWorld.wz)
       this.postPipeline.setFocusWorldPos(this.focusPos, this.camera)
       this.postPipeline.applyDayNight(dayNightState)
@@ -290,6 +304,7 @@ export class Ws3dWorldHost {
   public setGuidingWindTarget(point: { readonly x: number; readonly y: number } | null): void { this.vfxLayer.setGuidingWindTarget(point) }
   public setActiveDialogNpcId(npcId: string | null): void { this.actorLayer.setActiveDialogNpcId(npcId) }
   public getLoadedCelPackIds(): readonly string[] { return this.actorLayer.getLoadedCelPackIds() }
+  public getVfxStats(): Ws3dVfxStatsSnapshot { return this.vfxLayer.getVfxStats() }
   public getNpcDiagnosticStates(): ReturnType<Ws3dActorLayer['getNpcNodesDiagnostic']> { return this.actorLayer.getNpcNodesDiagnostic() }
   public setEnvironmentMode(mode: Ws3dEnvironmentMode): void { this.envMode = { timeOfDay: mode.timeOfDay, weather: mode.weather } }
   public setCameraOrbitOverride(yawDeg: number | null, elevDeg = 20.6, distM = 32.6): void {
@@ -336,6 +351,7 @@ export class Ws3dWorldHost {
       setEnvironmentMode: (mode: Ws3dEnvironmentMode) => this.setEnvironmentMode(mode),
       setActiveDialogNpcId: (npcId: string | null) => this.setActiveDialogNpcId(npcId),
       getLoadedCelPackIds: () => this.getLoadedCelPackIds(),
+      getVfxStats: () => this.getVfxStats(),
       setCameraOrbitOverride: (yawDeg: number | null, elevDeg?: number, distM?: number) => this.setCameraOrbitOverride(yawDeg, elevDeg, distM),
       getEnvironmentState: () => this.getEnvironmentState(),
       scene: { setVisible: (visible: boolean): void => { this.canvas.style.display = visible ? 'block' : 'none' } },

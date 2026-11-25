@@ -69,12 +69,14 @@ export function buildZoneInteractiveMarkers(
     const groundY = getGroundHeight(wx, wz)
     const tex = makePixelMarkerTexture(kind, hex)
     const rMat = new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.56, side: THREE.DoubleSide, depthWrite: false })
-    const iMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide })
+    const iMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.5, depthTest: false, depthWrite: false, side: THREE.DoubleSide })
     const ring = new THREE.Mesh(ringGeo, rMat)
     ring.position.set(wx, groundY + 0.025, wz)
+    ring.renderOrder = 4
     const icon = new THREE.Mesh(iconGeo, iMat)
     icon.scale.set(sizeM, sizeM, 1)
     icon.position.set(wx, groundY + posY, wz)
+    icon.renderOrder = 28
     icon.userData = { interactiveKind: kind, targetId }
     disposables.push(tex, rMat, iMat)
     zoneGroup.add(ring, icon)

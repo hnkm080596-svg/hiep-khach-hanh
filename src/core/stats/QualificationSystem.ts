@@ -29,6 +29,10 @@ const ARCHETYPE_TO_WEAPON_QUALIFICATION: Readonly<
   palm: 'fist',
   body: 'fist',
   sword: 'sword',
+  saber: 'saber',
+  spear_staff: 'spear_staff',
+  dual_dagger: 'dual_dagger',
+  hidden_flute: 'hidden_flute',
 }
 
 function round2(value: number): number {
@@ -58,6 +62,41 @@ export function resolveArchetypeWeaponQualification(
   explicit?: WeaponQualificationKey,
 ): WeaponQualificationKey {
   return explicit ?? ARCHETYPE_TO_WEAPON_QUALIFICATION[archetype]
+}
+
+export function isMeleeWeaponQualification(weaponKey: WeaponQualificationKey): boolean {
+  return weaponKey !== 'hidden_flute'
+}
+
+export function inferWeaponQualificationFromTemplateId(templateId: string): WeaponQualificationKey {
+  const lower = templateId.toLowerCase()
+  if (lower.includes('dao') || lower.includes('blade') || lower.includes('saber')) return 'saber'
+  if (lower.includes('jian') || lower.includes('kiem') || lower.includes('sword')) return 'sword'
+  if (
+    lower.includes('bong') ||
+    lower.includes('thuong') ||
+    lower.includes('staff') ||
+    lower.includes('spear')
+  ) {
+    return 'spear_staff'
+  }
+  if (lower.includes('chuy') || lower.includes('trao') || lower.includes('dagger')) return 'dual_dagger'
+  if (
+    lower.includes('tieu') ||
+    lower.includes('cham') ||
+    lower.includes('flute') ||
+    lower.includes('dart')
+  ) {
+    return 'hidden_flute'
+  }
+  return 'sword'
+}
+
+export function isWeaponCompatibleWithSkill(
+  equippedWeapon: WeaponQualificationKey,
+  requiredWeapon: WeaponQualificationKey,
+): boolean {
+  return equippedWeapon === requiredWeapon
 }
 
 export function applyQualificationGains(input: {

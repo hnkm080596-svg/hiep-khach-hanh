@@ -28,6 +28,9 @@ import {
   type SocketableSlotId,
   type WuXingGemDef,
 } from '../contracts/equipment'
+import type { WeaponQualificationKey } from '../contracts/qualifications'
+import { inferWeaponQualificationFromTemplateId } from '../stats/QualificationSystem'
+import { isPlayerBareHanded } from './UnarmedMastery'
 import type { StatModifier } from '../contracts/stats'
 import { getRealmTierIndex, type RealmId } from '../foundation/realm'
 
@@ -172,13 +175,14 @@ export function washEquipmentSubAffixes(
   for (let i = 0; i < count; i += 1) {
     const statIdx = Math.min(SUB_AFFIX_POOL_KEYS.length - 1, Math.floor(rng() * SUB_AFFIX_POOL_KEYS.length))
     const stat = SUB_AFFIX_POOL_KEYS[statIdx]!
-    const roll = 8 + Math.floor(rng() * 15)
+    const flatValue =
+      stat === 'speed' ? 4 + Math.floor(rng() * 9) : Math.round((8 + Math.floor(rng() * 15)) * tierScale)
     nextAffixes.push({
       id: `${item.instanceId}_sub_${i}`,
       sourceId: item.templateId,
       sourceType: 'equipment',
       stat,
-      flat: Math.round(roll * tierScale),
+      flat: flatValue,
     })
   }
   item.subAffixes = nextAffixes
@@ -290,10 +294,13 @@ export function resolveEquippedSets(slice: EquipmentSlice): ResolvedEquipmentSet
     readonly unlockedBonuses: readonly SetActiveBonusDescriptor[]
   }[] = []
 
+  const bareHanded = isPlayerBareHanded(slice)
   for (const [setId, count] of Object.entries(counts)) {
     const setDef = EQUIPMENT_SET_BY_ID.get(setId)
     if (!setDef) continue
-    const unlockedBonuses = setDef.bonuses.filter((b) => count >= b.threshold)
+    // Vo Khi Quyen Y: when bare-handed, 5 matching non-weapon pieces activate the 6-piece bonus.
+    const effectiveCount = bareHanded && count >= 5 ? Math.max(count, 6) : count
+    const unlockedBonuses = setDef.bonuses.filter((b) => effectiveCount >= b.threshold)
     if (unlockedBonuses.length > 0) {
       activeSets.push({ setDef, count, unlockedBonuses })
     }
@@ -355,6 +362,7 @@ export function buyFromStarterMerchant(input: {
     templateId: entry.templateId,
     nameKey: entry.nameKey,
     slotId: entry.slotId,
+    ...(entry.weaponType ? { weaponType: entry.weaponType } : {}),
     tierIndex: entry.tierIndex,
     rarity: entry.rarity,
     origin: 'merchant',
@@ -363,4 +371,15 @@ export function buyFromStarterMerchant(input: {
   if (!added.ok) return { ok: false, reason: 'bag_full' }
   input.slice.silver -= finalPrice
   return { ok: true, item, finalPrice }
+}
+
+export function resolveEquippedWeaponQualification(
+  equipment: EquipmentSlice | undefined,
+  suppressed = false,
+): WeaponQualificationKey {
+  if (isPlayerBareHanded(equipment, suppressed)) return 'fist'
+  const weapon = equipment!.equipped.weapon!
+  return weapon.weaponType && weapon.weaponType !== 'fist'
+    ? weapon.weaponType
+    : inferWeaponQualificationFromTemplateId(weapon.templateId)
 }

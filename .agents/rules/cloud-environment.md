@@ -36,8 +36,9 @@ All new scripts (Unity C#, Blender Python `bpy`, Colab notebooks, shell automati
 | Git Repo Root | `CLOUD_REPO_ROOT` | `/home/$USER/repos/hiep-khach-hanh` | `/content/repos/hiep-khach-hanh` |
 | Google Drive Cloud Root | `CLOUD_DRIVE_ROOT` | `/mnt/gdrive/HiepKhachHanh_Cloud` | `/content/drive/MyDrive/HiepKhachHanh_Cloud` |
 | Fast Local Scratch (NVMe/SSD) | `CLOUD_SCRATCH_DIR` | `/home/$USER/work_scratch` | `/content/work` |
-| Raw Archives & GuLong Bundles | `WUXIA_BUNDLES_DIR` / `GULONG_BUNDLES_DIR` | `$CLOUD_DRIVE_ROOT/00_raw_archives/gulong_assetbundles` | `$CLOUD_DRIVE_ROOT/00_raw_archives/gulong_assetbundles` |
-| QCBH Source Archive | `QCBH_ROOT_DIR` | `$CLOUD_DRIVE_ROOT/00_raw_archives/qcbh` | `$CLOUD_DRIVE_ROOT/00_raw_archives/qcbh` |
+| Full Co Long Game & Bundles | `GULONG_ROOT_DIR` / `WUXIA_BUNDLES_DIR` | `$CLOUD_DRIVE_ROOT/00_raw_archives/gulong_full` (`.../AssetBundles`) | `$CLOUD_DRIVE_ROOT/00_raw_archives/gulong_full` (`.../AssetBundles`) |
+| Full Quy Coc Bat Hoang (QCBH) | `QCBH_ROOT_DIR` | `$CLOUD_DRIVE_ROOT/00_raw_archives/qcbh` | `$CLOUD_DRIVE_ROOT/00_raw_archives/qcbh` |
+| Full Wandering Sword Game | `WANDERING_SWORD_ROOT_DIR` | `$CLOUD_DRIVE_ROOT/00_raw_archives/wandering_sword` | `$CLOUD_DRIVE_ROOT/00_raw_archives/wandering_sword` |
 | Art Source (`.blend`/audio) | `CLOUD_ART_SOURCE` | `$CLOUD_DRIVE_ROOT/01_art_source` | `$CLOUD_DRIVE_ROOT/01_art_source` |
 | Google Flow Raw Audio Drop | `CLOUD_AUDIO_FLOW_RAW` | `$CLOUD_DRIVE_ROOT/01_art_source/audio/flow_raw` | `$CLOUD_DRIVE_ROOT/01_art_source/audio/flow_raw` |
 | Colab Job Inbox/Outbox | `CLOUD_COLAB_JOBS` | `$CLOUD_DRIVE_ROOT/02_colab_jobs` | `$CLOUD_DRIVE_ROOT/02_colab_jobs` |

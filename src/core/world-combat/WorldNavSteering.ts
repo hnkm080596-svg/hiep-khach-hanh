@@ -48,13 +48,13 @@ export function computePlayerAgilityMoveProfile(input: {
   const safeDex = Math.max(10, Number.isFinite(input.dexterity) ? input.dexterity! : 10)
   const safeSpeed = Math.max(20, Number.isFinite(input.speedStat) ? input.speedStat! : 100)
   const skillMult = Math.max(
-    1,
+    0.25,
     Number.isFinite(input.skillMoveSpeedMultiplier) ? input.skillMoveSpeedMultiplier! : 1,
   )
 
   const dexLogBonus = Math.log10(safeDex / 10) * 0.22
   const speedBonus = Math.max(-0.2, (safeSpeed - 100) * 0.0025)
-  const moveSpeedMultiplier = Math.min(2.4, Math.max(0.8, (1 + dexLogBonus + speedBonus) * skillMult))
+  const moveSpeedMultiplier = Math.min(2.4, Math.max(0.25, (1 + dexLogBonus + speedBonus) * skillMult))
   const agilityNormalizedRatio = Math.min(1, Math.max(0, (moveSpeedMultiplier - 1) / 1.4))
   return {
     moveSpeedMultiplier,

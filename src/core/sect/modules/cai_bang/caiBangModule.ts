@@ -14,6 +14,7 @@ import {
   CAI_BANG_ALL_RANKS,
   CAI_BANG_COMBAT_BOXES,
   CAI_BANG_CULTIVATION_METHODS,
+  CAI_BANG_DUAL_SEAL_AFFIXES,
   CAI_BANG_PASSIVES,
   CAI_BANG_SECT_ID,
   CAI_BANG_TRIAL_QUEST_IDS,
@@ -163,6 +164,7 @@ export const caiBangModule: MartialSectModule<CaiBangPersistedState> = {
     cultivationMethods: CAI_BANG_CULTIVATION_METHODS,
     combatBoxes: CAI_BANG_COMBAT_BOXES,
     passives: CAI_BANG_PASSIVES,
+    dualSealAffixes: CAI_BANG_DUAL_SEAL_AFFIXES,
   },
   createDefaultState(params?: Record<string, unknown>): CaiBangPersistedState {
     const branch: CaiBangBranch = params?.branch === 'tinh_y' ? 'tinh_y' : 'o_y'

@@ -7,6 +7,7 @@ import { STARTER_ZONE_DEF, STARTER_ZONE_GROUND_MANIFEST } from '@/data/maps/star
 import { DEFAULT_PRODUCTION_ZONE_ENTRIES } from '@/data/world/giaHungTownCatalog'
 import { Ws3dAssetCache } from './ws3dAssets'
 import { Ws3dDayNightController } from './ws3dDayNight'
+import { resolveGroundClickRay } from './ws3dHostInput'
 import {
   resolveWalkableClickTarget,
   resolveWalkableMoveDirection,
@@ -159,6 +160,28 @@ describe('Ws3dHeightfield', () => {
     expect(slidDir).not.toBeNull()
     expect(Math.abs(slidDir!.dx)).toBeLessThan(0.15)
     expect(slidDir!.dy).toBeLessThan(-0.9)
+
+    // MAP10-BUG-02 regression: clicking an elevated plateau (y=1.0m) over a buried landscape mesh (y=-2.0m)
+    // must ignore the buried landscape hit and resolve to the exact heightfield plateau surface.
+    const buriedGeo = new THREE.PlaneGeometry(40, 40)
+    buriedGeo.rotateX(-Math.PI / 2)
+    const buriedMat = new THREE.MeshBasicMaterial()
+    const buriedLandscape = new THREE.Mesh(buriedGeo, buriedMat)
+    buriedLandscape.position.set(0, -2.0, 0)
+    buriedLandscape.updateMatrixWorld(true)
+
+    const raycaster = new THREE.Raycaster()
+    const camPos = new THREE.Vector3(-2, 12.47, 28.51)
+    const targetPlateau = new THREE.Vector3(-2, 1.0, -2)
+    raycaster.set(camPos, targetPlateau.clone().sub(camPos).normalize())
+    const out = new THREE.Vector3()
+    const ok = resolveGroundClickRay(raycaster, [buriedLandscape], hf, 1.0, new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), out)
+    expect(ok).toBe(true)
+    expect(out.x).toBeCloseTo(-2, 1)
+    expect(out.y).toBeCloseTo(1.0, 1)
+    expect(out.z).toBeCloseTo(-2, 1)
+    buriedGeo.dispose()
+    buriedMat.dispose()
   })
 })
 

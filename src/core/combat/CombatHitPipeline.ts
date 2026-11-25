@@ -8,6 +8,7 @@ import type {
   CombatHitOutcome,
   DamageComponentSpec,
   DamageType,
+  HitResolutionMode,
 } from '../contracts/combat'
 import type { ElementType } from '../foundation/element'
 import { EventBus } from '../foundation/eventBus'
@@ -37,6 +38,7 @@ export interface CombatHitRequest {
   readonly powerMultiplier: number
   readonly flatBonusDamage?: number
   readonly armorPierceFraction?: number
+  readonly armorShredFraction?: number
   readonly elementalPenetrationBonus?: number
   readonly scopedCritChanceBonus?: number
   readonly scopedCritDamageBonus?: number
@@ -45,9 +47,13 @@ export interface CombatHitRequest {
   readonly defenderWeaponQualification?: number
   readonly spatialHitConfirmed?: boolean
   readonly unevadable?: boolean
+  readonly hitResolutionMode?: HitResolutionMode
+  readonly isBackstab?: boolean
+  readonly extraDamageMultiplier?: number
   readonly isCriticalOverride?: boolean
   readonly isCounterwave?: boolean
   readonly ignoreResistance?: boolean
+  readonly minTargetHp?: number
 }
 
 export type CombatPipelineEventMap = VitalsEventMap & {
@@ -131,18 +137,26 @@ export class CombatHitPipeline {
     }
 
     const combatContext = request.combatContext ?? 'pve'
+    const mode = request.hitResolutionMode
     const hitChance = getHitChance(source.stats.accuracyRating, target.stats.evasionRating, combatContext)
-    if (!request.unevadable && this.randomSource() >= hitChance) {
-      return this.buildMissOutcome(source, target, request, 'accuracy_evasion', true)
+    let glancing = false
+    if (mode === 'melee_glancing') {
+      if (!request.unevadable && this.randomSource() >= hitChance) {
+        glancing = true
+      }
+    } else if (mode !== 'aoe_guaranteed') {
+      if (!request.unevadable && this.randomSource() >= hitChance) {
+        return this.buildMissOutcome(source, target, request, 'accuracy_evasion', true)
+      }
     }
 
     const ignoreRes =
       request.ignoreResistance === true ||
       this.randomSource() < Math.min(1, Math.max(0, source.stats.chanceToIgnoreResistance))
     const baseDamage = this.computeBaseDamage(source, target, request, ignoreRes, combatContext)
-    const isCritical =
-      request.isCriticalOverride ??
-      this.rollCritical(source, target, request.scopedCritChanceBonus ?? 0)
+    const isCritical = glancing
+      ? false
+      : (request.isCriticalOverride ?? this.rollCritical(source, target, request.scopedCritChanceBonus ?? 0))
 
     const realmMult = getRealmPressureMultiplier(
       source.realmIndex,
@@ -165,12 +179,16 @@ export class CombatHitPipeline {
       zoneTierIndex: Math.max(source.zoneTierIndex, target.zoneTierIndex),
     })
     const skillBonus = 1 + Math.max(0, source.stats.skillDamagePercent)
+    const backstab = request.isBackstab === true
+    const actionRuleMult =
+      (glancing ? 0.6 : 1) * (backstab ? 1.15 : 1) * Math.max(0, request.extraDamageMultiplier ?? 1)
     const preBlock =
       (baseDamage * Math.max(0, request.powerMultiplier) + (request.flatBonusDamage ?? 0)) *
       skillBonus *
       qualMult *
       realmMult *
-      critMult
+      critMult *
+      actionRuleMult
 
     const blockCap = resolveBlockChanceCap(combatContext)
     const blocked = this.randomSource() < Math.min(blockCap, Math.max(0, target.stats.blockChance))
@@ -198,6 +216,7 @@ export class CombatHitPipeline {
       manaShieldFraction: target.stats.manaShieldPercent,
       reason: 'damage',
       sourceId: source.id,
+      minTargetHp: request.minTargetHp,
     })
 
     this.eventBus.emit('damage', {
@@ -230,20 +249,22 @@ export class CombatHitPipeline {
       critical: isCritical,
       dodged: false,
       blocked,
+      ...(glancing ? { glancing: true } : {}),
+      ...(backstab ? { backstab: true } : {}),
       evadeLayer: 'none',
       targetKilled: !target.alive,
     }
   }
 
-  applyReactionDamage(target: CombatEntity, rawAmount: number, sourceId: string): number {
+  applyReactionDamage(target: CombatEntity, rawAmount: number, sourceId: string, minTargetHp?: number): number {
     const safeAmount = Math.max(1, Math.round(Number.isFinite(rawAmount) ? rawAmount : 0))
-    return this.applyNonHitChannelDamage(target, safeAmount, sourceId, 'reaction', 'reaction')
+    return this.applyNonHitChannelDamage(target, safeAmount, sourceId, 'reaction', 'reaction', minTargetHp)
   }
 
-  applyDotDamage(target: CombatEntity, rawAmount: number, sourceId: string, effectId: string): number {
+  applyDotDamage(target: CombatEntity, rawAmount: number, sourceId: string, effectId: string, minTargetHp?: number): number {
     const dotRes = Math.min(DOT_RESISTANCE_CAP, Math.max(DOT_RESISTANCE_FLOOR, target.stats.dotResistancePercent))
     const finalDot = Math.max(1, Math.round(Math.max(0, rawAmount) * (1 - dotRes)))
-    return this.applyNonHitChannelDamage(target, finalDot, sourceId, 'dot', effectId)
+    return this.applyNonHitChannelDamage(target, finalDot, sourceId, 'dot', effectId, minTargetHp)
   }
 
   private applyNonHitChannelDamage(
@@ -252,8 +273,9 @@ export class CombatHitPipeline {
     sourceId: string,
     reason: 'reaction' | 'dot',
     effectId: string,
+    minTargetHp?: number,
   ): number {
-    const hpLost = this.vitals.applyDirectDamage(target, finalAmount, reason, sourceId)
+    const hpLost = this.vitals.applyDirectDamage(target, finalAmount, reason, sourceId, minTargetHp)
     this.eventBus.emit('damage', {
       type: 'damage',
       sourceId,
@@ -271,31 +293,15 @@ export class CombatHitPipeline {
   }
 
   private buildMissOutcome(
-    source: CombatEntity,
-    target: CombatEntity,
-    request: CombatHitRequest,
-    evadeLayer: 'spatial_miss' | 'accuracy_evasion',
-    dodged: boolean,
+    source: CombatEntity, target: CombatEntity, request: CombatHitRequest,
+    evadeLayer: 'spatial_miss' | 'accuracy_evasion', dodged: boolean,
   ): CombatHitOutcome {
     this.eventBus.emit('dodge', { type: 'dodge', sourceId: source.id, targetId: target.id, evadeLayer })
     return {
-      sourceId: source.id,
-      targetId: target.id,
-      hitGroupId: request.hitGroupId,
-      outcome: 'miss',
-      damageType: request.damageType,
-      rawDamage: 0,
-      finalDamage: 0,
-      hpDamage: 0,
-      earthArmorAbsorbed: 0,
-      externalWardAbsorbed: 0,
-      wardAbsorbed: 0,
-      manaShieldAbsorbed: 0,
-      critical: false,
-      dodged,
-      blocked: false,
-      evadeLayer,
-      targetKilled: false,
+      sourceId: source.id, targetId: target.id, hitGroupId: request.hitGroupId,
+      outcome: 'miss', damageType: request.damageType, rawDamage: 0, finalDamage: 0, hpDamage: 0,
+      earthArmorAbsorbed: 0, externalWardAbsorbed: 0, wardAbsorbed: 0, manaShieldAbsorbed: 0,
+      critical: false, dodged, blocked: false, evadeLayer, targetKilled: false,
     }
   }
 
@@ -308,13 +314,14 @@ export class CombatHitPipeline {
   ): number {
     const zoneTier = Math.max(source.zoneTierIndex, target.zoneTierIndex)
     const pierce = request.armorPierceFraction ?? 0
+    const armorShred = Math.min(0.25, Math.max(0, request.armorShredFraction ?? 0))
     const components = request.components
 
     if (request.damageType === 'elemental' && components && components.length > 0) {
       let total = 0
       for (const comp of components) {
         total += this.computeComponentDamage(
-          source, target, comp, zoneTier, pierce, ignoreResistance,
+          source, target, comp, zoneTier, pierce, armorShred, ignoreResistance,
           request.elementalPenetrationBonus ?? 0, combatContext,
         )
       }
@@ -323,9 +330,10 @@ export class CombatHitPipeline {
     if (request.damageType === 'primordial') {
       return Math.max(0, source.stats.might + source.stats.primordialPower)
     }
+    const effectiveArmor = target.stats.armorRating * (1 - armorShred)
     const mitigation = ignoreResistance
       ? 0
-      : getArmorMitigationPercent(target.stats.defense, zoneTier, pierce, combatContext)
+      : getArmorMitigationPercent(effectiveArmor, zoneTier, pierce, combatContext)
     return Math.max(0, source.stats.might * (1 - mitigation))
   }
 
@@ -335,6 +343,7 @@ export class CombatHitPipeline {
     comp: DamageComponentSpec,
     zoneTier: number,
     pierce: number,
+    armorShred: number,
     ignoreResistance: boolean,
     penBonus: number,
     combatContext: CombatContext,
@@ -343,9 +352,10 @@ export class CombatHitPipeline {
       return Math.max(0, source.stats.might + source.stats.primordialPower) * comp.ratio
     }
     if (comp.kind === 'physical') {
+      const effectiveArmor = target.stats.armorRating * (1 - armorShred)
       const mitigation = ignoreResistance
         ? 0
-        : getArmorMitigationPercent(target.stats.defense, zoneTier, pierce, combatContext)
+        : getArmorMitigationPercent(effectiveArmor, zoneTier, pierce, combatContext)
       return Math.max(0, source.stats.might * (1 - mitigation)) * comp.ratio
     }
     const keys = ELEMENT_STAT_KEYS[comp.element!]
@@ -368,26 +378,15 @@ export class CombatHitPipeline {
   }
 
   private applyPostHitTriggers(
-    source: CombatEntity,
-    target: CombatEntity,
-    hpDamage: number,
-    nativeWardBefore: number,
-    request: CombatHitRequest,
+    source: CombatEntity, target: CombatEntity, hpDamage: number, nativeWardBefore: number, request: CombatHitRequest,
   ): void {
     if (hpDamage > 0 && source.stats.leechPercent > 0 && source.alive) {
       const rawLeech = hpDamage * Math.min(0.25, Math.max(0, source.stats.leechPercent))
       const cappedLeech = this.leechLimiter.grant(source.id, source.maxHp, rawLeech, this.clockSeconds())
       if (cappedLeech > 0) this.vitals.applyHealing(source, cappedLeech, 'leech', source.id)
     }
-    if (
-      !request.isCounterwave &&
-      nativeWardBefore > 0 &&
-      target.currentWard <= 0 &&
-      target.stats.wardBreakDamagePercent > 0 &&
-      source.alive
-    ) {
-      const kickback = Math.max(1, target.stats.wardMax * target.stats.wardBreakDamagePercent)
-      this.vitals.applyDirectDamage(source, kickback, 'ward_break', target.id)
+    if (!request.isCounterwave && nativeWardBefore > 0 && target.currentWard <= 0 && target.stats.wardBreakDamagePercent > 0 && source.alive) {
+      this.vitals.applyDirectDamage(source, Math.max(1, target.stats.wardMax * target.stats.wardBreakDamagePercent), 'ward_break', target.id)
     }
   }
 }

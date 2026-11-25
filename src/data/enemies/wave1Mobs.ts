@@ -1,6 +1,7 @@
 // Wave 1 M1 enemy templates, Thanh Phong Thon spawns, and Novice Road spawns
 // using verified walkable coordinates from compiled WS 3D bundles.
 
+import type { WeaponQualificationKey } from '../../core/contracts/qualifications'
 import type { FiveBaseStats } from '../../core/contracts/stats'
 import {
   worldEnemySpawnSpecSchema,
@@ -19,6 +20,7 @@ export interface Wave1EnemyTemplate {
   readonly displayName: string
   readonly realmId: RealmId
   readonly element: ElementType | 'physical'
+  readonly weaponQualification?: WeaponQualificationKey
   readonly baseStats: FiveBaseStats
   readonly maxHpBonus: number
   readonly speed: number
@@ -33,6 +35,7 @@ export const WAVE1_ENEMY_TEMPLATES: Readonly<Record<string, Wave1EnemyTemplate>>
     displayName: 'Sơn Tặc Lục Lâm',
     realmId: 'postnatal',
     element: 'metal',
+    weaponQualification: 'saber',
     baseStats: {
       strength: 12,
       dexterity: 10,
@@ -51,6 +54,7 @@ export const WAVE1_ENEMY_TEMPLATES: Readonly<Record<string, Wave1EnemyTemplate>>
     displayName: 'Mộc Nhân Thử Chiêu',
     realmId: 'postnatal',
     element: 'wood',
+    weaponQualification: 'fist',
     baseStats: {
       strength: 10,
       dexterity: 10,
@@ -69,6 +73,7 @@ export const WAVE1_ENEMY_TEMPLATES: Readonly<Record<string, Wave1EnemyTemplate>>
     displayName: 'Tâm Ma Thủ Lĩnh',
     realmId: 'postnatal',
     element: 'fire',
+    weaponQualification: 'sword',
     baseStats: {
       strength: 16,
       dexterity: 14,

@@ -11,13 +11,9 @@ import { directionFromDeltaXZ } from './ws3dNpcVisualCatalog'
 import type { Hd2dSpritePackManifest } from './ws3dSchema'
 
 export interface Ws3dNpcNodeDiagnostic {
-  readonly npcId: string
-  readonly packId: string
-  readonly phaseOffsetSec: number
+  readonly npcId: string; readonly packId: string; readonly phaseOffsetSec: number
   readonly container: { readonly x: number; readonly y: number }
-  readonly activeAction: string
-  readonly facing: CompassDirection
-  readonly isCelActive: boolean
+  readonly activeAction: string; readonly facing: CompassDirection; readonly isCelActive: boolean
 }
 
 export interface Ws3dPlayerRendererDiagnostic {
@@ -25,11 +21,8 @@ export interface Ws3dPlayerRendererDiagnostic {
   readonly bodySprite: { readonly texture: { readonly key: string } }
   readonly loadedPack: { readonly packId: string } | null
   readonly silhouetteSprite: THREE.Mesh
-  readonly is3dCelActive: () => boolean
-  readonly is2dCardActive: () => boolean
-  readonly getHeroMixerStepCount: () => number
-  readonly getHeroBakeCount: () => number
-  readonly getHeroGroundY: () => number
+  readonly is3dCelActive: () => boolean; readonly getHeroMixerStepCount: () => number
+  readonly getHeroGroundY: () => number; readonly getHeroActiveAction: () => string; readonly isHeroWeaponVisible: () => boolean
 }
 
 export function resolveNpcDialogPose(
@@ -64,6 +57,8 @@ export interface ActorVisualBinding {
   clonedTex: THREE.Texture | null
   celActor: Ws3dCelActorInstance | null
   celPackId: string | null
+  desiredWeaponVisible?: boolean
+  desiredModularWeaponId?: string | null
   lastSheetKey: string
   lastAction: string
   lastFrame: number
@@ -71,15 +66,12 @@ export interface ActorVisualBinding {
   labelCanvas: HTMLCanvasElement | null
   labelTex: THREE.Texture
   labelMesh: THREE.Mesh
+  baseLabelY: number
 }
 
 export interface ActorSharedAssets {
-  readonly spriteGeo: THREE.PlaneGeometry
-  readonly shadowGeo: THREE.PlaneGeometry
-  readonly labelGeo: THREE.PlaneGeometry
-  readonly hitGeo: THREE.BoxGeometry
-  readonly shadowMat: THREE.MeshBasicMaterial
-  readonly transparentMat: THREE.MeshBasicMaterial
+  readonly spriteGeo: THREE.PlaneGeometry; readonly shadowGeo: THREE.PlaneGeometry; readonly labelGeo: THREE.PlaneGeometry
+  readonly hitGeo: THREE.BoxGeometry; readonly shadowMat: THREE.MeshBasicMaterial; readonly transparentMat: THREE.MeshBasicMaterial
 }
 
 const NOOP_RAYCAST = (): void => undefined
@@ -88,22 +80,16 @@ export function createActorSharedAssets(shadowTex: THREE.Texture): ActorSharedAs
   const shadowGeo = new THREE.PlaneGeometry(1.35, 0.85)
   shadowGeo.rotateX(-Math.PI / 2)
   return {
-    spriteGeo: new THREE.PlaneGeometry(1, 1),
-    shadowGeo,
-    labelGeo: new THREE.PlaneGeometry(3.1, 0.88),
-    hitGeo: new THREE.BoxGeometry(1.15, 2.35, 0.95),
+    spriteGeo: new THREE.PlaneGeometry(1, 1), shadowGeo,
+    labelGeo: new THREE.PlaneGeometry(3.1, 0.88), hitGeo: new THREE.BoxGeometry(1.15, 2.35, 0.95),
     shadowMat: new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, opacity: 0.85 }),
     transparentMat: new THREE.MeshBasicMaterial({ visible: false }),
   }
 }
 
 export function disposeActorSharedAssets(assets: ActorSharedAssets): void {
-  assets.spriteGeo.dispose()
-  assets.shadowGeo.dispose()
-  assets.labelGeo.dispose()
-  assets.hitGeo.dispose()
-  assets.shadowMat.dispose()
-  assets.transparentMat.dispose()
+  assets.spriteGeo.dispose(); assets.shadowGeo.dispose(); assets.labelGeo.dispose()
+  assets.hitGeo.dispose(); assets.shadowMat.dispose(); assets.transparentMat.dispose()
 }
 
 export function normalizePoseKey(pose: string, isResting = false): string {
@@ -152,6 +138,7 @@ export function createActorBinding(
   const spriteMesh = new THREE.Mesh(assets.spriteGeo, spriteMat)
   spriteMesh.scale.set(2.5, 2.5, 1)
   spriteMesh.position.y = 1.0
+  spriteMesh.visible = false
   spriteMesh.raycast = NOOP_RAYCAST
 
   const silhouetteMat = new THREE.MeshBasicMaterial({
@@ -175,33 +162,18 @@ export function createActorBinding(
   else hitMesh.raycast = NOOP_RAYCAST
 
   const { canvas, texture } = createBillboardLabelCanvas(256, 72)
-  const labelMat = new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, side: THREE.DoubleSide })
+  const labelMat = new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide })
   const labelMesh = new THREE.Mesh(assets.labelGeo, labelMat)
   labelMesh.position.y = labelOffsetY
+  labelMesh.renderOrder = 30
   labelMesh.raycast = NOOP_RAYCAST
 
   group.add(shadowMesh, silhouetteMesh, spriteMesh, hitMesh, labelMesh)
   return {
-    group,
-    spriteMesh,
-    spriteMat,
-    silhouetteMesh,
-    silhouetteMat,
-    shadowMesh,
-    hitMesh,
-    requestedPackId: '',
-    loadedPackId: null,
-    manifest: null,
-    clonedTex: null,
-    celActor: null,
-    celPackId: null,
-    lastSheetKey: '__DEFAULT',
-    lastAction: 'idle',
-    lastFrame: -1,
-    lastLabelSig: '',
-    labelCanvas: canvas,
-    labelTex: texture,
-    labelMesh,
+    group, spriteMesh, spriteMat, silhouetteMesh, silhouetteMat, shadowMesh, hitMesh,
+    requestedPackId: '', loadedPackId: null, manifest: null, clonedTex: null, celActor: null, celPackId: null,
+    lastSheetKey: '__DEFAULT', lastAction: 'idle', lastFrame: -1, lastLabelSig: '',
+    labelCanvas: canvas, labelTex: texture, labelMesh, baseLabelY: labelOffsetY,
   }
 }
 
@@ -240,76 +212,120 @@ export async function loadCelActorForBinding(
     return false
   }
   if (phaseOffsetSec > 0) instance.setPhaseOffset(phaseOffsetSec)
+  if (binding.desiredWeaponVisible !== undefined) instance.setWeaponPropVisible(binding.desiredWeaponVisible)
+  if (binding.desiredModularWeaponId !== undefined) instance.setActiveModularWeapon(binding.desiredModularWeaponId)
   binding.celActor?.dispose()
   binding.celActor = instance
   binding.celPackId = packId
   binding.group.add(instance.root)
   binding.spriteMesh.visible = false
-  binding.labelMesh.position.y = Math.max(2.35, instance.heightM + 0.55)
+  binding.baseLabelY = Math.max(2.35, instance.heightM + 0.55)
+  binding.labelMesh.position.set(0, binding.baseLabelY, 0)
   return true
 }
 
-export function stepBindingCelVisuals(
+export async function hydrateHeroSharedWeaponAndAnims(
+  celCache: Ws3dCelActorCache,
   binding: ActorVisualBinding,
-  action: string,
-  direction: CompassDirection,
-  dtSec: number,
-  heroPos: THREE.Vector3,
-  dayNight: Ws3dDayNightState | undefined,
-  options: { readonly isHero: boolean; readonly occluded: boolean; readonly hitFlashMs: number; readonly alive: boolean; readonly yawAngle?: number },
+  animPackPath: string,
+  weaponId: string,
+  weaponPath: string,
+  isDisposed: () => boolean,
+): Promise<void> {
+  const cel = binding.celActor
+  if (!cel || isDisposed()) return
+  const [clips, weaponObj] = await Promise.all([
+    celCache.loadAnimPackClips(animPackPath),
+    cel.hasModularWeapon(weaponId) ? Promise.resolve(null) : celCache.loadWeaponInstance(weaponId, weaponPath),
+  ])
+  if (isDisposed() || binding.celActor !== cel) {
+    if (weaponObj) weaponObj.parent?.remove(weaponObj)
+    return
+  }
+  if (clips?.length) cel.registerExtraClips(clips)
+  if (weaponObj) cel.attachModularWeapon(weaponId, weaponObj)
+}
+
+export function resolveHeroEquipmentVisuals(
+  poseKey: string,
+  equippedWeaponType: string | undefined,
+  staffWeaponId: string,
+  saberWeaponId = 'wp3001a_saber',
+): { readonly heroCelPose: string; readonly weaponVisible: boolean; readonly activeModularWeaponId: string | null } {
+  const wType = equippedWeaponType ?? 'fist'
+  const isStaff = wType === 'spear_staff'
+  const isSaber = wType === 'saber'
+  const weaponVisible = wType !== 'fist' && !isStaff && !isSaber
+  const activeModularWeaponId = isStaff ? staffWeaponId : isSaber ? saberWeaponId : null
+  const idleClip = isStaff ? 'combat_idle_staff' : isSaber ? 'combat_idle_saber' : weaponVisible ? 'combat_idle_single' : 'combat_idle_fist'
+  return { heroCelPose: poseKey === 'idle' ? idleClip : poseKey, weaponVisible, activeModularWeaponId }
+}
+
+const TMP_LIVE_PELVIS_OFFSET = new THREE.Vector3()
+
+export function stepBindingCelVisuals(
+  binding: ActorVisualBinding, action: string, direction: CompassDirection, dtSec: number,
+  heroPos: THREE.Vector3, dayNight: Ws3dDayNightState | undefined,
+  options: {
+    readonly isHero: boolean; readonly occluded: boolean; readonly hitFlashMs: number; readonly alive: boolean
+    readonly yawAngle?: number; readonly animClipOverride?: string; readonly animStartOffsetSec?: number
+    readonly weaponVisible?: boolean; readonly activeModularWeaponId?: string | null; readonly aimYawOverrideRad?: number | null
+    readonly weaponAuraKind?: string | null; readonly weaponAuraTex?: THREE.Texture | null; readonly visibilityOverride?: boolean
+  },
 ): boolean {
+  const visible = options.visibilityOverride ?? true
   const cel = binding.celActor
   if (!cel) {
-    binding.spriteMat.emissive.setHex(options.hitFlashMs > 0 ? (options.isHero ? 0xffe0a3 : 0xffe4aa) : 0x000000)
-    binding.spriteMat.emissiveIntensity = options.hitFlashMs > 0 ? 0.65 : 0
+    // Prevent solid opaque cream square before fallback sprite map loads (TL-VFX-BUG-03).
+    const hasMap = Boolean(binding.spriteMat.map)
+    binding.spriteMesh.visible = visible && hasMap
+    binding.shadowMesh.visible = visible
+    binding.labelMesh.visible = visible
+    const flash = hasMap && options.hitFlashMs > 0
+    binding.spriteMat.emissive.setHex(flash ? (options.isHero ? 0xffe0a3 : 0xffe4aa) : 0x000000)
+    binding.spriteMat.emissiveIntensity = flash ? 0.65 : 0
     binding.spriteMat.transparent = !options.alive
     binding.spriteMat.opacity = options.alive ? 1 : (options.isHero ? 0.42 : 0.35)
     return false
   }
-  // Pass distance from HERO (0 for hero) so hero and nearby combat tick at steady 16 FPS 2D sprite cadence.
   const distToHeroM = options.isHero ? 0 : heroPos.distanceTo(binding.group.position)
-  cel.setPose(action, direction, dtSec, distToHeroM, options.isHero)
-  cel.setBillboardYaw(options.yawAngle ?? 0)
+  if (options.weaponVisible !== undefined) { binding.desiredWeaponVisible = options.weaponVisible; cel.setWeaponPropVisible(options.weaponVisible) }
+  if (options.activeModularWeaponId !== undefined) { binding.desiredModularWeaponId = options.activeModularWeaponId; cel.setActiveModularWeapon(options.activeModularWeaponId) }
+  cel.setPose(action, direction, dtSec, distToHeroM, options.isHero, options.animClipOverride, options.aimYawOverrideRad, options.animStartOffsetSec ?? 0)
+  // Keep contact shadow & floating nameplate tracking Hero/Actor live 3D pelvis (jumps & lunges, #653).
+  cel.getLivePelvisOffset(TMP_LIVE_PELVIS_OFFSET)
+  const liftY = TMP_LIVE_PELVIS_OFFSET.y > 0.08 ? TMP_LIVE_PELVIS_OFFSET.y : 0
+  const shadowScale = Math.max(0.45, 1 - liftY * 0.22)
+  binding.shadowMesh.position.set(TMP_LIVE_PELVIS_OFFSET.x, 0.024, TMP_LIVE_PELVIS_OFFSET.z)
+  binding.shadowMesh.scale.set(shadowScale, shadowScale, 1)
+  binding.labelMesh.position.set(TMP_LIVE_PELVIS_OFFSET.x, binding.baseLabelY + liftY, TMP_LIVE_PELVIS_OFFSET.z)
   cel.setHitFlash(options.hitFlashMs > 0 ? 0.68 : 0)
   cel.setAliveOpacity(options.alive)
+  cel.setVisibilityOverride(visible)
+  cel.setModularWeaponAura(options.weaponAuraKind, options.weaponAuraTex ?? null, dtSec)
+  binding.shadowMesh.visible = visible
+  binding.labelMesh.visible = visible
   if (dayNight) cel.applyDayNight(dayNight.nightFactor, dayNight.tintColor)
-  if (options.isHero) cel.setOccluded(options.occluded)
+  if (options.isHero) cel.setOccluded(visible && options.occluded)
   binding.spriteMesh.visible = false
   return true
 }
 
-export function createTargetRingMesh(): THREE.Mesh {
-  const ringGeo = new THREE.RingGeometry(0.55, 0.72, 24)
-  ringGeo.rotateX(-Math.PI / 2)
-  const ringMat = new THREE.MeshBasicMaterial({
-    color: 0xe6c367,
-    transparent: true,
-    opacity: 0.78,
-    side: THREE.DoubleSide,
-    depthWrite: false,
-  })
-  const ring = new THREE.Mesh(ringGeo, ringMat)
-  ring.position.y = 0.036
-  ring.visible = false
-  ring.raycast = NOOP_RAYCAST
-  return ring
+function createGroundRing(
+  innerR: number, outerR: number, color: number, opacity: number, posY: number,
+): { readonly mesh: THREE.Mesh; readonly material: THREE.MeshBasicMaterial; readonly geometry: THREE.RingGeometry } {
+  const geometry = new THREE.RingGeometry(innerR, outerR, 24)
+  geometry.rotateX(-Math.PI / 2)
+  const material = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false })
+  const mesh = new THREE.Mesh(geometry, material)
+  mesh.position.y = posY; mesh.visible = false; mesh.raycast = NOOP_RAYCAST
+  return { mesh, material, geometry }
 }
 
+export function createTargetRingMesh(): THREE.Mesh { return createGroundRing(0.55, 0.72, 0xe6c367, 0.78, 0.036).mesh }
+
 export function createHeroRestRingMesh(): { readonly mesh: THREE.Mesh; readonly material: THREE.MeshBasicMaterial; readonly geometry: THREE.RingGeometry } {
-  const geometry = new THREE.RingGeometry(0.62, 0.8, 24)
-  geometry.rotateX(-Math.PI / 2)
-  const material = new THREE.MeshBasicMaterial({
-    color: 0x7be0b4,
-    transparent: true,
-    opacity: 0.28,
-    side: THREE.DoubleSide,
-    depthWrite: false,
-  })
-  const mesh = new THREE.Mesh(geometry, material)
-  mesh.position.y = 0.035
-  mesh.visible = false
-  mesh.raycast = NOOP_RAYCAST
-  return { mesh, material, geometry }
+  return createGroundRing(0.62, 0.8, 0x7be0b4, 0.28, 0.035)
 }
 
 export function stepActorSpriteSheet(

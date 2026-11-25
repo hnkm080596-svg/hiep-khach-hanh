@@ -110,6 +110,7 @@ export async function mountPhaserHost(
     setActiveDialogNpcId: (npcId) => worldHost.setActiveDialogNpcId(npcId),
     getNpcStates: () => worldHost.getNpcDiagnosticStates(),
     getLoadedCelPackIds: () => worldHost.getLoadedCelPackIds(),
+    getVfxStats: () => worldHost.getVfxStats(),
   }
 
   window.__hkhPhaserGame = diagnosticBridge

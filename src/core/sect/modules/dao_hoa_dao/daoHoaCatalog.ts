@@ -2,6 +2,7 @@
 // Defines 2 Slot-1 Cultivation methods, 3 Slot-2 Combat Boxes, 6 Passives, 4 Ranks, and 3 Trial steps.
 
 import type { CombatSkillDef } from '../../../contracts/combat'
+import { dualSealAffixDefSchema, type DualSealAffixDef } from '../../../contracts/dualSealAffix'
 import {
   combatHeartMethodDefSchema,
   cultivationHeartMethodDefSchema,
@@ -12,6 +13,7 @@ import {
   type HeartMethodNodeDef,
   type SharedPassiveDef,
 } from '../../../contracts/progression'
+import type { WeaponQualificationKey } from '../../../contracts/qualifications'
 import type { StatKey } from '../../../contracts/stats'
 import type { ElementType } from '../../../foundation/element'
 import type { SectRankDuty } from '../../MartialSectKit'
@@ -99,6 +101,7 @@ function makeDaoHoaSkill(
     engageRangePx,
     ...(element === 'physical' ? {} : { sealElement: element, sealStacksToAdd: 1 }),
     canTriggerReactions: element !== 'physical',
+    comboExecutionMode: 'per_cast_cycle',
     audioId: 'gl_skill_empty_001',
     stages: [
       {
@@ -107,6 +110,7 @@ function makeDaoHoaSkill(
         animFrames: 8,
         animFps: 16,
         contactFrame: 4,
+        stagePowerRatio: 1,
         targetingMode,
         forwardGroundOffsetPx: 30,
         defaultAoeRadiusPx: aoeRadiusPx,
@@ -169,6 +173,7 @@ function makeDaoHoaPassiveNode(
 function makeDaoHoaBox(
   id: string,
   archetype: CombatBoxArchetype,
+  weaponQualification: WeaponQualificationKey,
   skills: readonly CombatSkillDef[],
   nodes: readonly HeartMethodNodeDef[],
 ): CombatHeartMethodDef {
@@ -178,6 +183,7 @@ function makeDaoHoaBox(
     descriptionKey: `heartMethods.${id}.desc`,
     rarity: 'epic',
     archetype,
+    weaponQualification,
     sectExclusive: true,
     requiredSectId: DAO_HOA_SECT_ID,
     maxLevel: 20,
@@ -189,7 +195,8 @@ function makeDaoHoaBox(
 export const DAO_HOA_COMBAT_BOXES: readonly CombatHeartMethodDef[] = [
   makeDaoHoaBox(
     'daohoa_bich_hai_trieu_sinh',
-    'palm',
+    'hidden_flute',
+    'hidden_flute',
     [
       makeDaoHoaSkill('ngoc_tieu_diem_khi', 'auto', 'water', 1.03, 0, 0, 155, 'single_target', 56),
       makeDaoHoaSkill('bich_hai_khuc', 'special', 'water', 1.56, 16, 5.0, 175, 'self_aoe', 142),
@@ -198,13 +205,14 @@ export const DAO_HOA_COMBAT_BOXES: readonly CombatHeartMethodDef[] = [
     ],
     [
       makeDaoHoaNode('dh_bh_intel', 'intelligence', 12, [], 'special'),
-      makeDaoHoaNode('dh_bh_water_pen', 'waterPenetration', 0.07, ['dh_bh_intel'], 'ultimate'),
+      makeDaoHoaNode('dh_bh_water_pen', 'waterPenetration', 7, ['dh_bh_intel'], 'ultimate'),
       makeDaoHoaPassiveNode('dh_bh_unlock_bat_quai', 'dh_ky_mon_bat_quai', ['dh_bh_intel']),
     ],
   ),
   makeDaoHoaBox(
     'daohoa_dan_chi_lan_hoa',
-    'unarmed',
+    'hidden_flute',
+    'hidden_flute',
     [
       makeDaoHoaSkill('lan_hoa_phat_huyet', 'auto', 'water', 1.06, 0, 0, 120, 'single_target', 52),
       makeDaoHoaSkill('dan_chi_xuyen_van', 'special', 'water', 1.62, 15, 4.8, 180, 'single_target', 60),
@@ -220,11 +228,12 @@ export const DAO_HOA_COMBAT_BOXES: readonly CombatHeartMethodDef[] = [
   makeDaoHoaBox(
     'daohoa_lac_anh_bich_ba',
     'sword',
+    'sword',
     [
       makeDaoHoaSkill('lac_anh_phat_lieu', 'auto', 'water', 1.05, 0, 0, 96, 'melee_arc', 72),
       makeDaoHoaSkill('tao_diep_lien_hoan', 'special', 'physical', 1.54, 14, 4.6, 110, 'melee_arc', 86),
       makeDaoHoaSkill('dap_ba_lang_hu', 'agile', 'water', 1.24, 10, 5.0, 185, 'dash_strike', 62),
-      makeDaoHoaSkill('ngoc_tieu_lac_anh', 'ultimate', 'water', 2.42, 28, 10.8, 140, 'self_aoe', 148),
+      { ...makeDaoHoaSkill('ngoc_tieu_lac_anh', 'ultimate', 'water', 2.42, 28, 10.8, 140, 'self_aoe', 148), weaponQualification: 'hidden_flute' },
     ],
     [
       makeDaoHoaNode('dh_la_water_power', 'waterPower', 34, [], 'auto'),
@@ -240,6 +249,7 @@ function makeDaoHoaPassive(
   stat: StatKey,
   flat: number,
   extraTags: readonly string[],
+  conditionalAffixIds?: readonly string[],
 ): SharedPassiveDef {
   return sharedPassiveDefSchema.parse({
     passiveId,
@@ -250,12 +260,42 @@ function makeDaoHoaPassive(
     requiredSectId: DAO_HOA_SECT_ID,
     passiveWeight,
     modifiers: [{ id: `mod_${passiveId}`, sourceId: passiveId, sourceType: 'sect', stat, flat }],
+    ...(conditionalAffixIds ? { conditionalAffixIds: [...conditionalAffixIds] } : {}),
   })
 }
 
+export const DAO_HOA_DUAL_SEAL_AFFIXES: readonly DualSealAffixDef[] = [
+  dualSealAffixDefSchema.parse({
+    affixId: 'affix_sect_dao_hoa_bich_hai_am',
+    nameKey: 'dualSealAffixes.affix_sect_dao_hoa_bich_hai_am.name',
+    descriptionKey: 'dualSealAffixes.affix_sect_dao_hoa_bich_hai_am.desc',
+    tags: ['sect', 'water', 'control', 'mp_burn'],
+    buildStackOnEvent: 'on_skill_cast',
+    triggerEvent: 'on_hit',
+    requiredTargetSeal: 'water',
+    requiredTargetSealStacks: 2,
+    selfStackId: 'bich_hai_van',
+    requiredSelfStacks: 3,
+    maxSelfStacks: 5,
+    consumeSelfStacks: 3,
+    selfStackDecaySec: 9,
+    icdSeconds: 4.5,
+    qualificationRequirement: { element: 'water', minElement: 80 },
+    payoff: {
+      targetMpDrainMaxRatio: 0.06,
+      restoreMpMaxRatio: 0.06,
+      slowFraction: 0.28,
+      buffDurationSec: 3.5,
+      buffModifiers: [
+        { id: 'ds_dh_potency', sourceId: 'affix_sect_dao_hoa_bich_hai_am', sourceType: 'sect', stat: 'ailmentPotencyRating', percent: 0.15 },
+      ],
+    },
+  }),
+]
+
 export const DAO_HOA_PASSIVES: readonly SharedPassiveDef[] = [
   makeDaoHoaPassive('dh_ky_mon_bat_quai', 1, 'waterPower', 38, ['formation', 'water']),
-  makeDaoHoaPassive('dh_bich_hai_am_luat', 1, 'chanceToIgnoreResistance', 0.06, ['channel']),
+  makeDaoHoaPassive('dh_bich_hai_am_luat', 3, 'chanceToIgnoreResistance', 0.06, ['channel'], ['affix_sect_dao_hoa_bich_hai_am']),
   makeDaoHoaPassive('dh_lan_hoa_diem_huyet', 2, 'critDamageRating', 95, ['offense']),
   makeDaoHoaPassive('dh_bach_nghe_thong_thien', 2, 'intelligence', 18, ['profession', 'synergy']),
   makeDaoHoaPassive('dh_ao_anh_dao_hoa', 2, 'wardMax', 190, ['defense', 'water']),

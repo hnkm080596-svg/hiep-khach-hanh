@@ -30,8 +30,12 @@ export interface Ws3dDayNightState {
 export interface Ws3dGlowTarget {
   readonly light?: THREE.PointLight
   readonly emissiveMat?: THREE.MeshStandardMaterial
+  readonly haloSprite?: THREE.Sprite
+  readonly haloMat?: THREE.SpriteMaterial
+  readonly haloBaseOpacity?: number
   readonly baseIntensity: number
   readonly alwaysLit?: boolean
+  readonly zeroAtDay?: boolean
   readonly flickerSeed?: number
 }
 
@@ -88,15 +92,15 @@ const DAY_NIGHT_KEYFRAMES: readonly DayNightKeyframe[] = [
   },
   {
     t: 0.74, phase: 'night', nightFactor: 0.92, sunElevDeg: 36, sunAzimDeg: 150,
-    sunColor: 0x9ec4ff, sunIntensity: 1.48, hemiSky: 0x4d76be, hemiGround: 0x26324d, hemiIntensity: 0.90,
-    bounceColor: 0x6e94d4, bounceIntensity: 0.54, fogColor: 0x0e1a36, fogDensity: 0.006, fogMaxOpacity: 0.26,
-    skyTop: 0x0e1a36, skyHorizon: 0x223862, tintColor: 0xdce8fc,
+    sunColor: 0xa8ceff, sunIntensity: 1.78, hemiSky: 0x5e8ad4, hemiGround: 0x3b4b6e, hemiIntensity: 1.18,
+    bounceColor: 0x82a8e6, bounceIntensity: 0.72, fogColor: 0x142448, fogDensity: 0.0056, fogMaxOpacity: 0.25,
+    skyTop: 0x122244, skyHorizon: 0x2b4676, tintColor: 0xe4eefe,
   },
   {
     t: 0.92, phase: 'night', nightFactor: 0.84, sunElevDeg: 34, sunAzimDeg: -152,
-    sunColor: 0xa8ccff, sunIntensity: 1.42, hemiSky: 0x547ec4, hemiGround: 0x2a3652, hemiIntensity: 0.90,
-    bounceColor: 0x749ad8, bounceIntensity: 0.54, fogColor: 0x122040, fogDensity: 0.0058, fogMaxOpacity: 0.25,
-    skyTop: 0x122040, skyHorizon: 0x2c4472, tintColor: 0xe2ecfc,
+    sunColor: 0xb2d4ff, sunIntensity: 1.72, hemiSky: 0x6490da, hemiGround: 0x405074, hemiIntensity: 1.16,
+    bounceColor: 0x88aee8, bounceIntensity: 0.70, fogColor: 0x182a50, fogDensity: 0.0054, fogMaxOpacity: 0.24,
+    skyTop: 0x16284c, skyHorizon: 0x345084, tintColor: 0xe8f1fe,
   },
 ]
 
@@ -239,8 +243,8 @@ export class Ws3dDayNightController {
     this.lerpColors(k0, k1, smooth, biomeTint)
     const fogDensity = lerpScalar(k0.fogDensity, k1.fogDensity, smooth)
     const fogMaxOpacity = lerpScalar(k0.fogMaxOpacity, k1.fogMaxOpacity, smooth)
-    const glowRamp = clamp01((nightFactor - 0.35) / 0.38)
-    const ambientGlowStrength = 0.08 + glowRamp * 1.42
+    const glowRamp = clamp01((nightFactor - 0.22) / 0.45)
+    const ambientGlowStrength = 0.08 + glowRamp * 1.52
 
     this.applySceneLights(k0, k1, smooth, fogDensity)
     this.updateGlowTargets(glowRamp)
@@ -301,9 +305,91 @@ export class Ws3dDayNightController {
         1 +
         Math.sin(this.flickerClock * 6.8 + seed) * 0.08 +
         Math.sin(this.flickerClock * 13.1 + seed * 1.7) * 0.05
-      const activeRatio = target.alwaysLit ? Math.max(0.75, 0.75 + glowRamp * 0.7) : 0.08 + glowRamp * 1.45
+      const activeRatio = target.alwaysLit
+        ? Math.max(0.75, 0.75 + glowRamp * 0.7)
+        : target.zeroAtDay
+          ? glowRamp * 1.45
+          : 0.08 + glowRamp * 1.45
       if (target.light) target.light.intensity = target.baseIntensity * activeRatio * flicker
       if (target.emissiveMat) target.emissiveMat.emissiveIntensity = activeRatio * 0.75 * flicker
+      if (target.haloSprite && target.haloMat) {
+        const visible = activeRatio > 0.015
+        target.haloSprite.visible = visible
+        if (visible) {
+          const haloScale = Math.min(1, activeRatio / 1.2)
+          target.haloMat.opacity = Math.min(0.65, (target.haloBaseOpacity ?? 0.42) * haloScale * (0.94 + (flicker - 1) * 0.6))
+        }
+      }
     }
   }
+}
+
+const NOOP_LANTERN_RAYCAST = (): void => undefined
+
+function createSoftRadialGlowTexture(): THREE.DataTexture {
+  const size = 32
+  const data = new Uint8Array(size * size * 4)
+  const center = (size - 1) * 0.5
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const r = Math.min(1, Math.hypot((x - center) / center, (y - center) / center))
+      const falloff = Math.pow(Math.max(0, 1 - r), 2.8)
+      const warmCore = Math.pow(Math.max(0, 1 - r), 6.0)
+      const idx = (y * size + x) * 4
+      data[idx] = 255
+      data[idx + 1] = Math.round(190 + warmCore * 60)
+      data[idx + 2] = Math.round(92 + warmCore * 115)
+      data[idx + 3] = Math.round(falloff * 255)
+    }
+  }
+  const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat)
+  tex.colorSpace = THREE.SRGBColorSpace
+  tex.magFilter = THREE.LinearFilter
+  tex.minFilter = THREE.LinearFilter
+  tex.generateMipmaps = false
+  tex.needsUpdate = true
+  return tex
+}
+
+export function attachWarmLanternPool(
+  root: THREE.Group,
+  dayNight: Ws3dDayNightController,
+  disposables: { dispose: () => void }[],
+  pos: readonly [number, number, number],
+  options: { readonly color?: string; readonly intensity?: number; readonly distance?: number; readonly withHalo?: boolean; readonly haloSizeM?: number } = {},
+): void {
+  const color = options.color ?? '#ffba5c'
+  const baseIntensity = options.intensity ?? 6.8
+  const light = new THREE.PointLight(color, 0, options.distance ?? 20, 1.15)
+  light.position.set(pos[0], pos[1], pos[2])
+  root.add(light)
+
+  let haloSprite: THREE.Sprite | undefined
+  let haloMat: THREE.SpriteMaterial | undefined
+  if (options.withHalo === true) {
+    const tex = createSoftRadialGlowTexture()
+    haloMat = new THREE.SpriteMaterial({
+      map: tex,
+      color: new THREE.Color(color),
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    })
+    haloSprite = new THREE.Sprite(haloMat)
+    haloSprite.name = 'WS3D_NightLanternHalo'
+    haloSprite.position.set(pos[0], pos[1], pos[2])
+    const sizeM = options.haloSizeM ?? 1.45
+    haloSprite.scale.set(sizeM, sizeM, 1)
+    haloSprite.visible = false
+    haloSprite.renderOrder = 8
+    haloSprite.raycast = NOOP_LANTERN_RAYCAST
+    root.add(haloSprite)
+    disposables.push(tex, haloMat)
+  }
+
+  dayNight.registerGlowTarget({
+    light, haloSprite, haloMat, haloBaseOpacity: 0.44, baseIntensity, alwaysLit: false, zeroAtDay: true,
+    flickerSeed: pos[0] * 0.37 + pos[2] * 0.53,
+  })
 }

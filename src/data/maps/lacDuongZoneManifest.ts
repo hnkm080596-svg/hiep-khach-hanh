@@ -54,7 +54,7 @@ export const LAC_DUONG_TOWN_DEF: WorldZoneDef = {
     {
       id: 'relay_town_lac_duong',
       label: 'relay.stations.town_lac_duong',
-      position: { x: 4514, y: 1026 },
+      position: { x: 4250, y: 960 },
     },
   ],
   npcPlacements: [

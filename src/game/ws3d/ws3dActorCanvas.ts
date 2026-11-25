@@ -91,30 +91,25 @@ export function createBillboardLabelCanvas(width = 256, height = 72): {
   return { canvas: null, texture }
 }
 
-export function makeFloatingTextTexture(text: string, colorHex: string, scaleFontPx: number): THREE.Texture {
-  if (typeof document !== 'undefined') {
-    const canvas = document.createElement('canvas')
-    canvas.width = 256
-    canvas.height = 64
-    const ctx = canvas.getContext('2d')
-    if (ctx) {
-      ctx.font = `bold ${scaleFontPx}px Consolas, "Noto Serif", monospace`
-      ctx.textAlign = 'center'
-      ctx.textBaseline = 'middle'
-      ctx.lineWidth = 6
-      ctx.strokeStyle = 'rgba(10, 10, 12, 0.96)'
-      ctx.strokeText(text, 128, 32)
-      ctx.fillStyle = colorHex
-      ctx.fillText(text, 128, 32)
-      const tex = new THREE.CanvasTexture(canvas)
-      tex.colorSpace = THREE.SRGBColorSpace
-      tex.needsUpdate = true
-      return tex
-    }
-  }
-  const tex = new THREE.DataTexture(new Uint8Array([255, 220, 120, 255]), 1, 1, THREE.RGBAFormat)
-  tex.needsUpdate = true
-  return tex
+export function paintFloatingTextCanvas(
+  canvas: HTMLCanvasElement | null,
+  texture: THREE.Texture,
+  text: string,
+  colorCss: string,
+  fontPx: number,
+): void {
+  const ctx = canvas?.getContext('2d')
+  if (!canvas || !ctx) return
+  ctx.clearRect(0, 0, canvas.width, canvas.height)
+  ctx.font = `bold ${fontPx}px Consolas, "Noto Serif", monospace`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.lineWidth = 6
+  ctx.strokeStyle = 'rgba(10, 10, 12, 0.96)'
+  ctx.strokeText(text, canvas.width * 0.5, canvas.height * 0.5)
+  ctx.fillStyle = colorCss
+  ctx.fillText(text, canvas.width * 0.5, canvas.height * 0.5)
+  texture.needsUpdate = true
 }
 
 export function paintPlayerLabel(canvas: HTMLCanvasElement | null, texture: THREE.Texture, actor: WorldActorVisualState): void {
@@ -139,7 +134,34 @@ function resolveTierStyle(tier: WorldActorVisualState['tier']): { readonly badge
   return { badge: '', color: '#ede5d2', barHex: '#b8463e' }
 }
 
-export function paintEnemyHud(canvas: HTMLCanvasElement | null, texture: THREE.Texture, actor: WorldActorVisualState): void {
+function paintEnemyBreakBar(
+  ctx: CanvasRenderingContext2D,
+  bx: number,
+  barW: number,
+  actor: WorldActorVisualState,
+  elapsedSec: number,
+): void {
+  const maxBreak = actor.maxBreakGauge ?? 0
+  if (maxBreak <= 0) return
+  ctx.fillStyle = 'rgba(10, 12, 11, 0.88)'
+  ctx.fillRect(bx - 2, 41, barW + 4, 6)
+  if (actor.isBroken) {
+    ctx.fillStyle = Math.sin(elapsedSec * 14) >= 0 ? '#ff4a4a' : '#ffae38'
+    ctx.fillRect(bx, 42, barW, 4)
+    return
+  }
+  const curBreak = actor.breakGauge ?? maxBreak
+  const breakRatio = Math.max(0, Math.min(1, curBreak / maxBreak))
+  ctx.fillStyle = '#f2e5b8'
+  ctx.fillRect(bx, 42, Math.round(barW * breakRatio), 4)
+}
+
+export function paintEnemyHud(
+  canvas: HTMLCanvasElement | null,
+  texture: THREE.Texture,
+  actor: WorldActorVisualState,
+  elapsedSec = 0,
+): void {
   const ctx = canvas?.getContext('2d')
   if (!canvas || !ctx) return
   const w = canvas.width
@@ -156,8 +178,12 @@ export function paintEnemyHud(canvas: HTMLCanvasElement | null, texture: THREE.T
   ctx.fillStyle = tier.color
   ctx.fillText(title, w * 0.5, 4)
 
+  const maxBreak = actor.maxBreakGauge ?? 0
+  const hasBreak = maxBreak > 0
+  const breakDamaged = hasBreak && ((actor.breakGauge ?? maxBreak) < maxBreak || Boolean(actor.isBroken))
   const showBar =
-    actor.isSelectedTarget || actor.hp < actor.maxHp || actor.ward > 0 || actor.activeSeals.length > 0 || actor.tier !== 'normal'
+    actor.isSelectedTarget || actor.hp < actor.maxHp || actor.ward > 0
+    || actor.activeSeals.length > 0 || actor.tier !== 'normal' || breakDamaged
 
   if (showBar) {
     const barW = 124
@@ -174,16 +200,18 @@ export function paintEnemyHud(canvas: HTMLCanvasElement | null, texture: THREE.T
     ctx.strokeStyle = actor.isSelectedTarget ? '#e8c468' : '#312b23'
     ctx.lineWidth = 2
     ctx.strokeRect(bx - 1, 27, barW + 2, 12)
+    paintEnemyBreakBar(ctx, bx, barW, actor, elapsedSec)
   }
 
   if (actor.activeSeals.length > 0) {
     const sealText = actor.activeSeals.map((s) => `${ELEMENT_SHORT_LABEL[s.element] ?? s.element}x${s.stacks}`).join(' ')
+    const sealY = showBar && hasBreak ? 50 : 45
     ctx.font = 'bold 14px Consolas, monospace'
     ctx.strokeStyle = 'rgba(8, 10, 9, 0.95)'
     ctx.lineWidth = 3
-    ctx.strokeText(sealText, w * 0.5, 45)
+    ctx.strokeText(sealText, w * 0.5, sealY)
     ctx.fillStyle = '#e7d598'
-    ctx.fillText(sealText, w * 0.5, 45)
+    ctx.fillText(sealText, w * 0.5, sealY)
   }
   texture.needsUpdate = true
 }
@@ -259,4 +287,63 @@ export function stepSpiritOrb(
   const angle = elapsedSec * (visual.stage >= 4 ? 2.5 : 1.85)
   orb.group.position.set(Math.cos(angle) * 0.72, 1.28 + Math.sin(elapsedSec * 3.4) * 0.08, Math.sin(angle) * 0.56)
   orb.group.rotation.set(0, yawAngle + elapsedSec * 1.4, Math.sin(elapsedSec * 2.2) * 0.14)
+}
+
+export interface CombatCalloutStyleSpec {
+  readonly label: string
+  readonly color: string
+  readonly fontSize: number
+  readonly yOffset: number
+}
+
+const CALLOUT_STYLES: Readonly<Record<string, CombatCalloutStyleSpec>> = {
+  glancing: { label: 'Sượt', color: '#b8c2cc', fontSize: 24, yOffset: 3.15 },
+  backstab: { label: 'Đánh Lưng', color: '#ffb84d', fontSize: 32, yOffset: 3.45 },
+  parry: { label: 'Cách Đở!', color: '#ffe066', fontSize: 36, yOffset: 3.6 },
+  perfect_parry: { label: 'Tuyệt Đở!', color: '#fff099', fontSize: 38, yOffset: 3.68 },
+  perfect_riposte: { label: 'Tuyệt Đở · Xử Quyết!', color: '#ff3b4f', fontSize: 40, yOffset: 3.82 },
+  posture_broken: { label: 'Vỡ Thế!', color: '#ff4d5a', fontSize: 36, yOffset: 3.7 },
+  iframe: { label: 'Lách Đòn', color: '#7ff4d6', fontSize: 28, yOffset: 3.35 },
+  projectile_reflected: { label: 'Phản Đạn!', color: '#ffe066', fontSize: 36, yOffset: 3.65 },
+  wrong_weapon: { label: 'Binh khí không phù hợp!', color: '#ff7a5c', fontSize: 24, yOffset: 3.5 },
+  slot_locked: { label: 'Nhập phái để lĩnh ngộ!', color: '#c9b896', fontSize: 24, yOffset: 3.5 },
+}
+
+const CALLOUT_KEY_ALIASES: Readonly<Record<string, string>> = {
+  glancing: 'glancing', 'combat.callout.glancing': 'glancing',
+  backstab: 'backstab', 'combat.callout.backstab': 'backstab',
+  parry: 'parry', parry_clash: 'parry', 'combat.callout.parry': 'parry',
+  perfect_parry: 'perfect_parry', 'combat.callout.perfectParry': 'perfect_parry',
+  perfect_riposte: 'perfect_riposte', parry_riposte_finisher: 'perfect_riposte', 'combat.callout.perfectRiposte': 'perfect_riposte',
+  posture_broken: 'posture_broken', posture_break: 'posture_broken', 'combat.callout.postureBroken': 'posture_broken',
+  iframe: 'iframe', dodged_iframe: 'iframe', 'combat.callout.iframe': 'iframe',
+  projectile_reflected: 'projectile_reflected', 'combat.callout.projectileReflected': 'projectile_reflected',
+  wrong_weapon: 'wrong_weapon', 'combat.callout.wrongWeapon': 'wrong_weapon',
+  slot_locked: 'slot_locked', 'combat.callout.slotLocked': 'slot_locked',
+}
+
+const CALLOUT_LABEL_PATTERNS: ReadonlyArray<readonly [string, string]> = [
+  ['Xử Quyết', 'perfect_riposte'],
+  ['Tuyệt Đở', 'perfect_parry'],
+  ['Phản Đạn', 'projectile_reflected'],
+  ['Vỡ Thế', 'posture_broken'],
+  ['Cách Đở', 'parry'],
+  ['Đánh Lưng', 'backstab'],
+  ['Sượt', 'glancing'],
+  ['Binh khí', 'wrong_weapon'],
+  ['Nhập phái', 'slot_locked'],
+  ['lĩnh ngộ', 'slot_locked'],
+  ['Lách Đòn', 'iframe'],
+  ['Khinh Công', 'iframe'],
+  ['Né', 'iframe'],
+]
+
+export function resolveCombatCalloutStyle(burstKind: string, labelText?: string): CombatCalloutStyleSpec | null {
+  const byBurst = CALLOUT_KEY_ALIASES[burstKind]
+  if (byBurst) return CALLOUT_STYLES[byBurst] ?? null
+  const label = labelText ?? ''
+  const byKey = CALLOUT_KEY_ALIASES[label]
+  if (byKey) return CALLOUT_STYLES[byKey] ?? null
+  const matched = CALLOUT_LABEL_PATTERNS.find(([needle]) => label.includes(needle))
+  return matched ? (CALLOUT_STYLES[matched[1]] ?? null) : null
 }

@@ -15,6 +15,7 @@ import {
   DAO_HOA_BOUND_PILL_RECIPE_ID,
   DAO_HOA_COMBAT_BOXES,
   DAO_HOA_CULTIVATION_METHODS,
+  DAO_HOA_DUAL_SEAL_AFFIXES,
   DAO_HOA_PASSIVES,
   DAO_HOA_RANKS,
   DAO_HOA_SECT_ID,
@@ -170,6 +171,7 @@ export const daoHoaModule: MartialSectModule<DaoHoaPersistedState> = {
     cultivationMethods: DAO_HOA_CULTIVATION_METHODS,
     combatBoxes: DAO_HOA_COMBAT_BOXES,
     passives: DAO_HOA_PASSIVES,
+    dualSealAffixes: DAO_HOA_DUAL_SEAL_AFFIXES,
   },
   createDefaultState(params?: Record<string, unknown>): DaoHoaPersistedState {
     const starterBox = typeof params?.starterBoxId === 'string' ? params.starterBoxId : 'daohoa_bich_hai_trieu_sinh'
