@@ -18,6 +18,7 @@ Commands:
   push-assets         Push local repo public/assets/ binary updates back to Drive
   pull-colab          Pull Colab job outputs from 02_colab_jobs/outbox/ into local scratch
   master-flow-audio   Master raw Google Flow Music files from 01_art_source/audio/flow_raw/ into public/assets/audio/
+  merge-flow-report   Merge a Colab flow-audio-report.json into public/assets/audio/audio-manifest.json
   backup-unity        Snapshot Unity Assets/ProjectSettings/Packages (excludes Library/Temp/Obj/Logs)
 EOF
 }
@@ -47,8 +48,19 @@ case "${MODE}" in
     "${PY_BIN}" "${CLOUD_REPO_ROOT}/infra/cloud/audio/process_flow_audio.py" \
       --repo-root "${CLOUD_REPO_ROOT}" \
       --format both \
+      --manifest-format ogg \
       --crossfade-sec 2.0 \
       --sync-drive-mirror
+    ;;
+  merge-flow-report)
+    PY_BIN="${WUXIA_PYTHON:-python3}"
+    REPORT_PATH="${2:-${CLOUD_DRIVE_ROOT}/03_published_assets/audio/flow-audio-report.json}"
+    MANIFEST_FMT="${3:-ogg}"
+    echo "==> Merging Flow audio report (${REPORT_PATH}) into ${CLOUD_REPO_ROOT}/public/assets/audio/audio-manifest.json (format=${MANIFEST_FMT}) ..."
+    "${PY_BIN}" "${CLOUD_REPO_ROOT}/infra/cloud/audio/process_flow_audio.py" \
+      --repo-root "${CLOUD_REPO_ROOT}" \
+      --merge-report "${REPORT_PATH}" \
+      --manifest-format "${MANIFEST_FMT}"
     ;;
   backup-unity)
     UNITY_DIR="${2:-}"

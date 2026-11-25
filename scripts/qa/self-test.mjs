@@ -238,12 +238,47 @@ function runCanaries() {
     })
 
     record('7-docs-budget-enforcement', (dir) => {
+      // Compact completed intake records + compact defect lines must never breach the 15KB active rules cap.
+      for (let i = 1; i <= 12; i++) {
+        writeFixtureFile(dir, `docs/qa/intake/m${i}-compact.md`, 'x'.repeat(1600))
+      }
+      const compactDefect = JSON.stringify({
+        date: '2026-11-25',
+        symptom: 'compact defect entry',
+        defectClass: 'sample-class',
+        rootOwner: 'SampleOwner',
+        guardAdded: 'regression',
+        testPath: 'tests/unit/sample.test.ts',
+      })
+      writeFixtureFile(dir, 'docs/qa/defects.jsonl', `${Array.from({ length: 20 }, () => compactDefect).join('\n')}\n`)
+      writeFixtureFile(dir, 'docs/qa/archive/defects-2025.jsonl', 'z'.repeat(20 * 1024))
+
+      const compactRes = checkDocsBudget({ rootDir: dir })
+      assert.equal(compactRes.ok, true)
+      assert.equal(compactRes.intakeRecords.length, 12)
+      assert.equal(compactRes.defectEntryCount, 20)
+      assert.ok(compactRes.qaDocsBytes < 15 * 1024)
+
+      // Now inject all 4 budget violations and assert every single one is caught.
       writeFixtureFile(dir, 'docs/qa/huge.md', 'a'.repeat(16 * 1024))
       writeFixtureFile(dir, 'docs/qa/qa-section-for-agents.md', 'b'.repeat(2500))
+      writeFixtureFile(dir, 'docs/qa/intake/m99-huge.md', 'c'.repeat(2500))
+      const hugeDefect = JSON.stringify({
+        date: '2026-11-25',
+        symptom: 'd'.repeat(600),
+        defectClass: 'bloat',
+        rootOwner: 'QA',
+        guardAdded: 'fitness',
+        testPath: 'tests/unit/sample.test.ts',
+      })
+      writeFixtureFile(dir, 'docs/qa/defects.jsonl', `${compactDefect}\n${hugeDefect}\n`)
+
       const res = checkDocsBudget({ rootDir: dir })
       assert.equal(res.ok, false)
-      assert.ok(res.errors.some((e) => e.includes('docs/qa/** total size')))
+      assert.ok(res.errors.some((e) => e.includes('Active docs/qa/** rules size')))
       assert.ok(res.errors.some((e) => e.includes('qa-section-for-agents.md')))
+      assert.ok(res.errors.some((e) => e.includes('docs/qa/intake/m99-huge.md')))
+      assert.ok(res.errors.some((e) => e.includes('docs/qa/defects.jsonl:2')))
     })
 
     record('8-hotspots-analysis', () => {

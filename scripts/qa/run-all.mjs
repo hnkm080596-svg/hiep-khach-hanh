@@ -53,7 +53,7 @@ export function runAllQaChecks({ rootDir = process.cwd() } = {}) {
     {
       name: 'docs-budget',
       ok: docsBudget.ok,
-      summary: `docs/qa=${docsBudget.qaDocsBytes}/${docsBudget.qaDocsBudget}B, qa-section=${docsBudget.draftSectionBytes}/2048B, AGENTS.md=${docsBudget.agentsTotalBytes}/8192B`,
+      summary: `active-rules=${docsBudget.qaDocsBytes}/${docsBudget.qaDocsBudget}B, intake=${docsBudget.intakeRecords.length} (<=${docsBudget.intakeRecordBudget}B/file), defects=${docsBudget.defectEntryCount} (max ${docsBudget.maxDefectEntryBytes}/${docsBudget.defectEntryBudget}B/entry), AGENTS.md=${docsBudget.agentsTotalBytes}/8192B`,
       errors: docsBudget.errors,
       warnings: [],
     },
