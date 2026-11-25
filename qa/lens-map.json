@@ -548,6 +548,12 @@
       "lenses": ["boundary-security"]
     },
     {
+      "pattern": ".gitattributes",
+      "layer": "config",
+      "risk": "none",
+      "lenses": []
+    },
+    {
       "pattern": "tsconfig*.json",
       "layer": "config",
       "risk": "low",

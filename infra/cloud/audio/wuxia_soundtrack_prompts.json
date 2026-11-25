@@ -1,0 +1,91 @@
+{
+  "schemaVersion": "1.0.0-wuxia-flow-prompts",
+  "description": "Curated Google Flow Music (Lyria 3.5, Flow credits only) prompts for Hiep Khach Hanh original Wuxia OST.",
+  "styleGuidelines": {
+    "studio": "https://flowmusic.google (25,000 monthly Ultra Flow credits only; zero GCP/Gemini API credit spend)",
+    "instruments": "guzheng, guqin, erhu, dizi bamboo flute, pipa, xiao, Chinese war drums (dagu), bronze bells, gong",
+    "constraints": "strictly instrumental, no vocals, no modern EDM synths, clean wuxia jianghu atmosphere, seamless loop-friendly ending"
+  },
+  "tracks": [
+    {
+      "id": "bgm_thanh_phong_thon",
+      "category": "bgm",
+      "durationSecTarget": 120,
+      "lufsTarget": -16,
+      "loopSeamless": true,
+      "flowPrompt": "Traditional Chinese wuxia village background music, gentle plucked guzheng melody with warm bamboo dizi flute and soft mountain stream ambience feel, peaceful Jiangnan morning in a misty martial arts village, 82 BPM, pentatonic D major, strictly instrumental, no vocals, smooth loopable cadence"
+    },
+    {
+      "id": "bgm_lac_duong_city",
+      "category": "bgm",
+      "durationSecTarget": 150,
+      "lufsTarget": -16,
+      "loopSeamless": true,
+      "flowPrompt": "Bustling ancient Chinese wuxia capital market theme, lively pipa and yangqin accompaniment with bright dizi flute and light wooden clappers, noble Tang-Song dynasty jianghu town atmosphere, 104 BPM, strictly instrumental, no vocals, clean seamless loop structure"
+    },
+    {
+      "id": "bgm_thieu_lam_temple",
+      "category": "bgm",
+      "durationSecTarget": 150,
+      "lufsTarget": -16,
+      "loopSeamless": true,
+      "flowPrompt": "Solemn Shaolin mountain temple wuxia theme, deep resonant bronze temple bell, meditative guqin plucks, low xiao flute and subtle wooden fish percussion, dignified serene martial monastery on Songshan peak, 72 BPM, strictly instrumental, no vocals"
+    },
+    {
+      "id": "bgm_vo_dang_peak",
+      "category": "bgm",
+      "durationSecTarget": 150,
+      "lufsTarget": -16,
+      "loopSeamless": true,
+      "flowPrompt": "Ethereal Wudang mountain Daoist sword sect theme, flowing silk-string guqin and airy bamboo xiao flute soaring above clouds, graceful taiji balance and ancient sage serenity, 78 BPM, pentatonic G major, strictly instrumental, no vocals"
+    },
+    {
+      "id": "bgm_dao_hoa_dao",
+      "category": "bgm",
+      "durationSecTarget": 135,
+      "lufsTarget": -16,
+      "loopSeamless": true,
+      "flowPrompt": "Mystical Peach Blossom Island wuxia theme, expressive jade xiao flute solo over shimmering guzheng arpeggios and delicate chimes, romantic yet enigmatic seaside martial garden, 86 BPM, strictly instrumental, no vocals"
+    },
+    {
+      "id": "bgm_ngu_doc_marsh",
+      "category": "bgm",
+      "durationSecTarget": 135,
+      "lufsTarget": -16,
+      "loopSeamless": true,
+      "flowPrompt": "Eerie Miaojiang misty swamp wuxia theme, haunting low erhu slides, mysterious bamboo lusheng and subtle tribal hand drums, tense venomous jungle sect atmosphere, 90 BPM, minor pentatonic, strictly instrumental, no vocals"
+    },
+    {
+      "id": "bgm_cai_bang_wilds",
+      "category": "bgm",
+      "durationSecTarget": 120,
+      "lufsTarget": -16,
+      "loopSeamless": true,
+      "flowPrompt": "Free-spirited jianghu wanderer and Beggar Sect tavern theme, jaunty rhythmic pipa strums, playful erhu riff and rustic bamboo percussion, bold heroic camaraderie on the open road, 112 BPM, strictly instrumental, no vocals"
+    },
+    {
+      "id": "bgm_combat_skirmish",
+      "category": "bgm",
+      "durationSecTarget": 120,
+      "lufsTarget": -16,
+      "loopSeamless": true,
+      "flowPrompt": "Fast-paced Chinese wuxia martial arts combat music, driving taiko and dagu war drums, rapid tremolo pipa, fierce slashing erhu phrases and sharp bronze cymbal accents, intense sword duel adrenaline, 138 BPM, strictly instrumental, no vocals"
+    },
+    {
+      "id": "bgm_boss_tam_ma",
+      "category": "bgm",
+      "durationSecTarget": 150,
+      "lufsTarget": -16,
+      "loopSeamless": true,
+      "flowPrompt": "Epic dark wuxia grandmaster boss battle theme, thunderous Chinese war drums, aggressive suona horn and dramatic orchestral strings fused with virtuosic guzheng and erhu duels, overwhelming demonic martial pressure, 148 BPM, strictly instrumental, no vocals"
+    },
+    {
+      "id": "bgm_breakthrough_arena",
+      "category": "bgm",
+      "durationSecTarget": 90,
+      "lufsTarget": -16,
+      "loopSeamless": true,
+      "flowPrompt": "Transcendent wuxia realm breakthrough meditation turning heroic, resonant temple gong swelling into soaring dizi flute and majestic guzheng crescendos, spiritual inner qi awakening and triumph, 108 BPM, strictly instrumental, no vocals"
+    }
+  ]
+}

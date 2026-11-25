@@ -14,19 +14,20 @@ usage() {
 Usage: sync_assets_from_drive.sh <command>
 
 Commands:
-  pull-assets     Pull 03_published_assets/ from Drive into local repo public/assets/
-  push-assets     Push local repo public/assets/ binary updates back to Drive
-  pull-colab      Pull Colab job outputs from 02_colab_jobs/outbox/ into local scratch
-  backup-unity    Snapshot Unity Assets/ProjectSettings/Packages (excludes Library/Temp/Obj/Logs)
+  pull-assets         Pull 03_published_assets/ from Drive into local repo public/assets/
+  push-assets         Push local repo public/assets/ binary updates back to Drive
+  pull-colab          Pull Colab job outputs from 02_colab_jobs/outbox/ into local scratch
+  master-flow-audio   Master raw Google Flow Music files from 01_art_source/audio/flow_raw/ into public/assets/audio/
+  backup-unity        Snapshot Unity Assets/ProjectSettings/Packages (excludes Library/Temp/Obj/Logs)
 EOF
 }
 
 case "${MODE}" in
   pull-assets)
     mkdir -p "${CLOUD_REPO_ROOT}/public/assets"
-    echo "==> Pulling published assets from Drive to ${CLOUD_REPO_ROOT}/public/assets ..."
+    echo "==> Pulling binary media assets from Drive to ${CLOUD_REPO_ROOT}/public/assets (preserving Git-tracked *.json manifests)..."
     rclone copy "${RCLONE_REMOTE}/03_published_assets" "${CLOUD_REPO_ROOT}/public/assets" \
-      --progress --transfers 8 --fast-list
+      --exclude "*.json" --progress --transfers 8 --fast-list
     ;;
   push-assets)
     echo "==> Pushing local public/assets to Drive (03_published_assets) ..."
@@ -39,6 +40,15 @@ case "${MODE}" in
     echo "==> Pulling Colab outbox to ${DEST} ..."
     rclone copy "${RCLONE_REMOTE}/02_colab_jobs/outbox" "${DEST}" \
       --progress --transfers 8 --fast-list
+    ;;
+  master-flow-audio)
+    PY_BIN="${WUXIA_PYTHON:-python3}"
+    echo "==> Mastering Google Flow raw audio -> ${CLOUD_REPO_ROOT}/public/assets/audio/ ..."
+    "${PY_BIN}" "${CLOUD_REPO_ROOT}/infra/cloud/audio/process_flow_audio.py" \
+      --repo-root "${CLOUD_REPO_ROOT}" \
+      --format both \
+      --crossfade-sec 2.0 \
+      --sync-drive-mirror
     ;;
   backup-unity)
     UNITY_DIR="${2:-}"

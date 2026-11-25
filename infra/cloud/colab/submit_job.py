@@ -29,17 +29,17 @@ def resolve_drive_root(override: str | None) -> Path:
 
 
 def cmd_submit_blender(args: argparse.Namespace) -> int:
+    blend_src = Path(args.blend).resolve()
+    if not blend_src.is_file():
+        print(f"[ERROR] Blend file not found: {blend_src}", file=sys.stderr)
+        return 1
+
     drive_root = resolve_drive_root(args.drive_root)
     inbox_root = drive_root / "02_colab_jobs" / "inbox"
     stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d_%H%M%S")
     job_id = args.job_id or f"{args.task}_{stamp}"
     job_dir = inbox_root / job_id
     job_dir.mkdir(parents=True, exist_ok=True)
-
-    blend_src = Path(args.blend).resolve()
-    if not blend_src.is_file():
-        print(f"[ERROR] Blend file not found: {blend_src}", file=sys.stderr)
-        return 1
 
     blend_dst = job_dir / blend_src.name
     shutil.copy2(blend_src, blend_dst)
