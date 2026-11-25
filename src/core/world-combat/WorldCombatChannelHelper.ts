@@ -238,7 +238,7 @@ export function buildSecondaryProjectileStage(stage: SkillStageDeliverySpec): Sk
     projectileSpec: sec.projectileSpec,
     secondaryProjectileSpec: undefined,
     groundZoneSpec: undefined, repeatHitSpec: undefined, returnToOriginAfterSec: undefined,
-    staggerSec: undefined, knockbackPx: undefined, selfBuffSpec: undefined, transformBuffSpec: undefined,
+    staggerSec: undefined, knockbackPx: undefined, selfBuffSpec: undefined,
     bonusMaxHpShredStacks: undefined,
     suppressPrimaryMaxHpShred: sec.applyMaxHpShred === false,
     vfx: {

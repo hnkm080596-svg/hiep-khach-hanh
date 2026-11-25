@@ -267,7 +267,7 @@ export class Ws3dVfxPools {
     const slot = this.projectilePool.find((s) => !s.active)
     if (!slot) return null
     const v3 = p.vfx3d
-    const presetId = v3?.presetId ?? p.burstKind
+    const presetId = v3?.presetId
     slot.active = true; slot.projId = p.projectileId
     slot.isVerticalCrescent = presetId === 'nm_khai_thien_vertical_wave'
     slot.isCrescentWave = slot.isVerticalCrescent || presetId === 'nm_bat_phuong_wave' || v3?.textureSlot === 'tex_nm_slash_trail_gold'

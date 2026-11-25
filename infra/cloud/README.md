@@ -124,7 +124,7 @@ bash ~/repos/hiep-khach-hanh/infra/cloud/sync/sync_assets_from_drive.sh pull-ass
 
 ## Bước 4 — Đẩy Tác vụ Nặng sang 2,000 CCU Google Colab
 
-Mở 1 trong 3 notebook tại `infra/cloud/colab/` trên https://colab.research.google.com (bật **Background execution**):
+Mở 1 trong 4 notebook tại `infra/cloud/colab/` trên https://colab.research.google.com (bật **Background execution**):
 
 | Notebook | Mục đích | Tự động ngắt CCU |
 | :--- | :--- | :---: |

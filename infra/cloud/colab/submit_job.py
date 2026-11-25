@@ -56,6 +56,8 @@ def cmd_submit_blender(args: argparse.Namespace) -> int:
         "resolution_x": args.res_x,
         "resolution_y": args.res_y,
         "export_format": args.export_format,
+        "per_collection": bool(args.per_collection),
+        "bake_size": args.bake_size,
         "extra_script": args.extra_script or "",
     }
 
@@ -103,7 +105,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_blender = sub.add_parser("blender", help="Queue a Blender render, bake, or FBX/GLB export job.")
     p_blender.add_argument("--blend", required=True, help="Path to source .blend file.")
     p_blender.add_argument("--job-id", default=None, help="Optional custom job ID.")
-    p_blender.add_argument("--task", choices=["cycles_render", "batch_fbx", "batch_glb", "bake_textures"], default="cycles_render")
+    p_blender.add_argument(
+        "--task",
+        choices=["cycles_render", "cycles_render_and_fbx", "batch_fbx", "batch_glb", "bake_textures"],
+        default="cycles_render",
+    )
     p_blender.add_argument("--engine", choices=["CYCLES", "BLENDER_EEVEE_NEXT"], default="CYCLES")
     p_blender.add_argument("--samples", type=int, default=128)
     p_blender.add_argument("--frame-start", type=int, default=1)
@@ -111,6 +117,17 @@ def build_parser() -> argparse.ArgumentParser:
     p_blender.add_argument("--res-x", type=int, default=1920)
     p_blender.add_argument("--res-y", type=int, default=1080)
     p_blender.add_argument("--export-format", choices=["fbx", "glb", "png"], default="png")
+    p_blender.add_argument(
+        "--per-collection",
+        action="store_true",
+        help="Export each top-level collection separately for FBX/GLB tasks.",
+    )
+    p_blender.add_argument(
+        "--bake-size",
+        type=int,
+        default=2048,
+        help="Texture bake image resolution in pixels for bake_textures tasks.",
+    )
     p_blender.add_argument("--extra-script", default="", help="Optional bpy script path inside repo.")
     p_blender.set_defaults(func=cmd_submit_blender)
 

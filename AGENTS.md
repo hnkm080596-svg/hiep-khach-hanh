@@ -52,7 +52,7 @@
 - **Commands:**
   - `npm run verify`: type-check, 0-warning ESLint, depcruise, knip, `qa:check`, `qa:self-test`, Vitest, Vite build + bundle-split (`index-*.js < 900KB`).
   - `npm run test:e2e`: Playwright smoke verifying app boot and live tick progression (with pause-tick canary).
-  - `npm run qa:check` / `npm run qa:self-test`: lens-map coverage, core rules, file size/complexity (`warn 400 / fail 700 LOC`, `cognitive <= 25`), `defects.jsonl`, and QA doc byte budgets (`docs/qa/** < 15KB`, `AGENTS.md < 8KB`).
+  - `npm run qa:check` / `npm run qa:self-test`: lens-map coverage, core rules, file size/complexity (`warn 400 / fail 700 LOC`, `cognitive <= 25`), `defects.jsonl`, and QA doc byte budgets (active rules `< 15KB`, intake records `<= 2KB/file`, defect lines `<= 512B`, `AGENTS.md < 8KB`).
   - `npm run qa:lenses -- --files <a,b>`: list triggered review lenses from `docs/qa/lenses.md`.
   - `npm run intake:check -- <path>`: quarantine gate for cherry-picks from `E:\tutienidle`.
   - `npm run qa:hotspots`: advisory git churn & change-coupling report (non-blocking).

@@ -13,6 +13,7 @@ import {
   WUXIA_LEVEL_B_CELL_SIZE,
   WUXIA_LEVEL_B_FOOT_PIVOT,
 } from '@/presentation/assets/wuxiaSpritePack'
+import { assertSafeRelativePathString, hasSyncedBinaryAssets } from './helpers/binaryAssetsGuard'
 import { PROJECT_ROOT } from './helpers/scanFiles'
 
 interface CoreWorldMapSpec {
@@ -80,6 +81,7 @@ function findManifestFiles(dirPath: string, filename: string): string[] {
 
 describe('architecture: published asset manifests in public/assets/**', () => {
   it('validates every published sprite pack manifest against Level B and composite-first contracts', () => {
+    const checkBinaries = hasSyncedBinaryAssets()
     const spritesDir = path.join(PROJECT_ROOT, 'public/assets/sprites')
     const manifestPaths = findManifestFiles(spritesDir, 'manifest.json')
     expect(manifestPaths.length).toBeGreaterThan(0)
@@ -120,7 +122,12 @@ describe('architecture: published asset manifests in public/assets/**', () => {
             ...(layerPaths.layers?.weapon ? [layerPaths.layers.weapon] : []),
           ]
           for (const rel of allRelative) {
-            const imgPath = path.join(packDir, rel)
+            const imgPath = assertSafeRelativePathString(
+              packDir,
+              rel,
+              `${manifest.packId}.${actionName}.${dirName}`,
+            )
+            if (!checkBinaries) continue
             expect(fs.existsSync(imgPath), `Missing PNG ${imgPath}`).toBe(true)
             const dims = readPngDimensions(imgPath)
             expect(dims.width % manifest.cellSize, `${imgPath} width multiple`).toBe(0)
@@ -138,6 +145,7 @@ describe('architecture: published asset manifests in public/assets/**', () => {
   })
 
   it('validates published audio-manifest.json schema, category counts, and backing WAV files', () => {
+    const checkBinaries = hasSyncedBinaryAssets()
     const audioDir = path.join(PROJECT_ROOT, 'public/assets/audio')
     const manifestPath = path.join(audioDir, 'audio-manifest.json')
     expect(fs.existsSync(manifestPath)).toBe(true)
@@ -158,7 +166,8 @@ describe('architecture: published asset manifests in public/assets/**', () => {
       countedByCategory[entry.category] = (countedByCategory[entry.category] ?? 0) + 1
       expect(entry.file.toLowerCase().endsWith(`.${entry.format}`)).toBe(true)
 
-      const filePath = path.join(audioDir, entry.file)
+      const filePath = assertSafeRelativePathString(audioDir, entry.file, `audio.${entry.id}`)
+      if (!checkBinaries) continue
       expect(fs.existsSync(filePath), `Missing audio file ${filePath}`).toBe(true)
       const stat = fs.statSync(filePath)
       expect(stat.size).toBe(entry.bytes)
@@ -176,6 +185,7 @@ describe('architecture: published asset manifests in public/assets/**', () => {
   })
 
   it('validates any published VFX flipbook manifests under public/assets/vfx/**', () => {
+    const checkBinaries = hasSyncedBinaryAssets()
     const vfxDir = path.join(PROJECT_ROOT, 'public/assets/vfx')
     if (!fs.existsSync(vfxDir)) return
 
@@ -202,7 +212,12 @@ describe('architecture: published asset manifests in public/assets/**', () => {
       expect(raw.frameWidth).toBeGreaterThan(0)
       expect(raw.frameHeight).toBeGreaterThan(0)
 
-      const sheetPath = path.join(path.dirname(fullPath), raw.sheet!)
+      const sheetPath = assertSafeRelativePathString(
+        path.dirname(fullPath),
+        raw.sheet!,
+        `vfx.${raw.vfxId ?? entry.name}.sheet`,
+      )
+      if (!checkBinaries) continue
       expect(fs.existsSync(sheetPath), `Missing VFX sheet ${sheetPath}`).toBe(true)
       const dims = readPngDimensions(sheetPath)
       expect(dims.height).toBe(raw.frameHeight)
@@ -293,9 +308,15 @@ describe('architecture: published asset manifests in public/assets/**', () => {
     expect(manifest.groundUrl).toBe('maps/arena_breakthrough_dais/ground.png')
     expect(Array.isArray(manifest.occluders)).toBe(true)
 
-    const groundPath = path.join(PROJECT_ROOT, 'public/assets', manifest.groundUrl!)
-    expect(fs.existsSync(groundPath)).toBe(true)
-    expect(readPngDimensions(groundPath)).toEqual({ width: 1000, height: 800 })
+    const groundPath = assertSafeRelativePathString(
+      path.join(PROJECT_ROOT, 'public/assets'),
+      manifest.groundUrl!,
+      'arena_breakthrough_dais.groundUrl',
+    )
+    if (hasSyncedBinaryAssets()) {
+      expect(fs.existsSync(groundPath)).toBe(true)
+      expect(readPngDimensions(groundPath)).toEqual({ width: 1000, height: 800 })
+    }
   })
 
   it('validates boss_tam_ma_tong_su Style A HiDPI LINEAR manifest and asset-catalog entry', () => {
