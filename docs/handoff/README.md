@@ -15,6 +15,7 @@
 | [consult_04_vo_dang_thai_cuc_vo_chieu.md](./consult_04_vo_dang_thai_cuc_vo_chieu.md) | Bản sao di động bảng tham vấn 1:1 gốc Cổ Long cho **Võ Đang Phái #1 (`Thái Cực Vô Chiêu`)** (đủ 29 kiếm `wp2001a..wp2029a` & mã chiêu `0A/0B`, `1A/1B`, `2A–2D`, `3A–3D`, `4A–4D`, `PE-A/PE-B`) |
 | [vo_dang_thai_cuc_manifest.json](./vo_dang_thai_cuc_manifest.json) | Manifest peak-frame & danh sách 9 GIF đối chiếu của Võ Đang #1 |
 | [CLOUD_CAPTURE_PLAYBOOK.md](./CLOUD_CAPTURE_PLAYBOOK.md) | Script quay live sân tập **Mộc Nhân Bất Tử** (Playwright + Pillow GIF packer) đã đổi sang chuẩn Linux/env-var để Cloud Agent chạy ngay ra bộ GIF v8 |
+| [WUXIA_READY_LIBRARY_GUIDE.md](./WUXIA_READY_LIBRARY_GUIDE.md) | Đặc tả thư viện **Wuxia Ready Library** (`colong` + `halac`): cấu trúc thư mục, schema `.npz` / `weapons_calib` / `timelines_catalog`, remap shader 0-magenta, quy trình Zero-Unity Cloud Agent & 5 cổng kiểm duyệt QA |
 
 ---
 

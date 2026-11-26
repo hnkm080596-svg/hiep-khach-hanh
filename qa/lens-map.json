@@ -410,6 +410,12 @@
       "lenses": ["boundary-security", "extensibility-intake"]
     },
     {
+      "pattern": "tools/colong-unity-bakers/**",
+      "layer": "tooling",
+      "risk": "low",
+      "lenses": ["boundary-security", "extensibility-intake"]
+    },
+    {
       "pattern": "scripts/qa/**",
       "layer": "qa",
       "risk": "medium",
