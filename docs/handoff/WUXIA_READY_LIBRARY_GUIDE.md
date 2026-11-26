@@ -8,7 +8,7 @@
 
 Đọc đường dẫn gốc qua biến môi trường `WUXIA_READY_LIBRARY_DIR`:
 - **Local staging (Windows):** `tools/wuxia-sprite-pipeline/work/_wuxia_ready_library/`
-- **Cloud Drive mirror (Linux GCE / Colab):** `$CLOUD_DRIVE_ROOT/04_wuxia_ready_library/`
+- **Cloud Drive mirror (Linux GCE / Colab):** `$CLOUD_DRIVE_ROOT/06_wuxia_ready_library/`
 
 ```text
 _wuxia_ready_library/                  # Total verified footprint: ~1.10 GB (1,129.5 MB)
