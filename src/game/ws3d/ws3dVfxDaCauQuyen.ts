@@ -15,6 +15,22 @@ import type { ShaolinVfxDispatchContext } from './ws3dVfxShaolinBursts'
 const NOOP_RAYCAST = (): void => undefined
 const BILLBOARD_POOL_SIZE = 16
 
+function resolveTargetChestPoint(
+  heroWx: number,
+  heroWz: number,
+  endWx: number,
+  endWz: number,
+): { readonly wx: number; readonly wz: number } {
+  const dx = heroWx - endWx
+  const dz = heroWz - endWz
+  const dist = Math.hypot(dx, dz)
+  if (dist <= 0.6) {
+    return { wx: endWx, wz: endWz }
+  }
+  const shift = 0.28 / dist
+  return { wx: endWx + dx * shift, wz: endWz + dz * shift }
+}
+
 const DA_CAU_PRESET_IDS = new Set([
   'colong_133_chinh_kich_l',
   'colong_133_chinh_kich_r',
@@ -60,12 +76,12 @@ interface DaCauBillboardSlot {
   spinRadPerSec: number
 }
 
-const BASE_CLIP_BY_PRESET: Readonly<Record<string, { readonly clip: string; readonly sideSign: number; readonly defaultSec: number; readonly chainSec: number; readonly chainTtlCutoffMs: number }>> = {
-  colong_133_chinh_kich_l: { clip: 'attack_dc_chinh_kich_l', sideSign: -1, defaultSec: 0.367, chainSec: 0.208, chainTtlCutoffMs: 1120 },
-  colong_133_chinh_kich_r: { clip: 'attack_dc_chinh_kich_r', sideSign: 1, defaultSec: 0.367, chainSec: 0.208, chainTtlCutoffMs: 1120 },
-  colong_134_cau_quyen_r: { clip: 'attack_dc_cau_quyen_r', sideSign: 1, defaultSec: 0.375, chainSec: 0.208, chainTtlCutoffMs: 1120 },
-  colong_134_cau_quyen_l: { clip: 'attack_dc_cau_quyen_l', sideSign: -1, defaultSec: 0.375, chainSec: 0.208, chainTtlCutoffMs: 1120 },
-  colong_091_tan_phach_cast: { clip: 'attack_dc_tan_phach_3', sideSign: 1, defaultSec: 0.667, chainSec: 0.458, chainTtlCutoffMs: 1600 },
+const BASE_CLIP_BY_PRESET: Readonly<Record<string, { readonly clip: string; readonly sideSign: number; readonly defaultSec: number }>> = {
+  colong_133_chinh_kich_l: { clip: 'attack_dc_chinh_kich_l', sideSign: -1, defaultSec: 0.367 },
+  colong_133_chinh_kich_r: { clip: 'attack_dc_chinh_kich_r', sideSign: 1, defaultSec: 0.367 },
+  colong_134_cau_quyen_r: { clip: 'attack_dc_cau_quyen_r', sideSign: 1, defaultSec: 0.375 },
+  colong_134_cau_quyen_l: { clip: 'attack_dc_cau_quyen_l', sideSign: -1, defaultSec: 0.375 },
+  colong_091_tan_phach_cast: { clip: 'attack_dc_tan_phach_3', sideSign: 1, defaultSec: 0.667 },
 }
 
 export class Ws3dDaCauQuyenVfxController {
@@ -162,20 +178,18 @@ export class Ws3dDaCauQuyenVfxController {
     this.nightFactor = ctx.nightFactor
     this.onImpulseFn = ctx.onImpulse
 
+    const chest = resolveTargetChestPoint(ctx.heroWx, ctx.heroWz, ctx.endWx, ctx.endWz)
     const meta = BASE_CLIP_BY_PRESET[presetId]
     if (!meta) {
-      this.spawnTanPhach091Hit2(ctx.endWx, ctx.endY, ctx.endWz)
+      this.spawnTanPhach091Hit2(chest.wx, ctx.endY, chest.wz)
       return true
     }
-    const isChained = evt.ttlMs >= 900 && evt.ttlMs < meta.chainTtlCutoffMs
-    const clipName = isChained ? `${meta.clip}_chain` : meta.clip
-    const impactSec = isChained ? meta.chainSec : meta.defaultSec
     if (presetId.startsWith('colong_133_')) {
-      this.scheduleChinhKich133(evt.rotationRad, meta.sideSign, clipName, impactSec, ctx.endWx, ctx.endY, ctx.endWz)
+      this.scheduleChinhKich133(evt.rotationRad, meta.sideSign, meta.clip, meta.defaultSec, chest.wx, ctx.endY, chest.wz)
     } else if (presetId.startsWith('colong_134_')) {
-      this.scheduleCauQuyen134(evt.rotationRad, clipName, impactSec, ctx.endWx, ctx.endY, ctx.endWz)
+      this.scheduleCauQuyen134(evt.rotationRad, meta.clip, meta.defaultSec, chest.wx, ctx.endY, chest.wz)
     } else {
-      this.scheduleTanPhach091Cast(clipName, impactSec, ctx.endWx, ctx.endY, ctx.endWz)
+      this.scheduleTanPhach091Cast(meta.clip, meta.defaultSec, chest.wx, ctx.endY, chest.wz)
     }
     return true
   }

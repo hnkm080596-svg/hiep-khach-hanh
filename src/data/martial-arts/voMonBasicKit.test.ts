@@ -21,38 +21,29 @@ describe('Data: voMonBasicKit', () => {
     expect(autoSkill.element).toBe('physical')
     expect(autoSkill.canTriggerReactions).toBe(false)
     expect(autoSkill.scalesWithDaCauQuyen).toBe(true)
-    expect(autoSkill.fixedCadenceSec).toBe(0.65)
-    expect(autoSkill.engageRangePx).toBe(68)
-    expect(autoSkill.meleeContactStandoffM).toBe(1.48)
-    expect(autoSkill.meleeGapCloseRangeM).toBe(3.0)
+    expect(autoSkill.powerMultiplier).toBe(1.8)
+    expect(autoSkill.fixedCadenceSec).toBe(1.17)
+    expect(autoSkill.engageRangePx).toBe(86)
+    expect(autoSkill.meleeContactStandoffM).toBe(2.08)
+    expect(autoSkill.meleeGapCloseRangeM).toBe(3.2)
     expect(autoSkill.stages).toHaveLength(3)
     expect(autoSkill.stages.map((s) => s.animClipOverride)).toEqual([
       'attack_dc_chinh_kich_l',
       'attack_dc_cau_quyen_r',
       'attack_dc_tan_phach_3',
     ])
-    expect(autoSkill.stages.map((s) => s.chainedAnimClipOverride)).toEqual([
-      'attack_dc_chinh_kich_l_chain',
-      'attack_dc_cau_quyen_r_chain',
-      'attack_dc_tan_phach_3_chain',
+    expect(autoSkill.stages.map((s) => [s.animFrames, s.animFps, s.contactFrame, s.stageCadenceSec])).toEqual([
+      [29, 24, 9, 1.17],
+      [29, 24, 9, 1.17],
+      [41, 24, 16, 1.67],
     ])
-    expect(autoSkill.stages.map((s) => [s.animFrames, s.animFps, s.contactFrame])).toEqual([
-      [29, 24, 9],
-      [29, 24, 9],
-      [41, 24, 16],
-    ])
-    expect(autoSkill.stages.map((s) => [s.chainedAnimFrames, s.chainedContactFrame, s.chainedFollowThroughFrame])).toEqual([
-      [25, 5, 11],
-      [25, 5, 11],
-      [36, 11, undefined],
-    ])
+    for (const st of autoSkill.stages) {
+      expect(st.chainStartFrame).toBeUndefined()
+      expect(st.chainFollowThroughFrame).toBeUndefined()
+    }
     expect(autoSkill.stages[0]!.variantSpecs?.map((v) => v.animClipOverride)).toEqual([
       'attack_dc_chinh_kich_l',
       'attack_dc_chinh_kich_r',
-    ])
-    expect(autoSkill.stages[0]!.variantSpecs?.map((v) => v.chainedAnimClipOverride)).toEqual([
-      'attack_dc_chinh_kich_l_chain',
-      'attack_dc_chinh_kich_r_chain',
     ])
     expect(autoSkill.stages[0]!.variantSpecs?.map((v) => v.targetHurtAnimClip)).toEqual([
       'hurt_colong_l1',

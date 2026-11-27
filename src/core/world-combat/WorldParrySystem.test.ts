@@ -349,7 +349,7 @@ describe('Combo B + C Melee Parry (5 Weapons + Perfect-Only Auto-Riposte Finishe
     const brokenBossFx = makeFixture('fist', 0, true)
     brokenBossFx.enemy.brokenRemainingSec = PARRY_TUNING_CONFIG.bossBreakStunSec
     brokenBossFx.enemy.breakGauge = 0
-    const skill = VO_MON_SKILL_BY_SLOT.auto
+    const skill = { ...VO_MON_SKILL_BY_SLOT.auto, powerMultiplier: 1 }
     const stage = skill.stages[0]!
     const playerSlice: PlayerSlice = {
       realmId: 'postnatal',

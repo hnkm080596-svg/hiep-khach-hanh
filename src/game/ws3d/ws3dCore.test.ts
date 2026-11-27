@@ -275,6 +275,6 @@ describe('game/ws3d: v2 multi-tier schema, elevation field, Skin Slots, shaders,
 
   it('keeps STARTER_ZONE_DEF.pxPerMeter calibrated for accurate 2.5D meter-space melee distance', () => {
     expect(STARTER_ZONE_DEF.pxPerMeter).toBeCloseTo(29.099, 2)
-    expect(computeGroundDistanceMeters({ x: 0, y: 0 }, { x: 29.099 * 1.48, y: 0 }, STARTER_ZONE_DEF.pxPerMeter)).toBeCloseTo(1.48, 3)
+    expect(computeGroundDistanceMeters({ x: 0, y: 0 }, { x: 29.099 * 2.08, y: 0 }, STARTER_ZONE_DEF.pxPerMeter)).toBeCloseTo(2.08, 3)
   })
 })

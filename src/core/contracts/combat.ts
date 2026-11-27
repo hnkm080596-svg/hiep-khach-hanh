@@ -184,28 +184,11 @@ const skillStageVariantSpecSchema = z
     animFrames: z.number().int().positive(),
     animFps: z.number().finite().positive(),
     contactFrame: z.number().int().nonnegative(),
-    chainedAnimClipOverride: z.string().min(1).optional(),
-    chainedAnimFrames: z.number().int().positive().optional(),
-    chainedContactFrame: z.number().int().nonnegative().optional(),
-    chainedFollowThroughFrame: z.number().int().positive().optional(),
     targetHurtAnimClip: z.string().min(1).optional(),
     targetHeavyHurtAnimClip: z.string().min(1).optional(),
     vfx: skillVfxDeliverySpecSchema.optional(),
   })
   .strict()
-  .superRefine((variant, ctx) => {
-    if (
-      variant.chainedContactFrame !== undefined &&
-      variant.chainedAnimFrames !== undefined &&
-      variant.chainedContactFrame >= variant.chainedAnimFrames
-    ) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['chainedContactFrame'],
-        message: `chainedContactFrame (${variant.chainedContactFrame}) must be < chainedAnimFrames (${variant.chainedAnimFrames})`,
-      })
-    }
-  })
 
 export const skillStageDeliverySpecSchema = z
   .object({
@@ -220,10 +203,6 @@ export const skillStageDeliverySpecSchema = z
     contactFrame: z.number().int().nonnegative(),
     chainStartFrame: z.number().int().nonnegative().optional(),
     chainFollowThroughFrame: z.number().int().positive().optional(),
-    chainedAnimClipOverride: z.string().min(1).optional(),
-    chainedAnimFrames: z.number().int().positive().optional(),
-    chainedContactFrame: z.number().int().nonnegative().optional(),
-    chainedFollowThroughFrame: z.number().int().positive().optional(),
     stagePowerRatio: z.number().finite().min(0.15).max(2.0).default(1),
     flatBonusDamageScale: z.number().finite().min(0).max(3.0).optional(),
     stageCadenceSec: z.number().finite().min(0.2).max(3.5).optional(),
@@ -275,17 +254,6 @@ export const skillStageDeliverySpecSchema = z
         code: z.ZodIssueCode.custom,
         path: ['contactFrame'],
         message: `contactFrame (${stage.contactFrame}) must be < animFrames (${stage.animFrames})`,
-      })
-    }
-    if (
-      stage.chainedContactFrame !== undefined &&
-      stage.chainedAnimFrames !== undefined &&
-      stage.chainedContactFrame >= stage.chainedAnimFrames
-    ) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['chainedContactFrame'],
-        message: `chainedContactFrame (${stage.chainedContactFrame}) must be < chainedAnimFrames (${stage.chainedAnimFrames})`,
       })
     }
     if (stage.targetingMode === 'projectile' && !stage.projectileSpec) {

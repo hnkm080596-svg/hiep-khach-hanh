@@ -322,7 +322,7 @@ describe('Action 3D Combat Mechanics & 4-Tier Stat Runtime Wiring', () => {
     const noFixedOverride: CombatSkillDef = { ...VO_MON_SKILL_BY_SLOT.auto, fixedCadenceSec: undefined }
     expect(resolvePlayerAutoCadenceSec(noFixedOverride, 'sword')).toBe(FIXED_WEAPON_AUTO_CADENCE_SEC.sword)
     expect(resolvePlayerAutoCadenceSec(noFixedOverride, 'saber')).toBe(FIXED_WEAPON_AUTO_CADENCE_SEC.saber)
-    expect(resolvePlayerAutoCadenceSec(VO_MON_SKILL_BY_SLOT.auto, 'fist')).toBe(0.65)
+    expect(resolvePlayerAutoCadenceSec(VO_MON_SKILL_BY_SLOT.auto, 'fist')).toBe(1.17)
 
     const customFixedSkill: CombatSkillDef = { ...VO_MON_SKILL_BY_SLOT.auto, fixedCadenceSec: 0.68 }
     expect(resolvePlayerAutoCadenceSec(customFixedSkill, 'fist')).toBe(0.68)

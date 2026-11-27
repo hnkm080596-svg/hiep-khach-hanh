@@ -106,9 +106,14 @@ describe('Core: DaCauQuyenMastery', () => {
     const c1 = combo.resolveAndAdvanceCast({ skill: sT0, slotId: 'auto', weaponKey: 'fist', cooldownReductionPercent: 0, targetId: 'mob_1', random: rng })
     const c2 = combo.resolveAndAdvanceCast({ skill: sT0, slotId: 'auto', weaponKey: 'fist', cooldownReductionPercent: 0, targetId: 'mob_1', random: rng })
     expect(['attack_dc_chinh_kich_l', 'attack_dc_chinh_kich_r']).toContain(c1.stage.animClipOverride)
-    expect(['attack_dc_chinh_kich_l_chain', 'attack_dc_chinh_kich_r_chain']).toContain(c2.stage.animClipOverride)
-    expect(c2.comboEntryMode).toBe('chained')
-    expect(c2.stage.animClipOverride?.replace(/_chain$/, '')).not.toBe(c1.stage.animClipOverride)
+    expect(['attack_dc_chinh_kich_l', 'attack_dc_chinh_kich_r']).toContain(c2.stage.animClipOverride)
+    expect(c1.comboEntryMode).toBe('from_stance')
+    expect(c2.comboEntryMode).toBe('from_stance')
+    expect(c1.animStartOffsetSec).toBe(0)
+    expect(c2.animStartOffsetSec).toBe(0)
+    expect(c1.cooldownSec).toBe(1.17)
+    expect(c2.cooldownSec).toBe(1.17)
+    expect(c2.stage.animClipOverride).not.toBe(c1.stage.animClipOverride)
 
     // T3 (3,500 punches): 2 stages with combined Chinh Kich + Cau Quyen L/R variant pools
     prog.daCauQuyen!.punchCount = 3_500

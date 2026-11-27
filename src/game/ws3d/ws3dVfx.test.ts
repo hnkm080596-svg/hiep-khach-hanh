@@ -419,25 +419,25 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
     expect(vfx.getVfxStats().activeMeshFxCount).toBe(slots091Hit2.length)
     expect(vfx.consumePresentationImpulses()).toEqual({ hitstopMs: 32, cameraShakePx: 4.0 })
 
-    // Verify _chain Variant (ttlMs: 1042, delayMs: 0) resolves chain impact timing and is not aborted by *_chain clip names.
-    vfx.update(1.0, 1932, 1107, 0, { nightFactor: 0, playerActiveAnimClip: 'idle' })
+    // Verify 2.08m duel spacing spawns chest-front billboards at full 1:1 0.367s contact under attack_dc_chinh_kich_r.
+    vfx.update(1.0, 1872, 1107, 0, { nightFactor: 0, playerActiveAnimClip: 'idle' })
     vfx.enqueueEvents([{
-      id: 'vfx_dcq_133_chain', kind: 'skill_burst', burstKind: 'punch_jab', vfxPackId: null,
-      x: 1932, y: 1107, rotationRad: 0, radiusPx: 54, worldScale: 1.0,
-      anchorPlane: 'body_25d', verticalOffsetPx: -18, element: 'physical', delayMs: 0, ttlMs: 1042,
+      id: 'vfx_dcq_133_chest', kind: 'skill_burst', burstKind: 'punch_jab', vfxPackId: null,
+      fromX: 1872, fromY: 1107, x: 1932, y: 1107, rotationRad: 0, radiusPx: 54, worldScale: 1.0,
+      anchorPlane: 'body_25d', verticalOffsetPx: -18, element: 'physical', delayMs: 0, ttlMs: 1208,
       vfx3d: {
         presetId: 'colong_133_chinh_kich_r', meshKind: 'thrust_cone', textureSlot: 'tex_dc_line_ray_w',
         elementPalette: 'physical', hdrIntensity: 1.45, lightRadiusM: 2.0, lightColorHex: '#ffd8a8',
         hitstopMs: 0, cameraShakePx: 0, groundConform: false,
       },
     }])
-    for (let i = 0; i < 5; i += 1) {
-      vfx.update(0.05, 1932, 1107, 0, { nightFactor: 0, playerActiveAnimClip: 'attack_dc_chinh_kich_r_chain' })
+    for (let i = 0; i < 8; i += 1) {
+      vfx.update(0.05, 1872, 1107, 0, { nightFactor: 0, playerActiveAnimClip: 'attack_dc_chinh_kich_r' })
     }
-    const slots133Chain = getDaCauActiveSlots()
-    expect(slots133Chain).toContain('tex_dc_flak_w')
-    expect(slots133Chain).toContain('tex_dc_line_ray_w')
-    expect(slots133Chain).toContain('tex_hit_flash_burst')
+    const slots133Chest = getDaCauActiveSlots()
+    expect(slots133Chest).toContain('tex_dc_flak_w')
+    expect(slots133Chest).toContain('tex_dc_line_ray_w')
+    expect(slots133Chest).toContain('tex_hit_flash_burst')
     vfx.dispose()
   })
 

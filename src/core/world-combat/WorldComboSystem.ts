@@ -67,39 +67,12 @@ function resolveBaseStageCadenceSec(
     : resolveEffectiveCooldownSec(skill.cooldownSec, cooldownReductionPercent)
 }
 
-function resolveChainedStageSpec(
-  rawStage: SkillStageDeliverySpec,
-  canDirectChain: boolean,
-): { readonly stage: SkillStageDeliverySpec; readonly animStartOffsetSec: number } {
-  if (!canDirectChain) {
-    return { stage: rawStage, animStartOffsetSec: 0 }
+function resolveChainedStartOffsetSec(stage: SkillStageDeliverySpec, canDirectChain: boolean): number {
+  if (!canDirectChain || stage.chainStartFrame === undefined || stage.chainStartFrame >= stage.animFrames) {
+    return 0
   }
-  if (rawStage.chainedAnimClipOverride) {
-    const nextFrames = rawStage.chainedAnimFrames ?? rawStage.animFrames
-    const nextContact = Math.min(nextFrames - 1, rawStage.chainedContactFrame ?? rawStage.contactFrame)
-    const nextFollow = rawStage.chainedFollowThroughFrame ?? rawStage.chainFollowThroughFrame
-    return {
-      stage: {
-        ...rawStage,
-        animClipOverride: rawStage.chainedAnimClipOverride,
-        animFrames: nextFrames,
-        contactFrame: nextContact,
-        ...(nextFollow !== undefined ? { chainFollowThroughFrame: nextFollow } : {}),
-        vfx: {
-          ...rawStage.vfx,
-          vfxPeakFrame: nextContact,
-          vfxEndFrame: Math.max(nextContact, nextFrames - 1),
-        },
-      },
-      animStartOffsetSec: 0,
-    }
-  }
-  const safeFps = Math.max(1, rawStage.animFps)
-  const rawOffsetSec =
-    rawStage.chainStartFrame !== undefined && rawStage.chainStartFrame < rawStage.animFrames
-      ? rawStage.chainStartFrame / safeFps
-      : 0
-  return { stage: rawStage, animStartOffsetSec: Number(rawOffsetSec.toFixed(4)) }
+  const safeFps = Math.max(1, stage.animFps)
+  return Number((stage.chainStartFrame / safeFps).toFixed(4))
 }
 
 function buildFinisherResolution(
@@ -175,10 +148,6 @@ export class WorldComboSystem {
       animFrames: chosen.animFrames,
       animFps: chosen.animFps,
       contactFrame: chosen.contactFrame,
-      ...(chosen.chainedAnimClipOverride ? { chainedAnimClipOverride: chosen.chainedAnimClipOverride } : {}),
-      ...(chosen.chainedAnimFrames !== undefined ? { chainedAnimFrames: chosen.chainedAnimFrames } : {}),
-      ...(chosen.chainedContactFrame !== undefined ? { chainedContactFrame: chosen.chainedContactFrame } : {}),
-      ...(chosen.chainedFollowThroughFrame !== undefined ? { chainedFollowThroughFrame: chosen.chainedFollowThroughFrame } : {}),
       ...(chosen.targetHurtAnimClip ? { targetHurtAnimClip: chosen.targetHurtAnimClip } : {}),
       ...(chosen.targetHeavyHurtAnimClip ? { targetHeavyHurtAnimClip: chosen.targetHeavyHurtAnimClip } : {}),
       ...(chosen.vfx ? { vfx: chosen.vfx } : {}),
@@ -242,8 +211,7 @@ export class WorldComboSystem {
     const { skill, slotId, weaponKey, cooldownReductionPercent, targetId } = input
     const rand = input.random ?? Math.random
     const isMultiHit = skill.comboExecutionMode === 'multi_hit_sequence' && skill.stages.length > 1
-    const supportsSingleStageChain =
-      skill.stages[0]?.chainStartFrame !== undefined || skill.stages[0]?.chainedAnimClipOverride !== undefined
+    const supportsSingleStageChain = skill.stages[0]?.chainStartFrame !== undefined
     if (isMultiHit || (skill.stages.length <= 1 && !supportsSingleStageChain)) {
       const stage = this.resolveStageVariant(skill.skillId, skill.stages[0]!, rand)
       return {
@@ -261,13 +229,15 @@ export class WorldComboSystem {
     const stageIndex =
       existing && existing.comboWindowRemainingSec > 0 ? existing.stageIndex % skill.stages.length : 0
     const rawStage = skill.stages[stageIndex] ?? skill.stages[0]!
-    const baseStage = this.resolveStageVariant(skill.skillId, rawStage, rand)
+    const stage = this.resolveStageVariant(skill.skillId, rawStage, rand)
     const sameTarget = Boolean(existing?.lastTargetId && targetId && existing.lastTargetId === targetId)
     const canDirectChain =
-      sameTarget && Boolean(existing && existing.directChainRemainingSec > 0 && !existing.returnedToStance)
+      stage.chainStartFrame !== undefined &&
+      sameTarget &&
+      Boolean(existing && existing.directChainRemainingSec > 0 && !existing.returnedToStance)
 
     const comboEntryMode: ComboEntryMode = canDirectChain ? 'chained' : 'from_stance'
-    const { stage, animStartOffsetSec } = resolveChainedStageSpec(baseStage, canDirectChain)
+    const animStartOffsetSec = resolveChainedStartOffsetSec(stage, canDirectChain)
     const remainingAnimSec = Math.max(0.25, resolveNaturalDurationSec(stage) - animStartOffsetSec)
     const baseCadenceSec = resolveBaseStageCadenceSec(skill, slotId, weaponKey, stage, cooldownReductionPercent)
     const isFinisherStage =

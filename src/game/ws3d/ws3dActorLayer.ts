@@ -55,7 +55,7 @@ const NPC_DIRECTION_BY_ROLE: Readonly<Partial<Record<WorldNpcPlacementDef['role'
   merchant: 'south', breakthrough_gate: 'south', sect_envoy: 'south-west', sect_elder: 'south', beggar_intel: 'south-east', profession_master: 'south',
 }
 const TMP_HERO_PELVIS_OFFSET = new THREE.Vector3()
-const POINT_BLANK_CHEST_GAP_M = 0.34
+const POINT_BLANK_CHEST_GAP_M = 0.72
 
 export class Ws3dActorLayer {
   public readonly root = new THREE.Group()

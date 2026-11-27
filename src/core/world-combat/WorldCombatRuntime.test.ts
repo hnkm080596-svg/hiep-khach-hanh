@@ -373,17 +373,17 @@ describe('WorldCombatRuntime 2.5D simulation', () => {
     expect(unlockedSnap.skillSlots.every((s) => s.locked === false)).toBe(true)
   })
 
-  it('closes melee gap from 2.9m (85px in Thanh Phong Thon) into ~1.48m (<=46px) chest contact on Da Cau Quyen cast', () => {
+  it('closes melee gap from 3.16m (92px in Thanh Phong Thon) into ~2.08m (~60.5px) duel standoff and pushes nose-to-nose casts out', () => {
     const runtime = makeRuntime()
     const { playerSlice, worldSlice, combatSlice } = makeTestSlices()
     const dummySpawn = STARTER_ZONE_SPAWNS.find((s) => s.isImmortalDummy)!
-    worldSlice.position = { x: dummySpawn.position.x - 85, y: dummySpawn.position.y }
+    worldSlice.position = { x: dummySpawn.position.x - 92, y: dummySpawn.position.y }
     worldSlice.facing = 'east'
     runtime.resetZoneRuntime(STARTER_ZONE_DEF, playerSlice, worldSlice, combatSlice, 1000)
 
     const snap0 = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 0, elapsedSimSeconds: 0 }, 1000, false)
     const dummy = snap0.enemies.find((e) => e.templateId === 'moc_nhan_za001')!
-    expect(Math.hypot(dummy.x - snap0.player.x, dummy.y - snap0.player.y)).toBeCloseTo(85, 0)
+    expect(Math.hypot(dummy.x - snap0.player.x, dummy.y - snap0.player.y)).toBeCloseTo(92, 0)
 
     runtime.dispatchCommand({ kind: 'select_target', actorId: dummy.id }, playerSlice, worldSlice, combatSlice, 1010)
     runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, playerSlice, worldSlice, combatSlice, 1020)
@@ -391,8 +391,8 @@ describe('WorldCombatRuntime 2.5D simulation', () => {
     const snapCast = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 1, elapsedSimSeconds: 0.02 }, 1020, false)
     const postStandoffPx = Math.hypot(dummy.x - snapCast.player.x, dummy.y - snapCast.player.y)
     expect(snapCast.player.pose).toBe('attack')
-    expect(postStandoffPx).toBeLessThanOrEqual(46)
-    expect(postStandoffPx).toBeGreaterThanOrEqual(40)
+    expect(postStandoffPx).toBeLessThanOrEqual(64)
+    expect(postStandoffPx).toBeGreaterThanOrEqual(57)
 
     for (let k = 1; k <= 8; k += 1) {
       runtime.tick(0.05, playerSlice, worldSlice, combatSlice, 1020 + k * 50)
@@ -401,5 +401,19 @@ describe('WorldCombatRuntime 2.5D simulation', () => {
     const dummyAfter = snapContact.enemies.find((e) => e.id === dummy.id)!
     expect(dummyAfter.hitFlashRemainingMs).toBeGreaterThan(0)
     expect(dummyAfter.activeHurtClip).toBeDefined()
+
+    // Also verify starting nose-to-nose (36px / 1.24m) steps cleanly back to ~1.92m (>=53px) on a fresh from_stance cast.
+    const runtimeClose = makeRuntime()
+    const slicesClose = makeTestSlices()
+    slicesClose.worldSlice.position = { x: dummySpawn.position.x - 36, y: dummySpawn.position.y }
+    slicesClose.worldSlice.facing = 'east'
+    runtimeClose.resetZoneRuntime(STARTER_ZONE_DEF, slicesClose.playerSlice, slicesClose.worldSlice, slicesClose.combatSlice, 2000)
+    const dummyClose = runtimeClose
+      .buildDetachedSnapshot(slicesClose.playerSlice, slicesClose.worldSlice, slicesClose.combatSlice, { tickCount: 0, elapsedSimSeconds: 0 }, 2000, false)
+      .enemies.find((e) => e.templateId === 'moc_nhan_za001')!
+    runtimeClose.dispatchCommand({ kind: 'select_target', actorId: dummyClose.id }, slicesClose.playerSlice, slicesClose.worldSlice, slicesClose.combatSlice, 2010)
+    runtimeClose.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, slicesClose.playerSlice, slicesClose.worldSlice, slicesClose.combatSlice, 2020)
+    const snapCloseCast = runtimeClose.buildDetachedSnapshot(slicesClose.playerSlice, slicesClose.worldSlice, slicesClose.combatSlice, { tickCount: 1, elapsedSimSeconds: 0.02 }, 2020, false)
+    expect(Math.hypot(dummyClose.x - snapCloseCast.player.x, dummyClose.y - snapCloseCast.player.y)).toBeGreaterThanOrEqual(53)
   })
 })

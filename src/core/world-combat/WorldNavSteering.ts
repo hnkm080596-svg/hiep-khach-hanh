@@ -256,8 +256,8 @@ export function applyMeleeContactStandoffAssist(input: {
     player.position.x = sweep.destination.x
     player.position.y = sweep.destination.y
     moved = true
-  } else if (comboEntryMode !== 'chained' && distM < standoffM - 0.35) {
-    const dest = resolveStandoffPointFromTarget(player.position, target.position, standoffM - 0.12, pxPerMeter)
+  } else if (comboEntryMode !== 'chained' && distM < Math.min(1.55, standoffM - 0.35)) {
+    const dest = resolveStandoffPointFromTarget(player.position, target.position, Math.min(standoffM, 1.92), pxPerMeter)
     const next = collisionWorld.isPointBlocked(dest.x, dest.y, 14)
       ? collisionWorld.clampWalkableStep(player.position, dest, 14)
       : dest
