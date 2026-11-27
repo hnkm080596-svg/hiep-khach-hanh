@@ -20,6 +20,7 @@ export const HAC_THUY_TOWN_DEF: WorldZoneDef = {
   mapCoordinates: { x: 180, y: 460 },
   width: adaptedHacThuyBundle.zoneWidth,
   height: adaptedHacThuyBundle.zoneHeight,
+  pxPerMeter: 33.4719,
   safeSpawn: adaptedHacThuyBundle.safeSpawn,
   defaultUnlocked: false,
   regionCategory: 'town',

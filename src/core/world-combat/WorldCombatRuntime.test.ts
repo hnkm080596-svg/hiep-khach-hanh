@@ -372,4 +372,34 @@ describe('WorldCombatRuntime 2.5D simulation', () => {
     const unlockedSnap = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 2, elapsedSimSeconds: 0.02 }, 1020, false)
     expect(unlockedSnap.skillSlots.every((s) => s.locked === false)).toBe(true)
   })
+
+  it('closes melee gap from 2.9m (85px in Thanh Phong Thon) into ~1.48m (<=46px) chest contact on Da Cau Quyen cast', () => {
+    const runtime = makeRuntime()
+    const { playerSlice, worldSlice, combatSlice } = makeTestSlices()
+    const dummySpawn = STARTER_ZONE_SPAWNS.find((s) => s.isImmortalDummy)!
+    worldSlice.position = { x: dummySpawn.position.x - 85, y: dummySpawn.position.y }
+    worldSlice.facing = 'east'
+    runtime.resetZoneRuntime(STARTER_ZONE_DEF, playerSlice, worldSlice, combatSlice, 1000)
+
+    const snap0 = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 0, elapsedSimSeconds: 0 }, 1000, false)
+    const dummy = snap0.enemies.find((e) => e.templateId === 'moc_nhan_za001')!
+    expect(Math.hypot(dummy.x - snap0.player.x, dummy.y - snap0.player.y)).toBeCloseTo(85, 0)
+
+    runtime.dispatchCommand({ kind: 'select_target', actorId: dummy.id }, playerSlice, worldSlice, combatSlice, 1010)
+    runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, playerSlice, worldSlice, combatSlice, 1020)
+
+    const snapCast = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 1, elapsedSimSeconds: 0.02 }, 1020, false)
+    const postStandoffPx = Math.hypot(dummy.x - snapCast.player.x, dummy.y - snapCast.player.y)
+    expect(snapCast.player.pose).toBe('attack')
+    expect(postStandoffPx).toBeLessThanOrEqual(46)
+    expect(postStandoffPx).toBeGreaterThanOrEqual(40)
+
+    for (let k = 1; k <= 8; k += 1) {
+      runtime.tick(0.05, playerSlice, worldSlice, combatSlice, 1020 + k * 50)
+    }
+    const snapContact = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 9, elapsedSimSeconds: 0.42 }, 1420, false)
+    const dummyAfter = snapContact.enemies.find((e) => e.id === dummy.id)!
+    expect(dummyAfter.hitFlashRemainingMs).toBeGreaterThan(0)
+    expect(dummyAfter.activeHurtClip).toBeDefined()
+  })
 })

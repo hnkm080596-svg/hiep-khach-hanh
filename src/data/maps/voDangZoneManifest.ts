@@ -19,6 +19,7 @@ export const VO_DANG_ZONE_DEF: WorldZoneDef = {
   mapCoordinates: { x: 420, y: 100 },
   width: adaptedVoDangBundle.zoneWidth,
   height: adaptedVoDangBundle.zoneHeight,
+  pxPerMeter: 37.5126,
   safeSpawn: adaptedVoDangBundle.safeSpawn,
   defaultUnlocked: false,
   regionCategory: 'sect_hub',

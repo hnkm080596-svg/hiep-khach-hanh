@@ -334,6 +334,7 @@ def verify_lunge_and_stance_lock(
     baked_clip: dict[str, Any],
     min_fwd_m: float,
     stance_window_end: int,
+    max_stance_slip_m: float = 0.08,
 ) -> None:
     """Assert 1:1 forward lunge reach and grounded stance-foot stability inside vo_mon_nam_ba026.glb FK."""
     pelv_arr = baked_clip["pelv_trans"]
@@ -361,9 +362,107 @@ def verify_lunge_and_stance_lock(
     lf_slip = float(np.linalg.norm(lf_arr - lf_arr[0], axis=1).max())
     rf_slip = float(np.linalg.norm(rf_arr - rf_arr[0], axis=1).max())
     stance_slip = min(lf_slip, rf_slip)
-    print(f"  [FK PARITY {baked_clip['name']:24s}] maxFwd={max_fwd:.3f}m, windupStanceSlip={stance_slip:.4f}m (L={lf_slip:.3f}, R={rf_slip:.3f})")
-    if stance_slip > 0.08:
-        raise RuntimeError(f"Clip '{baked_clip['name']}' stance foot slip {stance_slip:.4f}m > 0.08m")
+    print(f"  [FK PARITY {baked_clip['name']:28s}] maxFwd={max_fwd:.3f}m, windupStanceSlip={stance_slip:.4f}m (L={lf_slip:.3f}, R={rf_slip:.3f})")
+    if stance_slip > max_stance_slip_m:
+        raise RuntimeError(f"Clip '{baked_clip['name']}' stance foot slip {stance_slip:.4f}m > {max_stance_slip_m:.4f}m")
+
+
+def build_close_range_chain_frames(
+    cloth_sim: pk.ClothChainSimPy,
+    raw_dys: list[float],
+    raw_rots: list[dict[int, np.ndarray]],
+    raw_xz: np.ndarray,
+    slice_start: int,
+    stance_src_f: int,
+    base_fwd_m: float,
+    coil_fwd_m: float,
+    peak_fwd_m: float,
+) -> tuple[list[float], list[dict[int, np.ndarray]], np.ndarray]:
+    """Slice src_f = slice_start..end into an in-pocket chain clip (Spine-compensated Cung Bo + full return)."""
+    nf_raw = len(raw_dys)
+    pelv_i = cloth_sim.by_name["Bip001 Pelvis"]
+    spine_i = cloth_sim.by_name["Bip001 Spine"]
+    lower_all = [
+        cloth_sim.by_name[b]
+        for b in [
+            "Bip001 Pelvis",
+            "Bip001 L Thigh", "Bip001 L Calf", "Bip001 L Foot", "Bip001 L Toe0",
+            "Bip001 R Thigh", "Bip001 R Calf", "Bip001 R Foot", "Bip001 R Toe0",
+        ]
+        if b in cloth_sim.by_name
+    ]
+
+    out_dys: list[float] = []
+    out_rots: list[dict[int, np.ndarray]] = []
+    out_xz = np.zeros((nf_raw - slice_start, 2), dtype=np.float64)
+
+    for k, src_f in enumerate(range(slice_start, nf_raw)):
+        if src_f < stance_src_f:
+            w = pk.smoothstep01(max(0.0, (src_f - 10.0) / 3.0))
+            if src_f <= 7:
+                u = (src_f - slice_start) / max(1.0, float(8 - slice_start))
+                fwd = base_fwd_m + (coil_fwd_m - base_fwd_m) * math.sin(u * math.pi)
+            else:
+                v = (src_f - 8.0) / float(stance_src_f - 8.0)
+                fwd = base_fwd_m + (peak_fwd_m - base_fwd_m) * pk.smoothstep01(v)
+            rt = float(raw_xz[stance_src_f, 1]) * (1.0 - w) + float(raw_xz[src_f, 1]) * w
+            dy = float(raw_dys[stance_src_f]) * (1.0 - w) + float(raw_dys[src_f]) * w
+            _, wr_src = cloth_sim._compute_fk(raw_rots[src_f], np.zeros(3))
+            rm = {ci: q.copy() for ci, q in raw_rots[src_f].items()}
+            for bi in lower_all:
+                if bi in raw_rots[stance_src_f] and bi in raw_rots[src_f]:
+                    rm[bi] = pk.qslerp(raw_rots[stance_src_f][bi], raw_rots[src_f][bi], w)
+            # Compensate Bip001 Spine so upper body (arms, head, chest) keeps 100% verbatim src_f world orientation.
+            _, wr_lower = cloth_sim._compute_fk(rm, np.zeros(3))
+            rm[spine_i] = pk.qnorm(pk.qmul(pk.qconj(wr_lower[pelv_i]), wr_src[spine_i]))
+            out_dys.append(dy)
+            out_rots.append(rm)
+            out_xz[k, 0] = fwd
+            out_xz[k, 1] = rt
+        else:
+            out_dys.append(float(raw_dys[src_f]))
+            out_rots.append({ci: q.copy() for ci, q in raw_rots[src_f].items()})
+            out_xz[k, 0] = float(raw_xz[src_f, 0])
+            out_xz[k, 1] = float(raw_xz[src_f, 1])
+
+    enforce_hemisphere_continuity(out_rots)
+    return out_dys, out_rots, out_xz
+
+
+def build_tan_phach_chain_frames(
+    raw_dys: list[float],
+    raw_rots: list[dict[int, np.ndarray]],
+    raw_xz: np.ndarray,
+    slice_start: int = 5,
+    hold_fwd_m: float = 0.82,
+    cap_fwd_m: float = 1.18,
+) -> tuple[list[float], list[dict[int, np.ndarray]], np.ndarray]:
+    """Slice 091 src_f=5..40 (36f) keeping charge in pocket (+0.82m) and tapering peak lunge <= 1.18m."""
+    nf_raw = len(raw_dys)
+    out_dys: list[float] = []
+    out_rots: list[dict[int, np.ndarray]] = []
+    out_xz = np.zeros((nf_raw - slice_start, 2), dtype=np.float64)
+
+    for k, src_f in enumerate(range(slice_start, nf_raw)):
+        raw_fwd = float(raw_xz[src_f, 0])
+        if src_f <= 14:
+            fwd = hold_fwd_m
+        elif src_f == 15:
+            fwd = hold_fwd_m + (float(raw_xz[16, 0]) - hold_fwd_m) * 0.45
+        elif src_f <= 29:
+            fwd = min(raw_fwd, cap_fwd_m) if raw_fwd > cap_fwd_m else raw_fwd
+        else:
+            # Verbatim step-back frames 30..40 smoothly tapered from cap_fwd_m down to 0.
+            blend_back = pk.smoothstep01(min(1.0, (src_f - 29.0) / 3.0))
+            tapered = min(raw_fwd, cap_fwd_m)
+            fwd = tapered * (1.0 - blend_back) + raw_fwd * blend_back
+        out_dys.append(float(raw_dys[src_f]))
+        out_rots.append({ci: q.copy() for ci, q in raw_rots[src_f].items()})
+        out_xz[k, 0] = fwd
+        out_xz[k, 1] = float(raw_xz[src_f, 1])
+
+    enforce_hemisphere_continuity(out_rots)
+    return out_dys, out_rots, out_xz
 
 
 def _save_zero_border_rgba(
@@ -676,6 +775,101 @@ def main() -> None:
     print(f"  [CLIP 1:1] {'attack_dc_tan_phach_3':24s}: {st_tp['frames']}f @ 24fps ({st_tp['durationSec']}s), fwd=[{st_tp['minFwdM']},{st_tp['maxFwdM']}]m, minFootY={st_tp['minFootY']}m")
     baked_clips.append(cl_tp)
 
+    # 6 & 7. Close-quarters chain Chinh Kich L/R (25f from src_f=4..28, contact f5, follow-through f11, full return f15..24)
+    ck_c_dys, ck_c_l_rots, ck_c_l_xz = build_close_range_chain_frames(
+        cloth_sim, ck_dys, ck_l_rots, ck_l_xz,
+        slice_start=4, stance_src_f=13, base_fwd_m=0.97, coil_fwd_m=0.94, peak_fwd_m=1.069,
+    )
+    ck_c_r_xz = ck_c_l_xz.copy()
+    ck_c_r_xz[:, 1] = -ck_c_r_xz[:, 1]
+    ck_c_r_rots = [mirror_pose_world_yz(r, d, cloth_sim, rest_w_rot_mat, mirror_idx) for r, d in zip(ck_c_l_rots, ck_c_dys)]
+    enforce_hemisphere_continuity(ck_c_r_rots)
+    verify_mirror_symmetry(cloth_sim, ck_c_l_rots, ck_c_dys, ck_c_l_xz, ck_c_r_rots, ck_c_r_xz, "chinh_kich_chain")
+    for name, rots, xz in (
+        ("attack_dc_chinh_kich_l_chain", ck_c_l_rots, ck_c_l_xz),
+        ("attack_dc_chinh_kich_r_chain", ck_c_r_rots, ck_c_r_xz),
+    ):
+        cl, _, _, st = pk.bake_single_clip(
+            name=name,
+            nf=25,
+            sfps=24.0,
+            is_loop=False,
+            raw_dys=ck_c_dys,
+            base_rots=rots,
+            cloth_sim=cloth_sim,
+            carrier_nodes=carrier_nodes,
+            target_idle_pelv0=idle_pelv0,
+            target_idle_rot0=idle_rot0,
+            recovery_blend_start=22,
+            start_blend_end=None,
+            root_xz_frames=xz,
+            preserve_start_xz=True,
+        )
+        if float(-cl["pelv_trans"][0, 0]) < 0.80:
+            raise RuntimeError(f"Chain clip {name} missing start forward pelvis: {-cl['pelv_trans'][0,0]:.3f}m")
+        verify_lunge_and_stance_lock(ba_cs, carrier_nodes, cl, min_fwd_m=0.95, stance_window_end=6, max_stance_slip_m=0.06)
+        baked_clips.append(cl)
+
+    # 8 & 9. Close-quarters chain Cau Quyen R/L (25f from src_f=4..28, contact f5, follow-through f11, full return f15..24)
+    cq_c_dys, cq_c_r_rots, cq_c_r_xz = build_close_range_chain_frames(
+        cloth_sim, cq_dys, cq_r_rots, cq_r_xz,
+        slice_start=4, stance_src_f=13, base_fwd_m=1.02, coil_fwd_m=0.99, peak_fwd_m=1.16,
+    )
+    cq_c_l_xz = cq_c_r_xz.copy()
+    cq_c_l_xz[:, 1] = -cq_c_l_xz[:, 1]
+    cq_c_l_rots = [mirror_pose_world_yz(r, d, cloth_sim, rest_w_rot_mat, mirror_idx) for r, d in zip(cq_c_r_rots, cq_c_dys)]
+    enforce_hemisphere_continuity(cq_c_l_rots)
+    verify_mirror_symmetry(cloth_sim, cq_c_r_rots, cq_c_dys, cq_c_r_xz, cq_c_l_rots, cq_c_l_xz, "cau_quyen_chain")
+    for name, rots, xz in (
+        ("attack_dc_cau_quyen_r_chain", cq_c_r_rots, cq_c_r_xz),
+        ("attack_dc_cau_quyen_l_chain", cq_c_l_rots, cq_c_l_xz),
+    ):
+        cl, _, _, st = pk.bake_single_clip(
+            name=name,
+            nf=25,
+            sfps=24.0,
+            is_loop=False,
+            raw_dys=cq_c_dys,
+            base_rots=rots,
+            cloth_sim=cloth_sim,
+            carrier_nodes=carrier_nodes,
+            target_idle_pelv0=idle_pelv0,
+            target_idle_rot0=idle_rot0,
+            recovery_blend_start=22,
+            start_blend_end=None,
+            root_xz_frames=xz,
+            preserve_start_xz=True,
+        )
+        if float(-cl["pelv_trans"][0, 0]) < 0.80:
+            raise RuntimeError(f"Chain clip {name} missing start forward pelvis: {-cl['pelv_trans'][0,0]:.3f}m")
+        verify_lunge_and_stance_lock(ba_cs, carrier_nodes, cl, min_fwd_m=0.95, stance_window_end=6, max_stance_slip_m=0.06)
+        baked_clips.append(cl)
+
+    # 10. Close-quarters chain Tan Phach Hoi Sinh (36f from src_f=5..40, Hit 1 f11, Hit 2 f17, full return)
+    tp_c_dys, tp_c_rots, tp_c_xz = build_tan_phach_chain_frames(tp_dys, tp_rots, tp_xz, slice_start=5, hold_fwd_m=0.82, cap_fwd_m=1.18)
+    cl_tp_c, _, _, st_tp_c = pk.bake_single_clip(
+        name="attack_dc_tan_phach_3_chain",
+        nf=36,
+        sfps=24.0,
+        is_loop=False,
+        raw_dys=tp_c_dys,
+        base_rots=tp_c_rots,
+        cloth_sim=cloth_sim,
+        carrier_nodes=carrier_nodes,
+        target_idle_pelv0=idle_pelv0,
+        target_idle_rot0=idle_rot0,
+        recovery_blend_start=33,
+        start_blend_end=None,
+        root_xz_frames=tp_c_xz,
+        preserve_start_xz=True,
+    )
+    if float(-cl_tp_c["pelv_trans"][0, 0]) < 0.80:
+        raise RuntimeError(f"Chain clip attack_dc_tan_phach_3_chain missing start forward pelvis: {-cl_tp_c['pelv_trans'][0,0]:.3f}m")
+    verify_lunge_and_stance_lock(ba_cs, carrier_nodes, cl_tp_c, min_fwd_m=1.10, stance_window_end=9, max_stance_slip_m=0.06)
+    baked_clips.append(cl_tp_c)
+
+    if len(baked_clips) != 10:
+        raise RuntimeError(f"Expected 10 clips in hero_anim_vo_mon_quyen.glb, got {len(baked_clips)}")
     info = pk.pack_baked_clips_to_glb(donor_gltf, donor_bin, carrier_nodes, baked_clips, OUT_GLB_PATH)
     print(f"[DONE ANIMS] {OUT_GLB_PATH.name}: {info['kb']} KB, clips={[c['name'] for c in baked_clips]}")
 

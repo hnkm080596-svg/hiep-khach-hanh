@@ -19,6 +19,7 @@ export const CAI_BANG_ZONE_DEF: WorldZoneDef = {
   mapCoordinates: { x: 460, y: 200 },
   width: adaptedCaiBangBundle.zoneWidth,
   height: adaptedCaiBangBundle.zoneHeight,
+  pxPerMeter: 36.351,
   safeSpawn: adaptedCaiBangBundle.safeSpawn,
   defaultUnlocked: false,
   regionCategory: 'sect_hub',

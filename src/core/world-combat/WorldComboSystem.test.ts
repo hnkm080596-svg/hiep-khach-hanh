@@ -14,6 +14,7 @@ import { createDefaultProgressionSlice } from '../heart-method/HeartMethodSystem
 import { createDefaultMartialSectRegistry } from '../sect/defaultSectRegistry'
 import { createDefaultSectSlice } from '../sect/MartialSectSystem'
 import { LA_HAN_BAN_NHUOC_SKILLS } from '../sect/modules/thieu_lam/laHanBanNhuocSkills'
+import { applyDaCauQuyenScalingToSkill } from '../heart-method/DaCauQuyenMastery'
 import { registerProductionZone } from '../world/WorldZoneRegistry'
 import { WorldCombatRuntime } from './WorldCombatRuntime'
 import { DEFAULT_COMBO_WINDOW_SEC, WorldComboSystem } from './WorldComboSystem'
@@ -242,5 +243,68 @@ describe('WorldComboSystem (3-case 1.0x natural combo rules)', () => {
     expect(snapStage2West.player.activeAnimStartOffsetSec).toBe(0)
     expect(['west', 'south-west']).toContain(snapStage2West.player.facing)
     expect(Math.cos(snapStage2West.player.aimAngleRad ?? 0)).toBeLessThan(-0.7)
+  })
+
+  it('chains Da Cau Quyen close-quarters _chain clips continuously at T0 without step-back and resets cleanly after T6 Stage 3', () => {
+    const combo = new WorldComboSystem()
+    const prog0 = createDefaultProgressionSlice()
+    const skillT0 = applyDaCauQuyenScalingToSkill(VO_MON_SKILL_BY_SLOT.auto, prog0)
+
+    const r1 = combo.resolveAndAdvanceCast({
+      skill: skillT0, slotId: 'auto', weaponKey: 'fist', cooldownReductionPercent: 0, targetId: 'mob_1', random: () => 0.2,
+    })
+    expect(r1.comboEntryMode).toBe('from_stance')
+    expect(r1.stage.animClipOverride).toBe('attack_dc_chinh_kich_l')
+    expect(r1.stage.animFrames).toBe(29)
+    expect(r1.stage.contactFrame).toBe(9)
+    expect(r1.isFinisher).toBe(false)
+
+    combo.tick(0.625)
+    const r2 = combo.resolveAndAdvanceCast({
+      skill: skillT0, slotId: 'auto', weaponKey: 'fist', cooldownReductionPercent: 0, targetId: 'mob_1', random: () => 0.2,
+    })
+    expect(r2.comboEntryMode).toBe('chained')
+    expect(r2.animStartOffsetSec).toBe(0)
+    expect(r2.stage.animClipOverride).toBe('attack_dc_chinh_kich_r_chain')
+    expect(r2.stage.animFrames).toBe(25)
+    expect(r2.stage.contactFrame).toBe(5)
+    expect(r2.isFinisher).toBe(false)
+
+    // Pausing > followThrough + grace forces returnedToStance -> opens cleanly from_stance again.
+    combo.tick(1.0)
+    const r3 = combo.resolveAndAdvanceCast({
+      skill: skillT0, slotId: 'auto', weaponKey: 'fist', cooldownReductionPercent: 0, targetId: 'mob_1', random: () => 0.2,
+    })
+    expect(r3.comboEntryMode).toBe('from_stance')
+    expect(r3.stage.animFrames).toBe(29)
+
+    // Tier 6 (3 stages): Stage 1 -> Stage 2 (_chain) -> Stage 3 finisher (attack_dc_tan_phach_3_chain) resets to Stage 0.
+    combo.reset()
+    const prog6 = createDefaultProgressionSlice()
+    prog6.daCauQuyen!.punchCount = 60_000
+    const skillT6 = applyDaCauQuyenScalingToSkill(VO_MON_SKILL_BY_SLOT.auto, prog6)
+
+    const s1 = combo.resolveAndAdvanceCast({
+      skill: skillT6, slotId: 'auto', weaponKey: 'fist', cooldownReductionPercent: 0, targetId: 'mob_1', random: () => 0.1,
+    })
+    expect(s1.stageIndex).toBe(0)
+    combo.tick(0.625)
+    const s2 = combo.resolveAndAdvanceCast({
+      skill: skillT6, slotId: 'auto', weaponKey: 'fist', cooldownReductionPercent: 0, targetId: 'mob_1', random: () => 0.9,
+    })
+    expect(s2.stageIndex).toBe(1)
+    expect(s2.comboEntryMode).toBe('chained')
+    expect(s2.stage.animClipOverride).toMatch(/_chain$/)
+    combo.tick(0.46)
+    const s3 = combo.resolveAndAdvanceCast({
+      skill: skillT6, slotId: 'auto', weaponKey: 'fist', cooldownReductionPercent: 0, targetId: 'mob_1', random: () => 0.5,
+    })
+    expect(s3.stageIndex).toBe(2)
+    expect(s3.comboEntryMode).toBe('chained')
+    expect(s3.stage.animClipOverride).toBe('attack_dc_tan_phach_3_chain')
+    expect(s3.stage.animFrames).toBe(36)
+    expect(s3.stage.contactFrame).toBe(11)
+    expect(s3.isFinisher).toBe(true)
+    expect(combo.getStageIndex(skillT6.skillId)).toBe(0)
   })
 })

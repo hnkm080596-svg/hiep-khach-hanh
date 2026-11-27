@@ -19,6 +19,7 @@ export const THIEU_LAM_ZONE_DEF: WorldZoneDef = {
   mapCoordinates: { x: 260, y: 120 },
   width: adaptedThieuLamBundle.zoneWidth,
   height: adaptedThieuLamBundle.zoneHeight,
+  pxPerMeter: 21.4701,
   safeSpawn: adaptedThieuLamBundle.safeSpawn,
   defaultUnlocked: false,
   regionCategory: 'sect_hub',

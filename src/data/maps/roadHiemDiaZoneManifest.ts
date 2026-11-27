@@ -19,6 +19,7 @@ export const ROAD_HIEM_DIA_ZONE_DEF: WorldZoneDef = {
   mapCoordinates: { x: 320, y: 390 },
   width: adaptedRoadHiemDiaBundle.zoneWidth,
   height: adaptedRoadHiemDiaBundle.zoneHeight,
+  pxPerMeter: 38.9157,
   safeSpawn: adaptedRoadHiemDiaBundle.safeSpawn,
   defaultUnlocked: false,
   regionCategory: 'convoy_road',

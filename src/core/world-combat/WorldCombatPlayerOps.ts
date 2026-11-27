@@ -18,7 +18,10 @@ import {
   type SlotChargeState,
 } from './WorldDirectionalVitalTracker'
 import {
+  computeMeleeEngageArrivalRadiusPx,
   computePlayerAgilityMoveProfile,
+  isWithinMeleeCastReach,
+  isWithinMeleeEngageStandoff,
   stepActorMoveToward,
   stepActorMoveVector,
 } from './WorldNavSteering'
@@ -138,33 +141,44 @@ export function interactZoneRelayStation(input: {
   return { handled: true, unlocked: !alreadyUnlocked, position: relay.position }
 }
 
+function advanceAutoCombatApproach(input: {
+  readonly player: PlayerActorState; readonly target: WorldEnemyActor
+  readonly autoSkill: CombatSkillDef; readonly worldSlice: WorldSlice
+  readonly collisionWorld: WorldCollisionWorld; readonly dtSeconds: number; readonly pxPerMeter?: number
+}): boolean {
+  const { player, target, autoSkill, worldSlice, pxPerMeter } = input
+  const inAutoStandoff = autoSkill.meleeContactStandoffM !== undefined
+    ? isWithinMeleeEngageStandoff(player.position, target.position, autoSkill, pxPerMeter, 0.08)
+    : Math.hypot(target.position.x - player.position.x, target.position.y - player.position.y) <= autoSkill.engageRangePx * 0.9
+  if (inAutoStandoff || player.isMoving) return !inAutoStandoff
+  const profile = computePlayerAgilityMoveProfile({
+    dexterity: player.combatEntity.stats.dexterity, speedStat: player.combatEntity.stats.speed,
+    skillMoveSpeedMultiplier: player.combatEntity.stats.moveSpeedMultiplier,
+  })
+  const arrivalRadiusPx = computeMeleeEngageArrivalRadiusPx(autoSkill, pxPerMeter, 0.96)
+  const moved = stepActorMoveToward(
+    player.position, target.position, profile.moveSpeedPxPerSec, input.dtSeconds, arrivalRadiusPx, input.collisionWorld, 14, player.id,
+  )
+  player.isMoving = moved.moved; player.facing = moved.facing; player.aimAngleRad = moved.aimAngleRad
+  worldSlice.position = { x: Math.round(player.position.x), y: Math.round(player.position.y) }
+  worldSlice.facing = player.facing
+  return true
+}
+
 export function stepPlayerAutoCombat(input: {
   readonly player: PlayerActorState; readonly enemies: readonly WorldEnemyActor[]; readonly selectedTargetId: string | null
   readonly autoSkill: CombatSkillDef; readonly playerSlice: PlayerSlice; readonly worldSlice: WorldSlice; readonly combatSlice: CombatSlice
-  readonly collisionWorld: WorldCollisionWorld; readonly dtSeconds: number; readonly setSelectedTargetId: (id: string) => void
+  readonly collisionWorld: WorldCollisionWorld; readonly dtSeconds: number; readonly pxPerMeter?: number
+  readonly setSelectedTargetId: (id: string) => void
   readonly lockedSlots?: ReadonlySet<SkillSlotId>; readonly tryCastSkill: (slotId: SkillSlotId, aimPoint: WorldPoint) => boolean
 }): void {
-  const { player, enemies, autoSkill, worldSlice, combatSlice } = input
+  const { player, enemies, autoSkill, combatSlice } = input
   if (player.uninterruptibleAnimRemainingSec > 0.001) return
   if (autoSkill.extendedParryCounterSpec && player.attackPoseRemainingSec > 0.001 && (player.parryWindowRemainingSec ?? 0) <= 0.001) return
   const target = pickAutoCombatTarget(player, enemies, input.selectedTargetId)
   if (!target) return
   input.setSelectedTargetId(target.id)
-
-  const dist = Math.hypot(target.position.x - player.position.x, target.position.y - player.position.y)
-  if (dist > autoSkill.engageRangePx * 0.9 && !player.isMoving) {
-    const profile = computePlayerAgilityMoveProfile({
-      dexterity: player.combatEntity.stats.dexterity, speedStat: player.combatEntity.stats.speed,
-      skillMoveSpeedMultiplier: player.combatEntity.stats.moveSpeedMultiplier,
-    })
-    const moved = stepActorMoveToward(
-      player.position, target.position, profile.moveSpeedPxPerSec, input.dtSeconds, autoSkill.engageRangePx * 0.8, input.collisionWorld, 14, player.id,
-    )
-    player.isMoving = moved.moved; player.facing = moved.facing; player.aimAngleRad = moved.aimAngleRad
-    worldSlice.position = { x: Math.round(player.position.x), y: Math.round(player.position.y) }
-    worldSlice.facing = player.facing
-    return
-  }
+  if (advanceAutoCombatApproach({ player, target, autoSkill, worldSlice: input.worldSlice, collisionWorld: input.collisionWorld, dtSeconds: input.dtSeconds, pxPerMeter: input.pxPerMeter })) return
 
   for (const slotId of ['ultimate', 'special', 'agile', 'auto'] as const) {
     if (!combatSlice.autoCastBySlot[slotId] || input.lockedSlots?.has(slotId)) continue
@@ -285,28 +299,26 @@ export function walkPlayerTowardPoint(player: PlayerActorState, point: WorldPoin
 /** Return true when a non-dash skill has a living lockedTarget and no living enemy inside reach. */
 export function shouldWalkInsteadOfNonDashCast(input: {
   readonly player: PlayerActorState; readonly skill: CombatSkillDef; readonly stage: SkillStageDeliverySpec
-  readonly lockedTarget: WorldEnemyActor | null; readonly enemies: readonly WorldEnemyActor[]
+  readonly lockedTarget: WorldEnemyActor | null; readonly enemies: readonly WorldEnemyActor[]; readonly pxPerMeter?: number
 }): boolean {
   if (input.skill.extendedParryCounterSpec || input.stage.freeDirectionalDash || (input.stage.dashDistancePx && input.stage.dashDistancePx > 0)) return false
   if (!isLivingEnemyActor(input.lockedTarget)) return false
   for (const enemy of input.enemies) {
     if (!isLivingEnemyActor(enemy)) continue
-    const dist = Math.hypot(enemy.position.x - input.player.position.x, enemy.position.y - input.player.position.y)
-    if (dist <= input.skill.engageRangePx + enemy.bodyRadiusPx + 32) return false
+    if (isWithinMeleeCastReach(input.player.position, enemy, input.skill, input.pxPerMeter)) return false
   }
   return true
 }
 
 /** Initiate click-to-engage: cast auto immediately if in reach, else walk toward the target. */
 export function beginEngageTarget(input: {
-  readonly player: PlayerActorState; readonly enemies: readonly WorldEnemyActor[]
+  readonly player: PlayerActorState; readonly enemies: readonly WorldEnemyActor[]; readonly pxPerMeter?: number
   readonly targetId: string; readonly autoSkill: CombatSkillDef; readonly tryCastAuto: (aimPoint: WorldPoint) => boolean
 }): string | null {
   if (!input.player.combatEntity.alive || input.player.uninterruptibleAnimRemainingSec > 0.001) return null
   const target = input.enemies.find((e) => e.id === input.targetId && isLivingEnemyActor(e)) ?? null
   if (!target) return null
-  const dist = Math.hypot(target.position.x - input.player.position.x, target.position.y - input.player.position.y)
-  if (dist <= input.autoSkill.engageRangePx) {
+  if (isWithinMeleeEngageStandoff(input.player.position, target.position, input.autoSkill, input.pxPerMeter)) {
     input.player.moveDirX = 0; input.player.moveDirY = 0; input.player.moveTargetPoint = null
     input.player.isMoving = false; input.player.isResting = false
     return input.tryCastAuto(target.position) ? null : target.id
@@ -320,7 +332,8 @@ export function stepPlayerLocomotionAndEngage(input: {
   readonly player: PlayerActorState; readonly enemies: readonly WorldEnemyActor[]
   readonly pendingEngageTargetId: string | null; readonly selectedTargetId: string | null
   readonly autoSkill: CombatSkillDef; readonly autoCombatEnabled: boolean; readonly worldSlice: WorldSlice
-  readonly collisionWorld: WorldCollisionWorld; readonly dtSeconds: number; readonly tryCastAuto: (aimPoint: WorldPoint) => boolean
+  readonly collisionWorld: WorldCollisionWorld; readonly dtSeconds: number; readonly pxPerMeter?: number
+  readonly tryCastAuto: (aimPoint: WorldPoint) => boolean
 }): string | null {
   const { player, autoSkill } = input
   let activeId =
@@ -337,8 +350,7 @@ export function stepPlayerLocomotionAndEngage(input: {
 
   let chased = false
   if (target) {
-    const distBefore = Math.hypot(target.position.x - player.position.x, target.position.y - player.position.y)
-    if (distBefore > autoSkill.engageRangePx) {
+    if (!isWithinMeleeEngageStandoff(player.position, target.position, autoSkill, input.pxPerMeter)) {
       walkPlayerTowardPoint(player, target.position)
       chased = true
     } else {
@@ -352,8 +364,7 @@ export function stepPlayerLocomotionAndEngage(input: {
   if (!activeId || !target) return null
   target = input.enemies.find((e) => e.id === activeId && isLivingEnemyActor(e)) ?? null
   if (!target) return null
-  const distAfter = Math.hypot(target.position.x - player.position.x, target.position.y - player.position.y)
-  if (distAfter <= autoSkill.engageRangePx) {
+  if (isWithinMeleeEngageStandoff(player.position, target.position, autoSkill, input.pxPerMeter)) {
     player.moveTargetPoint = null
     player.isMoving = false
     return input.tryCastAuto(target.position) ? null : target.id

@@ -19,6 +19,7 @@ export const NGU_DOC_ZONE_DEF: WorldZoneDef = {
   mapCoordinates: { x: 290, y: 260 },
   width: adaptedNguDocBundle.zoneWidth,
   height: adaptedNguDocBundle.zoneHeight,
+  pxPerMeter: 31.9188,
   safeSpawn: adaptedNguDocBundle.safeSpawn,
   defaultUnlocked: false,
   regionCategory: 'sect_hub',

@@ -19,6 +19,7 @@ export const GIA_HUNG_TOWN_DEF: WorldZoneDef = {
   mapCoordinates: { x: 120, y: 260 },
   width: adaptedGiaHungBundle.zoneWidth,
   height: adaptedGiaHungBundle.zoneHeight,
+  pxPerMeter: 20.0945,
   safeSpawn: adaptedGiaHungBundle.safeSpawn,
   defaultUnlocked: false,
   regionCategory: 'town',

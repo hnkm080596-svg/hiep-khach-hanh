@@ -101,6 +101,7 @@ export interface WorldZoneDef {
   readonly mapCoordinates: WorldPoint
   readonly width: number
   readonly height: number
+  readonly pxPerMeter?: number
   readonly safeSpawn: WorldPoint
   readonly defaultUnlocked: boolean
   readonly unlockStoryFlag?: string

@@ -105,6 +105,7 @@ interface TransitionActionOptions {
 function computeCrossfadeSec(resolved: string, isLoopPairSwitch: boolean, startOffsetSec: number): number {
   if (isLoopPairSwitch) return 0.14
   if (startOffsetSec > 0) return 0.09
+  if (resolved.endsWith('_chain')) return 0.1
   if (resolved.startsWith('hurt_') || resolved === 'hurt') return 0.05
   if (resolved.startsWith('attack') || resolved.startsWith('skill_') || resolved.startsWith('parry_')) return 0.06
   return 0.12

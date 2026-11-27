@@ -13,7 +13,7 @@ import type { SkillVfxEvent, WorldCombatStateSnapshot, WorldEnemySpawnSpec } fro
 import { EventBus } from '../foundation/eventBus'
 import type { ZoneId } from '../foundation/ids'
 import { getRealmTierIndex } from '../foundation/realm'
-import type { WorldPoint } from '../foundation/spatial25d'
+import { DEFAULT_WORLD_PX_PER_METER, type WorldPoint } from '../foundation/spatial25d'
 import { CombatHitPipeline, type CombatPipelineEventMap } from '../combat/CombatHitPipeline'
 import type { ReactionDefinition } from '../reaction/ReactionDefinition'
 import { RealtimeReactionAdapter } from '../reaction/RealtimeReactionAdapter'
@@ -190,7 +190,7 @@ export class WorldCombatRuntime {
       this.setSelectedTargetWithComboSync(cmd.actorId, player)
       this.refreshKitPassivesAndCharges(player, combatSlice, false); this.syncActiveVitals(player)
       this.pendingEngageTargetId = cmd.engage && cmd.actorId
-        ? beginEngageTarget({ player, enemies: this.enemies, targetId: cmd.actorId, autoSkill: this.getActiveSkillsBySlot(combatSlice).auto, tryCastAuto: (aim) => this.tryCastPlayerSkill('auto', aim, playerSlice, worldSlice, combatSlice, nowMs) })
+        ? beginEngageTarget({ player, enemies: this.enemies, pxPerMeter: this.activeZone?.pxPerMeter, targetId: cmd.actorId, autoSkill: this.getActiveSkillsBySlot(combatSlice).auto, tryCastAuto: (aim) => this.tryCastPlayerSkill('auto', aim, playerSlice, worldSlice, combatSlice, nowMs) })
         : null
     } else if (cmd.kind === 'toggle_auto_combat') { combatSlice.autoCombatEnabled = cmd.enabled; if (cmd.enabled) this.pendingEngageTargetId = null }
     else if (cmd.kind === 'cast_skill') { this.tryCastPlayerSkill(cmd.slotId, cmd.aimPoint ?? null, playerSlice, worldSlice, combatSlice, nowMs) }
@@ -236,13 +236,13 @@ export class WorldCombatRuntime {
     const activeSkills = this.getActiveSkillsBySlot(combatSlice)
     this.pendingEngageTargetId = stepPlayerLocomotionAndEngage({
       player, enemies: this.enemies, pendingEngageTargetId: this.pendingEngageTargetId, selectedTargetId: this.selectedTargetId,
-      autoSkill: activeSkills.auto, autoCombatEnabled: combatSlice.autoCombatEnabled, worldSlice, collisionWorld: this.collisionWorld, dtSeconds,
+      autoSkill: activeSkills.auto, autoCombatEnabled: combatSlice.autoCombatEnabled, worldSlice, collisionWorld: this.collisionWorld, dtSeconds, pxPerMeter: zone.pxPerMeter,
       tryCastAuto: (aim) => this.tryCastPlayerSkill('auto', aim, playerSlice, worldSlice, combatSlice, nowMs),
     })
     if (combatSlice.autoCombatEnabled && !player.isResting && player.combatEntity.alive) {
       stepPlayerAutoCombat({
         player, enemies: this.enemies, selectedTargetId: this.selectedTargetId, autoSkill: activeSkills.auto,
-        playerSlice, worldSlice, combatSlice, collisionWorld: this.collisionWorld, dtSeconds, lockedSlots: preKit.lockedSlots,
+        playerSlice, worldSlice, combatSlice, collisionWorld: this.collisionWorld, dtSeconds, pxPerMeter: zone.pxPerMeter, lockedSlots: preKit.lockedSlots,
         setSelectedTargetId: (id) => this.setSelectedTargetWithComboSync(id, player),
         tryCastSkill: (slotId, aim) => this.tryCastPlayerSkill(slotId, aim, playerSlice, worldSlice, combatSlice, nowMs),
       })
@@ -371,7 +371,12 @@ export class WorldCombatRuntime {
 
   private resolvePrimaryCastTarget(player: PlayerActorState, locked: WorldEnemyActor | null, skill: CombatSkillDef): WorldEnemyActor | null {
     if (locked && locked.actorState !== 'dead' && locked.combatEntity.alive) return locked
-    return this.enemies.find((e) => e.actorState !== 'dead' && e.combatEntity.alive && Math.hypot(e.position.x - player.position.x, e.position.y - player.position.y) <= skill.engageRangePx + e.bodyRadiusPx + player.bodyRadiusPx) ?? null
+    const pxPerMeter = this.activeZone?.pxPerMeter ?? DEFAULT_WORLD_PX_PER_METER
+    const maxRangePx =
+      skill.meleeGapCloseRangeM !== undefined
+        ? Math.max(skill.engageRangePx, skill.meleeGapCloseRangeM * pxPerMeter)
+        : skill.engageRangePx
+    return this.enemies.find((e) => e.actorState !== 'dead' && e.combatEntity.alive && Math.hypot(e.position.x - player.position.x, e.position.y - player.position.y) <= maxRangePx + e.bodyRadiusPx + player.bodyRadiusPx) ?? null
   }
 
   private finalizeCastFollowups(
@@ -419,7 +424,7 @@ export class WorldCombatRuntime {
     const isMultiHit = skill.comboExecutionMode === 'multi_hit_sequence' && skill.stages.length > 1
     const peekStage = skill.stages[(isMultiHit ? 0 : this.comboSystem.getStageIndex(skill.skillId)) % skill.stages.length] ?? skill.stages[0]!
     const lockedTarget = this.enemies.find((e) => e.id === this.selectedTargetId) ?? null
-    if (shouldWalkInsteadOfNonDashCast({ player, skill, stage: peekStage, lockedTarget, enemies: this.enemies })) {
+    if (shouldWalkInsteadOfNonDashCast({ player, skill, stage: peekStage, lockedTarget, enemies: this.enemies, pxPerMeter: this.activeZone?.pxPerMeter })) {
       if (lockedTarget) walkPlayerTowardPoint(player, lockedTarget.position); return false
     }
     if (slotId === 'agile') this.forceCancelActiveMotion(player)
@@ -481,6 +486,7 @@ export class WorldCombatRuntime {
       player, enemies: this.enemies, selectedTargetId: this.selectedTargetId, skill, stage, aimPoint, castGroupId,
       collisionWorld: this.collisionWorld, hitPipeline: this.hitPipeline, hitResolver: this.hitResolver,
       projectiles: this.projectiles, groundZones: this.groundZones, timedStatuses: this.timedStatuses, baguaTracker: this.baguaTracker,
+      pxPerMeter: this.activeZone?.pxPerMeter,
       playerSlice, worldSlice, equippedWeaponType: resolveActiveParryWeapon(combatSlice, this.m2Context),
       comboAnimStartOffsetSec: comboTiming?.animStartOffsetSec, comboEntryMode: comboTiming?.comboEntryMode,
       attackPoseDurationOverrideSec: comboTiming?.attackPoseDurationSec, nowMs, nextSeq: () => ++this.eventSeq,

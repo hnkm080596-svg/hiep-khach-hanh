@@ -19,6 +19,7 @@ export const DAO_HOA_ZONE_DEF: WorldZoneDef = {
   mapCoordinates: { x: 180, y: 340 },
   width: adaptedDaoHoaBundle.zoneWidth,
   height: adaptedDaoHoaBundle.zoneHeight,
+  pxPerMeter: 40.3656,
   safeSpawn: adaptedDaoHoaBundle.safeSpawn,
   defaultUnlocked: false,
   regionCategory: 'sect_hub',

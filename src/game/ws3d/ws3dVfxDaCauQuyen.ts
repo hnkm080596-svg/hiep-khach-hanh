@@ -60,6 +60,14 @@ interface DaCauBillboardSlot {
   spinRadPerSec: number
 }
 
+const BASE_CLIP_BY_PRESET: Readonly<Record<string, { readonly clip: string; readonly sideSign: number; readonly defaultSec: number; readonly chainSec: number; readonly chainTtlCutoffMs: number }>> = {
+  colong_133_chinh_kich_l: { clip: 'attack_dc_chinh_kich_l', sideSign: -1, defaultSec: 0.367, chainSec: 0.208, chainTtlCutoffMs: 1120 },
+  colong_133_chinh_kich_r: { clip: 'attack_dc_chinh_kich_r', sideSign: 1, defaultSec: 0.367, chainSec: 0.208, chainTtlCutoffMs: 1120 },
+  colong_134_cau_quyen_r: { clip: 'attack_dc_cau_quyen_r', sideSign: 1, defaultSec: 0.375, chainSec: 0.208, chainTtlCutoffMs: 1120 },
+  colong_134_cau_quyen_l: { clip: 'attack_dc_cau_quyen_l', sideSign: -1, defaultSec: 0.375, chainSec: 0.208, chainTtlCutoffMs: 1120 },
+  colong_091_tan_phach_cast: { clip: 'attack_dc_tan_phach_3', sideSign: 1, defaultSec: 0.667, chainSec: 0.458, chainTtlCutoffMs: 1600 },
+}
+
 export class Ws3dDaCauQuyenVfxController {
   public readonly root = new THREE.Group()
   private readonly assetBank: Ws3dVfxAssetBank
@@ -154,22 +162,21 @@ export class Ws3dDaCauQuyenVfxController {
     this.nightFactor = ctx.nightFactor
     this.onImpulseFn = ctx.onImpulse
 
-    if (presetId === 'colong_133_chinh_kich_l' || presetId === 'colong_133_chinh_kich_r') {
-      const clipName = presetId === 'colong_133_chinh_kich_l' ? 'attack_dc_chinh_kich_l' : 'attack_dc_chinh_kich_r'
-      const sideSign = presetId === 'colong_133_chinh_kich_l' ? -1 : 1
-      this.scheduleChinhKich133(evt.rotationRad, sideSign, clipName, ctx.endWx, ctx.endY, ctx.endWz)
+    const meta = BASE_CLIP_BY_PRESET[presetId]
+    if (!meta) {
+      this.spawnTanPhach091Hit2(ctx.endWx, ctx.endY, ctx.endWz)
       return true
     }
-    if (presetId === 'colong_134_cau_quyen_r' || presetId === 'colong_134_cau_quyen_l') {
-      const clipName = presetId === 'colong_134_cau_quyen_r' ? 'attack_dc_cau_quyen_r' : 'attack_dc_cau_quyen_l'
-      this.scheduleCauQuyen134(evt.rotationRad, clipName, ctx.endWx, ctx.endY, ctx.endWz)
-      return true
+    const isChained = evt.ttlMs >= 900 && evt.ttlMs < meta.chainTtlCutoffMs
+    const clipName = isChained ? `${meta.clip}_chain` : meta.clip
+    const impactSec = isChained ? meta.chainSec : meta.defaultSec
+    if (presetId.startsWith('colong_133_')) {
+      this.scheduleChinhKich133(evt.rotationRad, meta.sideSign, clipName, impactSec, ctx.endWx, ctx.endY, ctx.endWz)
+    } else if (presetId.startsWith('colong_134_')) {
+      this.scheduleCauQuyen134(evt.rotationRad, clipName, impactSec, ctx.endWx, ctx.endY, ctx.endWz)
+    } else {
+      this.scheduleTanPhach091Cast(clipName, impactSec, ctx.endWx, ctx.endY, ctx.endWz)
     }
-    if (presetId === 'colong_091_tan_phach_cast') {
-      this.scheduleTanPhach091Cast(ctx.endWx, ctx.endY, ctx.endWz)
-      return true
-    }
-    this.spawnTanPhach091Hit2(ctx.endWx, ctx.endY, ctx.endWz)
     return true
   }
 
@@ -219,7 +226,7 @@ export class Ws3dDaCauQuyenVfxController {
       if (this.handOrbMesh.visible) this.handOrbMesh.visible = false
       return
     }
-    if (playerActiveAnimClip && playerActiveAnimClip !== 'attack_dc_tan_phach_3') {
+    if (playerActiveAnimClip && !playerActiveAnimClip.startsWith('attack_dc_tan_phach_3')) {
       this.cancelClipPhases('attack_dc_tan_phach_3')
       return
     }
@@ -281,11 +288,11 @@ export class Ws3dDaCauQuyenVfxController {
     }
   }
 
-  private cancelClipPhases(clipName: string): void {
+  private cancelClipPhases(clipPrefix: string): void {
     this.handChargeRemainingSec = 0
     this.handOrbMesh.visible = false
     for (let i = this.scheduled.length - 1; i >= 0; i -= 1) {
-      if (this.scheduled[i]!.abortIfNotClip === clipName) {
+      if (this.scheduled[i]!.abortIfNotClip?.startsWith(clipPrefix)) {
         this.scheduled.splice(i, 1)
       }
     }
@@ -323,12 +330,14 @@ export class Ws3dDaCauQuyenVfxController {
     rotRad: number,
     sideSign: number,
     clipName: string,
+    impactSec: number,
     endWx: number,
     endY: number,
     endWz: number,
   ): void {
+    const preSec = Math.max(0.05, impactSec - 0.008)
     this.scheduled.push({
-      remainingSec: 0.367,
+      remainingSec: preSec,
       abortIfNotClip: clipName,
       run: (c) => {
         const ix = endWx - Math.sin(rotRad) * (0.08 * sideSign)
@@ -363,7 +372,7 @@ export class Ws3dDaCauQuyenVfxController {
       },
     })
     this.scheduled.push({
-      remainingSec: 0.383,
+      remainingSec: impactSec + 0.016,
       abortIfNotClip: clipName,
       run: (c) => {
         c.spawnBillboard({
@@ -385,13 +394,14 @@ export class Ws3dDaCauQuyenVfxController {
   private scheduleCauQuyen134(
     rotRad: number,
     clipName: string,
+    impactSec: number,
     endWx: number,
     endY: number,
     endWz: number,
   ): void {
     // Pure impact punch flash only: zero windup crescent arcs or floor rings.
     this.scheduled.push({
-      remainingSec: 0.375,
+      remainingSec: Math.max(0.05, impactSec),
       abortIfNotClip: clipName,
       run: (c) => {
         c.spawnBillboard({
@@ -411,7 +421,7 @@ export class Ws3dDaCauQuyenVfxController {
       },
     })
     this.scheduled.push({
-      remainingSec: 0.383,
+      remainingSec: impactSec + 0.008,
       abortIfNotClip: clipName,
       run: (c) => {
         c.spawnBillboard({
@@ -431,9 +441,8 @@ export class Ws3dDaCauQuyenVfxController {
     })
   }
 
-  private scheduleTanPhach091Cast(endWx: number, endY: number, endWz: number): void {
-    const clipName = 'attack_dc_tan_phach_3'
-    this.handChargeRemainingSec = 0.65
+  private scheduleTanPhach091Cast(clipName: string, hit1Sec: number, endWx: number, endY: number, endWz: number): void {
+    this.handChargeRemainingSec = Math.max(0.25, hit1Sec - 0.017)
     this.handChargeElapsedSec = 0
     this.spawnBillboard({
       textureSlot: 'tex_dc_electric_absorb',
@@ -445,11 +454,11 @@ export class Ws3dDaCauQuyenVfxController {
       scaleM: 0.48,
       endScaleMult: 1.08,
       opacity: 0.72,
-      ttlSec: 0.42,
+      ttlSec: Math.min(0.42, this.handChargeRemainingSec),
       spinRadPerSec: 4.5,
     })
     this.scheduled.push({
-      remainingSec: 0.667,
+      remainingSec: Math.max(0.1, hit1Sec),
       abortIfNotClip: clipName,
       run: (c) => {
         c.handChargeRemainingSec = 0

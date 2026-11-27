@@ -35,6 +35,7 @@ export const STARTER_ZONE_DEF: WorldZoneDef = {
   mapCoordinates: { x: 0, y: 0 },
   width: adaptedStarterBundle.zoneWidth,
   height: adaptedStarterBundle.zoneHeight,
+  pxPerMeter: 29.099,
   safeSpawn: adaptedStarterBundle.safeSpawn,
   defaultUnlocked: true,
   regionCategory: 'town',

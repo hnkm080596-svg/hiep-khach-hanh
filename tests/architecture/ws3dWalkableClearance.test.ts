@@ -115,6 +115,8 @@ describe('architecture: WS 3D v2 multi-tier walkable clearance, stairs, bridges,
         ),
       )
       const mapper = createProtoCoordMapper(scene, zone)
+      expect(zone.pxPerMeter, `${zone.id} missing calibrated pxPerMeter`).toBeDefined()
+      expect(zone.pxPerMeter!, `${zone.id} pxPerMeter parity`).toBeCloseTo(mapper.pxPerMeterX, 2)
 
       const spawn = scene.anchors.spawn
       expect(hf.isWalkable(spawn[0], spawn[2]), `${route.slug} spawn heightfield walkable`).toBe(true)

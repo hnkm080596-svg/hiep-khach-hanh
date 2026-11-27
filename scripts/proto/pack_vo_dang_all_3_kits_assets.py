@@ -882,6 +882,7 @@ def bake_single_clip(
     min_foot_z_target: float = GROUND_TARGET_FOOT_Z,
     root_xz_frames: np.ndarray | None = None,
     require_idle_end: bool = True,
+    preserve_start_xz: bool = False,
 ) -> tuple[dict[str, Any], np.ndarray, dict[int, np.ndarray], dict[str, Any]]:
     if any(tok in name.lower() for tok in FORBIDDEN_CLIP_TOKENS):
         raise ValueError(f"Forbidden clip token in {name}")
@@ -912,7 +913,7 @@ def bake_single_clip(
         fy_after = foot_ys_raw[k] - raw_dys[k] + dy_adj
         if fy_after < 0.128:
             dy_adj = min(0.019, dy_adj + (0.128 - fy_after))
-        if root_xz_frames is not None and 0 < k < nf - 1:
+        if root_xz_frames is not None and (0 <= k < nf - 1 if preserve_start_xz else 0 < k < nf - 1):
             tx_k = -float(root_xz_frames[k, 0])
             ty_k = -float(root_xz_frames[k, 1])
         else:
@@ -1027,9 +1028,10 @@ def bake_single_clip(
                         p_lerp = np.array([p_lerp[0], p_lerp[1], -dy_up_corr], dtype=np.float64)
                 pelv_trans_frames[k] = p_lerp
 
-    # Strictly enforce 0.0000m horizontal transition seams at f00 and f_{nf-1}
-    pelv_trans_frames[0][0] = 0.0
-    pelv_trans_frames[0][1] = 0.0
+    # Strictly enforce 0.0000m horizontal transition seams at f_{nf-1} (and f00 unless preserve_start_xz)
+    if not preserve_start_xz:
+        pelv_trans_frames[0][0] = 0.0
+        pelv_trans_frames[0][1] = 0.0
     pelv_trans_frames[-1][0] = 0.0
     pelv_trans_frames[-1][1] = 0.0
 
@@ -1071,7 +1073,8 @@ def bake_single_clip(
     pelv_max_z = float(pelv_arr[:, 2].max())
     fwd_series = -pelv_arr[:, 0]
     right_series = -pelv_arr[:, 1]
-    xz_seam_drift = float(max(math.hypot(float(pelv_arr[0, 0]), float(pelv_arr[0, 1])), math.hypot(float(pelv_arr[-1, 0]), float(pelv_arr[-1, 1]))))
+    start_seam_drift = 0.0 if preserve_start_xz else math.hypot(float(pelv_arr[0, 0]), float(pelv_arr[0, 1]))
+    xz_seam_drift = float(max(start_seam_drift, math.hypot(float(pelv_arr[-1, 0]), float(pelv_arr[-1, 1]))))
 
     print(
         f"  [CLIP] {name:28s}: {nf:2d}f @ {int(sfps):2d}fps ({times[-1]:.3f}s), "

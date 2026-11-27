@@ -2,6 +2,8 @@
 
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
+import { computeGroundDistanceMeters } from '@/core/foundation/spatial25d'
+import { STARTER_ZONE_DEF } from '@/data/maps/starterZoneManifest'
 import { WUXIA_FORBIDDEN_POSES } from '@/presentation/assets/wuxiaSpritePack'
 import { Ws3dAssetCache } from './ws3dAssets'
 import { Ws3dDayNightController } from './ws3dDayNight'
@@ -269,5 +271,10 @@ describe('game/ws3d: v2 multi-tier schema, elevation field, Skin Slots, shaders,
 
     built.dispose()
     assetCache.disposeAll()
+  })
+
+  it('keeps STARTER_ZONE_DEF.pxPerMeter calibrated for accurate 2.5D meter-space melee distance', () => {
+    expect(STARTER_ZONE_DEF.pxPerMeter).toBeCloseTo(29.099, 2)
+    expect(computeGroundDistanceMeters({ x: 0, y: 0 }, { x: 29.099 * 1.48, y: 0 }, STARTER_ZONE_DEF.pxPerMeter)).toBeCloseTo(1.48, 3)
   })
 })

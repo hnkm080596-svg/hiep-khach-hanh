@@ -1,7 +1,15 @@
 // 2.5D navigation steering, 8-way compass facing, tangent skirting, and agility speed scaling.
 
-import type { CompassDirection, WorldPoint } from '../foundation/spatial25d'
-import type { WorldCollisionWorld } from './spatial/WorldCollisionWorld'
+import type { CombatSkillDef } from '../contracts/combat'
+import type { WorldSlice } from '../contracts/saveSlices'
+import {
+  computeGroundDistanceMeters,
+  DEFAULT_WORLD_PX_PER_METER,
+  resolveStandoffPointFromTarget,
+  type CompassDirection,
+  type WorldPoint,
+} from '../foundation/spatial25d'
+import type { WorldCollisionWorld, WorldSpatialActor } from './spatial/WorldCollisionWorld'
 
 const OCTANT_DIRECTIONS: Readonly<Record<number, CompassDirection>> = {
   0: 'east',
@@ -163,4 +171,104 @@ export function stepActorMoveToward(
     facing,
     aimAngleRad: angle,
   }
+}
+
+export function isWithinMeleeEngageStandoff(
+  playerPos: WorldPoint,
+  targetPos: WorldPoint,
+  skill: CombatSkillDef,
+  pxPerMeter = DEFAULT_WORLD_PX_PER_METER,
+  toleranceM = 0.05,
+): boolean {
+  if (skill.meleeContactStandoffM !== undefined) {
+    return computeGroundDistanceMeters(playerPos, targetPos, pxPerMeter) <= skill.meleeContactStandoffM + toleranceM
+  }
+  return Math.hypot(targetPos.x - playerPos.x, targetPos.y - playerPos.y) <= skill.engageRangePx
+}
+
+export function isWithinMeleeCastReach(
+  playerPos: WorldPoint,
+  target: { readonly position: WorldPoint; readonly bodyRadiusPx: number },
+  skill: CombatSkillDef,
+  pxPerMeter = DEFAULT_WORLD_PX_PER_METER,
+): boolean {
+  if (skill.meleeContactStandoffM !== undefined) {
+    const maxM = skill.meleeGapCloseRangeM ?? skill.meleeContactStandoffM + 0.15
+    return computeGroundDistanceMeters(playerPos, target.position, pxPerMeter) <= maxM
+  }
+  return Math.hypot(target.position.x - playerPos.x, target.position.y - playerPos.y) <= skill.engageRangePx + target.bodyRadiusPx + 32
+}
+
+export function computeMeleeEngageArrivalRadiusPx(
+  skill: CombatSkillDef,
+  pxPerMeter = DEFAULT_WORLD_PX_PER_METER,
+  factor = 0.96,
+): number {
+  if (skill.meleeContactStandoffM !== undefined) {
+    return Math.max(8, skill.meleeContactStandoffM * pxPerMeter * factor)
+  }
+  return skill.engageRangePx * factor
+}
+
+export function findNearestEnemyWithinMeleeGapClose<TActor extends WorldSpatialActor>(
+  playerPos: WorldPoint,
+  enemies: readonly TActor[],
+  skill: CombatSkillDef,
+  pxPerMeter = DEFAULT_WORLD_PX_PER_METER,
+): TActor | null {
+  const maxM = skill.meleeGapCloseRangeM ?? (skill.meleeContactStandoffM !== undefined ? skill.meleeContactStandoffM + 0.5 : 3.0)
+  let best: TActor | null = null
+  let bestDistM = Number.POSITIVE_INFINITY
+  for (const enemy of enemies) {
+    if (enemy.actorState === 'dead' || !enemy.combatEntity.alive || enemy.combatEntity.currentHp <= 0) continue
+    const dM = computeGroundDistanceMeters(playerPos, enemy.position, pxPerMeter)
+    if (dM <= maxM && dM < bestDistM) {
+      bestDistM = dM
+      best = enemy
+    }
+  }
+  return best
+}
+
+export function applyMeleeContactStandoffAssist(input: {
+  readonly player: WorldSpatialActor
+  readonly target: WorldSpatialActor | null
+  readonly skill: CombatSkillDef
+  readonly comboEntryMode?: 'chained' | 'from_stance'
+  readonly collisionWorld: WorldCollisionWorld
+  readonly worldSlice: WorldSlice
+  readonly pxPerMeter?: number
+}): void {
+  const { player, target, skill, comboEntryMode, collisionWorld, worldSlice } = input
+  if (skill.meleeContactStandoffM === undefined || !target) return
+  const pxPerMeter = input.pxPerMeter ?? DEFAULT_WORLD_PX_PER_METER
+  const standoffM = skill.meleeContactStandoffM
+  const maxGapM = skill.meleeGapCloseRangeM ?? 2.8
+  const distM = computeGroundDistanceMeters(player.position, target.position, pxPerMeter)
+  if (distM > maxGapM) return
+
+  let moved = false
+  if (distM > standoffM + 0.04) {
+    const dest = resolveStandoffPointFromTarget(player.position, target.position, standoffM, pxPerMeter)
+    const stepPx = Math.hypot(dest.x - player.position.x, dest.y - player.position.y)
+    const stepAngle = Math.atan2(dest.y - player.position.y, dest.x - player.position.x)
+    const sweep = collisionWorld.sweepDashStrike(player.position, stepAngle, stepPx, 0, true, [], 14)
+    player.position.x = sweep.destination.x
+    player.position.y = sweep.destination.y
+    moved = true
+  } else if (comboEntryMode !== 'chained' && distM < standoffM - 0.35) {
+    const dest = resolveStandoffPointFromTarget(player.position, target.position, standoffM - 0.12, pxPerMeter)
+    const next = collisionWorld.isPointBlocked(dest.x, dest.y, 14)
+      ? collisionWorld.clampWalkableStep(player.position, dest, 14)
+      : dest
+    player.position.x = next.x
+    player.position.y = next.y
+    moved = true
+  }
+  if (!moved) return
+  const aim = Math.atan2(target.position.y - player.position.y, target.position.x - player.position.x)
+  player.aimAngleRad = aim
+  player.facing = angleToWorldDirection(aim)
+  worldSlice.position = { x: Math.round(player.position.x), y: Math.round(player.position.y) }
+  worldSlice.facing = player.facing
 }

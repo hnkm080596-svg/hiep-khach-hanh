@@ -19,6 +19,7 @@ export const LAC_DUONG_TOWN_DEF: WorldZoneDef = {
   mapCoordinates: { x: 360, y: 160 },
   width: adaptedLacDuongBundle.zoneWidth,
   height: adaptedLacDuongBundle.zoneHeight,
+  pxPerMeter: 46,
   safeSpawn: adaptedLacDuongBundle.safeSpawn,
   defaultUnlocked: false,
   regionCategory: 'town',

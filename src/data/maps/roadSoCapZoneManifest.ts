@@ -19,6 +19,7 @@ export const ROAD_SO_CAP_ZONE_DEF: WorldZoneDef = {
   mapCoordinates: { x: 240, y: 210 },
   width: adaptedRoadBundle.zoneWidth,
   height: adaptedRoadBundle.zoneHeight,
+  pxPerMeter: 46,
   safeSpawn: adaptedRoadBundle.safeSpawn,
   defaultUnlocked: false,
   regionCategory: 'convoy_road',

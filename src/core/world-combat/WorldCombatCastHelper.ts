@@ -34,7 +34,11 @@ import { buildSpiritStrikeVfx, stepNatalWeaponCombatTimers } from './WorldCombat
 import type { PlayerActorState } from './WorldCombatPlayerOps'
 import { applyPassiveWardAuraCeilingAndInit } from './WorldDirectionalVitalTracker'
 import type { WorldGroundZoneSystem } from './WorldGroundZoneSystem'
-import { angleToWorldDirection } from './WorldNavSteering'
+import {
+  angleToWorldDirection,
+  applyMeleeContactStandoffAssist,
+  findNearestEnemyWithinMeleeGapClose,
+} from './WorldNavSteering'
 import type { WorldProjectileSystem } from './WorldProjectileSystem'
 import { buildSkillVfxEvent, resolveSkillStageDelivery, type ResolvedSkillDelivery } from './WorldSkillDeliverySystem'
 import type { WorldTimedStatusSystem } from './WorldTimedStatusSystem'
@@ -392,7 +396,7 @@ export function executeWorldSkillStage(input: {
   readonly skill: CombatSkillDef; readonly stage: SkillStageDeliverySpec; readonly aimPoint: WorldPoint | null; readonly castGroupId: string
   readonly collisionWorld: WorldCollisionWorld; readonly hitPipeline: CombatHitPipeline; readonly hitResolver: WorldCombatHitResolver
   readonly projectiles: WorldProjectileSystem; readonly groundZones: WorldGroundZoneSystem; readonly timedStatuses: WorldTimedStatusSystem
-  readonly baguaTracker?: WorldBaguaAndYinYangTracker
+  readonly baguaTracker?: WorldBaguaAndYinYangTracker; readonly pxPerMeter?: number
   readonly playerSlice: PlayerSlice; readonly worldSlice: WorldSlice; readonly equippedWeaponType?: WeaponQualificationKey
   readonly comboAnimStartOffsetSec?: number; readonly comboEntryMode?: 'chained' | 'from_stance'; readonly attackPoseDurationOverrideSec?: number
   readonly nowMs: number; readonly nextSeq: () => number; readonly pushVfx: (ev: SkillVfxEvent) => void
@@ -402,8 +406,21 @@ export function executeWorldSkillStage(input: {
   const { player, enemies, selectedTargetId, skill, stage, aimPoint, castGroupId, collisionWorld, hitPipeline, projectiles, timedStatuses, baguaTracker, worldSlice, nowMs, nextSeq, pushVfx, pushAudio } = input
   applyStageSelfBuffsAndIFrames({ skill, stage, player, vitals: hitPipeline.vitals, timedStatuses, equippedWeaponType: input.equippedWeaponType })
   baguaTracker?.applyStageMpWardAndTaunt(stage, player.position, enemies, nowMs, false)
-  const castOriginPos = { x: player.position.x, y: player.position.y }
   const lockedTarget = input.overrideLockedTarget ?? enemies.find((e) => e.id === selectedTargetId) ?? null
+  const standoffTarget =
+    lockedTarget && lockedTarget.actorState !== 'dead' && lockedTarget.combatEntity.alive
+      ? lockedTarget
+      : findNearestEnemyWithinMeleeGapClose(player.position, enemies, skill, input.pxPerMeter)
+  applyMeleeContactStandoffAssist({
+    player,
+    target: standoffTarget,
+    skill,
+    comboEntryMode: input.comboEntryMode,
+    collisionWorld,
+    worldSlice,
+    pxPerMeter: input.pxPerMeter,
+  })
+  const castOriginPos = { x: player.position.x, y: player.position.y }
   const behindTarget = tryApplyDashBehindTarget({ player, skill, stage, lockedTarget, enemies, collisionWorld, worldSlice })
   const effectiveAimPoint = behindTarget ? { x: behindTarget.position.x, y: behindTarget.position.y } : aimPoint
   const delivery = resolveSkillStageDelivery({ skill, stage, caster: player, lockedTarget: behindTarget ?? lockedTarget, enemies, collisionWorld, aimPoint: effectiveAimPoint })
