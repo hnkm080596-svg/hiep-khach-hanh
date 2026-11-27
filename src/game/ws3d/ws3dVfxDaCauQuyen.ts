@@ -1,44 +1,31 @@
-// Clean 1:1 Co Long impact billboard VFX controller for Vo Mon Da Cau Quyen:
-// Zero procedural floor rings, slash crescents, thrust cones, or ground decals.
-// Spawns only compact camera-facing billboards matching original Co Long clips:
-// - 133 Chinh Kich L/R: compact chest-level punch flash + radial streak + dark flak at t = 0.367-0.383s
-// - 134 Cau Quyen R/L: compact chest-level golden-orange punch flash at t = 0.375-0.383s (zero windup arc)
-// - 091 Tan Phach Hoi Sinh: subtle hand orb & absorb (0.00-0.65s) + Hit 1 (0.667s) & Hit 2 (0.917s) thunder bursts
+// Clean 1:1 Co Long VFX controller for Vo Mon Da Cau Quyen (133 Chinh Kich, 134 Cau Quyen, 091 Tan Phach Hoi Sinh).
+// Uses SubUV ShaderMaterial billboard pool (48 slots) + animated 4x4 thunderball hand orb + subtle pools wind hooks.
 
 import * as THREE from 'three'
 import type { SkillVfxEvent } from '@/core/contracts/worldRuntime'
-import type { Ws3dVfxAssetBank } from './ws3dVfxAssetBank'
+import { computeSubUvOffset, type Ws3dVfxAssetBank } from './ws3dVfxAssetBank'
+import {
+  BASE_CLIP_BY_PRESET,
+  DA_CAU_PRESET_IDS,
+  DC_BILLBOARD_FRAG,
+  DC_BILLBOARD_VERT,
+  buildCauQuyen134PreSpecs,
+  buildCauQuyen134StarburstSpecs,
+  buildChinhKich133PreSpecs,
+  buildChinhKich133StarburstSpecs,
+  buildFootSmokeSpecs,
+  buildTanPhach091Hit1Specs,
+  buildTanPhach091Hit2Specs,
+  buildTanPhach091WindupSpecs,
+  resolveTargetChestPoint,
+  type DaCauBillboardSpec,
+} from './ws3dVfxDaCauSpecs'
 import type { Ws3dVfxDecalManager } from './ws3dVfxDecals'
 import type { Ws3dVfxPools } from './ws3dVfxPools'
 import type { ShaolinVfxDispatchContext } from './ws3dVfxShaolinBursts'
 
 const NOOP_RAYCAST = (): void => undefined
-const BILLBOARD_POOL_SIZE = 16
-
-function resolveTargetChestPoint(
-  heroWx: number,
-  heroWz: number,
-  endWx: number,
-  endWz: number,
-): { readonly wx: number; readonly wz: number } {
-  const dx = heroWx - endWx
-  const dz = heroWz - endWz
-  const dist = Math.hypot(dx, dz)
-  if (dist <= 0.6) {
-    return { wx: endWx, wz: endWz }
-  }
-  const shift = 0.28 / dist
-  return { wx: endWx + dx * shift, wz: endWz + dz * shift }
-}
-
-const DA_CAU_PRESET_IDS = new Set([
-  'colong_133_chinh_kich_l',
-  'colong_133_chinh_kich_r',
-  'colong_134_cau_quyen_r',
-  'colong_134_cau_quyen_l',
-  'colong_091_tan_phach_cast',
-  'colong_091_tan_phach_hit2',
-])
+const BILLBOARD_POOL_SIZE = 48
 
 interface ScheduledPhaseAction {
   remainingSec: number
@@ -46,42 +33,74 @@ interface ScheduledPhaseAction {
   readonly run: (ctrl: Ws3dDaCauQuyenVfxController) => void
 }
 
-interface BillboardSpawnSpec {
-  readonly textureSlot: string
-  readonly colorHex: number
-  readonly blendMode: 'additive' | 'alpha'
-  readonly wx: number
-  readonly wy: number
-  readonly wz: number
-  readonly scaleM: number
-  readonly endScaleMult: number
-  readonly opacity: number
-  readonly ttlSec: number
-  readonly rollRad?: number
-  readonly spinRadPerSec?: number
-}
-
 interface DaCauBillboardSlot {
   readonly mesh: THREE.Mesh
-  readonly mat: THREE.MeshBasicMaterial
+  readonly mat: THREE.ShaderMaterial
   active: boolean
   textureSlot: string
   blendMode: 'additive' | 'alpha'
   elapsedSec: number
   ttlSec: number
+  baseWx: number
+  baseWy: number
+  baseWz: number
   baseScaleM: number
+  aspectW: number
   endScaleMult: number
   baseOpacity: number
   rollRad: number
   spinRadPerSec: number
+  cameraForwardBiasM: number
+  vx: number
+  vy: number
+  vz: number
+  gravity: number
+  drag: number
+  radialSpeedMps: number
+  radialOffsetM: number
+  subUvRows: number
+  subUvCols: number
+  fixedRow: number
+  startFrame: number
+  frameCount: number
 }
 
-const BASE_CLIP_BY_PRESET: Readonly<Record<string, { readonly clip: string; readonly sideSign: number; readonly defaultSec: number }>> = {
-  colong_133_chinh_kich_l: { clip: 'attack_dc_chinh_kich_l', sideSign: -1, defaultSec: 0.367 },
-  colong_133_chinh_kich_r: { clip: 'attack_dc_chinh_kich_r', sideSign: 1, defaultSec: 0.367 },
-  colong_134_cau_quyen_r: { clip: 'attack_dc_cau_quyen_r', sideSign: 1, defaultSec: 0.375 },
-  colong_134_cau_quyen_l: { clip: 'attack_dc_cau_quyen_l', sideSign: -1, defaultSec: 0.375 },
-  colong_091_tan_phach_cast: { clip: 'attack_dc_tan_phach_3', sideSign: 1, defaultSec: 0.667 },
+function createSubUvShaderMaterial(fallbackTex: THREE.Texture): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uMap: { value: fallbackTex },
+      uColor: { value: new THREE.Color(0xffffff) },
+      uOpacity: { value: 0 },
+      uUvRepeat: { value: new THREE.Vector2(1, 1) },
+      uUvOffset: { value: new THREE.Vector2(0, 0) },
+      uAdditive: { value: 1 },
+    },
+    vertexShader: DC_BILLBOARD_VERT,
+    fragmentShader: DC_BILLBOARD_FRAG,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    toneMapped: false,
+  })
+}
+
+function applySubUvUniforms(
+  mat: THREE.ShaderMaterial,
+  progressU: number,
+  rows: number,
+  cols: number,
+  fixedRow: number,
+  startFrame: number,
+  frameCount: number,
+): void {
+  const frameIdx =
+    fixedRow >= 0
+      ? fixedRow * cols + Math.min(cols - 1, Math.floor(progressU * cols))
+      : startFrame + Math.min(frameCount - 1, Math.floor(progressU * frameCount))
+  const rect = computeSubUvOffset(frameIdx, rows, cols)
+  ;(mat.uniforms.uUvRepeat!.value as THREE.Vector2).set(rect.repeatX, rect.repeatY)
+  ;(mat.uniforms.uUvOffset!.value as THREE.Vector2).set(rect.offsetX, rect.offsetY)
 }
 
 export class Ws3dDaCauQuyenVfxController {
@@ -90,8 +109,8 @@ export class Ws3dDaCauQuyenVfxController {
   private readonly pools: Ws3dVfxPools
   private readonly billboardGeo = new THREE.PlaneGeometry(1, 1)
   private readonly billboardPool: DaCauBillboardSlot[] = []
-  private readonly handOrbGeo = new THREE.PlaneGeometry(0.36, 0.36)
-  private readonly handOrbMat: THREE.MeshBasicMaterial
+  private readonly handOrbGeo = new THREE.PlaneGeometry(0.46, 0.46)
+  private readonly handOrbMat: THREE.ShaderMaterial
   private readonly handOrbMesh: THREE.Mesh
   private readonly tmpLeft = new THREE.Vector3()
   private readonly tmpRight = new THREE.Vector3()
@@ -115,16 +134,7 @@ export class Ws3dDaCauQuyenVfxController {
 
     const fallbackTex = assetBank.getFallbackTexture()
     for (let i = 0; i < BILLBOARD_POOL_SIZE; i += 1) {
-      const mat = new THREE.MeshBasicMaterial({
-        map: fallbackTex,
-        color: 0xffffff,
-        transparent: true,
-        opacity: 0,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-        blending: THREE.AdditiveBlending,
-        toneMapped: false,
-      })
+      const mat = createSubUvShaderMaterial(fallbackTex)
       const mesh = new THREE.Mesh(this.billboardGeo, mat)
       mesh.visible = false
       mesh.renderOrder = 18
@@ -138,26 +148,37 @@ export class Ws3dDaCauQuyenVfxController {
         blendMode: 'additive',
         elapsedSec: 0,
         ttlSec: 0.2,
+        baseWx: 0,
+        baseWy: 0,
+        baseWz: 0,
         baseScaleM: 0.5,
+        aspectW: 1,
         endScaleMult: 1.15,
         baseOpacity: 0.85,
         rollRad: 0,
         spinRadPerSec: 0,
+        cameraForwardBiasM: 0,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        gravity: 0,
+        drag: 0,
+        radialSpeedMps: 0,
+        radialOffsetM: 0,
+        subUvRows: 1,
+        subUvCols: 1,
+        fixedRow: -1,
+        startFrame: 0,
+        frameCount: 1,
       })
     }
 
     const orbTex = assetBank.getTexture('tex_dc_thunderball_w').texture
-    this.handOrbMat = new THREE.MeshBasicMaterial({
-      map: orbTex,
-      color: 0x76d6ff,
-      transparent: true,
-      opacity: 0,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-      blending: THREE.AdditiveBlending,
-      toneMapped: false,
-    })
+    this.handOrbMat = createSubUvShaderMaterial(orbTex)
+    ;(this.handOrbMat.uniforms.uColor!.value as THREE.Color).setHex(0x3eb8ff).multiplyScalar(1.25)
+    applySubUvUniforms(this.handOrbMat, 0, 4, 4, -1, 0, 16)
     this.handOrbMesh = new THREE.Mesh(this.handOrbGeo, this.handOrbMat)
+    this.handOrbMesh.userData = { textureSlot: 'hand_orb', subUvRows: 4, subUvCols: 4 }
     this.handOrbMesh.visible = false
     this.handOrbMesh.renderOrder = 19
     this.handOrbMesh.raycast = NOOP_RAYCAST
@@ -187,9 +208,9 @@ export class Ws3dDaCauQuyenVfxController {
     if (presetId.startsWith('colong_133_')) {
       this.scheduleChinhKich133(evt.rotationRad, meta.sideSign, meta.clip, meta.defaultSec, chest.wx, ctx.endY, chest.wz)
     } else if (presetId.startsWith('colong_134_')) {
-      this.scheduleCauQuyen134(evt.rotationRad, meta.clip, meta.defaultSec, chest.wx, ctx.endY, chest.wz)
+      this.scheduleCauQuyen134(evt.rotationRad, meta.sideSign, meta.clip, meta.defaultSec, chest.wx, ctx.endY, chest.wz)
     } else {
-      this.scheduleTanPhach091Cast(meta.clip, meta.defaultSec, chest.wx, ctx.endY, chest.wz)
+      this.scheduleTanPhach091Cast(evt.rotationRad, meta.clip, meta.defaultSec, chest.wx, ctx.endY, chest.wz)
     }
     return true
   }
@@ -251,17 +272,15 @@ export class Ws3dDaCauQuyenVfxController {
       this.handOrbMesh.visible = false
       return
     }
-    const liveTex = this.assetBank.getTexture('tex_dc_thunderball_w').texture
-    if (this.handOrbMat.map !== liveTex) {
-      this.handOrbMat.map = liveTex
-      this.handOrbMat.needsUpdate = true
-    }
+    this.handOrbMat.uniforms.uMap!.value = this.assetBank.getTexture('tex_dc_thunderball_w').texture
+    const frameProgress = ((this.handChargeElapsedSec * 24) % 16) / 16
+    applySubUvUniforms(this.handOrbMat, frameProgress, 4, 4, -1, 0, 16)
     this.handOrbMesh.visible = true
     this.handOrbMesh.position.copy(this.tmpRight)
-    const pulse = 0.78 + Math.sin(this.handChargeElapsedSec * 28) * 0.16
+    const pulse = 0.85 + Math.sin(this.handChargeElapsedSec * 28) * 0.18
     this.handOrbMesh.scale.setScalar(pulse)
     this.handOrbMesh.rotation.set(0, camYawRad, this.handChargeElapsedSec * 9.5)
-    this.handOrbMat.opacity = Math.min(0.86, this.handChargeRemainingSec * 4.2)
+    this.handOrbMat.uniforms.uOpacity!.value = Math.min(0.92, this.handChargeRemainingSec * 4.5)
   }
 
   private stepScheduledActions(dtSec: number, playerActiveAnimClip?: string | null): void {
@@ -285,6 +304,11 @@ export class Ws3dDaCauQuyenVfxController {
   }
 
   private stepBillboards(dtSec: number, camYawRad: number): void {
+    const camFwdX = Math.sin(camYawRad)
+    const camFwdZ = Math.cos(camYawRad)
+    const cosYaw = Math.cos(camYawRad)
+    const sinYaw = Math.sin(camYawRad)
+
     for (const slot of this.billboardPool) {
       if (!slot.active) continue
       slot.elapsedSec += dtSec
@@ -293,12 +317,36 @@ export class Ws3dDaCauQuyenVfxController {
         slot.mesh.visible = false
         continue
       }
+      slot.mat.uniforms.uMap!.value = this.assetBank.getTexture(slot.textureSlot).texture
       const u = Math.min(1, slot.elapsedSec / slot.ttlSec)
-      const env = u < 0.18 ? u / 0.18 : Math.pow(1 - (u - 0.18) / 0.82, 1.35)
-      const sc = slot.baseScaleM * (0.72 + (slot.endScaleMult - 0.72) * u)
-      slot.mesh.scale.setScalar(sc)
-      slot.mesh.rotation.set(0, camYawRad, slot.rollRad + slot.elapsedSec * slot.spinRadPerSec)
-      slot.mat.opacity = slot.baseOpacity * env
+      applySubUvUniforms(slot.mat, u, slot.subUvRows, slot.subUvCols, slot.fixedRow, slot.startFrame, slot.frameCount)
+
+      const dragFactor = slot.drag > 0 ? Math.max(0, 1 - slot.drag * dtSec) : 1
+      slot.vx *= dragFactor
+      slot.vy = slot.vy * dragFactor + slot.gravity * dtSec
+      slot.vz *= dragFactor
+      slot.baseWx += slot.vx * dtSec
+      slot.baseWy += slot.vy * dtSec
+      slot.baseWz += slot.vz * dtSec
+
+      if (slot.radialSpeedMps !== 0) {
+        slot.radialSpeedMps *= dragFactor
+        slot.radialOffsetM += slot.radialSpeedMps * dtSec
+      }
+      const curRoll = slot.rollRad + slot.elapsedSec * slot.spinRadPerSec
+      const rx = Math.cos(curRoll) * slot.radialOffsetM
+      const ry = Math.sin(curRoll) * slot.radialOffsetM
+      slot.mesh.position.set(
+        slot.baseWx + camFwdX * slot.cameraForwardBiasM + rx * cosYaw,
+        slot.baseWy + ry,
+        slot.baseWz + camFwdZ * slot.cameraForwardBiasM - rx * sinYaw,
+      )
+
+      const env = u < 0.08 ? 0.6 + 0.4 * (u / 0.08) : Math.pow(1 - (u - 0.08) / 0.92, 1.3)
+      const sc = slot.baseScaleM * (0.78 + (slot.endScaleMult - 0.78) * u)
+      slot.mesh.scale.set(sc * slot.aspectW, sc, 1)
+      slot.mesh.rotation.set(0, camYawRad, curRoll)
+      slot.mat.uniforms.uOpacity!.value = slot.baseOpacity * env
     }
   }
 
@@ -312,31 +360,67 @@ export class Ws3dDaCauQuyenVfxController {
     }
   }
 
-  private spawnBillboard(spec: BillboardSpawnSpec): void {
+  private spawnMany(specs: readonly DaCauBillboardSpec[]): void {
+    for (const s of specs) this.spawnBillboard(s)
+  }
+
+  private spawnBillboard(spec: DaCauBillboardSpec): void {
     const slot = this.billboardPool.find((s) => !s.active) ?? this.billboardPool[this.poolCursor++ % this.billboardPool.length]!
-    const tex = this.assetBank.getTexture(spec.textureSlot).texture
-    const nextBlend = spec.blendMode === 'additive' ? THREE.AdditiveBlending : THREE.NormalBlending
-    slot.mat.map = tex
-    slot.mat.color.setHex(spec.colorHex)
+    const rows = Math.max(1, spec.subUvRows ?? 1)
+    const cols = Math.max(1, spec.subUvCols ?? 1)
+    const fixedRow = spec.fixedRow ?? -1
+    const startFrame = spec.startFrame ?? 0
+    const frameCount = Math.max(1, spec.frameCount ?? rows * cols)
+    const isAdditive = spec.blendMode === 'additive'
+    const nextBlend = isAdditive ? THREE.AdditiveBlending : THREE.NormalBlending
+
+    slot.mat.uniforms.uMap!.value = this.assetBank.getTexture(spec.textureSlot).texture
+    ;(slot.mat.uniforms.uColor!.value as THREE.Color).setHex(spec.colorHex).multiplyScalar(spec.hdrBoost)
+    slot.mat.uniforms.uOpacity!.value = spec.opacity * 0.6
+    slot.mat.uniforms.uAdditive!.value = isAdditive ? 1 : 0
     if (slot.mat.blending !== nextBlend) {
       slot.mat.blending = nextBlend
+      slot.mat.needsUpdate = true
     }
-    slot.mat.opacity = 0
-    slot.mat.needsUpdate = true
+    applySubUvUniforms(slot.mat, 0, rows, cols, fixedRow, startFrame, frameCount)
 
     slot.active = true
     slot.textureSlot = spec.textureSlot
     slot.blendMode = spec.blendMode
     slot.elapsedSec = 0
     slot.ttlSec = Math.max(0.08, spec.ttlSec)
+    slot.baseWx = spec.wx
+    slot.baseWy = spec.wy
+    slot.baseWz = spec.wz
     slot.baseScaleM = spec.scaleM
+    slot.aspectW = spec.aspectW ?? 1
     slot.endScaleMult = spec.endScaleMult
     slot.baseOpacity = spec.opacity
     slot.rollRad = spec.rollRad ?? 0
     slot.spinRadPerSec = spec.spinRadPerSec ?? 0
+    slot.cameraForwardBiasM = spec.cameraForwardBiasM ?? 0
+    slot.vx = spec.vx ?? 0
+    slot.vy = spec.vy ?? 0
+    slot.vz = spec.vz ?? 0
+    slot.gravity = spec.gravity ?? 0
+    slot.drag = spec.drag ?? 0
+    slot.radialSpeedMps = spec.radialSpeedMps ?? 0
+    slot.radialOffsetM = 0
+    slot.subUvRows = rows
+    slot.subUvCols = cols
+    slot.fixedRow = fixedRow
+    slot.startFrame = startFrame
+    slot.frameCount = frameCount
+
     slot.mesh.position.set(spec.wx, spec.wy, spec.wz)
-    slot.mesh.scale.setScalar(spec.scaleM * 0.72)
-    slot.mesh.userData = { textureSlot: spec.textureSlot, blendMode: spec.blendMode }
+    slot.mesh.scale.set(spec.scaleM * 0.78 * slot.aspectW, spec.scaleM * 0.78, 1)
+    slot.mesh.userData = {
+      textureSlot: spec.textureSlot,
+      blendMode: spec.blendMode,
+      subUvRows: rows,
+      subUvCols: cols,
+      fixedRow,
+    }
     slot.mesh.visible = true
   }
 
@@ -349,191 +433,136 @@ export class Ws3dDaCauQuyenVfxController {
     endY: number,
     endWz: number,
   ): void {
-    const preSec = Math.max(0.05, impactSec - 0.008)
     this.scheduled.push({
-      remainingSec: preSec,
+      remainingSec: Math.max(0.05, impactSec - 0.017),
+      abortIfNotClip: clipName,
+      run: (c) => c.spawnMany(buildFootSmokeSpecs(c.heroWx, c.heroY, c.heroWz, rotRad, sideSign, 0.72, 0.45)),
+    })
+    this.scheduled.push({
+      remainingSec: Math.max(0.05, impactSec - 0.008),
       abortIfNotClip: clipName,
       run: (c) => {
         const ix = endWx - Math.sin(rotRad) * (0.08 * sideSign)
         const iz = endWz + Math.cos(rotRad) * (0.08 * sideSign)
-        c.spawnBillboard({
-          textureSlot: 'tex_dc_flak_w',
-          colorHex: 0x3b3530,
-          blendMode: 'alpha',
-          wx: ix,
-          wy: endY + 1.18,
-          wz: iz,
-          scaleM: 0.48,
-          endScaleMult: 1.28,
-          opacity: 0.85,
-          ttlSec: 0.24,
-          rollRad: sideSign * 0.35,
-        })
-        c.spawnBillboard({
-          textureSlot: 'tex_dc_line_ray_w',
-          colorHex: 0xd4ecff,
-          blendMode: 'additive',
-          wx: ix,
-          wy: endY + 1.18,
-          wz: iz,
-          scaleM: 0.5,
-          endScaleMult: 1.18,
-          opacity: 0.82,
-          ttlSec: 0.18,
-          rollRad: sideSign * 0.2,
-        })
-        c.pools.spawnImpactLight(ix, endY, iz, 0xffd2a0, 1.8, 1.0, c.nightFactor)
-      },
-    })
-    this.scheduled.push({
-      remainingSec: impactSec + 0.016,
-      abortIfNotClip: clipName,
-      run: (c) => {
-        c.spawnBillboard({
-          textureSlot: 'tex_hit_flash_burst',
-          colorHex: 0xffa654,
-          blendMode: 'additive',
-          wx: endWx,
-          wy: endY + 1.18,
-          wz: endWz,
-          scaleM: 0.56,
-          endScaleMult: 1.15,
-          opacity: 0.84,
-          ttlSec: 0.16,
-        })
-      },
-    })
-  }
-
-  private scheduleCauQuyen134(
-    rotRad: number,
-    clipName: string,
-    impactSec: number,
-    endWx: number,
-    endY: number,
-    endWz: number,
-  ): void {
-    // Pure impact punch flash only: zero windup crescent arcs or floor rings.
-    this.scheduled.push({
-      remainingSec: Math.max(0.05, impactSec),
-      abortIfNotClip: clipName,
-      run: (c) => {
-        c.spawnBillboard({
-          textureSlot: 'tex_dc_line_ray_w',
-          colorHex: 0xffe6ba,
-          blendMode: 'additive',
-          wx: endWx,
-          wy: endY + 1.18,
-          wz: endWz,
-          scaleM: 0.48,
-          endScaleMult: 1.15,
-          opacity: 0.78,
-          ttlSec: 0.17,
-          rollRad: rotRad * 0.25,
-        })
-        c.pools.spawnImpactLight(endWx, endY, endWz, 0xffe4b8, 1.9, 1.05, c.nightFactor)
+        c.spawnMany(buildChinhKich133PreSpecs(ix, endY, iz, rotRad, sideSign))
+        c.pools.spawnImpactLight(ix, endY, iz, 0xffd2a0, 2.1, 1.15, c.nightFactor)
       },
     })
     this.scheduled.push({
       remainingSec: impactSec + 0.008,
       abortIfNotClip: clipName,
       run: (c) => {
-        c.spawnBillboard({
-          textureSlot: 'tex_hit_flash_burst',
-          colorHex: 0xffa852,
-          blendMode: 'additive',
-          wx: endWx,
-          wy: endY + 1.18,
-          wz: endWz,
-          scaleM: 0.56,
-          endScaleMult: 1.15,
-          opacity: 0.85,
-          ttlSec: 0.17,
-        })
-        c.onImpulseFn?.(0, 1.2)
+        c.spawnMany(buildChinhKich133StarburstSpecs(endWx, endY, endWz, sideSign))
+        c.onImpulseFn?.(12, 1.4)
       },
     })
   }
 
-  private scheduleTanPhach091Cast(clipName: string, hit1Sec: number, endWx: number, endY: number, endWz: number): void {
+  private scheduleCauQuyen134(
+    rotRad: number,
+    sideSign: number,
+    clipName: string,
+    impactSec: number,
+    endWx: number,
+    endY: number,
+    endWz: number,
+  ): void {
+    this.scheduled.push({
+      remainingSec: 0.25,
+      abortIfNotClip: clipName,
+      run: (c) => c.spawnMany(buildFootSmokeSpecs(c.heroWx, c.heroY, c.heroWz, rotRad, sideSign, 0.62, 0.42)),
+    })
+    this.scheduled.push({
+      remainingSec: 0.285,
+      abortIfNotClip: clipName,
+      run: (c) => {
+        c.pools.spawnMeshFx({
+          meshKind: 'slash_arc_wide',
+          textureSlot: 'tex_dc_pale_hook_arc',
+          blendMode: 'alpha',
+          colorHex: 0xcfd9e0,
+          hdrIntensity: 1.15,
+          opacityScale: 0.52,
+          wx: (c.heroWx + endWx) * 0.5,
+          wy: c.heroY + 1.24,
+          wz: (c.heroWz + endWz) * 0.5,
+          rotationRad: rotRad,
+          scaleM: 0.92,
+          ttlSec: 0.24,
+        })
+      },
+    })
+    this.scheduled.push({
+      remainingSec: Math.max(0.05, impactSec - 0.008),
+      abortIfNotClip: clipName,
+      run: (c) => {
+        c.spawnMany(buildCauQuyen134PreSpecs(endWx, endY, endWz, rotRad))
+        c.pools.spawnImpactLight(endWx, endY, endWz, 0xffe4b8, 2.2, 1.2, c.nightFactor)
+      },
+    })
+    this.scheduled.push({
+      remainingSec: impactSec + 0.008,
+      abortIfNotClip: clipName,
+      run: (c) => {
+        c.spawnMany(buildCauQuyen134StarburstSpecs(endWx, endY, endWz, rotRad, sideSign))
+        c.onImpulseFn?.(14, 1.6)
+      },
+    })
+  }
+
+  private scheduleTanPhach091Cast(
+    rotRad: number,
+    clipName: string,
+    hit1Sec: number,
+    endWx: number,
+    endY: number,
+    endWz: number,
+  ): void {
     this.handChargeRemainingSec = Math.max(0.25, hit1Sec - 0.017)
     this.handChargeElapsedSec = 0
-    this.spawnBillboard({
-      textureSlot: 'tex_dc_electric_absorb',
-      colorHex: 0x76ccff,
-      blendMode: 'additive',
-      wx: this.heroWx,
-      wy: this.heroY + 1.06,
-      wz: this.heroWz,
-      scaleM: 0.48,
-      endScaleMult: 1.08,
-      opacity: 0.72,
-      ttlSec: Math.min(0.42, this.handChargeRemainingSec),
-      spinRadPerSec: 4.5,
+    this.spawnMany(buildTanPhach091WindupSpecs(this.heroWx, this.heroY, this.heroWz, Math.min(0.58, this.handChargeRemainingSec)))
+
+    this.scheduled.push({
+      remainingSec: 0.12,
+      abortIfNotClip: clipName,
+      run: (c) => {
+        c.spawnMany(buildFootSmokeSpecs(c.heroWx, c.heroY, c.heroWz, rotRad, 1, 0.92, 0.5))
+        c.pools.spawnMeshFx({
+          meshKind: 'shockwave_ring',
+          textureSlot: 'tex_vd_fluid_wave_lines',
+          blendMode: 'additive',
+          colorHex: 0x469cf3,
+          hdrIntensity: 1.35,
+          opacityScale: 0.48,
+          wx: c.heroWx,
+          wy: c.heroY + 0.06,
+          wz: c.heroWz,
+          rotationRad: 0,
+          scaleM: 1.15,
+          ttlSec: 0.46,
+        })
+      },
     })
     this.scheduled.push({
       remainingSec: Math.max(0.1, hit1Sec),
       abortIfNotClip: clipName,
       run: (c) => {
         c.handChargeRemainingSec = 0
-        c.spawnBillboard({
-          textureSlot: 'tex_dc_thunderball_w',
-          colorHex: 0x62ccff,
-          blendMode: 'additive',
-          wx: endWx,
-          wy: endY + 1.18,
-          wz: endWz,
-          scaleM: 0.68,
-          endScaleMult: 1.22,
-          opacity: 0.88,
-          ttlSec: 0.22,
-          spinRadPerSec: 6.0,
-        })
-        c.spawnBillboard({
-          textureSlot: 'tex_hit_flash_burst',
-          colorHex: 0xb8e6ff,
-          blendMode: 'additive',
-          wx: endWx,
-          wy: endY + 1.18,
-          wz: endWz,
-          scaleM: 0.54,
-          endScaleMult: 1.15,
-          opacity: 0.82,
-          ttlSec: 0.2,
-        })
-        c.pools.spawnImpactLight(endWx, endY, endWz, 0x76d6ff, 2.8, 1.35, c.nightFactor)
+        c.spawnMany(buildTanPhach091Hit1Specs(endWx, endY, endWz))
+        c.pools.spawnImpactLight(endWx, endY, endWz, 0x76d6ff, 3.0, 1.5, c.nightFactor)
         c.onImpulseFn?.(20, 2.2)
       },
+    })
+    this.scheduled.push({
+      remainingSec: hit1Sec + 0.1,
+      abortIfNotClip: clipName,
+      run: (c) => c.spawnMany(buildFootSmokeSpecs(c.heroWx, c.heroY, c.heroWz, rotRad, 1, 0.68, 0.45)),
     })
   }
 
   private spawnTanPhach091Hit2(endWx: number, endY: number, endWz: number): void {
-    this.spawnBillboard({
-      textureSlot: 'tex_dc_thunderball_w',
-      colorHex: 0x5cc4ff,
-      blendMode: 'additive',
-      wx: endWx,
-      wy: endY + 1.18,
-      wz: endWz,
-      scaleM: 0.8,
-      endScaleMult: 1.24,
-      opacity: 0.9,
-      ttlSec: 0.24,
-      spinRadPerSec: -7.5,
-    })
-    this.spawnBillboard({
-      textureSlot: 'tex_hit_flash_burst',
-      colorHex: 0xaee2ff,
-      blendMode: 'additive',
-      wx: endWx,
-      wy: endY + 1.18,
-      wz: endWz,
-      scaleM: 0.64,
-      endScaleMult: 1.18,
-      opacity: 0.85,
-      ttlSec: 0.22,
-    })
-    this.pools.spawnImpactLight(endWx, endY, endWz, 0x7ad8ff, 3.2, 1.5, this.nightFactor)
+    this.spawnMany(buildTanPhach091Hit2Specs(endWx, endY, endWz))
+    this.pools.spawnImpactLight(endWx, endY, endWz, 0x7ad8ff, 3.6, 1.65, this.nightFactor)
     this.onImpulseFn?.(32, 4.0)
   }
 }
