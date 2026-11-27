@@ -49,6 +49,7 @@ export function engagePlayerFacingLock(input: {
   readonly worldSlice: WorldSlice
 }): void {
   const { player, skill, stage, target, aimPoint, worldSlice } = input
+  if (stage.freeDirectionalDash) return
   const aliveTarget =
     target && target.actorState !== 'dead' && target.combatEntity.alive && target.combatEntity.currentHp > 0
       ? target

@@ -1,7 +1,7 @@
 // Pure data catalog for Sect #2: Vo Dang Phai (Hanh Tho, Orthodox, 17c-sect-02-vo-dang.md).
 // Defines 2 Slot-1 Cultivation methods, 3 Slot-2 Combat Boxes, 6 Passives, 4 Ranks, and 3 Trial steps.
 
-import type { CombatSkillDef } from '../../../contracts/combat'
+import type { CombatSkillDef, HeroStanceVisualMode } from '../../../contracts/combat'
 import { dualSealAffixDefSchema, type DualSealAffixDef } from '../../../contracts/dualSealAffix'
 import {
   combatHeartMethodDefSchema,
@@ -15,9 +15,11 @@ import {
 } from '../../../contracts/progression'
 import type { WeaponQualificationKey } from '../../../contracts/qualifications'
 import type { StatKey } from '../../../contracts/stats'
-import type { ElementType } from '../../../foundation/element'
 import type { RealmId } from '../../../foundation/realm'
 import type { SectRankDuty } from '../../MartialSectKit'
+import { CHAN_VO_THAT_TIET_SKILLS } from './chanVoThatTietSkills'
+import { LUONG_NGHI_HOA_KINH_SKILLS } from './luongNghiHoaKinhSkills'
+import { THAI_CUC_VO_CHIEU_SKILLS } from './thaiCucVoChieuSkills'
 
 export const VO_DANG_SECT_ID = 'vo_dang'
 
@@ -78,68 +80,6 @@ export const VO_DANG_CULTIVATION_METHODS: readonly CultivationHeartMethodDef[] =
   },
 ].map((m) => cultivationHeartMethodDefSchema.parse(m))
 
-function makeWudangSkill(
-  skillId: string,
-  slotId: CombatSkillDef['slotId'],
-  element: ElementType | 'physical',
-  powerMultiplier: number,
-  mpCost: number,
-  cooldownSec: number,
-  engageRangePx: number,
-  targetingMode: CombatSkillDef['stages'][number]['targetingMode'],
-  aoeRadiusPx: number,
-): CombatSkillDef {
-  return {
-    skillId,
-    slotId,
-    nameKey: `skills.${skillId}.name`,
-    descriptionKey: `skills.${skillId}.desc`,
-    element,
-    damageType: element === 'physical' ? 'physical' : 'elemental',
-    damageComponents:
-      element === 'physical'
-        ? [{ kind: 'physical', ratio: 1 }]
-        : [
-            { kind: 'physical', ratio: 0.4 },
-            { kind: 'element', element, ratio: 0.6 },
-          ],
-    powerMultiplier,
-    mpCost,
-    cooldownSec,
-    engageRangePx,
-    ...(element === 'physical' ? {} : { sealElement: element, sealStacksToAdd: 1 }),
-    canTriggerReactions: element !== 'physical',
-    comboExecutionMode: 'per_cast_cycle',
-    audioId: 'gl_skill_empty_001',
-    stages: [
-      {
-        stageId: `${skillId}_stage_1`,
-        animKey: 'attack',
-        animFrames: 8,
-        animFps: 16,
-        contactFrame: 4,
-        stagePowerRatio: 1,
-        targetingMode,
-        forwardGroundOffsetPx: 30,
-        defaultAoeRadiusPx: aoeRadiusPx,
-        ...(targetingMode === 'melee_arc' ? { arcAngleDeg: 145 } : {}),
-        ...(targetingMode === 'dash_strike' ? { dashDistancePx: Math.min(185, engageRangePx) } : {}),
-        vfx: {
-          burstKind: `${skillId}_fx`,
-          vfxPackId: slotId === 'ultimate' ? 'vfx_wuxing_burst' : 'vfx_slash_basic',
-          vfxFps: 24,
-          vfxStartFrame: 0,
-          vfxEndFrame: 10,
-          vfxPeakFrame: 4,
-          anchorPlane: slotId === 'ultimate' ? 'ground_25d' : 'body_25d',
-          verticalOffsetPx: 0,
-          worldScale: slotId === 'ultimate' ? 1.5 : 1.0,
-        },
-      },
-    ],
-  }
-}
-
 function makeWudangNode(
   nodeId: string,
   stat: StatKey,
@@ -181,6 +121,7 @@ function makeWudangBox(
   weaponQualification: WeaponQualificationKey,
   skills: readonly CombatSkillDef[],
   nodes: readonly HeartMethodNodeDef[],
+  stanceVisualMode?: HeroStanceVisualMode,
 ): CombatHeartMethodDef {
   return combatHeartMethodDefSchema.parse({
     id,
@@ -189,6 +130,7 @@ function makeWudangBox(
     rarity: 'epic',
     archetype,
     weaponQualification,
+    ...(stanceVisualMode ? { stanceVisualMode } : {}),
     sectExclusive: true,
     requiredSectId: VO_DANG_SECT_ID,
     maxLevel: 20,
@@ -202,15 +144,10 @@ export const VO_DANG_COMBAT_BOXES: readonly CombatHeartMethodDef[] = [
     'wudang_thai_cuc_vo_chieu',
     'sword',
     'sword',
+    THAI_CUC_VO_CHIEU_SKILLS,
     [
-      makeWudangSkill('nhieu_chi_nhu_kiem', 'auto', 'earth', 1.05, 0, 0, 92, 'melee_arc', 64),
-      makeWudangSkill('vong_tron_thai_cuc', 'special', 'earth', 1.52, 14, 4.8, 120, 'self_aoe', 92),
-      makeWudangSkill('the_van_dap_khong', 'agile', 'physical', 1.22, 10, 5.2, 185, 'dash_strike', 56),
-      makeWudangSkill('vo_chieu_kiem_y', 'ultimate', 'earth', 2.42, 28, 10.5, 165, 'ground_target', 140),
-    ],
-    [
-      makeWudangNode('wd_tc_equilibrium', 'maxEarthArmor', 110, [], 'special'),
-      makeWudangNode('wd_tc_earth_pierce', 'earthPenetration', 6, ['wd_tc_equilibrium'], 'ultimate'),
+      makeWudangNode('wd_tc_equilibrium', 'maxEarthArmor', 110, [], 'auto'),
+      makeWudangNode('wd_tc_earth_pierce', 'earthPenetration', 6, ['wd_tc_equilibrium'], 'agile'),
       makeWudangPassiveNode('wd_tc_unlock_the_van', 'wd_the_van_nhe_than', ['wd_tc_equilibrium']),
     ],
   ),
@@ -218,12 +155,7 @@ export const VO_DANG_COMBAT_BOXES: readonly CombatHeartMethodDef[] = [
     'wudang_luong_nghi_hoa_kinh',
     'body',
     'fist',
-    [
-      makeWudangSkill('vo_dang_mien_chuong', 'auto', 'earth', 1.06, 0, 0, 78, 'single_target', 52),
-      makeWudangSkill('van_thu_ta_luc', 'special', 'earth', 1.56, 15, 5.0, 110, 'melee_arc', 88),
-      makeWudangSkill('lam_tuoc_phan_bo', 'agile', 'physical', 1.2, 10, 5.4, 170, 'dash_strike', 54),
-      makeWudangSkill('ho_trao_tuyet_ho', 'ultimate', 'earth', 2.38, 28, 11.0, 145, 'single_target', 110),
-    ],
+    LUONG_NGHI_HOA_KINH_SKILLS,
     [
       {
         ...makeWudangNode('wd_ln_mien_kinh', 'defense', 26, [], 'auto'),
@@ -240,17 +172,13 @@ export const VO_DANG_COMBAT_BOXES: readonly CombatHeartMethodDef[] = [
     'wudang_chan_vo_that_tiet',
     'sword',
     'sword',
+    CHAN_VO_THAT_TIET_SKILLS,
     [
-      makeWudangSkill('thuan_duong_kiem_khi', 'auto', 'fire', 1.04, 0, 0, 145, 'single_target', 54),
-      makeWudangSkill('bat_quai_ngu_khi', 'special', 'earth', 1.54, 16, 4.6, 155, 'ground_target', 115),
-      makeWudangSkill('hac_duc_phieu_dieu', 'agile', 'water', 1.22, 11, 5.5, 180, 'dash_strike', 60),
-      makeWudangSkill('bac_dau_that_tinh', 'ultimate', 'earth', 2.48, 30, 11.2, 170, 'self_aoe', 148),
-    ],
-    [
-      makeWudangNode('wd_cv_reaction', 'reactionEffectPercent', 0.08, [], 'ultimate'),
+      makeWudangNode('wd_cv_reaction', 'reactionEffectPercent', 0.08, [], 'auto'),
       makeWudangNode('wd_cv_mp_regen', 'mpRegenPerSecond', 2.5, ['wd_cv_reaction'], 'special'),
       makeWudangPassiveNode('wd_cv_unlock_bat_quai', 'wd_bat_quai_ho_the', ['wd_cv_reaction']),
     ],
+    'floating_back_swords',
   ),
 ]
 

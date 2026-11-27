@@ -110,14 +110,16 @@ export class Ws3dWorldHost {
     const { sunLight, hemiLight, bounceLight } = createWs3dSceneLights(this.scene)
     this.sunLight = sunLight
     const { renderer, postPipeline } = createWs3dWebglPipeline(this.canvas, this.scene, this.camera, this.viewW, this.viewH)
-    this.renderer = renderer
-    this.postPipeline = postPipeline
+    this.renderer = renderer; this.postPipeline = postPipeline
 
     this.dayNight = new Ws3dDayNightController({ scene: this.scene, sunLight, hemiLight, bounceLight })
     this.actorLayer = new Ws3dActorLayer(this.assetCache, options.translate)
     this.vfxLayer = new Ws3dVfxLayer(this.assetCache)
     this.vfxLayer.setHeroHandPositionResolver((l, r) => this.actorLayer.sampleHeroHandWorldPositions(l, r))
+    this.vfxLayer.setHeroSwordTipResolver((outTip) => this.actorLayer.sampleHeroSwordTipWorldPosition(outTip))
     this.vfxLayer.setHeroAfterimageSpawner((clip, hex) => this.actorLayer.spawnHeroAfterimageClone(clip, hex))
+    this.actorLayer.setSpiritSwordTemplateListener((wp) => this.vfxLayer.getVoDangChanVoVfxController().attachModularSwordTemplate(wp))
+    this.vfxLayer.getDebuffVisualsController().setBigDipperZonePredicate((wx, wz) => this.vfxLayer.getVoDangChanVoVfxController().isWorldPointInBigDipper(wx, wz))
     this.collisionDebug = new Ws3dCollisionDebugOverlay(options.initialCollisionDebug ?? false)
     this.ambientAudio = new WorldAmbientAudioController(options.audioBridge)
     this.scene.add(this.actorLayer.root, this.vfxLayer.root, this.collisionDebug.root)
@@ -147,15 +149,11 @@ export class Ws3dWorldHost {
     this.startLoop()
   }
 
-  private getCoordMapper(): Ws3dCoordMapper {
-    return this.zoneHandle?.coordMapper ?? DEFAULT_WS3D_COORD_MAPPER
-  }
+  private getCoordMapper(): Ws3dCoordMapper { return this.zoneHandle?.coordMapper ?? DEFAULT_WS3D_COORD_MAPPER }
 
   private collectInteractiveMeshes(): readonly THREE.Object3D[] {
     this.interactiveMeshesBuffer.length = 0
-    if (this.zoneHandle) {
-      for (const m of this.zoneHandle.interactiveMeshes) this.interactiveMeshesBuffer.push(m)
-    }
+    if (this.zoneHandle) for (const m of this.zoneHandle.interactiveMeshes) this.interactiveMeshesBuffer.push(m)
     for (const m of this.actorLayer.getInteractiveMeshes()) this.interactiveMeshesBuffer.push(m)
     return this.interactiveMeshesBuffer
   }
@@ -164,29 +162,21 @@ export class Ws3dWorldHost {
     const seq = (this.zoneBuildSeq += 1)
     if (!initialBoot) this.options.onZoneTransitionChange?.(true, zoneDef.id)
 
-    const prevZone = this.zoneHandle
-    const prevZoneId = this.activeZoneDef.id
+    const prevZone = this.zoneHandle; const prevZoneId = this.activeZoneDef.id
     this.zoneHandle = null
-    if (prevZone) {
-      prevZone.dispose()
-      this.assetCache.disposeZoneTextures(prevZoneId)
-    }
+    if (prevZone) { prevZone.dispose(); this.assetCache.disposeZoneTextures(prevZoneId) }
 
-    this.activeZoneDef = zoneDef
-    this.activeManifest = groundManifest
+    this.activeZoneDef = zoneDef; this.activeManifest = groundManifest
     this.dayNight.clearGlowTargets()
     this.suppressedPortals = collectArrivalSuppressedPortals(zoneDef, this.lastSnapshot.player.x, this.lastSnapshot.player.y)
-    this.actorLayer.clearEnemies()
-    this.actorLayer.setNpcPlacements(zoneDef.npcPlacements ?? [])
+    this.actorLayer.clearEnemies(); this.actorLayer.setNpcPlacements(zoneDef.npcPlacements ?? [])
     this.collisionDebug.buildStatic(zoneDef, groundManifest)
 
     const handle = await buildWs3dZone({ assetCache: this.assetCache, dayNight: this.dayNight, zoneDef, groundManifest })
     if (this.destroyed || seq !== this.zoneBuildSeq) { handle.dispose(); return }
     this.zoneHandle = handle
-    this.actorLayer.setCoordMapper(handle.coordMapper)
-    this.actorLayer.setGroundHeightResolver(handle.getGroundHeight)
-    this.vfxLayer.setCoordMapper(handle.coordMapper)
-    this.vfxLayer.setGroundHeightResolver(handle.getGroundHeight)
+    this.actorLayer.setCoordMapper(handle.coordMapper); this.actorLayer.setGroundHeightResolver(handle.getGroundHeight)
+    this.vfxLayer.setCoordMapper(handle.coordMapper); this.vfxLayer.setGroundHeightResolver(handle.getGroundHeight)
     this.collisionDebug.buildStatic(zoneDef, groundManifest, handle.getGroundHeight, handle.coordMapper)
     const sp = handle.coordMapper.coreToWorldXZ(this.lastSnapshot.player.x, this.lastSnapshot.player.y)
     this.smoothHeroY = handle.getGroundHeight(sp.wx, sp.wz)
@@ -201,10 +191,8 @@ export class Ws3dWorldHost {
     const nextH = Math.max(240, this.options.container.clientHeight || this.viewH)
     if (nextW === this.viewW && nextH === this.viewH) return
     this.viewW = nextW; this.viewH = nextH
-    this.camera.aspect = nextW / nextH
-    this.camera.updateProjectionMatrix()
-    this.renderer?.setSize(nextW, nextH, false)
-    this.postPipeline?.setSize(nextW, nextH)
+    this.camera.aspect = nextW / nextH; this.camera.updateProjectionMatrix()
+    this.renderer?.setSize(nextW, nextH, false); this.postPipeline?.setSize(nextW, nextH)
   }
 
   private startLoop(): void {
@@ -214,8 +202,7 @@ export class Ws3dWorldHost {
       this.rafId = requestAnimationFrame(tick)
       if (this.paused) { this.lastFrameTimestampMs = nowMs; return }
       const deltaMs = this.lastFrameTimestampMs === null ? 16 : Math.min(100, Math.max(1, nowMs - this.lastFrameTimestampMs))
-      this.lastFrameTimestampMs = nowMs
-      this.stepSimulationFrame(deltaMs)
+      this.lastFrameTimestampMs = nowMs; this.stepSimulationFrame(deltaMs)
     }
     this.rafId = requestAnimationFrame(tick)
   }
@@ -227,6 +214,19 @@ export class Ws3dWorldHost {
     this.camera.position.x += Math.sin(this.shakeClockSec * 78) * ampM
     this.camera.position.y += Math.cos(this.shakeClockSec * 94) * ampM * 0.65
     this.shakeAmplitudePx *= Math.exp(-dtSec / 0.055)
+  }
+
+  private syncHeroParryVisuals(snapshot: WorldCombatStateSnapshot): void {
+    if (snapshot.vfxEvents.some((e) => e.burstKind === 'parry_riposte_finisher')) {
+      this.actorLayer.notifyHeroParryEvent('execute')
+      return
+    }
+    const parryClash = snapshot.vfxEvents.some((e) => e.kind === 'parry_clash' || e.burstKind === 'parry_clash')
+    const parryStanceActivated =
+      !snapshot.player.activeAnimClip &&
+      !snapshot.vfxEvents.some((e) => e.kind === 'skill_burst' || e.kind === 'projectile') &&
+      snapshot.audioEvents.some((a) => a.id === 'q_blade_voice')
+    if (parryClash || parryStanceActivated) this.actorLayer.notifyHeroParryEvent('parry')
   }
 
   public stepSimulationFrame(deltaMs: number): void {
@@ -257,12 +257,17 @@ export class Ws3dWorldHost {
     this.zoneHandle?.update(dtSec, snapshot.simElapsedSeconds, this.camera.position, this.heroWorldPos, dayNightState, this.envMode.weather, CAM_AWAY_XZ)
     const actorDtSec = this.hitstopRemainingSec > 0 ? 0 : dtSec
     if (this.hitstopRemainingSec > 0) this.hitstopRemainingSec = Math.max(0, this.hitstopRemainingSec - dtSec)
+    this.syncHeroParryVisuals(snapshot)
     this.actorLayer.update(snapshot.player, snapshot.enemies, snapshot.simElapsedSeconds, camYawRad, this.zoneHandle?.isPlayerOccluded() ?? false, actorDtSec, dayNightState)
-    this.vfxLayer.enqueueEvents(snapshot.vfxEvents)
+    this.vfxLayer.setPlayerEquippedWeaponType(snapshot.player.equippedWeaponType ?? null)
+    this.vfxLayer.getDebuffVisualsController().setActiveGroundZones(snapshot.activeGroundZones); this.vfxLayer.enqueueEvents(snapshot.vfxEvents)
     this.vfxLayer.update(dtSec, snapshot.player.x, snapshot.player.y, camYawRad, {
       activeProjectiles: snapshot.activeProjectiles, activeGroundZones: snapshot.activeGroundZones, activeEnemies: snapshot.enemies,
-      nightFactor: dayNightState.nightFactor, playerActiveAnimClip: snapshot.player.activeAnimClip ?? null,
-      playerWeaponAuraKind: snapshot.player.weaponAuraKind ?? null, playerGroundAuraKind: snapshot.player.groundAuraKind ?? null,
+      nightFactor: dayNightState.nightFactor, playerEquippedWeaponType: snapshot.player.equippedWeaponType ?? null,
+      playerActiveAnimClip: snapshot.player.activeAnimClip ?? null,
+      playerWeaponAuraKind: snapshot.player.weaponAuraKind ?? null, playerBodyAuraKind: snapshot.player.bodyAuraKind ?? null,
+      playerWard: snapshot.player.ward, playerMaxHp: snapshot.player.maxHp, playerAlive: snapshot.player.alive,
+      playerGroundAuraKind: snapshot.player.groundAuraKind ?? null, playerBaguaLitMask: snapshot.player.baguaLitMask ?? 0,
       playerTransformBuffRemainingSec: snapshot.player.activeTransformBuffRemainingSec ?? 0, playerFacingYawRad: this.actorLayer.getHeroVisualYawRad(),
     })
     this.actorLayer.setHeroVisualVanished(this.vfxLayer.isHeroVisualVanished())

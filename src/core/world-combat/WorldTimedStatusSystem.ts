@@ -3,25 +3,18 @@
 // and caster temp buffs. Pure deterministic simulation with zero Date.now() or skillId branching.
 
 import {
-  isPvpCombatContext,
-  type CombatContext,
-  type CombatEntity,
-  type DebuffVisualKind,
-  type SkillDotSpec,
-  type SkillMaxHpShredSpec,
-  type SkillSlotId,
+  isPvpCombatContext, type CombatContext, type CombatEntity, type DebuffVisualKind,
+  type SkillDotSpec, type SkillMaxHpShredSpec, type SkillSlotId, type SkillVortexPullSpec,
 } from '../contracts/combat'
 import type { StatModifier } from '../contracts/stats'
 import type { ActorDebuffVisual } from '../contracts/worldRuntime'
+import type { WorldPoint } from '../foundation/spatial25d'
 import type { CombatHitPipeline } from '../combat/CombatHitPipeline'
 import type { EntityVitalsSystem } from '../combat/EntityVitalsSystem'
 import type { WorldCollisionWorld } from './spatial/WorldCollisionWorld'
-import {
-  WorldCasterBuffTracker,
-  type ActiveTransformVisualState,
-  type CasterTempBuffInput,
-} from './WorldCasterBuffTracker'
+import { WorldCasterBuffTracker, type ActiveTransformVisualState, type CasterTempBuffInput } from './WorldCasterBuffTracker'
 import type { WorldEnemyActor } from './WorldCombatEnemyAi'
+import { WorldVortexPullTracker } from './WorldVortexPullTracker'
 
 export type { ActiveTransformVisualState, CasterTempBuffInput }
 
@@ -34,53 +27,31 @@ const MAX_ATTACK_SLOW = 0.4
 const PVP_KNOCKBACK_DR_SEC = 2.0
 
 interface ActiveDotEntry {
-  readonly targetId: string
-  readonly sourceId: string
-  readonly effectId: string
-  dpsMightRatio: number
-  sourceMight: number
-  sourceAilmentPotencyPercent: number
-  damageMultiplier: number
-  remainingSec: number
-  tickAccumSec: number
-  stacks: number
-  readonly maxStacks: number
-  healCutFraction: number
-  unresistable?: boolean
+  readonly targetId: string; readonly sourceId: string; readonly effectId: string
+  dpsMightRatio: number; sourceMight: number; sourceAilmentPotencyPercent: number; damageMultiplier: number
+  remainingSec: number; tickAccumSec: number; stacks: number; readonly maxStacks: number
+  healCutFraction: number; unresistable?: boolean
 }
 
 interface MaxHpShredEntry {
-  readonly debuffId: string
-  readonly visualKind: DebuffVisualKind
-  stacks: number
-  readonly maxStacks: number
-  readonly reductionPerStack: number
-  effectiveReductionFraction: number
-  readonly clearsOutOfCombat: boolean
-  unresistable: boolean
+  readonly debuffId: string; readonly visualKind: DebuffVisualKind
+  stacks: number; readonly maxStacks: number; readonly reductionPerStack: number
+  effectiveReductionFraction: number; readonly clearsOutOfCombat: boolean; unresistable: boolean
 }
 
 interface TargetDebuffEntry {
-  slowFraction: number
-  slowRemainingSec: number
-  healCutFraction: number
-  healCutRemainingSec: number
-  armorShredFraction: number
-  armorShredRemainingSec: number
-  attackSlowFraction: number
-  attackSlowRemainingSec: number
-  staggerRemainingSec: number
-  knockbackDrRemainingSec: number
-  postureImmunityRemainingSec: number
+  slowFraction: number; slowRemainingSec: number
+  healCutFraction: number; healCutRemainingSec: number
+  armorShredFraction: number; armorShredRemainingSec: number
+  attackSlowFraction: number; attackSlowRemainingSec: number
+  staggerRemainingSec: number; knockbackDrRemainingSec: number; postureImmunityRemainingSec: number
   maxHpShred?: MaxHpShredEntry
 }
 
 function emptyTargetDebuff(): TargetDebuffEntry {
   return {
-    slowFraction: 0, slowRemainingSec: 0,
-    healCutFraction: 0, healCutRemainingSec: 0,
-    armorShredFraction: 0, armorShredRemainingSec: 0,
-    attackSlowFraction: 0, attackSlowRemainingSec: 0,
+    slowFraction: 0, slowRemainingSec: 0, healCutFraction: 0, healCutRemainingSec: 0,
+    armorShredFraction: 0, armorShredRemainingSec: 0, attackSlowFraction: 0, attackSlowRemainingSec: 0,
     staggerRemainingSec: 0, knockbackDrRemainingSec: 0, postureImmunityRemainingSec: 0,
   }
 }
@@ -89,28 +60,27 @@ export class WorldTimedStatusSystem {
   private readonly dots = new Map<string, ActiveDotEntry>()
   private readonly debuffs = new Map<string, TargetDebuffEntry>()
   private readonly casterBuffs = new WorldCasterBuffTracker()
+  private readonly vortexPulls = new WorldVortexPullTracker()
 
   reset(): void {
-    this.dots.clear()
-    this.debuffs.clear()
-    this.casterBuffs.reset()
+    this.dots.clear(); this.debuffs.clear(); this.casterBuffs.reset(); this.vortexPulls.reset()
   }
 
   clearTarget(targetId: string): void {
-    this.debuffs.delete(targetId)
+    this.debuffs.delete(targetId); this.vortexPulls.clearTarget(targetId)
     for (const [key, entry] of this.dots.entries()) {
       if (entry.targetId === targetId) this.dots.delete(key)
     }
   }
 
+  startVortexPull(input: { readonly spec: SkillVortexPullSpec; readonly center: WorldPoint; readonly enemies: readonly WorldEnemyActor[] }): void {
+    this.vortexPulls.start(input)
+  }
+
   applyDot(input: {
-    readonly targetId: string
-    readonly sourceId: string
-    readonly spec: SkillDotSpec
-    readonly sourceMight: number
-    readonly sourceAilmentPotencyPercent: number
-    readonly damageMultiplier?: number
-    readonly unresistable?: boolean
+    readonly targetId: string; readonly sourceId: string; readonly spec: SkillDotSpec
+    readonly sourceMight: number; readonly sourceAilmentPotencyPercent: number
+    readonly damageMultiplier?: number; readonly unresistable?: boolean
   }): void {
     const { targetId, sourceId, spec } = input
     const key = `${targetId}|${spec.effectId}`
@@ -306,7 +276,9 @@ export class WorldTimedStatusSystem {
     return d && d.attackSlowRemainingSec > 0 ? Math.min(MAX_ATTACK_SLOW, d.attackSlowFraction) : 0
   }
 
-  isStaggered(targetId: string): boolean { return Boolean(this.debuffs.get(targetId)?.staggerRemainingSec) }
+  isStaggered(targetId: string): boolean {
+    return Boolean(this.debuffs.get(targetId)?.staggerRemainingSec) || this.vortexPulls.isBeingPulled(targetId)
+  }
 
   getActiveDotStacks(targetId: string, effectId?: string): number {
     let total = 0
@@ -328,6 +300,8 @@ export class WorldTimedStatusSystem {
     readonly dtSeconds: number
     readonly enemies: readonly WorldEnemyActor[]
     readonly playerEntity?: CombatEntity
+    readonly playerPosition?: WorldPoint
+    readonly collisionWorld?: WorldCollisionWorld
     readonly hitPipeline: CombatHitPipeline
     readonly onDotTickApplied?: (target: WorldEnemyActor, effectId: string, hpLost: number) => void
   }): void {
@@ -336,6 +310,7 @@ export class WorldTimedStatusSystem {
 
     this.stepDebuffTimers(dtSeconds)
     this.casterBuffs.stepTimers(dtSeconds)
+    this.vortexPulls.step({ dtSeconds, enemies, liveCenter: input.playerPosition, collisionWorld: input.collisionWorld })
 
     const enemyById = new Map(enemies.map((e) => [e.id, e]))
     for (const [key, dot] of this.dots.entries()) {

@@ -4,7 +4,10 @@
 
 import type { BreakthroughPlayerSkillPort } from '../contracts/breakthrough'
 import type { AudioTriggerEvent } from '../contracts/audio'
-import type { CombatCommand, CombatSkillDef, CombatTelemetryEvent, SkillSlotId, SkillStageDeliverySpec } from '../contracts/combat'
+import type {
+  CombatCommand, CombatSkillDef, CombatTelemetryEvent,
+  SkillPassiveDirectionalVitalSpec, SkillPassiveWardAuraSpec, SkillSlotId, SkillStageDeliverySpec,
+} from '../contracts/combat'
 import type { CombatSlice, PlayerSlice, WorldSlice } from '../contracts/saveSlices'
 import type { SkillVfxEvent, WorldCombatStateSnapshot, WorldEnemySpawnSpec } from '../contracts/worldRuntime'
 import { EventBus } from '../foundation/eventBus'
@@ -21,11 +24,13 @@ import type { WorldZoneDef, ZoneWalkabilityPort } from '../world/WorldMapContrac
 import { WorldMovementSystem } from '../world/WorldMovementSystem'
 import { WorldCollisionWorld } from './spatial/WorldCollisionWorld'
 import { CombatDefeatTelemetry, type DefeatTelemetryReport } from './CombatDefeatTelemetry'
+import { WorldBaguaAndYinYangTracker } from './WorldBaguaAndYinYangTracker'
 import { COMBAT_STAMINA_REGEN_PAUSE_SEC, PARRY_TUNING_CONFIG, type PendingMultiHitStage } from './WorldCombatActionRules'
 import {
   applyPostCastM2Effects, buildEnemyTelegraphVfx, buildRespawnBeamVfx, buildTrailingMultiHitStages,
   checkSkillSlotUnlockedAndNotify, checkSkillWeaponCompatibilityAndNotify, executeWorldSkillStage,
-  getLockedSlotsForActiveKit, resolveActiveParryWeapon, resolveEquippedWeaponKey, stepActiveWorldCombatEffects, syncPlayerStatsAndTickM2,
+  getLockedSlotsForActiveKit, handleDaCauQuyenPunchHit, resolveActiveKitStanceVisualMode, resolveActiveParryWeapon, resolveEquippedWeaponKey,
+  stepActiveWorldCombatEffects, syncPlayerStatsAndTickM2,
 } from './WorldCombatCastHelper'
 import { cancelPlayerChannel, startPlayerChannel } from './WorldCombatChannelHelper'
 import { getBreakthroughGradeFromProgression } from './WorldCombatDualSealHelper'
@@ -42,51 +47,45 @@ import {
 import { WorldCombatSettlement } from './WorldCombatSettlement'
 import { buildDetachedWorldCombatSnapshot } from './WorldCombatSnapshot'
 import { createInitialCombatEntity, syncZoneEncounterSpawns, type EnemyTemplateEntry } from './WorldCombatSpawnSync'
+import {
+  applyPassiveWardAuraCeilingAndInit, consumePlayerSkillCharge, findActivePassiveDirectionalVitalSpec,
+  findActivePassiveWardAuraSpec, hasAvailablePlayerSkillCharge, mergeEnemyDebuffVisuals,
+  reducePlayerSlotCooldownOrCharge, syncPlayerSkillCharges, WorldDirectionalVitalTracker,
+} from './WorldDirectionalVitalTracker'
 import { WorldGroundZoneSystem } from './WorldGroundZoneSystem'
 import { WorldProjectileSystem } from './WorldProjectileSystem'
 import { WorldTimedStatusSystem } from './WorldTimedStatusSystem'
+import { handleVoDangLandedSkillHit, resolveExtendedParryStrike, stepVoDangRuntimeMechanics, tryExecuteDeclarativeSpecialCast } from './WorldVoDangMechanicsHelper'
 
 export interface WorldCombatContentCatalog {
-  readonly skillsBySlot: Readonly<Record<SkillSlotId, CombatSkillDef>>
-  readonly reactionDefs: readonly ReactionDefinition[]
+  readonly skillsBySlot: Readonly<Record<SkillSlotId, CombatSkillDef>>; readonly reactionDefs: readonly ReactionDefinition[]
   readonly getSpawnsForZone: (zoneId: ZoneId) => readonly WorldEnemySpawnSpec[]
   readonly getEnemyTemplate: (templateId: string) => EnemyTemplateEntry | undefined
 }
 
 export interface WorldCombatRuntimeDeps {
-  readonly catalog: WorldCombatContentCatalog
-  readonly walkabilityPort?: ZoneWalkabilityPort
-  readonly random?: () => number
-  readonly clockSeconds?: () => number
+  readonly catalog: WorldCombatContentCatalog; readonly walkabilityPort?: ZoneWalkabilityPort
+  readonly random?: () => number; readonly clockSeconds?: () => number
 }
 
 const SLOTS_ORDER: readonly SkillSlotId[] = ['auto', 'special', 'agile', 'ultimate']
 
 export class WorldCombatRuntime {
   readonly eventBus = new EventBus<CombatPipelineEventMap>()
-  readonly hitPipeline: CombatHitPipeline
-  readonly collisionWorld: WorldCollisionWorld
-  readonly reactionAdapter: RealtimeReactionAdapter
-  readonly settlement: WorldCombatSettlement
-  readonly m2Bridge = new WorldCombatM2Bridge()
-  readonly defeatTelemetry = new CombatDefeatTelemetry()
-  readonly projectiles = new WorldProjectileSystem()
-  readonly groundZones = new WorldGroundZoneSystem()
-  readonly timedStatuses = new WorldTimedStatusSystem()
-  readonly comboSystem = new WorldComboSystem()
-  private readonly hitResolver: WorldCombatHitResolver
-  private m2Context: WorldCombatM2Context | null = null
-
-  private activeZone: WorldZoneDef | null = null
-  private playerActor: PlayerActorState | null = null
-  private enemies: WorldEnemyActor[] = []
-  private selectedTargetId: string | null = null
-  private pendingEngageTargetId: string | null = null
-  private pendingMultiHitStages: PendingMultiHitStage[] = []
-  private pendingSilverEarnedRaw = 0
-  private eventSeq = 0
-  private pendingVfxEvents: SkillVfxEvent[] = []
-  private pendingAudioEvents: AudioTriggerEvent[] = []
+  readonly hitPipeline: CombatHitPipeline; readonly collisionWorld: WorldCollisionWorld
+  readonly reactionAdapter: RealtimeReactionAdapter; readonly settlement: WorldCombatSettlement
+  readonly m2Bridge = new WorldCombatM2Bridge(); readonly defeatTelemetry = new CombatDefeatTelemetry()
+  readonly projectiles = new WorldProjectileSystem(); readonly groundZones = new WorldGroundZoneSystem()
+  readonly timedStatuses = new WorldTimedStatusSystem(); readonly comboSystem = new WorldComboSystem()
+  readonly vitalTracker = new WorldDirectionalVitalTracker(); readonly baguaTracker = new WorldBaguaAndYinYangTracker()
+  private readonly hitResolver: WorldCombatHitResolver; private m2Context: WorldCombatM2Context | null = null
+  private activeVitalSpec: SkillPassiveDirectionalVitalSpec | null = null
+  private activeZone: WorldZoneDef | null = null; private playerActor: PlayerActorState | null = null
+  private enemies: WorldEnemyActor[] = []; private selectedTargetId: string | null = null
+  private pendingEngageTargetId: string | null = null; private pendingMultiHitStages: PendingMultiHitStage[] = []
+  private lastDaCauCountedHitGroupId: string | null = null
+  private pendingSilverEarnedRaw = 0; private eventSeq = 0
+  private pendingVfxEvents: SkillVfxEvent[] = []; private pendingAudioEvents: AudioTriggerEvent[] = []
   private telemetryQueue: CombatTelemetryEvent[] = []
 
   constructor(private readonly deps: WorldCombatRuntimeDeps) {
@@ -97,7 +96,31 @@ export class WorldCombatRuntime {
     this.settlement = new WorldCombatSettlement(this.hitPipeline.vitals)
     this.hitResolver = new WorldCombatHitResolver({
       hitPipeline: this.hitPipeline, reactionAdapter: this.reactionAdapter, settlement: this.settlement,
-      timedStatuses: this.timedStatuses, collisionWorld: this.collisionWorld, random: deps.random,
+      timedStatuses: this.timedStatuses, vitalTracker: this.vitalTracker,
+      getActiveVitalSpec: () => this.activeVitalSpec, reduceAgileCooldown: (sec) => this.reduceSlotCooldown('agile', sec),
+      getExtraIncomingDamageMultiplier: (p) => this.baguaTracker.getIncomingMpDrMultiplier(p),
+      onClearTarget: (id) => this.baguaTracker.clearTarget(id),
+      onPlayerSkillHitLanded: (ev) => {
+        if (ev.skill.scalesWithDaCauQuyen && ev.hitGroupId !== this.lastDaCauCountedHitGroupId) {
+          this.lastDaCauCountedHitGroupId = ev.hitGroupId
+          handleDaCauQuyenPunchHit({
+            skill: ev.skill, target: ev.target, playerPos: ev.player.position,
+            m2Context: this.m2Context, nextSeq: () => ++this.eventSeq, pushVfx: (v) => this.pushVfx(v),
+          })
+        }
+        handleVoDangLandedSkillHit({
+          ...ev, tracker: this.baguaTracker, playerActor: this.playerActor, collisionWorld: this.collisionWorld,
+          hitPipeline: this.hitPipeline, hitResolver: this.hitResolver, timedStatuses: this.timedStatuses,
+          random: deps.random, nextSeq: () => ++this.eventSeq, pushVfx: (v) => this.pushVfx(v),
+        })
+      },
+      tryResolveExtendedParry: (inp) => resolveExtendedParryStrike({
+        tracker: this.baguaTracker, enemy: inp.enemy, player: inp.player, worldSlice: inp.worldSlice,
+        nowMs: inp.nowMs, nextSeq: () => ++this.eventSeq, pushVfx: (ev) => this.pushVfx(ev),
+        pushAudio: (id, cat, act, ts, pt) => this.pushAudio(id, cat, act, ts, pt),
+        executeCounterStage: (cSkill, cStage, tgt) => this.executeParryCounterStage(inp.player as PlayerActorState, cSkill, cStage, tgt, inp.playerSlice, inp.worldSlice, inp.nowMs),
+      }),
+      collisionWorld: this.collisionWorld, random: deps.random,
       getEnemyTemplate: (id) => deps.catalog.getEnemyTemplate(id), nextSeq: () => ++this.eventSeq,
       pushVfx: (ev) => this.pushVfx(ev), pushAudio: (id, cat, act, ts, pt) => this.pushAudio(id, cat, act, ts, pt),
       pushTelemetry: (ev) => this.telemetryQueue.push(ev),
@@ -130,17 +153,17 @@ export class WorldCombatRuntime {
   }
 
   getBreakthroughSkillPort(combatSlice: CombatSlice, equipmentSuppressed = false): BreakthroughPlayerSkillPort {
-    if (this.m2Context) {
-      return this.m2Bridge.createBreakthroughSkillPort(combatSlice, this.m2Context.progression, this.m2Context.equipment, equipmentSuppressed, this.m2Context.sectRegistry, this.m2Context.sect)
-    }
+    if (this.m2Context) return this.m2Bridge.createBreakthroughSkillPort(combatSlice, this.m2Context.progression, this.m2Context.equipment, equipmentSuppressed, this.m2Context.sectRegistry, this.m2Context.sect)
     return { getEquippedSkills: () => this.deps.catalog.skillsBySlot, computeSkillDamageMultiplier: (s) => s.powerMultiplier }
   }
 
   resetZoneRuntime(zone: WorldZoneDef, playerSlice: PlayerSlice, worldSlice: WorldSlice, combatSlice: CombatSlice, nowMs: number): void {
     this.activeZone = zone; this.collisionWorld.rebuildZone(zone, worldSlice.storyFlags)
     this.hitPipeline.resetRuntime(); this.reactionAdapter.reset(); this.settlement.resetAll(); this.m2Bridge.reset()
-    this.projectiles.reset(); this.groundZones.reset(); this.timedStatuses.reset(); this.comboSystem.reset(); this.defeatTelemetry.resetEncounter()
+    this.projectiles.reset(); this.groundZones.reset(); this.timedStatuses.reset(); this.comboSystem.reset()
+    this.vitalTracker.reset(); this.baguaTracker.reset(); this.activeVitalSpec = null; this.defeatTelemetry.resetEncounter()
     this.pendingMultiHitStages = []; this.enemies = []; this.selectedTargetId = null; this.pendingEngageTargetId = null
+    this.lastDaCauCountedHitGroupId = null
     this.pendingSilverEarnedRaw = 0; this.pendingVfxEvents = []; this.pendingAudioEvents = []; this.telemetryQueue = []
     if (this.m2Context) this.m2Bridge.syncEquipmentSets(this.m2Context.equipment, this.m2Context.equipmentSuppressed)
     const entity = createInitialCombatEntity({
@@ -148,10 +171,11 @@ export class WorldCombatRuntime {
       baseStats: playerSlice.baseStats, zoneTierIndex: zone.zoneTierIndex, realmIndex: getRealmTierIndex(playerSlice.realmId),
     })
     if (this.m2Context) entity.breakthroughGrade = getBreakthroughGradeFromProgression(this.m2Context.progression)
-    this.playerActor = buildRestoredPlayerActorState({
-      entity, combatSlice, worldSlice, zone, vitals: this.hitPipeline.vitals, isBlocked: (x, y) => this.collisionWorld.isPointBlocked(x, y, 14),
-    })
+    this.playerActor = buildRestoredPlayerActorState({ entity, combatSlice, worldSlice, zone, vitals: this.hitPipeline.vitals, isBlocked: (x, y) => this.collisionWorld.isPointBlocked(x, y, 14) })
     this.syncSpawns(zone, worldSlice, nowMs)
+    const bootKit = this.refreshKitPassivesAndCharges(this.playerActor, combatSlice, true)
+    applyPassiveWardAuraCeilingAndInit(this.playerActor, this.hitPipeline.vitals, bootKit.passiveWardSpec, combatSlice.equippedCombatKitId)
+    this.syncActiveVitals(this.playerActor)
   }
 
   dispatchCommand(cmd: CombatCommand, playerSlice: PlayerSlice, worldSlice: WorldSlice, combatSlice: CombatSlice, nowMs: number): void {
@@ -163,11 +187,9 @@ export class WorldCombatRuntime {
     }
     if (cmd.kind === 'select_target') {
       this.setSelectedTargetWithComboSync(cmd.actorId, player)
+      this.refreshKitPassivesAndCharges(player, combatSlice, false); this.syncActiveVitals(player)
       this.pendingEngageTargetId = cmd.engage && cmd.actorId
-        ? beginEngageTarget({
-            player, enemies: this.enemies, targetId: cmd.actorId, autoSkill: this.getActiveSkillsBySlot(combatSlice).auto,
-            tryCastAuto: (aim) => this.tryCastPlayerSkill('auto', aim, playerSlice, worldSlice, combatSlice, nowMs),
-          })
+        ? beginEngageTarget({ player, enemies: this.enemies, targetId: cmd.actorId, autoSkill: this.getActiveSkillsBySlot(combatSlice).auto, tryCastAuto: (aim) => this.tryCastPlayerSkill('auto', aim, playerSlice, worldSlice, combatSlice, nowMs) })
         : null
     } else if (cmd.kind === 'toggle_auto_combat') { combatSlice.autoCombatEnabled = cmd.enabled; if (cmd.enabled) this.pendingEngageTargetId = null }
     else if (cmd.kind === 'cast_skill') { this.tryCastPlayerSkill(cmd.slotId, cmd.aimPoint ?? null, playerSlice, worldSlice, combatSlice, nowMs) }
@@ -182,39 +204,51 @@ export class WorldCombatRuntime {
     const zone = this.activeZone; const player = this.playerActor
     if (!zone || !player || dtSeconds <= 0) return { combatExpGained: 0, silverEarnedRaw: 0 }
     const expBefore = playerSlice.combatExp
+    const preKit = this.refreshKitPassivesAndCharges(player, combatSlice, false)
     syncPlayerStatsAndTickM2({
       dtSeconds, zone, player, enemies: this.enemies, selectedTargetId: this.selectedTargetId,
       playerSlice, worldSlice, combatSlice, m2Context: this.m2Context, m2Bridge: this.m2Bridge,
       timedStatuses: this.timedStatuses, hitPipeline: this.hitPipeline, reactionAdapter: this.reactionAdapter,
-      hitResolver: this.hitResolver, nextSeq: () => ++this.eventSeq, pushVfx: (ev) => this.pushVfx(ev), nowMs,
+      hitResolver: this.hitResolver, passiveWardSpec: preKit.passiveWardSpec, nextSeq: () => ++this.eventSeq, pushVfx: (ev) => this.pushVfx(ev), nowMs,
     })
-    this.reactionAdapter.tick(dtSeconds); this.syncSpawns(zone, worldSlice, nowMs)
-    tickPlayerTimersAndRegen(player, this.hitPipeline.vitals, dtSeconds, SLOTS_ORDER); this.comboSystem.tick(dtSeconds)
+    this.reactionAdapter.tick(dtSeconds); this.syncSpawns(zone, worldSlice, nowMs); this.syncActiveVitals(player)
+    syncPlayerSkillCharges(player, preKit.activeSkills)
+    tickPlayerTimersAndRegen(player, this.hitPipeline.vitals, dtSeconds, SLOTS_ORDER, preKit.passiveWardSpec); this.comboSystem.tick(dtSeconds)
+    stepVoDangRuntimeMechanics({
+      dtSeconds, tracker: this.baguaTracker, player, enemies: this.enemies, selectedTargetId: this.selectedTargetId,
+      collisionWorld: this.collisionWorld, hitPipeline: this.hitPipeline, hitResolver: this.hitResolver, timedStatuses: this.timedStatuses,
+      playerSlice, worldSlice, nowMs, random: this.deps.random, nextSeq: () => ++this.eventSeq, pushVfx: (ev) => this.pushVfx(ev),
+      executeChainedStage: (sk, st, aim, cg, off) => { this.executeSkillStage(player, sk, st, aim, cg, playerSlice, worldSlice, combatSlice, nowMs, { animStartOffsetSec: off, comboEntryMode: 'chained', attackPoseDurationSec: Math.max(0.2, st.animFrames / Math.max(1, st.animFps) - off) }) },
+      onTauntedDummyStrike: (dummy) => this.hitResolver.resolveEnemyStrike({ enemy: dummy, allEnemies: this.enemies, player, playerSlice, worldSlice, nowMs }),
+    })
     this.pendingMultiHitStages = stepActiveWorldCombatEffects({
-      dtSeconds, player, enemies: this.enemies, pendingMultiHitStages: this.pendingMultiHitStages,
-      projectiles: this.projectiles, groundZones: this.groundZones, timedStatuses: this.timedStatuses,
+      dtSeconds, player, enemies: this.enemies, selectedTargetId: this.selectedTargetId, pendingMultiHitStages: this.pendingMultiHitStages,
+      projectiles: this.projectiles, groundZones: this.groundZones, timedStatuses: this.timedStatuses, baguaTracker: this.baguaTracker,
       collisionWorld: this.collisionWorld, hitPipeline: this.hitPipeline, hitResolver: this.hitResolver,
-      playerSlice, worldSlice, nowMs, nextSeq: () => ++this.eventSeq,
-      pushVfx: (ev) => this.pushVfx(ev), pushAudio: (id, cat, act, ts, pt) => this.pushAudio(id, cat, act, ts, pt),
-      executeStage: (p, sk, st, aim, cg, ps, ws, t) => this.executeSkillStage(p, sk, st, aim, cg, ps, ws, combatSlice, t),
+      playerSlice, worldSlice, nowMs, nextSeq: () => ++this.eventSeq, pushVfx: (ev) => this.pushVfx(ev), pushAudio: (id, cat, act, ts, pt) => this.pushAudio(id, cat, act, ts, pt),
+      executeStage: (p, sk, st, aim, cg, ps, ws, t, pushPending) => this.executeSkillStage(p, sk, st, aim, cg, ps, ws, combatSlice, t, undefined, pushPending),
     })
+    this.baguaTracker.syncBarrageSwordRecovery(
+      player.attackPoseRemainingSec,
+      this.pendingMultiHitStages.some((p) => p.castGroupId === this.baguaTracker.barrageCastGroupId),
+    )
     const activeSkills = this.getActiveSkillsBySlot(combatSlice)
     this.pendingEngageTargetId = stepPlayerLocomotionAndEngage({
-      player, enemies: this.enemies, pendingEngageTargetId: this.pendingEngageTargetId,
-      selectedTargetId: this.selectedTargetId, autoSkill: activeSkills.auto,
-      autoCombatEnabled: combatSlice.autoCombatEnabled, worldSlice, collisionWorld: this.collisionWorld, dtSeconds,
+      player, enemies: this.enemies, pendingEngageTargetId: this.pendingEngageTargetId, selectedTargetId: this.selectedTargetId,
+      autoSkill: activeSkills.auto, autoCombatEnabled: combatSlice.autoCombatEnabled, worldSlice, collisionWorld: this.collisionWorld, dtSeconds,
       tryCastAuto: (aim) => this.tryCastPlayerSkill('auto', aim, playerSlice, worldSlice, combatSlice, nowMs),
     })
     if (combatSlice.autoCombatEnabled && !player.isResting && player.combatEntity.alive) {
       stepPlayerAutoCombat({
         player, enemies: this.enemies, selectedTargetId: this.selectedTargetId, autoSkill: activeSkills.auto,
-        playerSlice, worldSlice, combatSlice, collisionWorld: this.collisionWorld, dtSeconds,
-        lockedSlots: getLockedSlotsForActiveKit(combatSlice, this.m2Context),
+        playerSlice, worldSlice, combatSlice, collisionWorld: this.collisionWorld, dtSeconds, lockedSlots: preKit.lockedSlots,
         setSelectedTargetId: (id) => this.setSelectedTargetWithComboSync(id, player),
         tryCastSkill: (slotId, aim) => this.tryCastPlayerSkill(slotId, aim, playerSlice, worldSlice, combatSlice, nowMs),
       })
     }
     this.stepEnemyAi(player, playerSlice, worldSlice, dtSeconds, nowMs)
+    this.groundZones.enforceTrappedEnemies(this.enemies, this.collisionWorld)
+    this.syncActiveVitals(player)
     stepPlayerFacingLock(player, this.enemies, worldSlice, dtSeconds)
     if (!player.combatEntity.alive) this.forceCancelActiveMotion(player)
     combatSlice.lastHpRatio = player.combatEntity.maxHp > 0 ? player.combatEntity.currentHp / player.combatEntity.maxHp : 1
@@ -223,10 +257,29 @@ export class WorldCombatRuntime {
     return { combatExpGained: Math.max(0, playerSlice.combatExp - expBefore), silverEarnedRaw }
   }
 
+  private refreshKitPassivesAndCharges(player: PlayerActorState, combatSlice: CombatSlice, resetFull: boolean): {
+    readonly activeSkills: Readonly<Record<SkillSlotId, CombatSkillDef>>; readonly lockedSlots: ReadonlySet<SkillSlotId>; readonly passiveWardSpec: SkillPassiveWardAuraSpec | null
+  } {
+    const activeSkills = this.getActiveSkillsBySlot(combatSlice)
+    const lockedSlots = getLockedSlotsForActiveKit(combatSlice, this.m2Context)
+    this.activeVitalSpec = findActivePassiveDirectionalVitalSpec(activeSkills, lockedSlots)
+    this.baguaTracker.syncPassiveSpecs(activeSkills, lockedSlots)
+    syncPlayerSkillCharges(player, activeSkills, resetFull)
+    return { activeSkills, lockedSlots, passiveWardSpec: findActivePassiveWardAuraSpec(activeSkills, lockedSlots) }
+  }
+
+  private syncActiveVitals(player: PlayerActorState): void {
+    this.vitalTracker.syncActiveVitals({ spec: this.activeVitalSpec, playerPos: player.position, playerAlive: player.combatEntity.alive, enemies: this.enemies, selectedTargetId: this.selectedTargetId })
+  }
+
   private setSelectedTargetWithComboSync(nextId: string | null, player: PlayerActorState): void {
     if (nextId !== this.selectedTargetId) {
-      const playingChannel = this.pendingMultiHitStages.some((p) => p.stage.animClipOverride === player.activeAnimClip)
-      this.comboSystem.onTargetChanged(nextId, player, playingChannel)
+      const playingChannel =
+        player.uninterruptibleAnimRemainingSec > 0.001 || this.baguaTracker.hasPendingMpScaledStages() ||
+        this.pendingMultiHitStages.some((p) => !p.isContactStrike && p.stage.animClipOverride === player.activeAnimClip)
+      if (this.comboSystem.onTargetChanged(nextId, player, playingChannel) && !playingChannel) {
+        this.pendingMultiHitStages = this.pendingMultiHitStages.filter((p) => !(p.isContactStrike && p.skill.comboExecutionMode !== 'multi_hit_sequence'))
+      }
     }
     this.selectedTargetId = nextId
   }
@@ -243,7 +296,17 @@ export class WorldCombatRuntime {
       zone: this.activeZone, player: this.playerActor, enemies: this.enemies,
       selectedTargetId: this.selectedTargetId, skillsBySlot: this.getActiveSkillsBySlot(combatSlice),
       getSeals: (actorId) => this.reactionAdapter.getActiveSealBadges(actorId),
-      getDebuffs: (actorId) => this.timedStatuses.getTargetDebuffVisuals(actorId),
+      getDebuffs: (actorId) =>
+        mergeEnemyDebuffVisuals(
+          mergeEnemyDebuffVisuals(
+            mergeEnemyDebuffVisuals(
+              this.timedStatuses.getTargetDebuffVisuals(actorId),
+              this.vitalTracker.getDebuffVisualById(actorId, this.enemies),
+            ),
+            this.baguaTracker.getYinYangDebuffVisual(actorId, this.enemies),
+          ),
+          this.baguaTracker.getTargetBaguaDebuffVisual(actorId, this.enemies),
+        ),
       playerSlice, worldSlice, combatSlice, tickerSnap, nowMs, eventSeq: this.eventSeq,
       vfxEvents: includeFrameEvents ? this.pendingVfxEvents.splice(0) : [],
       audioEvents: includeFrameEvents ? this.pendingAudioEvents.splice(0) : [],
@@ -252,18 +315,23 @@ export class WorldCombatRuntime {
       equippedWeaponType: resolveEquippedWeaponQualification(this.m2Context?.equipment, this.m2Context?.equipmentSuppressed),
       lockedSlots: getLockedSlotsForActiveKit(combatSlice, this.m2Context),
       natalWeapon: this.m2Context?.natalWeapon,
+      stanceVisualMode: resolveActiveKitStanceVisualMode(combatSlice, this.m2Context),
+      barrageFloatingSwordCount: this.baguaTracker.getBarrageSwordOverride(),
+      activeBodyAuraOverride: this.baguaTracker.getActiveBodyAuraKind(),
+      passiveGroundAuraKind: this.baguaTracker.getPassiveGroundAuraKind(),
+      baguaLitMask: this.baguaTracker.getBaguaLitMask(),
       activeTransformVisual: this.timedStatuses.getActiveTransformVisual(this.playerActor?.id ?? 'player'),
     })
   }
 
   private forceCancelActiveMotion(player: PlayerActorState): void {
-    cancelPlayerChannel(player, this.timedStatuses); this.pendingMultiHitStages = []; clearPlayerFacingLock(player)
-    player.pendingReturnOrigin = null; player.castOriginAnchor = null
+    cancelPlayerChannel(player, this.timedStatuses); this.baguaTracker.cancelActiveMotion(player); this.pendingMultiHitStages = []; clearPlayerFacingLock(player)
+    player.pendingReturnOrigin = null; player.castOriginAnchor = null; player.uninterruptibleAnimRemainingSec = 0
     player.attackPoseRemainingSec = 0; player.activeAnimClip = null; player.activeAnimStartOffsetSec = 0; player.comboEntryMode = null
   }
 
   private tryActivateParry(player: PlayerActorState, combatSlice: CombatSlice, nowMs: number): boolean {
-    if (!player.combatEntity.alive || player.isResting) return false
+    if (!player.combatEntity.alive || player.isResting || (player.uninterruptibleAnimRemainingSec > 0.001 && !this.baguaTracker.isBarrageParryCancelable())) return false
     const parryWeapon = resolveActiveParryWeapon(combatSlice, this.m2Context)
     if (!isMeleeWeaponQualification(parryWeapon)) return false
     const cost = isPlayerBareHanded(this.m2Context?.equipment, this.m2Context?.equipmentSuppressed)
@@ -278,10 +346,7 @@ export class WorldCombatRuntime {
     return true
   }
 
-  private reduceSlotCooldown(slotId: SkillSlotId, sec: number): void {
-    const curr = this.playerActor?.cooldownBySlot.get(slotId) ?? 0
-    if (curr > 0 && this.playerActor) this.playerActor.cooldownBySlot.set(slotId, Math.max(0, curr - sec))
-  }
+  private reduceSlotCooldown(slotId: SkillSlotId, sec: number): void { if (this.playerActor) reducePlayerSlotCooldownOrCharge(this.playerActor, slotId, sec) }
 
   private syncSpawns(zone: WorldZoneDef, worldSlice: WorldSlice, nowMs: number): void {
     this.enemies = syncZoneEncounterSpawns({
@@ -298,7 +363,7 @@ export class WorldCombatRuntime {
       isStaggered: (id) => this.timedStatuses.isStaggered(id),
       onEnemyStrikePlayer: (enemy) => this.hitResolver.resolveEnemyStrike({ enemy, allEnemies: this.enemies, player, playerSlice, worldSlice, nowMs }),
       onRefillDummy: (dummy) => { this.hitPipeline.vitals.restoreFullHp(dummy.combatEntity, 'regen', dummy.id) },
-      onEnemyLeaveCombat: (enemy) => { this.timedStatuses.clearOutOfCombatDebuffs(enemy, this.hitPipeline.vitals) },
+      onEnemyLeaveCombat: (enemy) => { this.timedStatuses.clearOutOfCombatDebuffs(enemy, this.hitPipeline.vitals); this.vitalTracker.clearTarget(enemy.id); this.baguaTracker.clearTarget(enemy.id) },
       onEmitWindupTelegraph: (enemy, aimRad, progress) => { if (progress < 0.05) this.pushVfx(buildEnemyTelegraphVfx(enemy, aimRad, nowMs)) },
     })
   }
@@ -311,13 +376,14 @@ export class WorldCombatRuntime {
   private finalizeCastFollowups(
     player: PlayerActorState, skill: CombatSkillDef, stage: SkillStageDeliverySpec, isMultiHit: boolean,
     slotId: SkillSlotId, castGroupId: string, aimPoint: WorldPoint | null,
-    sealTarget: WorldEnemyActor | null, worldSlice: WorldSlice, nowMs: number, combatSlice: CombatSlice,
+    sealTarget: WorldEnemyActor | null, worldSlice: WorldSlice, nowMs: number, combatSlice: CombatSlice, skipStageQueue = false,
   ): void {
-    if (stage.channelSpec) {
-      startPlayerChannel({ player, skill, stage, finisherStage: isMultiHit ? (skill.stages[1] ?? null) : null, castGroupId, aimPoint, timedStatuses: this.timedStatuses })
-    } else {
-      engagePlayerFacingLock({ player, skill, stage, target: sealTarget, aimPoint, worldSlice })
-      this.pendingMultiHitStages.push(...buildTrailingMultiHitStages(skill, stage, aimPoint, castGroupId, 1, player.aimAngleRad))
+    if (!skipStageQueue) {
+      if (stage.channelSpec) startPlayerChannel({ player, skill, stage, finisherStage: isMultiHit ? (skill.stages[1] ?? null) : null, castGroupId, aimPoint, timedStatuses: this.timedStatuses })
+      else {
+        engagePlayerFacingLock({ player, skill, stage, target: sealTarget, aimPoint, worldSlice })
+        this.pendingMultiHitStages.push(...buildTrailingMultiHitStages(skill, stage, aimPoint, castGroupId, 1, player.aimAngleRad, player.activeAnimStartOffsetSec))
+      }
     }
     if (this.m2Context) {
       applyPostCastM2Effects({
@@ -329,12 +395,18 @@ export class WorldCombatRuntime {
     combatSlice.lastHpRatio = player.combatEntity.currentHp / Math.max(1, player.combatEntity.maxHp)
   }
 
-  private tryCastPlayerSkill(
-    slotId: SkillSlotId, aimPoint: WorldPoint | null, playerSlice: PlayerSlice, worldSlice: WorldSlice, combatSlice: CombatSlice, nowMs: number,
-  ): boolean {
-    const player = this.playerActor; const skill = this.getActiveSkillsBySlot(combatSlice)[slotId]
-    if (!player || !player.combatEntity.alive || !skill || skill.isPassiveSlot || (player.cooldownBySlot.get(slotId) ?? 0) > 0.001 || (player.activeChannel && slotId !== 'agile')) return false
-    const lockedSlots = getLockedSlotsForActiveKit(combatSlice, this.m2Context)
+  private canStartPlayerSkillCast(player: PlayerActorState | null, skill: CombatSkillDef | undefined, slotId: SkillSlotId): player is PlayerActorState {
+    if (!player || !player.combatEntity.alive || player.uninterruptibleAnimRemainingSec > 0.001 || !skill || skill.isPassiveSlot) return false
+    if ((player.cooldownBySlot.get(slotId) ?? 0) > 0.001 || !hasAvailablePlayerSkillCharge(player, slotId)) return false
+    return !player.activeChannel || slotId === 'agile'
+  }
+
+  private tryCastPlayerSkill(slotId: SkillSlotId, aimPoint: WorldPoint | null, playerSlice: PlayerSlice, worldSlice: WorldSlice, combatSlice: CombatSlice, nowMs: number): boolean {
+    const player = this.playerActor
+    if (!player) return false
+    const { activeSkills, lockedSlots } = this.refreshKitPassivesAndCharges(player, combatSlice, false)
+    const skill = activeSkills[slotId]
+    if (!this.canStartPlayerSkillCast(player, skill, slotId)) return false
     if (!checkSkillSlotUnlockedAndNotify({ player, slotId, lockedSlots, nextSeq: () => ++this.eventSeq, pushVfx: (ev) => this.pushVfx(ev) })) return false
     if (!checkSkillWeaponCompatibilityAndNotify({ player, combatSlice, m2Context: this.m2Context, skill, nextSeq: () => ++this.eventSeq, pushVfx: (ev) => this.pushVfx(ev) })) return false
     const mpMult = this.m2Context ? this.m2Bridge.talentState.getSkillCastModifiers(new Set(this.m2Context.progression.selectedTalentIds), slotId).mpCostMultiplier : 1
@@ -350,13 +422,24 @@ export class WorldCombatRuntime {
       if (lockedTarget) walkPlayerTowardPoint(player, lockedTarget.position); return false
     }
     if (slotId === 'agile') this.forceCancelActiveMotion(player)
-    if (skill.stages.some((st) => st.returnToOriginAfterSec !== undefined)) player.castOriginAnchor = { x: player.position.x, y: player.position.y }
-    player.isResting = false; this.hitPipeline.vitals.spendMp(player.combatEntity, effectiveMpCost, player.id)
-    const weaponKey = resolveEquippedWeaponKey(combatSlice, this.m2Context, skill)
     const primaryTarget = this.resolvePrimaryCastTarget(player, lockedTarget, skill)
-    const comboRes = this.comboSystem.resolveAndAdvanceCast({
-      skill, slotId, weaponKey, cooldownReductionPercent: player.combatEntity.stats.cooldownReductionPercent, targetId: primaryTarget?.id ?? null,
+    const declRes = tryExecuteDeclarativeSpecialCast({
+      tracker: this.baguaTracker, slotId, skill, effectiveMpCost, primaryTarget, aimPoint, player, enemies: this.enemies,
+      collisionWorld: this.collisionWorld, hitPipeline: this.hitPipeline, hitResolver: this.hitResolver, timedStatuses: this.timedStatuses,
+      playerSlice, worldSlice, nowMs, random: this.deps.random, nextSeq: () => ++this.eventSeq,
+      pushVfx: (ev) => this.pushVfx(ev), pushAudio: (id, cat, act, ts, pt) => this.pushAudio(id, cat, act, ts, pt),
+      executeStage: (st, cg, off, mode, dur) => this.executeSkillStage(player, skill, st, aimPoint, cg, playerSlice, worldSlice, combatSlice, nowMs, { animStartOffsetSec: off, comboEntryMode: mode, attackPoseDurationSec: dur }),
     })
+    if (declRes.handled) {
+      if (!declRes.started) return false
+      this.finalizeCastFollowups(player, skill, peekStage, false, slotId, declRes.castGroupId ?? 'cg_decl', aimPoint, lockedTarget ?? declRes.hitTarget ?? null, worldSlice, nowMs, combatSlice, true)
+      return true
+    }
+    this.baguaTracker.clearBarrageIfIdle()
+    if (skill.stages.some((st) => st.returnToOriginAfterSec !== undefined)) player.castOriginAnchor = { x: player.position.x, y: player.position.y }
+    player.isResting = false; consumePlayerSkillCharge(player, slotId); this.hitPipeline.vitals.spendMp(player.combatEntity, effectiveMpCost, player.id)
+    const weaponKey = resolveEquippedWeaponKey(combatSlice, this.m2Context, skill)
+    const comboRes = this.comboSystem.resolveAndAdvanceCast({ skill, slotId, weaponKey, cooldownReductionPercent: player.combatEntity.stats.cooldownReductionPercent, targetId: primaryTarget?.id ?? null, random: this.deps.random })
     player.cooldownBySlot.set(slotId, comboRes.cooldownSec)
     const castGroupId = `cg_${skill.skillId}_${++this.eventSeq}`
     const firstHitTarget = this.executeSkillStage(player, skill, comboRes.stage, aimPoint, castGroupId, playerSlice, worldSlice, combatSlice, nowMs, comboRes)
@@ -364,19 +447,43 @@ export class WorldCombatRuntime {
     return true
   }
 
+  private executeParryCounterStage(
+    player: PlayerActorState, counterSkill: CombatSkillDef, counterStage: SkillStageDeliverySpec,
+    target: WorldEnemyActor, playerSlice: PlayerSlice, worldSlice: WorldSlice, nowMs: number,
+  ): void {
+    const castGroupId = `cg_ext_cnt_${++this.eventSeq}`
+    const poseSec = Math.max(0.25, counterStage.animFrames / Math.max(1, counterStage.animFps))
+    const curSlotCd = player.cooldownBySlot.get(counterSkill.slotId) ?? 0
+    if (curSlotCd < poseSec) player.cooldownBySlot.set(counterSkill.slotId, poseSec)
+    executeWorldSkillStage({
+      player, enemies: this.enemies, selectedTargetId: this.selectedTargetId, overrideLockedTarget: target,
+      skill: counterSkill, stage: counterStage, aimPoint: target.position, castGroupId,
+      collisionWorld: this.collisionWorld, hitPipeline: this.hitPipeline, hitResolver: this.hitResolver,
+      projectiles: this.projectiles, groundZones: this.groundZones, timedStatuses: this.timedStatuses, baguaTracker: this.baguaTracker,
+      playerSlice, worldSlice, equippedWeaponType: player.activeParryWeaponType,
+      comboAnimStartOffsetSec: 0, comboEntryMode: 'from_stance', attackPoseDurationOverrideSec: poseSec,
+      nowMs, nextSeq: () => ++this.eventSeq, pushVfx: (ev) => this.pushVfx(ev),
+      pushAudio: (id, cat, act, ts, pt) => this.pushAudio(id, cat, act, ts, pt),
+      pushPendingStage: (item) => this.pendingMultiHitStages.push(item),
+    })
+    engagePlayerFacingLock({ player, skill: counterSkill, stage: counterStage, target, aimPoint: target.position, worldSlice })
+    this.pendingMultiHitStages.push(...buildTrailingMultiHitStages(counterSkill, counterStage, target.position, castGroupId, 1, player.aimAngleRad, 0))
+  }
+
   private executeSkillStage(
     player: PlayerActorState, skill: CombatSkillDef, stage: SkillStageDeliverySpec, aimPoint: WorldPoint | null,
     castGroupId: string, playerSlice: PlayerSlice, worldSlice: WorldSlice, combatSlice: CombatSlice, nowMs: number,
     comboTiming?: { readonly animStartOffsetSec: number; readonly comboEntryMode: 'chained' | 'from_stance'; readonly attackPoseDurationSec: number },
+    pushPendingStage: (item: PendingMultiHitStage) => void = (item) => this.pendingMultiHitStages.push(item),
   ): WorldEnemyActor | null {
     return executeWorldSkillStage({
       player, enemies: this.enemies, selectedTargetId: this.selectedTargetId, skill, stage, aimPoint, castGroupId,
       collisionWorld: this.collisionWorld, hitPipeline: this.hitPipeline, hitResolver: this.hitResolver,
-      projectiles: this.projectiles, groundZones: this.groundZones, timedStatuses: this.timedStatuses,
+      projectiles: this.projectiles, groundZones: this.groundZones, timedStatuses: this.timedStatuses, baguaTracker: this.baguaTracker,
       playerSlice, worldSlice, equippedWeaponType: resolveActiveParryWeapon(combatSlice, this.m2Context),
       comboAnimStartOffsetSec: comboTiming?.animStartOffsetSec, comboEntryMode: comboTiming?.comboEntryMode,
       attackPoseDurationOverrideSec: comboTiming?.attackPoseDurationSec, nowMs, nextSeq: () => ++this.eventSeq,
-      pushVfx: (ev) => this.pushVfx(ev), pushAudio: (id, cat, act, ts, pt) => this.pushAudio(id, cat, act, ts, pt),
+      pushVfx: (ev) => this.pushVfx(ev), pushAudio: (id, cat, act, ts, pt) => this.pushAudio(id, cat, act, ts, pt), pushPendingStage,
     })
   }
 
@@ -385,6 +492,8 @@ export class WorldCombatRuntime {
     if (!player || !zone) return
     this.forceCancelActiveMotion(player); this.defeatTelemetry.resetEncounter(); this.comboSystem.reset()
     this.hitPipeline.vitals.respawnAtFraction(player.combatEntity, 1, 'respawn'); player.combatStamina = player.maxCombatStamina
+    player.passiveWardInitKitId = null; player.passiveWardCeilingApplied = 0
+    for (const st of player.chargesBySlot.values()) { st.charges = st.maxCharges; st.rechargeRemainingSec = 0 }
     player.parryWindowRemainingSec = 0; player.parryElapsedSec = 0; player.riposteRemainingSec = 0; player.riposteCritChanceBonus = 0; player.iFrameRemainingSec = 0
     player.position.x = zone.safeSpawn.x; player.position.y = zone.safeSpawn.y; player.isResting = false; this.pendingEngageTargetId = null; worldSlice.position = { ...zone.safeSpawn }
     this.pushVfx(buildRespawnBeamVfx(++this.eventSeq, zone.safeSpawn)); this.pushAudio('fight_curea_001', 'combat', 'play_sfx', nowMs, zone.safeSpawn)

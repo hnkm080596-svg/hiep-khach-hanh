@@ -112,9 +112,13 @@ describe('WorldCombatRuntime 2.5D simulation', () => {
     }
 
     runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto', aimPoint: { x: dummy.x, y: dummy.y } }, playerSlice, worldSlice, combatSlice, 7200)
-    runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'special', aimPoint: { x: dummy.x, y: dummy.y } }, playerSlice, worldSlice, combatSlice, 7300)
-    runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'ultimate', aimPoint: { x: dummy.x, y: dummy.y } }, playerSlice, worldSlice, combatSlice, 7400)
-    runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'agile', aimPoint: { x: dummy.x, y: dummy.y } }, playerSlice, worldSlice, combatSlice, 7500)
+    runtime.tick(0.35, playerSlice, worldSlice, combatSlice, 7550)
+    runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'special', aimPoint: { x: dummy.x, y: dummy.y } }, playerSlice, worldSlice, combatSlice, 7560)
+    runtime.tick(0.35, playerSlice, worldSlice, combatSlice, 7910)
+    runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'ultimate', aimPoint: { x: dummy.x, y: dummy.y } }, playerSlice, worldSlice, combatSlice, 7920)
+    runtime.tick(0.35, playerSlice, worldSlice, combatSlice, 8270)
+    runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'agile', aimPoint: { x: dummy.x, y: dummy.y } }, playerSlice, worldSlice, combatSlice, 8280)
+    runtime.tick(0.35, playerSlice, worldSlice, combatSlice, 8630)
 
     const telemetry = runtime.consumeTelemetryEvents()
     const reactions = telemetry.filter((ev) => ev.type === 'reaction_triggered')
@@ -323,7 +327,19 @@ describe('WorldCombatRuntime 2.5D simulation', () => {
         )
         latestDist = Math.hypot(dummy.x - snap.player.x, dummy.y - snap.player.y)
         expect(snap.player.pose).toBe('attack')
-        expect(snap.enemies.find((e) => e.id === dummy.id)!.hitFlashRemainingMs).toBeGreaterThan(0)
+        expect(snap.enemies.find((e) => e.id === dummy.id)!.hitFlashRemainingMs).toBe(0)
+        for (let k = 1; k <= 8; k += 1) {
+          runtime.tick(0.05, playerSlice, worldSlice, combatSlice, nowMs + k * 50)
+        }
+        const snapContact = runtime.buildDetachedSnapshot(
+          playerSlice,
+          worldSlice,
+          combatSlice,
+          { tickCount: i + 8, elapsedSimSeconds: (i + 8) * 0.05 },
+          nowMs + 400,
+          false,
+        )
+        expect(snapContact.enemies.find((e) => e.id === dummy.id)!.hitFlashRemainingMs).toBeGreaterThan(0)
         break
       }
     }

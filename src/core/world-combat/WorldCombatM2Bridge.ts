@@ -31,6 +31,7 @@ import {
 } from '../equipment/EquipmentSystem'
 import { buildUnarmedMasteryStatModifiers, isPlayerBareHanded } from '../equipment/UnarmedMastery'
 import type { ElementType } from '../foundation/element'
+import { applyDaCauQuyenScalingToSkill } from '../heart-method/DaCauQuyenMastery'
 import { aggregateAllCombatNodeAndPassiveModifiers, getCombatBoxExecutor } from '../nodes/CombatBoxExecutor'
 import { DualSealAffixRunner } from '../nodes/DualSealAffixRunner'
 import type { MartialSectRegistry } from '../sect/MartialSectRegistry'
@@ -140,7 +141,10 @@ export class WorldCombatM2Bridge {
     const passives = resolveEquippedSharedPassives(progressionSlice.equippedPassiveIds, sectRegistry)
     const resolvedList = getCombatBoxExecutor(effectiveKit.archetype).resolveActiveSkills(effectiveKit, nodeLevels, passives, kitLevel, 0)
     const bySlot: Record<SkillSlotId, CombatSkillDef> = { ...VO_MON_SKILL_BY_SLOT }
-    for (const s of resolvedList) bySlot[s.slotId] = applySectElementChannelOverride(s, sectRegistry, sectSlice)
+    for (const s of resolvedList) {
+      const scaled = applyDaCauQuyenScalingToSkill(s, progressionSlice)
+      bySlot[s.slotId] = applySectElementChannelOverride(scaled, sectRegistry, sectSlice)
+    }
     return bySlot
   }
 

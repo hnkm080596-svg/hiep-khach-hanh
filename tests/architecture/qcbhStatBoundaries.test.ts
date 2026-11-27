@@ -64,13 +64,13 @@ describe('architecture: QCBH Online Wuxia 4-tier stat boundaries', () => {
     expect(INVARIANT_CONSIGNMENT_TAX_RATE).toBe(0.1)
   })
 
-  it('requires explicit weaponQualification across all 19 combat kits covering 6/6 weapon tracks', () => {
+  it('requires explicit weaponQualification across all 20 combat kits covering 6/6 weapon tracks', () => {
     const registry = createDefaultMartialSectRegistry()
     const sectBoxes = registry
       .listRegisteredIds()
       .flatMap((id) => registry.get(id)?.content?.combatBoxes ?? [])
     const allBoxes = [...COMBAT_HEART_METHODS, ...sectBoxes]
-    expect(allBoxes.length).toBe(19)
+    expect(allBoxes.length).toBe(20)
     const coveredWeapons = new Set<string>()
     for (const box of allBoxes) {
       expect(box.weaponQualification).toBeTruthy()

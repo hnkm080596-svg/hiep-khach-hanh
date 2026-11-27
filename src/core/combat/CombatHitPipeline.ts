@@ -317,7 +317,11 @@ export class CombatHitPipeline {
     const armorShred = Math.min(0.25, Math.max(0, request.armorShredFraction ?? 0))
     const components = request.components
 
-    if (request.damageType === 'elemental' && components && components.length > 0) {
+    const hasMixedComponents =
+      components !== undefined &&
+      components.length > 0 &&
+      (request.damageType === 'elemental' || components.some((c) => c.kind === 'primordial'))
+    if (hasMixedComponents) {
       let total = 0
       for (const comp of components) {
         total += this.computeComponentDamage(

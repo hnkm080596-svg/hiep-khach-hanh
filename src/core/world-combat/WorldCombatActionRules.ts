@@ -40,8 +40,11 @@ export interface PendingMultiHitStage {
   readonly aimPoint: WorldPoint | null
   readonly castGroupId: string
   remainingDelaySec: number
+  readonly isContactStrike?: boolean
+  readonly dashOrigin?: WorldPoint
   readonly isPulseTick?: boolean
   readonly pulseIndex?: number
+  readonly pulseAllowSeal?: boolean
   readonly isSecondaryProjectile?: boolean
   readonly aimAngleRad?: number
 }
@@ -277,6 +280,9 @@ export function buildCalloutVfxEvent(input: {
     | 'wrong_weapon'
     | 'slot_locked'
     | 'projectile_reflected'
+    | 'da_cau_khai_ngo'
+    | 'da_cau_tier_up'
+    | 'da_cau_thai_huyen_hook'
   readonly labelText: string
   readonly position: WorldPoint
   readonly element: ElementOrPhysical

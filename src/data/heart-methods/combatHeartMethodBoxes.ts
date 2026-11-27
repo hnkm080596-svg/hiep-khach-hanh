@@ -7,7 +7,11 @@ import {
   type HeartMethodNodeDef,
 } from '../../core/contracts/progression'
 import type { CombatSkillDef } from '../../core/contracts/combat'
-import { VO_MON_BASIC_KIT_ID, VO_MON_BASIC_SKILLS } from '../martial-arts/voMonBasicKit'
+import {
+  VO_MON_BASIC_KIT_ID,
+  VO_MON_BASIC_SKILLS,
+  VO_MON_TAN_TU_KIT_ID,
+} from '../martial-arts/voMonBasicKit'
 
 function makeSkill(
   skillId: string,
@@ -216,6 +220,33 @@ const RAW_COMBAT_HEART_METHODS: readonly CombatHeartMethodDef[] = [
       makeDirectNode('nhad_node_reaction', 'reactionEffectPercent', 0.06, ['nhad_node_potency'], 'ultimate', 0.08),
       makePassiveNode('nhad_node_p_harmony', 'passive_wuxing_harmony', ['nhad_node_potency']),
       makePassiveNode('nhad_node_p_rebound', 'passive_elemental_flux', ['nhad_node_reaction']),
+    ],
+  },
+  {
+    id: VO_MON_TAN_TU_KIT_ID,
+    nameKey: 'heartMethods.vo_mon_tan_tu_quyen.name',
+    descriptionKey: 'heartMethods.vo_mon_tan_tu_quyen.desc',
+    rarity: 'common',
+    archetype: 'unarmed',
+    weaponQualification: 'fist',
+    sectExclusive: false,
+    requiredSectId: null,
+    maxLevel: 15,
+    lockedSlots: ['special', 'agile', 'ultimate'],
+    skills: VO_MON_BASIC_SKILLS.map((s) =>
+      s.slotId === 'auto'
+        ? {
+            ...s,
+            scalesWithDaCauQuyen: false,
+            stages: [s.stages[0]!],
+          }
+        : s,
+    ),
+    nodes: [
+      makeDirectNode('vo_mon_node_might', 'might', 6, [], 'auto', 0.06),
+      makeDirectNode('vo_mon_node_speed', 'speed', 4, ['vo_mon_node_might'], 'agile', 0.05),
+      makePassiveNode('vo_mon_node_p_steady', 'passive_steady_stance', ['vo_mon_node_might']),
+      makePassiveNode('vo_mon_node_p_flow', 'passive_swift_qi', ['vo_mon_node_speed']),
     ],
   },
 ]

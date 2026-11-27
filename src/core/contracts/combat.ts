@@ -17,6 +17,7 @@ import {
   type SkillSlotId,
 } from './combatEvents'
 import {
+  BODY_AURA_KINDS,
   DEBUFF_VISUAL_KINDS,
   GROUND_AURA_KINDS,
   WEAPON_AURA_KINDS,
@@ -25,11 +26,15 @@ import {
   skillComboExecutionModeSchema,
   skillDotSpecSchema,
   skillGroundZoneSpecSchema,
+  skillPassiveDirectionalVitalSpecSchema,
+  skillPassiveWardAuraSpecSchema,
   skillProjectileSpecSchema,
   skillRepeatHitSpecSchema,
   skillSecondaryProjectileSpecSchema,
   skillSelfBuffSpecSchema,
   skillVfx3dSpecSchema,
+  skillVortexPullSpecSchema,
+  type BodyAuraKind,
   type DebuffVisualKind,
   type ElementOrPhysical,
   type GroundAuraKind,
@@ -37,21 +42,47 @@ import {
   type SkillDotSpec,
   type SkillGroundZoneSpec,
   type SkillMaxHpShredSpec,
+  type SkillPassiveDirectionalVitalSpec,
+  type SkillPassiveWardAuraSpec,
+  type SkillVortexPullSpec,
   type WeaponAuraKind,
 } from './combatVfx3d'
+import {
+  HERO_STANCE_VISUAL_MODES,
+  heroStanceVisualModeSchema,
+  skillCurrentMpDamageReductionSpecSchema,
+  skillMpScaledMultiStageSpecSchema,
+  skillPassiveBaguaTrigramArraySpecSchema,
+  skillPassiveDotAuraSpecSchema,
+  skillPassiveYinYangCounterMarkSpecSchema,
+  skillPreContactFootVisualSpecSchema,
+  skillUncontrollableBaguaBarrageSpecSchema,
+  type HeroStanceVisualMode,
+  type SkillCurrentMpDamageReductionSpec,
+  type SkillMpScaledMultiStageSpec,
+  type SkillPassiveBaguaTrigramArraySpec,
+  type SkillPassiveDotAuraSpec,
+  type SkillPassiveYinYangCounterMarkSpec,
+  type SkillPreContactFootVisualSpec,
+  type SkillUncontrollableBaguaBarrageSpec,
+} from './combatVoDangSpecs'
 import { weaponQualificationKeySchema } from './qualifications'
 import { resolvedCombatStatsSchema, type ResolvedCombatStats } from './stats'
 
 export {
+  BODY_AURA_KINDS,
   DEBUFF_VISUAL_KINDS,
   GROUND_AURA_KINDS,
+  HERO_STANCE_VISUAL_MODES,
   SKILL_SLOT_IDS,
   WEAPON_AURA_KINDS,
   combatCommandSchema,
   elementOrPhysicalSchema,
+  heroStanceVisualModeSchema,
   skillSlotIdSchema,
   skillVfx3dSpecSchema,
   worldPointSchema,
+  type BodyAuraKind,
   type CombatCommand,
   type CombatHitOutcome,
   type CombatTelemetryEvent,
@@ -59,11 +90,22 @@ export {
   type DebuffVisualKind,
   type ElementOrPhysical,
   type GroundAuraKind,
+  type HeroStanceVisualMode,
   type SkillChannelSpec,
+  type SkillCurrentMpDamageReductionSpec,
   type SkillDotSpec,
   type SkillGroundZoneSpec,
   type SkillMaxHpShredSpec,
+  type SkillMpScaledMultiStageSpec,
+  type SkillPassiveBaguaTrigramArraySpec,
+  type SkillPassiveDirectionalVitalSpec,
+  type SkillPassiveDotAuraSpec,
+  type SkillPassiveWardAuraSpec,
+  type SkillPassiveYinYangCounterMarkSpec,
+  type SkillPreContactFootVisualSpec,
   type SkillSlotId,
+  type SkillUncontrollableBaguaBarrageSpec,
+  type SkillVortexPullSpec,
   type WeaponAuraKind,
 }
 
@@ -137,18 +179,31 @@ const skillVfxDeliverySpecSchema = z
     }
   })
 
+const skillStageVariantSpecSchema = z
+  .object({
+    hand: z.enum(['left', 'right']),
+    animClipOverride: z.string().min(1),
+    animFrames: z.number().int().positive(),
+    animFps: z.number().finite().positive(),
+    contactFrame: z.number().int().nonnegative(),
+    vfx: skillVfxDeliverySpecSchema.optional(),
+  })
+  .strict()
+
 export const skillStageDeliverySpecSchema = z
   .object({
     stageId: z.string().min(1),
     animKey: z.enum(['idle', 'walk', 'run', 'attack', 'hurt', 'die', 'rest']),
     animClipOverride: z.string().min(1).optional(),
+    variantSpecs: z.array(skillStageVariantSpecSchema).min(1).optional(),
     animFrames: z.number().int().positive(),
     animFps: z.number().finite().positive(),
     contactFrame: z.number().int().nonnegative(),
     chainStartFrame: z.number().int().nonnegative().optional(),
     chainFollowThroughFrame: z.number().int().positive().optional(),
-    stagePowerRatio: z.number().finite().min(0.15).max(1.5).default(1),
-    stageCadenceSec: z.number().finite().min(0.2).max(2.0).optional(),
+    stagePowerRatio: z.number().finite().min(0.15).max(2.0).default(1),
+    flatBonusDamageScale: z.number().finite().min(0).max(3.0).optional(),
+    stageCadenceSec: z.number().finite().min(0.2).max(3.5).optional(),
     breakDamage: z.number().finite().min(0).max(120).optional(),
     windupBreakDamage: z.number().finite().min(0).max(180).optional(),
     armorPierceFraction: z.number().finite().min(0).max(1).optional(),
@@ -160,6 +215,14 @@ export const skillStageDeliverySpecSchema = z
     projectileSpeedPxPerSec: z.number().finite().positive().optional(),
     dashDistancePx: z.number().finite().positive().optional(),
     dashStopBeforeTarget: z.boolean().optional(),
+    dashBehindTargetOffsetPx: z.number().finite().min(20).max(120).optional(),
+    freeDirectionalDash: z.boolean().optional(),
+    dashBackward: z.boolean().optional(),
+    tauntRadiusPx: z.number().finite().min(40).max(320).optional(),
+    tauntDurationSec: z.number().finite().min(0.5).max(12.0).optional(),
+    preContactFootVisualSpec: skillPreContactFootVisualSpecSchema.optional(),
+    windupVfx3d: skillVfx3dSpecSchema.optional(),
+    currentMpDamageReductionSpec: skillCurrentMpDamageReductionSpecSchema.optional(),
     projectileSpec: skillProjectileSpecSchema.optional(),
     secondaryProjectileSpec: skillSecondaryProjectileSpecSchema.optional(),
     groundZoneSpec: skillGroundZoneSpecSchema.optional(),
@@ -167,14 +230,19 @@ export const skillStageDeliverySpecSchema = z
     selfBuffSpec: skillSelfBuffSpecSchema.optional(),
     channelSpec: skillChannelSpecSchema.optional(),
     repeatHitSpec: skillRepeatHitSpecSchema.optional(),
+    vortexPullSpec: skillVortexPullSpecSchema.optional(),
+    uninterruptibleAnim: z.boolean().optional(),
     knockbackPx: z.number().finite().min(0).max(90).optional(),
     radialKnockback: z.boolean().optional(),
     staggerSec: z.number().finite().min(0).max(0.75).optional(),
-    iFrameDurationSec: z.number().finite().min(0).max(0.5).optional(),
+    iFrameDurationSec: z.number().finite().min(0).max(2.5).optional(),
     bonusMaxHpShredStacks: z.number().int().min(1).max(5).optional(),
     suppressPrimaryMaxHpShred: z.boolean().optional(),
     returnToOriginAfterSec: z.number().finite().min(0.05).max(5.0).optional(),
     returnBurstKind: z.string().min(1).optional(),
+    onHitBurstKind: z.string().min(1).optional(),
+    onHitVfx3d: skillVfx3dSpecSchema.optional(),
+    onHitOncePerCast: z.boolean().optional(),
     vfx: skillVfxDeliverySpecSchema,
   })
   .strict()
@@ -204,6 +272,29 @@ export const skillStageDeliverySpecSchema = z
 
 export type SkillStageDeliverySpec = z.infer<typeof skillStageDeliverySpecSchema>
 
+export const skillExtendedParryCounterSpecSchema = z
+  .object({
+    parryAnimClip: z.string().min(1),
+    totalWindowSec: z.number().finite().min(0.35).max(2.5),
+    perfectWindowSec: z.number().finite().min(0.1).max(0.8),
+    normalCurrentHpBonusRatio: z.number().finite().min(0).max(0.5),
+    perfectCurrentHpBonusRatio: z.number().finite().min(0).max(0.8),
+    normalCounterStage: skillStageDeliverySpecSchema,
+    perfectCounterStage: skillStageDeliverySpecSchema,
+  })
+  .strict()
+
+export type SkillExtendedParryCounterSpec = z.infer<typeof skillExtendedParryCounterSpecSchema>
+
+function computeStageEffectivePowerRatio(stage: SkillStageDeliverySpec): number {
+  const primary = stage.repeatHitSpec
+    ? stage.repeatHitSpec.hitCount * stage.repeatHitSpec.perHitPowerRatio
+    : stage.defaultAoeRadiusPx === 0 && stage.secondaryProjectileSpec
+      ? 0
+      : stage.stagePowerRatio
+  return primary + (stage.secondaryProjectileSpec?.powerRatio ?? 0)
+}
+
 export const combatSkillDefSchema = z
   .object({
     skillId: z.string().min(1),
@@ -218,6 +309,8 @@ export const combatSkillDefSchema = z
     armorPierceFraction: z.number().finite().min(0).max(1).optional(),
     mpCost: z.number().finite().nonnegative(),
     cooldownSec: z.number().finite().nonnegative(),
+    maxCharges: z.number().int().min(1).max(5).optional(),
+    chargeRechargeSec: z.number().finite().min(0.5).max(30).optional(),
     engageRangePx: z.number().finite().nonnegative(),
     sealElement: z.enum(ELEMENTS).optional(),
     sealStacksToAdd: z.number().int().nonnegative().optional(),
@@ -229,18 +322,29 @@ export const combatSkillDefSchema = z
     weaponQualification: weaponQualificationKeySchema.optional(),
     comboExecutionMode: skillComboExecutionModeSchema.default('per_cast_cycle'),
     isPassiveSlot: z.boolean().optional(),
+    passiveWardAuraSpec: skillPassiveWardAuraSpecSchema.optional(),
+    passiveDirectionalVitalSpec: skillPassiveDirectionalVitalSpecSchema.optional(),
+    extendedParryCounterSpec: skillExtendedParryCounterSpecSchema.optional(),
+    passiveDotAuraSpec: skillPassiveDotAuraSpecSchema.optional(),
+    passiveYinYangCounterMarkSpec: skillPassiveYinYangCounterMarkSpecSchema.optional(),
+    uncontrollableBaguaBarrageSpec: skillUncontrollableBaguaBarrageSpecSchema.optional(),
+    mpScaledMultiStageSpec: skillMpScaledMultiStageSpecSchema.optional(),
+    passiveBaguaTrigramArraySpec: skillPassiveBaguaTrigramArraySpecSchema.optional(),
+    scalesWithDaCauQuyen: z.boolean().optional(),
     audioId: z.string().min(1).optional(),
     stages: z.array(skillStageDeliverySpecSchema).min(1),
   })
   .strict()
   .superRefine((skill, ctx) => {
     if (skill.comboExecutionMode === 'multi_hit_sequence') {
-      const ratioSum = skill.stages.reduce((acc, stage) => acc + stage.stagePowerRatio, 0)
-      if (Math.abs(ratioSum - 1) > 0.005) {
+      const hasSecProj = skill.stages.some((st) => st.secondaryProjectileSpec !== undefined)
+      const ratioSum = skill.stages.reduce((acc, stage) => acc + computeStageEffectivePowerRatio(stage), 0)
+      const invalid = hasSecProj ? ratioSum < 0.95 || ratioSum > 1.25 : Math.abs(ratioSum - 1) > 0.005
+      if (invalid) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['stages'],
-          message: `multi_hit_sequence stagePowerRatio sum must equal 1.0 (got ${ratioSum.toFixed(4)})`,
+          message: `multi_hit_sequence effective stagePowerRatio sum invalid (got ${ratioSum.toFixed(4)})`,
         })
       }
     }

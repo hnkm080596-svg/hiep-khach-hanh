@@ -52,10 +52,12 @@ export const skillGroundZoneSpecSchema = z
     zoneVisualId: z.string().min(1),
     radiusPx: z.number().finite().min(60).max(200),
     durationSec: z.number().finite().min(1.5).max(7.0),
-    tickIntervalSec: z.number().finite().min(0.4).max(1.5),
+    tickIntervalSec: z.number().finite().min(0.3).max(1.5),
     tickPowerMultiplier: z.number().finite().min(0.1).max(0.5),
     breakDamagePerTick: z.number().finite().min(0).max(50).optional(),
-    applySealEveryNTicks: z.number().int().min(1).max(4),
+    applySealEveryNTicks: z.number().int().min(1).max(8),
+    trapEnemiesInside: z.boolean().optional(),
+    tickBurstKind: z.string().min(1).optional(),
     dotSpec: skillDotSpecSchema.optional(),
     slowFraction: z.number().finite().min(0).max(0.4).optional(),
     armorShredFraction: z.number().finite().min(0).max(0.25).optional(),
@@ -69,10 +71,26 @@ export type SkillGroundZoneSpec = z.infer<typeof skillGroundZoneSpecSchema>
 export const WEAPON_AURA_KINDS = ['golden_flame_blade'] as const
 export type WeaponAuraKind = (typeof WEAPON_AURA_KINDS)[number]
 
-export const GROUND_AURA_KINDS = ['swastika_golden'] as const
+export const BODY_AURA_KINDS = [
+  'luu_van_cloud_ribbons',
+  'di_hoa_lotus_shield',
+  'floating_back_swords',
+] as const
+export type BodyAuraKind = (typeof BODY_AURA_KINDS)[number]
+
+export const GROUND_AURA_KINDS = [
+  'swastika_golden',
+  'luong_nghi_dot_ring',
+  'chan_vo_bagua_8trigram',
+] as const
 export type GroundAuraKind = (typeof GROUND_AURA_KINDS)[number]
 
-export const DEBUFF_VISUAL_KINDS = ['lotus_five_petal'] as const
+export const DEBUFF_VISUAL_KINDS = [
+  'lotus_five_petal',
+  'tai_chi_vital',
+  'yin_yang_mark',
+  'chan_vo_target_bagua',
+] as const
 export type DebuffVisualKind = (typeof DEBUFF_VISUAL_KINDS)[number]
 
 const skillMaxHpShredSpecSchema = z
@@ -156,23 +174,75 @@ export type SkillChannelSpec = z.infer<typeof skillChannelSpecSchema>
 
 export const skillRepeatHitSpecSchema = z
   .object({
-    hitCount: z.number().int().min(1).max(20),
+    hitCount: z.number().int().min(1).max(6),
     intervalSec: z.number().finite().min(0.08).max(1.5),
+    firstPulseDelaySec: z.number().finite().min(0.04).max(1.5).optional(),
+    suppressInitialStageHit: z.boolean().optional(),
     perHitPowerRatio: z.number().finite().min(0.02).max(1.0),
     perHitBreakDamage: z.number().finite().min(0).max(40).default(0),
     applySealOnExtraHits: z.boolean().default(false),
   })
   .strict()
+  .refine((spec) => spec.hitCount >= 2 || spec.suppressInitialStageHit === true, {
+    message: 'repeatHitSpec requires hitCount >= 2 unless suppressInitialStageHit is true',
+  })
 
 export const skillSecondaryProjectileSpecSchema = z
   .object({
     projectileSpec: skillProjectileSpecSchema,
     powerRatio: z.number().finite().min(0.05).max(1.5),
     breakDamage: z.number().finite().min(0).max(80).default(0),
+    knockbackPx: z.number().finite().min(0).max(90).optional(),
+    staggerSec: z.number().finite().min(0).max(0.75).optional(),
     delaySec: z.number().finite().min(0).max(3.0).default(0),
     burstKind: z.string().min(1).optional(),
     vfx3d: skillVfx3dSpecSchema.optional(),
+    onHitBurstKind: z.string().min(1).optional(),
+    onHitVfx3d: skillVfx3dSpecSchema.optional(),
+    onHitOncePerCast: z.boolean().optional(),
     allowSealApplication: z.boolean().optional(),
     applyMaxHpShred: z.boolean().optional(),
   })
   .strict()
+
+export const skillVortexPullSpecSchema = z
+  .object({
+    radiusPx: z.number().finite().min(40).max(420),
+    pullDistancePx: z.number().finite().min(10).max(360),
+    minDistanceFromCasterPx: z.number().finite().min(24).max(120).default(56),
+    durationSec: z.number().finite().min(0.1).max(1.5).default(0.65),
+  })
+  .strict()
+
+export type SkillVortexPullSpec = z.infer<typeof skillVortexPullSpecSchema>
+
+export const skillPassiveWardAuraSpecSchema = z
+  .object({
+    bodyAuraKind: z.enum(BODY_AURA_KINDS),
+    maxHpWardFraction: z.number().finite().min(0.05).max(0.45),
+    regenMaxHpFractionPerSec: z.number().finite().min(0.005).max(0.15),
+  })
+  .strict()
+
+export type SkillPassiveWardAuraSpec = z.infer<typeof skillPassiveWardAuraSpecSchema>
+
+export const skillPassiveDirectionalVitalSpecSchema = z
+  .object({
+    debuffId: z.string().min(1),
+    visualKind: z.enum(DEBUFF_VISUAL_KINDS),
+    singleHitsBeforeGrandArray: z.number().int().min(2).max(6).default(3),
+    vitalBonusMightMultiplier: z.number().finite().min(0.1).max(2.5),
+    vitalMaxHpCapFraction: z.number().finite().min(0.02).max(0.25).default(0.08),
+    grandArrayBonusMightMultiplier: z.number().finite().min(0.4).max(4.5),
+    wardRefillMaxHpFraction: z.number().finite().min(0).max(0.3).default(0.08),
+    agileCooldownRefundSec: z.number().finite().min(0).max(8.0).default(2.2),
+    windupBreakDamageBonus: z.number().finite().min(0).max(80).default(28),
+    windupStaggerSec: z.number().finite().min(0).max(0.75).default(0.45),
+    vitalHitBurstKind: z.string().min(1),
+    vitalHitVfx3d: skillVfx3dSpecSchema,
+    grandArrayDetonateBurstKind: z.string().min(1),
+    grandArrayDetonateVfx3d: skillVfx3dSpecSchema,
+  })
+  .strict()
+
+export type SkillPassiveDirectionalVitalSpec = z.infer<typeof skillPassiveDirectionalVitalSpecSchema>

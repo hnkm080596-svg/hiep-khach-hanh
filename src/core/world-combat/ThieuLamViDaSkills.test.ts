@@ -167,25 +167,27 @@ describe('Thieu Lam #2 Vi Da Phuc Ma Con (spear_staff, Pure Metal, Moving Spin C
     const s1 = h.getSnap(true)
     expect(s1.player.activeAnimClip).toBe('attack_vd_dinh_giang_1')
     expect(s1.vfxEvents.some((ev) => ev.vfx3d?.presetId === 'vd_auto_dinh_giang_1')).toBe(true)
-    expect(s1.enemies[0]!.breakGauge).toBe(100 - 12)
+    expect(s1.enemies[0]!.breakGauge).toBe(100)
 
     h.stepSec(0.5, 0.05)
+    expect(h.getSnap().enemies[0]!.breakGauge).toBe(100 - 12)
     h.runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, h.playerSlice, h.worldSlice, h.combatSlice, h.getNowMs())
     const s2 = h.getSnap(true)
     expect(s2.player.activeAnimClip).toBe('attack_vd_dinh_giang_2')
     expect(s2.player.comboEntryMode).toBe('chained')
     expect(s2.vfxEvents.some((ev) => ev.vfx3d?.presetId === 'vd_auto_dinh_giang_2')).toBe(true)
-    expect(s2.enemies[0]!.breakGauge).toBe(100 - 12 - 14)
 
     h.stepSec(0.45, 0.05)
+    expect(h.getSnap().enemies[0]!.breakGauge).toBe(100 - 12 - 14)
     const wardBefore = h.getSnap().player.ward
     h.runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, h.playerSlice, h.worldSlice, h.combatSlice, h.getNowMs())
     const s3 = h.getSnap(true)
     expect(s3.player.activeAnimClip).toBe('attack_vd_dinh_giang_3')
     expect(s3.vfxEvents.some((ev) => ev.vfx3d?.presetId === 'vd_auto_dinh_giang_3')).toBe(true)
-    expect(s3.enemies[0]!.breakGauge).toBe(100 - 12 - 14 - 24)
     expect(s3.player.ward).toBeGreaterThanOrEqual(wardBefore + Math.round(s3.player.maxHp * 0.03) - 1)
     expect(s3.skillSlots.find((s) => s.slotId === 'auto')?.remainingCooldownSec).toBeGreaterThan(2.0)
+    h.stepSec(0.45, 0.05)
+    expect(h.getSnap().enemies[0]!.breakGauge).toBe(100 - 12 - 14 - 24)
   })
 
   it('holds enemies during [2] Hoanh Tao spin and blasts all surrounding enemies radially outward ONLY on the final horizontal sweep (f50)', () => {
@@ -209,16 +211,17 @@ describe('Thieu Lam #2 Vi Da Phuc Ma Con (spear_staff, Pure Metal, Moving Spin C
     expect(snapStart.player.activeAnimClip).toBe('skill_vd_hoanh_tao')
     expect(snapStart.vfxEvents.some((ev) => ev.vfx3d?.presetId === 'vd_hoanh_tao_cyclone')).toBe(true)
     expect(snapStart.player.ward).toBeGreaterThanOrEqual(Math.round(snapStart.player.maxHp * 0.12) - 1)
-    // ZERO early knockback on initial spin cast - enemies stay right inside the cyclone!
+    // ZERO early knockback or hit on initial spin cast - enemies stay right inside the cyclone!
     expect(snapStart.enemies.find((e) => e.id === eBefore.id)!.x).toBeCloseTo(eBefore.x, 1)
     expect(snapStart.enemies.find((e) => e.id === wBefore.id)!.x).toBeCloseTo(wBefore.x, 1)
+    expect(snapStart.enemies.find((e) => e.id === eBefore.id)!.breakGauge).toBe(100)
 
-    // Still spinning at t=2.00s (f48 draw-back, before f50): continuous spin ticks (4 extra pulses!) hit all 4 enemies, ZERO knockback yet!
-    h.stepSec(2.0, 0.05)
+    // Still spinning at t=2.05s (before f50 = 2.083s): initial contact (0.50s) + 4 extra pulses (0.88..2.02s) hit all 4 enemies, ZERO knockback yet!
+    h.stepSec(2.05, 0.05)
     const snapPreSweep = h.getSnap(true)
     expect(snapPreSweep.vfxEvents.some((ev) => ev.vfx3d?.presetId === 'vd_hoanh_tao_final_sweep')).toBe(false)
     const spinDmgEvents = snapPreSweep.vfxEvents.filter((ev) => ev.kind === 'floating_text' && (ev.burstKind === 'damage' || ev.burstKind === 'crit'))
-    expect(spinDmgEvents.length).toBeGreaterThanOrEqual(16) // 4 enemies x 4 extra spin pulses = 16+ continuous impact hits during spin!
+    expect(spinDmgEvents.length).toBeGreaterThanOrEqual(20) // 4 enemies x 5 spin hits = 20 continuous impact hits during spin!
     const ePre = snapPreSweep.enemies.find((e) => e.id === eBefore.id)!
     const wPre = snapPreSweep.enemies.find((e) => e.id === wBefore.id)!
     const nPre = snapPreSweep.enemies.find((e) => e.id === nBefore.id)!
@@ -226,7 +229,7 @@ describe('Thieu Lam #2 Vi Da Phuc Ma Con (spear_staff, Pure Metal, Moving Spin C
     expect(ePre.x).toBeLessThanOrEqual(eBefore.x + 2)
     expect(wPre.x).toBeGreaterThanOrEqual(wBefore.x - 2)
 
-    // Advance across f50 (2.083s final horizontal sweep): Stage 2 blasts all 4 enemies strictly radially outward!
+    // Advance across f50 + contactFrame=2 (~2.17s final horizontal sweep): Stage 2 blasts all 4 enemies strictly radially outward!
     h.stepSec(0.15, 0.05)
     const snapFinal = h.getSnap(true)
     expect(snapFinal.vfxEvents.some((ev) => ev.vfx3d?.presetId === 'vd_hoanh_tao_final_sweep')).toBe(true)

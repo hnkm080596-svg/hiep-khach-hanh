@@ -270,7 +270,7 @@ export class Ws3dVfxPools {
     const presetId = v3?.presetId
     slot.active = true; slot.projId = p.projectileId
     slot.isVerticalCrescent = presetId === 'nm_khai_thien_vertical_wave'
-    slot.isCrescentWave = slot.isVerticalCrescent || presetId === 'nm_bat_phuong_wave' || v3?.textureSlot === 'tex_nm_slash_trail_gold'
+    slot.isCrescentWave = slot.isVerticalCrescent || presetId === 'nm_bat_phuong_wave' || presetId === 'nm_nhat_thiem_wave' || v3?.textureSlot === 'tex_nm_slash_trail_gold'
     slot.textureSlot = v3?.textureSlot ?? 'tex_trail_qi_ribbon'
     slot.colorHex = v3?.lightColorHex ? Number.parseInt(v3.lightColorHex.slice(1), 16) : getElementHexNumber(p.element)
     slot.hdrIntensity = v3?.hdrIntensity ?? 2.3
@@ -287,7 +287,7 @@ export class Ws3dVfxPools {
     const pos = coordMapper.coreToWorldXZ(p.x, p.y)
     const scale = Math.max(0.7, Math.min(2.1, (p.radiusPx / coordMapper.pxPerMeterX) * 1.4))
     const yaw = Math.hypot(p.vx, p.vy) > 1 ? Math.atan2(p.vx, p.vy) : -p.rotationRad + Math.PI * 0.5
-    const yOff = slot.isVerticalCrescent ? 1.25 : (slot.isCrescentWave ? 0.94 : 1.12)
+    const yOff = slot.isVerticalCrescent ? 1.25 : (slot.isCrescentWave ? 0.96 : 1.12)
     slot.group.position.set(pos.wx, groundHeightFn(pos.wx, pos.wz) + yOff, pos.wz)
     slot.group.rotation.set(0, yaw, 0)
     slot.group.scale.setScalar(slot.isCrescentWave ? 1.0 : scale)
@@ -309,7 +309,7 @@ export class Ws3dVfxPools {
     slot.boltMat.color.setHex(slot.colorHex).multiplyScalar(slot.hdrIntensity)
     slot.trailMat.color.setHex(slot.colorHex).multiplyScalar(slot.hdrIntensity * 0.85)
     slot.glowMat.color.setHex(slot.colorHex).multiplyScalar(slot.hdrIntensity)
-    slot.boltMesh.scale.set(1, 1, 1); slot.boltMesh.rotation.set(0, 0, elapsedSec * 9.5)
+    slot.boltMesh.position.set(0, 0, 0); slot.boltMesh.scale.set(1, 1, 1); slot.boltMesh.rotation.set(0, 0, elapsedSec * 9.5)
     slot.trailMesh.visible = true; slot.trailMesh.scale.set(1, 1, 1)
     slot.glowSprite.visible = true; slot.glowSprite.scale.set(0.85, 0.85, 1)
   }

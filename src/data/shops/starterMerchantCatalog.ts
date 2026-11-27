@@ -42,6 +42,18 @@ const RAW_STARTER_MERCHANT_ENTRIES: readonly MerchantCatalogEntry[] = [
     baseModifiers: buildSlotBaseModifiers('thien_co_kim_bong_t0', 'weapon', 0, 'common'),
   },
   {
+    entryId: 'shop_postnatal_weapon_chan_vo_sword',
+    templateId: 'chan_vo_co_kiem_t0',
+    nameKey: 'equipment.templates.chan_vo_co_kiem_t0.name',
+    slotId: 'weapon',
+    weaponType: 'sword',
+    tierIndex: 0,
+    rarity: 'common',
+    silverPrice: 120,
+    minRealmId: 'postnatal',
+    baseModifiers: buildSlotBaseModifiers('chan_vo_co_kiem_t0', 'weapon', 0, 'common'),
+  },
+  {
     entryId: 'shop_postnatal_helmet_cloth_cap',
     templateId: 'cloth_cap_t0',
     nameKey: 'equipment.templates.cloth_cap_t0.name',

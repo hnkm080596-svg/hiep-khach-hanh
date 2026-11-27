@@ -2,7 +2,9 @@
 // Returns deep-cloned snapshots so UI/Phaser reads cannot mutate core simulation state.
 
 import type { AudioTriggerEvent } from '../contracts/audio'
-import type { CombatSkillDef, GroundAuraKind, SkillSlotId, WeaponAuraKind } from '../contracts/combat'
+import type {
+  BodyAuraKind, CombatSkillDef, GroundAuraKind, HeroStanceVisualMode, SkillSlotId, WeaponAuraKind,
+} from '../contracts/combat'
 import type { NatalWeaponSlice } from '../contracts/natalWeapon'
 import type { WeaponQualificationKey } from '../contracts/qualifications'
 import type { CombatSlice, PlayerSlice, WorldSlice } from '../contracts/saveSlices'
@@ -20,7 +22,9 @@ import type {
 import type { CompassDirection } from '../foundation/spatial25d'
 import type { WorldZoneDef } from '../world/WorldMapContract'
 import type { WorldSpatialActor } from './spatial/WorldCollisionWorld'
+import { computeFloatingSwordCount, findActiveMpScaledMultiStage } from './WorldBaguaAndYinYangTracker'
 import type { WorldEnemyActor } from './WorldCombatEnemyAi'
+import { findActivePassiveWardAuraSpec } from './WorldDirectionalVitalTracker'
 import { computePlayerAgilityMoveProfile } from './WorldNavSteering'
 
 export interface PlayerVisualSource extends WorldSpatialActor {
@@ -28,6 +32,7 @@ export interface PlayerVisualSource extends WorldSpatialActor {
   readonly isResting: boolean
   readonly attackPoseRemainingSec: number
   readonly activeAnimClip?: string | null
+  readonly activeAnimSeq?: number
   readonly activeAnimStartOffsetSec?: number
   readonly comboEntryMode?: 'chained' | 'from_stance' | null
   readonly activeChannel?: { readonly spec: { readonly standAnimClip: string; readonly moveAnimClip: string } } | null
@@ -39,6 +44,7 @@ export interface PlayerVisualSource extends WorldSpatialActor {
   readonly combatStamina?: number
   readonly maxCombatStamina?: number
   readonly cooldownBySlot: ReadonlyMap<SkillSlotId, number>
+  readonly chargesBySlot?: ReadonlyMap<SkillSlotId, { readonly charges: number; readonly maxCharges: number; readonly rechargeRemainingSec: number }>
 }
 
 const SLOTS_ORDER: readonly SkillSlotId[] = ['auto', 'special', 'agile', 'ultimate']
@@ -70,13 +76,18 @@ function buildPlayerTransformPatch(
     readonly weaponAuraKind?: WeaponAuraKind
     readonly groundAuraKind?: GroundAuraKind
   } | null,
+  passiveGroundAuraKind?: GroundAuraKind | null,
+  alive = true,
 ): Pick<WorldActorVisualState, 'activeTransformBuffId' | 'activeTransformBuffRemainingSec' | 'weaponAuraKind' | 'groundAuraKind'> {
-  if (!activeTransformVisual) return {}
+  if (!activeTransformVisual) {
+    return alive && passiveGroundAuraKind ? { groundAuraKind: passiveGroundAuraKind } : {}
+  }
+  const groundAura = activeTransformVisual.groundAuraKind ?? (alive ? (passiveGroundAuraKind ?? undefined) : undefined)
   return {
     activeTransformBuffId: activeTransformVisual.buffId,
     activeTransformBuffRemainingSec: Number(activeTransformVisual.remainingSec.toFixed(2)),
     ...(activeTransformVisual.weaponAuraKind ? { weaponAuraKind: activeTransformVisual.weaponAuraKind } : {}),
-    ...(activeTransformVisual.groundAuraKind ? { groundAuraKind: activeTransformVisual.groundAuraKind } : {}),
+    ...(groundAura ? { groundAuraKind: groundAura } : {}),
   }
 }
 
@@ -93,6 +104,30 @@ function resolvePlayerActiveAnimClip(
   return player.activeAnimClip
 }
 
+function buildPlayerAnimAndAuraPatch(
+  player: PlayerVisualSource | null,
+  activeAnimClip: string | undefined,
+  alive: boolean,
+  passiveBodyAuraKind?: BodyAuraKind | null,
+  stanceVisualMode?: HeroStanceVisualMode,
+  floatingSwordCount?: number,
+  baguaLitMask?: number,
+): Pick<WorldActorVisualState, 'activeAnimClip' | 'activeAnimStartOffsetSec' | 'comboEntryMode' | 'bodyAuraKind' | 'stanceVisualMode' | 'floatingSwordCount' | 'baguaLitMask'> {
+  return {
+    ...(activeAnimClip
+      ? {
+          activeAnimClip,
+          activeAnimStartOffsetSec: Number((player?.activeAnimStartOffsetSec ?? 0).toFixed(4)),
+          ...(player?.comboEntryMode ? { comboEntryMode: player.comboEntryMode } : {}),
+        }
+      : {}),
+    ...(passiveBodyAuraKind && alive ? { bodyAuraKind: passiveBodyAuraKind } : {}),
+    ...(alive && stanceVisualMode && stanceVisualMode !== 'standard' ? { stanceVisualMode } : {}),
+    ...(alive && floatingSwordCount !== undefined ? { floatingSwordCount } : {}),
+    ...(alive && baguaLitMask !== undefined ? { baguaLitMask } : {}),
+  }
+}
+
 function buildPlayerVisual(
   playerSlice: PlayerSlice,
   worldSlice: WorldSlice,
@@ -107,14 +142,20 @@ function buildPlayerVisual(
     readonly weaponAuraKind?: WeaponAuraKind
     readonly groundAuraKind?: GroundAuraKind
   } | null,
+  passiveBodyAuraKind?: BodyAuraKind | null,
+  passiveGroundAuraKind?: GroundAuraKind | null,
+  stanceVisualMode?: HeroStanceVisualMode,
+  floatingSwordCount?: number,
+  baguaLitMask?: number,
 ): WorldActorVisualState {
-  const alive = player ? player.combatEntity.alive : true
+  const ce = player?.combatEntity
+  const alive = ce ? ce.alive : true
   const pose = resolvePlayerPose(player, alive)
   const activeAnimClip = resolvePlayerActiveAnimClip(player, pose)
   const profile = computePlayerAgilityMoveProfile({
-    dexterity: player?.combatEntity.stats.dexterity ?? playerSlice.baseStats.dexterity,
-    speedStat: player?.combatEntity.stats.speed ?? 100,
-    skillMoveSpeedMultiplier: player?.combatEntity.stats.moveSpeedMultiplier ?? 1,
+    dexterity: ce?.stats.dexterity ?? playerSlice.baseStats.dexterity,
+    speedStat: ce?.stats.speed ?? 100,
+    skillMoveSpeedMultiplier: ce?.stats.moveSpeedMultiplier ?? 1,
   })
 
   return {
@@ -122,22 +163,22 @@ function buildPlayerVisual(
     kind: 'player',
     templateId: 'vo_mon_nam',
     spritePackId: playerSlice.spritePackId,
-    displayName: player?.combatEntity.name ?? 'Hiệp Khách',
+    displayName: ce?.name ?? 'Hiệp Khách',
     x: player?.position.x ?? worldSlice.position.x,
     y: player?.position.y ?? worldSlice.position.y,
     facing: (player?.facing ?? worldSlice.facing) as CompassDirection,
     aimAngleRad: Number((player?.aimAngleRad ?? 0).toFixed(4)),
     pose,
-    hp: player?.combatEntity.currentHp ?? 100,
-    maxHp: player?.combatEntity.maxHp ?? 100,
-    mp: player?.combatEntity.currentMp ?? 80,
-    maxMp: player?.combatEntity.maxMp ?? 80,
-    ward: (player?.combatEntity.currentWard ?? 0) + (player?.combatEntity.externalWard?.amount ?? 0),
-    earthArmor: player?.combatEntity.currentEarthArmor ?? 0,
+    hp: ce?.currentHp ?? 100,
+    maxHp: ce?.maxHp ?? 100,
+    mp: ce?.currentMp ?? 80,
+    maxMp: ce?.maxMp ?? 80,
+    ward: ce ? ce.currentWard + (ce.externalWard?.amount ?? 0) : 0,
+    earthArmor: ce?.currentEarthArmor ?? 0,
     alive,
     moveSpeedPxPerSec: profile.moveSpeedPxPerSec,
-    isMoving: player?.isMoving ?? false,
-    isResting: player?.isResting ?? false,
+    isMoving: Boolean(player?.isMoving),
+    isResting: Boolean(player?.isResting),
     isSelectedTarget: false,
     hitFlashRemainingMs: player?.hurtFlashRemainingMs ?? 0,
     activeSeals: [...playerSeals],
@@ -147,14 +188,9 @@ function buildPlayerVisual(
     combatStamina: Number((player?.combatStamina ?? 100).toFixed(2)),
     maxCombatStamina: player?.maxCombatStamina ?? 100,
     equippedWeaponType,
-    ...(activeAnimClip
-      ? {
-          activeAnimClip,
-          activeAnimStartOffsetSec: Number((player?.activeAnimStartOffsetSec ?? 0).toFixed(4)),
-          ...(player?.comboEntryMode ? { comboEntryMode: player.comboEntryMode } : {}),
-        }
-      : {}),
-    ...buildPlayerTransformPatch(activeTransformVisual),
+    activeAnimSeq: player?.activeAnimSeq ?? 0,
+    ...buildPlayerAnimAndAuraPatch(player, activeAnimClip, alive, passiveBodyAuraKind, stanceVisualMode, floatingSwordCount, baguaLitMask),
+    ...buildPlayerTransformPatch(activeTransformVisual, passiveGroundAuraKind, alive),
     ...buildPlayerNatalWeaponPatch(natalWeapon),
   }
 }
@@ -208,6 +244,40 @@ function buildEnemyVisual(
   }
 }
 
+function buildSkillSlotsHudState(
+  skillsBySlot: Readonly<Record<SkillSlotId, CombatSkillDef>>,
+  player: PlayerVisualSource | null,
+  lockedSlots?: ReadonlySet<SkillSlotId>,
+): WorldSkillSlotHudState[] {
+  return SLOTS_ORDER.map((slotId) => {
+    const def = skillsBySlot[slotId]
+    const remCd = player?.cooldownBySlot.get(slotId) ?? 0
+    const liveCharge = player?.chargesBySlot?.get(slotId)
+    const chargeInfo =
+      liveCharge ?? ((def.maxCharges ?? 1) > 1 ? { charges: def.maxCharges!, maxCharges: def.maxCharges!, rechargeRemainingSec: 0 } : null)
+    const effectiveRemCd = chargeInfo && chargeInfo.charges <= 0 ? Math.max(remCd, chargeInfo.rechargeRemainingSec) : remCd
+    const hasCharge = !chargeInfo || chargeInfo.charges > 0
+    const hasMp = (player?.combatEntity.currentMp ?? 0) >= def.mpCost
+    const locked = lockedSlots?.has(slotId) ?? false
+    const isPassive = Boolean(def.isPassiveSlot)
+    return {
+      slotId,
+      keyLabel: SLOT_KEY_LABELS[slotId],
+      skillId: def.skillId,
+      nameKey: def.nameKey,
+      element: def.element,
+      mpCost: def.mpCost,
+      cooldownSec: def.cooldownSec,
+      remainingCooldownSec: Number(effectiveRemCd.toFixed(2)),
+      engageRangePx: def.engageRangePx,
+      isReady: !locked && !isPassive && hasCharge && effectiveRemCd <= 0.001 && hasMp && Boolean(player?.combatEntity.alive),
+      locked,
+      ...(isPassive ? { isPassive: true } : {}),
+      ...(chargeInfo ? { charges: chargeInfo.charges, maxCharges: chargeInfo.maxCharges } : {}),
+    }
+  })
+}
+
 export function buildDetachedWorldCombatSnapshot(input: {
   readonly zone: WorldZoneDef | null
   readonly player: PlayerVisualSource | null
@@ -230,6 +300,11 @@ export function buildDetachedWorldCombatSnapshot(input: {
   readonly equippedWeaponType?: WeaponQualificationKey
   readonly lockedSlots?: ReadonlySet<SkillSlotId>
   readonly natalWeapon?: NatalWeaponSlice
+  readonly stanceVisualMode?: HeroStanceVisualMode
+  readonly barrageFloatingSwordCount?: number | null
+  readonly activeBodyAuraOverride?: BodyAuraKind | null
+  readonly passiveGroundAuraKind?: GroundAuraKind | null
+  readonly baguaLitMask?: number
   readonly activeTransformVisual?: {
     readonly buffId: string
     readonly remainingSec: number
@@ -238,45 +313,24 @@ export function buildDetachedWorldCombatSnapshot(input: {
   } | null
 }): WorldCombatStateSnapshot {
   const { player, enemies, playerSlice, worldSlice, combatSlice, tickerSnap } = input
+  const passiveWardSpec = findActivePassiveWardAuraSpec(input.skillsBySlot, input.lockedSlots)
+  const mpScaledSpec = findActiveMpScaledMultiStage(input.skillsBySlot, input.lockedSlots)
+  const isFloatingBackSwords = input.stanceVisualMode === 'floating_back_swords'
+  const floatingSwords = isFloatingBackSwords
+    ? (input.barrageFloatingSwordCount ?? computeFloatingSwordCount(player?.combatEntity.currentMp ?? 0, mpScaledSpec))
+    : undefined
+  const fallbackStanceAura: BodyAuraKind | null = isFloatingBackSwords ? 'floating_back_swords' : null
+  const bodyAura = input.activeBodyAuraOverride ?? passiveWardSpec?.bodyAuraKind ?? fallbackStanceAura
   const playerVisual = buildPlayerVisual(
-    playerSlice,
-    worldSlice,
-    player,
-    input.getSeals('player'),
-    input.parryAvailable ?? true,
-    input.equippedWeaponType ?? 'fist',
-    input.natalWeapon,
-    input.activeTransformVisual,
+    playerSlice, worldSlice, player, input.getSeals('player'), input.parryAvailable ?? true,
+    input.equippedWeaponType ?? 'fist', input.natalWeapon, input.activeTransformVisual,
+    bodyAura, input.passiveGroundAuraKind ?? null, input.stanceVisualMode, floatingSwords, input.baguaLitMask,
   )
   const enemyVisuals = enemies
     .filter((e) => e.actorState !== 'dead' && e.combatEntity.alive)
     .map((e) => buildEnemyVisual(e, input.selectedTargetId, input.getSeals(e.id), input.getDebuffs?.(e.id) ?? []))
-
-  const skillSlots: WorldSkillSlotHudState[] = SLOTS_ORDER.map((slotId) => {
-    const def = input.skillsBySlot[slotId]
-    const remCd = player?.cooldownBySlot.get(slotId) ?? 0
-    const hasMp = (player?.combatEntity.currentMp ?? 0) >= def.mpCost
-    const locked = input.lockedSlots?.has(slotId) ?? false
-    const isPassive = Boolean(def.isPassiveSlot)
-    return {
-      slotId,
-      keyLabel: SLOT_KEY_LABELS[slotId],
-      skillId: def.skillId,
-      nameKey: def.nameKey,
-      element: def.element,
-      mpCost: def.mpCost,
-      cooldownSec: def.cooldownSec,
-      remainingCooldownSec: Number(remCd.toFixed(2)),
-      engageRangePx: def.engageRangePx,
-      isReady: !locked && !isPassive && remCd <= 0.001 && hasMp && Boolean(player?.combatEntity.alive),
-      locked,
-      ...(isPassive ? { isPassive: true } : {}),
-    }
-  })
-
-  const inCombat = enemies.some(
-    (e) => e.actorState === 'chase' || e.actorState === 'windup' || e.actorState === 'attack',
-  )
+  const skillSlots = buildSkillSlotsHudState(input.skillsBySlot, player, input.lockedSlots)
+  const inCombat = enemies.some((e) => e.actorState === 'chase' || e.actorState === 'windup' || e.actorState === 'attack')
 
   return structuredClone({
     snapshotTimestampMs: input.nowMs,

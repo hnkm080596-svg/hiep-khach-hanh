@@ -142,15 +142,15 @@
     },
     "phuc_ma_lien_hoan_tram": {
       "name": "Burning-Wood Blade Wave",
-      "desc": "Unleashes a heavy close-range melee cleave (75% damage, high Break) followed by a piercing blazing crescent blade-wave (25% damage, up to 4 foes) applying Fire seals."
+      "desc": "Gathers blazing Qi at the waist before unleashing 2 consecutive waist-level slashes, each launching a piercing fiery crescent blade-wave (2 waves total) through up to 4 foes and applying Fire seals."
     },
     "bat_dao_tram_anh": {
       "name": "Merciful Flash (Nhat Thiem)",
-      "desc": "Vanishes with 0.50s I-frames as two diagonal flash afterimages carve an X through the foe, reappears in front for a detonating horizontal cleave, then blinks back to cast origin."
+      "desc": "Vanishes in place with 0.50s I-frames as two flash afterimages carve a suspended X mark across the foe, then reappears at cast origin to swing a 3rd golden blade-wave that detonates the X mark on impact with heavy knockback."
     },
     "nhien_moc_phan_thien_dao": {
       "name": "Buddha Aspect (Instant Enlightenment)",
-      "desc": "Roars to invoke the Golden Buddha Aspect & Swastika Aura for 12s (+18% Ward, +85% damage, golden flame blade, empowering [1] Snow-Cleaving Golden Saber, [2] Sky-Cleaving Crimson Gold, [3] Passive Golden-Bane Lotus). Dual Vows: Mercy (foes stay >= 1 HP) & Enlightenment (caster immortal >= 1 HP); all DoTs & Kim Sat stacks bypass resistance."
+      "desc": "Unleashes an uninterruptible roar that pulls all surrounding non-boss enemies inward and invokes the Golden Buddha Aspect & Swastika Aura for 12s (+18% Ward, +85% damage, golden flame blade, empowering [1] Snow-Cleaving Golden Saber, [2] Sky-Cleaving Crimson Gold, [3] Passive Golden-Bane Lotus). Dual Vows: Mercy (foes stay >= 1 HP) & Enlightenment (caster immortal >= 1 HP); all DoTs & Kim Sat stacks bypass resistance."
     },
     "phach_tuyet_kim_dao": {
       "name": "Snow-Cleaving Golden Saber",
@@ -166,7 +166,51 @@
     },
     "nhieu_chi_nhu_kiem": {
       "name": "Coiling Soft Sword",
-      "desc": "Sweeping supple sword arc dealing Earth damage."
+      "desc": "Formless Lac Anh swordplay: raising the blade opens a horizontal Taiji diagram beneath the foe's feet, then cleaving downward splits the Taiji in two for heavy Earth damage with zero hero slash trails."
+    },
+    "luu_van_ho_than_khi": {
+      "name": "Flowing Cloud Protective Qi",
+      "desc": "Permanent passive: orbiting cloud-qi ribbons sustain a 22% Max HP Ward ceiling and continuously regenerate 2.8% Max HP Ward per second."
+    },
+    "luu_van_kiem_bo": {
+      "name": "Flowing Cloud Sword-Step",
+      "desc": "3-charge free-directional cloud glide (4.8s per charge): dashes freely with or without a target, blooming a Taiji seal beneath every enemy passed through."
+    },
+    "pha_chieu_vo_nga": {
+      "name": "Formless Stance-Breaker",
+      "desc": "Taiji passive: exposes 4-cardinal Vitals on foes; striking an exposed Vital deals bonus damage, refills 10% Max HP Ward, and refunds 2.4s Flowing Cloud recharge (doubled Ward + stagger against winding-up foes). Popping 3 Vitals or a Perfect Parry Posture Break opens the 4-Cardinal Grand Array — clearing all 4 triggers Taiji Unity detonation."
+    },
+    "thai_cuc_hoa_kinh": {
+      "name": "Taiji Force-Dissolving Stance",
+      "desc": "Opens a 1.15s Extended Parry Counter Stance instead of a basic attack: deflecting within the first 0.25s negates 100% damage, blinks behind the attacker to unleash a 3-palm Bagua Coiling-Body combo (+16% Current HP, knockback & stagger), then returns to origin; normal deflect mitigates 80% damage and counters with Bagua Coiling-Dragon Palm (+9% Current HP)."
+    },
+    "di_hoa_khieu_khich": {
+      "name": "Grafting-Blossom Provocation",
+      "desc": "Active: Taunts all enemies within 185px to strike immediately into your parry stance while granting up to 48% damage reduction scaled by Current MP ratio for 5s. Passive: Radiates a Two-Polarity ring dealing Earth DoT every 0.85s."
+    },
+    "am_duong_dong_hien": {
+      "name": "Yin-Yang Coexistence",
+      "desc": "Counter passive: Every [1] counter palm or [4] Bagua strike stamps a random Yin Mark (restoring 6% Max MP) or Yang Mark (healing 5% Max HP). When Yin and Yang coexist on the target, both detonate for massive Earth damage scaling with Max HP and Max MP."
+    },
+    "bat_quai_luc_thap_tu_chuong": {
+      "name": "Bagua Sixty-Four Palms",
+      "desc": "Uncontrollable 8-Trigram Blink Barrage: Opens a Bagua array beneath the target and blinks invulnerably across all 8 stations, unleashing 2-8 rapid palms per station scaled by Max HP + Max MP and triggering Yin-Yang Coexistence before returning cleanly."
+    },
+    "lang_khong_luc_kiem_chi": {
+      "name": "Sky-Treading Six-Sword Finger",
+      "desc": "Flying-sword finger art: Sustains 1-6 floating swords behind your back based on Current MP, launching each back-halo sword one-by-one strictly at contact frame and lighting target-foot Bagua trigrams on hit."
+    },
+    "chan_vo_thien_kiem_lac": {
+      "name": "Zhenwu Seven-Star Sword Prison",
+      "desc": "Spins empty-handed to seal a 2.85s Seven-Star Sword Prison trapping enemies inside while calling down 7 sequential Big Dipper swords for continuous AoE Earth damage, lingering sword-qi DoT, and target-foot Bagua progression."
+    },
+    "dap_hac_trich_tinh": {
+      "name": "Crane-Stepping Star Pluck",
+      "desc": "2-charge backward air-step Qinggong (0.42s I-frame): Leaps backward to kite threats at range while keeping your gaze and sword-finger locked forward onto the target."
+    },
+    "chan_vo_bat_quai_tuong": {
+      "name": "Zhenwu Eight-Trigram Array",
+      "desc": "Supreme passive: Every landed skill hit lights a Bagua trigram beneath that enemy's feet (1-7 trigrams). Strictly on the 8th hit against that target, calls down the Big Dipper Grand Sword onto the target for massive AoE Earth damage and restores 45% Max MP."
     },
     "vong_tron_thai_cuc": {
       "name": "Taiji Circle",
@@ -489,7 +533,21 @@
     },
     "vo_mon_basic_kit": {
       "name": "Tattered Martial Page",
-      "desc": "A tattered martial page recovered from the village starter quest containing only the foundational Wild Fist (Da Cau Quyen). Join a Martial Sect to unlock a full 4-skill combat heart method!"
+      "desc": "A tattered martial page recovered at the start of your journey containing only Da Cau Quyen. Enrolling in any Martial Sect permanently forfeits this page!"
+    },
+    "vo_mon_tan_tu_quyen": {
+      "name": "Wandering Unarmed Fist",
+      "desc": "Plain foundational unarmed stance used after leaving a Martial Sect, without the hidden potential of the Tattered Page."
+    },
+    "daCau": {
+      "title": "Da Cau Quyen · Tier {tier}/10",
+      "punches": "Punches landed: {count}",
+      "linearBonus": "Linear mastery bonus: +{bonus} flat damage (infinite)",
+      "evolution": "Force profile: {phys}% Physical · {trueDmg}% True · +{pierce}% Armor Pierce",
+      "stances": "Unlocked stances: {count}/3",
+      "nextTier": "Next breakthrough: {next} punches",
+      "maxTier": "Return to Origin · Continues scaling infinitely",
+      "thaiHuyenHook": "The Tattered Page resonates! The Thai Huyen Kinh hidden encounter clue has awakened."
     },
     "thanh_phong_kiem_quyet": {
       "name": "Qingfeng Sword Manual",
@@ -1338,6 +1396,9 @@
       },
       "thien_co_kim_bong_t0": {
         "name": "Heavenly Pivot Golden Staff"
+      },
+      "chan_vo_co_kiem_t0": {
+        "name": "Zhenwu Ancient Sword"
       },
       "cloth_cap_t0": {
         "name": "Qingfeng Cloth Cap"

@@ -1,9 +1,9 @@
 {
   "schemaVersion": "1.0.0-ws3d-vfx-slot-registry",
   "quarantineNotice": "Native WS + Co Long prototype reference VFX assets; swap individual GLB/PNG slots 1-by-1 with original art before commercial release.",
-  "meshCount": 18,
-  "textureCount": 54,
-  "totalBytes": 6459505,
+  "meshCount": 20,
+  "textureCount": 65,
+  "totalBytes": 7359728,
   "meshes": {
     "slash_arc_wide": {
       "file": "meshes/slash_arc_wide.glb",
@@ -148,6 +148,22 @@
       "provenance": "native_colong",
       "sourceAsset": "Cylinder002",
       "replaceStatus": "native_colong"
+    },
+    "flying_sword_dao": {
+      "file": "meshes/flying_sword_dao.glb",
+      "tris": 680,
+      "verts": 543,
+      "provenance": "native_colong",
+      "sourceAsset": "ET_wp2001a",
+      "replaceStatus": "native_colong"
+    },
+    "palm_shock_cone": {
+      "file": "meshes/palm_shock_cone.glb",
+      "tris": 64,
+      "verts": 50,
+      "provenance": "native_halac",
+      "sourceAsset": "effect_obj_01",
+      "replaceStatus": "native_halac"
     }
   },
   "textures": {
@@ -851,6 +867,149 @@
       "blendMode": "additive",
       "provenance": "native_colong",
       "sourceAsset": "petal_pp_01",
+      "replaceStatus": "native_colong"
+    },
+    "tex_vd_tai_chi_yinyang": {
+      "file": "textures/tex_vd_tai_chi_yinyang.png",
+      "category": "element_earth",
+      "element": "earth",
+      "width": 512,
+      "height": 512,
+      "rows": 1,
+      "cols": 1,
+      "blendMode": "alpha",
+      "provenance": "native_colong",
+      "sourceAsset": "Tai_Chi",
+      "replaceStatus": "native_colong"
+    },
+    "tex_vd_luu_van_ribbon": {
+      "file": "textures/tex_vd_luu_van_ribbon.png",
+      "category": "slash_trail",
+      "element": "earth",
+      "width": 512,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "blendMode": "alpha",
+      "provenance": "native_colong",
+      "sourceAsset": "Trail_w_04",
+      "replaceStatus": "native_colong"
+    },
+    "tex_vd_pha_chieu_vital": {
+      "file": "textures/tex_vd_pha_chieu_vital.png",
+      "category": "utility",
+      "element": "earth",
+      "width": 512,
+      "height": 512,
+      "rows": 1,
+      "cols": 1,
+      "blendMode": "alpha",
+      "provenance": "native_colong",
+      "sourceAsset": "SemicirclesLight_w",
+      "replaceStatus": "native_colong"
+    },
+    "tex_vd_bagua_8trigram": {
+      "file": "textures/tex_vd_bagua_8trigram.png",
+      "category": "element_earth",
+      "element": "earth",
+      "width": 512,
+      "height": 512,
+      "rows": 1,
+      "cols": 1,
+      "blendMode": "additive",
+      "provenance": "native_colong",
+      "sourceAsset": "bagua",
+      "replaceStatus": "native_colong"
+    },
+    "tex_vd_taiji_half_yin": {
+      "file": "textures/tex_vd_taiji_half_yin.png",
+      "category": "element_earth",
+      "element": "earth",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "blendMode": "alpha",
+      "provenance": "native_colong",
+      "sourceAsset": "Tai_Chi",
+      "replaceStatus": "native_colong"
+    },
+    "tex_vd_taiji_half_yang": {
+      "file": "textures/tex_vd_taiji_half_yang.png",
+      "category": "element_earth",
+      "element": "earth",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "blendMode": "alpha",
+      "provenance": "native_colong",
+      "sourceAsset": "Tai_Chi",
+      "replaceStatus": "native_colong"
+    },
+    "tex_vd_di_hoa_lotus": {
+      "file": "textures/tex_vd_di_hoa_lotus.png",
+      "category": "element_earth",
+      "element": "earth",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "blendMode": "alpha",
+      "provenance": "native_colong",
+      "sourceAsset": "lotus_group_co",
+      "replaceStatus": "native_colong"
+    },
+    "tex_vd_flying_sword_d": {
+      "file": "textures/tex_vd_flying_sword_d.png",
+      "category": "element_earth",
+      "element": "earth",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "blendMode": "alpha",
+      "provenance": "native_colong",
+      "sourceAsset": "ET_wp2001_A_D_alpha",
+      "replaceStatus": "native_colong"
+    },
+    "tex_vd_di_hoa_vortex": {
+      "file": "textures/tex_vd_di_hoa_vortex.png",
+      "category": "element_earth",
+      "element": "earth",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "blendMode": "alpha",
+      "provenance": "native_colong",
+      "sourceAsset": "wind_03",
+      "replaceStatus": "native_colong"
+    },
+    "tex_vd_di_hoa_rays": {
+      "file": "textures/tex_vd_di_hoa_rays.png",
+      "category": "element_earth",
+      "element": "earth",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "blendMode": "alpha",
+      "provenance": "native_colong",
+      "sourceAsset": "fluid_wave_lines_rays",
+      "replaceStatus": "native_colong"
+    },
+    "tex_vd_di_hoa_cloud": {
+      "file": "textures/tex_vd_di_hoa_cloud.png",
+      "category": "element_earth",
+      "element": "earth",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "blendMode": "alpha",
+      "provenance": "native_colong",
+      "sourceAsset": "burst_smoke",
       "replaceStatus": "native_colong"
     }
   }

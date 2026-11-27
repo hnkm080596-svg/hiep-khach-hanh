@@ -3,7 +3,12 @@
 import * as THREE from 'three'
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js'
-import { findRigHandRightSocket, setRigWeaponSubmeshesVisible } from './ws3dActorSkinSlots'
+import {
+  findRigHandRightSocket,
+  sampleRigSwordTipLocalOffset,
+  setRigWeaponSubmeshesVisible,
+  WP2001A_SWORD_TIP_LOCAL_OFFSET,
+} from './ws3dActorSkinSlots'
 import { disposeObjectGpuResources } from './ws3dCelShader'
 import {
   Ws3dCelActorInstance,
@@ -12,6 +17,7 @@ import {
   type Ws3dActorsManifest,
 } from './ws3dCelActorInstance'
 
+export { sampleRigSwordTipLocalOffset, WP2001A_SWORD_TIP_LOCAL_OFFSET }
 export {
   COMPASS_TO_YAW_RAD,
   WS3D_ACTORS_SCHEMA_VERSION,
@@ -209,19 +215,41 @@ export class Ws3dCelActorCache {
     const tpl = this.templates.get(packId)
     if (!tpl) return null
     const clone = SkeletonUtils.clone(tpl.scene)
+    setRigWeaponSubmeshesVisible(clone, false)
     if (weaponId) {
-      setRigWeaponSubmeshesVisible(clone, false)
       const wpTpl = this.weaponTemplates.get(weaponId)
       const socket = wpTpl ? findRigHandRightSocket(clone) : null
       if (wpTpl && socket) socket.add(SkeletonUtils.clone(wpTpl))
     }
-    const ghostMat = new THREE.MeshBasicMaterial({
-      color: tintHex, transparent: true, opacity: 0.72, depthWrite: false,
-      blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
-    })
+    const ghostMats: THREE.MeshBasicMaterial[] = []
+    const matByKey = new Map<string, THREE.MeshBasicMaterial>()
+    const getOrCreateGhostMat = (rawMat: THREE.Material | THREE.Material[]): THREE.MeshBasicMaterial => {
+      const src = Array.isArray(rawMat) ? rawMat[0] : rawMat
+      const withMap = src as (THREE.Material & { map?: THREE.Texture | null; alphaTest?: number }) | undefined
+      const map = withMap?.map instanceof THREE.Texture ? withMap.map : null
+      const alphaTest = typeof withMap?.alphaTest === 'number' && Number.isFinite(withMap.alphaTest) ? withMap.alphaTest : 0
+      const side = src?.side ?? THREE.FrontSide
+      const key = `${map?.uuid ?? 'nomap'}|${alphaTest}|${side}`
+      const existing = matByKey.get(key)
+      if (existing) return existing
+      const mat = new THREE.MeshBasicMaterial({
+        map,
+        color: tintHex,
+        transparent: true,
+        opacity: 0.48,
+        depthWrite: false,
+        blending: THREE.NormalBlending,
+        side,
+        alphaTest,
+        toneMapped: false,
+      })
+      matByKey.set(key, mat)
+      ghostMats.push(mat)
+      return mat
+    }
     clone.traverse((node) => {
       if (!(node instanceof THREE.Mesh)) return
-      node.material = ghostMat
+      node.material = getOrCreateGhostMat(node.material)
       node.castShadow = false
       node.receiveShadow = false
       node.frustumCulled = false
@@ -238,7 +266,7 @@ export class Ws3dCelActorCache {
       act.setLoop(THREE.LoopOnce, 1)
       act.clampWhenFinished = true
       act.reset().play()
-      mixer.update(0.06)
+      mixer.update(0)
     }
     const root = new THREE.Group()
     root.name = `WS3D_Afterimage_${packId}`
@@ -247,13 +275,14 @@ export class Ws3dCelActorCache {
       root,
       update(dtSec: number, opacity01: number): void {
         mixer.update(Math.max(0, dtSec))
-        ghostMat.opacity = Math.max(0, Math.min(1, opacity01))
-        root.visible = ghostMat.opacity > 0.02
+        const clamped = Math.max(0, Math.min(1, opacity01))
+        for (const m of ghostMats) m.opacity = clamped
+        root.visible = clamped > 0.02
       },
       dispose(): void {
         mixer.stopAllAction()
         mixer.uncacheRoot(clone)
-        ghostMat.dispose()
+        for (const m of ghostMats) m.dispose()
         root.parent?.remove(root)
       },
     }

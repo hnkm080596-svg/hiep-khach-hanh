@@ -1,6 +1,7 @@
 // Clean WS 3D cel-anime actor layer: unthrottled 60FPS hero/combat skeletal playback + headless fallback.
 
 import * as THREE from 'three'
+import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js'
 import type { WorldActorVisualState } from '@/core/contracts/worldRuntime'
 import type { CompassDirection } from '@/core/foundation/spatial25d'
 import type { WorldNpcPlacementDef } from '@/core/world/WorldMapContract'
@@ -9,7 +10,7 @@ import {
 } from './ws3dActorCanvas'
 import {
   createActorBinding, createActorSharedAssets, createHeroRestRingMesh, createTargetRingMesh,
-  disposeActorBinding, disposeActorSharedAssets, hydrateHeroSharedWeaponAndAnims, loadCelActorForBinding,
+  disposeActorBinding, disposeActorSharedAssets, hydrateHeroExtraAnimPack, hydrateHeroSharedWeaponAndAnims, loadCelActorForBinding,
   normalizePoseKey, resolveHeroEquipmentVisuals, resolveNpcDialogPose, stepActorSpriteSheet, stepBindingCelVisuals,
   type ActorSharedAssets, type ActorVisualBinding, type Ws3dNpcNodeDiagnostic, type Ws3dPlayerRendererDiagnostic,
 } from './ws3dActorUi'
@@ -17,6 +18,7 @@ import type { Ws3dAssetCache } from './ws3dAssets'
 import { Ws3dCelActorCache, type Ws3dAfterimageActorHandle } from './ws3dCelActorRenderer'
 import type { Ws3dDayNightState } from './ws3dDayNight'
 import { computeDeterministicPhaseOffsetSec, resolveNpcActorPackId } from './ws3dNpcVisualCatalog'
+import { Ws3dFloatingSwordHalo } from './ws3dFloatingSwordHalo'
 import { DEFAULT_WS3D_COORD_MAPPER, type Ws3dCoordMapper } from './ws3dProtoSchema'
 import { SHAOLIN_LAC_TINH_LAND_DELAY_SEC, SHAOLIN_LAC_TINH_TAKEOFF_DELAY_SEC } from './ws3dVfxShaolinStaff'
 
@@ -25,17 +27,28 @@ interface NpcActorEntry { readonly npcId: string; readonly packId: string; reado
 interface ActorFrameCtx { readonly elapsedSec: number; readonly dtSec: number; readonly yawAngle: number; readonly heroPos: THREE.Vector3; readonly heroMoving: boolean; readonly dayNight?: Ws3dDayNightState }
 
 const DEFAULT_HERO_PACK = 'vo_mon_nam_ba026'
-const HERO_STAFF_WEAPON_ID = 'wp4002a_staff'
-const HERO_SABER_WEAPON_ID = 'wp3001a_saber'
+const HERO_STAFF_WEAPON_ID = 'wp4002a_staff'; const HERO_SABER_WEAPON_ID = 'wp3001a_saber'
+const HERO_SWORD_WEAPON_ID = 'wp2001a_sword'; const HERO_SPIRIT_SWORD_WEAPON_ID = 'wp2005a_sword'
 const HERO_WEAPON_AURA_TEX_KEY = 'ws3d_aura:golden_flame_blade'
 const HERO_WEAPON_AURA_TEX_PATH = 'assets/ws3d/vfx/textures/tex_nm_fire_blade_aura.png'
 const HERO_SHARED_WEAPON_PACKS: readonly (readonly [string, string, string])[] = [
   ['assets/ws3d/actors/anims/hero_anim_thieu_lam_con.glb', HERO_STAFF_WEAPON_ID, 'assets/ws3d/weapons/wp4002a_staff.glb'],
   ['assets/ws3d/actors/anims/hero_anim_thieu_lam_dao.glb', HERO_SABER_WEAPON_ID, 'assets/ws3d/weapons/wp3001a_saber.glb'],
+  ['assets/ws3d/actors/anims/hero_anim_vo_dang_kiem.glb', HERO_SWORD_WEAPON_ID, 'assets/ws3d/weapons/wp2001a_sword.glb'],
+  ['assets/ws3d/actors/anims/hero_anim_vo_dang_quyen.glb', HERO_SPIRIT_SWORD_WEAPON_ID, 'assets/ws3d/weapons/wp2005a_sword.glb'],
 ]
-const LEAP_ARC_SPEC_BY_CLIP: Readonly<Record<string, { readonly takeoffDelaySec: number; readonly landSec: number }>> = {
+const HERO_EXTRA_ANIM_PACKS: readonly string[] = [
+  'assets/ws3d/actors/anims/hero_anim_vo_mon_quyen.glb',
+]
+interface LeapArcSpec {
+  readonly takeoffDelaySec: number
+  readonly landSec: number
+  readonly peakHeightM?: number
+}
+const LEAP_ARC_SPEC_BY_CLIP: Readonly<Record<string, LeapArcSpec>> = {
   skill_tl_van_phat_leap: { takeoffDelaySec: 0, landSec: 0.9 },
   skill_vd_lac_tinh: { takeoffDelaySec: SHAOLIN_LAC_TINH_TAKEOFF_DELAY_SEC, landSec: SHAOLIN_LAC_TINH_LAND_DELAY_SEC },
+  skill_vd_dap_hac_backleap: { takeoffDelaySec: 0.08, landSec: 0.78, peakHeightM: 0.95 },
 }
 const NPC_DIRECTION_BY_ROLE: Readonly<Partial<Record<WorldNpcPlacementDef['role'], CompassDirection>>> = {
   merchant: 'south', breakthrough_gate: 'south', sect_envoy: 'south-west', sect_elder: 'south', beggar_intel: 'south-east', profession_master: 'south',
@@ -48,11 +61,14 @@ export class Ws3dActorLayer {
   private readonly heroCoord = { x: 0, y: 0 }; private readonly heroWorldPos = new THREE.Vector3(); private readonly heroVisualPos = new THREE.Vector3()
   private readonly heroBodySpriteRef = { texture: { key: '__DEFAULT' } }; private readonly heroLoadedPackRef: { packId: string } = { packId: DEFAULT_HERO_PACK }
   private readonly hero: ActorVisualBinding; private readonly heroRestRing: THREE.Mesh; private readonly heroRestGeo: THREE.RingGeometry; private readonly heroRestMat: THREE.MeshBasicMaterial
-  private readonly spiritOrb = createSpiritOrbMesh(); private readonly enemies = new Map<string, EnemyActorEntry>()
+  private readonly spiritOrb = createSpiritOrbMesh(); private readonly floatingSwordHalo = new Ws3dFloatingSwordHalo(); private readonly enemies = new Map<string, EnemyActorEntry>()
   private readonly npcs: NpcActorEntry[] = []; private readonly interactiveMeshes: THREE.Mesh[] = []
-  private readonly heroLeapArc = { active: false, elapsedSec: 0, takeoffDelaySec: 0, landSec: 0.9, startWx: 0, startWz: 0 }
+  private readonly heroLeapArc = { active: false, elapsedSec: 0, takeoffDelaySec: 0, landSec: 0.9, peakHeightM: 0, startWx: 0, startWz: 0 }
+  private readonly heroParryAnim: { mode: 'parry' | 'execute' | null; remainingSec: number } = { mode: null, remainingSec: 0 }
   private lastHeroCoreWx = 0; private lastHeroCoreWz = 0; private hasLastHeroCore = false; private lastHeroClip: string | null = null
+  private lastActiveAnimSeq: number | undefined = undefined
   private heroVisualVanished = false; private weaponAuraTex: THREE.Texture | null = null
+  private spiritSwordTemplate: THREE.Object3D | null = null; private spiritSwordListener: ((wp: THREE.Object3D) => void) | null = null
   private coordMapper: Ws3dCoordMapper = DEFAULT_WS3D_COORD_MAPPER; private groundHeightFn: (wx: number, wz: number) => number = () => 0
   private activeDialogNpcId: string | null = null; private disposed = false
 
@@ -65,7 +81,7 @@ export class Ws3dActorLayer {
     this.hero.desiredWeaponVisible = false
     const rest = createHeroRestRingMesh()
     this.heroRestRing = rest.mesh; this.heroRestGeo = rest.geometry; this.heroRestMat = rest.material
-    this.hero.group.add(this.heroRestRing, this.spiritOrb.group)
+    this.hero.group.add(this.heroRestRing, this.spiritOrb.group, this.floatingSwordHalo.root)
     this.root.add(this.hero.group)
     void this.loadActorPack(this.hero, DEFAULT_HERO_PACK, () => {
       this.heroLoadedPackRef.packId = this.hero.loadedPackId ?? DEFAULT_HERO_PACK
@@ -82,7 +98,12 @@ export class Ws3dActorLayer {
     void loadCelActorForBinding(this.celCache, binding, packId, () => this.disposed).then((ok) => {
       if (ok && binding === this.hero && !this.disposed) {
         for (const [animPath, wpId, wpPath] of HERO_SHARED_WEAPON_PACKS) {
-          void hydrateHeroSharedWeaponAndAnims(this.celCache, binding, animPath, wpId, wpPath, () => this.disposed)
+          void hydrateHeroSharedWeaponAndAnims(this.celCache, binding, animPath, wpId, wpPath, () => this.disposed, (wp) => {
+            if (wpId === HERO_SPIRIT_SWORD_WEAPON_ID) this.notifySpiritSwordTemplateLoaded(wp)
+          })
+        }
+        for (const animPath of HERO_EXTRA_ANIM_PACKS) {
+          void hydrateHeroExtraAnimPack(this.celCache, binding, animPath, () => this.disposed)
         }
       }
     })
@@ -195,15 +216,54 @@ export class Ws3dActorLayer {
     this.syncHero(player, playerOccluded, ctx); this.syncEnemies(enemies, ctx); this.syncNpcs(ctx)
   }
 
-  private resolveHeroVisualPos(player: WorldActorVisualState, targetPos: THREE.Vector3, dtSec: number): THREE.Vector3 {
-    // Hold Hero rooted on takeoffDelaySec (e.g. staff plant + handstand), then fly smoothly into ground slam at landSec (#641/#662/#679).
+  private consumeHeroAnimSeqChange(player: WorldActorVisualState): boolean {
+    const clip = player.activeAnimClip?.trim() || null
+    if (!clip) {
+      this.lastActiveAnimSeq = undefined
+      return false
+    }
+    const changed = player.activeAnimSeq !== undefined && player.activeAnimSeq !== this.lastActiveAnimSeq
+    this.lastActiveAnimSeq = player.activeAnimSeq
+    return changed
+  }
+
+  private applyHeroAnimSeqRetrigger(player: WorldActorVisualState): boolean {
+    const seqChanged = this.consumeHeroAnimSeqChange(player)
+    if (seqChanged) {
+      this.hero.celActor?.requestActionRestart()
+      this.hero.lastFrame = -1
+    }
+    return seqChanged
+  }
+
+  private armHeroLeapArc(leapSpec: LeapArcSpec, targetPos: THREE.Vector3): void {
+    const peakHeightM = leapSpec.peakHeightM ?? 0
+    Object.assign(this.heroLeapArc, {
+      active: this.hasLastHeroCore || peakHeightM > 0,
+      elapsedSec: 0,
+      takeoffDelaySec: leapSpec.takeoffDelaySec,
+      landSec: leapSpec.landSec,
+      peakHeightM,
+      startWx: this.hasLastHeroCore ? this.lastHeroCoreWx : targetPos.x,
+      startWz: this.hasLastHeroCore ? this.lastHeroCoreWz : targetPos.z,
+    })
+  }
+
+  private pinHeroGroundShadowOnArc(visualPos: THREE.Vector3): void {
+    const liftY = visualPos.y - this.groundHeightFn(visualPos.x, visualPos.z)
+    if (liftY <= 0.001) return
+    this.hero.shadowMesh.position.y = 0.024 - liftY
+    this.hero.shadowMesh.scale.multiplyScalar(Math.max(0.45, 1 - liftY * 0.25))
+  }
+
+  private resolveHeroVisualPos(
+    player: WorldActorVisualState, targetPos: THREE.Vector3, dtSec: number, animSeqChanged: boolean,
+  ): THREE.Vector3 {
+    // Hold Hero rooted on takeoffDelaySec (e.g. staff plant + handstand), then fly along parabolic arc into landing (#641/#662/#679).
     const clip = player.activeAnimClip?.trim() || null
     const leapSpec = clip ? LEAP_ARC_SPEC_BY_CLIP[clip] : undefined
-    if (leapSpec !== undefined && clip !== this.lastHeroClip) {
-      Object.assign(this.heroLeapArc, {
-        active: this.hasLastHeroCore, elapsedSec: 0, takeoffDelaySec: leapSpec.takeoffDelaySec, landSec: leapSpec.landSec,
-        startWx: this.lastHeroCoreWx, startWz: this.lastHeroCoreWz,
-      })
+    if (leapSpec !== undefined && (clip !== this.lastHeroClip || animSeqChanged)) {
+      this.armHeroLeapArc(leapSpec, targetPos)
     } else if (leapSpec === undefined || player.isMoving) {
       this.heroLeapArc.active = false
     }
@@ -215,12 +275,28 @@ export class Ws3dActorLayer {
     const t = Math.max(0, Math.min(1, (this.heroLeapArc.elapsedSec - this.heroLeapArc.takeoffDelaySec) / flightDur))
     const wx = this.heroLeapArc.startWx + (targetPos.x - this.heroLeapArc.startWx) * t
     const wz = this.heroLeapArc.startWz + (targetPos.z - this.heroLeapArc.startWz) * t
-    return this.heroVisualPos.set(wx, this.groundHeightFn(wx, wz), wz)
+    const arcLiftM = this.heroLeapArc.peakHeightM * 4 * t * (1 - t)
+    return this.heroVisualPos.set(wx, this.groundHeightFn(wx, wz) + arcLiftM, wz)
+  }
+
+  private resolveHeroParryClip(player: WorldActorVisualState, dtSec: number): string | undefined {
+    this.heroParryAnim.remainingSec = Math.max(0, this.heroParryAnim.remainingSec - Math.max(0, dtSec))
+    if (!player.alive || player.isResting || player.isMoving || player.activeAnimClip) {
+      this.heroParryAnim.remainingSec = 0; this.heroParryAnim.mode = null
+      return undefined
+    }
+    if (this.heroParryAnim.remainingSec <= 0 || !this.heroParryAnim.mode) {
+      this.heroParryAnim.mode = null
+      return undefined
+    }
+    const wType = player.equippedWeaponType ?? 'fist'
+    return this.heroParryAnim.mode === 'execute' ? `parry_execute_${wType}` : `parry_${wType}`
   }
 
   private syncHero(player: WorldActorVisualState, occluded: boolean, ctx: ActorFrameCtx): void {
     this.heroCoord.x = player.x; this.heroCoord.y = player.y
-    const visualPos = this.resolveHeroVisualPos(player, ctx.heroPos, ctx.dtSec)
+    const animSeqChanged = this.applyHeroAnimSeqRetrigger(player)
+    const visualPos = this.resolveHeroVisualPos(player, ctx.heroPos, ctx.dtSec, animSeqChanged)
     this.hero.group.position.copy(visualPos)
 
     const packId = player.spritePackId.trim() || DEFAULT_HERO_PACK
@@ -233,8 +309,9 @@ export class Ws3dActorLayer {
 
     const poseKey = normalizePoseKey(player.pose, player.isResting)
     const { heroCelPose, weaponVisible: heroWeaponVisible, activeModularWeaponId } = resolveHeroEquipmentVisuals(
-      poseKey, player.equippedWeaponType, HERO_STAFF_WEAPON_ID, HERO_SABER_WEAPON_ID,
+      poseKey, player.equippedWeaponType, HERO_STAFF_WEAPON_ID, HERO_SABER_WEAPON_ID, HERO_SWORD_WEAPON_ID, player.stanceVisualMode,
     )
+    const parryClip = this.resolveHeroParryClip(player, ctx.dtSec)
     const rawAimRad = player.aimAngleRad
     const animStartOffsetSec = player.comboEntryMode === 'from_stance' ? 0 : (player.activeAnimStartOffsetSec ?? 0)
     const aimYawOverrideRad = rawAimRad !== undefined && Number.isFinite(rawAimRad) && !player.isMoving && !player.isResting
@@ -249,9 +326,10 @@ export class Ws3dActorLayer {
     const heroVisible = !this.heroVisualVanished
     const hasCel = stepBindingCelVisuals(this.hero, heroCelPose, player.facing, ctx.dtSec, visualPos, ctx.dayNight, {
       isHero: true, occluded, hitFlashMs: player.hitFlashRemainingMs, alive: player.alive, yawAngle: ctx.yawAngle,
-      animClipOverride: player.activeAnimClip, animStartOffsetSec, weaponVisible: heroWeaponVisible, activeModularWeaponId, aimYawOverrideRad,
+      animClipOverride: player.activeAnimClip ?? parryClip, animStartOffsetSec, weaponVisible: heroWeaponVisible, activeModularWeaponId, aimYawOverrideRad,
       weaponAuraKind: player.weaponAuraKind ?? null, weaponAuraTex: this.weaponAuraTex, visibilityOverride: heroVisible,
     })
+    this.pinHeroGroundShadowOnArc(visualPos)
 
     this.hero.spriteMesh.rotation.set(0, ctx.yawAngle, 0)
     this.hero.labelMesh.rotation.set(0, ctx.yawAngle, 0)
@@ -268,11 +346,44 @@ export class Ws3dActorLayer {
       this.heroRestRing.scale.set(s, s, s)
     }
     stepSpiritOrb(this.spiritOrb, player, ctx.elapsedSec, ctx.yawAngle)
+    this.syncHeroFloatingSwords(player, heroVisible, ctx.dtSec, aimYawOverrideRad)
 
     const labelSig = `${player.displayName}:${player.element ?? 'physical'}`
     if (labelSig !== this.hero.lastLabelSig) {
       this.hero.lastLabelSig = labelSig
       paintPlayerLabel(this.hero.labelCanvas, this.hero.labelTex, player)
+    }
+  }
+
+  private syncHeroFloatingSwords(player: WorldActorVisualState, heroVisible: boolean, dtSec: number, aimYaw: number | null): void {
+    const active = heroVisible && player.alive && player.stanceVisualMode === 'floating_back_swords'
+    this.floatingSwordHalo.update({ dtSec, active, swordCount: player.floatingSwordCount, heroYawRad: aimYaw ?? this.getHeroVisualYawRad() })
+  }
+
+  private stepSingleEnemyEntry(entry: EnemyActorEntry, enemy: WorldActorVisualState, ctx: ActorFrameCtx): void {
+    entry.container.x = enemy.x; entry.container.y = enemy.y
+    const shake = enemy.pose === 'hurt' ? Math.sin(ctx.elapsedSec * 48) * 0.08 : 0
+    const pos = this.coordMapper.coreToWorldXZ(enemy.x, enemy.y)
+    entry.binding.group.position.set(pos.wx + shake, this.groundHeightFn(pos.wx, pos.wz), pos.wz)
+
+    const packId = enemy.spritePackId.trim() || 'mob_son_tac_bc003'
+    if (packId !== entry.binding.requestedPackId) void this.loadActorPack(entry.binding, packId)
+    const poseKey = normalizePoseKey(enemy.pose)
+    stepActorSpriteSheet(this.assetCache, entry.binding, poseKey, enemy.facing, ctx.elapsedSec, () => this.disposed)
+    stepBindingCelVisuals(entry.binding, poseKey, enemy.facing, ctx.dtSec, ctx.heroPos, ctx.dayNight, {
+      isHero: false, occluded: false, hitFlashMs: enemy.hitFlashRemainingMs, alive: enemy.alive, yawAngle: ctx.yawAngle,
+    })
+    entry.binding.spriteMesh.rotation.set(0, ctx.yawAngle, 0)
+    entry.binding.labelMesh.rotation.set(0, ctx.yawAngle, 0)
+    entry.targetRing.visible = enemy.isSelectedTarget
+    if (enemy.isSelectedTarget) { const pulse = 0.94 + 0.06 * Math.sin(ctx.elapsedSec * 6); entry.targetRing.scale.set(pulse, pulse, pulse) }
+
+    const seals = enemy.activeSeals.map((s) => `${s.element}:${s.stacks}`).join(',')
+    const brk = enemy.maxBreakGauge ? `${Math.round(enemy.breakGauge ?? enemy.maxBreakGauge)}/${Math.round(enemy.maxBreakGauge)}/${enemy.isBroken ? (Math.floor(ctx.elapsedSec * 12) % 2) + 1 : 0}` : ''
+    const sig = `${Math.round(enemy.hp)}/${Math.round(enemy.maxHp)}/${Math.round(enemy.ward)}/${enemy.isSelectedTarget ? 1 : 0}/${enemy.tier}/${seals}/${brk}`
+    if (sig !== entry.binding.lastLabelSig) {
+      entry.binding.lastLabelSig = sig
+      paintEnemyHud(entry.binding.labelCanvas, entry.binding.labelTex, enemy, ctx.elapsedSec)
     }
   }
 
@@ -283,30 +394,7 @@ export class Ws3dActorLayer {
       activeIds.add(enemy.id)
       let entry = this.enemies.get(enemy.id)
       if (!entry) { entry = this.createEnemyEntry(enemy); this.enemies.set(enemy.id, entry); mapChanged = true }
-      entry.container.x = enemy.x; entry.container.y = enemy.y
-      const shake = enemy.pose === 'hurt' ? Math.sin(ctx.elapsedSec * 48) * 0.08 : 0
-      const pos = this.coordMapper.coreToWorldXZ(enemy.x, enemy.y)
-      entry.binding.group.position.set(pos.wx + shake, this.groundHeightFn(pos.wx, pos.wz), pos.wz)
-
-      const packId = enemy.spritePackId.trim() || 'mob_son_tac_bc003'
-      if (packId !== entry.binding.requestedPackId) void this.loadActorPack(entry.binding, packId)
-      const poseKey = normalizePoseKey(enemy.pose)
-      stepActorSpriteSheet(this.assetCache, entry.binding, poseKey, enemy.facing, ctx.elapsedSec, () => this.disposed)
-      stepBindingCelVisuals(entry.binding, poseKey, enemy.facing, ctx.dtSec, ctx.heroPos, ctx.dayNight, {
-        isHero: false, occluded: false, hitFlashMs: enemy.hitFlashRemainingMs, alive: enemy.alive, yawAngle: ctx.yawAngle,
-      })
-      entry.binding.spriteMesh.rotation.set(0, ctx.yawAngle, 0)
-      entry.binding.labelMesh.rotation.set(0, ctx.yawAngle, 0)
-      entry.targetRing.visible = enemy.isSelectedTarget
-      if (enemy.isSelectedTarget) { const pulse = 0.94 + 0.06 * Math.sin(ctx.elapsedSec * 6); entry.targetRing.scale.set(pulse, pulse, pulse) }
-
-      const seals = enemy.activeSeals.map((s) => `${s.element}:${s.stacks}`).join(',')
-      const brk = enemy.maxBreakGauge ? `${Math.round(enemy.breakGauge ?? enemy.maxBreakGauge)}/${Math.round(enemy.maxBreakGauge)}/${enemy.isBroken ? (Math.floor(ctx.elapsedSec * 12) % 2) + 1 : 0}` : ''
-      const sig = `${Math.round(enemy.hp)}/${Math.round(enemy.maxHp)}/${Math.round(enemy.ward)}/${enemy.isSelectedTarget ? 1 : 0}/${enemy.tier}/${seals}/${brk}`
-      if (sig !== entry.binding.lastLabelSig) {
-        entry.binding.lastLabelSig = sig
-        paintEnemyHud(entry.binding.labelCanvas, entry.binding.labelTex, enemy, ctx.elapsedSec)
-      }
+      this.stepSingleEnemyEntry(entry, enemy, ctx)
     }
 
     const removedPacks = new Set<string>()
@@ -354,18 +442,43 @@ export class Ws3dActorLayer {
     for (const npc of this.npcs) this.interactiveMeshes.push(npc.binding.hitMesh)
   }
 
+  public notifyHeroParryEvent(mode: 'parry' | 'execute'): void {
+    if (this.disposed) return
+    if (mode === 'execute') { this.heroParryAnim.mode = 'execute'; this.heroParryAnim.remainingSec = 0.88; return }
+    if (this.heroParryAnim.mode === 'execute' && this.heroParryAnim.remainingSec > 0.05) return
+    this.heroParryAnim.mode = 'parry'; this.heroParryAnim.remainingSec = 0.52
+  }
+
   public setHeroVisualVanished(vanished: boolean): void {
     this.heroVisualVanished = vanished; const vis = !vanished
     this.hero.celActor?.setVisibilityOverride(vis); this.hero.shadowMesh.visible = vis; this.hero.labelMesh.visible = vis
-    if (vanished) { this.hero.spriteMesh.visible = false; this.hero.silhouetteMesh.visible = false; this.heroRestRing.visible = false }
+    if (vanished) { this.hero.spriteMesh.visible = false; this.hero.silhouetteMesh.visible = false; this.heroRestRing.visible = false; this.floatingSwordHalo.root.visible = false }
   }
   public getHeroVisualYawRad(): number { return this.hero.celActor?.getSnappedYawRad() ?? 0 }
+  public getFloatingSwordHalo(): Ws3dFloatingSwordHalo { return this.floatingSwordHalo }
+  public setSpiritSwordTemplateListener(fn: ((wp: THREE.Object3D) => void) | null): void {
+    this.spiritSwordListener = fn
+    if (fn && this.spiritSwordTemplate && !this.disposed) fn(this.spiritSwordTemplate)
+  }
+  public notifySpiritSwordTemplateLoaded(wp: THREE.Object3D): void {
+    if (this.disposed) return
+    const detached = SkeletonUtils.clone(wp)
+    this.spiritSwordTemplate = detached
+    this.floatingSwordHalo.attachModularSwordTemplate(detached)
+    this.spiritSwordListener?.(detached)
+  }
   public spawnHeroAfterimageClone(clipName: string, tintHex: number): Ws3dAfterimageActorHandle | null {
     return this.celCache.createTranslucentAfterimageClone(this.hero.celPackId ?? DEFAULT_HERO_PACK, this.hero.desiredModularWeaponId ?? null, clipName, tintHex)
   }
   public sampleHeroHandWorldPositions(outLeft: THREE.Vector3, outRight: THREE.Vector3): boolean {
     if (this.disposed || !this.hero.celActor?.sampleHandLocalOffsets(outLeft, outRight)) return false
     outLeft.add(this.hero.group.position); outRight.add(this.hero.group.position); return true
+  }
+  public sampleHeroSwordTipWorldPosition(outTip: THREE.Vector3): boolean {
+    const cel = this.hero.celActor
+    if (this.disposed || !cel || (cel.getActiveModularWeaponId() !== HERO_SWORD_WEAPON_ID && !cel.isWeaponPropVisible())) return false
+    if (!cel.sampleSwordTipLocalOffset(outTip)) return false
+    outTip.add(this.hero.group.position); return true
   }
   public getInteractiveMeshes(): readonly THREE.Mesh[] { return this.interactiveMeshes }
   public getLoadedCelPackIds(): readonly string[] { return this.celCache.getCachedPackIds() }
@@ -381,12 +494,17 @@ export class Ws3dActorLayer {
       container: this.heroCoord, bodySprite: this.heroBodySpriteRef, loadedPack: this.heroLoadedPackRef, silhouetteSprite: this.hero.silhouetteMesh,
       is3dCelActive: () => this.hero.celActor?.is3dCelActive() ?? false, getHeroMixerStepCount: () => this.hero.celActor?.getMixerStepCount() ?? 0,
       getHeroGroundY: () => this.heroWorldPos.y, getHeroActiveAction: () => this.hero.celActor?.getActiveAction() ?? this.hero.lastAction,
-      isHeroWeaponVisible: () => this.hero.celActor?.isWeaponPropVisible() ?? (this.hero.desiredWeaponVisible ?? false),
+      isHeroWeaponVisible: () => Boolean(
+        this.hero.celActor
+          ? this.hero.celActor.isWeaponPropVisible() || this.hero.celActor.getActiveModularWeaponId() !== null
+          : this.hero.desiredWeaponVisible || this.hero.desiredModularWeaponId,
+      ),
     }
   }
   public dispose(): void {
     if (this.disposed) return
-    this.disposed = true; disposeActorBinding(this.hero); this.heroRestMat.dispose(); this.spiritOrb.dispose()
+    this.disposed = true; this.spiritSwordListener = null; this.spiritSwordTemplate = null
+    disposeActorBinding(this.hero); this.heroRestMat.dispose(); this.spiritOrb.dispose(); this.floatingSwordHalo.dispose()
     for (const entry of this.enemies.values()) this.disposeEnemyEntry(entry)
     this.enemies.clear(); for (const npc of this.npcs) disposeActorBinding(npc.binding)
     this.npcs.length = 0; this.interactiveMeshes.length = 0; disposeActorSharedAssets(this.sharedAssets); this.celCache.dispose()

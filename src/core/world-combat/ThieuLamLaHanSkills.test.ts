@@ -188,7 +188,7 @@ describe('Thieu Lam La Han Ban Nhuoc Cong 3D Skill Kit (4 Slots, Bare-Handed Pur
     expect(enemy0.maxBreakGauge).toBe(100)
     expect(enemy0.breakGauge).toBe(100)
 
-    // Stage 1: attack_tl_jab (from_stance offset 0, 0.50s follow-through CD, 10 Break, +1 Metal Seal)
+    // Stage 1: attack_tl_jab (from_stance offset 0, 0.50s follow-through CD, 10 Break at contactFrame, +1 Metal Seal)
     h.runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, h.playerSlice, h.worldSlice, h.combatSlice, h.getNowMs())
     const snap1 = h.getSnap(true)
     expect(snap1.player.pose).toBe('attack')
@@ -197,11 +197,12 @@ describe('Thieu Lam La Han Ban Nhuoc Cong 3D Skill Kit (4 Slots, Bare-Handed Pur
     expect(snap1.player.activeAnimStartOffsetSec).toBe(0)
     expect(snap1.skillSlots.find((s) => s.slotId === 'auto')?.remainingCooldownSec).toBeCloseTo(0.5, 2)
     expect(snap1.vfxEvents.some((ev) => ev.vfx3d?.presetId === 'tl_auto_gold_jab')).toBe(true)
-    expect(snap1.enemies[0]!.breakGauge).toBe(90)
-    expect(snap1.enemies[0]!.activeSeals.find((s) => s.element === 'metal')?.stacks).toBe(1)
+    expect(snap1.enemies[0]!.breakGauge).toBe(100)
 
-    // Advance 0.50s: hero is STILL in attack pose (0 idle frame!) when Stage 2 direct-chains at f3 (0.125s).
+    // Advance 0.50s: Stage 1 contactFrame has landed (90 Break, +1 Metal Seal) and hero is STILL in attack pose when Stage 2 chains at f3.
     h.stepSec(0.5, 0.05)
+    expect(h.getSnap().enemies[0]!.breakGauge).toBe(90)
+    expect(h.getSnap().enemies[0]!.activeSeals.find((s) => s.element === 'metal')?.stacks).toBe(1)
     expect(h.getSnap().player.pose).toBe('attack')
     h.runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, h.playerSlice, h.worldSlice, h.combatSlice, h.getNowMs())
     const snap2 = h.getSnap(true)
@@ -209,10 +210,10 @@ describe('Thieu Lam La Han Ban Nhuoc Cong 3D Skill Kit (4 Slots, Bare-Handed Pur
     expect(snap2.player.comboEntryMode).toBe('chained')
     expect(snap2.player.activeAnimStartOffsetSec).toBeCloseTo(3 / 24, 3)
     expect(snap2.vfxEvents.some((ev) => ev.vfx3d?.presetId === 'tl_auto_gold_hook')).toBe(true)
-    expect(snap2.enemies[0]!.breakGauge).toBe(78)
 
-    // Advance 0.38s: Stage 3 Thiet Son Khao direct-chains at f3 (22 Break, knockback, 3% Ward, full recovery + 0.85s cycle CD).
+    // Advance 0.38s: Stage 2 contactFrame has landed (78 Break) and Stage 3 Thiet Son Khao direct-chains at f3 (3% Ward at t=0, 22 Break + knockback at contactFrame).
     h.stepSec(0.38, 0.05)
+    expect(h.getSnap().enemies[0]!.breakGauge).toBe(78)
     expect(h.getSnap().player.pose).toBe('attack')
     const wardBeforeHit3 = h.getSnap().player.ward
     const enemyXBeforeHit3 = h.getSnap().enemies[0]!.x
@@ -223,12 +224,15 @@ describe('Thieu Lam La Han Ban Nhuoc Cong 3D Skill Kit (4 Slots, Bare-Handed Pur
     expect(snap3.player.activeAnimStartOffsetSec).toBeCloseTo(3 / 24, 3)
     expect(snap3.skillSlots.find((s) => s.slotId === 'auto')?.remainingCooldownSec).toBeCloseTo(33 / 24 + 0.85, 2)
     expect(snap3.vfxEvents.some((ev) => ev.vfx3d?.presetId === 'tl_auto_gold_shoulder')).toBe(true)
-    expect(snap3.enemies[0]!.breakGauge).toBe(56)
-    expect(snap3.enemies[0]!.x).toBeGreaterThan(enemyXBeforeHit3 + 15)
     expect(snap3.player.ward).toBeGreaterThanOrEqual(wardBeforeHit3 + Math.round(snap3.player.maxHp * 0.03) - 1)
+    expect(snap3.enemies[0]!.breakGauge).toBe(78)
 
-    // After full 1.35s recovery: hero cleanly returns to combat stance (idle) while 0.85s post-combo CD prevents immediate restart.
-    h.stepSec(1.4, 0.05)
+    h.stepSec(0.3, 0.05)
+    expect(h.getSnap().enemies[0]!.breakGauge).toBe(56)
+    expect(h.getSnap().enemies[0]!.x).toBeGreaterThan(enemyXBeforeHit3 + 15)
+
+    // After full 1.40s recovery (0.30 + 1.10s): hero cleanly returns to combat stance (idle) while 0.85s post-combo CD prevents immediate restart.
+    h.stepSec(1.1, 0.05)
     const snapCyclePause = h.getSnap()
     expect(snapCyclePause.player.pose).toBe('idle')
     expect(snapCyclePause.player.activeAnimClip).toBeUndefined()
@@ -244,7 +248,7 @@ describe('Thieu Lam La Han Ban Nhuoc Cong 3D Skill Kit (4 Slots, Bare-Handed Pur
   })
 
   it('executes Slot [2] Thiet Bo Sam (20% Ward, +18% Armor 4s, 32 Break, 2 Metal Seals, hasBellWardVisual=false)', () => {
-    const h = createShaolinTestHarness({ enemyTier: 'boss' })
+    const h = createShaolinTestHarness({ enemyTier: 'boss', enemyAttackRangePx: 1, slowEnemyForBaseBreakMath: true })
     const armorBefore = h.getPlayerArmorRating()
     const maxHp = h.getSnap().player.maxHp
     const mpBefore = h.getSnap().player.mp
@@ -256,31 +260,36 @@ describe('Thieu Lam La Han Ban Nhuoc Cong 3D Skill Kit (4 Slots, Bare-Handed Pur
     expect(mpBefore - snapAfter.player.mp).toBe(16)
     expect(snapAfter.skillSlots.find((s) => s.slotId === 'special')?.remainingCooldownSec).toBeCloseTo(6.0, 2)
     expect(snapAfter.player.ward).toBeGreaterThanOrEqual(Math.round(maxHp * 0.2) - 1)
-    expect(snapAfter.enemies[0]!.breakGauge).toBe(300 - 32)
-    expect(snapAfter.enemies[0]!.activeSeals.find((s) => s.element === 'metal')?.stacks).toBe(2)
+    expect(snapAfter.enemies[0]!.breakGauge).toBe(300)
 
     const castVfx = snapAfter.vfxEvents.find((ev) => ev.vfx3d?.presetId === 'tl_thiet_bo_sam')
     expect(castVfx).toBeDefined()
     expect(castVfx?.hasBellWardVisual).toBe(false)
 
-    // Step 0.1s so timed buff syncs into resolved player stats: armorRating boosted by +18%.
+    // Step 0.1s so timed buff syncs into resolved player stats: armorRating boosted by +18%; Break still pending before f18 (0.75s).
     h.stepSec(0.1, 0.05)
     expect(h.getPlayerArmorRating() / armorBefore).toBeCloseTo(1.18, 2)
+    expect(h.getSnap().enemies[0]!.breakGauge).toBe(300)
 
-    // After 4.2s total, +18% Armor buff expires cleanly back to baseline.
-    h.stepSec(4.2, 0.1)
+    // Step to 0.80s (>= 18/24 = 0.75s contactFrame): 32 Break & 2 Metal Seals land!
+    h.stepSec(0.7, 0.05)
+    expect(h.getSnap().enemies[0]!.breakGauge).toBe(300 - 32)
+    expect(h.getSnap().enemies[0]!.activeSeals.find((s) => s.element === 'metal')?.stacks).toBe(2)
+
+    // After 4.3s total, +18% Armor buff expires cleanly back to baseline.
+    h.stepSec(3.5, 0.1)
     expect(h.getPlayerArmorRating()).toBeCloseTo(armorBefore, 1)
   })
 
   it('executes Slot [3] Van Phat Kim Son (Force-Cancel, 0.22s I-Frame, 10% Ward, +15% speed, 24 normal / 36 windup Break)', () => {
-    const h = createShaolinTestHarness({ enemyTier: 'boss', enemyOffsetX: 110 })
+    const h = createShaolinTestHarness({ enemyTier: 'boss', enemyOffsetX: 110, enemyAttackRangePx: 1, slowEnemyForBaseBreakMath: true })
     const speedBefore = h.getSnap().player.moveSpeedPxPerSec
 
-    // Cast Ultimate Stage 1 first, then immediately Force-Cancel with Slot [3] Agile!
+    // Cast Ultimate Stage 1 first, then immediately Force-Cancel with Slot [3] Agile (cancelling Ultimate Stage 1 & 2 mid-windup)!
     h.runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'ultimate' }, h.playerSlice, h.worldSlice, h.combatSlice, h.getNowMs())
     expect(h.getSnap().player.activeAnimClip).toBe('skill_tl_nhu_lai_palm')
+    expect(h.getSnap().enemies[0]!.breakGauge).toBe(300)
 
-    const breakAfterUltStage1 = h.getSnap().enemies[0]!.breakGauge!
     const hpBeforeAgile = h.getSnap().player.hp
     h.runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'agile' }, h.playerSlice, h.worldSlice, h.combatSlice, h.getNowMs())
     const snapAgile = h.getSnap(true)
@@ -288,31 +297,35 @@ describe('Thieu Lam La Han Ban Nhuoc Cong 3D Skill Kit (4 Slots, Bare-Handed Pur
     expect(snapAgile.player.activeAnimClip).toBe('skill_tl_van_phat_leap')
     expect(snapAgile.vfxEvents.some((ev) => ev.vfx3d?.presetId === 'tl_van_phat_swastika')).toBe(true)
     expect(snapAgile.player.ward).toBeGreaterThanOrEqual(Math.round(snapAgile.player.maxHp * 0.1) - 1)
-    expect(breakAfterUltStage1 - snapAgile.enemies[0]!.breakGauge!).toBe(24)
+    expect(snapAgile.enemies[0]!.breakGauge).toBe(300)
 
-    // Step 0.1s (inside 0.22s I-frame window) and confirm +15% move speed buff and Force-Cancel prevented Ultimate Stage 2 ground zone.
+    // Step 0.1s (inside 0.22s I-frame window) and confirm +15% move speed buff.
     h.stepSec(0.1, 0.05)
     expect(h.getSnap().player.moveSpeedPxPerSec).toBeGreaterThan(speedBefore * 1.1)
     expect(h.getSnap().player.hp).toBe(hpBeforeAgile)
 
-    // Advance past 1.5s: because Agile Force-Cancelled Ultimate, Stage 2 ground zone never spawns.
-    h.stepSec(1.5, 0.1)
+    // Step 0.85s more (total 0.95s >= 22/24 = 0.917s contactFrame): Agile lands 24 Break, while cancelled Ultimate Stage 1 & 2 deal 0 Break!
+    h.stepSec(0.85, 0.05)
+    expect(300 - h.getSnap().enemies[0]!.breakGauge!).toBe(24)
+
+    // Advance past 2.3s: because Agile Force-Cancelled Ultimate, Stage 2 ground zone never spawns.
+    h.stepSec(1.4, 0.1)
     expect(h.getSnap().activeGroundZones ?? []).toHaveLength(0)
 
-    // Verify 36 Break on boss windup counter (fresh harness where boss enters windup).
+    // Verify 36 Break on boss windup counter (cast leap when boss attack cooldown is ~0.70s so 0.917s contactFrame lands mid-windup).
     const windupH = createShaolinTestHarness({ enemyTier: 'boss', enemyOffsetX: 60 })
-    let sawWindup = false
-    for (let i = 0; i < 60; i += 1) {
+    const rawBoss = (windupH.runtime as unknown as { enemies: Array<{ basicCooldownRemainingSec: number; actorState: string }> }).enemies[0]!
+    for (let i = 0; i < 80; i += 1) {
       windupH.stepSec(0.05, 0.05)
-      if (windupH.getSnap().enemies[0]!.pose === 'attack') {
-        sawWindup = true
+      if (rawBoss.actorState !== 'windup' && rawBoss.basicCooldownRemainingSec >= 0.6 && rawBoss.basicCooldownRemainingSec <= 0.8) {
         break
       }
     }
     const breakBeforeWindupAgile = windupH.getSnap().enemies[0]!.breakGauge!
     windupH.runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'agile' }, windupH.playerSlice, windupH.worldSlice, windupH.combatSlice, windupH.getNowMs())
+    windupH.stepSec(0.95, 0.05)
     const breakDrop = breakBeforeWindupAgile - windupH.getSnap().enemies[0]!.breakGauge!
-    expect(breakDrop).toBe(sawWindup ? 36 : 24)
+    expect(breakDrop).toBe(36)
   })
 
   it('executes Slot [4] Chinh Duong Phat Thu (ground_target -> ground_zone 68 burst Break, 7 Break/tick, -12% Armor Shred, +4% Ward/tick)', () => {
@@ -324,7 +337,7 @@ describe('Thieu Lam La Han Ban Nhuoc Cong 3D Skill Kit (4 Slots, Bare-Handed Pur
     })
     const mpBefore = h.getSnap().player.mp
 
-    // Phase 1 cast: immediate sky-palm VFX (delayMs=0), 20 Break, +1 Metal Seal.
+    // Phase 1 cast: immediate sky-palm VFX (delayMs=0), 0 Break before contactFrame=22 (0.917s).
     h.runtime.dispatchCommand(
       { kind: 'cast_skill', slotId: 'ultimate', aimPoint: h.enemyPos },
       h.playerSlice,
@@ -340,16 +353,18 @@ describe('Thieu Lam La Han Ban Nhuoc Cong 3D Skill Kit (4 Slots, Bare-Handed Pur
     expect(skyVfx?.delayMs).toBe(0)
     expect(skyVfx?.vfx3d?.hitstopMs).toBe(60)
     expect(skyVfx?.vfx3d?.cameraShakePx).toBe(8)
-    expect(snap1.enemies[0]!.breakGauge).toBe(300 - 20)
-    expect(snap1.enemies[0]!.activeSeals.find((s) => s.element === 'metal')?.stacks).toBe(1)
+    expect(snap1.enemies[0]!.breakGauge).toBe(300)
 
-    // At 1.60s (mid sky-palm descent): Stage 2 has NOT landed yet (aligned to 45f/24fps = 1.875s).
-    h.stepSec(1.6, 0.05)
+    // At 1.00s (>= 22/24 = 0.917s): Stage 1 lands 20 Break & +1 Metal Seal; at 2.00s (< 1.875 + 7/24 = 2.167s), Stage 2 has NOT landed yet.
+    h.stepSec(1.0, 0.05)
+    expect(h.getSnap().enemies[0]!.breakGauge).toBe(300 - 20)
+    expect(h.getSnap().enemies[0]!.activeSeals.find((s) => s.element === 'metal')?.stacks).toBe(1)
+    h.stepSec(1.0, 0.05)
     expect(h.getSnap().enemies[0]!.breakGauge).toBe(300 - 20)
     expect(h.getSnap().activeGroundZones ?? []).toHaveLength(0)
 
-    // Advance +0.30s (t = 1.90s) -> Stage 2 Sky Buddha Palm touchdown fires (48 Break -> 68 total, +1 Metal Seal -> 2 total, spawns 5s Ground Zone).
-    h.stepSec(0.3, 0.05)
+    // Advance +0.20s (t = 2.20s >= 2.167s) -> Stage 2 Sky Buddha Palm touchdown fires (48 Break -> 68 total, +1 Metal Seal -> 2 total, spawns 5s Ground Zone).
+    h.stepSec(0.2, 0.05)
     const snap2 = h.getSnap(true)
     expect(snap2.enemies[0]!.breakGauge).toBe(300 - 68)
     expect(snap2.enemies[0]!.activeSeals.find((s) => s.element === 'metal')?.stacks).toBe(2)

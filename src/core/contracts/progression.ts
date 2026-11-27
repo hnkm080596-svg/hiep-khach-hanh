@@ -5,7 +5,12 @@
 import { z } from 'zod'
 import { ELEMENTS } from '../foundation/element'
 import { REALM_IDS } from '../foundation/realm'
-import { combatSkillDefSchema, skillSlotIdSchema, type CombatSkillDef } from './combat'
+import {
+  combatSkillDefSchema,
+  heroStanceVisualModeSchema,
+  skillSlotIdSchema,
+  type CombatSkillDef,
+} from './combat'
 import { qualificationProfileSchema, weaponQualificationKeySchema } from './qualifications'
 import { statModifierSchema, type StatModifier } from './stats'
 
@@ -155,6 +160,7 @@ export const combatHeartMethodDefSchema = z
     rarity: z.enum(HEART_METHOD_RARITIES),
     archetype: z.enum(COMBAT_BOX_ARCHETYPES),
     weaponQualification: weaponQualificationKeySchema,
+    stanceVisualMode: heroStanceVisualModeSchema.optional(),
     sectExclusive: z.boolean(),
     requiredSectId: z.string().min(1).nullable(),
     maxLevel: z.number().int().min(1).max(30),
@@ -253,6 +259,16 @@ function assertUniqueIds(
   }
 }
 
+export const daCauQuyenProgressSchema = z
+  .object({
+    punchCount: z.number().int().nonnegative(),
+    tatteredPageForfeited: z.boolean(),
+    thaiHuyenQuestHookUnlocked: z.boolean(),
+  })
+  .strict()
+
+export type DaCauQuyenProgress = z.infer<typeof daCauQuyenProgressSchema>
+
 export const progressionSliceSchema = z
   .object({
     // Equipped combat kit ID lives exclusively in combatSlice.equippedCombatKitId (single authority).
@@ -295,6 +311,7 @@ export const progressionSliceSchema = z
       .strict()
       .optional(),
     qualifications: qualificationProfileSchema.optional(),
+    daCauQuyen: daCauQuyenProgressSchema.optional(),
   })
   .strict()
   .superRefine((slice, ctx) => {

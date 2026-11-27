@@ -9,11 +9,13 @@ import { audioTriggerEventSchema } from './audio'
 import { natalWeaponVisualSchema } from './natalWeapon'
 import { weaponQualificationKeySchema } from './qualifications'
 import {
+  BODY_AURA_KINDS,
   DEBUFF_VISUAL_KINDS,
   GROUND_AURA_KINDS,
   SAFE_ASSET_PACK_ID_RE,
   WEAPON_AURA_KINDS,
   elementOrPhysicalSchema,
+  heroStanceVisualModeSchema,
   skillSlotIdSchema,
   skillVfx3dSpecSchema,
   skillVfxAnchorPlaneSchema,
@@ -55,6 +57,7 @@ export const elementSealBadgeVisualSchema = z
 
 export type ElementSealBadgeVisual = z.infer<typeof elementSealBadgeVisualSchema>
 
+// 4-cardinal directional vital bitmask: bit0(1)=South(+y/+Z), bit1(2)=East(+x/+X), bit2(4)=North(-y/-Z), bit3(8)=West(-x/-X).
 export const actorDebuffVisualSchema = z
   .object({
     debuffId: z.string().min(1),
@@ -63,6 +66,11 @@ export const actorDebuffVisualSchema = z
     maxStacks: z.number().int().positive(),
     completed: z.boolean().optional(),
     maxHpReductionPercent: z.number().finite().nonnegative().optional(),
+    vitalMask: z.number().int().min(0).max(15).optional(),
+    baguaLitMask: z.number().int().min(0).max(255).optional(),
+    windupAmplified: z.boolean().optional(),
+    yinLit: z.boolean().optional(),
+    yangLit: z.boolean().optional(),
   })
   .strict()
 
@@ -106,10 +114,15 @@ export const worldActorVisualStateSchema = z
     maxBreakGauge: z.number().finite().nonnegative().optional(),
     isBroken: z.boolean().optional(),
     equippedWeaponType: weaponQualificationKeySchema.optional(),
+    stanceVisualMode: heroStanceVisualModeSchema.optional(),
+    floatingSwordCount: z.number().int().min(0).max(8).optional(),
+    baguaLitMask: z.number().int().min(0).max(255).optional(),
     activeAnimClip: z.string().min(1).optional(),
+    activeAnimSeq: z.number().int().nonnegative().optional(),
     activeAnimStartOffsetSec: z.number().finite().nonnegative().optional(),
     comboEntryMode: z.enum(['chained', 'from_stance']).optional(),
     weaponAuraKind: z.enum(WEAPON_AURA_KINDS).optional(),
+    bodyAuraKind: z.enum(BODY_AURA_KINDS).optional(),
     groundAuraKind: z.enum(GROUND_AURA_KINDS).optional(),
     activeTransformBuffId: z.string().min(1).optional(),
     activeTransformBuffRemainingSec: z.number().finite().nonnegative().optional(),
@@ -238,6 +251,8 @@ export const worldSkillSlotHudStateSchema = z
     isReady: z.boolean(),
     locked: z.boolean().optional(),
     isPassive: z.boolean().optional(),
+    charges: z.number().int().nonnegative().optional(),
+    maxCharges: z.number().int().positive().optional(),
   })
   .strict()
 

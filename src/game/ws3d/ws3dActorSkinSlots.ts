@@ -208,29 +208,35 @@ export function findRigHandRightSocket(rigRoot: THREE.Object3D): THREE.Object3D 
   return null
 }
 
+function toggleMeshWeaponVisibility(mesh: THREE.Mesh, matPattern: RegExp, visible: boolean): boolean {
+  const srcMesh = mesh.userData.ws3dSourceMesh as THREE.Mesh | undefined
+  const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
+  const matchingMats = mats.filter((m) => m && matPattern.test(m.name))
+  const isWeaponMesh =
+    WEAPON_NODE_NAME_RE.test(mesh.name) ||
+    Boolean(srcMesh && WEAPON_NODE_NAME_RE.test(srcMesh.name)) ||
+    (matchingMats.length > 0 && matchingMats.length === mats.length)
+  if (isWeaponMesh) {
+    // Keep _xray hidden unless explicitly occluded; caller re-syncs outline/xray via materialSet.syncVisibilityStates().
+    const nextVis = mesh.name.endsWith('_xray') ? false : visible
+    if (mesh.visible === nextVis) return false
+    mesh.visible = nextVis
+    return true
+  }
+  let changed = false
+  for (const mat of matchingMats) {
+    if (mat.visible !== visible) { mat.visible = visible; changed = true }
+  }
+  return changed
+}
+
 export function setRigWeaponSubmeshesVisible(rigRoot: THREE.Object3D, visible: boolean): boolean {
   const matPattern = WS3D_ACTOR_SKIN_SLOTS.weapon_right_hand.materialPattern
   let changed = false
   rigRoot.traverse((node) => {
     if (isInsideModularWeapon(node, rigRoot)) return
     if (node instanceof THREE.Mesh) {
-      const srcMesh = node.userData.ws3dSourceMesh as THREE.Mesh | undefined
-      const mats = Array.isArray(node.material) ? node.material : [node.material]
-      const matchingMats = mats.filter((m) => m && matPattern.test(m.name))
-      const isWeaponSibling = Boolean(srcMesh && WEAPON_NODE_NAME_RE.test(srcMesh.name))
-      if (
-        WEAPON_NODE_NAME_RE.test(node.name) ||
-        isWeaponSibling ||
-        (matchingMats.length > 0 && matchingMats.length === mats.length)
-      ) {
-        // Keep _xray hidden unless explicitly occluded; caller re-syncs outline/xray via materialSet.syncVisibilityStates().
-        const nextVis = node.name.endsWith('_xray') ? false : visible
-        if (node.visible !== nextVis) { node.visible = nextVis; changed = true }
-        return
-      }
-      for (const mat of matchingMats) {
-        if (mat.visible !== visible) { mat.visible = visible; changed = true }
-      }
+      if (toggleMeshWeaponVisibility(node, matPattern, visible)) changed = true
       return
     }
     if (WEAPON_NODE_NAME_RE.test(node.name) && node.visible !== visible) {
@@ -245,6 +251,24 @@ const HAND_BONE_ALIASES = {
   left: ['ha_hand_l', 'bip001 l hand', 'bip001_l_hand', 'l hand', 'l_hand'],
   right: ['ha_hand_r', 'bip001 r hand', 'bip001_r_hand', 'r hand', 'r_hand'],
 } as const
+
+// Exact wp2001a_sword guard & tip coordinates in ha_Hand_R glTF socket space (bladeLengthM = 0.9211m).
+export const WP2001A_SWORD_GUARD_LOCAL_OFFSET = new THREE.Vector3(-0.0899, -0.0794, -0.0015)
+export const WP2001A_SWORD_TIP_LOCAL_OFFSET = new THREE.Vector3(-0.2359, -0.9888, 0.0017)
+
+export function sampleRigSwordTipLocalOffset(
+  actorRoot: THREE.Object3D,
+  outTip: THREE.Vector3,
+  tipSocketLocal: THREE.Vector3 = WP2001A_SWORD_TIP_LOCAL_OFFSET,
+): boolean {
+  actorRoot.updateMatrixWorld(true)
+  const socket = findRigHandRightSocket(actorRoot)
+  if (!socket) return false
+  outTip.copy(tipSocketLocal)
+  socket.localToWorld(outTip)
+  actorRoot.worldToLocal(outTip)
+  return Number.isFinite(outTip.x) && Number.isFinite(outTip.y) && Number.isFinite(outTip.z)
+}
 
 export function sampleRigHandLocalOffsets(
   actorRoot: THREE.Object3D,

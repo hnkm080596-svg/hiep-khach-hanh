@@ -9,6 +9,7 @@ import type {
   ProgressionSlice,
 } from '../contracts/progression'
 import { createDefaultQualificationProfile } from '../contracts/qualifications'
+import { createDefaultDaCauQuyenProgress } from './DaCauQuyenMastery'
 
 export function createDefaultProgressionSlice(
   starterCombatKitId = VO_MON_BASIC_KIT_ID,
@@ -44,6 +45,7 @@ export function createDefaultProgressionSlice(
     ordinaryAptitudeStarterSeedRolled: false,
     breakthroughHistory: {},
     qualifications: createDefaultQualificationProfile(),
+    daCauQuyen: createDefaultDaCauQuyenProgress(),
   }
 }
 import type { CombatSlice, PlayerSlice } from '../contracts/saveSlices'

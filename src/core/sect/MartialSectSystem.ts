@@ -10,6 +10,7 @@ import type { SectOfflineSettlementContext } from './MartialSectKit'
 import type { MartialSectRegistry } from './MartialSectRegistry'
 import {
   applyModuleDutySideEffects,
+  forfeitTatteredPageOnSectEnroll,
   getSectBranchRanks,
   revokeSectExclusiveAssets,
 } from './sectLifecycleHelpers'
@@ -122,6 +123,13 @@ export function enrollIntoSect(input: {
     progressionSlice.ownedCombatHeartMethodIds.push(starterBox)
     progressionSlice.combatTechniqueProgress[starterBox] = { level: 1, nodeLevels: {} }
   }
+
+  forfeitTatteredPageOnSectEnroll({
+    progressionSlice,
+    combatSlice: input.combatSlice,
+    registry,
+    starterBox,
+  })
 
   return {
     ok: true,

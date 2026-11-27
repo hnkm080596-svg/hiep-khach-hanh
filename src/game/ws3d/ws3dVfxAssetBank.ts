@@ -167,6 +167,34 @@ function extractFirstGlbGeometry(root: THREE.Object3D): THREE.BufferGeometry | n
 
 const VFX_BASE_DIR = 'assets/ws3d/vfx'
 
+function createFallbackFlyingSwordDaoGeometry(): THREE.BufferGeometry {
+  // Sleek 1.20m Daoist straight sword along Z (-0.35m pommel -> -0.10m guard -> +0.85m +Z tip).
+  const positions = new Float32Array([
+    0, 0.016, -0.35, -0.022, 0, -0.12, 0.022, 0, -0.12, 0, -0.016, -0.35,
+    -0.12, 0.014, -0.12, 0.12, 0.014, -0.12, 0.10, -0.014, -0.07, -0.10, -0.014, -0.07,
+    0, 0.018, -0.08, -0.046, 0, -0.08, 0.046, 0, -0.08, 0, -0.018, -0.08,
+    0, 0.014, 0.68, -0.036, 0, 0.68, 0.036, 0, 0.68, 0, -0.014, 0.68,
+    0, 0, 0.85,
+  ])
+  const uvs = new Float32Array((positions.length / 3) * 2)
+  for (let i = 0; i < positions.length / 3; i += 1) {
+    uvs[i * 2] = 0.5 + positions[i * 3]! * 3.5
+    uvs[i * 2 + 1] = (positions[i * 3 + 2]! + 0.35) / 1.2
+  }
+  const indices = [
+    0, 1, 2, 3, 2, 1, 4, 5, 6, 4, 6, 7,
+    8, 9, 13, 8, 13, 12, 8, 12, 14, 8, 14, 10,
+    11, 13, 9, 11, 15, 13, 11, 10, 14, 11, 14, 15,
+    12, 13, 16, 12, 16, 14, 15, 16, 13, 15, 14, 16,
+  ]
+  const geo = new THREE.BufferGeometry()
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2))
+  geo.setIndex(indices)
+  geo.computeVertexNormals()
+  return geo
+}
+
 export class Ws3dVfxAssetBank {
   private readonly assetCache: Ws3dAssetCache | null
   private readonly gltfLoader = new GLTFLoader()
@@ -196,6 +224,7 @@ export class Ws3dVfxAssetBank {
     this.customFallbackGeos.set('buddha_halo_ring', new THREE.TorusGeometry(0.95, 0.06, 8, 24))
     this.customFallbackGeos.set('saber_wave_crescent', new THREE.RingGeometry(0.55, 1.0, 14, 1, -1.25, 2.5).rotateY(Math.PI * 0.5))
     this.customFallbackGeos.set('saber_flurry_arc', new THREE.RingGeometry(0.45, 0.88, 16, 1, -1.25, 2.5).rotateX(-Math.PI / 2))
+    this.customFallbackGeos.set('flying_sword_dao', createFallbackFlyingSwordDaoGeometry())
   }
 
   public preloadCorePack(): void {
@@ -216,6 +245,9 @@ export class Ws3dVfxAssetBank {
         'tex_nm_slash_trail_gold', 'tex_nm_fire_blade_aura', 'tex_nm_buddha_script_ring',
         'tex_nm_earth_fissure_gold', 'tex_nm_x_flash_beam', 'tex_nm_ember_sparks',
         'tex_nm_swastika_aura', 'tex_nm_lotus_petal',
+        'tex_vd_tai_chi_yinyang', 'tex_vd_taiji_half_yin', 'tex_vd_taiji_half_yang',
+        'tex_vd_bagua_8trigram', 'tex_vd_di_hoa_lotus', 'tex_vd_flying_sword_d',
+        'tex_vd_luu_van_ribbon', 'tex_vd_pha_chieu_vital',
       ]
       for (const texId of preloadTexIds) this.requestTextureLoad(texId)
     })
@@ -270,6 +302,7 @@ export class Ws3dVfxAssetBank {
         || textureSlot === 'tex_vd_cyclone_smoke'
         || textureSlot === 'tex_vd_spin_ribbon'
         || textureSlot === 'tex_vd_fluid_wave_lines'
+        || textureSlot === 'tex_vd_di_hoa_rays'
         || textureSlot === 'tex_nm_fire_blade_aura'
       ))
     void this.assetCache
@@ -285,7 +318,7 @@ export class Ws3dVfxAssetBank {
         tex.minFilter = THREE.LinearFilter
         tex.generateMipmaps = false
         tex.wrapS = isTiling ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping
-        tex.wrapT = isTiling ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping
+        tex.wrapT = isTiling && textureSlot !== 'tex_vd_di_hoa_rays' ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping
         tex.needsUpdate = true
         this.loadedTextures.set(textureSlot, tex)
       })

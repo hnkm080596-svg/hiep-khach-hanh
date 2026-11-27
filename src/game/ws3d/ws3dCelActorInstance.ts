@@ -11,6 +11,7 @@ import {
   sampleRigHandLocalOffsets,
   sampleRigPelvisLocalPos,
   sampleRigPelvisOffset,
+  sampleRigSwordTipLocalOffset,
   setRigWeaponSubmeshesVisible,
   type Ws3dActorSkinSlotId,
   type Ws3dActorSkinSlotOverride,
@@ -25,7 +26,7 @@ import { createFullBladeFlameAura, type Ws3dModularWeaponAuraHandle } from './ws
 
 export const WS3D_ACTORS_SCHEMA_VERSION = '1.0.0-ws3d-actors' as const
 export type Ws3dActorPose = 'idle' | 'walk' | 'run' | 'attack' | 'hurt' | 'die' | 'rest' | 'talk'
-const NEAR_FPS = 30; const MID_FPS = 18; const FAR_FPS = 10
+const HERO_FPS = 60; const NEAR_FPS = 30; const MID_FPS = 18; const FAR_FPS = 10
 const ONE_SHOT_CLIPS = new Set(['die', 'hurt'])
 const NEAR_LOD_DIST_M = 18; const MID_LOD_DIST_M = 32; const SHADOW_CAST_DIST_M = 18; const OUTLINE_LOD_DIST_M = 22
 
@@ -66,11 +67,12 @@ function normalizeActorAction(rawAction: string): string {
 
 function isRepeatingClipKey(key: string): boolean {
   if (key.endsWith('_loop') || key.startsWith('combat_idle')) return true
-  return !(ONE_SHOT_CLIPS.has(key) || key.startsWith('attack_') || key.startsWith('skill_'))
+  return !(ONE_SHOT_CLIPS.has(key) || key.startsWith('attack_') || key.startsWith('skill_') || key.startsWith('parry_'))
 }
 
 function computeCadenceIntervalSec(distToHeroM: number, isHero: boolean, nearFps: number): number {
-  if (isHero || distToHeroM < NEAR_LOD_DIST_M) return 1 / Math.max(1, nearFps)
+  if (isHero) return 1 / Math.max(HERO_FPS, nearFps)
+  if (distToHeroM < NEAR_LOD_DIST_M) return 1 / Math.max(1, nearFps)
   return distToHeroM < MID_LOD_DIST_M ? 1 / MID_FPS : 1 / FAR_FPS
 }
 
@@ -81,16 +83,41 @@ function resolveActionName(
 ): string | null {
   if (overrideName && actions.has(overrideName)) return overrideName
   if (actions.has(fallbackName)) return fallbackName
+  if (fallbackName === 'combat_idle_sword' && actions.has('combat_idle_single')) return 'combat_idle_single'
   if (fallbackName.startsWith('combat_idle') && actions.has('combat_idle_fist')) return 'combat_idle_fist'
   if (actions.has('idle')) return 'idle'
   return actions.keys().next().value ?? null
 }
 
+interface TransitionActionOptions {
+  readonly immediate?: boolean
+  readonly overrideName?: string | null
+  readonly startOffsetSec?: number
+  readonly forceRestart?: boolean
+}
+
 function computeCrossfadeSec(resolved: string, isLoopPairSwitch: boolean, startOffsetSec: number): number {
   if (isLoopPairSwitch) return 0.14
   if (startOffsetSec > 0) return 0.09
-  if (resolved.startsWith('attack') || resolved.startsWith('skill_') || resolved === 'hurt') return 0.06
+  if (resolved.startsWith('attack') || resolved.startsWith('skill_') || resolved.startsWith('parry_') || resolved === 'hurt') return 0.06
   return 0.12
+}
+
+function applyInitialActionTime(
+  nextAct: THREE.AnimationAction,
+  prevAct: THREE.AnimationAction | null,
+  isLoopPairSwitch: boolean,
+  startOffsetSec: number,
+): void {
+  if (isLoopPairSwitch && prevAct) {
+    const prevDur = prevAct.getClip().duration; const nextDur = nextAct.getClip().duration
+    const phase01 = prevDur > 0.01 ? (((prevAct.time % prevDur) + prevDur) % prevDur) / prevDur : 0
+    nextAct.time = phase01 * nextDur
+    return
+  }
+  if (startOffsetSec > 0 && Number.isFinite(startOffsetSec)) {
+    nextAct.time = Math.min(startOffsetSec, Math.max(0, nextAct.getClip().duration - 0.05))
+  }
 }
 
 export class Ws3dCelActorInstance {
@@ -120,7 +147,7 @@ export class Ws3dCelActorInstance {
   private weaponPropVisible = true; private activeModularWeaponId: string | null = null
   private curOccluded = false; private curAlive = true; private curHitFlash = 0
   private curNightFactor = 0; private readonly curTintColor = new THREE.Color(0xffffff)
-  private mixerStepCount = 0; private disposed = false
+  private pendingForceRestart = false; private mixerStepCount = 0; private disposed = false
 
   constructor(
     packId: string, entry: Ws3dActorPackEntry, clonedScene: THREE.Object3D,
@@ -138,7 +165,7 @@ export class Ws3dCelActorInstance {
     this.materialSet = applyCelAnimeRigMaterials(clonedScene, this.outlineThickness, { include3dOutline: true, include3dXray: true })
     this.mixer = new THREE.AnimationMixer(clonedScene)
     this.registerExtraClips(animations)
-    this.transitionAction(this.actions.has('combat_idle_fist') ? 'combat_idle_fist' : 'idle', true, null)
+    this.transitionAction(this.actions.has('combat_idle_fist') ? 'combat_idle_fist' : 'idle', { immediate: true })
     this.mixer.update(0)
     sampleRigPelvisLocalPos(this.modelPivot, this.pelvisNode, this.restPelvisPos)
     this.syncBodyShadowFlags()
@@ -229,15 +256,27 @@ export class Ws3dCelActorInstance {
     }
   }
 
+  public requestActionRestart(): void {
+    if (!this.disposed) this.pendingForceRestart = true
+  }
+
+  private consumeForceRestart(explicitForce: boolean): boolean {
+    const out = explicitForce || this.pendingForceRestart
+    this.pendingForceRestart = false
+    return out
+  }
+
   public setPose(
     action: Ws3dActorPose | string, direction: CompassDirection, dtSec: number, distToHeroM: number, isHero: boolean,
-    animClipOverride?: string | null, aimYawOverrideRad?: number | null, animStartOffsetSec = 0,
+    animClipOverride?: string | null, aimYawOverrideRad?: number | null, animStartOffsetSec = 0, forceRestart = false,
   ): void {
     if (this.disposed) return
     const clampedDt = Math.max(0, Math.min(0.25, dtSec))
     const normAction = normalizeActorAction(action)
     const overrideKey = animClipOverride?.trim() ? normalizeActorAction(animClipOverride) : null
-    const actionChanged = this.transitionAction(normAction, false, overrideKey, animStartOffsetSec)
+    const actionChanged = this.transitionAction(normAction, {
+      immediate: false, overrideName: overrideKey, startOffsetSec: animStartOffsetSec, forceRestart: this.consumeForceRestart(forceRestart),
+    })
     const targetYaw = aimYawOverrideRad !== undefined && aimYawOverrideRad !== null && Number.isFinite(aimYawOverrideRad)
       ? aimYawOverrideRad
       : (COMPASS_TO_YAW_RAD[direction] ?? 0)
@@ -328,8 +367,12 @@ export class Ws3dCelActorInstance {
   }
 
   public getActiveAction(): string { return this.activeActionName ?? 'idle' }
+  public getActiveActionTime(): number { return this.activeAction?.time ?? 0 }
   public sampleHandLocalOffsets(outLeft: THREE.Vector3, outRight: THREE.Vector3): boolean {
     return this.disposed ? false : sampleRigHandLocalOffsets(this.root, outLeft, outRight)
+  }
+  public sampleSwordTipLocalOffset(outTip: THREE.Vector3): boolean {
+    return this.disposed ? false : sampleRigSwordTipLocalOffset(this.root, outTip)
   }
   public getLivePelvisOffset(out: THREE.Vector3): THREE.Vector3 { return out.copy(this.pelvisOffset) }
   public getJumpLiftM(): number { return this.pelvisOffset.y > 0.08 ? this.pelvisOffset.y : 0 }
@@ -341,25 +384,24 @@ export class Ws3dCelActorInstance {
   public getSnappedYawRad(): number { return this.snappedYawRad }
   public getActiveSkinSlotOverrides(): readonly Ws3dActorSkinSlotId[] { return [...this.overriddenSkinSlots] }
 
-  private transitionAction(fallbackName: string, immediate: boolean, overrideName: string | null, startOffsetSec = 0): boolean {
+  private transitionAction(fallbackName: string, options: TransitionActionOptions = {}): boolean {
+    const { immediate = false, overrideName = null, startOffsetSec = 0, forceRestart = false } = options
     const resolved = resolveActionName(this.actions, fallbackName, overrideName)
-    if (!resolved || resolved === this.activeActionName) return false
+    if (!resolved || (resolved === this.activeActionName && !forceRestart)) return false
     const nextAct = this.actions.get(resolved)
     if (!nextAct) return false
     const prevAct = this.activeAction
-    const isLoopPairSwitch = Boolean(prevAct && this.activeActionName?.endsWith('_loop') && resolved.endsWith('_loop'))
+    const isSameActionRestart = prevAct === nextAct
+    const isLoopPairSwitch = Boolean(!isSameActionRestart && prevAct && this.activeActionName?.endsWith('_loop') && resolved.endsWith('_loop'))
     // Strict 1.0x natural 24 FPS playback; preserve phase across _loop stand<->move swaps and seek chained offsets (#640/#662).
+    if (isSameActionRestart) nextAct.stop()
     nextAct.reset().setEffectiveTimeScale(1).setEffectiveWeight(1)
-    if (isLoopPairSwitch && prevAct) {
-      const prevDur = prevAct.getClip().duration; const nextDur = nextAct.getClip().duration
-      const phase01 = prevDur > 0.01 ? (((prevAct.time % prevDur) + prevDur) % prevDur) / prevDur : 0
-      nextAct.time = phase01 * nextDur
-    } else if (startOffsetSec > 0 && Number.isFinite(startOffsetSec)) {
-      nextAct.time = Math.min(startOffsetSec, Math.max(0, nextAct.getClip().duration - 0.05))
-    }
+    applyInitialActionTime(nextAct, prevAct, isLoopPairSwitch, startOffsetSec)
     nextAct.play()
-    if (prevAct && !immediate) prevAct.crossFadeTo(nextAct, computeCrossfadeSec(resolved, isLoopPairSwitch, startOffsetSec), false)
-    else if (prevAct) prevAct.stop()
+    if (prevAct && !isSameActionRestart) {
+      if (!immediate) prevAct.crossFadeTo(nextAct, computeCrossfadeSec(resolved, isLoopPairSwitch, startOffsetSec), false)
+      else prevAct.stop()
+    }
     this.activeActionName = resolved; this.activeAction = nextAct
     return true
   }

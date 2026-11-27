@@ -231,6 +231,7 @@ export async function hydrateHeroSharedWeaponAndAnims(
   weaponId: string,
   weaponPath: string,
   isDisposed: () => boolean,
+  onWeaponLoaded?: (weaponObj: THREE.Object3D) => void,
 ): Promise<void> {
   const cel = binding.celActor
   if (!cel || isDisposed()) return
@@ -243,7 +244,23 @@ export async function hydrateHeroSharedWeaponAndAnims(
     return
   }
   if (clips?.length) cel.registerExtraClips(clips)
-  if (weaponObj) cel.attachModularWeapon(weaponId, weaponObj)
+  if (weaponObj) {
+    onWeaponLoaded?.(weaponObj)
+    cel.attachModularWeapon(weaponId, weaponObj)
+  }
+}
+
+export async function hydrateHeroExtraAnimPack(
+  celCache: Ws3dCelActorCache,
+  binding: ActorVisualBinding,
+  animPackPath: string,
+  isDisposed: () => boolean,
+): Promise<void> {
+  const cel = binding.celActor
+  if (!cel || isDisposed()) return
+  const clips = await celCache.loadAnimPackClips(animPackPath)
+  if (isDisposed() || binding.celActor !== cel) return
+  if (clips?.length) cel.registerExtraClips(clips)
 }
 
 export function resolveHeroEquipmentVisuals(
@@ -251,17 +268,41 @@ export function resolveHeroEquipmentVisuals(
   equippedWeaponType: string | undefined,
   staffWeaponId: string,
   saberWeaponId = 'wp3001a_saber',
+  swordWeaponId = 'wp2001a_sword',
+  stanceVisualMode?: string,
 ): { readonly heroCelPose: string; readonly weaponVisible: boolean; readonly activeModularWeaponId: string | null } {
+  if (stanceVisualMode === 'floating_back_swords') {
+    return { heroCelPose: poseKey === 'idle' ? 'combat_idle_kiem_chi' : poseKey, weaponVisible: false, activeModularWeaponId: null }
+  }
   const wType = equippedWeaponType ?? 'fist'
-  const isStaff = wType === 'spear_staff'
-  const isSaber = wType === 'saber'
-  const weaponVisible = wType !== 'fist' && !isStaff && !isSaber
-  const activeModularWeaponId = isStaff ? staffWeaponId : isSaber ? saberWeaponId : null
-  const idleClip = isStaff ? 'combat_idle_staff' : isSaber ? 'combat_idle_saber' : weaponVisible ? 'combat_idle_single' : 'combat_idle_fist'
+  const modularByType: Readonly<Record<string, { readonly id: string; readonly idle: string }>> = {
+    spear_staff: { id: staffWeaponId, idle: 'combat_idle_staff' },
+    saber: { id: saberWeaponId, idle: 'combat_idle_saber' },
+    sword: { id: swordWeaponId, idle: 'combat_idle_sword' },
+  }
+  const mod = modularByType[wType]
+  const weaponVisible = wType !== 'fist' && !mod
+  const activeModularWeaponId = mod ? mod.id : null
+  const idleClip = mod ? mod.idle : weaponVisible ? 'combat_idle_single' : 'combat_idle_fist'
   return { heroCelPose: poseKey === 'idle' ? idleClip : poseKey, weaponVisible, activeModularWeaponId }
 }
 
 const TMP_LIVE_PELVIS_OFFSET = new THREE.Vector3()
+
+function applyFallbackSpriteVisuals(
+  binding: ActorVisualBinding, visible: boolean, isHero: boolean, hitFlashMs: number, alive: boolean,
+): void {
+  // Prevent solid opaque cream square before fallback sprite map loads (TL-VFX-BUG-03).
+  const hasMap = Boolean(binding.spriteMat.map)
+  binding.spriteMesh.visible = visible && hasMap
+  binding.shadowMesh.visible = visible
+  binding.labelMesh.visible = visible
+  const flash = hasMap && hitFlashMs > 0
+  binding.spriteMat.emissive.setHex(flash ? (isHero ? 0xffe0a3 : 0xffe4aa) : 0x000000)
+  binding.spriteMat.emissiveIntensity = flash ? 0.65 : 0
+  binding.spriteMat.transparent = !alive
+  binding.spriteMat.opacity = alive ? 1 : (isHero ? 0.42 : 0.35)
+}
 
 export function stepBindingCelVisuals(
   binding: ActorVisualBinding, action: string, direction: CompassDirection, dtSec: number,
@@ -276,16 +317,7 @@ export function stepBindingCelVisuals(
   const visible = options.visibilityOverride ?? true
   const cel = binding.celActor
   if (!cel) {
-    // Prevent solid opaque cream square before fallback sprite map loads (TL-VFX-BUG-03).
-    const hasMap = Boolean(binding.spriteMat.map)
-    binding.spriteMesh.visible = visible && hasMap
-    binding.shadowMesh.visible = visible
-    binding.labelMesh.visible = visible
-    const flash = hasMap && options.hitFlashMs > 0
-    binding.spriteMat.emissive.setHex(flash ? (options.isHero ? 0xffe0a3 : 0xffe4aa) : 0x000000)
-    binding.spriteMat.emissiveIntensity = flash ? 0.65 : 0
-    binding.spriteMat.transparent = !options.alive
-    binding.spriteMat.opacity = options.alive ? 1 : (options.isHero ? 0.42 : 0.35)
+    applyFallbackSpriteVisuals(binding, visible, options.isHero, options.hitFlashMs, options.alive)
     return false
   }
   const distToHeroM = options.isHero ? 0 : heroPos.distanceTo(binding.group.position)

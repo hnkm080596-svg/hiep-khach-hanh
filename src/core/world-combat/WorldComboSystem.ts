@@ -96,9 +96,11 @@ function buildFinisherResolution(
 
 export class WorldComboSystem {
   private readonly tracks = new Map<string, SkillComboTrack>()
+  private readonly lastHandBySkill = new Map<string, 'left' | 'right'>()
 
   reset(): void {
     this.tracks.clear()
+    this.lastHandBySkill.clear()
   }
 
   getStageIndex(skillId: string): number {
@@ -107,6 +109,39 @@ export class WorldComboSystem {
 
   getComboWindowRemainingSec(skillId: string): number {
     return this.tracks.get(skillId)?.comboWindowRemainingSec ?? 0
+  }
+
+  private resolveStageVariant(
+    skillId: string,
+    stage: SkillStageDeliverySpec,
+    randomFn: () => number,
+  ): SkillStageDeliverySpec {
+    const variants = stage.variantSpecs
+    if (!variants || variants.length === 0) {
+      this.lastHandBySkill.delete(skillId)
+      return stage
+    }
+    const prevHand = this.lastHandBySkill.get(skillId)
+    const desiredHand: 'left' | 'right' = prevHand
+      ? prevHand === 'left'
+        ? 'right'
+        : 'left'
+      : randomFn() < 0.5
+        ? 'left'
+        : 'right'
+    const matching = variants.filter((v) => v.hand === desiredHand)
+    const pool = matching.length > 0 ? matching : variants
+    const roll = Math.max(0, Math.min(0.999999, randomFn()))
+    const chosen = pool[Math.floor(roll * pool.length)] ?? pool[0]!
+    this.lastHandBySkill.set(skillId, chosen.hand)
+    return {
+      ...stage,
+      animClipOverride: chosen.animClipOverride,
+      animFrames: chosen.animFrames,
+      animFps: chosen.animFps,
+      contactFrame: chosen.contactFrame,
+      ...(chosen.vfx ? { vfx: chosen.vfx } : {}),
+    }
   }
 
   tick(dtSeconds: number): void {
@@ -122,6 +157,7 @@ export class WorldComboSystem {
         track.comboWindowRemainingSec = Math.max(0, track.comboWindowRemainingSec - dtSeconds)
         if (track.comboWindowRemainingSec <= 0) {
           this.tracks.delete(skillId)
+          this.lastHandBySkill.delete(skillId)
         }
       }
     }
@@ -160,11 +196,13 @@ export class WorldComboSystem {
     readonly weaponKey: WeaponQualificationKey
     readonly cooldownReductionPercent: number
     readonly targetId: string | null
+    readonly random?: () => number
   }): ComboCastResolution {
     const { skill, slotId, weaponKey, cooldownReductionPercent, targetId } = input
+    const rand = input.random ?? Math.random
     const isMultiHit = skill.comboExecutionMode === 'multi_hit_sequence' && skill.stages.length > 1
     if (isMultiHit || skill.stages.length <= 1) {
-      const stage = skill.stages[0]!
+      const stage = this.resolveStageVariant(skill.skillId, skill.stages[0]!, rand)
       return {
         stageIndex: 0,
         stage,
@@ -179,7 +217,8 @@ export class WorldComboSystem {
     const existing = this.tracks.get(skill.skillId)
     const stageIndex =
       existing && existing.comboWindowRemainingSec > 0 ? existing.stageIndex % skill.stages.length : 0
-    const stage = skill.stages[stageIndex] ?? skill.stages[0]!
+    const rawStage = skill.stages[stageIndex] ?? skill.stages[0]!
+    const stage = this.resolveStageVariant(skill.skillId, rawStage, rand)
     const sameTarget = Boolean(existing?.lastTargetId && targetId && existing.lastTargetId === targetId)
     const canDirectChain =
       stageIndex > 0 && sameTarget && Boolean(existing && existing.directChainRemainingSec > 0 && !existing.returnedToStance)

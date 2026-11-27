@@ -302,16 +302,18 @@ describe('Action 3D Combat Mechanics & 4-Tier Stat Runtime Wiring', () => {
     const breakBefore = snapBefore.enemies[0]!.breakGauge ?? 100
     runtime.dispatchCommand({ kind: 'select_target', actorId: targetId }, playerSlice, worldSlice, combatSlice, 1010)
     runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'special' }, playerSlice, worldSlice, combatSlice, 1020)
+    expect(runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 1, elapsedSimSeconds: 0.01 }, 1020, false).enemies[0]!.hp).toBe(snapBefore.enemies[0]!.hp)
 
-    const snapAfter = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 1, elapsedSimSeconds: 0.02 }, 1020, true)
+    runtime.tick(0.25, playerSlice, worldSlice, combatSlice, 1270)
+    const snapAfter = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 2, elapsedSimSeconds: 0.25 }, 1270, true)
     expect(snapAfter.vfxEvents.some((ev) => ev.burstKind === 'glancing')).toBe(true)
     expect(snapAfter.enemies[0]!.breakGauge).toBe(breakBefore) // Glancing deals 0 Break damage.
     expect(runtime.reactionAdapter.getActiveSealBadges(targetId)).toEqual([])
     expect(runtime.timedStatuses.getSlowFraction(targetId)).toBe(0)
     // Advancing 1.0s must not apply any DoT damage from a glancing strike.
     const hpRightAfterGlance = snapAfter.enemies[0]!.hp
-    runtime.tick(1.0, playerSlice, worldSlice, combatSlice, 2020)
-    const hpAfterTick = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 2, elapsedSimSeconds: 1.02 }, 2020, false).enemies[0]!.hp
+    runtime.tick(1.0, playerSlice, worldSlice, combatSlice, 2270)
+    const hpAfterTick = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 3, elapsedSimSeconds: 1.25 }, 2270, false).enemies[0]!.hp
     expect(hpAfterTick).toBe(hpRightAfterGlance)
   })
 
@@ -377,16 +379,21 @@ describe('Action 3D Combat Mechanics & 4-Tier Stat Runtime Wiring', () => {
     runtime.dispatchCommand({ kind: 'select_target', actorId: targetId }, playerSlice, worldSlice, combatSlice, 1010)
     runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'special' }, playerSlice, worldSlice, combatSlice, 1020)
 
-    // Force-cancel queued stages 2 & 3 with [3] agile.
+    // Force-cancel queued stages 1..3 of special with [3] agile.
     runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'agile' }, playerSlice, worldSlice, combatSlice, 1030)
-    const snapAgile = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 2, elapsedSimSeconds: 0.03 }, 1030, false)
-    expect(snapAgile.player.iFrameRemainingSec).toBeGreaterThan(0.2)
-    const hpRightAfterAgile = snapAgile.enemies[0]!.hp
+    const snapAgileCast = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 2, elapsedSimSeconds: 0.03 }, 1030, false)
+    expect(snapAgileCast.player.iFrameRemainingSec).toBeGreaterThan(0.2)
+    expect(snapAgileCast.enemies[0]!.hp).toBe(snap0.enemies[0]!.hp)
+
+    // Step 0.2s so agile's own contactFrame (3/20 = 0.15s) resolves its single dash strike.
+    runtime.tick(0.2, playerSlice, worldSlice, combatSlice, 1230)
+    const hpAfterAgileContact = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 3, elapsedSimSeconds: 0.23 }, 1230, false).enemies[0]!.hp
+    expect(hpAfterAgileContact).toBeLessThan(snap0.enemies[0]!.hp)
 
     // Advance 1.2s past stage 2 & 3 delays: canceled trailing stages must NOT land extra damage.
-    runtime.tick(1.2, playerSlice, worldSlice, combatSlice, 2230)
-    const hpAfterCancel = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 3, elapsedSimSeconds: 1.23 }, 2230, false).enemies[0]!.hp
-    expect(hpAfterCancel).toBe(hpRightAfterAgile)
+    runtime.tick(1.2, playerSlice, worldSlice, combatSlice, 2430)
+    const hpAfterCancel = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 4, elapsedSimSeconds: 1.43 }, 2430, false).enemies[0]!.hp
+    expect(hpAfterCancel).toBe(hpAfterAgileContact)
 
     // Backstab check in CombatHitPipeline (+15% & backstab=true).
     const bus = new EventBus<CombatPipelineEventMap>()
@@ -698,7 +705,7 @@ describe('Action 3D Combat Mechanics & 4-Tier Stat Runtime Wiring', () => {
   it('enforces bare-handed Vo Khi Quyen Y (all 6 pillars), strict weapon gate, and 3-stage Da Cau Quyen', () => {
     const runtime = makeRuntime({
       random: () => 0.1,
-      enemyHpBonus: 4000,
+      enemyHpBonus: 20_000,
       spawns: [
         makeCustomSpawn({
           behaviorType: 'passive',
@@ -769,27 +776,35 @@ describe('Action 3D Combat Mechanics & 4-Tier Stat Runtime Wiring', () => {
     expect(unequipSlotToBag(equipment, 'weapon').ok).toBe(true)
     expect(resolveEquippedWeaponQualification(equipment, false)).toBe('fist')
 
-    // Cast all 3 stages of Da Cau Quyen (attack_fist_1 -> attack_fist_2 -> attack_fist_3) and verify Stage 3 knockback & clip reset.
+    // At Tier 6 (60,000 punches), all 3 stages unlock: random L/R Chinh Kich/Cau Quyen -> opposite hand -> charged Tan Phach Hoi Sinh!
+    progression.daCauQuyen = { punchCount: 60_000, tatteredPageForfeited: false, thaiHuyenQuestHookUnlocked: true }
     const enemyXBefore = snapBlocked.enemies[0]!.x
     runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, playerSlice, worldSlice, combatSlice, 2000)
     const snapHit1 = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 3, elapsedSimSeconds: 1.0 }, 2000, true)
     expect(snapHit1.player.equippedWeaponType).toBe('fist')
-    expect(snapHit1.player.activeAnimClip).toBe('attack_fist_1')
-    expect(snapHit1.vfxEvents.some((ev) => ev.vfx3d?.presetId === 'da_cau_jab')).toBe(true)
+    expect(['attack_dc_chinh_kich_l', 'attack_dc_chinh_kich_r', 'attack_dc_cau_quyen_l', 'attack_dc_cau_quyen_r']).toContain(snapHit1.player.activeAnimClip)
+    expect(snapHit1.vfxEvents.some((ev) => ev.vfx3d?.presetId === 'da_cau_jab' || ev.vfx3d?.presetId === 'da_cau_hook')).toBe(true)
 
-    runtime.tick(0.7, playerSlice, worldSlice, combatSlice, 2700)
-    expect(runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 4, elapsedSimSeconds: 1.7 }, 2700, false).player.activeAnimClip).toBeUndefined()
+    runtime.tick(0.8, playerSlice, worldSlice, combatSlice, 2800)
+    expect(runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 4, elapsedSimSeconds: 1.8 }, 2800, false).player.activeAnimClip).toBeUndefined()
+    expect(progression.daCauQuyen.punchCount).toBe(60_001)
 
-    runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, playerSlice, worldSlice, combatSlice, 2710)
-    const snapHit2 = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 5, elapsedSimSeconds: 1.71 }, 2710, true)
-    expect(snapHit2.player.activeAnimClip).toBe('attack_fist_2')
-    expect(snapHit2.vfxEvents.some((ev) => ev.vfx3d?.presetId === 'da_cau_hook')).toBe(true)
+    runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, playerSlice, worldSlice, combatSlice, 2810)
+    const snapHit2 = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 5, elapsedSimSeconds: 1.81 }, 2810, true)
+    expect(['attack_dc_chinh_kich_l', 'attack_dc_chinh_kich_r', 'attack_dc_cau_quyen_l', 'attack_dc_cau_quyen_r']).toContain(snapHit2.player.activeAnimClip)
+    // Opposite hand alternation: if Hit 1 ended with _l then Hit 2 ends with _r (and vice versa)
+    expect(snapHit2.player.activeAnimClip!.slice(-2)).not.toBe(snapHit1.player.activeAnimClip!.slice(-2))
 
-    runtime.tick(0.7, playerSlice, worldSlice, combatSlice, 3410)
-    runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, playerSlice, worldSlice, combatSlice, 3420)
-    const snapHit3 = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 6, elapsedSimSeconds: 2.42 }, 3420, true)
-    expect(snapHit3.player.activeAnimClip).toBe('attack_fist_3')
-    expect(snapHit3.vfxEvents.some((ev) => ev.vfx3d?.presetId === 'da_cau_finisher')).toBe(true)
-    expect(snapHit3.enemies[0]!.x).toBeGreaterThan(enemyXBefore + 8)
+    runtime.tick(0.8, playerSlice, worldSlice, combatSlice, 3610)
+    runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, playerSlice, worldSlice, combatSlice, 3620)
+    const snapHit3 = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 6, elapsedSimSeconds: 2.62 }, 3620, true)
+    expect(snapHit3.player.activeAnimClip).toBe('attack_dc_tan_phach_3')
+    expect(snapHit3.vfxEvents.some((ev) => ev.vfx3d?.presetId === 'da_cau_tan_phach_windup')).toBe(true)
+    expect(snapHit3.vfxEvents.some((ev) => ev.vfx3d?.presetId === 'da_cau_tan_phach_impact')).toBe(true)
+    expect(snapHit3.enemies[0]!.x).toBe(enemyXBefore)
+    runtime.tick(0.9, playerSlice, worldSlice, combatSlice, 4520)
+    const snapAfterHit3Contact = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 7, elapsedSimSeconds: 3.52 }, 4520, false)
+    expect(snapAfterHit3Contact.enemies[0]!.x).toBeGreaterThan(enemyXBefore + 8)
+    expect(progression.daCauQuyen.punchCount).toBe(60_003)
   })
 })

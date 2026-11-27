@@ -142,15 +142,15 @@
     },
     "phuc_ma_lien_hoan_tram": {
       "name": "Nhiên Mộc Đao Khí",
-      "desc": "Vung đao chém cận chiến uy lực (75% sát thương, phá thế mạnh), đồng thời phóng sóng đao khí trăng khuyết xuyên tối đa 4 mục tiêu phía trước (25% sát thương) và khắc ấn Hỏa."
+      "desc": "Tụ khí bên hông rồi tung 2 đao trảm ngang hông liên hoàn uy lực, mỗi nhát đao đồng thời phóng ra 1 luồng đao khí trăng khuyết rực lửa (tổng cộng 2 luồng) xuyên tối đa 4 mục tiêu phía trước và khắc ấn Hỏa."
     },
     "bat_dao_tram_anh": {
       "name": "Từ Bi Nhất Thiểm",
-      "desc": "Ẩn thân 0.5 giây vô địch, phân 2 tàn ảnh lướt chéo khắc chữ X qua mục tiêu, hiện hình trước mặt chém ngang kích nổ rồi thu thân trở về đúng vị trí cũ."
+      "desc": "Ẩn thân tại chỗ (0.5 giây vô địch), phóng 2 tàn ảnh chém chéo khắc dấu chữ X lơ lửng trên mục tiêu, rồi hiện hình ngay tại vị trí cũ vung đao thứ ba phóng sóng đao khí hoàng kim bay tới kích nổ ấn chữ X và đẩy lùi địch."
     },
     "nhien_moc_phan_thien_dao": {
       "name": "Lập Địa Thành Phật · Từ Bi Pháp Tướng",
-      "desc": "Gầm rống triệu hồi Pháp Tướng Phật & Chữ Vạn Kim Quang suốt 12 giây (+18% Hộ Thuẫn, +85% sát thương, phủ Kim Diễm lên đao, chuyển hóa [1] Phách Tuyết Kim Đao, [2] Khai Thiên Xích Viêm Hoàng Kim, [3] bị động Kim Sát Thiên Liên). Giữ song giới Từ Bi (địch luôn >= 1 HP) & Lập Địa (bản thân bất tử >= 1 HP); mọi hiệu ứng bất lợi & Kim Sát không thể bị kháng."
+      "desc": "Đứng vững gầm rống không thể bị ngắt đòn, cuốn hút mọi kẻ địch xung quanh (không tính Thủ Lĩnh/Boss) về sát người rồi triệu hồi Pháp Tướng Phật & Chữ Vạn Kim Quang suốt 12 giây (+18% Hộ Thuẫn, +85% sát thương, phủ Kim Diễm lên đao, chuyển hóa [1] Phách Tuyết Kim Đao, [2] Khai Thiên Xích Viêm Hoàng Kim, [3] bị động Kim Sát Thiên Liên). Giữ song giới Từ Bi (địch luôn >= 1 HP) & Lập Địa (bản thân bất tử >= 1 HP); mọi hiệu ứng bất lợi & Kim Sát không thể bị kháng."
     },
     "phach_tuyet_kim_dao": {
       "name": "Phách Tuyết Kim Đao",
@@ -166,7 +166,51 @@
     },
     "nhieu_chi_nhu_kiem": {
       "name": "Nhiễu Chỉ Nhu Kiếm",
-      "desc": "Kiếm thế uyển chuyển quét vòng cung gây sát thương hành Thổ."
+      "desc": "Thức Lạc Anh vô chiêu kiếm ý: Nhịp dựng kiếm khai mở đồ hình Thái Cực dưới chân địch; nhịp bổ dọc chém đôi đồ hình Thái Cực gây sát thương Thổ dồn dập mà không lộ tàn ảnh vung kiếm."
+    },
+    "luu_van_ho_than_khi": {
+      "name": "Lưu Vân Hộ Thân Khí",
+      "desc": "Bị động vĩnh cửu: Dải mây kiếm khí uốn lượn hộ thân, duy trì Hộ Thể bằng 22% Máu Tối Đa và liên tục tụ khí hồi 2.8% Máu Tối Đa mỗi giây ngay trong giao tranh."
+    },
+    "luu_van_kiem_bo": {
+      "name": "Lưu Vân Kiếm Bộ",
+      "desc": "Khinh công 3 tầng tích trữ (hồi 1 tầng mỗi 4.8 giây): Lướt xuyên mây tự do theo hướng chỉ định bất kể có mục tiêu hay không, để lại đồ hình Thái Cực khai-đóng dưới chân mọi kẻ địch lướt qua."
+    },
+    "pha_chieu_vo_nga": {
+      "name": "Phá Chiêu Vô Ngã",
+      "desc": "Bị động Thái Cực: Nhìn thấu Sơ Hở 4 hướng trên địch thủ; đánh trúng hướng Sơ Hở gây sát thương cộng thêm, hồi 10% Hộ Thể và giảm 2.4 giây hồi Lưu Vân (nhân đôi Hộ Thể & phá thế khi địch đang tụ đòn). Khai phá 3 Sơ Hở hoặc Tuyệt Đỡ phá thế sẽ mở Tứ Phương Hư Thực — phá đủ 4 hướng kích nổ Thái Cực Quy Nhất."
+    },
+    "thai_cuc_hoa_kinh": {
+      "name": "Thái Cực Hóa Kình",
+      "desc": "Dựng thế Hóa Kình 1.15 giây thay cho đòn đánh thường: Đỡ chuẩn trong 0.25 giây đầu miễn nhiễm hoàn toàn sát thương, biến ảnh vòng ra sau lưng địch tung 3 chưởng Bát Quái Du Thân Chưởng (+16% Máu hiện tại, đẩy lùi & choáng) rồi lướt về vị trí cũ; đỡ thường giảm 80% sát thương và phản kích Bát Quái Du Long Chưởng (+9% Máu hiện tại)."
+    },
+    "di_hoa_khieu_khich": {
+      "name": "Di Hoa Khiêu Khích",
+      "desc": "Chủ động: Chấn chưởng khiêu khích toàn bộ kẻ địch quanh 185px ép tấn công ngay vào thế Hóa Kình và mở hộ thể giảm tới 48% sát thương nhận vào theo tỷ lệ Nội Lực hiện tại suốt 5 giây. Bị động: Vòng Lưỡng Nghi dưới chân đốt sát thương Thổ diện rộng mỗi 0.85 giây."
+    },
+    "am_duong_dong_hien": {
+      "name": "Âm Dương Đồng Hiện",
+      "desc": "Bị động phản kích: Mỗi đòn phản chưởng [1] hoặc liên chưởng [4] đánh trúng khắc ngẫu nhiên Ấn Âm (hồi 6% Nội Lực tối đa) hoặc Ấn Dương (hồi 5% Máu tối đa). Khi Âm-Dương cùng hiện trên mục tiêu lập tức kích nổ Âm Dương Nhất Nộ gây sát thương Thổ cộng thêm theo Máu & Nội Lực tối đa."
+    },
+    "bat_quai_luc_thap_tu_chuong": {
+      "name": "Bát Quái Lục Thập Tứ Chưởng",
+      "desc": "Đa Tý Quyền bất khả kiểm soát: Mở trận Bát Quái dưới chân mục tiêu, biến ảnh qua 8 phương vị (vô địch trong suốt chuỗi biến ảnh), tại mỗi phương vị tung 2-8 chưởng cực nhanh theo tổng Máu + Nội Lực tối đa và liên tục kích hoạt Âm Dương Đồng Hiện trước khi thu thế về vị trí cũ."
+    },
+    "lang_khong_luc_kiem_chi": {
+      "name": "Lăng Không Lục Kiếm Chỉ",
+      "desc": "Ngự kiếm chỉ pháp: Dựa theo Nội Lực hiện tại duy trì 1 đến 6 thanh phi kiếm lơ lửng sau lưng; khi xuất chiêu liên tiếp điểm chỉ phóng từng thanh kiếm bay khỏi lưng ở đúng khung hình xuất chỉ và thắp sáng Bát Quái dưới chân địch trúng đòn."
+    },
+    "chan_vo_thien_kiem_lac": {
+      "name": "Chân Võ Thất Tinh Trận",
+      "desc": "Tay không xoay người kết ấn mở Thất Tinh Kiếm Ngục giam cầm kẻ địch bên trong suốt 2.85 giây, lần lượt giáng 7 thanh Bắc Đẩu kiếm từ trời xuống gây sát thương Thổ liên hoàn kèm thiêu đốt kiếm khí và thắp sáng quẻ Bát Quái dưới chân địch."
+    },
+    "dap_hac_trich_tinh": {
+      "name": "Đạp Hạc Trích Tinh",
+      "desc": "Khinh công 2 tầng tích trữ (0.42 giây vô địch): Đạp không lướt ngược về phía sau kéo giãn cự ly thả diều trong khi vẫn giữ ánh nhìn và kiếm chỉ khóa thẳng vào mục tiêu phía trước."
+    },
+    "chan_vo_bat_quai_tuong": {
+      "name": "Chân Võ Bát Quái Tượng",
+      "desc": "Bị động trấn phái: Mỗi đòn kỹ năng đánh trúng kẻ địch khắc và thắp sáng từng hào quẻ Bát Quái dưới chân mục tiêu (1-7 quẻ). Ngay ở đòn đánh trúng thứ 8 trên mục tiêu đó lập tức giáng Bắc Đẩu Đại Kiếm hủy diệt diện rộng quanh mục tiêu và hồi phục 45% Nội Lực Tối Đa."
     },
     "vong_tron_thai_cuc": {
       "name": "Vòng Tròn Thái Cực",
@@ -489,7 +533,21 @@
     },
     "vo_mon_basic_kit": {
       "name": "Trang Giấy Rách Rưới",
-      "desc": "Tờ giấy võ học rách rưới nhặt được từ nhiệm vụ tân thủ trong thôn, chỉ ghi lại duy nhất chiêu căn bản Dã Cầu Quyền. Nhập môn phái để lĩnh ngộ trọn bộ 4 chiêu tâm pháp!"
+      "desc": "Tàn trang võ học nhặt được thuở mới ra giang hồ, chỉ ghi duy nhất chiêu Dã Cầu Quyền. Nhập môn phái sẽ mất tàn trang này vĩnh viễn!"
+    },
+    "vo_mon_tan_tu_quyen": {
+      "name": "Giang Hồ Tán Quyền",
+      "desc": "Quyền pháp cơ bản của người rời môn phái trở về Vô Môn, không còn lưu giữ ẩn ý của Tàn Trang."
+    },
+    "daCau": {
+      "title": "Dã Cầu Quyền · Tầng {tier}/10",
+      "punches": "Số quyền đã thi: {count}",
+      "linearBonus": "Cộng dồn tuyến tính: +{bonus} sát thương phẳng (vô hạn)",
+      "evolution": "Kình lực: {phys}% Vật lý · {trueDmg}% Chuẩn · +{pierce}% Xuyên giáp",
+      "stances": "Thế đã lĩnh ngộ: {count}/3",
+      "nextTier": "Đột phá kế tiếp: {next} quyền",
+      "maxTier": "Phản Phác Quy Chân · Tiếp tục tích lũy vô hạn",
+      "thaiHuyenHook": "Tàn Trang dị động! Đầu mối Kỳ Ngộ Thái Huyền Kinh đã khai mở."
     },
     "thanh_phong_kiem_quyet": {
       "name": "Thanh Phong Kiếm Quyết",
@@ -1338,6 +1396,9 @@
       },
       "thien_co_kim_bong_t0": {
         "name": "Thiên Cơ Kim Bổng"
+      },
+      "chan_vo_co_kiem_t0": {
+        "name": "Chân Võ Cổ Kiếm"
       },
       "cloth_cap_t0": {
         "name": "Mũ Vải Thanh Phong"

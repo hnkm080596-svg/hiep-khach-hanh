@@ -317,9 +317,10 @@ export function aggroEnemyActor(actor: WorldEnemyActor, nowMs: number, distToPla
 
 function stepImmortalDummyOutOfCombat(actor: WorldEnemyActor, ctx: EnemyAiStepContext): void {
   actor.actorState = 'idle'
-  actor.dummyOutOfCombatSec = (actor.dummyOutOfCombatSec ?? 0) + ctx.dtSeconds
+  const prevOoc = actor.dummyOutOfCombatSec ?? 0
+  actor.dummyOutOfCombatSec = prevOoc + ctx.dtSeconds
   if (actor.dummyOutOfCombatSec < 3.5) return
-  if ((actor.combatEntity.effectiveMaxHpReductionFraction ?? 0) > 0) ctx.onEnemyLeaveCombat?.(actor)
+  if (prevOoc < 3.5 || (actor.combatEntity.effectiveMaxHpReductionFraction ?? 0) > 0) ctx.onEnemyLeaveCombat?.(actor)
   if (actor.combatEntity.currentHp < actor.combatEntity.maxHp) ctx.onRefillDummy(actor)
 }
 

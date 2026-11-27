@@ -254,7 +254,7 @@ describe('game/ws3d: direct 3D cel-anime actor renderer, outline/shadow LOD, wea
     expect(hero!.attachGearMesh('Bip001_Spine', gear)).toBe(true)
     hero!.setMaterialTint(0xf4ead8)
 
-    // Steady 30/18/10 FPS cadence + shadow (<18m) and 3D outline (<22m) distance LOD.
+    // Smooth 60 FPS Hero interpolation + 30/18/10 FPS mob distance LOD + shadow (<18m) and 3D outline (<22m) LOD.
     const h0 = hero!.getMixerStepCount()
     const n0 = nearMob!.getMixerStepCount()
     const m0 = midMob!.getMixerStepCount()
@@ -266,8 +266,8 @@ describe('game/ws3d: direct 3D cel-anime actor renderer, outline/shadow LOD, wea
       farMob!.setPose('idle', 'south', 1 / 60, 40, false)
     }
 
-    expect(hero!.getMixerStepCount() - h0).toBeGreaterThanOrEqual(29)
-    expect(hero!.getMixerStepCount() - h0).toBeLessThanOrEqual(31)
+    expect(hero!.getMixerStepCount() - h0).toBeGreaterThanOrEqual(59)
+    expect(hero!.getMixerStepCount() - h0).toBeLessThanOrEqual(61)
     expect(nearMob!.getMixerStepCount() - n0).toBeGreaterThanOrEqual(29)
     expect(nearMob!.getMixerStepCount() - n0).toBeLessThanOrEqual(31)
     expect(midMob!.getMixerStepCount() - m0).toBeGreaterThanOrEqual(15)
@@ -720,7 +720,7 @@ describe('game/ws3d: direct 3D cel-anime actor renderer, outline/shadow LOD, wea
       heroCelPose: 'combat_idle_staff', weaponVisible: false, activeModularWeaponId: 'wp4002a_staff',
     })
     expect(resolveHeroEquipmentVisuals('idle', 'sword', 'wp4002a_staff')).toEqual({
-      heroCelPose: 'combat_idle_single', weaponVisible: true, activeModularWeaponId: null,
+      heroCelPose: 'combat_idle_sword', weaponVisible: false, activeModularWeaponId: 'wp2001a_sword',
     })
 
     hero.setWeaponPropVisible(false)
@@ -783,6 +783,22 @@ describe('game/ws3d: direct 3D cel-anime actor renderer, outline/shadow LOD, wea
     afterimage!.update(0.05, 0.72)
     expect(afterimage!.root.visible).toBe(true)
     afterimage!.dispose()
+
+    const unarmedBong = cache.createTranslucentAfterimageClone('vo_mon_nam_ba026', null, 'attack_vd_du_long_counter', 0xe4eaf4)
+    expect(unarmedBong).not.toBeNull()
+    let visibleEmbeddedWeaponMeshes = 0
+    let ghostMeshCount = 0
+    unarmedBong!.root.traverse((n) => {
+      if (n instanceof THREE.Mesh && /weapon|sword|wp/i.test(n.name) && n.visible) visibleEmbeddedWeaponMeshes += 1
+      if (n instanceof THREE.Mesh && n.material instanceof THREE.MeshBasicMaterial) {
+        ghostMeshCount += 1
+        expect(n.material.transparent).toBe(true)
+        expect(n.material.depthWrite).toBe(false)
+      }
+    })
+    expect(visibleEmbeddedWeaponMeshes).toBe(0)
+    expect(ghostMeshCount).toBeGreaterThan(0)
+    unarmedBong!.dispose()
 
     hero.dispose()
     cache.dispose()

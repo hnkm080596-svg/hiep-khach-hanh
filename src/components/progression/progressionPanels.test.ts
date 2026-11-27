@@ -5,7 +5,9 @@ import { describe, expect, it } from 'vitest'
 import type { ProgressionSlice } from '@/core/contracts/progression'
 import en from '@/locales/en.json'
 import vi from '@/locales/vi.json'
+import { COMBAT_HEART_METHODS } from '@/data/heart-methods/combatHeartMethodBoxes'
 import CharacterProgressionPanel from './CharacterProgressionPanel.vue'
+import HeartMethodCombatTab from './HeartMethodCombatTab.vue'
 import HeartMethodPanel from './HeartMethodPanel.vue'
 
 function mountPanel(component: Component, props: Record<string, unknown>) {
@@ -86,5 +88,34 @@ describe('M2 progression Vue panels', () => {
     expect(mountedB.host.querySelector('[data-testid="stat-strength"]')?.textContent).toBe('12.34')
     expect(mountedB.host.querySelector('[data-testid="stat-vitality"]')?.textContent).toBe('10.05')
     mountedB.unmount()
+  })
+
+  it('keeps Da Cau Quyen mastery hidden below 100 punches and reveals Khai Ngo and Thai Huyen hook at thresholds', () => {
+    const baseProps = {
+      equippedCombatKitId: 'vo_mon_basic_kit',
+      playerRealmId: 'postnatal',
+      insightPool: 0,
+      projectedCombatExp: 0,
+      combatDefs: COMBAT_HEART_METHODS,
+      passiveDefs: [],
+    }
+    const pHidden = makeSampleProgression()
+    pHidden.daCauQuyen = { punchCount: 99, tatteredPageForfeited: false, thaiHuyenQuestHookUnlocked: false }
+    const mHidden = mountPanel(HeartMethodCombatTab, { ...baseProps, progression: pHidden })
+    expect(mHidden.host.querySelector('[data-testid="da-cau-mastery-card"]')).toBeNull()
+    mHidden.unmount()
+
+    const pDiscovered = makeSampleProgression()
+    pDiscovered.daCauQuyen = { punchCount: 100, tatteredPageForfeited: false, thaiHuyenQuestHookUnlocked: false }
+    const mDisc = mountPanel(HeartMethodCombatTab, { ...baseProps, progression: pDiscovered })
+    expect(mDisc.host.querySelector('[data-testid="da-cau-mastery-card"]')).not.toBeNull()
+    expect(mDisc.host.querySelector('[data-testid="da-cau-thai-huyen-hook"]')).toBeNull()
+    mDisc.unmount()
+
+    const pHook = makeSampleProgression()
+    pHook.daCauQuyen = { punchCount: 9_999, tatteredPageForfeited: false, thaiHuyenQuestHookUnlocked: true }
+    const mHook = mountPanel(HeartMethodCombatTab, { ...baseProps, progression: pHook })
+    expect(mHook.host.querySelector('[data-testid="da-cau-thai-huyen-hook"]')).not.toBeNull()
+    mHook.unmount()
   })
 })

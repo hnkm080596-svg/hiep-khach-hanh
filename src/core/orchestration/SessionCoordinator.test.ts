@@ -310,10 +310,11 @@ describe('SessionCoordinator lifecycle, restore order, and 60Hz/1Hz orchestratio
       sectId: 'thieu_lam',
     })
 
-    // Complete Thieu Lam trial as tuc_gia, enroll, gain insights/passives to trigger Le Khi Phan Phe.
+    // Complete Thieu Lam trial as tuc_gia, enroll (forfeits Tattered Page and auto-equips starter box).
     session.advanceSectTrial('thieu_lam', 3, 'tuc_gia')
     expect(session.enrollSect('thieu_lam', 'tuc_gia').ok).toBe(true)
-    expect(session.equipCombatBox('shaolin_la_han_ban_nhuoc').ok).toBe(true)
+    expect(session.getDetachedSlices().combat.equippedCombatKitId).toBe('shaolin_la_han_ban_nhuoc')
+    expect(session.getDetachedSlices().progression?.daCauQuyen?.tatteredPageForfeited).toBe(true)
 
     // Give insight, upgrade thien node, unlock & equip heavy Le Khi passives (weight 1+2+3 = 6 -> load 90 > phatPhap 25).
     const s3 = session.getDetachedSlices()

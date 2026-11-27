@@ -128,11 +128,23 @@ function buildHostileProjectileSkill(
 export class WorldProjectileSystem {
   private projectiles: ActiveWorldProjectile[] = []
   private readonly castGroupHits = new Map<string, number>()
+  private readonly claimedOnHitVfxGroups = new Set<string>()
   private nextId = 0
 
   reset(): void {
     this.projectiles = []
     this.castGroupHits.clear()
+    this.claimedOnHitVfxGroups.clear()
+  }
+
+  tryClaimCastOnHitVfx(castGroupId: string): boolean {
+    if (this.claimedOnHitVfxGroups.has(castGroupId)) return false
+    if (this.claimedOnHitVfxGroups.size >= 64) {
+      const oldest = this.claimedOnHitVfxGroups.values().next().value
+      if (oldest !== undefined) this.claimedOnHitVfxGroups.delete(oldest)
+    }
+    this.claimedOnHitVfxGroups.add(castGroupId)
+    return true
   }
 
   getActiveCount(): number {
@@ -140,45 +152,28 @@ export class WorldProjectileSystem {
   }
 
   spawnFromStage(input: {
-    readonly ownerId: string
-    readonly skill: CombatSkillDef
-    readonly stage: SkillStageDeliverySpec
-    readonly origin: WorldPoint
-    readonly aimAngleRad: number
-    readonly castGroupId: string
+    readonly ownerId: string; readonly skill: CombatSkillDef; readonly stage: SkillStageDeliverySpec
+    readonly origin: WorldPoint; readonly aimAngleRad: number; readonly castGroupId: string
   }): readonly ActiveWorldProjectile[] {
     const spec = input.stage.projectileSpec
     if (!spec) return []
-
     const count = Math.max(1, spec.spreadCount)
     const totalSpreadRad = (spec.spreadAngleDeg * Math.PI) / 180
     const spawned: ActiveWorldProjectile[] = []
 
     for (let i = 0; i < count; i += 1) {
-      const offsetRad =
-        count === 1 ? 0 : -totalSpreadRad * 0.5 + (totalSpreadRad * i) / (count - 1)
+      const offsetRad = count === 1 ? 0 : -totalSpreadRad * 0.5 + (totalSpreadRad * i) / (count - 1)
       const angle = input.aimAngleRad + offsetRad
       const proj: ActiveWorldProjectile = {
-        projectileId: `proj_${++this.nextId}`,
-        castGroupId: input.castGroupId,
-        ownerId: input.ownerId,
-        originOwnerId: input.ownerId,
-        skill: input.skill,
-        stage: input.stage,
+        projectileId: `proj_${++this.nextId}`, castGroupId: input.castGroupId,
+        ownerId: input.ownerId, originOwnerId: input.ownerId, skill: input.skill, stage: input.stage,
         x: input.origin.x + Math.cos(angle) * Math.min(20, input.stage.forwardGroundOffsetPx),
         y: input.origin.y + Math.sin(angle) * Math.min(20, input.stage.forwardGroundOffsetPx),
-        vx: Math.cos(angle) * spec.speedPxPerSec,
-        vy: Math.sin(angle) * spec.speedPxPerSec,
-        speedPxPerSec: spec.speedPxPerSec,
-        rotationRad: angle,
-        radiusPx: spec.radiusPx,
-        maxRangePx: spec.maxRangePx,
-        stopsAtObstacle: spec.stopsAtObstacle,
-        traveledPx: 0,
-        pierceRemaining: spec.pierceCount,
-        damageMultiplier: 1.0,
-        reflected: false,
-        hitEnemyIds: new Set<string>(),
+        vx: Math.cos(angle) * spec.speedPxPerSec, vy: Math.sin(angle) * spec.speedPxPerSec,
+        speedPxPerSec: spec.speedPxPerSec, rotationRad: angle, radiusPx: spec.radiusPx,
+        maxRangePx: spec.maxRangePx, stopsAtObstacle: spec.stopsAtObstacle,
+        traveledPx: 0, pierceRemaining: spec.pierceCount, damageMultiplier: 1.0,
+        reflected: false, hitEnemyIds: new Set<string>(),
       }
       this.enqueueProjectile(proj)
       spawned.push(proj)

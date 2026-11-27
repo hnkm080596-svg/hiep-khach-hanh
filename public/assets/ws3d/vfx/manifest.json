@@ -2,9 +2,9 @@
   "schemaVersion": "1.0.0-ws3d-vfx-pack",
   "packId": "ws3d_native_vfx_v1",
   "sampling": "LINEAR",
-  "totalBytes": 6459505,
-  "meshCount": 18,
-  "textureCount": 54,
+  "totalBytes": 7359728,
+  "meshCount": 20,
+  "textureCount": 65,
   "meshes": [
     {
       "id": "slash_arc_wide",
@@ -311,6 +311,40 @@
         0.6956
       ],
       "role": "Curved saber sweep ribbon arc (XZ plane, +Z forward, R=1.0) from Co Long 012 daoguang_03_y_01"
+    },
+    {
+      "id": "flying_sword_dao",
+      "file": "meshes/flying_sword_dao.glb",
+      "verts": 543,
+      "tris": 680,
+      "boundsMin": [
+        -0.1073,
+        -0.0295,
+        -0.6
+      ],
+      "boundsMax": [
+        0.1073,
+        0.0295,
+        0.6
+      ],
+      "role": "Authentic Co Long ET_wp2001a 3D Daoist flying sword mesh (hilt -Z, tip +Z, L=1.20m)"
+    },
+    {
+      "id": "palm_shock_cone",
+      "file": "meshes/palm_shock_cone.glb",
+      "verts": 50,
+      "tris": 64,
+      "boundsMin": [
+        -0.3976,
+        -0.4715,
+        -0.59
+      ],
+      "boundsMax": [
+        0.3976,
+        0.4715,
+        0.59
+      ],
+      "role": "Authentic Ha Lac effect_obj_01 parabolic palm-shock cone shell (+Z forward cap +0.59m, -Z trailing wake -0.59m, L=1.18m)"
     }
   ],
   "textures": [
@@ -1069,6 +1103,160 @@
       "blendMode": "additive",
       "hdrBoost": 1.75,
       "role": "Sculpted vertical (+Y) luminous golden-amber lotus petal (v=0.12..0.90, border=0) for 5-petal Kim Sat"
+    },
+    {
+      "id": "tex_vd_tai_chi_yinyang",
+      "file": "textures/tex_vd_tai_chi_yinyang.png",
+      "category": "element_earth",
+      "element": "earth",
+      "width": 512,
+      "height": 512,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "alpha",
+      "hdrBoost": 1.35,
+      "role": "High-contrast Daoist Yin-Yang Taiji ground seal from Co Long 076 Tai_Chi_ground_dissolve_pp (NormalBlending, border alpha=0)"
+    },
+    {
+      "id": "tex_vd_luu_van_ribbon",
+      "file": "textures/tex_vd_luu_van_ribbon.png",
+      "category": "slash_trail",
+      "element": "earth",
+      "width": 512,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "alpha",
+      "hdrBoost": 1.3,
+      "role": "Flowing Daoist white-jade-cyan cloud-silk stream (border alpha=0) for Vo Dang W Luu Van Ho Than Khi and E Luu Van glide"
+    },
+    {
+      "id": "tex_vd_pha_chieu_vital",
+      "file": "textures/tex_vd_pha_chieu_vital.png",
+      "category": "utility",
+      "element": "earth",
+      "width": 512,
+      "height": 512,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "alpha",
+      "hdrBoost": 1.45,
+      "role": "90 deg directional Pha Chieu / So Ho broken-seal crescent arc centered on +Z (bottom v=0 on PlaneGeometry.rotateX(-pi/2), border alpha=0)"
+    },
+    {
+      "id": "tex_vd_bagua_8trigram",
+      "file": "textures/tex_vd_bagua_8trigram.png",
+      "category": "element_earth",
+      "element": "earth",
+      "width": 512,
+      "height": 512,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "additive",
+      "hdrBoost": 1.85,
+      "role": "Crisp 512x512 Co Long 8-trigram Bagua array ground seal (border alpha=0)"
+    },
+    {
+      "id": "tex_vd_taiji_half_yin",
+      "file": "textures/tex_vd_taiji_half_yin.png",
+      "category": "element_earth",
+      "element": "earth",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "alpha",
+      "hdrBoost": 1.4,
+      "role": "Dark ink Yin fish (Am Ngu) + white Yang eye + right jade-brush arc sliced along smooth Taiji S-curve with subtle 1.5px jade-gold seam (border alpha=0)"
+    },
+    {
+      "id": "tex_vd_taiji_half_yang",
+      "file": "textures/tex_vd_taiji_half_yang.png",
+      "category": "element_earth",
+      "element": "earth",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "alpha",
+      "hdrBoost": 1.4,
+      "role": "White calligraphy Yang fish (Duong Ngu) + dark Yin eye + left jade-brush arc sliced along smooth Taiji S-curve (border alpha=0)"
+    },
+    {
+      "id": "tex_vd_di_hoa_lotus",
+      "file": "textures/tex_vd_di_hoa_lotus.png",
+      "category": "element_earth",
+      "element": "earth",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "alpha",
+      "hdrBoost": 1.55,
+      "role": "Blooming Di Hoa Tiep Ngoc pink-gold lotus seal from Co Long lotus_group_co (border alpha=0)"
+    },
+    {
+      "id": "tex_vd_flying_sword_d",
+      "file": "textures/tex_vd_flying_sword_d.png",
+      "category": "element_earth",
+      "element": "earth",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "alpha",
+      "hdrBoost": 1.6,
+      "role": "Authentic Co Long ET_wp2001_A_D_alpha diffuse UV texture for flying_sword_dao 3D mesh (border alpha=0)"
+    },
+    {
+      "id": "tex_vd_di_hoa_vortex",
+      "file": "textures/tex_vd_di_hoa_vortex.png",
+      "category": "element_earth",
+      "element": "earth",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "alpha",
+      "hdrBoost": 1.45,
+      "role": "Authentic Co Long wind_03 concentric ink-slate and golden swirl vortex for ORIG-6A Di Hoa Tiep Ngoc (border alpha=0)"
+    },
+    {
+      "id": "tex_vd_di_hoa_rays",
+      "file": "textures/tex_vd_di_hoa_rays.png",
+      "category": "element_earth",
+      "element": "earth",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "alpha",
+      "hdrBoost": 1.65,
+      "role": "Vertical radiant golden sunburst shafts oriented for vortex_pillar & cyclone_cone_shell in ORIG-6A Di Hoa burst (border alpha=0)"
+    },
+    {
+      "id": "tex_vd_di_hoa_cloud",
+      "file": "textures/tex_vd_di_hoa_cloud.png",
+      "category": "element_earth",
+      "element": "earth",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "alpha",
+      "hdrBoost": 1.35,
+      "role": "Authentic Co Long burst_smoke cel-shaded warm cream-gold billowing cloud for ORIG-6A & HL-Q5 burst (border alpha=0)"
     }
   ]
 }

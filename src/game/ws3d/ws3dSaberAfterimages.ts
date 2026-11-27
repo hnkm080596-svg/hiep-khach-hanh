@@ -38,8 +38,7 @@ interface SuspendedXArm {
 }
 
 interface PendingDetonation {
-  remainingSec: number; heroWx: number; heroY: number; heroWz: number
-  targetWx: number; targetY: number; targetWz: number; aimYawRad: number; nightFactor: number
+  remainingSec: number; targetWx: number; targetY: number; targetWz: number; aimYawRad: number; nightFactor: number
 }
 
 const CAMERA_X_PITCH_RAD = -36 * (Math.PI / 180)
@@ -151,10 +150,8 @@ export class Ws3dSaberAfterimageController {
     ctx.onImpulse(18, 2.5)
   }
 
-  public triggerReappearDetonate(evt: SkillVfxEvent, ctx: ShaolinVfxDispatchContext): void {
+  public onReappearAtOrigin(evt: SkillVfxEvent, ctx: ShaolinVfxDispatchContext): void {
     if (this.disposed) return
-    this.impulseCallback = ctx.onImpulse
-    // Beat 4 - Reappear (t=1.00s): Hero materializes with bright golden reappear flash burst, then detonates at +0.25s (#715 Fix #1)!
     this.heroVanishRemainingSec = 0
     this.pools.spawnMeshFx({
       meshKind: 'shockwave_ring', textureSlot: 'tex_hit_flash_burst', colorHex: 0xffe27a, hdrIntensity: 2.1,
@@ -165,17 +162,23 @@ export class Ws3dSaberAfterimageController {
       wx: ctx.heroWx, wy: ctx.heroY + 0.9, wz: ctx.heroWz, rotationRad: evt.rotationRad, scaleM: 1.6, ttlSec: 0.28, rows: 2, cols: 2,
     })
     this.pools.spawnImpactLight(ctx.heroWx, ctx.heroY, ctx.heroWz, 0xffe07a, 5.2, 1.9, ctx.nightFactor)
-    const aimYaw = -evt.rotationRad + Math.PI * 0.5
+  }
+
+  public triggerReappearDetonate(evt: SkillVfxEvent, ctx: ShaolinVfxDispatchContext): void {
+    if (this.disposed) return
+    this.impulseCallback = ctx.onImpulse
+    this.heroVanishRemainingSec = 0
     if (this.suspendedArms.length === 0) {
       this.spawnSuspendedXArm(ctx.endWx, ctx.endY + 1.32, ctx.endWz, 0.68, 0xff4818, 0xffb32c, 0, 0.08)
       this.spawnSuspendedXArm(ctx.endWx, ctx.endY + 1.32, ctx.endWz, -0.68, 0xff4818, 0xffb32c, 0, 0.08)
     }
-    this.pendingDetonation = {
+    const det: PendingDetonation = {
       remainingSec: NHIEN_MOC_NHAT_THIEM_DETONATE_DELAY_SEC,
-      heroWx: ctx.heroWx, heroY: ctx.heroY, heroWz: ctx.heroWz,
       targetWx: ctx.endWx, targetY: ctx.endY, targetWz: ctx.endWz,
-      aimYawRad: aimYaw, nightFactor: ctx.nightFactor,
+      aimYawRad: -evt.rotationRad + Math.PI * 0.5, nightFactor: ctx.nightFactor,
     }
+    if (det.remainingSec <= 1e-6) this.fireDetonation(det)
+    else this.pendingDetonation = det
   }
 
   private spawnPass(
@@ -225,14 +228,14 @@ export class Ws3dSaberAfterimageController {
     })
   }
 
-  public update(dt: number, heroWx: number, heroY: number, heroWz: number): void {
+  public update(dt: number, _heroWx = 0, _heroY = 0, _heroWz = 0): void {
     if (this.disposed) return
     if (this.heroVanishRemainingSec > 1e-6) {
       this.vanishElapsedSec += dt
       this.heroVanishRemainingSec = Math.max(0, this.heroVanishRemainingSec - dt)
     }
     this.stepPasses(dt)
-    this.stepDetonation(dt, heroWx, heroY, heroWz)
+    this.stepDetonation(dt)
     this.stepSuspendedArms(dt)
   }
 
@@ -258,11 +261,8 @@ export class Ws3dSaberAfterimageController {
             wx: p.endX, wy: p.endY + 0.95, wz: p.endZ, rotationRad: 0, scaleM: 1.25, ttlSec: 0.26, rows: 2, cols: 2,
           })
         }
-        p.handle?.dispose()
-        if (p.fallbackMesh) p.fallbackMesh.parent?.remove(p.fallbackMesh)
-        p.fallbackMat?.dispose()
-        this.activePasses.splice(i, 1)
-        continue
+        p.handle?.dispose(); p.fallbackMesh?.parent?.remove(p.fallbackMesh); p.fallbackMat?.dispose()
+        this.activePasses.splice(i, 1); continue
       }
       const ease = 1 - (1 - localT) * (1 - localT)
       const px = p.startX + (p.endX - p.startX) * ease
@@ -270,36 +270,33 @@ export class Ws3dSaberAfterimageController {
       const pz = p.startZ + (p.endZ - p.startZ) * ease
       const opacity = p.kind === 'origin_ghost' ? 0.78 * (1 - localT) : (localT < 0.2 ? (localT / 0.2) * 0.86 : (1 - (localT - 0.2) / 0.8) * 0.86)
       if (p.handle) {
-        p.handle.root.position.set(px, py, pz)
-        p.handle.root.rotation.set(0, p.yawRad, 0)
-        p.handle.update(dt, opacity)
+        p.handle.root.position.set(px, py, pz); p.handle.root.rotation.set(0, p.yawRad, 0); p.handle.update(dt, opacity)
       } else if (p.fallbackMesh && p.fallbackMat) {
-        p.fallbackMesh.position.set(px, py, pz)
-        p.fallbackMesh.visible = opacity > 0.02
-        p.fallbackMat.opacity = opacity
+        p.fallbackMesh.position.set(px, py, pz); p.fallbackMesh.visible = opacity > 0.02; p.fallbackMat.opacity = opacity
       }
     }
   }
 
-  private stepDetonation(dt: number, heroWx: number, heroY: number, heroWz: number): void {
+  private stepDetonation(dt: number): void {
     if (!this.pendingDetonation) return
     this.pendingDetonation.remainingSec -= dt
     if (this.pendingDetonation.remainingSec > 1e-6) return
-    const det = this.pendingDetonation
-    this.pendingDetonation = null
+    const det = this.pendingDetonation; this.pendingDetonation = null
+    this.fireDetonation(det)
+  }
 
-    // Simultaneously flare both suspended X beams + wide horizontal cleave + fiery shockwave detonation!
+  private fireDetonation(det: PendingDetonation): void {
+    // Simultaneously flare both suspended X beams + wide cleave on target's X mark + fiery shockwave detonation!
     for (const arm of this.suspendedArms) {
-      arm.detonated = true
-      arm.detonateElapsedSec = 0
+      arm.detonated = true; arm.detonateElapsedSec = 0; arm.group.visible = true
       ;(arm.glowMat.uniforms.uColor!.value as THREE.Color).setHex(0xff7820).multiplyScalar(2.5)
       ;(arm.coreMat.uniforms.uColor!.value as THREE.Color).setHex(0xfff4c8).multiplyScalar(2.9)
-      arm.glowMat.uniforms.uReveal!.value = 1
-      arm.coreMat.uniforms.uReveal!.value = 1
+      arm.glowMat.uniforms.uReveal!.value = 1; arm.coreMat.uniforms.uReveal!.value = 1
+      arm.glowMat.uniforms.uOpacity!.value = 0.98; arm.coreMat.uniforms.uOpacity!.value = 1
     }
     this.pools.spawnMeshFx({
       meshKind: 'slash_arc_wide', textureSlot: 'tex_nm_slash_trail_gold', colorHex: 0xff9e24, hdrIntensity: 2.15,
-      wx: heroWx, wy: heroY + 1.15, wz: heroWz, rotationRad: Math.PI * 0.5 - det.aimYawRad, scaleM: 2.25, ttlSec: 0.34,
+      wx: det.targetWx, wy: det.targetY + 1.18, wz: det.targetWz, rotationRad: Math.PI * 0.5 - det.aimYawRad, scaleM: 2.25, ttlSec: 0.34,
     })
     this.pools.spawnMeshFx({
       meshKind: 'shockwave_ring', textureSlot: 'tex_hit_flash_burst', colorHex: 0xffcc44, hdrIntensity: 2.2,
@@ -322,25 +319,19 @@ export class Ws3dSaberAfterimageController {
     for (let i = this.suspendedArms.length - 1; i >= 0; i -= 1) {
       const arm = this.suspendedArms[i]!
       arm.elapsedSec += dt
-      arm.glowMat.uniforms.uMap!.value = beamTex
-      arm.coreMat.uniforms.uMap!.value = beamTex
+      arm.glowMat.uniforms.uMap!.value = beamTex; arm.coreMat.uniforms.uMap!.value = beamTex
       if (!arm.detonated) {
         if (arm.elapsedSec < arm.appearDelaySec) {
-          arm.group.visible = false
-          arm.glowMat.uniforms.uReveal!.value = 0
-          arm.coreMat.uniforms.uReveal!.value = 0
+          arm.group.visible = false; arm.glowMat.uniforms.uReveal!.value = 0; arm.coreMat.uniforms.uReveal!.value = 0
           continue
         }
         const localT = arm.elapsedSec - arm.appearDelaySec
-        if (localT > 1.7) { this.disposeArm(i); continue }
+        if (localT > 2.6) { this.disposeArm(i); continue }
         const reveal01 = Math.min(1, localT / arm.revealDurationSec)
         const pulse = 0.88 + 0.12 * Math.sin(localT * 18)
-        arm.group.visible = true
-        arm.group.scale.set(1, 0.88 + 0.12 * pulse, 1)
-        arm.glowMat.uniforms.uReveal!.value = reveal01
-        arm.coreMat.uniforms.uReveal!.value = reveal01
-        arm.glowMat.uniforms.uOpacity!.value = 0.96 * pulse
-        arm.coreMat.uniforms.uOpacity!.value = 0.98 * pulse
+        arm.group.visible = true; arm.group.scale.set(1, 0.88 + 0.12 * pulse, 1)
+        arm.glowMat.uniforms.uReveal!.value = reveal01; arm.coreMat.uniforms.uReveal!.value = reveal01
+        arm.glowMat.uniforms.uOpacity!.value = 0.96 * pulse; arm.coreMat.uniforms.uOpacity!.value = 0.98 * pulse
         continue
       }
       arm.detonateElapsedSec += dt

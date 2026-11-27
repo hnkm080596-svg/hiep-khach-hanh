@@ -336,6 +336,61 @@ describe('architecture: WS 3D v2 multi-tier scenes, decoupled skin slots, modula
       }
     }
 
+    // Validate Vo Dang 3-kit modular sword GLB (wp2005a_sword.glb <= 500 KB) and shared Sword/Kiem-Chi (14) + Quyen (5) anim packs (<= 1.2 MB).
+    const vdSwordWeaponGlb = assertSafeRelativePathString(WS3D_ROOT, 'weapons/wp2005a_sword.glb', 'weapons.vd_sword_2005a')
+    const vdKiemAnimPackGlb = assertSafeRelativePathString(
+      actorsDir,
+      'anims/hero_anim_vo_dang_kiem.glb',
+      'actors.anims.vo_dang_kiem',
+    )
+    const vdQuyenAnimPackGlb = assertSafeRelativePathString(
+      actorsDir,
+      'anims/hero_anim_vo_dang_quyen.glb',
+      'actors.anims.vo_dang_quyen',
+    )
+    if (checkBinaries) {
+      assertValidGlbFile(vdSwordWeaponGlb, 500 * 1024)
+      assertValidGlbFile(vdKiemAnimPackGlb, Math.round(1.2 * 1024 * 1024))
+      assertValidGlbFile(vdQuyenAnimPackGlb, Math.round(1.2 * 1024 * 1024))
+
+      const vdKiemBuf = fs.readFileSync(vdKiemAnimPackGlb)
+      const vdKiemJson = JSON.parse(
+        vdKiemBuf.subarray(20, 20 + vdKiemBuf.readUInt32LE(12)).toString('utf8'),
+      ) as { animations?: Array<{ name?: string }> }
+      const vdKiemNames = new Set((vdKiemJson.animations ?? []).map((a) => a.name))
+      for (const clipName of [
+        'combat_idle_sword', 'parry_sword', 'parry_execute_sword',
+        'attack_vd_lac_anh_022', 'skill_vd_luu_van_dash',
+        'combat_idle_kiem_chi',
+        'attack_vd_kiem_chi_1', 'attack_vd_kiem_chi_2', 'attack_vd_kiem_chi_3',
+        'attack_vd_kiem_chi_4', 'attack_vd_kiem_chi_5', 'attack_vd_kiem_chi_6',
+        'skill_vd_kc6_spin_cast', 'skill_vd_dap_hac_backleap',
+      ]) {
+        expect(vdKiemNames.has(clipName), `hero_anim_vo_dang_kiem.glb missing ${clipName}`).toBe(true)
+      }
+      for (const forbidden of WUXIA_FORBIDDEN_POSES) {
+        expect(vdKiemNames.has(forbidden)).toBe(false)
+      }
+
+      const vdQuyenBuf = fs.readFileSync(vdQuyenAnimPackGlb)
+      const vdQuyenJson = JSON.parse(
+        vdQuyenBuf.subarray(20, 20 + vdQuyenBuf.readUInt32LE(12)).toString('utf8'),
+      ) as { animations?: Array<{ name?: string }> }
+      const vdQuyenNames = new Set((vdQuyenJson.animations ?? []).map((a) => a.name))
+      for (const clipName of [
+        'parry_vd_quyen_block',
+        'attack_vd_du_long_counter',
+        'attack_vd_du_than_counter',
+        'skill_vd_di_hoa_taunt',
+        'skill_vd_da_ty_station',
+      ]) {
+        expect(vdQuyenNames.has(clipName), `hero_anim_vo_dang_quyen.glb missing ${clipName}`).toBe(true)
+      }
+      for (const forbidden of WUXIA_FORBIDDEN_POSES) {
+        expect(vdQuyenNames.has(forbidden)).toBe(false)
+      }
+    }
+
     expect(NPC_ARCHETYPE_PACK_IDS).toHaveLength(34)
     for (const packId of NPC_ARCHETYPE_PACK_IDS) {
       const entry = parsed.data.packs[packId]
@@ -455,9 +510,9 @@ describe('architecture: WS 3D v2 multi-tier scenes, decoupled skin slots, modula
     if (!parsed.success) return
 
     const manifest = parsed.data
-    expect(manifest.meshes.length).toBeGreaterThanOrEqual(18)
-    expect(manifest.textures.length).toBeGreaterThanOrEqual(54)
-    expect(manifest.totalBytes).toBeLessThan(7.8 * 1024 * 1024)
+    expect(manifest.meshes.length).toBeGreaterThanOrEqual(19)
+    expect(manifest.textures.length).toBeGreaterThanOrEqual(62)
+    expect(manifest.totalBytes).toBeLessThan(7.5 * 1024 * 1024)
 
     const meshIds = new Set(manifest.meshes.map((m) => m.id))
     for (const kind of [
@@ -466,9 +521,20 @@ describe('architecture: WS 3D v2 multi-tier scenes, decoupled skin slots, modula
       'cyclone_funnel_wide', 'cyclone_ribbon_sweep', 'cyclone_cone_shell',
       'staff_spin_twist', 'fluid_shock_disc',
       'buddha_phap_tuong_avatar', 'buddha_halo_ring', 'saber_wave_crescent', 'saber_flurry_arc',
+      'flying_sword_dao',
     ]) {
       expect(meshIds.has(kind), `Missing required 3D VFX mesh kind ${kind}`).toBe(true)
     }
+    const flyingSwordEntry = manifest.meshes.find((m) => m.id === 'flying_sword_dao')
+    expect(flyingSwordEntry?.tris).toBeLessThanOrEqual(800)
+
+    const vd3KitTextures = [
+      'tex_vd_bagua_8trigram',
+      'tex_vd_taiji_half_yin',
+      'tex_vd_taiji_half_yang',
+      'tex_vd_di_hoa_lotus',
+      'tex_vd_flying_sword_d',
+    ] as const
     const texIds = new Set(manifest.textures.map((t) => t.id))
     for (const reqTex of [
       'tex_kim_swastika', 'tex_kim_decal_seal', 'tex_hit_flashes_7x4',
@@ -480,27 +546,33 @@ describe('architecture: WS 3D v2 multi-tier scenes, decoupled skin slots, modula
       'tex_nm_slash_trail_gold', 'tex_nm_fire_blade_aura', 'tex_nm_buddha_script_ring',
       'tex_nm_earth_fissure_gold', 'tex_nm_x_flash_beam', 'tex_nm_ember_sparks',
       'tex_nm_swastika_aura', 'tex_nm_lotus_petal',
+      'tex_vd_tai_chi_yinyang', 'tex_vd_luu_van_ribbon', 'tex_vd_pha_chieu_vital',
+      ...vd3KitTextures,
     ]) {
-      expect(texIds.has(reqTex), `Missing Shaolin/Vi Da/Nhien Moc VFX texture ${reqTex}`).toBe(true)
+      expect(texIds.has(reqTex), `Missing Shaolin/Vo Dang VFX texture ${reqTex}`).toBe(true)
     }
 
     let diskBytes = 0
     for (const mesh of manifest.meshes) {
       const fullPath = assertSafeRelativePathString(vfxDir, mesh.file, `vfx.mesh.${mesh.id}`)
       if (checkBinaries) {
-        assertValidGlbFile(fullPath, 256 * 1024)
+        assertValidGlbFile(fullPath, mesh.id === 'flying_sword_dao' ? 120 * 1024 : 256 * 1024)
         diskBytes += fs.statSync(fullPath).size
       }
     }
+    const vd3KitTexSet = new Set<string>(vd3KitTextures)
     for (const tex of manifest.textures) {
       const fullPath = assertSafeRelativePathString(vfxDir, tex.file, `vfx.texture.${tex.id}`)
       if (checkBinaries) {
         assertValidPngFile(fullPath)
+        if (vd3KitTexSet.has(tex.id)) {
+          assertPngTopLeftAlphaZero(fullPath)
+        }
         diskBytes += fs.statSync(fullPath).size
       }
     }
     if (checkBinaries) {
-      expect(diskBytes).toBeLessThan(7.8 * 1024 * 1024)
+      expect(diskBytes).toBeLessThan(7.5 * 1024 * 1024)
     }
   })
 })

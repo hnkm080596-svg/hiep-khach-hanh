@@ -194,4 +194,44 @@ describe('Vo Dang Phai (Sect #2, Earth, Orthodox)', () => {
     expect(performActiveSectDuty({ dutyId: 'chant', params: {}, playerSlice, progressionSlice, sectSlice, registry, wallNowMs: 86_400_000 + 5_000 })).toEqual({ ok: false, reason: 'daily_chant_already_done' })
     expect(performActiveSectDuty({ dutyId: 'chant', params: {}, playerSlice, progressionSlice, sectSlice, registry, wallNowMs: 86_400_000 * 2 + 1_000 }).ok).toBe(true)
   })
+
+  it('wires all 3 handcrafted Vo Dang Combat Boxes with Earth element, weapon qualifications, and floating_back_swords stance mode', () => {
+    const [box1, box2, box3] = VO_DANG_COMBAT_BOXES
+    expect(box1?.id).toBe('wudang_thai_cuc_vo_chieu')
+    expect(box1?.archetype).toBe('sword')
+    expect(box1?.weaponQualification).toBe('sword')
+    expect(box1?.skills.map((s) => s.skillId)).toEqual([
+      'nhieu_chi_nhu_kiem',
+      'luu_van_ho_than_khi',
+      'luu_van_kiem_bo',
+      'pha_chieu_vo_nga',
+    ])
+
+    expect(box2?.id).toBe('wudang_luong_nghi_hoa_kinh')
+    expect(box2?.archetype).toBe('body')
+    expect(box2?.weaponQualification).toBe('fist')
+    expect(box2?.skills.map((s) => s.skillId)).toEqual([
+      'thai_cuc_hoa_kinh',
+      'di_hoa_khieu_khich',
+      'am_duong_dong_hien',
+      'bat_quai_luc_thap_tu_chuong',
+    ])
+
+    expect(box3?.id).toBe('wudang_chan_vo_that_tiet')
+    expect(box3?.archetype).toBe('sword')
+    expect(box3?.weaponQualification).toBe('sword')
+    expect(box3?.stanceVisualMode).toBe('floating_back_swords')
+    expect(box3?.skills.map((s) => s.skillId)).toEqual([
+      'lang_khong_luc_kiem_chi',
+      'chan_vo_thien_kiem_lac',
+      'dap_hac_trich_tinh',
+      'chan_vo_bat_quai_tuong',
+    ])
+
+    for (const box of VO_DANG_COMBAT_BOXES) {
+      for (const sk of box.skills) {
+        expect(sk.element).toBe('earth')
+      }
+    }
+  })
 })

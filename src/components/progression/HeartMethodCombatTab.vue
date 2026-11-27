@@ -8,6 +8,8 @@ import type {
   SharedPassiveDef,
 } from '@/core/contracts/progression'
 import { REALM_IDS, type RealmId } from '@/core/foundation/realm'
+import { evaluateDaCauQuyenMastery } from '@/core/heart-method/DaCauQuyenMastery'
+import { VO_MON_BASIC_KIT_ID } from '@/data/martial-arts/voMonBasicKit'
 
 interface Props {
   progression: ProgressionSlice
@@ -38,6 +40,12 @@ const passiveCap = computed(() => {
 const equippedCombat = computed(() =>
   props.combatDefs.find((d) => d.id === props.equippedCombatKitId),
 )
+
+const daCauMastery = computed(() => {
+  if (props.equippedCombatKitId !== VO_MON_BASIC_KIT_ID) return null
+  const snap = evaluateDaCauQuyenMastery(props.progression.daCauQuyen)
+  return snap.discovered ? snap : null
+})
 
 const combatRecord = computed(
   () =>
@@ -125,6 +133,36 @@ function getNodeLevel(nodeId: string): number {
           <span>{{ t('hud.combatExpLabel') }}: {{ Math.floor(projectedCombatExp) }}</span>
           <span>{{ t('hud.insightLabel') }}: {{ Math.floor(insightPool) }}</span>
         </div>
+      </div>
+
+      <div v-if="daCauMastery" class="hm-card" data-testid="da-cau-mastery-card">
+        <div class="row-between">
+          <strong>{{ t('heartMethods.daCau.title', { tier: daCauMastery.tier }) }}</strong>
+          <span>{{ t('heartMethods.daCau.stances', { count: daCauMastery.unlockedStageCount }) }}</span>
+        </div>
+        <div class="stat-line">
+          <span>{{ t('heartMethods.daCau.punches', { count: daCauMastery.punchCount.toLocaleString() }) }}</span>
+          <span>{{ t('heartMethods.daCau.linearBonus', { bonus: daCauMastery.linearFlatBonusDamage.toFixed(2) }) }}</span>
+        </div>
+        <p class="desc">
+          {{
+            t('heartMethods.daCau.evolution', {
+              phys: Math.round((1 - daCauMastery.primordialRatio) * 100),
+              trueDmg: Math.round(daCauMastery.primordialRatio * 100),
+              pierce: Math.round(daCauMastery.armorPierceBonus * 100),
+            })
+          }}
+        </p>
+        <p class="desc">
+          {{
+            daCauMastery.nextTierPunches !== null
+              ? t('heartMethods.daCau.nextTier', { next: daCauMastery.nextTierPunches.toLocaleString() })
+              : t('heartMethods.daCau.maxTier')
+          }}
+        </p>
+        <p v-if="daCauMastery.thaiHuyenQuestHookUnlocked" class="desc" data-testid="da-cau-thai-huyen-hook">
+          {{ t('heartMethods.daCau.thaiHuyenHook') }}
+        </p>
       </div>
 
       <div class="hm-card">
