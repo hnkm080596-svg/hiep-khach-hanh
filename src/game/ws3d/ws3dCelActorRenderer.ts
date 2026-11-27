@@ -5,9 +5,7 @@ import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js'
 import {
   findRigHandRightSocket,
-  sampleRigSwordTipLocalOffset,
   setRigWeaponSubmeshesVisible,
-  WP2001A_SWORD_TIP_LOCAL_OFFSET,
 } from './ws3dActorSkinSlots'
 import { disposeObjectGpuResources } from './ws3dCelShader'
 import {
@@ -17,7 +15,6 @@ import {
   type Ws3dActorsManifest,
 } from './ws3dCelActorInstance'
 
-export { sampleRigSwordTipLocalOffset, WP2001A_SWORD_TIP_LOCAL_OFFSET }
 export {
   COMPASS_TO_YAW_RAD,
   WS3D_ACTORS_SCHEMA_VERSION,

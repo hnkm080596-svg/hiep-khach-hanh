@@ -202,9 +202,10 @@ function buildEnemyVisual(
   debuffs: readonly ActorDebuffVisual[],
 ): WorldActorVisualState {
   const enemyMoving = Boolean(enemy.isMoving)
+  const hurtRemainingSec = Math.max(0, enemy.hurtAnimRemainingSec ?? 0)
   let pose: WorldActorPose = 'idle'
   if (!enemy.combatEntity.alive || enemy.actorState === 'dead') pose = 'die'
-  else if (enemy.hitFlashRemainingMs > 0) pose = 'hurt'
+  else if (hurtRemainingSec > 0 || enemy.hitFlashRemainingMs > 0) pose = 'hurt'
   else if (enemy.actorState === 'windup' || enemy.actorState === 'attack') pose = 'attack'
   else if (enemyMoving) {
     pose = enemy.actorState === 'chase' || enemy.actorState === 'leash' ? 'run' : 'walk'
@@ -235,6 +236,9 @@ function buildEnemyVisual(
     tier: enemy.spawnSpec.tier,
     element: enemy.spawnSpec.element,
     hitFlashRemainingMs: enemy.hitFlashRemainingMs,
+    ...(enemy.activeHurtClip ? { activeHurtClip: enemy.activeHurtClip } : {}),
+    hurtAnimSeq: enemy.hurtAnimSeq ?? 0,
+    hurtAnimRemainingSec: Number(hurtRemainingSec.toFixed(4)),
     activeSeals: [...seals],
     ...(debuffs.length > 0 ? { activeDebuffs: [...debuffs] } : {}),
     postureBreakStacks: enemy.postureBreakStacks ?? 0,

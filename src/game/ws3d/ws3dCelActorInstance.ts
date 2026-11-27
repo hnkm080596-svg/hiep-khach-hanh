@@ -67,7 +67,13 @@ function normalizeActorAction(rawAction: string): string {
 
 function isRepeatingClipKey(key: string): boolean {
   if (key.endsWith('_loop') || key.startsWith('combat_idle')) return true
-  return !(ONE_SHOT_CLIPS.has(key) || key.startsWith('attack_') || key.startsWith('skill_') || key.startsWith('parry_'))
+  return !(
+    ONE_SHOT_CLIPS.has(key) ||
+    key.startsWith('attack_') ||
+    key.startsWith('skill_') ||
+    key.startsWith('parry_') ||
+    key.startsWith('hurt_')
+  )
 }
 
 function computeCadenceIntervalSec(distToHeroM: number, isHero: boolean, nearFps: number): number {
@@ -99,7 +105,8 @@ interface TransitionActionOptions {
 function computeCrossfadeSec(resolved: string, isLoopPairSwitch: boolean, startOffsetSec: number): number {
   if (isLoopPairSwitch) return 0.14
   if (startOffsetSec > 0) return 0.09
-  if (resolved.startsWith('attack') || resolved.startsWith('skill_') || resolved.startsWith('parry_') || resolved === 'hurt') return 0.06
+  if (resolved.startsWith('hurt_') || resolved === 'hurt') return 0.05
+  if (resolved.startsWith('attack') || resolved.startsWith('skill_') || resolved.startsWith('parry_')) return 0.06
   return 0.12
 }
 

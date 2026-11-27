@@ -163,10 +163,12 @@ export function applyResolvedStageContact(input: {
     return
   }
   const hitGroupId = `hg_${skill.skillId}_${nextSeq()}`
-  const initialPowerRatio = stage.repeatHitSpec ? stage.repeatHitSpec.perHitPowerRatio : stage.stagePowerRatio
-  const initialBreakOverride = stage.repeatHitSpec ? stage.repeatHitSpec.perHitBreakDamage : undefined
+  const spec = stage.repeatHitSpec
+  const keepStageOnHit1 = Boolean(spec?.initialHitUseStageSpec)
+  const initialPowerRatio = spec && !keepStageOnHit1 ? spec.perHitPowerRatio : stage.stagePowerRatio
+  const initialBreakOverride = spec && !keepStageOnHit1 ? spec.perHitBreakDamage : undefined
   const initialStage =
-    stage.repeatHitSpec && stage.repeatHitSpec.hitCount > 1 && (stage.knockbackPx || stage.staggerSec)
+    spec && !keepStageOnHit1 && spec.hitCount > 1 && (stage.knockbackPx || stage.staggerSec)
       ? { ...stage, knockbackPx: undefined, staggerSec: undefined }
       : stage
   let emittedOnce = false
@@ -174,7 +176,7 @@ export function applyResolvedStageContact(input: {
     const landed = hitResolver.resolvePlayerHitOnTarget({
       player, target, allEnemies: enemies, skill, stage: initialStage, stagePowerRatio: initialPowerRatio,
       breakDamageOverride: initialBreakOverride, aimAngleRad: delivery.aimAngleRad, dashOrigin: input.dashOrigin,
-      hitGroupId, playerSlice, worldSlice, nowMs,
+      hitGroupId, castGroupId, playerSlice, worldSlice, nowMs,
     })
     if (landed && stage.onHitBurstKind && input.pushVfx && (!emittedOnce || !stage.onHitOncePerCast)) {
       emitStageContactOnHitVfx({ skill, stage, player, target, aimAngleRad: delivery.aimAngleRad, radiusPx: delivery.effectiveAoeRadiusPx, nextSeq, pushVfx: input.pushVfx })
@@ -238,6 +240,7 @@ export function executeRepeatHitPulse(input: {
   readonly item: PendingMultiHitStage; readonly player: PlayerActorState; readonly enemies: readonly WorldEnemyActor[]
   readonly selectedTargetId?: string | null; readonly collisionWorld: WorldCollisionWorld; readonly hitResolver: WorldCombatHitResolver
   readonly playerSlice: PlayerSlice; readonly worldSlice: WorldSlice; readonly nowMs: number
+  readonly nextSeq?: () => number; readonly pushVfx?: (ev: SkillVfxEvent) => void
   readonly pushAudio: (id: string, category: AudioTriggerEvent['category'], action: AudioTriggerEvent['action'], timestampMs: number, worldPoint?: WorldPoint) => void
 }): void {
   const { item, player, enemies, collisionWorld, hitResolver, playerSlice, worldSlice, nowMs } = input
@@ -259,8 +262,27 @@ export function executeRepeatHitPulse(input: {
     hitResolver.resolvePlayerHitOnTarget({
       player, target, allEnemies: enemies, skill: item.skill, stage: pulseStage,
       stagePowerRatio: spec.perHitPowerRatio, breakDamageOverride: spec.perHitBreakDamage,
+      flatBonusDamageScaleOverride: spec.perHitFlatBonusScale,
+      knockbackPxOverride: spec.perHitKnockbackPx,
+      staggerSecOverride: spec.perHitStaggerSec,
+      targetHurtClipOverride: spec.perHitTargetHurtAnimClip,
+      targetHeavyHurtClipOverride: spec.perHitTargetHeavyHurtAnimClip,
       allowSealApplication: item.pulseAllowSeal ?? spec.applySealOnExtraHits, aimAngleRad: delivery.aimAngleRad,
-      hitGroupId, playerSlice, worldSlice, nowMs,
+      hitGroupId, castGroupId: item.castGroupId, playerSlice, worldSlice, nowMs,
+    })
+  }
+  if ((spec.perHitBurstKind || spec.perHitVfx3d) && input.pushVfx && input.nextSeq) {
+    const vSeq = input.nextSeq()
+    const hitPt = delivery.hitTargets[0]?.position ?? delivery.impactGroundPoint
+    input.pushVfx({
+      id: `vfx_pulse_${vSeq}`, seq: vSeq, kind: 'skill_burst',
+      burstKind: spec.perHitBurstKind ?? item.stage.vfx.burstKind,
+      vfxPackId: item.stage.vfx.vfxPackId, x: hitPt.x, y: hitPt.y,
+      fromX: player.position.x, fromY: player.position.y, rotationRad: delivery.aimAngleRad,
+      radiusPx: delivery.effectiveAoeRadiusPx, worldScale: item.stage.vfx.worldScale,
+      anchorPlane: spec.perHitVfx3d?.groundConform ? 'ground_25d' : item.stage.vfx.anchorPlane,
+      verticalOffsetPx: item.stage.vfx.verticalOffsetPx, element: item.skill.element, delayMs: 0, ttlMs: 420,
+      ...(spec.perHitVfx3d ? { vfx3d: spec.perHitVfx3d } : {}),
     })
   }
   const audioId = item.stage.vfx.audioId ?? item.skill.audioId

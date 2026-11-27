@@ -252,9 +252,8 @@ const HAND_BONE_ALIASES = {
   right: ['ha_hand_r', 'bip001 r hand', 'bip001_r_hand', 'r hand', 'r_hand'],
 } as const
 
-// Exact wp2001a_sword guard & tip coordinates in ha_Hand_R glTF socket space (bladeLengthM = 0.9211m).
-export const WP2001A_SWORD_GUARD_LOCAL_OFFSET = new THREE.Vector3(-0.0899, -0.0794, -0.0015)
-export const WP2001A_SWORD_TIP_LOCAL_OFFSET = new THREE.Vector3(-0.2359, -0.9888, 0.0017)
+// Exact wp2001a_sword tip coordinate in ha_Hand_R glTF socket space (bladeLengthM = 0.9211m).
+const WP2001A_SWORD_TIP_LOCAL_OFFSET = new THREE.Vector3(-0.2359, -0.9888, 0.0017)
 
 export function sampleRigSwordTipLocalOffset(
   actorRoot: THREE.Object3D,

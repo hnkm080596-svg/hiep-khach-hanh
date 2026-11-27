@@ -35,6 +35,9 @@ export interface WorldEnemyActor extends WorldSpatialActor {
   lastCombatTimestampMs: number
   dummyOutOfCombatSec?: number
   hitFlashRemainingMs: number
+  activeHurtClip?: string | null
+  hurtAnimSeq?: number
+  hurtAnimRemainingSec?: number
   postureBreakStacks?: number
   breakGauge?: number
   maxBreakGauge?: number
@@ -334,6 +337,8 @@ export function tickEnemyActorsAi(ctx: EnemyAiStepContext): void {
   for (const actor of aliveEnemies) {
     actor.isMoving = false
     actor.hitFlashRemainingMs = Math.max(0, actor.hitFlashRemainingMs - ctx.dtSeconds * 1000)
+    actor.hurtAnimRemainingSec = Math.max(0, (actor.hurtAnimRemainingSec ?? 0) - ctx.dtSeconds)
+    if (actor.hurtAnimRemainingSec <= 0) actor.activeHurtClip = null
     actor.basicCooldownRemainingSec = Math.max(0, actor.basicCooldownRemainingSec - ctx.dtSeconds)
     stepEnemyBreakGauge(actor, ctx.dtSeconds)
 

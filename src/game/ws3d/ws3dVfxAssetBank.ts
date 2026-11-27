@@ -248,6 +248,8 @@ export class Ws3dVfxAssetBank {
         'tex_vd_tai_chi_yinyang', 'tex_vd_taiji_half_yin', 'tex_vd_taiji_half_yang',
         'tex_vd_bagua_8trigram', 'tex_vd_di_hoa_lotus', 'tex_vd_flying_sword_d',
         'tex_vd_luu_van_ribbon', 'tex_vd_pha_chieu_vital',
+        'tex_dc_flak_w', 'tex_dc_line_ray_w', 'tex_dc_pale_hook_arc',
+        'tex_dc_electric_absorb', 'tex_dc_thunderball_w', 'tex_dc_shield_ring_w',
       ]
       for (const texId of preloadTexIds) this.requestTextureLoad(texId)
     })

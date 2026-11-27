@@ -140,6 +140,8 @@ export class WorldComboSystem {
       animFrames: chosen.animFrames,
       animFps: chosen.animFps,
       contactFrame: chosen.contactFrame,
+      ...(chosen.targetHurtAnimClip ? { targetHurtAnimClip: chosen.targetHurtAnimClip } : {}),
+      ...(chosen.targetHeavyHurtAnimClip ? { targetHeavyHurtAnimClip: chosen.targetHeavyHurtAnimClip } : {}),
       ...(chosen.vfx ? { vfx: chosen.vfx } : {}),
     }
   }

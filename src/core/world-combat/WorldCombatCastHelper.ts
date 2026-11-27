@@ -218,7 +218,7 @@ export function stepActiveWorldCombatEffects(input: {
       item.remainingDelaySec -= dtSeconds
       if (item.remainingDelaySec > 0) { remaining.push(item); continue }
       if (item.isContactStrike) executeDeferredStageContact({ item, player, enemies, selectedTargetId: input.selectedTargetId, collisionWorld, projectiles, groundZones, hitResolver, playerSlice, worldSlice, nowMs, nextSeq: input.nextSeq, pushVfx: input.pushVfx, onStageContactResolved: (ev) => handleStageContactDeclarativeHooks({ baguaTracker, stage: ev.stage, castGroupId: ev.castGroupId, player, enemies, nowMs }) })
-      else if (item.isPulseTick) executeRepeatHitPulse({ item, player, enemies, selectedTargetId: input.selectedTargetId, collisionWorld, hitResolver, playerSlice, worldSlice, nowMs, pushAudio: input.pushAudio })
+      else if (item.isPulseTick) executeRepeatHitPulse({ item, player, enemies, selectedTargetId: input.selectedTargetId, collisionWorld, hitResolver, playerSlice, worldSlice, nowMs, nextSeq: input.nextSeq, pushVfx: input.pushVfx, pushAudio: input.pushAudio })
       else if (item.isSecondaryProjectile) executeSecondaryProjectileLaunch({ skill: item.skill, projStage: item.stage, castGroupId: item.castGroupId, aimAngleRad: item.aimAngleRad ?? player.aimAngleRad, player, projectiles, nextSeq: input.nextSeq, pushVfx: input.pushVfx, pushAudio: input.pushAudio, nowMs })
       else input.executeStage(player, item.skill, item.stage, item.aimPoint, item.castGroupId, playerSlice, worldSlice, nowMs, (sp) => remaining.push(sp))
     }

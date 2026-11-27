@@ -13,6 +13,7 @@ import { Ws3dVfxAssetBank, type Ws3dVfxMeshKind } from './ws3dVfxAssetBank'
 import { Ws3dVfxDecalManager } from './ws3dVfxDecals'
 import { Ws3dVfxPools } from './ws3dVfxPools'
 import type { HeroAfterimageSpawnerFn } from './ws3dSaberAfterimages'
+import { Ws3dDaCauQuyenVfxController } from './ws3dVfxDaCauQuyen'
 import { Ws3dShaolinVfxController } from './ws3dVfxShaolinPresets'
 import { Ws3dShaolinSaberVfxController } from './ws3dVfxShaolinSaber'
 import { Ws3dShaolinStaffVfxController } from './ws3dVfxShaolinStaff'
@@ -57,9 +58,6 @@ function resolveMeshFxTuning(
   if (textureSlot === 'tex_hit_flash_burst') {
     return { hdr: Math.min(1.32, v3?.hdrIntensity ?? 1.25), scaleM: Math.max(0.35, Math.min(0.55, radiusM * 0.28)), ttlSec: Math.min(0.14, ttlSec), opacityScale: 0.72 }
   }
-  if (v3?.presetId === 'da_cau_jab') {
-    return { hdr: Math.min(1.35, v3.hdrIntensity), scaleM: Math.max(0.55, Math.min(1.15, radiusM * 0.48)), ttlSec, opacityScale: 0.78 }
-  }
   return { hdr: v3?.hdrIntensity ?? 1.75, scaleM: radiusM, ttlSec, opacityScale: 1 }
 }
 
@@ -74,6 +72,7 @@ function resolveFallbackMeshAndTex(evt: SkillVfxEvent): { readonly meshKind: Ws3
 export class Ws3dVfxLayer {
   public readonly root = new THREE.Group()
   private readonly assetBank: Ws3dVfxAssetBank; private readonly decals: Ws3dVfxDecalManager; private readonly pools: Ws3dVfxPools
+  private readonly daCauVfx: Ws3dDaCauQuyenVfxController
   private readonly shaolinVfx: Ws3dShaolinVfxController; private readonly staffVfx: Ws3dShaolinStaffVfxController; private readonly saberVfx: Ws3dShaolinSaberVfxController
   private readonly voDangVfx: Ws3dVoDangVfxController; private readonly quyenVfx: Ws3dVoDangQuyenVfxController; private readonly chanVoVfx: Ws3dVoDangChanVoVfxController
   private readonly bodyAura: Ws3dBodyAuraController; private readonly debuffVisuals: Ws3dDebuffVisualsController
@@ -95,6 +94,7 @@ export class Ws3dVfxLayer {
     this.clickRingGeo.rotateX(-Math.PI / 2)
     this.assetBank = new Ws3dVfxAssetBank(assetCache)
     this.decals = new Ws3dVfxDecalManager(this.assetBank); this.pools = new Ws3dVfxPools(this.assetBank)
+    this.daCauVfx = new Ws3dDaCauQuyenVfxController(this.assetBank, this.decals, this.pools)
     this.shaolinVfx = new Ws3dShaolinVfxController(this.assetBank, this.decals, this.pools)
     this.staffVfx = new Ws3dShaolinStaffVfxController(this.assetBank, this.pools)
     this.saberVfx = new Ws3dShaolinSaberVfxController(this.assetBank, this.decals, this.pools)
@@ -104,7 +104,7 @@ export class Ws3dVfxLayer {
     this.bodyAura = new Ws3dBodyAuraController(this.assetBank)
     this.debuffVisuals = new Ws3dDebuffVisualsController(this.assetBank)
     this.root.add(
-      this.decals.root, this.pools.root, this.shaolinVfx.root, this.staffVfx.root, this.saberVfx.root,
+      this.decals.root, this.pools.root, this.daCauVfx.root, this.shaolinVfx.root, this.staffVfx.root, this.saberVfx.root,
       this.voDangVfx.root, this.quyenVfx.root, this.chanVoVfx.root, this.bodyAura.root, this.debuffVisuals.root,
     )
     this.assetBank.preloadCorePack()
@@ -117,7 +117,10 @@ export class Ws3dVfxLayer {
 
   public setCoordMapper(mapper: Ws3dCoordMapper): void { this.coordMapper = mapper }
   public setGroundHeightResolver(fn: (wx: number, wz: number) => number): void { this.groundHeightFn = fn }
-  public setHeroHandPositionResolver(fn: ((outLeft: THREE.Vector3, outRight: THREE.Vector3) => boolean) | null): void { this.shaolinVfx.setHandPositionResolver(fn) }
+  public setHeroHandPositionResolver(fn: ((outLeft: THREE.Vector3, outRight: THREE.Vector3) => boolean) | null): void {
+    this.shaolinVfx.setHandPositionResolver(fn)
+    this.daCauVfx.setHandPositionResolver(fn)
+  }
   public setHeroSwordTipResolver(fn: SwordTipWorldResolverFn | null): void { this.voDangVfx.setSwordTipPositionResolver(fn) }
   public setHeroAfterimageSpawner(fn: HeroAfterimageSpawnerFn | null): void { this.saberVfx.setHeroAfterimageSpawner(fn); this.quyenVfx.setHeroAfterimageSpawner(fn) }
   public setPlayerEquippedWeaponType(weaponType: string | null | undefined): void { this.lastPlayerWeaponType = weaponType ?? null }
@@ -187,6 +190,7 @@ export class Ws3dVfxLayer {
 
   private stepSectControllers(dt: number, yawAngle: number, options: Ws3dVfxUpdateOptions): void {
     const alive = options.playerAlive ?? true
+    this.daCauVfx.update(dt, this.lastHeroWx, this.lastHeroY, this.lastHeroWz, yawAngle, options.playerActiveAnimClip)
     this.shaolinVfx.update(dt, this.lastHeroWx, this.lastHeroY, this.lastHeroWz)
     this.staffVfx.syncHeroActiveClip(options.playerActiveAnimClip)
     this.staffVfx.update(dt, this.lastHeroWx, this.lastHeroY, this.lastHeroWz, yawAngle)
@@ -239,7 +243,7 @@ export class Ws3dVfxLayer {
         if (sh > this.pendingShakePx) this.pendingShakePx = Math.min(10, sh)
       },
     }
-    return this.voDangVfx.handleEvent(evt, ctx) || this.quyenVfx.handleEvent(evt, ctx) || this.chanVoVfx.handleEvent(evt, ctx)
+    return this.daCauVfx.handleEvent(evt, ctx) || this.voDangVfx.handleEvent(evt, ctx) || this.quyenVfx.handleEvent(evt, ctx) || this.chanVoVfx.handleEvent(evt, ctx)
       || this.saberVfx.handleEvent(evt, ctx) || this.staffVfx.handleEvent(evt, ctx) || this.shaolinVfx.handleEvent(evt, ctx)
   }
 
@@ -357,51 +361,11 @@ export class Ws3dVfxLayer {
   }
 
   private spawnPresetAccent(presetId: string, wx: number, wy: number, wz: number, rotationRad: number, radiusM: number, ttlSec: number): void {
-    if (presetId === 'da_cau_jab') {
-      this.pools.spawnMeshFx({
-        meshKind: 'shockwave_ring', textureSlot: 'tex_hit_spark_cross', colorHex: 0xffb85c, hdrIntensity: 1.25, opacityScale: 0.76,
-        wx, wy: wy + 1.05, wz, rotationRad, scaleM: Math.max(0.35, Math.min(0.52, radiusM * 0.22)), ttlSec: Math.min(0.14, ttlSec),
-      }); return
-    }
-    if (presetId === 'da_cau_hook') {
-      this.pools.spawnMeshFx({
-        meshKind: 'slash_arc_crescent', textureSlot: 'tex_slash_sweep_arc', colorHex: 0xffe0b2, hdrIntensity: 1.75,
-        wx, wy: wy + 1.12, wz, rotationRad: rotationRad + 0.18, scaleM: radiusM * 0.92, ttlSec: Math.min(0.26, ttlSec),
-      }); return
-    }
-    if (presetId === 'da_cau_tan_phach_windup') {
-      this.pools.spawnMeshFx({
-        meshKind: 'vortex_pillar', textureSlot: 'tex_vd_di_hoa_vortex', colorHex: 0xffd27a, hdrIntensity: 2.15, opacityScale: 0.92,
-        wx, wy: wy + 0.14, wz, rotationRad, scaleM: Math.max(1.1, radiusM * 0.72), ttlSec: Math.max(0.55, ttlSec),
-      })
-      this.pools.spawnMeshFx({
-        meshKind: 'shockwave_ring', textureSlot: 'tex_vd_airflow_ring', colorHex: 0x7fd4ff, hdrIntensity: 2.0, opacityScale: 0.95,
-        wx, wy: wy + 0.12, wz, rotationRad: rotationRad + 0.4, scaleM: Math.max(1.45, radiusM * 0.95), ttlSec: Math.max(0.52, ttlSec * 0.95),
-      })
+    if (presetId === 'da_cau_finisher') {
       this.decals.spawnBurstDecal({
-        wx, wz, radiusM: Math.max(1.35, radiusM * 0.85), textureSlot: 'tex_vd_airflow_ring',
-        colorHex: 0xe6a83a, hdrIntensity: 1.45, blendMode: 'alpha', ttlSec: Math.max(0.55, ttlSec), opacity: 0.92, rotationRad, groundHeightFn: this.groundHeightFn,
-      }); return
-    }
-    if (presetId === 'da_cau_finisher' || presetId === 'da_cau_tan_phach_impact') {
-      this.decals.spawnBurstDecal({
-        wx, wz, radiusM: radiusM * (presetId === 'da_cau_tan_phach_impact' ? 1.32 : 0.92), textureSlot: 'tex_nm_earth_fissure_gold',
-        colorHex: 0xd98a2b, hdrIntensity: 1.6, blendMode: 'alpha', ttlSec: Math.max(0.85, ttlSec * 1.6), opacity: 0.96, rotationRad, groundHeightFn: this.groundHeightFn,
+        wx, wz, radiusM: radiusM * 0.92, textureSlot: 'tex_tho_crater_line',
+        colorHex: 0xd98a2b, hdrIntensity: 1.4, blendMode: 'alpha', ttlSec: Math.max(0.65, ttlSec * 1.4), opacity: 0.9, rotationRad, groundHeightFn: this.groundHeightFn,
       })
-      if (presetId === 'da_cau_tan_phach_impact') {
-        this.pools.spawnMeshFx({
-          meshKind: 'slash_arc_crescent', textureSlot: 'tex_slash_sweep_arc', colorHex: 0xffe08a, hdrIntensity: 2.4, opacityScale: 0.98,
-          wx, wy: wy + 1.12, wz, rotationRad, scaleM: Math.max(1.75, radiusM * 1.2), ttlSec: Math.min(0.42, Math.max(0.28, ttlSec)),
-        })
-        this.pools.spawnMeshFx({
-          meshKind: 'shockwave_ring', textureSlot: 'tex_vd_hit_shock_burst', colorHex: 0x99dcff, hdrIntensity: 2.3, opacityScale: 0.95,
-          wx, wy: wy + 0.95, wz, rotationRad: rotationRad + 0.35, scaleM: Math.max(1.55, radiusM * 1.05), ttlSec: Math.min(0.36, Math.max(0.24, ttlSec)),
-        })
-        this.pools.spawnMeshFx({
-          meshKind: 'shockwave_ring', textureSlot: 'tex_hit_flash_burst', colorHex: 0xffc864, hdrIntensity: 2.25, opacityScale: 0.95,
-          wx, wy: wy + 0.16, wz, rotationRad, scaleM: Math.max(1.85, radiusM * 1.25), ttlSec: Math.min(0.4, Math.max(0.26, ttlSec)),
-        })
-      }
     }
   }
 
@@ -431,7 +395,7 @@ export class Ws3dVfxLayer {
 
   public getVfxStats(): Ws3dVfxStatsSnapshot {
     const bank = this.assetBank.getStats()
-    const sectFx = this.shaolinVfx.getActiveCount() + this.staffVfx.getActiveCount() + this.saberVfx.getActiveCount()
+    const sectFx = this.daCauVfx.getActiveCount() + this.shaolinVfx.getActiveCount() + this.staffVfx.getActiveCount() + this.saberVfx.getActiveCount()
       + this.voDangVfx.getActiveCount() + this.quyenVfx.getActiveCount() + this.chanVoVfx.getActiveCount()
     return {
       meshPackLoaded: bank.meshPackLoaded,
@@ -447,7 +411,7 @@ export class Ws3dVfxLayer {
     for (const p of this.clickPulses) { p.mesh.parent?.remove(p.mesh); p.material.dispose() }
     this.clickPulses.length = 0; this.clickRingGeo.dispose(); this.windGeo.dispose(); this.windJadeMat.dispose(); this.windGoldMat.dispose()
     this.debuffVisuals.dispose(); this.bodyAura.dispose(); this.chanVoVfx.dispose(); this.quyenVfx.dispose(); this.voDangVfx.dispose()
-    this.saberVfx.dispose(); this.staffVfx.dispose(); this.shaolinVfx.dispose()
+    this.saberVfx.dispose(); this.staffVfx.dispose(); this.shaolinVfx.dispose(); this.daCauVfx.dispose()
     this.decals.dispose(); this.pools.dispose(); this.assetBank.dispose(); this.root.parent?.remove(this.root)
   }
 }

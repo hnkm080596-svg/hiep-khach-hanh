@@ -12,7 +12,7 @@ import type { SkillVfxEvent } from '../contracts/worldRuntime'
 import type { ElementType } from '../foundation/element'
 import type { ZoneId } from '../foundation/ids'
 import type { WorldPoint } from '../foundation/spatial25d'
-import type { CombatHitPipeline } from '../combat/CombatHitPipeline'
+import type { CombatHitPipeline, CombatHitRequest } from '../combat/CombatHitPipeline'
 import { UNARMED_NATURAL_ARMOR_PIERCE_BONUS } from '../equipment/UnarmedMastery'
 import { ALL_WUXING_REACTION_CAPABILITY } from '../reaction/ReactionCapabilities'
 import { createDefaultSealProvenance } from '../reaction/ReactionProvenance'
@@ -67,7 +67,7 @@ export interface HitResolverPorts {
   readonly onClearTarget?: (targetId: string) => void
   readonly onPlayerSkillHitLanded?: (input: {
     readonly player: MutableActionPlayer; readonly target: WorldEnemyActor; readonly allEnemies: readonly WorldEnemyActor[]
-    readonly skill: CombatSkillDef; readonly hitGroupId: string; readonly triggersCounterMark: boolean
+    readonly skill: CombatSkillDef; readonly hitGroupId: string; readonly castGroupId?: string; readonly triggersCounterMark: boolean
     readonly playerSlice: PlayerSlice; readonly worldSlice: WorldSlice; readonly nowMs: number
   }) => void
   readonly tryResolveExtendedParry?: (input: {
@@ -84,9 +84,70 @@ export interface HitResolverPorts {
 
 export type MutableActionPlayer = MutableParryPlayer
 
-function resolveScaledFlatBonus(skill: CombatSkillDef, stage?: SkillStageDeliverySpec): number | undefined {
+function resolveScaledFlatBonus(
+  skill: CombatSkillDef,
+  stage?: SkillStageDeliverySpec,
+  flatBonusScaleOverride?: number,
+): number | undefined {
   if (skill.flatBonusDamage === undefined) return undefined
-  return skill.flatBonusDamage * (stage?.flatBonusDamageScale ?? 1)
+  return skill.flatBonusDamage * (flatBonusScaleOverride ?? stage?.flatBonusDamageScale ?? 1)
+}
+
+function resolveDirectionalFallbackHurtClip(
+  target: WorldEnemyActor,
+  aimAngleRad: number,
+  isBackstab: boolean,
+): string {
+  if (isBackstab) return 'hurt_colong_d1'
+  // Compare strike vector against enemy facing (+cos, +sin) to pick L/R/T directional recoil.
+  const incomingAngle = aimAngleRad + Math.PI
+  let delta = incomingAngle - target.aimAngleRad
+  while (delta > Math.PI) delta -= Math.PI * 2
+  while (delta < -Math.PI) delta += Math.PI * 2
+  if (delta > 0.38) return 'hurt_colong_l1'
+  if (delta < -0.38) return 'hurt_colong_r1'
+  return (target.hurtAnimSeq ?? 0) % 2 === 0 ? 'hurt_colong_t1' : 'hurt_colong_l1'
+}
+
+function applyEnemyTargetHurtReaction(input: {
+  readonly target: WorldEnemyActor
+  readonly outcome: CombatHitOutcome
+  readonly stage?: SkillStageDeliverySpec
+  readonly aimAngleRad: number
+  readonly postureBroken: boolean
+  readonly targetHurtClipOverride?: string
+  readonly targetHeavyHurtClipOverride?: string
+}): void {
+  const { target, outcome, stage, postureBroken } = input
+  if (!target.combatEntity.alive || target.combatEntity.currentHp <= 0) {
+    target.activeHurtClip = 'hurt_colong_die'
+    target.hurtAnimRemainingSec = 2.25
+    target.hurtAnimSeq = (target.hurtAnimSeq ?? 0) + 1
+    return
+  }
+  const isUnbrokenBossWindup =
+    (target.combatEntity.isBoss || target.spawnSpec.tier === 'boss') &&
+    target.actorState === 'windup' &&
+    (target.brokenRemainingSec ?? 0) <= 0
+  if (isUnbrokenBossWindup) return
+
+  const heavyCrit = outcome.critical && (stage?.breakDamage ?? 0) >= 24
+  if (postureBroken || heavyCrit) {
+    target.activeHurtClip =
+      input.targetHeavyHurtClipOverride ?? stage?.targetHeavyHurtAnimClip ?? 'hurt_colong_bighurt'
+    target.hurtAnimRemainingSec = target.spawnSpec.isImmortalDummy ? 0.95 : 1.15
+  } else if (outcome.glancing) {
+    target.activeHurtClip =
+      input.targetHurtClipOverride ?? stage?.targetHurtAnimClip ?? 'hurt_colong_b1'
+    target.hurtAnimRemainingSec = 0.52
+  } else {
+    target.activeHurtClip =
+      input.targetHurtClipOverride ??
+      stage?.targetHurtAnimClip ??
+      resolveDirectionalFallbackHurtClip(target, input.aimAngleRad, Boolean(outcome.backstab))
+    target.hurtAnimRemainingSec = 0.75
+  }
+  target.hurtAnimSeq = (target.hurtAnimSeq ?? 0) + 1
 }
 
 function resolveCombinedArmorPierce(
@@ -99,55 +160,126 @@ function resolveCombinedArmorPierce(
   return Math.min(0.95, (stage?.armorPierceFraction ?? 0) + (skill.armorPierceFraction ?? 0) + preHitVal)
 }
 
+function resolveEffectiveStageOverride(
+  stage: SkillStageDeliverySpec | undefined,
+  knockbackPxOverride: number | undefined,
+  staggerSecOverride: number | undefined,
+): SkillStageDeliverySpec | undefined {
+  if (!stage || (knockbackPxOverride === undefined && staggerSecOverride === undefined)) return stage
+  return {
+    ...stage,
+    ...(knockbackPxOverride !== undefined ? { knockbackPx: knockbackPxOverride } : {}),
+    ...(staggerSecOverride !== undefined ? { staggerSec: staggerSecOverride } : {}),
+  }
+}
+
+interface PreparedPlayerHitContext {
+  readonly isWindupCounter: boolean
+  readonly hasRiposte: boolean
+  readonly minTargetHp: number
+  readonly attackerElementQualification: number | undefined
+  readonly effectiveStage: SkillStageDeliverySpec | undefined
+  readonly hitRequest: CombatHitRequest
+}
+
+function buildPlayerHitContext(input: {
+  readonly player: MutableActionPlayer
+  readonly target: WorldEnemyActor
+  readonly skill: CombatSkillDef
+  readonly stage?: SkillStageDeliverySpec
+  readonly stagePowerRatio?: number
+  readonly hitPowerOverride?: number
+  readonly flatBonusDamageScaleOverride?: number
+  readonly knockbackPxOverride?: number
+  readonly staggerSecOverride?: number
+  readonly hitGroupId: string
+  readonly preHit?: ReturnType<M2CombatResolverHook['getPreHitBonuses']>
+  readonly timedStatuses?: WorldTimedStatusSystem
+}): PreparedPlayerHitContext {
+  const { player, target, skill, preHit } = input
+  const defenderSameStyleQual =
+    preHit?.attackerWeaponKey && target.weaponQualification === preHit.attackerWeaponKey
+      ? (target.weaponQualificationValue ?? 0)
+      : 0
+  const isWindupCounter = target.actorState === 'windup'
+  const hasRiposte = (player.riposteRemainingSec ?? 0) > 0
+  const isBrokenBoss = (target.combatEntity.isBoss || target.spawnSpec.tier === 'boss') && (target.brokenRemainingSec ?? 0) > 0
+  const bossBrokenMult = isBrokenBoss ? 1 + PARRY_TUNING_CONFIG.bossBreakVulnerabilityBonus : 1
+  const casterTransformMult = input.timedStatuses?.getCasterDamageMultiplier(player.id) ?? 1
+  const minTargetHp = input.timedStatuses?.getCasterNonLethalFloorHp(player.id) ?? 0
+  const extraDamageMultiplier =
+    (isWindupCounter ? WINDUP_COUNTER_DAMAGE_MULT : 1) *
+    (hasRiposte ? RIPOSTE_DAMAGE_BONUS_MULT : 1) *
+    bossBrokenMult *
+    casterTransformMult
+
+  return {
+    isWindupCounter,
+    hasRiposte,
+    minTargetHp,
+    attackerElementQualification: preHit?.attackerElementQualification,
+    effectiveStage: resolveEffectiveStageOverride(input.stage, input.knockbackPxOverride, input.staggerSecOverride),
+    hitRequest: {
+      hitGroupId: input.hitGroupId,
+      damageType: skill.damageType,
+      components: skill.damageComponents,
+      powerMultiplier: input.hitPowerOverride ?? skill.powerMultiplier * (input.stagePowerRatio ?? 1),
+      flatBonusDamage: resolveScaledFlatBonus(skill, input.stage, input.flatBonusDamageScaleOverride),
+      armorPierceFraction: resolveCombinedArmorPierce(skill, input.stage, preHit?.armorPierceBonus),
+      armorShredFraction: input.timedStatuses?.getArmorShredFraction(target.id) ?? 0,
+      scopedCritChanceBonus: (preHit?.scopedCritChanceBonus ?? 0) + (hasRiposte ? (player.riposteCritChanceBonus ?? 0) : 0),
+      scopedCritDamageBonus: preHit?.scopedCritDamageBonus,
+      attackerWeaponQualification: preHit?.attackerWeaponQualification,
+      attackerElementQualification: preHit?.attackerElementQualification,
+      defenderWeaponQualification: defenderSameStyleQual,
+      hitResolutionMode: resolveHitResolutionMode(input.stage?.targetingMode),
+      isBackstab: isBackstabAttack(player.position, target.position, target.aimAngleRad),
+      extraDamageMultiplier,
+      spatialHitConfirmed: true,
+      minTargetHp,
+    },
+  }
+}
+
 export class WorldCombatHitResolver {
   constructor(private readonly ports: HitResolverPorts) {}
 
   resolvePlayerHitOnTarget(input: {
     readonly player: MutableActionPlayer; readonly target: WorldEnemyActor; readonly allEnemies: readonly WorldEnemyActor[]
     readonly skill: CombatSkillDef; readonly stage?: SkillStageDeliverySpec; readonly stagePowerRatio?: number
-    readonly hitPowerOverride?: number; readonly breakDamageOverride?: number; readonly allowSealApplication?: boolean
+    readonly hitPowerOverride?: number; readonly breakDamageOverride?: number
+    readonly flatBonusDamageScaleOverride?: number; readonly knockbackPxOverride?: number; readonly staggerSecOverride?: number
+    readonly targetHurtClipOverride?: string; readonly targetHeavyHurtClipOverride?: string
+    readonly allowSealApplication?: boolean
     readonly isPassivePayoffHit?: boolean; readonly triggersCounterMark?: boolean
-    readonly aimAngleRad?: number; readonly dashOrigin?: WorldPoint; readonly hitGroupId: string
+    readonly aimAngleRad?: number; readonly dashOrigin?: WorldPoint; readonly hitGroupId: string; readonly castGroupId?: string
     readonly playerSlice: PlayerSlice; readonly worldSlice: WorldSlice; readonly nowMs: number
   }): boolean {
     const { player, target, skill, hitGroupId, nowMs } = input
     const preHit = this.ports.m2Hook?.getPreHitBonuses(skill.slotId, skill.element, skill.weaponQualification)
-    const defenderSameStyleQual =
-      preHit?.attackerWeaponKey && target.weaponQualification === preHit.attackerWeaponKey ? (target.weaponQualificationValue ?? 0) : 0
-    const isWindupCounter = target.actorState === 'windup'
-    const hasRiposte = (player.riposteRemainingSec ?? 0) > 0
-    const riposteCritBonus = hasRiposte ? (player.riposteCritChanceBonus ?? 0) : 0
-    const isBrokenBoss = (target.combatEntity.isBoss || target.spawnSpec.tier === 'boss') && (target.brokenRemainingSec ?? 0) > 0
-    const bossBrokenMult = isBrokenBoss ? 1 + PARRY_TUNING_CONFIG.bossBreakVulnerabilityBonus : 1
-    const casterTransformMult = this.ports.timedStatuses?.getCasterDamageMultiplier(player.id) ?? 1
-    const minTargetHp = this.ports.timedStatuses?.getCasterNonLethalFloorHp(player.id) ?? 0
-    const extraMult = (isWindupCounter ? WINDUP_COUNTER_DAMAGE_MULT : 1) * (hasRiposte ? RIPOSTE_DAMAGE_BONUS_MULT : 1) * bossBrokenMult * casterTransformMult
-
-    const outcome = this.ports.hitPipeline.resolveActionHit(player.combatEntity, target.combatEntity, {
-      hitGroupId, damageType: skill.damageType, components: skill.damageComponents,
-      powerMultiplier: input.hitPowerOverride ?? skill.powerMultiplier * (input.stagePowerRatio ?? 1),
-      flatBonusDamage: resolveScaledFlatBonus(skill, input.stage),
-      armorPierceFraction: resolveCombinedArmorPierce(skill, input.stage, preHit?.armorPierceBonus),
-      armorShredFraction: this.ports.timedStatuses?.getArmorShredFraction(target.id) ?? 0,
-      scopedCritChanceBonus: (preHit?.scopedCritChanceBonus ?? 0) + riposteCritBonus, scopedCritDamageBonus: preHit?.scopedCritDamageBonus,
-      attackerWeaponQualification: preHit?.attackerWeaponQualification, attackerElementQualification: preHit?.attackerElementQualification,
-      defenderWeaponQualification: defenderSameStyleQual, hitResolutionMode: resolveHitResolutionMode(input.stage?.targetingMode),
-      isBackstab: isBackstabAttack(player.position, target.position, target.aimAngleRad),
-      extraDamageMultiplier: extraMult, spatialHitConfirmed: true, minTargetHp,
-    })
+    const prepared = buildPlayerHitContext({ ...input, preHit, timedStatuses: this.ports.timedStatuses })
+    const outcome = this.ports.hitPipeline.resolveActionHit(player.combatEntity, target.combatEntity, prepared.hitRequest)
 
     const postureBroken = this.applyLandedPlayerHitSideEffects({
-      outcome, player, target, skill, stage: input.stage, aimAngleRad: input.aimAngleRad ?? player.aimAngleRad,
-      dashOrigin: input.dashOrigin, minTargetHp, hitGroupId, playerSlice: input.playerSlice, nowMs, isWindupCounter, hasRiposte,
-      attackerElementQualification: preHit?.attackerElementQualification,
+      outcome, player, target, skill, stage: prepared.effectiveStage, aimAngleRad: input.aimAngleRad ?? player.aimAngleRad,
+      dashOrigin: input.dashOrigin, minTargetHp: prepared.minTargetHp, hitGroupId, playerSlice: input.playerSlice, nowMs,
+      isWindupCounter: prepared.isWindupCounter, hasRiposte: prepared.hasRiposte,
+      attackerElementQualification: prepared.attackerElementQualification,
       allowSealApplication: input.allowSealApplication !== false, breakDamageOverride: input.breakDamageOverride,
     })
+    if (outcome.outcome !== 'miss') {
+      applyEnemyTargetHurtReaction({
+        target, outcome, stage: prepared.effectiveStage, aimAngleRad: input.aimAngleRad ?? player.aimAngleRad,
+        postureBroken, targetHurtClipOverride: input.targetHurtClipOverride,
+        targetHeavyHurtClipOverride: input.targetHeavyHurtClipOverride,
+      })
+    }
     this.ports.pushTelemetry({ type: 'hit_resolved', timestampMs: nowMs, outcome: postureBroken ? { ...outcome, postureBroken: true } : outcome })
     target.lastCombatTimestampMs = nowMs; target.dummyOutOfCombatSec = 0
     aggroEnemyActor(target, nowMs, Math.hypot(target.position.x - player.position.x, target.position.y - player.position.y))
     if (outcome.outcome !== 'miss' && !skill.isPassiveSlot && !input.isPassivePayoffHit) {
       this.ports.onPlayerSkillHitLanded?.({
-        player, target, allEnemies: input.allEnemies, skill, hitGroupId,
+        player, target, allEnemies: input.allEnemies, skill, hitGroupId, castGroupId: input.castGroupId,
         triggersCounterMark: input.triggersCounterMark ?? Boolean(skill.extendedParryCounterSpec),
         playerSlice: input.playerSlice, worldSlice: input.worldSlice, nowMs,
       })

@@ -282,6 +282,11 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
     expect(style?.color).toBe('#ff7a5c')
 
     const vfx = new Ws3dVfxLayer(null)
+    vfx.setHeroHandPositionResolver((l, r) => {
+      l.set(18.1, 1.1, 11.0)
+      r.set(18.5, 1.1, 11.2)
+      return true
+    })
     vfx.enqueueEvents([
       {
         id: 'vfx_wrong_weapon', kind: 'floating_text', burstKind: 'wrong_weapon', vfxPackId: null,
@@ -290,83 +295,75 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
         labelText: 'combat.callout.wrongWeapon', delayMs: 0, ttlMs: 650,
       },
       {
-        id: 'vfx_dcq_1', kind: 'skill_burst', burstKind: 'melee_slash', vfxPackId: null,
-        x: 1932, y: 1107, rotationRad: 0, radiusPx: 76, worldScale: 1,
-        anchorPlane: 'body_25d', verticalOffsetPx: 0, element: 'physical', delayMs: 0, ttlMs: 320,
+        id: 'vfx_dcq_1', kind: 'skill_burst', burstKind: 'punch_jab', vfxPackId: null,
+        x: 1932, y: 1107, rotationRad: 0, radiusPx: 78, worldScale: 1,
+        anchorPlane: 'body_25d', verticalOffsetPx: -18, element: 'physical', delayMs: 0, ttlMs: 420,
         vfx3d: {
-          presetId: 'da_cau_jab', meshKind: 'thrust_cone', textureSlot: 'tex_slash_daoguang_ribbon',
-          elementPalette: 'physical', hdrIntensity: 1.75, lightRadiusM: 2.2, lightColorHex: '#ffe6b3',
+          presetId: 'colong_133_chinh_kich_l', meshKind: 'thrust_cone', textureSlot: 'tex_dc_line_ray_w',
+          elementPalette: 'physical', hdrIntensity: 1.45, lightRadiusM: 2.0, lightColorHex: '#ffd8a8',
           hitstopMs: 0, cameraShakePx: 0, groundConform: false,
         },
       },
     ])
-    vfx.update(0.016, 1932, 1107, 0, { nightFactor: 0 })
-    expect(vfx.getVfxStats().activeMeshFxCount).toBe(2)
-    expect(vfx.consumePresentationImpulses()).toEqual({ hitstopMs: 0, cameraShakePx: 0 })
-    // VFX-DCQ-01 regression: compact jab spark & tex_hit_flash_burst fade cleanly within 0.14s with <= 1.35 HDR.
-    const jabPools = (vfx as unknown as { pools: { meshPool: Array<{ active: boolean; textureSlot: string; scaleM: number; hdrIntensity: number; ttlSec: number }> } }).pools
-    const jabSpark = jabPools.meshPool.find((s) => s.active && s.textureSlot === 'tex_hit_spark_cross')
-    expect(jabSpark).toBeDefined()
-    expect(jabSpark!.scaleM).toBeGreaterThanOrEqual(0.35)
-    expect(jabSpark!.scaleM).toBeLessThanOrEqual(0.55)
-    expect(jabSpark!.hdrIntensity).toBeLessThanOrEqual(1.35)
-    expect(jabSpark!.ttlSec).toBeLessThanOrEqual(0.14)
+    for (let i = 0; i < 8; i += 1) {
+      vfx.update(0.05, 1932, 1107, 0, { nightFactor: 0, playerActiveAnimClip: 'attack_dc_chinh_kich_l' })
+    }
+    const dcPools = (vfx as unknown as { pools: { meshPool: Array<{ active: boolean; textureSlot: string; blendMode: string }> } }).pools
+    expect(dcPools.meshPool.some((s) => s.active && s.textureSlot === 'tex_dc_flak_w' && s.blendMode === 'alpha')).toBe(true)
+    expect(dcPools.meshPool.some((s) => s.active && s.textureSlot === 'tex_dc_line_ray_w')).toBe(true)
+    expect(dcPools.meshPool.some((s) => s.active && s.textureSlot === 'tex_fx_fog_dust_8x8')).toBe(true)
 
     vfx.enqueueEvents([{
-      id: 'vfx_dcq_2', kind: 'skill_burst', burstKind: 'melee_slash', vfxPackId: null,
-      x: 1932, y: 1107, rotationRad: 0.2, radiusPx: 80, worldScale: 1,
-      anchorPlane: 'body_25d', verticalOffsetPx: 0, element: 'physical', delayMs: 0, ttlMs: 360,
+      id: 'vfx_dcq_2', kind: 'skill_burst', burstKind: 'punch_hook', vfxPackId: null,
+      x: 1932, y: 1107, rotationRad: 0.2, radiusPx: 82, worldScale: 1.05,
+      anchorPlane: 'body_25d', verticalOffsetPx: -18, element: 'physical', delayMs: 0, ttlMs: 420,
       vfx3d: {
-        presetId: 'da_cau_hook', meshKind: 'slash_arc_wide', textureSlot: 'tex_thrust_wind_cut',
-        elementPalette: 'physical', hdrIntensity: 1.95, lightRadiusM: 2.6, lightColorHex: '#f5e2c0',
+        presetId: 'colong_134_cau_quyen_r', meshKind: 'slash_arc_wide', textureSlot: 'tex_dc_pale_hook_arc',
+        elementPalette: 'physical', hdrIntensity: 1.45, lightRadiusM: 2.2, lightColorHex: '#fff0d8',
         hitstopMs: 0, cameraShakePx: 1.2, groundConform: false,
       },
     }])
-    vfx.update(0.016, 1932, 1107, 0, { nightFactor: 0 })
-    expect(vfx.getVfxStats().activeMeshFxCount).toBe(4)
-    expect(vfx.consumePresentationImpulses()).toEqual({ hitstopMs: 0, cameraShakePx: 1.2 })
+    for (let i = 0; i < 6; i += 1) {
+      vfx.update(0.05, 1932, 1107, 0, { nightFactor: 0, playerActiveAnimClip: 'attack_dc_cau_quyen_r' })
+    }
+    expect(dcPools.meshPool.some((s) => s.active && s.textureSlot === 'tex_dc_pale_hook_arc' && s.blendMode === 'alpha')).toBe(true)
+    for (let i = 0; i < 3; i += 1) {
+      vfx.update(0.05, 1932, 1107, 0, { nightFactor: 0, playerActiveAnimClip: 'attack_dc_cau_quyen_r' })
+    }
+    expect(vfx.consumePresentationImpulses().cameraShakePx).toBeGreaterThanOrEqual(1.2)
 
+    // Native 091 charge spawns hand-tracked orb during 0.00-0.66s and Hit 1 thunderball/shield at 0.667s.
     vfx.enqueueEvents([{
-      id: 'vfx_dcq_3', kind: 'skill_burst', burstKind: 'melee_slash', vfxPackId: null,
-      x: 1932, y: 1107, rotationRad: 0.4, radiusPx: 92, worldScale: 1,
-      anchorPlane: 'ground_25d', verticalOffsetPx: 0, element: 'physical', delayMs: 0, ttlMs: 440,
+      id: 'vfx_dcq_tp_cast', kind: 'skill_burst', burstKind: 'punch_tan_phach', vfxPackId: null,
+      x: 1932, y: 1107, rotationRad: 0, radiusPx: 108, worldScale: 1.35,
+      anchorPlane: 'body_25d', verticalOffsetPx: 0, element: 'physical', delayMs: 0, ttlMs: 450,
       vfx3d: {
-        presetId: 'da_cau_finisher', meshKind: 'shockwave_ring', textureSlot: 'tex_tho_quake_shockwave',
-        elementPalette: 'physical', hdrIntensity: 2.25, lightRadiusM: 4.0, lightColorHex: '#ffcf7a',
-        hitstopMs: 30, cameraShakePx: 2.5, groundConform: true, subUvRows: 8, subUvCols: 8,
+        presetId: 'colong_091_tan_phach_cast', meshKind: 'shockwave_ring', textureSlot: 'tex_dc_thunderball_w',
+        elementPalette: 'metal', hdrIntensity: 1.75, lightRadiusM: 3.6, lightColorHex: '#9fd8ff',
+        hitstopMs: 20, cameraShakePx: 2.2, groundConform: false,
       },
     }])
-    vfx.update(0.016, 1932, 1107, 0, { nightFactor: 0 })
-    // 2 jab meshes + 2 hook meshes + 1 finisher shockwave + 2 finisher ground decals (shockwave + crater) = 7.
-    expect(vfx.getVfxStats().activeMeshFxCount).toBe(7)
-    expect(vfx.consumePresentationImpulses()).toEqual({ hitstopMs: 30, cameraShakePx: 2.5 })
+    vfx.update(0.05, 1932, 1107, 0, { nightFactor: 0, playerActiveAnimClip: 'attack_dc_tan_phach_3' })
+    expect(dcPools.meshPool.some((s) => s.active && s.textureSlot === 'tex_dc_electric_absorb')).toBe(true)
+    for (let i = 0; i < 7; i += 1) {
+      vfx.update(0.1, 1932, 1107, 0, { nightFactor: 0, playerActiveAnimClip: 'attack_dc_tan_phach_3' })
+    }
+    expect(dcPools.meshPool.some((s) => s.active && s.textureSlot === 'tex_dc_thunderball_w')).toBe(true)
+    expect(dcPools.meshPool.some((s) => s.active && s.textureSlot === 'tex_dc_shield_ring_w')).toBe(true)
 
+    // Hit 2 burst preset spawns shockwave/flak debris with heavy hitstop/shake impulses.
     vfx.enqueueEvents([{
-      id: 'vfx_dcq_tp_windup', kind: 'skill_burst', burstKind: 'da_cau_tan_phach_windup', vfxPackId: null,
-      x: 1932, y: 1107, rotationRad: 0, radiusPx: 92, worldScale: 1.4,
-      anchorPlane: 'ground_25d', verticalOffsetPx: 0, element: 'physical', delayMs: 0, ttlMs: 600,
+      id: 'vfx_dcq_tp_hit2', kind: 'skill_burst', burstKind: 'melee_burst', vfxPackId: null,
+      x: 1932, y: 1107, rotationRad: 0, radiusPx: 108, worldScale: 1.35,
+      anchorPlane: 'ground_25d', verticalOffsetPx: 0, element: 'physical', delayMs: 0, ttlMs: 420,
       vfx3d: {
-        presetId: 'da_cau_tan_phach_windup', meshKind: 'shockwave_ring', textureSlot: 'tex_util_radial_glow',
-        elementPalette: 'physical', hdrIntensity: 1.85, lightRadiusM: 3.2, lightColorHex: '#9fd8ff',
-        hitstopMs: 0, cameraShakePx: 0, groundConform: true,
+        presetId: 'colong_091_tan_phach_hit2', meshKind: 'shockwave_ring', textureSlot: 'tex_dc_shield_ring_w',
+        elementPalette: 'metal', hdrIntensity: 1.85, lightRadiusM: 4.5, lightColorHex: '#7ad8ff',
+        hitstopMs: 32, cameraShakePx: 4.0, groundConform: true,
       },
     }])
-    vfx.update(0.016, 1932, 1107, 0, { nightFactor: 0 })
-    expect(vfx.consumePresentationImpulses()).toEqual({ hitstopMs: 0, cameraShakePx: 0 })
-
-    vfx.enqueueEvents([{
-      id: 'vfx_dcq_tp_impact', kind: 'skill_burst', burstKind: 'punch_tan_phach', vfxPackId: null,
-      x: 1932, y: 1107, rotationRad: 0, radiusPx: 108, worldScale: 1.65,
-      anchorPlane: 'ground_25d', verticalOffsetPx: 0, element: 'physical', delayMs: 0, ttlMs: 480,
-      vfx3d: {
-        presetId: 'da_cau_tan_phach_impact', meshKind: 'shockwave_ring', textureSlot: 'tex_tho_quake_shockwave',
-        elementPalette: 'physical', hdrIntensity: 2.35, lightRadiusM: 5.2, lightColorHex: '#ffd580',
-        hitstopMs: 36, cameraShakePx: 4.5, groundConform: true, subUvRows: 8, subUvCols: 8,
-      },
-    }])
-    vfx.update(0.016, 1932, 1107, 0, { nightFactor: 0 })
-    expect(vfx.getVfxStats().activeMeshFxCount).toBeGreaterThanOrEqual(16)
-    expect(vfx.consumePresentationImpulses()).toEqual({ hitstopMs: 36, cameraShakePx: 4.5 })
+    vfx.update(0.016, 1932, 1107, 0, { nightFactor: 0, playerActiveAnimClip: 'attack_dc_tan_phach_3' })
+    expect(vfx.consumePresentationImpulses()).toEqual({ hitstopMs: 32, cameraShakePx: 4.0 })
     vfx.dispose()
   })
 

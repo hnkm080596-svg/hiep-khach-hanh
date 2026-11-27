@@ -2,9 +2,9 @@
   "schemaVersion": "1.0.0-ws3d-vfx-pack",
   "packId": "ws3d_native_vfx_v1",
   "sampling": "LINEAR",
-  "totalBytes": 7359728,
+  "totalBytes": 7410575,
   "meshCount": 20,
-  "textureCount": 65,
+  "textureCount": 71,
   "meshes": [
     {
       "id": "slash_arc_wide",
@@ -1257,6 +1257,90 @@
       "blendMode": "alpha",
       "hdrBoost": 1.35,
       "role": "Authentic Co Long burst_smoke cel-shaded warm cream-gold billowing cloud for ORIG-6A & HL-Q5 burst (border alpha=0)"
+    },
+    {
+      "id": "tex_dc_flak_w",
+      "file": "textures/tex_dc_flak_w.png",
+      "category": "impact_hit",
+      "element": "physical",
+      "width": 64,
+      "height": 64,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "alpha",
+      "hdrBoost": 1.15,
+      "role": "Native Co Long 133 black_flak_w dark splinter flak particles (border alpha=0)"
+    },
+    {
+      "id": "tex_dc_line_ray_w",
+      "file": "textures/tex_dc_line_ray_w.png",
+      "category": "impact_hit",
+      "element": "physical",
+      "width": 256,
+      "height": 128,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "additive",
+      "hdrBoost": 1.65,
+      "role": "Native Co Long 133/134 hit_flashes_b line_2_w linear punch burst streak (border alpha=0)"
+    },
+    {
+      "id": "tex_dc_pale_hook_arc",
+      "file": "textures/tex_dc_pale_hook_arc.png",
+      "category": "slash_trail",
+      "element": "physical",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "alpha",
+      "hdrBoost": 1.35,
+      "role": "Native Co Long 134 wind_daoguang_w_03_pale_02 pale wind hook ribbon (border alpha=0)"
+    },
+    {
+      "id": "tex_dc_electric_absorb",
+      "file": "textures/tex_dc_electric_absorb.png",
+      "category": "element_metal",
+      "element": "metal",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "additive",
+      "hdrBoost": 1.85,
+      "role": "Native Co Long 091 vfx_electric_circle_absorb & electric_rotation_bu azure charge arc (border alpha=0)"
+    },
+    {
+      "id": "tex_dc_thunderball_w",
+      "file": "textures/tex_dc_thunderball_w.png",
+      "category": "element_metal",
+      "element": "metal",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "additive",
+      "hdrBoost": 2.0,
+      "role": "Native Co Long 091 electric_thunderball_bu_s_02 azure lightning sphere (border alpha=0)"
+    },
+    {
+      "id": "tex_dc_shield_ring_w",
+      "file": "textures/tex_dc_shield_ring_w.png",
+      "category": "impact_hit",
+      "element": "physical",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "alpha",
+      "hdrBoost": 1.5,
+      "role": "Native Co Long 091 shieldcollision_w shock ring wave (border alpha=0)"
     }
   ]
 }

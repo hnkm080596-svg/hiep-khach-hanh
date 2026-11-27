@@ -48,7 +48,6 @@ import {
   type WeaponAuraKind,
 } from './combatVfx3d'
 import {
-  HERO_STANCE_VISUAL_MODES,
   heroStanceVisualModeSchema,
   skillCurrentMpDamageReductionSpecSchema,
   skillMpScaledMultiStageSpecSchema,
@@ -73,7 +72,6 @@ export {
   BODY_AURA_KINDS,
   DEBUFF_VISUAL_KINDS,
   GROUND_AURA_KINDS,
-  HERO_STANCE_VISUAL_MODES,
   SKILL_SLOT_IDS,
   WEAPON_AURA_KINDS,
   combatCommandSchema,
@@ -186,6 +184,8 @@ const skillStageVariantSpecSchema = z
     animFrames: z.number().int().positive(),
     animFps: z.number().finite().positive(),
     contactFrame: z.number().int().nonnegative(),
+    targetHurtAnimClip: z.string().min(1).optional(),
+    targetHeavyHurtAnimClip: z.string().min(1).optional(),
     vfx: skillVfxDeliverySpecSchema.optional(),
   })
   .strict()
@@ -195,6 +195,8 @@ export const skillStageDeliverySpecSchema = z
     stageId: z.string().min(1),
     animKey: z.enum(['idle', 'walk', 'run', 'attack', 'hurt', 'die', 'rest']),
     animClipOverride: z.string().min(1).optional(),
+    targetHurtAnimClip: z.string().min(1).optional(),
+    targetHeavyHurtAnimClip: z.string().min(1).optional(),
     variantSpecs: z.array(skillStageVariantSpecSchema).min(1).optional(),
     animFrames: z.number().int().positive(),
     animFps: z.number().finite().positive(),

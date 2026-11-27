@@ -776,35 +776,110 @@ describe('Action 3D Combat Mechanics & 4-Tier Stat Runtime Wiring', () => {
     expect(unequipSlotToBag(equipment, 'weapon').ok).toBe(true)
     expect(resolveEquippedWeaponQualification(equipment, false)).toBe('fist')
 
-    // At Tier 6 (60,000 punches), all 3 stages unlock: random L/R Chinh Kich/Cau Quyen -> opposite hand -> charged Tan Phach Hoi Sinh!
+    // At Tier 6 (60,000 punches), all 3 stages unlock at full 1:1 Co Long durations (28f/29f/41f @ 24fps) with target hurt clips & +1 punch per cast!
     progression.daCauQuyen = { punchCount: 60_000, tatteredPageForfeited: false, thaiHuyenQuestHookUnlocked: true }
     const enemyXBefore = snapBlocked.enemies[0]!.x
     runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, playerSlice, worldSlice, combatSlice, 2000)
     const snapHit1 = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 3, elapsedSimSeconds: 1.0 }, 2000, true)
     expect(snapHit1.player.equippedWeaponType).toBe('fist')
     expect(['attack_dc_chinh_kich_l', 'attack_dc_chinh_kich_r', 'attack_dc_cau_quyen_l', 'attack_dc_cau_quyen_r']).toContain(snapHit1.player.activeAnimClip)
-    expect(snapHit1.vfxEvents.some((ev) => ev.vfx3d?.presetId === 'da_cau_jab' || ev.vfx3d?.presetId === 'da_cau_hook')).toBe(true)
+    expect(snapHit1.vfxEvents.some((ev) => ['colong_133_chinh_kich_l', 'colong_133_chinh_kich_r', 'colong_134_cau_quyen_l', 'colong_134_cau_quyen_r'].includes(ev.vfx3d?.presetId ?? ''))).toBe(true)
 
-    runtime.tick(0.8, playerSlice, worldSlice, combatSlice, 2800)
-    expect(runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 4, elapsedSimSeconds: 1.8 }, 2800, false).player.activeAnimClip).toBeUndefined()
+    // At t=+0.50s (after f9=0.375s contact): contact landed with Co Long target hurt, Hero still finishing full 1:1 recovery.
+    runtime.tick(0.5, playerSlice, worldSlice, combatSlice, 2500)
+    const snapMid1 = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 4, elapsedSimSeconds: 1.5 }, 2500, false)
+    expect(snapMid1.player.activeAnimClip).toBe(snapHit1.player.activeAnimClip)
+    expect(snapMid1.enemies[0]!.pose).toBe('hurt')
+    expect(snapMid1.enemies[0]!.hurtAnimSeq).toBe(1)
+    expect(['hurt_colong_l1', 'hurt_colong_r1', 'hurt_colong_t1']).toContain(snapMid1.enemies[0]!.activeHurtClip)
     expect(progression.daCauQuyen.punchCount).toBe(60_001)
 
-    runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, playerSlice, worldSlice, combatSlice, 2810)
-    const snapHit2 = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 5, elapsedSimSeconds: 1.81 }, 2810, true)
+    // Finish full 1.167-1.208s clip duration -> clean idle transition.
+    runtime.tick(0.8, playerSlice, worldSlice, combatSlice, 3300)
+    expect(runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 5, elapsedSimSeconds: 2.3 }, 3300, false).player.activeAnimClip).toBeUndefined()
+
+    runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, playerSlice, worldSlice, combatSlice, 3310)
+    const snapHit2 = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 6, elapsedSimSeconds: 2.31 }, 3310, true)
     expect(['attack_dc_chinh_kich_l', 'attack_dc_chinh_kich_r', 'attack_dc_cau_quyen_l', 'attack_dc_cau_quyen_r']).toContain(snapHit2.player.activeAnimClip)
     // Opposite hand alternation: if Hit 1 ended with _l then Hit 2 ends with _r (and vice versa)
     expect(snapHit2.player.activeAnimClip!.slice(-2)).not.toBe(snapHit1.player.activeAnimClip!.slice(-2))
 
-    runtime.tick(0.8, playerSlice, worldSlice, combatSlice, 3610)
-    runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, playerSlice, worldSlice, combatSlice, 3620)
-    const snapHit3 = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 6, elapsedSimSeconds: 2.62 }, 3620, true)
+    runtime.tick(1.3, playerSlice, worldSlice, combatSlice, 4610)
+    expect(progression.daCauQuyen.punchCount).toBe(60_002)
+
+    // Cast Stage 3: 1:1 Co Long 091 Tan Phach Hoi Sinh (full 41f / 1.708s, Hit 1 @ 0.667s, Hit 2 @ 0.917s, total +1 punch count).
+    runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, playerSlice, worldSlice, combatSlice, 4620)
+    const snapHit3 = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 7, elapsedSimSeconds: 3.62 }, 4620, true)
     expect(snapHit3.player.activeAnimClip).toBe('attack_dc_tan_phach_3')
-    expect(snapHit3.vfxEvents.some((ev) => ev.vfx3d?.presetId === 'da_cau_tan_phach_windup')).toBe(true)
-    expect(snapHit3.vfxEvents.some((ev) => ev.vfx3d?.presetId === 'da_cau_tan_phach_impact')).toBe(true)
+    expect(snapHit3.vfxEvents.some((ev) => ev.vfx3d?.presetId === 'colong_091_tan_phach_cast')).toBe(true)
     expect(snapHit3.enemies[0]!.x).toBe(enemyXBefore)
-    runtime.tick(0.9, playerSlice, worldSlice, combatSlice, 4520)
-    const snapAfterHit3Contact = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 7, elapsedSimSeconds: 3.52 }, 4520, false)
-    expect(snapAfterHit3Contact.enemies[0]!.x).toBeGreaterThan(enemyXBefore + 8)
+
+    runtime.tick(0.5, playerSlice, worldSlice, combatSlice, 5120)
+    runtime.tick(0.22, playerSlice, worldSlice, combatSlice, 5340)
+    const snapAfterHit3Phase1 = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 8, elapsedSimSeconds: 4.34 }, 5340, true)
+    expect(snapAfterHit3Phase1.player.activeAnimClip).toBe('attack_dc_tan_phach_3')
+    expect(snapAfterHit3Phase1.enemies[0]!.pose).toBe('hurt')
+    expect(snapAfterHit3Phase1.enemies[0]!.hurtAnimSeq).toBe(3)
+    expect(snapAfterHit3Phase1.enemies[0]!.activeHurtClip).toBe('hurt_colong_l1')
     expect(progression.daCauQuyen.punchCount).toBe(60_003)
+
+    runtime.tick(0.15, playerSlice, worldSlice, combatSlice, 5490)
+    runtime.tick(0.15, playerSlice, worldSlice, combatSlice, 5640)
+    const snapAfterHit3Phase2 = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 9, elapsedSimSeconds: 4.64 }, 5640, true)
+    expect(snapAfterHit3Phase2.vfxEvents.some((ev) => ev.vfx3d?.presetId === 'colong_091_tan_phach_hit2')).toBe(true)
+    expect(snapAfterHit3Phase2.enemies[0]!.hurtAnimSeq).toBe(4)
+    expect(['hurt_colong_t1', 'hurt_colong_bighurt']).toContain(snapAfterHit3Phase2.enemies[0]!.activeHurtClip)
+    expect(snapAfterHit3Phase2.enemies[0]!.x).toBeGreaterThan(enemyXBefore + 8)
+    // 2-hit 091 cast still counts as +1 Da Cau Quyen punch per cast, not +2.
+    expect(progression.daCauQuyen.punchCount).toBe(60_003)
+
+    runtime.tick(0.85, playerSlice, worldSlice, combatSlice, 6490)
+    expect(runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 10, elapsedSimSeconds: 5.49 }, 6490, false).player.activeAnimClip).toBeUndefined()
+  })
+
+  it('preserves unbroken Boss windup super-armor when hit before playing Co Long bighurt on Posture Break', () => {
+    const runtime = makeRuntime({
+      random: () => 0.99,
+      enemyHpBonus: 50_000,
+      spawns: [
+        makeCustomSpawn({
+          tier: 'boss',
+          behaviorType: 'boss',
+          templateId: 'boss_tam_ma_tong_su',
+          spritePackId: 'boss_tam_ma_tong_su',
+          position: { x: STARTER_ZONE_DEF.safeSpawn.x + 42, y: STARTER_ZONE_DEF.safeSpawn.y },
+        }),
+      ],
+    })
+    const { playerSlice, worldSlice, combatSlice } = makeSlices()
+    const progression = createDefaultProgressionSlice()
+    const equipment = createDefaultEquipmentSlice()
+    const sectRegistry = createDefaultMartialSectRegistry()
+    runtime.setM2Context({ progression, equipment, equippedCombatKitId: VO_MON_BASIC_KIT_ID, sectRegistry })
+    runtime.resetZoneRuntime(STARTER_ZONE_DEF, playerSlice, worldSlice, combatSlice, 1000)
+
+    // Step at 0.02s ticks until boss emits windup telegraph (entered 0.55s windup), then land punch inside windup.
+    let windupTimeMs = 1000
+    let sawTelegraph = false
+    for (let t = 1; t <= 60; t += 1) {
+      windupTimeMs += 20
+      runtime.tick(0.02, playerSlice, worldSlice, combatSlice, windupTimeMs)
+      const snapTick = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: t, elapsedSimSeconds: t * 0.02 }, windupTimeMs, true)
+      if (snapTick.vfxEvents.some((ev) => ev.kind === 'telegraph')) {
+        sawTelegraph = true
+        break
+      }
+    }
+    expect(sawTelegraph).toBe(true)
+    const boss = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 61, elapsedSimSeconds: 1.0 }, windupTimeMs, false).enemies[0]!
+    expect(boss.tier).toBe('boss')
+    expect(boss.pose).toBe('attack')
+
+    runtime.dispatchCommand({ kind: 'select_target', actorId: boss.id }, playerSlice, worldSlice, combatSlice, windupTimeMs + 5)
+    runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, playerSlice, worldSlice, combatSlice, windupTimeMs + 10)
+    for (let k = 1; k <= 4; k += 1) runtime.tick(0.1, playerSlice, worldSlice, combatSlice, windupTimeMs + 10 + k * 100)
+    const midWindup = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 65, elapsedSimSeconds: 1.4 }, windupTimeMs + 410, false).enemies[0]!
+    expect(midWindup.isBroken).toBe(false)
+    expect(midWindup.activeHurtClip).toBeUndefined()
   })
 })

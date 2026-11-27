@@ -3,7 +3,7 @@
   "quarantineNotice": "Native WS + Co Long prototype reference VFX assets; swap individual GLB/PNG slots 1-by-1 with original art before commercial release.",
   "meshCount": 20,
   "textureCount": 65,
-  "totalBytes": 7359728,
+  "totalBytes": 7313779,
   "meshes": {
     "slash_arc_wide": {
       "file": "meshes/slash_arc_wide.glb",

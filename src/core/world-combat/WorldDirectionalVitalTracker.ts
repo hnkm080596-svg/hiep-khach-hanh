@@ -14,7 +14,7 @@ import type { WorldEnemyActor } from './WorldCombatEnemyAi'
 import type { WorldTimedStatusSystem } from './WorldTimedStatusSystem'
 
 // 4-cardinal angles: bit0(1)=South(+pi/2), bit1(2)=East(0), bit2(4)=North(-pi/2), bit3(8)=West(pi).
-export const CARDINAL_VITAL_ANGLES_RAD = [Math.PI / 2, 0, -Math.PI / 2, Math.PI] as const
+const CARDINAL_VITAL_ANGLES_RAD = [Math.PI / 2, 0, -Math.PI / 2, Math.PI] as const
 export const VITAL_HIT_MAX_ANGLE_DIFF_RAD = 0.66
 export const VITAL_ENGAGE_RANGE_PX = 185
 export const VITAL_RESET_DISTANCE_PX = 240

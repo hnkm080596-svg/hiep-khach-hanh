@@ -800,6 +800,16 @@ describe('game/ws3d: direct 3D cel-anime actor renderer, outline/shadow LOD, wea
     expect(ghostMeshCount).toBeGreaterThan(0)
     unarmedBong!.dispose()
 
+    // Register shared Co Long target hurt clips as one-shot LoopOnce reactions with forceRestart on repeat hurts.
+    const makeHurtClip = (name: string): THREE.AnimationClip =>
+      new THREE.AnimationClip(name, 0.75, [new THREE.VectorKeyframeTrack('Bip001.position', [0, 0.75], [0, 0, 0, 0, 0.08, 0])])
+    expect(hero.registerExtraClips(['hurt_colong_l1', 'hurt_colong_t1', 'hurt_colong_bighurt'].map(makeHurtClip))).toBe(3)
+    hero.setPose('hurt', 'south', 0.1, 2, false, 'hurt_colong_l1', null, 0, true)
+    expect(hero.getActiveAction()).toBe('hurt_colong_l1')
+    hero.setPose('hurt', 'south', 0.35, 2, false, 'hurt_colong_l1', null, 0, true)
+    expect(hero.getActiveAction()).toBe('hurt_colong_l1')
+    expect(hero.getActiveActionTime()).toBeLessThan(0.2)
+
     hero.dispose()
     cache.dispose()
   })

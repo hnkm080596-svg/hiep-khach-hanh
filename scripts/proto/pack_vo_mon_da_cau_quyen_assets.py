@@ -1,25 +1,29 @@
-"""Zero-Unity pure-Python baker for Vo Mon Da Cau Quyen 3D skeletal animations.
+"""Zero-Unity 1:1 Co Long baker for Vo Mon Da Cau Quyen 3D animations + native VFX delta pack.
 
 Produces:
-  public/assets/ws3d/actors/anims/hero_anim_vo_mon_quyen.glb (<= 600 KB, 5 clips)
-    1. attack_dc_chinh_kich_l : Co Long gl_skill_empty_133 (Chinh Kich, native left fist)
-    2. attack_dc_chinh_kich_r : True world-space YZ-mirrored gl_skill_empty_133 (right fist)
-    3. attack_dc_cau_quyen_r  : Co Long gl_skill_empty_134 (Cau Quyen, native right hook)
-    4. attack_dc_cau_quyen_l  : True world-space YZ-mirrored gl_skill_empty_134 (left hook)
-    5. attack_dc_tan_phach_3  : Co Long gl_skill_empty_091 (Tan Phach Hoi Sinh charged 3rd hit)
-
-Runs ClothChainSimPy (Verlet + 6 capsules), grounds feet cleanly, blends smoothly
-to ba026 combat_idle_fist, and asserts < 5mm left/right mirror FK parity.
+  1. public/assets/ws3d/actors/anims/hero_anim_vo_mon_quyen.glb (<= 700 KB, 5 full-duration 1:1 clips @ 24 FPS)
+     - attack_dc_chinh_kich_l : Co Long gl_skill_empty_133 (full 28f / 1.125s @ 24 FPS, contact f9 = 0.375s)
+     - attack_dc_chinh_kich_r : True world-space YZ-mirrored gl_skill_empty_133 (full 28f / 1.125s @ 24 FPS)
+     - attack_dc_cau_quyen_r  : Co Long gl_skill_empty_134 (full 29f / 1.167s @ 24 FPS, contact f9 = 0.375s)
+     - attack_dc_cau_quyen_l  : True world-space YZ-mirrored gl_skill_empty_134 (full 29f / 1.167s @ 24 FPS)
+     - attack_dc_tan_phach_3  : Co Long gl_skill_empty_091 (full 41f / 1.667s @ 24 FPS, Hit 1 f16 = 0.667s, Hit 2 f22 = 0.917s)
+  2. Native Co Long VFX textures/meshes delta added to public/assets/ws3d/vfx/ (totalBytes < 7,500,000 B)
+     with strict borderMaxAlpha == 0 on all 4 1px borders.
 """
 
 from __future__ import annotations
 
+import argparse
+import json
 import math
+import os
+import struct
 import sys
 from pathlib import Path
 from typing import Any
 
 import numpy as np
+from PIL import Image
 
 PROTO_DIR = Path(__file__).resolve().parent
 if str(PROTO_DIR) not in sys.path:
@@ -27,8 +31,93 @@ if str(PROTO_DIR) not in sys.path:
 
 import pack_vo_dang_all_3_kits_assets as pk  # noqa: E402
 
+REPO_ROOT = pk.REPO_ROOT
+DEFAULT_LOCAL_READY_LIB = REPO_ROOT / "tools" / "wuxia-sprite-pipeline" / "work" / "_wuxia_ready_library"
 OUT_GLB_PATH = pk.ACTORS_DIR / "anims" / "hero_anim_vo_mon_quyen.glb"
 S_YZ = np.diag([-1.0, 1.0, 1.0])
+MAX_VFX_BYTES = 7_480_000
+
+
+def resolve_ready_lib_root() -> Path:
+    env_dir = os.environ.get("WUXIA_READY_LIBRARY_DIR") or os.environ.get("WUXIA_READY_LIB_DIR")
+    if env_dir and Path(env_dir).is_dir():
+        p = Path(env_dir)
+        if (p / "colong" / "anims_index.json").is_file() or (p / "colong_anims_index.json").is_file():
+            return p
+    if (DEFAULT_LOCAL_READY_LIB / "colong" / "anims_index.json").is_file():
+        return DEFAULT_LOCAL_READY_LIB
+    cloud_root = Path(os.environ.get("CLOUD_DRIVE_ROOT", "/mnt/gdrive/HiepKhachHanh_Cloud")) / "06_wuxia_ready_library"
+    if (cloud_root / "colong" / "anims_index.json").is_file():
+        return cloud_root
+    return pk.READY_LIB_DIR
+
+
+class UnifiedReadyLibStore:
+    """Reads Co Long 24-FPS NPZ clip chunks from either _wuxia_ready_library or flat Cloud layout."""
+
+    def __init__(self, lib_dir: Path, carrier_nodes: list[dict[str, Any]]) -> None:
+        self.lib_dir = lib_dir
+        self.carrier_by_name = {nd.get("name", ""): i for i, nd in enumerate(carrier_nodes)}
+        self.rest_r = {
+            i: pk.qnorm(np.array(nd.get("rotation", [0.0, 0.0, 0.0, 1.0]), dtype=np.float64))
+            for i, nd in enumerate(carrier_nodes)
+        }
+        self.pelv_ci = self.carrier_by_name["Bip001 Pelvis"]
+        self.q_bip = pk.qnorm(np.array([0.50000036, -0.49999964, 0.49999964, 0.50000036], dtype=np.float64))
+        self.is_nested = (lib_dir / "colong" / "anims_index.json").is_file()
+        idx_path = (lib_dir / "colong" / "anims_index.json") if self.is_nested else (lib_dir / "colong_anims_index.json")
+        self.cl_meta = json.loads(idx_path.read_text(encoding="utf-8"))["clips"]
+        self._npz_cache: dict[str, Any] = {}
+        self._clip_cache: dict[str, dict[str, Any]] = {}
+
+    def _chunk_path(self, meta: dict[str, Any]) -> Path:
+        if self.is_nested:
+            return self.lib_dir / "colong" / str(meta["chunkFile"])
+        return self.lib_dir / "chunks" / "colong" / f"{meta['chunk']}.npz"
+
+    def get_clip(self, clip_name: str) -> dict[str, Any]:
+        if clip_name in self._clip_cache:
+            return self._clip_cache[clip_name]
+        meta = self.cl_meta[clip_name]
+        cpath = str(self._chunk_path(meta))
+        if cpath not in self._npz_cache:
+            self._npz_cache[cpath] = np.load(cpath, allow_pickle=False)
+        z = self._npz_cache[cpath]
+        ci = int(meta["clipIdx"])
+        hb = [str(x) for x in z["hero_bones"]]
+        cb = [hb[int(i)] for i in z[f"c{ci}_bones"]]
+        rots_raw = z[f"c{ci}_rots"].astype(np.float64) / 32767.0
+        pdy = z[f"c{ci}_pelvis_dy_raw"].astype(np.float64)
+        nf = int(rots_raw.shape[0])
+
+        rots_q = rots_raw.copy()
+        for b in range(len(cb)):
+            for k in range(1, nf):
+                if float(np.dot(rots_q[k, b], rots_q[k - 1, b])) < 0.0:
+                    rots_q[k, b] = -rots_q[k, b]
+
+        mapped_idxs: list[int | None] = [self.carrier_by_name.get(bn) for bn in cb]
+        out = {"nf": nf, "cb": cb, "mapped": mapped_idxs, "rots": rots_q, "pdy": pdy, "meta": meta}
+        self._clip_cache[clip_name] = out
+        return out
+
+    def sample(self, clip_name: str, frame_f: float) -> tuple[float, dict[int, np.ndarray]]:
+        c = self.get_clip(clip_name)
+        nf = c["nf"]
+        fc = max(0.0, min(float(nf - 1), float(frame_f)))
+        k0 = int(math.floor(fc))
+        k1 = min(nf - 1, k0 + 1)
+        alpha = fc - k0
+        dy = float(c["pdy"][k0]) * (1.0 - alpha) + float(c["pdy"][k1]) * alpha
+        rot_map: dict[int, np.ndarray] = {}
+        rots_q = c["rots"]
+        for bi, carrier_i in enumerate(c["mapped"]):
+            if carrier_i is None:
+                continue
+            q0 = rots_q[k0, bi]
+            q = q0 if alpha <= 1e-6 or k0 == k1 else pk.qslerp(q0, rots_q[k1, bi], alpha)
+            rot_map[carrier_i] = pk.qnorm(q)
+        return dy, rot_map
 
 
 def quat_to_mat3(q: np.ndarray) -> np.ndarray:
@@ -118,17 +207,13 @@ def mirror_pose_world_yz(
     rest_w_rot_mat: list[np.ndarray],
     mirror_idx: dict[int, int],
 ) -> dict[int, np.ndarray]:
-    """Exact world-space YZ-plane mirror invariant to 3ds Max Biped local axes:
-      R_world'(b') = S * R_world(b) * R_bind(b)^T * S * R_bind(b')
-    Guaranteed identity at bind pose for every bone.
-    """
+    """Exact world-space YZ-plane mirror invariant to 3ds Max Biped local axes."""
     _, w_rot_q = cloth_sim._compute_fk(rots, np.array([0.0, 0.0, -dy_raw], dtype=np.float64))
     w_rot_m = [quat_to_mat3(q) for q in w_rot_q]
 
     new_w_m: list[np.ndarray] = [rest_w_rot_mat[i].copy() for i in range(cloth_sim.n)]
     for b in range(cloth_sim.n):
         bp = mirror_idx[b]
-        # Delta rotation of source bone b in world space reflected across X=0 plane
         delta_w = w_rot_m[b] @ rest_w_rot_mat[b].T
         delta_mir = S_YZ @ delta_w @ S_YZ
         new_w_m[bp] = delta_mir @ rest_w_rot_mat[bp]
@@ -179,19 +264,15 @@ def load_ba026_fist_idle_f0(
     return pelv0, rot0
 
 
-def sample_clip_window(
-    store: pk.ReadyLibClipStore,
+def sample_raw_frames(
+    store: UnifiedReadyLibStore,
     clip_name: str,
-    start_src_f: float,
-    end_src_f: float,
-    out_frames: int,
+    frame_indices: list[float],
 ) -> tuple[list[float], list[dict[int, np.ndarray]]]:
     dys: list[float] = []
     rots: list[dict[int, np.ndarray]] = []
-    for k in range(out_frames):
-        u = k / float(max(1, out_frames - 1))
-        fc = start_src_f + (end_src_f - start_src_f) * u
-        dy, rm = store.sample("colong", clip_name, fc)
+    for fc in frame_indices:
+        dy, rm = store.sample(clip_name, fc)
         dys.append(dy)
         rots.append(rm)
     return dys, rots
@@ -221,12 +302,221 @@ def verify_mirror_symmetry(
     return max_err
 
 
+def _save_zero_border_rgba(
+    src_path: Path,
+    dst_path: Path,
+    target_size: tuple[int, int] | None = None,
+    colors: int = 96,
+    pad_px: int = 2,
+    alpha_from_luma: bool = False,
+) -> dict[str, Any]:
+    im = Image.open(src_path).convert("RGBA")
+    if target_size is not None and im.size != target_size:
+        im = im.resize(target_size, Image.Resampling.LANCZOS)
+    w, h = im.size
+    arr = np.asarray(im, dtype=np.float32)
+    if alpha_from_luma or float(arr[:, :, 3].min()) > 240.0:
+        # Derive clean alpha from luminance when Co Long additive textures store opaque alpha=255.
+        lum = np.max(arr[:, :, :3], axis=-1)
+        arr[:, :, 3] = np.where(arr[:, :, 3] < 240.0, arr[:, :, 3], np.clip((lum - 8.0) * (255.0 / 220.0), 0.0, 255.0))
+        im = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), "RGBA")
+    if pad_px > 0:
+        inner = im.resize((max(4, w - 2 * pad_px), max(4, h - 2 * pad_px)), Image.Resampling.LANCZOS)
+        canvas = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        canvas.paste(inner, (pad_px, pad_px))
+        im = canvas
+    q = im.quantize(colors=colors, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).convert("RGBA")
+    out_arr = np.asarray(q, dtype=np.uint8).copy()
+    out_arr[0, :, 3] = 0
+    out_arr[-1, :, 3] = 0
+    out_arr[:, 0, 3] = 0
+    out_arr[:, -1, 3] = 0
+    dst_path.parent.mkdir(parents=True, exist_ok=True)
+    Image.fromarray(out_arr, "RGBA").save(dst_path, optimize=True, compress_level=9)
+    check = np.asarray(Image.open(dst_path).convert("RGBA"))
+    b_max = int(max(check[0, :, 3].max(), check[-1, :, 3].max(), check[:, 0, 3].max(), check[:, -1, 3].max()))
+    if b_max != 0:
+        raise RuntimeError(f"borderMaxAlpha != 0 for {dst_path}: {b_max}")
+    return {"bytes": dst_path.stat().st_size, "width": w, "height": h, "borderMaxAlpha": b_max}
+
+
+def pack_native_colong_da_cau_vfx(lib_dir: Path) -> dict[str, Any]:
+    """Extract missing native Co Long VFX textures for 133, 134, 091 within the 7.5MB VFX budget."""
+    tex_lib = lib_dir / "colong" / "vfx" / "textures"
+    vfx_dir = pk.VFX_DIR
+    tex_dir = vfx_dir / "textures"
+    manifest_path = vfx_dir / "manifest.json"
+    registry_path = vfx_dir / "vfx_slot_registry.json"
+
+    specs: list[dict[str, Any]] = [
+        {
+            "id": "tex_dc_flak_w",
+            "src": "flak1.png",
+            "size": None,
+            "colors": 48,
+            "pad_px": 1,
+            "alpha_luma": False,
+            "category": "impact_hit",
+            "element": "physical",
+            "rows": 1,
+            "cols": 1,
+            "blend": "alpha",
+            "hdrBoost": 1.15,
+            "role": "Native Co Long 133 black_flak_w dark splinter flak particles (border alpha=0)",
+        },
+        {
+            "id": "tex_dc_line_ray_w",
+            "src": "line_2_w.png",
+            "size": None,
+            "colors": 48,
+            "pad_px": 1,
+            "alpha_luma": True,
+            "category": "impact_hit",
+            "element": "physical",
+            "rows": 1,
+            "cols": 1,
+            "blend": "additive",
+            "hdrBoost": 1.65,
+            "role": "Native Co Long 133/134 hit_flashes_b line_2_w linear punch burst streak (border alpha=0)",
+        },
+        {
+            "id": "tex_dc_pale_hook_arc",
+            "src": "Trail_w_05.png",
+            "size": (256, 256),
+            "colors": 64,
+            "pad_px": 2,
+            "alpha_luma": True,
+            "category": "slash_trail",
+            "element": "physical",
+            "rows": 1,
+            "cols": 1,
+            "blend": "alpha",
+            "hdrBoost": 1.35,
+            "role": "Native Co Long 134 wind_daoguang_w_03_pale_02 pale wind hook ribbon (border alpha=0)",
+        },
+        {
+            "id": "tex_dc_electric_absorb",
+            "src": "electric_current_w.png",
+            "size": (256, 256),
+            "colors": 64,
+            "pad_px": 2,
+            "alpha_luma": True,
+            "category": "element_metal",
+            "element": "metal",
+            "rows": 1,
+            "cols": 1,
+            "blend": "additive",
+            "hdrBoost": 1.85,
+            "role": "Native Co Long 091 vfx_electric_circle_absorb & electric_rotation_bu azure charge arc (border alpha=0)",
+        },
+        {
+            "id": "tex_dc_thunderball_w",
+            "src": "thunderball_w.png",
+            "size": (256, 256),
+            "colors": 64,
+            "pad_px": 2,
+            "alpha_luma": True,
+            "category": "element_metal",
+            "element": "metal",
+            "rows": 1,
+            "cols": 1,
+            "blend": "additive",
+            "hdrBoost": 2.0,
+            "role": "Native Co Long 091 electric_thunderball_bu_s_02 azure lightning sphere (border alpha=0)",
+        },
+        {
+            "id": "tex_dc_shield_ring_w",
+            "src": "ShieldCollision.png",
+            "size": (256, 256),
+            "colors": 64,
+            "pad_px": 2,
+            "alpha_luma": False,
+            "category": "impact_hit",
+            "element": "physical",
+            "rows": 1,
+            "cols": 1,
+            "blend": "alpha",
+            "hdrBoost": 1.5,
+            "role": "Native Co Long 091 shieldcollision_w shock ring wave (border alpha=0)",
+        },
+    ]
+
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    by_id = {t["id"]: t for t in manifest["textures"]}
+    added: dict[str, Any] = {}
+    for sp in specs:
+        tid = sp["id"]
+        out_file = f"textures/{tid}.png"
+        info = _save_zero_border_rgba(
+            tex_lib / sp["src"],
+            tex_dir / f"{tid}.png",
+            target_size=sp["size"],
+            colors=sp["colors"],
+            pad_px=sp["pad_px"],
+            alpha_from_luma=sp["alpha_luma"],
+        )
+        added[tid] = info
+        entry = {
+            "id": tid,
+            "file": out_file,
+            "category": sp["category"],
+            "element": sp["element"],
+            "width": info["width"],
+            "height": info["height"],
+            "rows": sp["rows"],
+            "cols": sp["cols"],
+            "frameCount": sp["rows"] * sp["cols"],
+            "blendMode": sp["blend"],
+            "hdrBoost": sp["hdrBoost"],
+            "role": sp["role"],
+        }
+        if tid in by_id:
+            by_id[tid].update(entry)
+        else:
+            manifest["textures"].append(entry)
+            by_id[tid] = entry
+
+    total_bytes = 0
+    for m in manifest["meshes"]:
+        total_bytes += (vfx_dir / m["file"]).stat().st_size
+    for t in manifest["textures"]:
+        total_bytes += (vfx_dir / t["file"]).stat().st_size
+    manifest["textureCount"] = len(manifest["textures"])
+    manifest["meshCount"] = len(manifest["meshes"])
+    manifest["totalBytes"] = total_bytes
+    if total_bytes >= MAX_VFX_BYTES:
+        raise RuntimeError(f"VFX totalBytes {total_bytes} exceeds limit {MAX_VFX_BYTES}")
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+
+    reg = json.loads(registry_path.read_text(encoding="utf-8"))
+    if "slots" in reg and isinstance(reg["slots"], dict):
+        for sp in specs:
+            reg["slots"][sp["id"]] = {
+                "source": "native_colong",
+                "assetName": sp["src"],
+                "file": f"textures/{sp['id']}.png",
+            }
+        registry_path.write_text(json.dumps(reg, indent=2) + "\n", encoding="utf-8")
+
+    print(f"  [VFX] Packed {len(added)} native 133/134/091 textures, totalBytes={total_bytes} ({total_bytes / 1048576.0:.2f} MB < 7.50 MB)")
+    return {"added": added, "totalBytes": total_bytes}
+
+
 def main() -> None:
-    print("[DA CAU QUYEN] Baking public/assets/ws3d/actors/anims/hero_anim_vo_mon_quyen.glb...")
+    ap = argparse.ArgumentParser(description="Bake 1:1 Co Long hero_anim_vo_mon_quyen.glb and native 133/134/091 VFX.")
+    ap.add_argument("--skip-vfx", action="store_true", help="Skip native VFX delta extraction.")
+    args = ap.parse_args()
+
+    lib_dir = resolve_ready_lib_root()
+    print(f"[DA CAU QUYEN 1:1] Using Ready Library: {lib_dir}")
     donor_gltf, donor_bin = pk.load_glb_parts(pk.DONOR_CARRIER_GLB_PATH)
-    carrier_nodes = donor_gltf["nodes"]
+    carrier_nodes = json.loads(json.dumps(donor_gltf["nodes"]))
+    for nd in carrier_nodes:
+        if nd.get("name") == "HeroSaberAnimRig":
+            nd["name"] = "HeroDaCauQuyenAnimRig"
+
     cloth_sim = pk.ClothChainSimPy(carrier_nodes)
-    store = pk.ReadyLibClipStore(pk.READY_LIB_DIR, carrier_nodes)
+    store = UnifiedReadyLibStore(lib_dir, carrier_nodes)
 
     _, rest_w_rot_q = cloth_sim._compute_fk({}, np.zeros(3))
     rest_w_rot_mat = [quat_to_mat3(q) for q in rest_w_rot_q]
@@ -235,18 +525,17 @@ def main() -> None:
 
     baked_clips: list[dict[str, Any]] = []
 
-    # 1 & 2. Chinh Kich (gl_skill_empty_133): native LEFT fist -> also mirrored RIGHT fist
-    # Source frames 2..22 (peak at source f12 -> output f10 of 20 @ 28fps = 0.357s contact, 0.679s total)
-    ck_dys, ck_l_rots = sample_clip_window(store, "gl_skill_empty_133", 2.0, 22.0, 20)
+    # 1 & 2. Chinh Kich (gl_skill_empty_133): FULL 28f @ 24 FPS (0..27 -> 1.125s, timeline 1.1167s, contact f9 = 0.375s)
+    ck_dys, ck_l_rots = sample_raw_frames(store, "gl_skill_empty_133", [float(k) for k in range(28)])
     ck_r_rots = [mirror_pose_world_yz(r, d, cloth_sim, rest_w_rot_mat, mirror_idx) for r, d in zip(ck_l_rots, ck_dys)]
     enforce_hemisphere_continuity(ck_r_rots)
-    verify_mirror_symmetry(cloth_sim, ck_l_rots, ck_dys, ck_r_rots, "chinh_kich")
+    verify_mirror_symmetry(cloth_sim, ck_l_rots, ck_dys, ck_r_rots, "chinh_kich_1to1")
 
     for name, rots in (("attack_dc_chinh_kich_l", ck_l_rots), ("attack_dc_chinh_kich_r", ck_r_rots)):
-        cl, _, _, _ = pk.bake_single_clip(
+        cl, _, _, st = pk.bake_single_clip(
             name=name,
-            nf=20,
-            sfps=28.0,
+            nf=28,
+            sfps=24.0,
             is_loop=False,
             raw_dys=ck_dys,
             base_rots=rots,
@@ -254,23 +543,23 @@ def main() -> None:
             carrier_nodes=carrier_nodes,
             target_idle_pelv0=idle_pelv0,
             target_idle_rot0=idle_rot0,
-            recovery_blend_start=14,
-            start_blend_end=2,
+            recovery_blend_start=25,
+            start_blend_end=None,
         )
+        print(f"  [CLIP 1:1] {name:24s}: {st['frames']}f @ 24fps ({st['durationSec']}s), minFootY={st['minFootY']}m")
         baked_clips.append(cl)
 
-    # 3 & 4. Cau Quyen (gl_skill_empty_134): native RIGHT hook -> also mirrored LEFT hook
-    # Source frames 2..22 (peak at source f12 -> output f10 of 20 @ 28fps = 0.357s contact, 0.679s total)
-    cq_dys, cq_r_rots = sample_clip_window(store, "gl_skill_empty_134", 2.0, 22.0, 20)
+    # 3 & 4. Cau Quyen (gl_skill_empty_134): FULL 29f @ 24 FPS (0..28 -> 1.167s, contact f9 = 0.375s)
+    cq_dys, cq_r_rots = sample_raw_frames(store, "gl_skill_empty_134", [float(k) for k in range(29)])
     cq_l_rots = [mirror_pose_world_yz(r, d, cloth_sim, rest_w_rot_mat, mirror_idx) for r, d in zip(cq_r_rots, cq_dys)]
     enforce_hemisphere_continuity(cq_l_rots)
-    verify_mirror_symmetry(cloth_sim, cq_r_rots, cq_dys, cq_l_rots, "cau_quyen")
+    verify_mirror_symmetry(cloth_sim, cq_r_rots, cq_dys, cq_l_rots, "cau_quyen_1to1")
 
     for name, rots in (("attack_dc_cau_quyen_r", cq_r_rots), ("attack_dc_cau_quyen_l", cq_l_rots)):
-        cl, _, _, _ = pk.bake_single_clip(
+        cl, _, _, st = pk.bake_single_clip(
             name=name,
-            nf=20,
-            sfps=28.0,
+            nf=29,
+            sfps=24.0,
             is_loop=False,
             raw_dys=cq_dys,
             base_rots=rots,
@@ -278,18 +567,18 @@ def main() -> None:
             carrier_nodes=carrier_nodes,
             target_idle_pelv0=idle_pelv0,
             target_idle_rot0=idle_rot0,
-            recovery_blend_start=14,
-            start_blend_end=2,
+            recovery_blend_start=26,
+            start_blend_end=None,
         )
+        print(f"  [CLIP 1:1] {name:24s}: {st['frames']}f @ 24fps ({st['durationSec']}s), minFootY={st['minFootY']}m")
         baked_clips.append(cl)
 
-    # 5. Tan Phach Hoi Sinh (gl_skill_empty_091): charged windup ("gong") 3rd hit
-    # Source frames 0..36 (windup f0..f13, explosive impact at source f17..f18 -> output f17 of 35 @ 28fps = 0.607s contact, 1.214s total)
-    tp_dys, tp_rots = sample_clip_window(store, "gl_skill_empty_091", 0.0, 36.0, 35)
-    cl_tp, _, _, _ = pk.bake_single_clip(
+    # 5. Tan Phach Hoi Sinh (gl_skill_empty_091): FULL 41f @ 24 FPS (0..40 -> 1.667s, Hit 1 f16 = 0.667s, Hit 2 f22 = 0.917s)
+    tp_dys, tp_rots = sample_raw_frames(store, "gl_skill_empty_091", [float(k) for k in range(41)])
+    cl_tp, _, _, st_tp = pk.bake_single_clip(
         name="attack_dc_tan_phach_3",
-        nf=35,
-        sfps=28.0,
+        nf=41,
+        sfps=24.0,
         is_loop=False,
         raw_dys=tp_dys,
         base_rots=tp_rots,
@@ -297,13 +586,17 @@ def main() -> None:
         carrier_nodes=carrier_nodes,
         target_idle_pelv0=idle_pelv0,
         target_idle_rot0=idle_rot0,
-        recovery_blend_start=27,
-        start_blend_end=2,
+        recovery_blend_start=38,
+        start_blend_end=None,
     )
+    print(f"  [CLIP 1:1] {'attack_dc_tan_phach_3':24s}: {st_tp['frames']}f @ 24fps ({st_tp['durationSec']}s), minFootY={st_tp['minFootY']}m")
     baked_clips.append(cl_tp)
 
     info = pk.pack_baked_clips_to_glb(donor_gltf, donor_bin, carrier_nodes, baked_clips, OUT_GLB_PATH)
-    print(f"[DONE] {OUT_GLB_PATH.name}: {info['kb']} KB, clips={[c['name'] for c in baked_clips]}")
+    print(f"[DONE ANIMS] {OUT_GLB_PATH.name}: {info['kb']} KB, clips={[c['name'] for c in baked_clips]}")
+
+    if not args.skip_vfx:
+        pack_native_colong_da_cau_vfx(lib_dir)
 
 
 if __name__ == "__main__":

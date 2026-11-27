@@ -881,6 +881,7 @@ def bake_single_clip(
     start_blend_end: int | None = None,
     min_foot_z_target: float = GROUND_TARGET_FOOT_Z,
     root_xz_frames: np.ndarray | None = None,
+    require_idle_end: bool = True,
 ) -> tuple[dict[str, Any], np.ndarray, dict[int, np.ndarray], dict[str, Any]]:
     if any(tok in name.lower() for tok in FORBIDDEN_CLIP_TOKENS):
         raise ValueError(f"Forbidden clip token in {name}")
@@ -1078,7 +1079,7 @@ def bake_single_clip(
         f"right=[{float(right_series.min()):+.2f},{float(right_series.max()):+.2f}]m, "
         f"pelvZ=[{pelv_min_z:+.4f},{pelv_max_z:+.4f}], minFootY={min_fy_final:.3f}m, endDiff={max_idle_diff:.4f}deg"
     )
-    if max_idle_diff > 0.05:
+    if require_idle_end and max_idle_diff > 0.05:
         raise RuntimeError(f"Clip '{name}' exceeds maxRotDiff <= 0.05 deg: {max_idle_diff:.5f}")
     if pelv_min_z < -0.02:
         raise RuntimeError(f"Clip '{name}' violates pelvisMinZ >= -0.02: {pelv_min_z:+.5f}")

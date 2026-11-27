@@ -57,6 +57,7 @@ export interface ActorVisualBinding {
   clonedTex: THREE.Texture | null
   celActor: Ws3dCelActorInstance | null
   celPackId: string | null
+  lastEnemyHurtSeq?: number
   desiredWeaponVisible?: boolean
   desiredModularWeaponId?: string | null
   lastSheetKey: string
@@ -263,6 +264,23 @@ export async function hydrateHeroExtraAnimPack(
   if (clips?.length) cel.registerExtraClips(clips)
 }
 
+export async function hydrateEnemyHurtAnimPack(
+  celCache: Ws3dCelActorCache,
+  binding: ActorVisualBinding,
+  packId: string,
+  isDisposed: () => boolean,
+): Promise<void> {
+  const cel = binding.celActor
+  if (!cel || isDisposed()) return
+  const animPackPath =
+    packId === 'mob_moc_nhan_za001'
+      ? 'assets/ws3d/actors/anims/enemy_anim_moc_nhan_hurt.glb'
+      : 'assets/ws3d/actors/anims/enemy_anim_colong_hurt.glb'
+  const clips = await celCache.loadAnimPackClips(animPackPath)
+  if (isDisposed() || binding.celActor !== cel || binding.celPackId !== packId) return
+  if (clips?.length) cel.registerExtraClips(clips)
+}
+
 export function resolveHeroEquipmentVisuals(
   poseKey: string,
   equippedWeaponType: string | undefined,
@@ -310,6 +328,7 @@ export function stepBindingCelVisuals(
   options: {
     readonly isHero: boolean; readonly occluded: boolean; readonly hitFlashMs: number; readonly alive: boolean
     readonly yawAngle?: number; readonly animClipOverride?: string; readonly animStartOffsetSec?: number
+    readonly forceRestartAnim?: boolean
     readonly weaponVisible?: boolean; readonly activeModularWeaponId?: string | null; readonly aimYawOverrideRad?: number | null
     readonly weaponAuraKind?: string | null; readonly weaponAuraTex?: THREE.Texture | null; readonly visibilityOverride?: boolean
   },
@@ -323,7 +342,10 @@ export function stepBindingCelVisuals(
   const distToHeroM = options.isHero ? 0 : heroPos.distanceTo(binding.group.position)
   if (options.weaponVisible !== undefined) { binding.desiredWeaponVisible = options.weaponVisible; cel.setWeaponPropVisible(options.weaponVisible) }
   if (options.activeModularWeaponId !== undefined) { binding.desiredModularWeaponId = options.activeModularWeaponId; cel.setActiveModularWeapon(options.activeModularWeaponId) }
-  cel.setPose(action, direction, dtSec, distToHeroM, options.isHero, options.animClipOverride, options.aimYawOverrideRad, options.animStartOffsetSec ?? 0)
+  cel.setPose(
+    action, direction, dtSec, distToHeroM, options.isHero,
+    options.animClipOverride, options.aimYawOverrideRad, options.animStartOffsetSec ?? 0, options.forceRestartAnim ?? false,
+  )
   // Keep contact shadow & floating nameplate tracking Hero/Actor live 3D pelvis (jumps & lunges, #653).
   cel.getLivePelvisOffset(TMP_LIVE_PELVIS_OFFSET)
   const liftY = TMP_LIVE_PELVIS_OFFSET.y > 0.08 ? TMP_LIVE_PELVIS_OFFSET.y : 0

@@ -389,6 +389,35 @@ describe('architecture: WS 3D v2 multi-tier scenes, decoupled skin slots, modula
       for (const forbidden of WUXIA_FORBIDDEN_POSES) {
         expect(vdQuyenNames.has(forbidden)).toBe(false)
       }
+
+      // Validate Vo Mon Da Cau Quyen 1:1 Hero anim pack + shared Co Long humanoid & Moc Nhan target hurt packs.
+      const dcQuyenGlb = assertSafeRelativePathString(actorsDir, 'anims/hero_anim_vo_mon_quyen.glb', 'actors.anims.da_cau')
+      const colongHurtGlb = assertSafeRelativePathString(actorsDir, 'anims/enemy_anim_colong_hurt.glb', 'actors.anims.colong_hurt')
+      const mocNhanHurtGlb = assertSafeRelativePathString(actorsDir, 'anims/enemy_anim_moc_nhan_hurt.glb', 'actors.anims.moc_nhan_hurt')
+      assertValidGlbFile(dcQuyenGlb, Math.round(1.2 * 1024 * 1024))
+      assertValidGlbFile(colongHurtGlb, 600 * 1024)
+      assertValidGlbFile(mocNhanHurtGlb, 480 * 1024)
+      const readClipNames = (glbFile: string): Set<string> => {
+        const b = fs.readFileSync(glbFile)
+        const j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8')) as { animations?: Array<{ name?: string }> }
+        return new Set((j.animations ?? []).map((a) => a.name ?? ''))
+      }
+      const dcNames = readClipNames(dcQuyenGlb)
+      for (const clipName of [
+        'attack_dc_chinh_kich_l', 'attack_dc_chinh_kich_r', 'attack_dc_cau_quyen_r', 'attack_dc_cau_quyen_l', 'attack_dc_tan_phach_3',
+      ]) {
+        expect(dcNames.has(clipName), `hero_anim_vo_mon_quyen.glb missing ${clipName}`).toBe(true)
+      }
+      const hurtClips = [
+        'hurt_colong_l1', 'hurt_colong_r1', 'hurt_colong_t1', 'hurt_colong_d1',
+        'hurt_colong_b1', 'hurt_colong_bighurt', 'hurt_colong_burst', 'hurt_colong_die',
+      ]
+      const humHurtNames = readClipNames(colongHurtGlb)
+      const mocHurtNames = readClipNames(mocNhanHurtGlb)
+      for (const clipName of hurtClips) {
+        expect(humHurtNames.has(clipName), `enemy_anim_colong_hurt.glb missing ${clipName}`).toBe(true)
+        expect(mocHurtNames.has(clipName), `enemy_anim_moc_nhan_hurt.glb missing ${clipName}`).toBe(true)
+      }
     }
 
     expect(NPC_ARCHETYPE_PACK_IDS).toHaveLength(34)

@@ -178,8 +178,16 @@ export const skillRepeatHitSpecSchema = z
     intervalSec: z.number().finite().min(0.08).max(1.5),
     firstPulseDelaySec: z.number().finite().min(0.04).max(1.5).optional(),
     suppressInitialStageHit: z.boolean().optional(),
-    perHitPowerRatio: z.number().finite().min(0.02).max(1.0),
+    initialHitUseStageSpec: z.boolean().optional(),
+    perHitPowerRatio: z.number().finite().min(0.02).max(2.0),
+    perHitFlatBonusScale: z.number().finite().min(0).max(3.0).optional(),
     perHitBreakDamage: z.number().finite().min(0).max(40).default(0),
+    perHitKnockbackPx: z.number().finite().min(0).max(120).optional(),
+    perHitStaggerSec: z.number().finite().min(0).max(1.2).optional(),
+    perHitTargetHurtAnimClip: z.string().min(1).optional(),
+    perHitTargetHeavyHurtAnimClip: z.string().min(1).optional(),
+    perHitBurstKind: z.string().min(1).optional(),
+    perHitVfx3d: skillVfx3dSpecSchema.optional(),
     applySealOnExtraHits: z.boolean().default(false),
   })
   .strict()

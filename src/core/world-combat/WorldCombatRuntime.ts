@@ -101,8 +101,9 @@ export class WorldCombatRuntime {
       getExtraIncomingDamageMultiplier: (p) => this.baguaTracker.getIncomingMpDrMultiplier(p),
       onClearTarget: (id) => this.baguaTracker.clearTarget(id),
       onPlayerSkillHitLanded: (ev) => {
-        if (ev.skill.scalesWithDaCauQuyen && ev.hitGroupId !== this.lastDaCauCountedHitGroupId) {
-          this.lastDaCauCountedHitGroupId = ev.hitGroupId
+        const punchGroupKey = ev.castGroupId ?? ev.hitGroupId
+        if (ev.skill.scalesWithDaCauQuyen && punchGroupKey !== this.lastDaCauCountedHitGroupId) {
+          this.lastDaCauCountedHitGroupId = punchGroupKey
           handleDaCauQuyenPunchHit({
             skill: ev.skill, target: ev.target, playerPos: ev.player.position,
             m2Context: this.m2Context, nextSeq: () => ++this.eventSeq, pushVfx: (v) => this.pushVfx(v),

@@ -117,23 +117,28 @@ describe('Core: DaCauQuyenMastery', () => {
     expect(sT3.armorPierceFraction).toBeGreaterThanOrEqual(0.08)
     expect(sT3.damageComponents).toEqual([{ kind: 'physical', ratio: 1 }])
 
-    // T6 (60,000 punches): 3 stages, 3rd hit is charged Tan Phach Hoi Sinh with windup VFX & 1.75x damage/flat scaling
+    // T6 (60,000 punches): 3 stages, 3rd hit is 1:1 Co Long 091 (2 hits: 0.65x @ 0.67s + 1.10x @ 0.92s = 1.75x total)
     prog.daCauQuyen!.punchCount = 60_000
     const sT6 = applyDaCauQuyenScalingToSkill(baseAuto, prog)
     expect(sT6.stages).toHaveLength(3)
     const fin = sT6.stages[2]!
     expect(fin.animClipOverride).toBe('attack_dc_tan_phach_3')
-    expect(fin.stagePowerRatio).toBe(1.75)
-    expect(fin.flatBonusDamageScale).toBe(1.75)
-    expect(fin.windupVfx3d?.presetId).toBe('da_cau_tan_phach_windup')
-    expect(fin.vfx.vfx3d?.presetId).toBe('da_cau_tan_phach_impact')
+    expect(fin.stagePowerRatio).toBe(0.65)
+    expect(fin.flatBonusDamageScale).toBe(0.65)
+    expect(fin.targetHurtAnimClip).toBe('hurt_colong_l1')
+    expect(fin.vfx.vfx3d?.presetId).toBe('colong_091_tan_phach_cast')
+    expect(fin.repeatHitSpec?.hitCount).toBe(2)
+    expect(fin.repeatHitSpec?.perHitPowerRatio).toBe(1.1)
+    expect(fin.repeatHitSpec?.perHitFlatBonusScale).toBe(1.1)
+    expect(fin.repeatHitSpec?.perHitTargetHurtAnimClip).toBe('hurt_colong_t1')
+    expect(fin.repeatHitSpec?.perHitVfx3d?.presetId).toBe('colong_091_tan_phach_hit2')
     expect(sT6.damageComponents).toEqual([
       { kind: 'physical', ratio: 0.78 },
       { kind: 'primordial', ratio: 0.22 },
     ])
   })
 
-  it('deals strictly higher damage with y/100 linear bonus, primordial evolution, and 1.75x charged 3rd hit', () => {
+  it('deals strictly higher damage with y/100 linear bonus, primordial evolution, and 1.75x 2-hit 091 finisher', () => {
     const pipeline = new CombatHitPipeline()
     pipeline.setRandomSource(() => 0.99)
     const hero = makeEntity('hero', 200, 0)
@@ -156,16 +161,23 @@ describe('Core: DaCauQuyenMastery', () => {
       armorPierceFraction: skill10.armorPierceFraction, unevadable: true,
     })
     const stage3 = skill10.stages[2]!
-    const hit10Charged = pipeline.resolveActionHit(hero, armoredBoss, {
-      hitGroupId: 'hg_10_charged', damageType: skill10.damageType, components: skill10.damageComponents,
+    const hit10Phase1 = pipeline.resolveActionHit(hero, armoredBoss, {
+      hitGroupId: 'hg_10_091_p1', damageType: skill10.damageType, components: skill10.damageComponents,
       powerMultiplier: skill10.powerMultiplier * stage3.stagePowerRatio,
       flatBonusDamage: (skill10.flatBonusDamage ?? 0) * (stage3.flatBonusDamageScale ?? 1),
       armorPierceFraction: (skill10.armorPierceFraction ?? 0) + (stage3.armorPierceFraction ?? 0),
       unevadable: true,
     })
+    const hit10Phase2 = pipeline.resolveActionHit(hero, armoredBoss, {
+      hitGroupId: 'hg_10_091_p2', damageType: skill10.damageType, components: skill10.damageComponents,
+      powerMultiplier: skill10.powerMultiplier * (stage3.repeatHitSpec?.perHitPowerRatio ?? 1.1),
+      flatBonusDamage: (skill10.flatBonusDamage ?? 0) * (stage3.repeatHitSpec?.perHitFlatBonusScale ?? 1.1),
+      armorPierceFraction: (skill10.armorPierceFraction ?? 0) + (stage3.armorPierceFraction ?? 0),
+      unevadable: true,
+    })
 
     expect(hit10Fast.finalDamage).toBeGreaterThan(hit0.finalDamage + 9_900)
-    expect(hit10Charged.finalDamage).toBeGreaterThan(hit10Fast.finalDamage * 1.65)
+    expect(hit10Phase1.finalDamage + hit10Phase2.finalDamage).toBeGreaterThan(hit10Fast.finalDamage * 1.65)
   })
 
   it('permanently forfeits Tattered Page and Da Cau Quyen upon joining any sect and falls back to plain Vo Mon Tan Tu on exit', () => {

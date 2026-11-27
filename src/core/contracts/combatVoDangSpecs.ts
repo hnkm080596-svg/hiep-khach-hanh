@@ -4,7 +4,7 @@
 
 import { z } from 'zod'
 
-export const HERO_STANCE_VISUAL_MODES = ['standard', 'floating_back_swords'] as const
+const HERO_STANCE_VISUAL_MODES = ['standard', 'floating_back_swords'] as const
 export const heroStanceVisualModeSchema = z.enum(HERO_STANCE_VISUAL_MODES)
 export type HeroStanceVisualMode = z.infer<typeof heroStanceVisualModeSchema>
 

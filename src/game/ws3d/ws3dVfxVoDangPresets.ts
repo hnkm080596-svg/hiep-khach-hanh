@@ -33,7 +33,6 @@ export interface TargetTaijiSlotView {
   readonly midWx: number; readonly midY: number; readonly midWz: number; readonly aimYawRad: number; readonly yawRad: number
   readonly elapsedSec: number; readonly mesh: THREE.Mesh; readonly material: THREE.ShaderMaterial
 }
-export type OpenTaijiSeal = TargetTaijiSlotView
 export interface BisectTaijiSlotView {
   readonly active: boolean; readonly wx: number; readonly wy: number; readonly wz: number
   readonly midWx: number; readonly midY: number; readonly midWz: number

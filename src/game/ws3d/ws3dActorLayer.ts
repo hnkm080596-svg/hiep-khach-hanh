@@ -10,8 +10,9 @@ import {
 } from './ws3dActorCanvas'
 import {
   createActorBinding, createActorSharedAssets, createHeroRestRingMesh, createTargetRingMesh,
-  disposeActorBinding, disposeActorSharedAssets, hydrateHeroExtraAnimPack, hydrateHeroSharedWeaponAndAnims, loadCelActorForBinding,
-  normalizePoseKey, resolveHeroEquipmentVisuals, resolveNpcDialogPose, stepActorSpriteSheet, stepBindingCelVisuals,
+  disposeActorBinding, disposeActorSharedAssets, hydrateEnemyHurtAnimPack, hydrateHeroExtraAnimPack,
+  hydrateHeroSharedWeaponAndAnims, loadCelActorForBinding, normalizePoseKey, resolveHeroEquipmentVisuals,
+  resolveNpcDialogPose, stepActorSpriteSheet, stepBindingCelVisuals,
   type ActorSharedAssets, type ActorVisualBinding, type Ws3dNpcNodeDiagnostic, type Ws3dPlayerRendererDiagnostic,
 } from './ws3dActorUi'
 import type { Ws3dAssetCache } from './ws3dAssets'
@@ -105,6 +106,8 @@ export class Ws3dActorLayer {
         for (const animPath of HERO_EXTRA_ANIM_PACKS) {
           void hydrateHeroExtraAnimPack(this.celCache, binding, animPath, () => this.disposed)
         }
+      } else if (ok && binding !== this.hero && !this.disposed) {
+        void hydrateEnemyHurtAnimPack(this.celCache, binding, packId, () => this.disposed)
       }
     })
     const manifest = await this.assetCache.loadSpritePackManifest(packId)
@@ -362,16 +365,24 @@ export class Ws3dActorLayer {
 
   private stepSingleEnemyEntry(entry: EnemyActorEntry, enemy: WorldActorVisualState, ctx: ActorFrameCtx): void {
     entry.container.x = enemy.x; entry.container.y = enemy.y
-    const shake = enemy.pose === 'hurt' ? Math.sin(ctx.elapsedSec * 48) * 0.08 : 0
+    const shake = enemy.pose === 'hurt' && !entry.binding.celActor ? Math.sin(ctx.elapsedSec * 48) * 0.08 : 0
     const pos = this.coordMapper.coreToWorldXZ(enemy.x, enemy.y)
     entry.binding.group.position.set(pos.wx + shake, this.groundHeightFn(pos.wx, pos.wz), pos.wz)
 
     const packId = enemy.spritePackId.trim() || 'mob_son_tac_bc003'
     if (packId !== entry.binding.requestedPackId) void this.loadActorPack(entry.binding, packId)
     const poseKey = normalizePoseKey(enemy.pose)
+    const hurtClip = poseKey === 'hurt' || poseKey === 'die' ? (enemy.activeHurtClip ?? undefined) : undefined
+    const forceRestartAnim =
+      poseKey === 'hurt' &&
+      enemy.hurtAnimSeq !== undefined &&
+      enemy.hurtAnimSeq > 0 &&
+      enemy.hurtAnimSeq !== entry.binding.lastEnemyHurtSeq
+    if (enemy.hurtAnimSeq !== undefined) entry.binding.lastEnemyHurtSeq = enemy.hurtAnimSeq
     stepActorSpriteSheet(this.assetCache, entry.binding, poseKey, enemy.facing, ctx.elapsedSec, () => this.disposed)
     stepBindingCelVisuals(entry.binding, poseKey, enemy.facing, ctx.dtSec, ctx.heroPos, ctx.dayNight, {
       isHero: false, occluded: false, hitFlashMs: enemy.hitFlashRemainingMs, alive: enemy.alive, yawAngle: ctx.yawAngle,
+      animClipOverride: hurtClip, forceRestartAnim,
     })
     entry.binding.spriteMesh.rotation.set(0, ctx.yawAngle, 0)
     entry.binding.labelMesh.rotation.set(0, ctx.yawAngle, 0)
