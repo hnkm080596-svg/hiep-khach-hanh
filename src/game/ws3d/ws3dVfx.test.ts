@@ -276,12 +276,23 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
     input.dispose()
   })
 
-  it('renders wrong_weapon callout and layered Da Cau Quyen 3-hit punch VFX (jab flash, hook ink, finisher crater)', () => {
+  it('renders wrong_weapon callout and clean 1:1 Co Long impact billboards (zero invented rings/arcs) for Da Cau Quyen', () => {
     const style = resolveCombatCalloutStyle('wrong_weapon', 'combat.callout.wrongWeapon')
     expect(style?.label).toBe('Binh khí không phù hợp!')
     expect(style?.color).toBe('#ff7a5c')
 
     const vfx = new Ws3dVfxLayer(null)
+    const internal = vfx as unknown as {
+      pools: { getActiveMeshCount(): number }
+      decals: { getActiveBurstCount(): number }
+    }
+    const getDaCauActiveSlots = (): string[] => {
+      const group = vfx.root.getObjectByName('WS3D_DaCauQuyenVfx')
+      if (!group) return []
+      return group.children
+        .filter((ch) => ch.visible)
+        .map((ch) => (ch.userData as { textureSlot?: string }).textureSlot ?? 'hand_orb')
+    }
     vfx.setHeroHandPositionResolver((l, r) => {
       l.set(18.1, 1.1, 11.0)
       r.set(18.5, 1.1, 11.2)
@@ -296,7 +307,7 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
       },
       {
         id: 'vfx_dcq_1', kind: 'skill_burst', burstKind: 'punch_jab', vfxPackId: null,
-        x: 1932, y: 1107, rotationRad: 0, radiusPx: 78, worldScale: 1,
+        x: 1932, y: 1107, rotationRad: 0, radiusPx: 96, worldScale: 1,
         anchorPlane: 'body_25d', verticalOffsetPx: -18, element: 'physical', delayMs: 0, ttlMs: 420,
         vfx3d: {
           presetId: 'colong_133_chinh_kich_l', meshKind: 'thrust_cone', textureSlot: 'tex_dc_line_ray_w',
@@ -305,17 +316,31 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
         },
       },
     ])
-    for (let i = 0; i < 8; i += 1) {
+    // Zero windup meshes before t = 0.367s contact, and zero shared pool slash/ring meshes.
+    vfx.update(0.1, 1932, 1107, 0, { nightFactor: 0, playerActiveAnimClip: 'attack_dc_chinh_kich_l' })
+    expect(getDaCauActiveSlots()).toEqual([])
+    expect(internal.pools.getActiveMeshCount()).toBe(0)
+    expect(internal.decals.getActiveBurstCount()).toBe(0)
+    expect(vfx.getVfxStats().activeMeshFxCount).toBe(0)
+
+    for (let i = 0; i < 6; i += 1) {
       vfx.update(0.05, 1932, 1107, 0, { nightFactor: 0, playerActiveAnimClip: 'attack_dc_chinh_kich_l' })
     }
-    const dcPools = (vfx as unknown as { pools: { meshPool: Array<{ active: boolean; textureSlot: string; blendMode: string }> } }).pools
-    expect(dcPools.meshPool.some((s) => s.active && s.textureSlot === 'tex_dc_flak_w' && s.blendMode === 'alpha')).toBe(true)
-    expect(dcPools.meshPool.some((s) => s.active && s.textureSlot === 'tex_dc_line_ray_w')).toBe(true)
-    expect(dcPools.meshPool.some((s) => s.active && s.textureSlot === 'tex_fx_fog_dust_8x8')).toBe(true)
+    expect(internal.pools.getActiveMeshCount()).toBe(0)
+    expect(internal.decals.getActiveBurstCount()).toBe(0)
+    const slots133 = getDaCauActiveSlots()
+    expect(vfx.getVfxStats().activeMeshFxCount).toBe(slots133.length)
+    expect(slots133).toContain('tex_dc_flak_w')
+    expect(slots133).toContain('tex_dc_line_ray_w')
+    expect(slots133).toContain('tex_hit_flash_burst')
+    expect(slots133).not.toContain('tex_fx_fog_dust_8x8')
+
+    // Let 133 billboards expire before testing 134 Cau Quyen.
+    vfx.update(0.3, 1932, 1107, 0, { nightFactor: 0, playerActiveAnimClip: 'idle' })
 
     vfx.enqueueEvents([{
       id: 'vfx_dcq_2', kind: 'skill_burst', burstKind: 'punch_hook', vfxPackId: null,
-      x: 1932, y: 1107, rotationRad: 0.2, radiusPx: 82, worldScale: 1.05,
+      x: 1932, y: 1107, rotationRad: 0.2, radiusPx: 98, worldScale: 1.05,
       anchorPlane: 'body_25d', verticalOffsetPx: -18, element: 'physical', delayMs: 0, ttlMs: 420,
       vfx3d: {
         presetId: 'colong_134_cau_quyen_r', meshKind: 'slash_arc_wide', textureSlot: 'tex_dc_pale_hook_arc',
@@ -323,19 +348,33 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
         hitstopMs: 0, cameraShakePx: 1.2, groundConform: false,
       },
     }])
+    // Zero windup crescent arc at t = 0.25s on Cau Quyen!
     for (let i = 0; i < 6; i += 1) {
       vfx.update(0.05, 1932, 1107, 0, { nightFactor: 0, playerActiveAnimClip: 'attack_dc_cau_quyen_r' })
     }
-    expect(dcPools.meshPool.some((s) => s.active && s.textureSlot === 'tex_dc_pale_hook_arc' && s.blendMode === 'alpha')).toBe(true)
-    for (let i = 0; i < 3; i += 1) {
+    expect(getDaCauActiveSlots()).not.toContain('tex_dc_pale_hook_arc')
+    expect(getDaCauActiveSlots()).toEqual([])
+    expect(internal.pools.getActiveMeshCount()).toBe(0)
+    expect(internal.decals.getActiveBurstCount()).toBe(0)
+    expect(vfx.getVfxStats().activeMeshFxCount).toBe(0)
+
+    for (let i = 0; i < 2; i += 1) {
       vfx.update(0.05, 1932, 1107, 0, { nightFactor: 0, playerActiveAnimClip: 'attack_dc_cau_quyen_r' })
     }
+    const slots134 = getDaCauActiveSlots()
+    expect(slots134).toContain('tex_dc_line_ray_w')
+    expect(slots134).toContain('tex_hit_flash_burst')
+    expect(slots134).not.toContain('tex_dc_pale_hook_arc')
+    expect(internal.pools.getActiveMeshCount()).toBe(0)
+    expect(internal.decals.getActiveBurstCount()).toBe(0)
+    expect(vfx.getVfxStats().activeMeshFxCount).toBe(slots134.length)
     expect(vfx.consumePresentationImpulses().cameraShakePx).toBeGreaterThanOrEqual(1.2)
 
-    // Native 091 charge spawns hand-tracked orb during 0.00-0.66s and Hit 1 thunderball/shield at 0.667s.
+    // Let 134 expire, then verify 091 orb + absorb during windup and Hit 1 / Hit 2 billboards (zero floor decals).
+    vfx.update(0.3, 1932, 1107, 0, { nightFactor: 0, playerActiveAnimClip: 'idle' })
     vfx.enqueueEvents([{
       id: 'vfx_dcq_tp_cast', kind: 'skill_burst', burstKind: 'punch_tan_phach', vfxPackId: null,
-      x: 1932, y: 1107, rotationRad: 0, radiusPx: 108, worldScale: 1.35,
+      x: 1932, y: 1107, rotationRad: 0, radiusPx: 112, worldScale: 1.35,
       anchorPlane: 'body_25d', verticalOffsetPx: 0, element: 'physical', delayMs: 0, ttlMs: 450,
       vfx3d: {
         presetId: 'colong_091_tan_phach_cast', meshKind: 'shockwave_ring', textureSlot: 'tex_dc_thunderball_w',
@@ -344,17 +383,27 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
       },
     }])
     vfx.update(0.05, 1932, 1107, 0, { nightFactor: 0, playerActiveAnimClip: 'attack_dc_tan_phach_3' })
-    expect(dcPools.meshPool.some((s) => s.active && s.textureSlot === 'tex_dc_electric_absorb')).toBe(true)
+    const slots091Windup = getDaCauActiveSlots()
+    expect(slots091Windup).toContain('tex_dc_electric_absorb')
+    expect(slots091Windup).toContain('hand_orb')
+    expect(internal.pools.getActiveMeshCount()).toBe(0)
+    expect(internal.decals.getActiveBurstCount()).toBe(0)
+    expect(vfx.getVfxStats().activeMeshFxCount).toBe(slots091Windup.length)
+
     for (let i = 0; i < 7; i += 1) {
       vfx.update(0.1, 1932, 1107, 0, { nightFactor: 0, playerActiveAnimClip: 'attack_dc_tan_phach_3' })
     }
-    expect(dcPools.meshPool.some((s) => s.active && s.textureSlot === 'tex_dc_thunderball_w')).toBe(true)
-    expect(dcPools.meshPool.some((s) => s.active && s.textureSlot === 'tex_dc_shield_ring_w')).toBe(true)
+    const slots091Hit1 = getDaCauActiveSlots()
+    expect(slots091Hit1).toContain('tex_dc_thunderball_w')
+    expect(slots091Hit1).toContain('tex_hit_flash_burst')
+    expect(slots091Hit1).not.toContain('tex_dc_shield_ring_w')
+    expect(internal.pools.getActiveMeshCount()).toBe(0)
+    expect(internal.decals.getActiveBurstCount()).toBe(0)
+    expect(vfx.getVfxStats().activeMeshFxCount).toBe(slots091Hit1.length)
 
-    // Hit 2 burst preset spawns shockwave/flak debris with heavy hitstop/shake impulses.
     vfx.enqueueEvents([{
       id: 'vfx_dcq_tp_hit2', kind: 'skill_burst', burstKind: 'melee_burst', vfxPackId: null,
-      x: 1932, y: 1107, rotationRad: 0, radiusPx: 108, worldScale: 1.35,
+      x: 1932, y: 1107, rotationRad: 0, radiusPx: 112, worldScale: 1.35,
       anchorPlane: 'ground_25d', verticalOffsetPx: 0, element: 'physical', delayMs: 0, ttlMs: 420,
       vfx3d: {
         presetId: 'colong_091_tan_phach_hit2', meshKind: 'shockwave_ring', textureSlot: 'tex_dc_shield_ring_w',
@@ -363,6 +412,11 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
       },
     }])
     vfx.update(0.016, 1932, 1107, 0, { nightFactor: 0, playerActiveAnimClip: 'attack_dc_tan_phach_3' })
+    expect(internal.pools.getActiveMeshCount()).toBe(0)
+    expect(internal.decals.getActiveBurstCount()).toBe(0)
+    const slots091Hit2 = getDaCauActiveSlots()
+    expect(slots091Hit2).toContain('tex_dc_thunderball_w')
+    expect(vfx.getVfxStats().activeMeshFxCount).toBe(slots091Hit2.length)
     expect(vfx.consumePresentationImpulses()).toEqual({ hitstopMs: 32, cameraShakePx: 4.0 })
     vfx.dispose()
   })

@@ -124,8 +124,35 @@ def compute_world_rots(
     return w_rot
 
 
+def resample_root_motion_xz(rm_data: dict[str, Any], clip_name: str, indices: list[float], blend_start: int | None) -> np.ndarray:
+    """Linearly resample Unity Bip001 Pelvis (fwdM, rightM) curve for Co Long hurt recoil."""
+    frames = rm_data["clips"][clip_name]["frames"]
+    n_src = len(frames)
+    nf = len(indices)
+    out = np.zeros((nf, 2), dtype=np.float64)
+    for k, fc in enumerate(indices):
+        c_val = max(0.0, min(float(n_src - 1), float(fc)))
+        i0 = int(math.floor(c_val))
+        i1 = min(n_src - 1, i0 + 1)
+        alpha = c_val - i0
+        fwd = float(frames[i0]["fwdM"]) * (1.0 - alpha) + float(frames[i1]["fwdM"]) * alpha
+        rt = float(frames[i0]["rightM"]) * (1.0 - alpha) + float(frames[i1]["rightM"]) * alpha
+        if blend_start is not None and k >= blend_start:
+            u = (k - blend_start) / float(max(1, (nf - 1) - blend_start))
+            w = 1.0 - pk.smoothstep01(u)
+            fwd *= w
+            rt *= w
+        out[k, 0] = fwd
+        out[k, 1] = rt
+    out[0, :] = 0.0
+    if blend_start is not None:
+        out[-1, :] = 0.0
+    return out
+
+
 def bake_humanoid_hurt_pack(store: dc.UnifiedReadyLibStore, out_path: Path) -> dict[str, Any]:
     print("\n[HURT PACK 1] Baking public/assets/ws3d/actors/anims/enemy_anim_colong_hurt.glb...")
+    rm_data = json.loads(dc.ROOT_MOTION_JSON_PATH.read_text(encoding="utf-8"))
     donor_gltf, donor_bin = pk.load_glb_parts(pk.DONOR_CARRIER_GLB_PATH)
     carrier_nodes = json.loads(json.dumps(donor_gltf["nodes"]))
     for nd in carrier_nodes:
@@ -142,6 +169,7 @@ def bake_humanoid_hurt_pack(store: dc.UnifiedReadyLibStore, out_path: Path) -> d
         indices = [float(sp["start"]) + (float(sp["end"]) - float(sp["start"])) * (k / float(max(1, nf - 1))) for k in range(nf)]
         dys, rots = dc.sample_raw_frames(store, sp["source"], indices)
         blend_start = nf - int(sp["blendTail"]) if int(sp["blendTail"]) > 0 else None
+        hurt_xz = resample_root_motion_xz(rm_data, sp["source"], indices, blend_start)
 
         if sp["preserveVertical"]:
             # Bake vertical air-launch/fall motion cleanly without clamping jump height to MAX_PELVIS_UP.
@@ -159,6 +187,7 @@ def bake_humanoid_hurt_pack(store: dc.UnifiedReadyLibStore, out_path: Path) -> d
                 recovery_blend_start=blend_start,
                 start_blend_end=None,
                 min_foot_z_target=0.145,
+                root_xz_frames=hurt_xz,
                 require_idle_end=(blend_start is not None),
             )
             # Restore dramatic vertical arc relative to initial idle height for bighurt/burst/die
@@ -191,8 +220,9 @@ def bake_humanoid_hurt_pack(store: dc.UnifiedReadyLibStore, out_path: Path) -> d
                 target_idle_rot0=idle_rot0,
                 recovery_blend_start=blend_start,
                 start_blend_end=None,
+                root_xz_frames=hurt_xz,
             )
-        print(f"  [HURT HUMANOID] {sp['name']:20s}: {nf:2d}f @ 24fps ({(nf - 1) / 24.0:.2f}s) from {sp['source']}")
+        print(f"  [HURT HUMANOID] {sp['name']:20s}: {nf:2d}f @ 24fps ({(nf - 1) / 24.0:.2f}s) from {sp['source']} fwd=[{st['minFwdM']},{st['maxFwdM']}]m")
         baked_clips.append(cl)
 
     info = pk.pack_baked_clips_to_glb(donor_gltf, donor_bin, carrier_nodes, baked_clips, out_path)

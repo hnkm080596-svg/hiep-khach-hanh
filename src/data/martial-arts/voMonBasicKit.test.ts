@@ -29,7 +29,7 @@ describe('Data: voMonBasicKit', () => {
       'attack_dc_tan_phach_3',
     ])
     expect(autoSkill.stages.map((s) => [s.animFrames, s.animFps, s.contactFrame])).toEqual([
-      [28, 24, 9],
+      [29, 24, 9],
       [29, 24, 9],
       [41, 24, 16],
     ])

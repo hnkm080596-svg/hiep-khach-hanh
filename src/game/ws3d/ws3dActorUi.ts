@@ -353,7 +353,8 @@ export function stepBindingCelVisuals(
   binding.shadowMesh.position.set(TMP_LIVE_PELVIS_OFFSET.x, 0.024, TMP_LIVE_PELVIS_OFFSET.z)
   binding.shadowMesh.scale.set(shadowScale, shadowScale, 1)
   binding.labelMesh.position.set(TMP_LIVE_PELVIS_OFFSET.x, binding.baseLabelY + liftY, TMP_LIVE_PELVIS_OFFSET.z)
-  cel.setHitFlash(options.hitFlashMs > 0 ? 0.68 : 0)
+  const hitFlashIntensity = options.hitFlashMs > 0 ? (cel.getActiveAction().startsWith('hurt_') ? 0.2 : 0.32) : 0
+  cel.setHitFlash(hitFlashIntensity)
   cel.setAliveOpacity(options.alive)
   cel.setVisibilityOverride(visible)
   cel.setModularWeaponAura(options.weaponAuraKind, options.weaponAuraTex ?? null, dtSec)

@@ -345,7 +345,7 @@ describe('WorldCombatRuntime 2.5D simulation', () => {
     }
 
     expect(autoCastObserved).toBe(true)
-    expect(latestDist).toBeLessThanOrEqual(82)
+    expect(latestDist).toBeLessThanOrEqual(VO_MON_SKILL_BY_SLOT.auto.engageRangePx)
   })
 
   it('locks slots [2]/[3]/[4] on starter Tattered Martial Page (vo_mon_basic_kit) and unlocks all 4 slots on a full kit', () => {

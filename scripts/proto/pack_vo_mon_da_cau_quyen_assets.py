@@ -2,11 +2,11 @@
 
 Produces:
   1. public/assets/ws3d/actors/anims/hero_anim_vo_mon_quyen.glb (<= 700 KB, 5 full-duration 1:1 clips @ 24 FPS)
-     - attack_dc_chinh_kich_l : Co Long gl_skill_empty_133 (full 28f / 1.125s @ 24 FPS, contact f9 = 0.375s)
-     - attack_dc_chinh_kich_r : True world-space YZ-mirrored gl_skill_empty_133 (full 28f / 1.125s @ 24 FPS)
-     - attack_dc_cau_quyen_r  : Co Long gl_skill_empty_134 (full 29f / 1.167s @ 24 FPS, contact f9 = 0.375s)
+     - attack_dc_chinh_kich_l : Co Long gl_skill_empty_133 (full 29f / 1.167s @ 24 FPS, contact f9 = 0.375s, full 1.07m lunge + return)
+     - attack_dc_chinh_kich_r : True world-space YZ-mirrored gl_skill_empty_133 (full 29f / 1.167s @ 24 FPS)
+     - attack_dc_cau_quyen_r  : Co Long gl_skill_empty_134 (full 29f / 1.167s @ 24 FPS, contact f9 = 0.375s, full 1.16m lunge + return)
      - attack_dc_cau_quyen_l  : True world-space YZ-mirrored gl_skill_empty_134 (full 29f / 1.167s @ 24 FPS)
-     - attack_dc_tan_phach_3  : Co Long gl_skill_empty_091 (full 41f / 1.667s @ 24 FPS, Hit 1 f16 = 0.667s, Hit 2 f22 = 0.917s)
+     - attack_dc_tan_phach_3  : Co Long gl_skill_empty_091 (full 41f / 1.667s @ 24 FPS, Hit 1 f16 = 0.667s, Hit 2 f22 = 0.917s, full 1.50m lunge + return)
   2. Native Co Long VFX textures/meshes delta added to public/assets/ws3d/vfx/ (totalBytes < 7,500,000 B)
      with strict borderMaxAlpha == 0 on all 4 1px borders.
 """
@@ -34,6 +34,7 @@ import pack_vo_dang_all_3_kits_assets as pk  # noqa: E402
 REPO_ROOT = pk.REPO_ROOT
 DEFAULT_LOCAL_READY_LIB = REPO_ROOT / "tools" / "wuxia-sprite-pipeline" / "work" / "_wuxia_ready_library"
 OUT_GLB_PATH = pk.ACTORS_DIR / "anims" / "hero_anim_vo_mon_quyen.glb"
+ROOT_MOTION_JSON_PATH = PROTO_DIR / "colong_1to1_root_motion.json"
 S_YZ = np.diag([-1.0, 1.0, 1.0])
 MAX_VFX_BYTES = 7_480_000
 
@@ -278,28 +279,91 @@ def sample_raw_frames(
     return dys, rots
 
 
+def load_root_motion_xz(rm_path: Path, clip_name: str, nf: int, mirror_right: bool = False) -> np.ndarray:
+    """Load true 24-FPS Unity Bip001 Pelvis horizontal (fwdM, rightM) curve for a 1:1 clip."""
+    data = json.loads(rm_path.read_text(encoding="utf-8"))
+    frames = data["clips"][clip_name]["frames"]
+    if len(frames) < nf:
+        raise RuntimeError(f"Root motion frames for {clip_name} truncated: {len(frames)} < {nf}")
+    out = np.zeros((nf, 2), dtype=np.float64)
+    for k in range(nf):
+        out[k, 0] = float(frames[k]["fwdM"])
+        out[k, 1] = -float(frames[k]["rightM"]) if mirror_right else float(frames[k]["rightM"])
+    return out
+
+
 def verify_mirror_symmetry(
     cloth_sim: pk.ClothChainSimPy,
     src_rots: list[dict[int, np.ndarray]],
     src_dys: list[float],
+    src_xz: np.ndarray,
     mir_rots: list[dict[int, np.ndarray]],
+    mir_xz: np.ndarray,
     label: str,
 ) -> float:
     lh = cloth_sim.by_name["Bip001 L Hand"]
     rh = cloth_sim.by_name["Bip001 R Hand"]
+    lf = cloth_sim.by_name["Bip001 L Foot"]
+    rf = cloth_sim.by_name["Bip001 R Foot"]
     max_err = 0.0
     for f in range(len(src_rots)):
-        pt = np.array([0.0, 0.0, -src_dys[f]], dtype=np.float64)
-        wp_src, _ = cloth_sim._compute_fk(src_rots[f], pt)
-        wp_mir, _ = cloth_sim._compute_fk(mir_rots[f], pt)
-        exp_r = np.array([-wp_src[lh][0], wp_src[lh][1], wp_src[lh][2]])
-        exp_l = np.array([-wp_src[rh][0], wp_src[rh][1], wp_src[rh][2]])
-        err = max(float(np.linalg.norm(wp_mir[rh] - exp_r)), float(np.linalg.norm(wp_mir[lh] - exp_l)))
+        pt_s = np.array([-float(src_xz[f, 0]), -float(src_xz[f, 1]), -src_dys[f]], dtype=np.float64)
+        pt_m = np.array([-float(mir_xz[f, 0]), -float(mir_xz[f, 1]), -src_dys[f]], dtype=np.float64)
+        wp_src, _ = cloth_sim._compute_fk(src_rots[f], pt_s)
+        wp_mir, _ = cloth_sim._compute_fk(mir_rots[f], pt_m)
+        exp_rh = np.array([-wp_src[lh][0], wp_src[lh][1], wp_src[lh][2]])
+        exp_lh = np.array([-wp_src[rh][0], wp_src[rh][1], wp_src[rh][2]])
+        exp_rf = np.array([-wp_src[lf][0], wp_src[lf][1], wp_src[lf][2]])
+        exp_lf = np.array([-wp_src[rf][0], wp_src[rf][1], wp_src[rf][2]])
+        err = max(
+            float(np.linalg.norm(wp_mir[rh] - exp_rh)),
+            float(np.linalg.norm(wp_mir[lh] - exp_lh)),
+            float(np.linalg.norm(wp_mir[rf] - exp_rf)),
+            float(np.linalg.norm(wp_mir[lf] - exp_lf)),
+        )
         max_err = max(max_err, err)
-    print(f"  [MIRROR CHECK {label}] max L/R hand world-pos symmetry err = {max_err * 1000:.2f} mm")
+    print(f"  [MIRROR CHECK {label}] max L/R hand+foot world-pos symmetry err = {max_err * 1000:.2f} mm")
     if max_err > 0.012:
         raise RuntimeError(f"Mirror symmetry check failed for {label}: {max_err:.4f}m > 0.012m")
     return max_err
+
+
+def verify_lunge_and_stance_lock(
+    ba_cs: pk.ClothChainSimPy,
+    carrier_nodes: list[dict[str, Any]],
+    baked_clip: dict[str, Any],
+    min_fwd_m: float,
+    stance_window_end: int,
+) -> None:
+    """Assert 1:1 forward lunge reach and grounded stance-foot stability inside vo_mon_nam_ba026.glb FK."""
+    pelv_arr = baked_clip["pelv_trans"]
+    max_fwd = float((-pelv_arr[:, 0]).max())
+    if max_fwd < min_fwd_m:
+        raise RuntimeError(f"Clip '{baked_clip['name']}' missing forward root lunge: maxFwd={max_fwd:.3f}m < {min_fwd_m:.3f}m")
+    lf_i = ba_cs.by_name["Bip001 L Foot"]
+    rf_i = ba_cs.by_name["Bip001 R Foot"]
+    carrier_name_by_idx = {i: nd.get("name", "") for i, nd in enumerate(carrier_nodes)}
+    nf = int(len(pelv_arr))
+    lf_xz: list[np.ndarray] = []
+    rf_xz: list[np.ndarray] = []
+    for k in range(min(nf, stance_window_end + 1)):
+        rots_ba: dict[int, np.ndarray] = {}
+        for ci, seq in baked_clip["rot_tracks"].items():
+            bn = carrier_name_by_idx.get(ci, "")
+            bi = ba_cs.by_name.get(bn)
+            if bi is not None:
+                rots_ba[bi] = seq[k].astype(np.float64)
+        wp, _ = ba_cs._compute_fk(rots_ba, pelv_arr[k].astype(np.float64))
+        lf_xz.append(wp[lf_i][[0, 2]])
+        rf_xz.append(wp[rf_i][[0, 2]])
+    lf_arr = np.asarray(lf_xz)
+    rf_arr = np.asarray(rf_xz)
+    lf_slip = float(np.linalg.norm(lf_arr - lf_arr[0], axis=1).max())
+    rf_slip = float(np.linalg.norm(rf_arr - rf_arr[0], axis=1).max())
+    stance_slip = min(lf_slip, rf_slip)
+    print(f"  [FK PARITY {baked_clip['name']:24s}] maxFwd={max_fwd:.3f}m, windupStanceSlip={stance_slip:.4f}m (L={lf_slip:.3f}, R={rf_slip:.3f})")
+    if stance_slip > 0.08:
+        raise RuntimeError(f"Clip '{baked_clip['name']}' stance foot slip {stance_slip:.4f}m > 0.08m")
 
 
 def _save_zero_border_rgba(
@@ -523,18 +587,26 @@ def main() -> None:
     mirror_idx = build_lr_mirror_map(cloth_sim)
     idle_pelv0, idle_rot0 = load_ba026_fist_idle_f0(cloth_sim.by_name)
 
+    ba_gltf, _ = pk.load_glb_parts(pk.BA026_GLB_PATH)
+    ba_cs = pk.ClothChainSimPy(ba_gltf["nodes"])
+
     baked_clips: list[dict[str, Any]] = []
 
-    # 1 & 2. Chinh Kich (gl_skill_empty_133): FULL 28f @ 24 FPS (0..27 -> 1.125s, timeline 1.1167s, contact f9 = 0.375s)
-    ck_dys, ck_l_rots = sample_raw_frames(store, "gl_skill_empty_133", [float(k) for k in range(28)])
+    # 1 & 2. Chinh Kich (gl_skill_empty_133): FULL 29f @ 24 FPS (0..28 -> 1.167s, contact f9 = 0.375s, lunge +1.07m + return)
+    ck_dys, ck_l_rots = sample_raw_frames(store, "gl_skill_empty_133", [float(k) for k in range(29)])
+    ck_l_xz = load_root_motion_xz(ROOT_MOTION_JSON_PATH, "gl_skill_empty_133", 29, mirror_right=False)
+    ck_r_xz = load_root_motion_xz(ROOT_MOTION_JSON_PATH, "gl_skill_empty_133", 29, mirror_right=True)
     ck_r_rots = [mirror_pose_world_yz(r, d, cloth_sim, rest_w_rot_mat, mirror_idx) for r, d in zip(ck_l_rots, ck_dys)]
     enforce_hemisphere_continuity(ck_r_rots)
-    verify_mirror_symmetry(cloth_sim, ck_l_rots, ck_dys, ck_r_rots, "chinh_kich_1to1")
+    verify_mirror_symmetry(cloth_sim, ck_l_rots, ck_dys, ck_l_xz, ck_r_rots, ck_r_xz, "chinh_kich_1to1")
 
-    for name, rots in (("attack_dc_chinh_kich_l", ck_l_rots), ("attack_dc_chinh_kich_r", ck_r_rots)):
+    for name, rots, xz in (
+        ("attack_dc_chinh_kich_l", ck_l_rots, ck_l_xz),
+        ("attack_dc_chinh_kich_r", ck_r_rots, ck_r_xz),
+    ):
         cl, _, _, st = pk.bake_single_clip(
             name=name,
-            nf=28,
+            nf=29,
             sfps=24.0,
             is_loop=False,
             raw_dys=ck_dys,
@@ -543,19 +615,26 @@ def main() -> None:
             carrier_nodes=carrier_nodes,
             target_idle_pelv0=idle_pelv0,
             target_idle_rot0=idle_rot0,
-            recovery_blend_start=25,
+            recovery_blend_start=26,
             start_blend_end=None,
+            root_xz_frames=xz,
         )
-        print(f"  [CLIP 1:1] {name:24s}: {st['frames']}f @ 24fps ({st['durationSec']}s), minFootY={st['minFootY']}m")
+        verify_lunge_and_stance_lock(ba_cs, carrier_nodes, cl, min_fwd_m=0.85, stance_window_end=7)
+        print(f"  [CLIP 1:1] {name:24s}: {st['frames']}f @ 24fps ({st['durationSec']}s), fwd=[{st['minFwdM']},{st['maxFwdM']}]m, minFootY={st['minFootY']}m")
         baked_clips.append(cl)
 
-    # 3 & 4. Cau Quyen (gl_skill_empty_134): FULL 29f @ 24 FPS (0..28 -> 1.167s, contact f9 = 0.375s)
+    # 3 & 4. Cau Quyen (gl_skill_empty_134): FULL 29f @ 24 FPS (0..28 -> 1.167s, contact f9 = 0.375s, lunge +1.16m + return)
     cq_dys, cq_r_rots = sample_raw_frames(store, "gl_skill_empty_134", [float(k) for k in range(29)])
+    cq_r_xz = load_root_motion_xz(ROOT_MOTION_JSON_PATH, "gl_skill_empty_134", 29, mirror_right=False)
+    cq_l_xz = load_root_motion_xz(ROOT_MOTION_JSON_PATH, "gl_skill_empty_134", 29, mirror_right=True)
     cq_l_rots = [mirror_pose_world_yz(r, d, cloth_sim, rest_w_rot_mat, mirror_idx) for r, d in zip(cq_r_rots, cq_dys)]
     enforce_hemisphere_continuity(cq_l_rots)
-    verify_mirror_symmetry(cloth_sim, cq_r_rots, cq_dys, cq_l_rots, "cau_quyen_1to1")
+    verify_mirror_symmetry(cloth_sim, cq_r_rots, cq_dys, cq_r_xz, cq_l_rots, cq_l_xz, "cau_quyen_1to1")
 
-    for name, rots in (("attack_dc_cau_quyen_r", cq_r_rots), ("attack_dc_cau_quyen_l", cq_l_rots)):
+    for name, rots, xz in (
+        ("attack_dc_cau_quyen_r", cq_r_rots, cq_r_xz),
+        ("attack_dc_cau_quyen_l", cq_l_rots, cq_l_xz),
+    ):
         cl, _, _, st = pk.bake_single_clip(
             name=name,
             nf=29,
@@ -569,12 +648,15 @@ def main() -> None:
             target_idle_rot0=idle_rot0,
             recovery_blend_start=26,
             start_blend_end=None,
+            root_xz_frames=xz,
         )
-        print(f"  [CLIP 1:1] {name:24s}: {st['frames']}f @ 24fps ({st['durationSec']}s), minFootY={st['minFootY']}m")
+        verify_lunge_and_stance_lock(ba_cs, carrier_nodes, cl, min_fwd_m=0.85, stance_window_end=5)
+        print(f"  [CLIP 1:1] {name:24s}: {st['frames']}f @ 24fps ({st['durationSec']}s), fwd=[{st['minFwdM']},{st['maxFwdM']}]m, minFootY={st['minFootY']}m")
         baked_clips.append(cl)
 
-    # 5. Tan Phach Hoi Sinh (gl_skill_empty_091): FULL 41f @ 24 FPS (0..40 -> 1.667s, Hit 1 f16 = 0.667s, Hit 2 f22 = 0.917s)
+    # 5. Tan Phach Hoi Sinh (gl_skill_empty_091): FULL 41f @ 24 FPS (0..40 -> 1.667s, Hit 1 f16 = 0.667s, Hit 2 f22 = 0.917s, lunge +1.50m + return)
     tp_dys, tp_rots = sample_raw_frames(store, "gl_skill_empty_091", [float(k) for k in range(41)])
+    tp_xz = load_root_motion_xz(ROOT_MOTION_JSON_PATH, "gl_skill_empty_091", 41, mirror_right=False)
     cl_tp, _, _, st_tp = pk.bake_single_clip(
         name="attack_dc_tan_phach_3",
         nf=41,
@@ -588,8 +670,10 @@ def main() -> None:
         target_idle_rot0=idle_rot0,
         recovery_blend_start=38,
         start_blend_end=None,
+        root_xz_frames=tp_xz,
     )
-    print(f"  [CLIP 1:1] {'attack_dc_tan_phach_3':24s}: {st_tp['frames']}f @ 24fps ({st_tp['durationSec']}s), minFootY={st_tp['minFootY']}m")
+    verify_lunge_and_stance_lock(ba_cs, carrier_nodes, cl_tp, min_fwd_m=1.35, stance_window_end=14)
+    print(f"  [CLIP 1:1] {'attack_dc_tan_phach_3':24s}: {st_tp['frames']}f @ 24fps ({st_tp['durationSec']}s), fwd=[{st_tp['minFwdM']},{st_tp['maxFwdM']}]m, minFootY={st_tp['minFootY']}m")
     baked_clips.append(cl_tp)
 
     info = pk.pack_baked_clips_to_glb(donor_gltf, donor_bin, carrier_nodes, baked_clips, OUT_GLB_PATH)

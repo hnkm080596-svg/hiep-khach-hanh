@@ -54,6 +54,8 @@ const LEAP_ARC_SPEC_BY_CLIP: Readonly<Record<string, LeapArcSpec>> = {
 const NPC_DIRECTION_BY_ROLE: Readonly<Partial<Record<WorldNpcPlacementDef['role'], CompassDirection>>> = {
   merchant: 'south', breakthrough_gate: 'south', sect_envoy: 'south-west', sect_elder: 'south', beggar_intel: 'south-east', profession_master: 'south',
 }
+const TMP_HERO_PELVIS_OFFSET = new THREE.Vector3()
+const POINT_BLANK_CHEST_GAP_M = 0.52
 
 export class Ws3dActorLayer {
   public readonly root = new THREE.Group()
@@ -216,7 +218,7 @@ export class Ws3dActorLayer {
     const pWorld = this.coordMapper.coreToWorldXZ(player.x, player.y)
     this.heroWorldPos.set(pWorld.wx, this.groundHeightFn(pWorld.wx, pWorld.wz), pWorld.wz)
     const ctx: ActorFrameCtx = { elapsedSec, dtSec, yawAngle, heroPos: this.heroWorldPos, heroMoving: player.isMoving, dayNight }
-    this.syncHero(player, playerOccluded, ctx); this.syncEnemies(enemies, ctx); this.syncNpcs(ctx)
+    this.syncHero(player, enemies, playerOccluded, ctx); this.syncEnemies(enemies, ctx); this.syncNpcs(ctx)
   }
 
   private consumeHeroAnimSeqChange(player: WorldActorVisualState): boolean {
@@ -296,7 +298,47 @@ export class Ws3dActorLayer {
     return this.heroParryAnim.mode === 'execute' ? `parry_execute_${wType}` : `parry_${wType}`
   }
 
-  private syncHero(player: WorldActorVisualState, occluded: boolean, ctx: ActorFrameCtx): void {
+  private applyHeroPointBlankAntiPhasing(
+    player: WorldActorVisualState,
+    enemies: readonly WorldActorVisualState[],
+    visualPos: THREE.Vector3,
+  ): THREE.Vector3 {
+    if (player.isMoving || !player.activeAnimClip || !this.hero.celActor) return visualPos
+    this.hero.celActor.getLivePelvisOffset(TMP_HERO_PELVIS_OFFSET)
+    const yawRad = this.getHeroVisualYawRad()
+    const fwdX = Math.sin(yawRad)
+    const fwdZ = Math.cos(yawRad)
+    const liveForwardPelvisM = Math.max(0, TMP_HERO_PELVIS_OFFSET.x * fwdX + TMP_HERO_PELVIS_OFFSET.z * fwdZ)
+    if (liveForwardPelvisM <= 0.05) return visualPos
+
+    let maxPushBack = 0
+    for (const enemy of enemies) {
+      if (!enemy.alive) continue
+      const ew = this.coordMapper.coreToWorldXZ(enemy.x, enemy.y)
+      const dx = ew.wx - visualPos.x
+      const dz = ew.wz - visualPos.z
+      const dist = Math.hypot(dx, dz)
+      if (dist <= 1e-4) continue
+      const cosAhead = (dx / dist) * fwdX + (dz / dist) * fwdZ
+      if (cosAhead < 0.5) continue
+      const minAllowedDistM = liveForwardPelvisM + POINT_BLANK_CHEST_GAP_M
+      if (dist < minAllowedDistM) {
+        maxPushBack = Math.max(maxPushBack, minAllowedDistM - dist)
+      }
+    }
+    if (maxPushBack <= 0.001) return visualPos
+    const nx = visualPos.x - fwdX * maxPushBack
+    const nz = visualPos.z - fwdZ * maxPushBack
+    this.hero.group.position.set(nx, this.groundHeightFn(nx, nz), nz)
+    return this.hero.group.position
+  }
+
+  private syncHero(
+    player: WorldActorVisualState,
+    enemies: readonly WorldActorVisualState[],
+    occluded: boolean,
+    ctx: ActorFrameCtx,
+  ): void {
     this.heroCoord.x = player.x; this.heroCoord.y = player.y
     const animSeqChanged = this.applyHeroAnimSeqRetrigger(player)
     const visualPos = this.resolveHeroVisualPos(player, ctx.heroPos, ctx.dtSec, animSeqChanged)
@@ -332,7 +374,8 @@ export class Ws3dActorLayer {
       animClipOverride: player.activeAnimClip ?? parryClip, animStartOffsetSec, weaponVisible: heroWeaponVisible, activeModularWeaponId, aimYawOverrideRad,
       weaponAuraKind: player.weaponAuraKind ?? null, weaponAuraTex: this.weaponAuraTex, visibilityOverride: heroVisible,
     })
-    this.pinHeroGroundShadowOnArc(visualPos)
+    const clampedPos = this.applyHeroPointBlankAntiPhasing(player, enemies, visualPos)
+    this.pinHeroGroundShadowOnArc(clampedPos)
 
     this.hero.spriteMesh.rotation.set(0, ctx.yawAngle, 0)
     this.hero.labelMesh.rotation.set(0, ctx.yawAngle, 0)
