@@ -156,7 +156,7 @@ describe('SessionCoordinator lifecycle, restore order, and 60Hz/1Hz orchestratio
     session.stepFrame(16)
     expect(session.getSnapshot().player.moveSpeedPxPerSec).toBeGreaterThan(baseSpeed)
 
-    // Train focused primary Luc Can (tiLi >= 30 organic depth floor + 160+ attainment), Toi Cot + 2 Meridians, and auto-promote to Innate!
+    // Complete Ch.1 Ren Than (24/24) + first 2 sequential Meridians (nham, doi), and auto-promote to Innate!
     session.drainUiFeedbackEvents()
     for (const statKey of ['tiLi', 'shenFa', 'genGu', 'neiLi', 'zhiJue', 'jingJue'] as const) {
       expect(
@@ -175,7 +175,7 @@ describe('SessionCoordinator lifecycle, restore order, and 60Hz/1Hz orchestratio
         payload: { amount: 25_000 },
       }).ok,
     ).toBe(true)
-    for (let step = 0; step < 6; step += 1) {
+    for (let step = 0; step < 24; step += 1) {
       expect(
         session.dispatchKernelCommand({
           moduleId: BODY_MERIDIANS_MODULE_ID,

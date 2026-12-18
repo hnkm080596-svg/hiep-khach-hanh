@@ -1752,17 +1752,21 @@
   },
   "body": {
     "chaptersTitle": "5 Body Refinement Chapters",
-    "bodyRefinement": "Bone & Marrow Tempering",
+    "bodyRefinement": "Body Tempering",
     "meridians": "Eight Extraordinary Meridians",
     "nineTurnsQi": "Nine-Turn True Qi",
     "fiveOrgans": "Five-Organ Qi Convergence",
     "practiceBtn": "Train",
-    "gains": "Gain per Step",
-    "totalGains": "Cumulative Total",
+    "gains": "Next Step",
+    "totalGains": "Current Total",
+    "emptyStatPlaceholder": "Not yet awakened",
+    "maxedStatPlaceholder": "Maxed",
     "material": "Resource",
     "chapterCappedHint": "Mastered every step of this chapter.",
     "investSubmitted": "Refinement step completed.",
-    "kimCangDesc": "Temper the Vajra frame for lasting HP and defense.",
+    "kimCangDesc": "Fuse the ninefold cosmos to forge an indestructible primordial frame.",
+    "nextInCycleHint": "Next: {name}",
+    "actionAdvanceTarget": "{action} · {target}",
     "organs": {
       "can": "Liver",
       "tam": "Heart",
@@ -1771,6 +1775,7 @@
       "than": "Kidneys"
     },
     "resonancesTitle": "Five-Qi Resonances",
+    "meridianResonancesTitle": "Grand Orbit Resonances",
     "toiCotStages": {
       "luyen_bi": "Skin Tempering",
       "luyen_nhuc": "Flesh Tempering",
@@ -1779,46 +1784,138 @@
       "luyen_tang": "Viscera Tempering",
       "luyen_mach": "Vessel Tempering"
     },
+    "meridianResonances": {
+      "so_thong_bat_mach": "First Link",
+      "tieu_chu_thien_thong": "Minor Orbit",
+      "dai_chu_thien_chuyen": "Grand Orbit",
+      "chu_thien_vien_man": "Perfected"
+    },
+    "meridianResonanceFullNames": {
+      "so_thong_bat_mach": "First Meridian Link",
+      "tieu_chu_thien_thong": "Minor Orbit Flow",
+      "dai_chu_thien_chuyen": "Grand Orbit Circulation",
+      "chu_thien_vien_man": "Perfected Grand Orbit"
+    },
     "organResonances": {
       "so_chuyen": "First Cycle",
       "trung_chuyen": "Mid Cycle",
       "ngu_khi_trieu_nguyen": "Five Qi Unified",
       "ngu_khi_quy_nguyen": "Five Qi Origination"
     },
+    "organResonanceShort": {
+      "so_chuyen": "1st Cycle",
+      "trung_chuyen": "Mid Cycle",
+      "ngu_khi_trieu_nguyen": "Unified",
+      "ngu_khi_quy_nguyen": "Origination"
+    },
     "chapterLockBadge": "Locked",
     "chapterLockReasons": {
-      "meridians_locked_require_toi_cot": "Requires Bone Tempering Lv.{required} ({progress}/{required}) to unlock Eight Meridians",
-      "cuu_chuyen_locked_require_meridians": "Requires all 8 Meridians at Rank {rank}+ ({progress}/{required})",
-      "ngu_tang_locked_require_cuu_chuyen": "Requires Nine Turns Qi Lv.{required} ({progress}/{required}) to unlock Five Organs",
-      "kim_cang_locked_require_ngu_tang": "Requires all 5 Organs at Rank 3 ({progress}/{required})"
+      "meridians_locked_require_toi_cot": "Complete 100% Body Tempering ({progress}/{required}) to unlock Eight Meridians",
+      "cuu_chuyen_locked_require_meridians": "Complete 100% Eight Meridians ({progress}/{required}) to unlock Nine-Turn True Qi",
+      "ngu_tang_locked_require_cuu_chuyen": "Complete 100% Nine-Turn True Qi ({progress}/{required}) to unlock Five-Organ Qi",
+      "kim_cang_locked_require_ngu_tang": "Complete 100% Five-Organ Qi ({progress}/{required}) to unlock Ninefold Primordial"
     },
     "tabLabels": {
-      "refinement": "Bone Tempering",
+      "refinement": "Body",
       "meridian": "Meridians",
       "cycle": "Nine Turns",
       "core": "Five Organs",
-      "kim_cang": "Vajra Body"
+      "kim_cang": "Primordial"
     },
-    "kimCangTitle": "Vajra",
-    "kimCangFullTitle": "Indestructible Vajra",
-    "organCappedHint": "This organ has reached Rank 4/4.",
+    "kimCangTitle": "Primordial",
+    "kimCangFullTitle": "Ninefold Primordial",
+    "organCappedHint": "This organ has reached Cycle 9/9.",
     "meridianCappedHint": "This meridian has reached Rank 4/4.",
-    "dieuKhiRequiredHint": "Open this meridian to Rank 1 to tune Nature.",
-    "resonanceRankReq": "Requires all 5 organs at Rank {rank}",
-    "nguTinhHarmonyTitle": "Five Natures & Resonances (30/70/130/150)",
-    "nguTinhInactive": "Mono Tiers: 30 / 70 / 130 / 150",
-    "toiCotStageBadge": "Rank {rank} · {stage}",
+    "dieuKhiRequiredHint": "Complete meridian rounds to awaken Grand Orbit resonances.",
+    "resonanceRankReq": "Requires all 5 organs at Cycle {rank} ({steps}/45)",
+    "meridianResonanceRankReq": "Requires all 8 meridians at Rank {rank} ({steps}/32)",
+    "nguTinhHarmonyTitle": "Grand Orbit Resonances",
+    "nguTinhInactive": "Round Thresholds: 8 / 16 / 24 / 32",
+    "toiCotStageBadge": "{stage} · Tier {rank}/4",
+    "cuuChuyenFloorTurnBadge": "Tier {tier} · Turn {turn}/9",
+    "honNguyenTierBadge": "Tier {tier}/9 · {cur}/54",
+    "honNguyenRingProgress": "{ring} · {word} ({stepInRing}/{ringSize})",
+    "honNguyenRings": {
+      "luong_nghi": "Two Modes",
+      "tam_tai": "Three Powers",
+      "tu_tuong": "Four Symbols",
+      "ngu_hanh": "Five Phases",
+      "luc_khi": "Six Energies",
+      "that_tinh": "Seven Stars",
+      "bat_quai": "Eight Trigrams",
+      "cuu_tinh": "Nine Stars",
+      "thap_can": "Ten Stems"
+    },
+    "honNguyenWords": {
+      "am": "Yin",
+      "duong": "Yang",
+      "thien": "Heaven",
+      "dia": "Earth",
+      "nhan": "Man",
+      "long": "Dragon",
+      "ho": "Tiger",
+      "tuoc": "Phoenix",
+      "vu": "Tortoise",
+      "kim": "Metal",
+      "moc": "Wood",
+      "thuy": "Water",
+      "hoa": "Fire",
+      "tho": "Earth",
+      "phong": "Wind",
+      "han": "Cold",
+      "thu": "Heat",
+      "thap": "Damp",
+      "tao": "Dry",
+      "nhiet": "Flame",
+      "xu": "Pivot",
+      "tuyen": "Jade",
+      "co": "Pearl",
+      "quyen": "Balance",
+      "hoanh": "Measure",
+      "khai": "Opener",
+      "quang": "Radiance",
+      "can": "Qian",
+      "kham": "Kan",
+      "can_tri": "Gen",
+      "chan": "Zhen",
+      "ton": "Xun",
+      "ly": "Li",
+      "khon": "Kun",
+      "doai": "Dui",
+      "bong": "Peng",
+      "nhue": "Rui",
+      "xung": "Chong",
+      "phu": "Fu",
+      "cam": "Qin",
+      "tam": "Xin",
+      "tru": "Zhu",
+      "nham_tinh": "Ren",
+      "anh": "Ying",
+      "giap": "Jia",
+      "at": "Yi",
+      "binh": "Bing",
+      "dinh": "Ding",
+      "mau": "Wu",
+      "ky": "Ji",
+      "canh": "Geng",
+      "tan": "Xin",
+      "nham_can": "Ren",
+      "quy": "Gui"
+    },
     "maxShort": "Max",
     "errors": {
       "blocked_in_combat": "Cannot channel Body Tempering while in combat.",
       "locked_in_combat": "Cannot channel Body Tempering while in combat.",
       "insufficient_insight_or_combat_exp": "Insufficient Insight or Martial EXP for this step.",
-      "meridians_locked_require_toi_cot": "Requires Bone Tempering Lv.6 to unlock Eight Meridians.",
-      "cuu_chuyen_locked_require_meridians": "Requires all 8 Meridians at Rank 1+ to unlock Nine Turns.",
-      "ngu_tang_locked_require_cuu_chuyen": "Requires Nine Turns Lv.9 to unlock Five Organs.",
-      "kim_cang_locked_require_ngu_tang": "Requires all 5 Organs at Rank 3 to unlock Vajra Body.",
-      "cannot_reallocate_in_combat": "Cannot adjust Meridian Nature while in combat.",
-      "meridian_not_unlocked": "Open this meridian to Rank 1 before tuning Nature.",
+      "meridians_locked_require_toi_cot": "Complete 24/24 Body Tempering to unlock Eight Meridians.",
+      "cuu_chuyen_locked_require_meridians": "Complete 32/32 Eight Meridians to unlock Nine-Turn True Qi.",
+      "ngu_tang_locked_require_cuu_chuyen": "Complete 36/36 Nine-Turn True Qi to unlock Five-Organ Qi.",
+      "kim_cang_locked_require_ngu_tang": "Complete 45/45 Five-Organ Qi to unlock Ninefold Primordial.",
+      "meridian_out_of_order": "Meridians must be channeled sequentially along the orbit.",
+      "organ_out_of_order": "Five Organs must advance sequentially: Heart -> Liver -> Spleen -> Lungs -> Kidneys.",
+      "dieu_khi_removed": "Five Natures are cultivated exclusively through Heart Methods.",
+      "cannot_reallocate_in_combat": "Cannot perform this action while in combat.",
+      "meridian_not_unlocked": "This meridian has not been opened yet.",
       "chapter_capped_or_invalid": "This chapter or target has already reached its maximum rank.",
       "invalid_meridian_id": "Invalid meridian target.",
       "coordinator_unavailable": "Body Tempering system is temporarily unavailable.",
@@ -5933,7 +6030,7 @@
       "checkBodyChapter": "Body Chapter ({chapter})",
       "checkDungeonOrBoss": "Clear Tier {tier}+ Dungeon / Boss",
       "chapters": {
-        "ch1_toi_cot": "Ch.1 Bone Tempering",
+        "ch1_toi_cot": "Ch.1 Body Tempering",
         "ch2_meridian": "Ch.2 Eight Meridians",
         "ch3_cuu_chuyen": "Ch.3 Nine Turns",
         "ch4_ngu_tang": "Ch.4 Five Organs"
@@ -5970,7 +6067,7 @@
       "realmTotalCap": "Six Roots Ceiling: {cap}",
       "masteryCapLabel": "Weapon Mastery Ceiling: {cap}/200",
       "drillCostNote": "-20 Spirit · -8 Mood",
-      "kimCang": "Kim Cang",
+      "kimCang": "Primordial",
       "dieuKhiLabel": "Allocate Pianxiang Nature:",
       "checkZeroCost": "Activity / Spirit / Stamina Entry Cost",
       "checkGateStatus": "Cultivation Progress Status",
@@ -6099,6 +6196,10 @@
         "regenHpTurnPct": {
           "label": "HP Regen / Turn",
           "desc": "Portion of Max HP naturally restored on each combat cadence."
+        },
+        "regenMpTurnPct": {
+          "label": "MP Regen / Turn",
+          "desc": "Portion of Max MP naturally restored on each combat cadence."
         },
         "battleStaminaRegenPerSec": {
           "label": "Battle Stamina Regen / s",
@@ -7018,7 +7119,7 @@
       "must_be_in_safe_zone": "Online Chu Thien meditation is available on Cloudrest Isle or in any Safe Zone.",
       "locked_in_combat": "Cannot perform this action while in combat.",
       "player_not_alive": "Cannot rest or cultivate Chu Thien while defeated.",
-      "requires_toi_cot_step_1": "Requires Body Tempering Lv. 1 before opening the Eight Extraordinary Meridians.",
+      "requires_toi_cot_step_1": "Complete 24/24 Body Tempering before opening the Eight Extraordinary Meridians.",
       "insufficient_insight_or_combat_exp": "Insufficient Insight or Martial Experience for body refinement."
     },
     "npcGenericSkillDesc": "Signature martial technique imparted by a Homestead mentor.",
@@ -8309,7 +8410,7 @@
           "balanced": "Inner and outer stand perfected without flaw—a living legend walking the Jianghu.",
           "martial": "Strikes return to pure simplicity yet carry earthshaking force that settles duels in an instant.",
           "internal": "An ocean of inner qi sustains every breath; your presence alone commands the field.",
-          "body": "Vajra physique stands unbreakable like Mount Tai amidst the fiercest storm of blades."
+          "body": "Ninefold Primordial physique stands unbreakable like Mount Tai amidst the fiercest storm of blades."
         }
       }
     },
@@ -8735,9 +8836,9 @@
         "body": "• Organic Progression (No Breakthrough Gates): Four realm seals (Postnatal → Innate → Grandmaster → Great Grandmaster) awaken automatically and monotonically as your Six Roots, Body Tempering, Heart Methods, and Weapon Mastery deepen—never demoting even on Tán Công.\n• Smooth Diminishing Growth: Six Roots drills (300 ceiling) and Weapon Mastery (200 ceiling) slow gradually at higher levels; Base HP and MP scale smoothly with self-cultivated Constitution and Inner Qi.\n• Jianghu Appraisal: Reflects your genuine martial style alongside a permanent chronicle of every achieved milestone seal."
       },
       "body": {
-        "title": "Body Tempering & Meridians",
+        "title": "Five-Chapter Body Tempering",
         "badge": "Physique",
-        "body": "• Linear 5-Chapter Progression (Zero Realm Walls): Reach Bone Tempering Lv.6 for all 8 Meridians (Ranks 1–4 freely), all 8 at Rank 1+ for Nine Turns, Nine Turns Lv.9 for Five Organs, and all 5 Organs at Rank 3+ for Vajra Body.\n• Acupoints & Five Natures: Click any acupoint directly on the chart to focus, upgrade, and tune its Nature toward 30/70/130/150 thresholds.\n• Insight & Martial EXP: Combines Insight with 15% Martial EXP from real combat and dungeons.\n• Permanent Self-Cultivated Base: Body stats persist permanently and count toward equipment self-stat thresholds."
+        "body": "• 100% Sequential Chain: Complete each chapter fully to unlock the next — Body Tempering (24/24) → Eight Meridians (32/32) → Nine-Turn True Qi (36/36) → Five-Organ Qi (45/45) → Ninefold Primordial (54/54).\n• Grand Orbit & Five-Qi Resonances: Every completed 8-meridian round (8/16/24/32) grants HP, MP, and HP/MP regen; Five Organs cycle 9 rounds (Heart → Liver → Spleen → Lungs → Kidneys) with 4 resonances at rounds 1/3/6/9.\n• Insight & Martial EXP: Each step spends Insight plus 15% Martial EXP; click any meridian or organ on the figure to inspect details while the action button always advances the next step in the cycle.\n• Permanent Foundation: Body stats persist permanently in your self-cultivated base (Five Natures come exclusively from Heart Methods)."
       },
       "equipment": {
         "title": "Inventory & Wardrobe Codex",

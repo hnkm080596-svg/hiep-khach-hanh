@@ -1,27 +1,35 @@
-// Shared pour-visual channel and view-model builders for 5-Chapter Luyen The panel (v3.5).
+// Shared pour-visual channel and view-model builders for 5-Chapter Luyen The panel (v3.6).
+// Strict sequential 24 -> 32 -> 36 -> 45 -> 54 unlock chain, Dai Chu Thien & Ngu Khi resonances,
+// zero Dieu Khi / Ngu Tinh, and compact 2-column stat comparison (Next Step vs Current Total).
 
 import type { InjectionKey } from 'vue'
 import {
   computeBodyChapterStepCost,
   computeBodyCombatExpCost,
+  computeMeridianResonanceTier,
   computeMeridianUpgradeCost,
   computeOrganResonanceTier,
   computeOrganUpgradeCost,
+  countMeridianSteps,
+  countOrganSteps,
   evaluateBodyChapterLocks,
+  getActiveSequentialMeridian,
+  getActiveSequentialOrgan,
   getCuuChuyenStepDelta,
-  getKimCangStepDelta,
+  getHonNguyenStepDelta,
   getMeridianRankDelta,
   getOrganRankDelta,
   MAX_CUU_CHUYEN_STEPS,
-  MAX_KIM_CANG_LEVEL,
+  MAX_HON_NGUYEN_STEPS,
   MAX_MERIDIAN_RANK,
+  MAX_MERIDIAN_STEPS,
+  MAX_NGU_TANG_STEPS,
   MAX_ORGAN_RANK,
   MAX_TOI_COT_LEVEL,
-  MERIDIAN_IDS,
-  ORGAN_IDS,
+  MERIDIAN_RESONANCE_MILESTONES,
   ORGAN_RESONANCE_MILESTONES,
+  resolveHonNguyenStepMeta,
   resolveOrganRanks,
-  sumAllMeridianDeltas,
   sumCuuChuyenDeltas,
   sumKimCangDeltas,
   sumSingleMeridianDeltas,
@@ -74,7 +82,11 @@ export interface BodyResonanceChip {
   readonly id: string
   readonly tier: 1 | 2 | 3 | 4
   readonly requiredMinRank: number
+  readonly requiredSteps: number
+  readonly maxSteps: number
+  readonly shortLabel: string
   readonly label: string
+  readonly requirementText: string
   readonly summary: string
   readonly statRows: readonly BodyDetailStatRow[]
   readonly done: boolean
@@ -83,12 +95,14 @@ export interface BodyResonanceChip {
 export interface BodyDetailsViewModel {
   readonly title: string
   readonly identity: string
+  readonly nextInCycleHint: string | null
   readonly progressLabel: string
   readonly progressPct: number
   readonly fillCur: number
   readonly fillCap: number
   readonly gainRows: readonly BodyDetailStatRow[]
   readonly totalRows: readonly BodyDetailStatRow[]
+  readonly resonanceTitle: string | null
   readonly resonances: readonly BodyResonanceChip[]
   readonly cost: number
   readonly insightCost: number
@@ -100,7 +114,6 @@ export interface BodyDetailsViewModel {
   readonly isLockedByGate: boolean
   readonly lockTooltipReason: string | null
   readonly gateHint: string | null
-  readonly showDieuKhi: boolean
   readonly pourTargetId: string
   readonly pourVisualFromAbs: number
   readonly pourVisualToAbs: number
@@ -138,7 +151,7 @@ export function resolveBodyChapterLockText(
       t,
       te,
       'body.chapterLockReasons.meridians_locked_require_toi_cot',
-      'Cần Tôi Cốt đạt cấp {required} ({progress}/{required}) để mở Kỳ Kinh Bát Mạch',
+      'Cần hoàn tất 100% Rèn Thân ({progress}/{required})',
       { required: lock.required, progress: lock.progress, rank },
     )
   }
@@ -147,7 +160,7 @@ export function resolveBodyChapterLockText(
       t,
       te,
       'body.chapterLockReasons.cuu_chuyen_locked_require_meridians',
-      'Cần cả 8 Kỳ Kinh đạt tối thiểu Bậc 1 ({progress}/{required})',
+      'Cần hoàn tất 100% Kỳ Kinh Bát Mạch ({progress}/{required})',
       { rank, progress: lock.progress, required: lock.required },
     )
   }
@@ -156,7 +169,7 @@ export function resolveBodyChapterLockText(
       t,
       te,
       'body.chapterLockReasons.ngu_tang_locked_require_cuu_chuyen',
-      'Cần Cửu Chuyển đạt cấp {required} ({progress}/{required}) để mở Ngũ Khí Quy Tạng',
+      'Cần hoàn tất 100% Cửu Chuyển Chân Khí ({progress}/{required})',
       { required: lock.required, progress: lock.progress, rank },
     )
   }
@@ -165,7 +178,7 @@ export function resolveBodyChapterLockText(
       t,
       te,
       'body.chapterLockReasons.kim_cang_locked_require_ngu_tang',
-      'Cần Ngũ Khí Quy Tạng đều đạt Bậc 3 ({progress}/{required})',
+      'Cần hoàn tất 100% Ngũ Khí Quy Tạng ({progress}/{required})',
       { progress: lock.progress, required: lock.required },
     )
   }
@@ -192,6 +205,7 @@ const STAT_LABEL_KEYS: Readonly<Record<string, string>> = {
   damageTakenReductionPct: 'v3.char.detailStats.damageTakenReductionPct.label',
   healingEffectiveness: 'v3.char.detailStats.healingEffectiveness.label',
   regenHpTurnPct: 'v3.char.detailStats.regenHpTurnPct.label',
+  regenMpTurnPct: 'v3.char.detailStats.regenMpTurnPct.label',
   mpCostReductionRate: 'v3.char.detailStats.mpCostReductionRate.label',
   battleStaminaRegenBonus: 'v3.char.detailStats.battleStaminaRegenPerSec.label',
 }
@@ -234,6 +248,10 @@ function formatDeltaRows(delta: BodyStatDelta, t: TranslateFn): BodyDetailStatRo
   return rows
 }
 
+function stripMeridianSuffix(full: string): string {
+  return full.replace(/\s+Mạch$/i, '').replace(/\s+Vessel$/i, '').replace(/\s+Channel$/i, '') || full
+}
+
 function buildRefinementView(
   state: BodyChaptersV3State,
   available: number,
@@ -244,19 +262,21 @@ function buildRefinementView(
   const max = Math.max(1, MAX_TOI_COT_LEVEL)
   const capped = cur >= max
   const nextStep = capped ? null : TOI_COT_STEPS_24[cur] ?? null
-  const stageId = nextStep?.stageId ?? TOI_COT_STAGE_IDS[(Math.max(1, cur) - 1) % 6]!
+  const stageId = nextStep?.stageId ?? TOI_COT_STAGE_IDS[TOI_COT_STAGE_IDS.length - 1]!
   const tierRank = nextStep?.realmRank ?? 4
   const cost = capped ? 0 : computeBodyChapterStepCost('toi_cot', cur + 1)
   const combatExpCost = capped ? 0 : computeBodyCombatExpCost(cost)
   return {
     title: `${t(`body.toiCotStages.${stageId}`)} · ${t('v3.char.meridianRankLabel', { rank: tierRank })}`,
     identity: `${t('body.bodyRefinement')} · ${t('v3.char.chapterProgress', { cur, max })}`,
+    nextInCycleHint: null,
     progressLabel: `${cur} / ${max}`,
     progressPct: Math.min(100, Math.round((cur / max) * 100)),
     fillCur: cur,
     fillCap: max,
     gainRows: nextStep ? formatDeltaRows(nextStep, t) : [],
     totalRows: formatDeltaRows(sumToiCotDeltas(cur), t),
+    resonanceTitle: null,
     resonances: [],
     cost,
     insightCost: cost,
@@ -268,11 +288,40 @@ function buildRefinementView(
     isLockedByGate: false,
     lockTooltipReason: null,
     gateHint: capped ? t('body.chapterCappedHint') : null,
-    showDieuKhi: false,
     pourTargetId: stageId,
     pourVisualFromAbs: cur,
     pourVisualToAbs: capped ? cur : cur + 1,
   }
+}
+
+function buildMeridianResonanceChips(
+  state: BodyChaptersV3State,
+  t: TranslateFn,
+  te?: KeyExistsFn,
+): readonly BodyResonanceChip[] {
+  const activeTier = computeMeridianResonanceTier(state)
+  return MERIDIAN_RESONANCE_MILESTONES.map((m) => {
+    const statRows = formatDeltaRows(m, t)
+    return {
+      id: m.id,
+      tier: m.tier,
+      requiredMinRank: m.requiredMinRank,
+      requiredSteps: m.requiredSteps,
+      maxSteps: MAX_MERIDIAN_STEPS,
+      shortLabel: trBodyWithFallback(t, te, `body.meridianResonances.${m.id}`, `V${m.tier}`),
+      label: trBodyWithFallback(t, te, `body.meridianResonanceFullNames.${m.id}`, m.id),
+      requirementText: trBodyWithFallback(
+        t,
+        te,
+        'body.meridianResonanceRankReq',
+        'Yêu cầu cả 8 mạch đạt Bậc {rank} ({steps}/32)',
+        { rank: m.requiredMinRank, steps: m.requiredSteps },
+      ),
+      summary: statRows.map((r) => `${r.label} ${r.value}`).join('\n'),
+      statRows,
+      done: activeTier >= m.tier,
+    }
+  })
 }
 
 function buildMeridianView(
@@ -284,70 +333,75 @@ function buildMeridianView(
   t: TranslateFn,
   te?: KeyExistsFn,
 ): BodyDetailsViewModel {
-  const targetId = selectedMeridian
-  const curRank = state.meridianRanks[targetId] ?? 0
+  const activeNext = getActiveSequentialMeridian(state)
+  const inspectedId = selectedMeridian
+  const inspectedRank = state.meridianRanks[inspectedId] ?? 0
   const maxRank = MAX_MERIDIAN_RANK
-  const capped = curRank >= maxRank
-  const allCapped = MERIDIAN_IDS.every((id) => (state.meridianRanks[id] ?? 0) >= maxRank)
+  const inspectedCapped = inspectedRank >= maxRank
+  const allCapped = activeNext === null
+  const totalSteps = countMeridianSteps(state)
   const meridianLock = locks.meridian
-  const lockedByToiCot = !meridianLock.unlocked
-  const cost = capped ? 0 : computeMeridianUpgradeCost(curRank + 1)
-  const combatExpCost = capped ? 0 : computeBodyCombatExpCost(cost)
-  const alloc = state.meridianPianxiangAlloc[targetId] ?? 'yang'
-  const openedCount = MERIDIAN_IDS.filter((id) => (state.meridianRanks[id] ?? 0) >= 1).length
-  const anyUnlockedForDieuKhi = MERIDIAN_IDS.some((id) => (state.meridianRanks[id] ?? 0) > 0)
+  const lockedByRenThan = !meridianLock.unlocked
 
-  const gainRows: BodyDetailStatRow[] = capped
+  // Action button and costs ALWAYS advance the next sequential meridian in the round.
+  const cost = allCapped ? 0 : computeMeridianUpgradeCost(activeNext.targetRank)
+  const combatExpCost = allCapped ? 0 : computeBodyCombatExpCost(cost)
+  const nextName = activeNext ? t(`v3.meridians.${activeNext.meridianId}`) : null
+  const nextShortName = nextName ? stripMeridianSuffix(nextName) : null
+
+  const gainRows: BodyDetailStatRow[] = inspectedCapped
     ? []
-    : [
-        ...formatDeltaRows(getMeridianRankDelta(targetId, curRank + 1), t),
-        { label: t(`v3.pianxiang.${alloc}`), value: '+1' },
-      ]
+    : formatDeltaRows(getMeridianRankDelta(inspectedId, inspectedRank + 1), t)
+  const totalRows: BodyDetailStatRow[] = formatDeltaRows(sumSingleMeridianDeltas(inspectedId, inspectedRank), t)
 
-  const totalRows: BodyDetailStatRow[] = allCapped
-    ? [
-        { label: t('v3.char.meridianRankLabel', { rank: maxRank }), value: `${maxRank} / ${maxRank}` },
-        ...formatDeltaRows(sumAllMeridianDeltas(state), t),
-      ]
-    : [
-        { label: t(`v3.meridians.${targetId}`), value: `${curRank} / ${maxRank}` },
-        ...(curRank > 0 ? [{ label: t(`v3.pianxiang.${alloc}`), value: `+${curRank}` }] : []),
-        ...formatDeltaRows(sumSingleMeridianDeltas(targetId, curRank), t),
-      ]
-
-  const lockMsg = lockedByToiCot ? resolveBodyChapterLockText(meridianLock, t, te) : null
+  const lockMsg = lockedByRenThan ? resolveBodyChapterLockText(meridianLock, t, te) : null
   const gateHint = lockMsg
     ? lockMsg
     : allCapped
       ? t('body.chapterCappedHint')
-      : capped
+      : inspectedCapped
         ? trBodyWithFallback(t, te, 'body.meridianCappedHint', 'Kinh mạch này đã đạt Bậc 4/4.')
         : null
 
+  const actionBase = t('v3.char.upgradeMeridianBtn')
+  const actionLabel =
+    nextShortName && !allCapped
+      ? trBodyWithFallback(t, te, 'body.actionAdvanceTarget', '{action} · {target}', {
+          action: actionBase,
+          target: nextShortName,
+        })
+      : actionBase
+
   return {
-    title: t(`v3.meridians.${targetId}`),
-    identity: `${t('body.meridians')} · ${openedCount}/${MERIDIAN_IDS.length}`,
-    progressLabel: `${curRank} / ${maxRank}`,
-    progressPct: Math.min(100, Math.round((curRank / maxRank) * 100)),
-    fillCur: curRank,
+    title: t(`v3.meridians.${inspectedId}`),
+    identity: `${t('body.meridians')} · ${t('v3.char.chapterProgress', { cur: totalSteps, max: MAX_MERIDIAN_STEPS })}`,
+    nextInCycleHint:
+      activeNext && activeNext.meridianId !== inspectedId && !lockedByRenThan
+        ? trBodyWithFallback(t, te, 'body.nextInCycleHint', 'Bước kế: {name}', {
+            name: `${t(`v3.meridians.${activeNext.meridianId}`)} (${t('v3.char.meridianRankLabel', { rank: activeNext.targetRank })})`,
+          })
+        : null,
+    progressLabel: `${inspectedRank} / ${maxRank}`,
+    progressPct: Math.min(100, Math.round((inspectedRank / maxRank) * 100)),
+    fillCur: activeNext ? (state.meridianRanks[activeNext.meridianId] ?? 0) : maxRank,
     fillCap: maxRank,
     gainRows,
     totalRows,
-    resonances: [],
+    resonanceTitle: trBodyWithFallback(t, te, 'body.meridianResonancesTitle', 'Cộng Hưởng Đại Chu Thiên'),
+    resonances: buildMeridianResonanceChips(state, t, te),
     cost,
     insightCost: cost,
     combatExpCost,
     available,
     availableCombatExp,
-    actionLabel: t('v3.char.upgradeMeridianBtn'),
-    actionDisabled: capped || lockedByToiCot || available < cost || availableCombatExp < combatExpCost,
-    isLockedByGate: lockedByToiCot,
+    actionLabel,
+    actionDisabled: allCapped || lockedByRenThan || available < cost || availableCombatExp < combatExpCost,
+    isLockedByGate: lockedByRenThan,
     lockTooltipReason: lockMsg,
     gateHint,
-    showDieuKhi: anyUnlockedForDieuKhi,
-    pourTargetId: targetId,
-    pourVisualFromAbs: curRank,
-    pourVisualToAbs: capped ? curRank : curRank + 1,
+    pourTargetId: activeNext?.meridianId ?? inspectedId,
+    pourVisualFromAbs: activeNext ? (state.meridianRanks[activeNext.meridianId] ?? 0) : maxRank,
+    pourVisualToAbs: activeNext ? activeNext.targetRank : maxRank,
   }
 }
 
@@ -366,18 +420,24 @@ function buildCycleView(
   const locked = !cycleLock.unlocked
   const cost = capped ? 0 : computeBodyChapterStepCost('cuu_chuyen', cur + 1)
   const combatExpCost = capped ? 0 : computeBodyCombatExpCost(cost)
-  const tierRank = cur <= 0 ? 1 : Math.min(4, Math.floor((cur - 1) / 9) + 1)
+  const tier = cur <= 0 ? 1 : Math.min(4, Math.floor((cur - 1) / 9) + 1)
+  const turn = cur <= 0 ? 0 : ((cur - 1) % 9) + 1
   const lockMsg = locked ? resolveBodyChapterLockText(cycleLock, t, te) : null
   const gateHint = lockMsg ?? (capped ? t('body.chapterCappedHint') : null)
   return {
     title: t('body.nineTurnsQi'),
-    identity: `${t('v3.char.meridianRankLabel', { rank: tierRank })} · ${t('v3.char.chapterProgress', { cur, max })}`,
+    identity: trBodyWithFallback(t, te, 'body.cuuChuyenFloorTurnBadge', 'Tầng {tier} · Chuyển {turn}/9', {
+      tier,
+      turn,
+    }),
+    nextInCycleHint: null,
     progressLabel: `${cur} / ${max}`,
     progressPct: Math.min(100, Math.round((cur / max) * 100)),
     fillCur: cur,
     fillCap: max,
     gainRows: capped ? [] : formatDeltaRows(getCuuChuyenStepDelta(cur + 1), t),
     totalRows: formatDeltaRows(sumCuuChuyenDeltas(cur), t),
+    resonanceTitle: null,
     resonances: [],
     cost,
     insightCost: cost,
@@ -389,7 +449,6 @@ function buildCycleView(
     isLockedByGate: locked,
     lockTooltipReason: lockMsg,
     gateHint,
-    showDieuKhi: false,
     pourTargetId: 'cycle',
     pourVisualFromAbs: cur,
     pourVisualToAbs: capped ? cur : cur + 1,
@@ -406,42 +465,69 @@ function buildCoreView(
   te?: KeyExistsFn,
 ): BodyDetailsViewModel {
   const organs = resolveOrganRanks(state)
-  const organRank = organs[selectedOrgan] ?? 0
+  const activeNext = getActiveSequentialOrgan(state)
+  const inspectedRank = organs[selectedOrgan] ?? 0
   const maxOrganRank = MAX_ORGAN_RANK
-  const capped = organRank >= maxOrganRank
-  const allOrgansMaxed = ORGAN_IDS.every((id) => (organs[id] ?? 0) >= maxOrganRank)
+  const inspectedCapped = inspectedRank >= maxOrganRank
+  const allOrgansMaxed = activeNext === null
   const coreLock = locks.ngu_tang
   const lockedByCuuChuyen = !coreLock.unlocked
-  const targetRank = organRank + 1
-  const cost = capped ? 0 : computeOrganUpgradeCost(targetRank)
-  const combatExpCost = capped ? 0 : computeBodyCombatExpCost(cost)
+  const cost = allOrgansMaxed ? 0 : computeOrganUpgradeCost(activeNext.targetRank)
+  const combatExpCost = allOrgansMaxed ? 0 : computeBodyCombatExpCost(cost)
   const resonanceTier = computeOrganResonanceTier(state)
-  const totalOrganSteps = ORGAN_IDS.reduce((s, id) => s + organs[id], 0)
+  const totalOrganSteps = countOrganSteps(state)
   const lockMsg = lockedByCuuChuyen ? resolveBodyChapterLockText(coreLock, t, te) : null
   const gateHint = lockMsg
     ? lockMsg
     : allOrgansMaxed
       ? t('body.chapterCappedHint')
-      : capped
-        ? trBodyWithFallback(t, te, 'body.organCappedHint', 'Tạng đã đạt Bậc 4/4.')
+      : inspectedCapped
+        ? trBodyWithFallback(t, te, 'body.organCappedHint', 'Tạng đã đạt Vòng 9/9.')
         : null
+
+  const actionBase = t('body.practiceBtn')
+  const actionLabel =
+    activeNext && !allOrgansMaxed
+      ? trBodyWithFallback(t, te, 'body.actionAdvanceTarget', '{action} · {target}', {
+          action: actionBase,
+          target: t(`body.organs.${activeNext.organId}`),
+        })
+      : actionBase
+
   return {
     title: t(`body.organs.${selectedOrgan}`),
-    identity: `${t('body.fiveOrgans')} · ${t('v3.char.chapterProgress', { cur: totalOrganSteps, max: ORGAN_IDS.length * maxOrganRank })}`,
-    progressLabel: `${organRank} / ${maxOrganRank}`,
-    progressPct: Math.min(100, Math.round((organRank / Math.max(1, maxOrganRank)) * 100)),
-    fillCur: organRank,
+    identity: `${t('body.fiveOrgans')} · ${t('v3.char.chapterProgress', { cur: totalOrganSteps, max: MAX_NGU_TANG_STEPS })}`,
+    nextInCycleHint:
+      activeNext && activeNext.organId !== selectedOrgan && !lockedByCuuChuyen
+        ? trBodyWithFallback(t, te, 'body.nextInCycleHint', 'Bước kế: {name}', {
+            name: `${t(`body.organs.${activeNext.organId}`)} (${activeNext.targetRank}/${maxOrganRank})`,
+          })
+        : null,
+    progressLabel: `${inspectedRank} / ${maxOrganRank}`,
+    progressPct: Math.min(100, Math.round((inspectedRank / maxOrganRank) * 100)),
+    fillCur: activeNext ? (organs[activeNext.organId] ?? 0) : maxOrganRank,
     fillCap: maxOrganRank,
-    gainRows: capped ? [] : formatDeltaRows(getOrganRankDelta(selectedOrgan, targetRank), t),
-    totalRows: formatDeltaRows(sumSingleOrganDeltas(selectedOrgan, organRank), t),
+    gainRows: inspectedCapped ? [] : formatDeltaRows(getOrganRankDelta(selectedOrgan, inspectedRank + 1), t),
+    totalRows: formatDeltaRows(sumSingleOrganDeltas(selectedOrgan, inspectedRank), t),
+    resonanceTitle: t('body.resonancesTitle'),
     resonances: ORGAN_RESONANCE_MILESTONES.map((m) => {
       const statRows = formatDeltaRows(m, t)
       return {
         id: m.id,
         tier: m.tier,
         requiredMinRank: m.requiredMinRank,
+        requiredSteps: m.requiredSteps,
+        maxSteps: MAX_NGU_TANG_STEPS,
+        shortLabel: trBodyWithFallback(t, te, `body.organResonanceShort.${m.id}`, t(`body.organResonances.${m.id}`)),
         label: t(`body.organResonances.${m.id}`),
-        summary: statRows.map((r) => `${r.label} ${r.value}`).join(' · '),
+        requirementText: trBodyWithFallback(
+          t,
+          te,
+          'body.resonanceRankReq',
+          'Yêu cầu cả 5 tạng đạt Vòng {rank} ({steps}/45)',
+          { rank: m.requiredMinRank, steps: m.requiredSteps },
+        ),
+        summary: statRows.map((r) => `${r.label} ${r.value}`).join('\n'),
         statRows,
         done: resonanceTier >= m.tier,
       }
@@ -451,19 +537,18 @@ function buildCoreView(
     combatExpCost,
     available,
     availableCombatExp,
-    actionLabel: t('body.practiceBtn'),
-    actionDisabled: capped || lockedByCuuChuyen || available < cost || availableCombatExp < combatExpCost,
+    actionLabel,
+    actionDisabled: allOrgansMaxed || lockedByCuuChuyen || available < cost || availableCombatExp < combatExpCost,
     isLockedByGate: lockedByCuuChuyen,
     lockTooltipReason: lockMsg,
     gateHint,
-    showDieuKhi: false,
-    pourTargetId: selectedOrgan,
+    pourTargetId: activeNext?.organId ?? selectedOrgan,
     pourVisualFromAbs: totalOrganSteps,
-    pourVisualToAbs: capped ? totalOrganSteps : totalOrganSteps + 1,
+    pourVisualToAbs: allOrgansMaxed ? totalOrganSteps : totalOrganSteps + 1,
   }
 }
 
-function buildKimCangView(
+function buildHonNguyenView(
   state: BodyChaptersV3State,
   available: number,
   availableCombatExp: number,
@@ -472,23 +557,37 @@ function buildKimCangView(
   te?: KeyExistsFn,
 ): BodyDetailsViewModel {
   const cur = state.kimCangLevel
-  const max = Math.max(1, MAX_KIM_CANG_LEVEL)
+  const max = Math.max(1, MAX_HON_NGUYEN_STEPS)
   const capped = cur >= max
-  const kcLock = locks.kim_cang
-  const locked = !kcLock.unlocked
+  const hnLock = locks.kim_cang
+  const locked = !hnLock.unlocked
   const cost = capped ? 0 : computeBodyChapterStepCost('kim_cang', cur + 1)
   const combatExpCost = capped ? 0 : computeBodyCombatExpCost(cost)
-  const lockMsg = locked ? resolveBodyChapterLockText(kcLock, t, te) : null
+  const lockMsg = locked ? resolveBodyChapterLockText(hnLock, t, te) : null
   const gateHint = lockMsg ?? (capped ? t('body.chapterCappedHint') : null)
+  const nextMeta = capped ? resolveHonNguyenStepMeta(max) : resolveHonNguyenStepMeta(cur + 1)
+  const ringLabel = trBodyWithFallback(t, te, `body.honNguyenRings.${nextMeta.ringId}`, nextMeta.ringId)
+  const wordLabel = trBodyWithFallback(t, te, `body.honNguyenWords.${nextMeta.wordId}`, nextMeta.wordId)
+  const identity = capped
+    ? trBodyWithFallback(t, te, 'body.honNguyenTierBadge', 'Bậc {tier}/9 · {cur}/54', { tier: 9, cur })
+    : trBodyWithFallback(t, te, 'body.honNguyenRingProgress', '{ring} · {word} ({stepInRing}/{ringSize})', {
+        ring: `${ringLabel} (${nextMeta.tier}/9)`,
+        word: wordLabel,
+        stepInRing: nextMeta.stepInRing,
+        ringSize: nextMeta.ringSize,
+      })
+
   return {
-    title: trBodyWithFallback(t, te, 'body.kimCangFullTitle', 'Bất Hoại Kim Cang'),
-    identity: `${t('body.kimCangDesc')} · ${t('v3.char.chapterProgress', { cur, max })}`,
+    title: trBodyWithFallback(t, te, 'body.kimCangFullTitle', 'Hỗn Nguyên Cửu Trùng'),
+    identity,
+    nextInCycleHint: null,
     progressLabel: `${cur} / ${max}`,
     progressPct: Math.min(100, Math.round((cur / max) * 100)),
     fillCur: cur,
     fillCap: max,
-    gainRows: capped ? [] : formatDeltaRows(getKimCangStepDelta(cur + 1), t),
+    gainRows: capped ? [] : formatDeltaRows(getHonNguyenStepDelta(cur + 1), t),
     totalRows: formatDeltaRows(sumKimCangDeltas(cur), t),
+    resonanceTitle: null,
     resonances: [],
     cost,
     insightCost: cost,
@@ -500,7 +599,6 @@ function buildKimCangView(
     isLockedByGate: locked,
     lockTooltipReason: lockMsg,
     gateHint,
-    showDieuKhi: false,
     pourTargetId: 'kim_cang',
     pourVisualFromAbs: cur,
     pourVisualToAbs: capped ? cur : cur + 1,
@@ -540,7 +638,7 @@ export function buildBodyChapterDetailsView(input: {
     return buildCycleView(input.state, available, availableCombatExp, locks, input.t, input.te)
   }
   if (input.chapter === 'kim_cang') {
-    return buildKimCangView(input.state, available, availableCombatExp, locks, input.t, input.te)
+    return buildHonNguyenView(input.state, available, availableCombatExp, locks, input.t, input.te)
   }
   return buildCoreView(
     input.state,

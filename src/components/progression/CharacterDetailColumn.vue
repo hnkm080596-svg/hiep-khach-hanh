@@ -75,6 +75,7 @@ const detailRows = computed(() => {
     { id: 'healingEffectiveness', value: pct(a.healingEffectiveness) },
     { id: 'startShieldMaxHpRate', value: pct(a.startShieldMaxHpRate) },
     { id: 'regenHpTurnPct', value: pct(a.regenHpTurnPct) },
+    { id: 'regenMpTurnPct', value: pct(a.regenMpTurnPct) },
     { id: 'moveSpeedMultiplier', value: pct(a.moveSpeedMultiplier) },
     { id: 'qingGong', value: formatStatNumber(a.qingGong) },
   ]

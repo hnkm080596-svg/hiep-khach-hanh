@@ -1,33 +1,36 @@
-// 5-Chapter Linear Body Progression: Toi Cot (0..24), 8 Meridians x 4 Direct Integer Ranks,
-// Cuu Chuyen (0..36), Ngu Khi Quy Tang (5 Organs x 4 Ranks + 4 Resonances), and Bat Hoai Kim Cang (0..9).
+// 5-Chapter Sequential Body Progression (v3.6):
+// Ch.1 Ren Than (0..24), Ch.2 Ky Kinh Bat Mach (32 = 4x8 + 4 Dai Chu Thien resonances, zero Pianxiang),
+// Ch.3 Cuu Chuyen (0..36), Ch.4 Ngu Khi Quy Tang (45 = 9x5 Tam->Can->Ty->Phe->Than + 4 resonances at 1/3/6/9),
+// and Ch.5 Hon Nguyen Cuu Trung (0..54 across 9 word rings 2..10).
 
 import { z } from 'zod'
 import type { StatContribution } from '../kernel/GameModule'
-import {
-  createZeroPianxiang,
-  pianxiangIdSchema,
-  type PianxiangId,
-  type PianxiangRecord,
-} from '../pianxiang/pianxiang'
+import { pianxiangIdSchema } from '../pianxiang/pianxiang'
 import {
   BODY_RANK_REWARD_SCALES,
+  countCompletedHonNguyenRings,
   CUU_CHUYEN_STEP_COSTS_36,
   getCuuChuyenStepDelta,
-  getKimCangStepDelta,
+  getHonNguyenStepDelta,
   getMeridianRankDelta,
   getOrganRankDelta,
-  KIM_CANG_STEP_COSTS_9,
+  HON_NGUYEN_RING_SPECS,
+  HON_NGUYEN_STEP_COSTS_54,
   MAX_CUU_CHUYEN_STEPS,
-  MAX_KIM_CANG_LEVEL,
+  MAX_HON_NGUYEN_STEPS,
   MAX_MERIDIAN_RANK,
+  MAX_MERIDIAN_STEPS,
+  MAX_NGU_TANG_STEPS,
   MAX_ORGAN_RANK,
   MAX_TOI_COT_LEVEL,
   MERIDIAN_IDS,
   MERIDIAN_RANK_COSTS,
+  MERIDIAN_RESONANCE_MILESTONES,
   mergeBodyStatDeltas,
   ORGAN_IDS,
   ORGAN_RANK_COST_BY_RANK,
   ORGAN_RESONANCE_MILESTONES,
+  resolveHonNguyenStepMeta,
   TOI_COT_STAGE_IDS,
   TOI_COT_STEPS_24,
   type BodyStatDelta,
@@ -37,18 +40,24 @@ import {
 
 export {
   BODY_RANK_REWARD_SCALES,
+  countCompletedHonNguyenRings,
   getCuuChuyenStepDelta,
-  getKimCangStepDelta,
+  getHonNguyenStepDelta,
   getMeridianRankDelta,
   getOrganRankDelta,
+  HON_NGUYEN_RING_SPECS,
   MAX_CUU_CHUYEN_STEPS,
-  MAX_KIM_CANG_LEVEL,
+  MAX_HON_NGUYEN_STEPS,
   MAX_MERIDIAN_RANK,
+  MAX_MERIDIAN_STEPS,
+  MAX_NGU_TANG_STEPS,
   MAX_ORGAN_RANK,
   MAX_TOI_COT_LEVEL,
   MERIDIAN_IDS,
+  MERIDIAN_RESONANCE_MILESTONES,
   ORGAN_IDS,
   ORGAN_RESONANCE_MILESTONES,
+  resolveHonNguyenStepMeta,
   TOI_COT_STAGE_IDS,
   TOI_COT_STEPS_24,
   type BodyStatDelta,
@@ -70,19 +79,21 @@ export function createZeroMeridianRecord(): Record<MeridianId, number> {
 }
 
 function createZeroOrganRecord(): Record<OrganId, number> {
-  return { can: 0, tam: 0, ty: 0, phe: 0, than: 0 }
+  return { tam: 0, can: 0, ty: 0, phe: 0, than: 0 }
 }
 
+// Backward-compatible schema accepting legacy saves (meridianPianxiangAlloc, meridianSubNodes,
+// organRanks 0..4 -> 0..9, nguTangStep 0..20 -> 0..45, kimCangLevel 0..9 -> 0..54).
 export const bodyChaptersV3StateSchema = z
   .object({
     toiCotLevel: z.number().int().min(0).max(66),
     meridianRanks: z.record(z.enum(MERIDIAN_IDS), z.number().int().min(0).max(6)),
     meridianSubNodes: z.record(z.enum(MERIDIAN_IDS), z.number().int().min(0).max(10)).optional(),
-    meridianPianxiangAlloc: z.record(z.enum(MERIDIAN_IDS), pianxiangIdSchema),
+    meridianPianxiangAlloc: z.record(z.enum(MERIDIAN_IDS), pianxiangIdSchema).optional(),
     cuuChuyenStep: z.number().int().min(0).max(36),
-    nguTangStep: z.number().int().min(0).max(20),
-    organRanks: z.record(z.enum(ORGAN_IDS), z.number().int().min(0).max(4)).optional(),
-    kimCangLevel: z.number().int().min(0).max(9),
+    nguTangStep: z.number().int().min(0).max(45),
+    organRanks: z.record(z.enum(ORGAN_IDS), z.number().int().min(0).max(9)).optional(),
+    kimCangLevel: z.number().int().min(0).max(54),
     quanTheRate: z.union([z.literal(0), z.literal(0.3), z.literal(0.4), z.literal(0.5)]).optional().default(0),
     bodyExpPool: z.number().finite().min(0),
   })
@@ -95,16 +106,6 @@ export function createInitialBodyChaptersV3State(): BodyChaptersV3State {
     toiCotLevel: 0,
     meridianRanks: createZeroMeridianRecord(),
     meridianSubNodes: createZeroMeridianRecord(),
-    meridianPianxiangAlloc: {
-      nham: 'yin',
-      doi: 'rou',
-      am_kieu: 'rou',
-      am_duy: 'yin',
-      duong_duy: 'yang',
-      duong_kieu: 'gang',
-      xung: 'gang',
-      doc: 'yang',
-    },
     cuuChuyenStep: 0,
     nguTangStep: 0,
     organRanks: createZeroOrganRecord(),
@@ -123,8 +124,7 @@ export function resolveOrganRanks(state: BodyChaptersV3State): Record<OrganId, n
     }
     return base
   }
-  // Backward-compatible migration from legacy flat nguTangStep -> balanced 5 organs.
-  const total = Math.max(0, Math.min(20, Math.trunc(state.nguTangStep)))
+  const total = Math.max(0, Math.min(MAX_NGU_TANG_STEPS, Math.trunc(state.nguTangStep)))
   for (let i = 0; i < total; i += 1) {
     const id = ORGAN_IDS[i % ORGAN_IDS.length]!
     base[id] = Math.min(MAX_ORGAN_RANK, base[id] + 1)
@@ -148,8 +148,8 @@ export function normalizeBodyChaptersV3State(state: BodyChaptersV3State): BodyCh
     : 0
   const organs = resolveOrganRanks(state)
   const organSum = ORGAN_IDS.reduce((sum, id) => sum + organs[id], 0)
-  const clampedKimCang = Number.isFinite(state.kimCangLevel)
-    ? Math.max(0, Math.min(MAX_KIM_CANG_LEVEL, Math.trunc(state.kimCangLevel)))
+  const clampedHonNguyen = Number.isFinite(state.kimCangLevel)
+    ? Math.max(0, Math.min(MAX_HON_NGUYEN_STEPS, Math.trunc(state.kimCangLevel)))
     : 0
   return {
     ...state,
@@ -159,10 +159,22 @@ export function normalizeBodyChaptersV3State(state: BodyChaptersV3State): BodyCh
     cuuChuyenStep: clampedCuuChuyen,
     organRanks: organs,
     nguTangStep: organSum,
-    kimCangLevel: clampedKimCang,
+    kimCangLevel: clampedHonNguyen,
     quanTheRate: 0,
     bodyExpPool: Number.isFinite(state.bodyExpPool) && state.bodyExpPool > 0 ? state.bodyExpPool : 0,
   }
+}
+
+export function countMeridianSteps(state: BodyChaptersV3State): number {
+  return MERIDIAN_IDS.reduce(
+    (sum, id) => sum + Math.max(0, Math.min(MAX_MERIDIAN_RANK, Math.trunc(state.meridianRanks?.[id] ?? 0))),
+    0,
+  )
+}
+
+export function countOrganSteps(state: BodyChaptersV3State): number {
+  const organs = resolveOrganRanks(state)
+  return ORGAN_IDS.reduce((sum, id) => sum + organs[id], 0)
 }
 
 export function getActiveSequentialMeridian(
@@ -178,9 +190,25 @@ export function getActiveSequentialMeridian(
   return null
 }
 
-const MIN_TOI_COT_FOR_MERIDIANS = 6
-const MIN_CUU_CHUYEN_FOR_ORGANS = 9
-const MIN_ORGAN_RANK_FOR_KIM_CANG = 3
+export function getActiveSequentialOrgan(
+  state: BodyChaptersV3State,
+): { readonly organId: OrganId; readonly targetRank: number } | null {
+  const organs = resolveOrganRanks(state)
+  for (let rank = 1; rank <= MAX_ORGAN_RANK; rank += 1) {
+    for (const id of ORGAN_IDS) {
+      if ((organs[id] ?? 0) < rank) {
+        return { organId: id, targetRank: rank }
+      }
+    }
+  }
+  return null
+}
+
+// Strict 100% completion chain: 24/24 -> 32/32 -> 36/36 -> 45/45 -> 54/54.
+const MIN_TOI_COT_FOR_MERIDIANS = MAX_TOI_COT_LEVEL
+const MIN_MERIDIAN_RANK_FOR_CUU_CHUYEN = MAX_MERIDIAN_RANK
+const MIN_CUU_CHUYEN_FOR_ORGANS = MAX_CUU_CHUYEN_STEPS
+const MIN_ORGAN_RANK_FOR_HON_NGUYEN = MAX_ORGAN_RANK
 
 export interface BodyChapterLockInfo {
   readonly unlocked: boolean
@@ -203,18 +231,21 @@ export interface BodyChaptersLockSummary {
   readonly kim_cang: BodyChapterLockInfo
 }
 
-function checkDirectMeridianPrereq(
+function checkSequentialMeridianPrereq(
   state: BodyChaptersV3State,
-  meridianId: MeridianId,
-): { readonly ok: boolean; readonly reason?: string; readonly nextRank: number } {
-  const currentRank = state.meridianRanks[meridianId] ?? 0
-  if (currentRank >= MAX_MERIDIAN_RANK) {
-    return { ok: false, reason: 'chapter_capped_or_invalid', nextRank: currentRank }
-  }
+  requestedMeridianId?: MeridianId,
+): { readonly ok: boolean; readonly reason?: string; readonly meridianId?: MeridianId; readonly nextRank: number } {
   if (state.toiCotLevel < MIN_TOI_COT_FOR_MERIDIANS) {
-    return { ok: false, reason: 'meridians_locked_require_toi_cot', nextRank: currentRank }
+    return { ok: false, reason: 'meridians_locked_require_toi_cot', nextRank: 0 }
   }
-  return { ok: true, nextRank: currentRank + 1 }
+  const active = getActiveSequentialMeridian(state)
+  if (!active) {
+    return { ok: false, reason: 'chapter_capped_or_invalid', nextRank: MAX_MERIDIAN_RANK }
+  }
+  if (requestedMeridianId && requestedMeridianId !== active.meridianId) {
+    return { ok: false, reason: 'meridian_out_of_order', meridianId: active.meridianId, nextRank: active.targetRank }
+  }
+  return { ok: true, meridianId: active.meridianId, nextRank: active.targetRank }
 }
 
 export function checkCuuChuyenPrereq(
@@ -223,8 +254,8 @@ export function checkCuuChuyenPrereq(
   if (state.cuuChuyenStep >= MAX_CUU_CHUYEN_STEPS) {
     return { ok: false, reason: 'chapter_capped_or_invalid' }
   }
-  const allMeridiansOpened = MERIDIAN_IDS.every((id) => (state.meridianRanks?.[id] ?? 0) >= 1)
-  if (!allMeridiansOpened) {
+  const allMeridiansMaxed = MERIDIAN_IDS.every((id) => (state.meridianRanks?.[id] ?? 0) >= MIN_MERIDIAN_RANK_FOR_CUU_CHUYEN)
+  if (!allMeridiansMaxed) {
     return { ok: false, reason: 'cuu_chuyen_locked_require_meridians', nextStep: state.cuuChuyenStep + 1, targetRank: 1 }
   }
   const nextStep = state.cuuChuyenStep + 1
@@ -235,11 +266,11 @@ export function checkCuuChuyenPrereq(
 export function checkKimCangPrereq(
   state: BodyChaptersV3State,
 ): { readonly ok: boolean; readonly reason?: string; readonly nextStep?: number } {
-  if (state.kimCangLevel >= MAX_KIM_CANG_LEVEL) {
+  if (state.kimCangLevel >= MAX_HON_NGUYEN_STEPS) {
     return { ok: false, reason: 'chapter_capped_or_invalid' }
   }
   const organs = resolveOrganRanks(state)
-  if (!ORGAN_IDS.every((id) => organs[id] >= MIN_ORGAN_RANK_FOR_KIM_CANG)) {
+  if (!ORGAN_IDS.every((id) => organs[id] >= MIN_ORGAN_RANK_FOR_HON_NGUYEN)) {
     return { ok: false, reason: 'kim_cang_locked_require_ngu_tang' }
   }
   return { ok: true, nextStep: state.kimCangLevel + 1 }
@@ -247,36 +278,38 @@ export function checkKimCangPrereq(
 
 export function upgradeMeridianRank(input: {
   readonly state: BodyChaptersV3State
-  readonly meridianId: MeridianId
+  readonly meridianId?: MeridianId
   readonly currentLayer?: number
-}): { readonly ok: boolean; readonly reason?: string; readonly newRank?: number } {
-  const check = checkDirectMeridianPrereq(input.state, input.meridianId)
-  if (!check.ok) return { ok: false, reason: check.reason }
+}): { readonly ok: boolean; readonly reason?: string; readonly meridianId?: MeridianId; readonly newRank?: number } {
+  const check = checkSequentialMeridianPrereq(input.state, input.meridianId)
+  if (!check.ok || !check.meridianId) return { ok: false, reason: check.reason }
   if (!input.state.meridianSubNodes) {
     input.state.meridianSubNodes = createZeroMeridianRecord()
   }
-  input.state.meridianSubNodes[input.meridianId] = 0
-  input.state.meridianRanks[input.meridianId] = check.nextRank
-  return { ok: true, newRank: check.nextRank }
+  input.state.meridianSubNodes[check.meridianId] = 0
+  input.state.meridianRanks[check.meridianId] = check.nextRank
+  return { ok: true, meridianId: check.meridianId, newRank: check.nextRank }
 }
 
 export function upgradeOrganRank(input: {
   readonly state: BodyChaptersV3State
-  readonly organId: OrganId
-}): { readonly ok: boolean; readonly reason?: string; readonly newRank?: number } {
-  const organs = resolveOrganRanks(input.state)
-  const current = organs[input.organId] ?? 0
-  if (current >= MAX_ORGAN_RANK) {
-    return { ok: false, reason: 'chapter_capped_or_invalid' }
-  }
+  readonly organId?: OrganId
+}): { readonly ok: boolean; readonly reason?: string; readonly organId?: OrganId; readonly newRank?: number } {
   if (input.state.cuuChuyenStep < MIN_CUU_CHUYEN_FOR_ORGANS) {
     return { ok: false, reason: 'ngu_tang_locked_require_cuu_chuyen' }
   }
-  const targetRank = current + 1
-  organs[input.organId] = targetRank
+  const active = getActiveSequentialOrgan(input.state)
+  if (!active) {
+    return { ok: false, reason: 'chapter_capped_or_invalid' }
+  }
+  if (input.organId && input.organId !== active.organId) {
+    return { ok: false, reason: 'organ_out_of_order' }
+  }
+  const organs = resolveOrganRanks(input.state)
+  organs[active.organId] = active.targetRank
   input.state.organRanks = organs
   input.state.nguTangStep = ORGAN_IDS.reduce((sum, id) => sum + organs[id], 0)
-  return { ok: true, newRank: targetRank }
+  return { ok: true, organId: active.organId, newRank: active.targetRank }
 }
 
 function buildMeridianLockInfo(state: BodyChaptersV3State): BodyChapterLockInfo {
@@ -297,20 +330,20 @@ function buildMeridianLockInfo(state: BodyChaptersV3State): BodyChapterLockInfo 
 }
 
 function buildCuuChuyenLockInfo(state: BodyChaptersV3State): BodyChapterLockInfo {
-  const readyCount = MERIDIAN_IDS.filter((id) => (state.meridianRanks[id] ?? 0) >= 1).length
-  const unlocked = readyCount >= MERIDIAN_IDS.length
+  const meridianSteps = countMeridianSteps(state)
+  const unlocked = MERIDIAN_IDS.every((id) => (state.meridianRanks[id] ?? 0) >= MIN_MERIDIAN_RANK_FOR_CUU_CHUYEN)
   const currentRank = Math.floor(state.cuuChuyenStep / 9)
   const capped = state.cuuChuyenStep >= MAX_CUU_CHUYEN_STEPS
   return {
     unlocked,
-    unlockedMaxRank: unlocked ? MAX_MERIDIAN_RANK : 0,
+    unlockedMaxRank: unlocked ? 4 : 0,
     currentRank,
-    realmMaxRank: MAX_MERIDIAN_RANK,
+    realmMaxRank: 4,
     cappedForRealm: capped,
-    nextTargetRank: capped ? null : unlocked ? Math.min(MAX_MERIDIAN_RANK, currentRank + 1) : 1,
+    nextTargetRank: capped ? null : unlocked ? Math.min(4, currentRank + 1) : 1,
     nextLockReason: unlocked ? null : 'cuu_chuyen_locked_require_meridians',
-    progress: readyCount,
-    required: MERIDIAN_IDS.length,
+    progress: Math.min(meridianSteps, MAX_MERIDIAN_STEPS),
+    required: MAX_MERIDIAN_STEPS,
   }
 }
 
@@ -332,36 +365,37 @@ function buildNguTangLockInfo(state: BodyChaptersV3State): BodyChapterLockInfo {
   }
 }
 
-function buildKimCangLockInfo(state: BodyChaptersV3State): BodyChapterLockInfo {
+function buildHonNguyenLockInfo(state: BodyChaptersV3State): BodyChapterLockInfo {
   const organs = resolveOrganRanks(state)
-  const readyOrgans = ORGAN_IDS.filter((id) => organs[id] >= MIN_ORGAN_RANK_FOR_KIM_CANG).length
-  const allReady = readyOrgans >= ORGAN_IDS.length
-  const capped = state.kimCangLevel >= MAX_KIM_CANG_LEVEL
-  const currentRank = state.kimCangLevel >= 5 ? 4 : state.kimCangLevel >= 1 ? 3 : 0
+  const organSteps = countOrganSteps(state)
+  const allReady = ORGAN_IDS.every((id) => organs[id] >= MIN_ORGAN_RANK_FOR_HON_NGUYEN)
+  const capped = state.kimCangLevel >= MAX_HON_NGUYEN_STEPS
+  const currentRank = countCompletedHonNguyenRings(state.kimCangLevel)
   return {
     unlocked: allReady,
-    unlockedMaxRank: allReady ? MAX_MERIDIAN_RANK : 0,
+    unlockedMaxRank: allReady ? 9 : 0,
     currentRank,
-    realmMaxRank: MAX_MERIDIAN_RANK,
+    realmMaxRank: 9,
     cappedForRealm: capped,
-    nextTargetRank: capped ? null : state.kimCangLevel >= 4 ? 4 : 3,
+    nextTargetRank: capped ? null : Math.min(9, currentRank + 1),
     nextLockReason: allReady ? null : 'kim_cang_locked_require_ngu_tang',
-    progress: readyOrgans,
-    required: ORGAN_IDS.length,
+    progress: Math.min(organSteps, MAX_NGU_TANG_STEPS),
+    required: MAX_NGU_TANG_STEPS,
   }
 }
 
 export function evaluateBodyChapterLocks(state: BodyChaptersV3State): BodyChaptersLockSummary {
   const toiCotCapped = state.toiCotLevel >= MAX_TOI_COT_LEVEL
+  const completedStages = Math.floor(state.toiCotLevel / 4)
   return {
     realmMaxRank: MAX_MERIDIAN_RANK,
     toi_cot: {
       unlocked: true,
-      unlockedMaxRank: MAX_MERIDIAN_RANK,
-      currentRank: Math.floor(state.toiCotLevel / 6),
-      realmMaxRank: MAX_MERIDIAN_RANK,
+      unlockedMaxRank: 6,
+      currentRank: completedStages,
+      realmMaxRank: 6,
       cappedForRealm: toiCotCapped,
-      nextTargetRank: toiCotCapped ? null : Math.floor(state.toiCotLevel / 6) + 1,
+      nextTargetRank: toiCotCapped ? null : Math.min(6, completedStages + 1),
       nextLockReason: null,
       progress: state.toiCotLevel,
       required: MAX_TOI_COT_LEVEL,
@@ -369,34 +403,8 @@ export function evaluateBodyChapterLocks(state: BodyChaptersV3State): BodyChapte
     meridian: buildMeridianLockInfo(state),
     cuu_chuyen: buildCuuChuyenLockInfo(state),
     ngu_tang: buildNguTangLockInfo(state),
-    kim_cang: buildKimCangLockInfo(state),
+    kim_cang: buildHonNguyenLockInfo(state),
   }
-}
-
-// Free out-of-combat Dieu Khi allocation (+rank points per completed Dai Mach -> +8..+32 total).
-export function allocateMeridianPianxiang(input: {
-  readonly state: BodyChaptersV3State
-  readonly meridianId: MeridianId
-  readonly pianxiang: PianxiangId
-  readonly inCombat?: boolean
-}): { readonly ok: boolean; readonly reason?: string } {
-  if (input.inCombat) return { ok: false, reason: 'cannot_reallocate_in_combat' }
-  if ((input.state.meridianRanks[input.meridianId] ?? 0) <= 0) {
-    return { ok: false, reason: 'meridian_not_unlocked' }
-  }
-  input.state.meridianPianxiangAlloc[input.meridianId] = input.pianxiang
-  return { ok: true }
-}
-
-export function computeMeridianPianxiangTotals(state: BodyChaptersV3State): PianxiangRecord {
-  const totals = createZeroPianxiang()
-  for (const id of MERIDIAN_IDS) {
-    const rank = state.meridianRanks[id] ?? 0
-    if (rank <= 0) continue
-    const target = state.meridianPianxiangAlloc[id] ?? 'yang'
-    totals[target] += rank
-  }
-  return totals
 }
 
 export function computeBodyCombatExpCost(insightCost: number): number {
@@ -407,12 +415,12 @@ export function computeBodyCombatExpCost(insightCost: number): number {
 
 export function computeMeridianUpgradeCost(nextRank: number): number {
   const rank = Math.max(1, Math.min(MAX_MERIDIAN_RANK, Math.trunc(nextRank)))
-  return MERIDIAN_RANK_COSTS[rank] ?? 7000
+  return MERIDIAN_RANK_COSTS[rank] ?? 1040
 }
 
 export function computeOrganUpgradeCost(nextRank: number): number {
   const rank = Math.max(1, Math.min(MAX_ORGAN_RANK, Math.trunc(nextRank)))
-  return ORGAN_RANK_COST_BY_RANK[rank] ?? 4000
+  return ORGAN_RANK_COST_BY_RANK[rank] ?? 2600
 }
 
 export function computeBodyChapterStepCost(
@@ -421,21 +429,35 @@ export function computeBodyChapterStepCost(
 ): number {
   const step = Math.max(1, Math.trunc(nextStep))
   if (chapter === 'toi_cot') {
-    return TOI_COT_STEPS_24[Math.min(TOI_COT_STEPS_24.length - 1, step - 1)]?.cost ?? 8400
+    return TOI_COT_STEPS_24[Math.min(TOI_COT_STEPS_24.length - 1, step - 1)]?.cost ?? 480
   }
   if (chapter === 'cuu_chuyen') {
-    return CUU_CHUYEN_STEP_COSTS_36[Math.min(CUU_CHUYEN_STEP_COSTS_36.length - 1, step - 1)] ?? 3600
+    return CUU_CHUYEN_STEP_COSTS_36[Math.min(CUU_CHUYEN_STEP_COSTS_36.length - 1, step - 1)] ?? 2000
   }
   if (chapter === 'ngu_tang') {
-    const rank = Math.min(4, Math.floor((step - 1) / ORGAN_IDS.length) + 1)
+    const rank = Math.min(MAX_ORGAN_RANK, Math.floor((step - 1) / ORGAN_IDS.length) + 1)
     return computeOrganUpgradeCost(rank)
   }
-  return KIM_CANG_STEP_COSTS_9[Math.min(KIM_CANG_STEP_COSTS_9.length - 1, step - 1)] ?? 2400
+  return HON_NGUYEN_STEP_COSTS_54[Math.min(HON_NGUYEN_STEP_COSTS_54.length - 1, step - 1)] ?? 1960
+}
+
+export function computeMeridianResonanceTier(state: BodyChaptersV3State): number {
+  const minRank = Math.min(...MERIDIAN_IDS.map((id) => Math.max(0, Math.trunc(state.meridianRanks?.[id] ?? 0))))
+  let tier = 0
+  for (const m of MERIDIAN_RESONANCE_MILESTONES) {
+    if (minRank >= m.requiredMinRank) tier = m.tier
+  }
+  return tier
 }
 
 export function computeOrganResonanceTier(state: BodyChaptersV3State): number {
   const organs = resolveOrganRanks(state)
-  return Math.min(4, Math.min(...ORGAN_IDS.map((id) => organs[id])))
+  const minRank = Math.min(...ORGAN_IDS.map((id) => organs[id]))
+  let tier = 0
+  for (const m of ORGAN_RESONANCE_MILESTONES) {
+    if (minRank >= m.requiredMinRank) tier = m.tier
+  }
+  return tier
 }
 
 export function sumToiCotDeltas(steps: number): BodyStatDelta {
@@ -456,13 +478,18 @@ export function sumSingleMeridianDeltas(meridianId: MeridianId, rank: number): B
   return mergeBodyStatDeltas(list)
 }
 
-export function sumAllMeridianDeltas(state: BodyChaptersV3State): BodyStatDelta {
+function sumAllMeridianDeltas(state: BodyChaptersV3State): BodyStatDelta {
   const list: BodyStatDelta[] = []
+  let minRank = MAX_MERIDIAN_RANK
   for (const id of MERIDIAN_IDS) {
     const rank = Math.max(0, Math.min(MAX_MERIDIAN_RANK, Math.trunc(state.meridianRanks[id] ?? 0)))
+    minRank = Math.min(minRank, rank)
     for (let r = 1; r <= rank; r += 1) {
       list.push(getMeridianRankDelta(id, r))
     }
+  }
+  for (const m of MERIDIAN_RESONANCE_MILESTONES) {
+    if (minRank >= m.requiredMinRank) list.push(m)
   }
   return mergeBodyStatDeltas(list)
 }
@@ -486,10 +513,10 @@ export function sumSingleOrganDeltas(organId: OrganId, rank: number): BodyStatDe
 }
 
 export function sumKimCangDeltas(stepCount: number): BodyStatDelta {
-  const clamped = Math.max(0, Math.min(MAX_KIM_CANG_LEVEL, Math.trunc(stepCount)))
+  const clamped = Math.max(0, Math.min(MAX_HON_NGUYEN_STEPS, Math.trunc(stepCount)))
   const list: BodyStatDelta[] = []
   for (let s = 1; s <= clamped; s += 1) {
-    list.push(getKimCangStepDelta(s))
+    list.push(getHonNguyenStepDelta(s))
   }
   return mergeBodyStatDeltas(list)
 }
@@ -499,22 +526,21 @@ function collectAffordableBodyStepCosts(state: BodyChaptersV3State): number[] {
   const toiCot = Math.max(0, state.toiCotLevel)
   if (toiCot < MAX_TOI_COT_LEVEL) {
     costs.push(computeBodyChapterStepCost('toi_cot', toiCot + 1))
+    return costs
   }
-  if (toiCot >= MIN_TOI_COT_FOR_MERIDIANS) {
-    for (const id of MERIDIAN_IDS) {
-      const r = Math.max(0, state.meridianRanks?.[id] ?? 0)
-      if (r < MAX_MERIDIAN_RANK) costs.push(computeMeridianUpgradeCost(r + 1))
-    }
+  const activeMeridian = getActiveSequentialMeridian(state)
+  if (activeMeridian) {
+    costs.push(computeMeridianUpgradeCost(activeMeridian.targetRank))
+    return costs
   }
   if (checkCuuChuyenPrereq(state).ok) {
     costs.push(computeBodyChapterStepCost('cuu_chuyen', Math.max(0, state.cuuChuyenStep) + 1))
+    return costs
   }
-  if (state.cuuChuyenStep >= MIN_CUU_CHUYEN_FOR_ORGANS) {
-    const organs = resolveOrganRanks(state)
-    for (const id of ORGAN_IDS) {
-      const r = Math.max(0, organs[id] ?? 0)
-      if (r < MAX_ORGAN_RANK) costs.push(computeOrganUpgradeCost(r + 1))
-    }
+  const activeOrgan = getActiveSequentialOrgan(state)
+  if (state.cuuChuyenStep >= MIN_CUU_CHUYEN_FOR_ORGANS && activeOrgan) {
+    costs.push(computeOrganUpgradeCost(activeOrgan.targetRank))
+    return costs
   }
   if (checkKimCangPrereq(state).ok) {
     costs.push(computeBodyChapterStepCost('kim_cang', Math.max(0, state.kimCangLevel) + 1))
@@ -536,6 +562,7 @@ export function canAdvanceAnyBodyChapter(
   return false
 }
 
+// Body Cultivation contributes ZERO Pianxiang (Five Natures come exclusively from Heart Methods).
 export function buildBodyLayer1Contribution(state: BodyChaptersV3State): StatContribution {
   const organs = resolveOrganRanks(state)
   const minOrganRank = Math.min(...ORGAN_IDS.map((id) => organs[id]))
@@ -553,6 +580,5 @@ export function buildBodyLayer1Contribution(state: BodyChaptersV3State): StatCon
     layer: 1,
     flatStats: merged.flatStats ?? {},
     pctStats: merged.pctStats ?? {},
-    pianXiang: computeMeridianPianxiangTotals(state),
   }
 }

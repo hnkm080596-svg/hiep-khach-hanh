@@ -1,5 +1,6 @@
-// Pluggable GameFeatureModule owning 5-Chapter Linear Body Progression & 8 Meridians x 4 Ranks (v3.5).
-// Enforces atomic dual-currency (bodyExpPool + insightCurrent + combatExp) spend on body & meridian upgrades.
+// Pluggable GameFeatureModule owning 5-Chapter Sequential Body Progression (v3.6):
+// Ren Than 24 -> Ky Kinh 32 -> Cuu Chuyen 36 -> Ngu Khi 45 -> Hon Nguyen 54.
+// Enforces atomic dual-currency (bodyExpPool + insightCurrent + combatExp) spend on upgrades.
 
 import type {
   GameFeatureModule,
@@ -7,17 +8,15 @@ import type {
   KernelModuleContext,
   StatContribution,
 } from '../kernel/GameModule'
-import type { PianxiangId } from '../pianxiang/pianxiang'
 import { UNIT_STATS_MODULE_ID, type UnitStatsLayer0State } from '../stats/UnitStatsModule'
 import {
-  allocateMeridianPianxiang,
   bodyChaptersV3StateSchema,
   buildBodyLayer1Contribution,
   checkCuuChuyenPrereq,
   checkKimCangPrereq,
   computeBodyChapterStepCost,
   computeBodyCombatExpCost,
-  computeMeridianPianxiangTotals,
+  computeMeridianResonanceTier,
   computeMeridianUpgradeCost,
   computeOrganResonanceTier,
   computeOrganUpgradeCost,
@@ -25,9 +24,9 @@ import {
   createZeroMeridianRecord,
   evaluateBodyChapterLocks,
   getActiveSequentialMeridian,
+  getActiveSequentialOrgan,
   MAX_CUU_CHUYEN_STEPS,
-  MAX_KIM_CANG_LEVEL,
-  MAX_ORGAN_RANK,
+  MAX_HON_NGUYEN_STEPS,
   MAX_TOI_COT_LEVEL,
   MERIDIAN_IDS,
   normalizeBodyChaptersV3State,
@@ -119,21 +118,56 @@ function debitBodyUpgradeCost(
   }
 }
 
-function resolveTargetOrganId(state: BodyChaptersV3State, requested?: string): OrganId | null {
-  const organs = resolveOrganRanks(state)
-  if (requested && (ORGAN_IDS as readonly string[]).includes(requested)) {
-    const id = requested as OrganId
-    return organs[id] < MAX_ORGAN_RANK ? id : null
-  }
-  let bestId: OrganId | null = null
-  let bestRank = MAX_ORGAN_RANK
-  for (const id of ORGAN_IDS) {
-    if (organs[id] < bestRank) {
-      bestRank = organs[id]
-      bestId = id
-    }
-  }
-  return bestId
+function advanceToiCot(state: BodyChaptersV3State, ctx: KernelModuleContext): KernelCommandResult {
+  if (state.toiCotLevel >= MAX_TOI_COT_LEVEL) return { ok: false, reason: 'chapter_capped_or_invalid' }
+  const cost = computeBodyChapterStepCost('toi_cot', state.toiCotLevel + 1)
+  const pay = debitBodyUpgradeCost(state, cost, ctx)
+  if (!pay.ok) return { ok: false, reason: 'insufficient_insight_or_combat_exp' }
+  state.toiCotLevel += 1
+  ctx.emit('combat:telemetry', { kind: 'breakthrough_or_body', delta: 2 })
+  return { ok: true, data: { toiCotLevel: state.toiCotLevel, ...pay } }
+}
+
+function advanceCuuChuyen(state: BodyChaptersV3State, ctx: KernelModuleContext): KernelCommandResult {
+  const gate = checkCuuChuyenPrereq(state)
+  if (!gate.ok) return { ok: false, reason: gate.reason }
+  const cost = computeBodyChapterStepCost('cuu_chuyen', state.cuuChuyenStep + 1)
+  const pay = debitBodyUpgradeCost(state, cost, ctx)
+  if (!pay.ok) return { ok: false, reason: 'insufficient_insight_or_combat_exp' }
+  state.cuuChuyenStep += 1
+  ctx.emit('combat:telemetry', { kind: 'breakthrough_or_body', delta: 2 })
+  return { ok: true, data: { cuuChuyenStep: state.cuuChuyenStep, ...pay } }
+}
+
+function advanceNguTang(
+  state: BodyChaptersV3State,
+  ctx: KernelModuleContext,
+  requestedOrganId?: string,
+): KernelCommandResult {
+  const validatedOrganId =
+    requestedOrganId && (ORGAN_IDS as readonly string[]).includes(requestedOrganId)
+      ? (requestedOrganId as OrganId)
+      : undefined
+  const preview = upgradeOrganRank({ state: structuredClone(state), organId: validatedOrganId })
+  if (!preview.ok || !preview.organId || !preview.newRank) return { ok: false, reason: preview.reason }
+  const cost = computeOrganUpgradeCost(preview.newRank)
+  const pay = debitBodyUpgradeCost(state, cost, ctx)
+  if (!pay.ok) return { ok: false, reason: 'insufficient_insight_or_combat_exp' }
+  const res = upgradeOrganRank({ state, organId: preview.organId })
+  if (!res.ok) return { ok: false, reason: res.reason }
+  ctx.emit('combat:telemetry', { kind: 'breakthrough_or_body', delta: 3 })
+  return { ok: true, data: { organId: res.organId, newRank: res.newRank, nguTangStep: state.nguTangStep, ...pay } }
+}
+
+function advanceKimCang(state: BodyChaptersV3State, ctx: KernelModuleContext): KernelCommandResult {
+  const gate = checkKimCangPrereq(state)
+  if (!gate.ok) return { ok: false, reason: gate.reason }
+  const cost = computeBodyChapterStepCost('kim_cang', state.kimCangLevel + 1)
+  const pay = debitBodyUpgradeCost(state, cost, ctx)
+  if (!pay.ok) return { ok: false, reason: 'insufficient_insight_or_combat_exp' }
+  state.kimCangLevel += 1
+  ctx.emit('combat:telemetry', { kind: 'breakthrough_or_body', delta: 4 })
+  return { ok: true, data: { kimCangLevel: state.kimCangLevel, ...pay } }
 }
 
 function advanceBodyChapter(
@@ -142,73 +176,31 @@ function advanceBodyChapter(
   ctx: KernelModuleContext,
   requestedOrganId?: string,
 ): KernelCommandResult {
-  if (chapter === 'toi_cot') {
-    if (state.toiCotLevel >= MAX_TOI_COT_LEVEL) return { ok: false, reason: 'chapter_capped_or_invalid' }
-    const cost = computeBodyChapterStepCost('toi_cot', state.toiCotLevel + 1)
-    const pay = debitBodyUpgradeCost(state, cost, ctx)
-    if (!pay.ok) return { ok: false, reason: 'insufficient_insight_or_combat_exp' }
-    state.toiCotLevel += 1
-    ctx.emit('combat:telemetry', { kind: 'breakthrough_or_body', delta: 2 })
-    return { ok: true, data: { toiCotLevel: state.toiCotLevel, ...pay } }
-  }
-  if (chapter === 'cuu_chuyen') {
-    const gate = checkCuuChuyenPrereq(state)
-    if (!gate.ok) return { ok: false, reason: gate.reason }
-    const cost = computeBodyChapterStepCost('cuu_chuyen', state.cuuChuyenStep + 1)
-    const pay = debitBodyUpgradeCost(state, cost, ctx)
-    if (!pay.ok) return { ok: false, reason: 'insufficient_insight_or_combat_exp' }
-    state.cuuChuyenStep += 1
-    ctx.emit('combat:telemetry', { kind: 'breakthrough_or_body', delta: 2 })
-    return { ok: true, data: { cuuChuyenStep: state.cuuChuyenStep, ...pay } }
-  }
-  if (chapter === 'ngu_tang') {
-    const organId = resolveTargetOrganId(state, requestedOrganId)
-    if (!organId) return { ok: false, reason: 'chapter_capped_or_invalid' }
-    const preview = upgradeOrganRank({ state: structuredClone(state), organId })
-    if (!preview.ok) return { ok: false, reason: preview.reason }
-    const organs = resolveOrganRanks(state)
-    const cost = computeOrganUpgradeCost(organs[organId] + 1)
-    const pay = debitBodyUpgradeCost(state, cost, ctx)
-    if (!pay.ok) return { ok: false, reason: 'insufficient_insight_or_combat_exp' }
-    const res = upgradeOrganRank({ state, organId })
-    if (!res.ok) return { ok: false, reason: res.reason }
-    ctx.emit('combat:telemetry', { kind: 'breakthrough_or_body', delta: 3 })
-    return { ok: true, data: { organId, newRank: res.newRank, nguTangStep: state.nguTangStep, ...pay } }
-  }
-  if (chapter === 'kim_cang') {
-    const gate = checkKimCangPrereq(state)
-    if (!gate.ok) return { ok: false, reason: gate.reason }
-    const cost = computeBodyChapterStepCost('kim_cang', state.kimCangLevel + 1)
-    const pay = debitBodyUpgradeCost(state, cost, ctx)
-    if (!pay.ok) return { ok: false, reason: 'insufficient_insight_or_combat_exp' }
-    state.kimCangLevel += 1
-    ctx.emit('combat:telemetry', { kind: 'breakthrough_or_body', delta: 4 })
-    return { ok: true, data: { kimCangLevel: state.kimCangLevel, ...pay } }
-  }
+  if (chapter === 'toi_cot') return advanceToiCot(state, ctx)
+  if (chapter === 'cuu_chuyen') return advanceCuuChuyen(state, ctx)
+  if (chapter === 'ngu_tang') return advanceNguTang(state, ctx, requestedOrganId)
+  if (chapter === 'kim_cang') return advanceKimCang(state, ctx)
   return { ok: false, reason: 'chapter_capped_or_invalid' }
 }
 
 function handleUpgradeMeridian(
   state: BodyChaptersV3State,
-  meridianId: MeridianId,
-  _mode: string | undefined,
+  requestedMeridianId: string | undefined,
   ctx: KernelModuleContext,
 ): KernelCommandResult {
-  if (!(MERIDIAN_IDS as readonly string[]).includes(meridianId)) {
+  if (requestedMeridianId !== undefined && !(MERIDIAN_IDS as readonly string[]).includes(requestedMeridianId)) {
     return { ok: false, reason: 'invalid_meridian_id' }
   }
-  const currentRank = state.meridianRanks[meridianId] ?? 0
-  const cost = computeMeridianUpgradeCost(currentRank + 1)
+  const meridianId = requestedMeridianId as MeridianId | undefined
+  const preview = upgradeMeridianRank({ state: structuredClone(state), meridianId })
+  if (!preview.ok || !preview.meridianId || !preview.newRank) return { ok: false, reason: preview.reason }
 
-  const previewCopy = structuredClone(state)
-  const preview = upgradeMeridianRank({ state: previewCopy, meridianId })
-  if (!preview.ok) return { ok: false, reason: preview.reason }
-
+  const cost = computeMeridianUpgradeCost(preview.newRank)
   const pay = debitBodyUpgradeCost(state, cost, ctx)
   if (!pay.ok) return { ok: false, reason: 'insufficient_insight_or_combat_exp' }
-  const res = upgradeMeridianRank({ state, meridianId })
+  const res = upgradeMeridianRank({ state, meridianId: preview.meridianId })
   if (res.ok) {
-    ctx.emit('body:meridian_upgraded', { meridianId, newRank: res.newRank })
+    ctx.emit('body:meridian_upgraded', { meridianId: res.meridianId, newRank: res.newRank })
     ctx.emit('combat:telemetry', { kind: 'breakthrough_or_body', delta: 4 })
   }
   return res.ok ? { ok: true, data: { ...res, ...pay } } : { ok: false, reason: res.reason }
@@ -221,18 +213,11 @@ function dispatchBodyCommand(
   ctx: KernelModuleContext,
 ): KernelCommandResult {
   if (action === 'upgrade_meridian') {
-    const mode = typeof payload?.mode === 'string' ? payload.mode : undefined
-    return handleUpgradeMeridian(state, payload?.meridianId as MeridianId, mode, ctx)
+    const rawId = typeof payload?.meridianId === 'string' ? payload.meridianId : undefined
+    return handleUpgradeMeridian(state, rawId, ctx)
   }
   if (action === 'allocate_meridian_pianxiang') {
-    const res = allocateMeridianPianxiang({
-      state,
-      meridianId: payload?.meridianId as MeridianId,
-      pianxiang: payload?.pianxiang as PianxiangId,
-      inCombat: payload?.inCombat === true,
-    })
-    if (res.ok) ctx.emit('body:meridian_reallocated', { meridianId: payload?.meridianId })
-    return res
+    return { ok: false, reason: 'dieu_khi_removed' }
   }
   if (action === 'advance_chapter') {
     const organId = typeof payload?.organId === 'string' ? payload.organId : undefined
@@ -258,6 +243,7 @@ export function createBodyMeridiansFeatureModule(): GameFeatureModule<BodyChapte
       const subNodes = createZeroMeridianRecord()
       const organs = resolveOrganRanks(state)
       const activeMeridian = getActiveSequentialMeridian(state)
+      const activeOrgan = getActiveSequentialOrgan(state)
       const toiCotInsightCost =
         state.toiCotLevel < MAX_TOI_COT_LEVEL
           ? computeBodyChapterStepCost('toi_cot', state.toiCotLevel + 1)
@@ -267,10 +253,9 @@ export function createBodyMeridiansFeatureModule(): GameFeatureModule<BodyChapte
         state.cuuChuyenStep < MAX_CUU_CHUYEN_STEPS
           ? computeBodyChapterStepCost('cuu_chuyen', state.cuuChuyenStep + 1)
           : 0
-      const nextOrganId = resolveTargetOrganId(state)
-      const nguTangInsightCost = nextOrganId ? computeOrganUpgradeCost((organs[nextOrganId] ?? 0) + 1) : 0
+      const nguTangInsightCost = activeOrgan ? computeOrganUpgradeCost(activeOrgan.targetRank) : 0
       const kimCangInsightCost =
-        state.kimCangLevel < MAX_KIM_CANG_LEVEL
+        state.kimCangLevel < MAX_HON_NGUYEN_STEPS
           ? computeBodyChapterStepCost('kim_cang', state.kimCangLevel + 1)
           : 0
       const chapterLocks = evaluateBodyChapterLocks(state)
@@ -280,15 +265,15 @@ export function createBodyMeridiansFeatureModule(): GameFeatureModule<BodyChapte
         nguTangStep: state.nguTangStep,
         organRanks: { ...organs },
         organResonanceTier: computeOrganResonanceTier(state),
+        meridianResonanceTier: computeMeridianResonanceTier(state),
         kimCangLevel: state.kimCangLevel,
         bodyExpPool: state.bodyExpPool,
         meridianRanks: { ...state.meridianRanks },
         meridianSubNodes: { ...subNodes },
         activeMeridianId: activeMeridian?.meridianId ?? null,
-        meridiansUnlocked: state.toiCotLevel >= 6,
+        activeOrganId: activeOrgan?.organId ?? null,
+        meridiansUnlocked: state.toiCotLevel >= MAX_TOI_COT_LEVEL,
         chapterLocks,
-        meridianPianxiangAlloc: { ...state.meridianPianxiangAlloc },
-        meridianPianxiangTotals: computeMeridianPianxiangTotals(state),
         fullRankUpgradeCostPreview: computeMeridianUpgradeCost(1),
         insightCost: toiCotInsightCost,
         combatExpCost: computeBodyCombatExpCost(toiCotInsightCost),

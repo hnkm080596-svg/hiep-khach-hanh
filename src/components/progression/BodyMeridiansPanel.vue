@@ -1,19 +1,19 @@
 <script setup lang="ts">
-// 5-Chapter Luyen The panel: free preview on all 5 chapter tabs (Toi Cot, Ky Kinh, Cuu Chuyen, Ngu Khi, Kim Cang),
-// direct meridian/organ selection, Ch.4 auto-advance on 4/4 organ cap, 1024x936 figure stage, zero blur/drop-shadow lag.
+// 5-Chapter Luyen The panel (v3.6):
+// 3-column layout (5 vertical tabs | figure stage | compact zero-scroll details card).
+// Sequential 24 -> 32 -> 36 -> 45 -> 54 unlock chain: Ren Than -> Ky Kinh -> Cuu Chuyen -> Ngu Khi -> Hon Nguyen.
+// Clicking meridians/organs on the figure inspects details while the action button always advances the next step in cycle.
+
 import { computed, nextTick, onBeforeUnmount, onDeactivated, provide, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import WuxiaTabButton from '@/components/common/WuxiaTabButton.vue'
 import { pushSystemNotification } from '@/composables/useSystemNotification'
 import { useTooltip } from '@/composables/useTooltip'
 import {
-  buildBodyLayer1Contribution,
   createInitialBodyChaptersV3State,
   evaluateBodyChapterLocks,
-  MAX_MERIDIAN_RANK,
-  MAX_ORGAN_RANK,
-  MERIDIAN_IDS,
-  ORGAN_IDS,
+  getActiveSequentialMeridian,
+  getActiveSequentialOrgan,
   normalizeBodyChaptersV3State,
   resolveOrganRanks,
   type BodyChapterLockInfo,
@@ -26,10 +26,10 @@ import type { ProgressionSlice } from '@/core/contracts/progression'
 import type { V3KernelAction } from '@/core/contracts/v3Actions'
 import type { V3OwnerUiContractsBundle } from '@/core/contracts/v3UiContracts'
 import type { RealmId } from '@/core/foundation/realm'
-import type { PianxiangId } from '@/core/pianxiang/pianxiang'
-import { evaluatePianxiangResonance, type PianxiangResonanceSummary } from '@/core/pianxiang/PianxiangThresholds'
-import BodyCycleAndCoreFigure from './BodyCycleAndCoreFigure.vue'
+import BodyCuuChuyenFigure from './BodyCuuChuyenFigure.vue'
+import BodyHonNguyenFigure from './BodyHonNguyenFigure.vue'
 import BodyMeridianFigure from './BodyMeridianFigure.vue'
+import BodyNguKhiFigure from './BodyNguKhiFigure.vue'
 import BodyPaperDetailsCard from './BodyPaperDetailsCard.vue'
 import BodyRefinementFigure from './BodyRefinementFigure.vue'
 import {
@@ -70,7 +70,7 @@ const { t, te } = useI18n()
 const { showTooltip, hideTooltip } = useTooltip()
 const chapter = ref<BodyChapterKey>('refinement')
 const selectedMeridian = ref<MeridianId>('nham')
-const selectedOrgan = ref<OrganId>('can')
+const selectedOrgan = ref<OrganId>('tam')
 const pourSpec = ref<BodyPourSpec | null>(null)
 let pourSeq = 0
 let investAttemptSeq = 0
@@ -131,45 +131,27 @@ const chapterLocks = computed<BodyChaptersLockSummary>(() => {
 })
 
 const organRanks = computed(() => resolveOrganRanks(bodyState.value))
-const maxOrganRank = MAX_ORGAN_RANK
+const activeSequentialMeridian = computed(() => getActiveSequentialMeridian(bodyState.value))
+const activeSequentialOrgan = computed(() => getActiveSequentialOrgan(bodyState.value))
 
+// Follow sequential progression automatically when the active step advances.
 watch(
-  () => [selectedOrgan.value, organRanks.value[selectedOrgan.value]] as const,
-  ([id, rank], prev) => {
-    const prevId = prev?.[0]
-    const prevRank = prev?.[1]
-    if (id === prevId && (prevRank ?? 0) < MAX_ORGAN_RANK && (rank ?? 0) >= MAX_ORGAN_RANK) {
-      const nextOpen = ORGAN_IDS.find((cand) => (organRanks.value[cand] ?? 0) < MAX_ORGAN_RANK)
-      if (nextOpen && nextOpen !== id) {
-        selectedOrgan.value = nextOpen
-      }
+  () => activeSequentialMeridian.value?.meridianId,
+  (nextId, prevId) => {
+    if (nextId && nextId !== prevId && selectedMeridian.value === prevId) {
+      selectedMeridian.value = nextId
     }
   },
 )
 
-const unlockedMeridiansForDieuKhi = computed(() =>
-  MERIDIAN_IDS.filter((id) => (bodyState.value.meridianRanks[id] ?? 0) > 0).map((id) => ({
-    id,
-    rank: bodyState.value.meridianRanks[id] ?? 0,
-    pianxiang: bodyState.value.meridianPianxiangAlloc[id] ?? 'yang',
-  })),
+watch(
+  () => activeSequentialOrgan.value?.organId,
+  (nextId, prevId) => {
+    if (nextId && nextId !== prevId && selectedOrgan.value === prevId) {
+      selectedOrgan.value = nextId
+    }
+  },
 )
-
-const livePianxiangResonance = computed<PianxiangResonanceSummary>(() => {
-  const assembled = props.v3Contracts?.unitStats.assembled
-  if (assembled && 'pianxiangResonance' in assembled && assembled.pianxiangResonance) {
-    return assembled.pianxiangResonance
-  }
-  const totals: Record<PianxiangId, number> = { yin: 0, rou: 0, yang: 0, gang: 0, du: 0 }
-  for (const id of MERIDIAN_IDS) {
-    const rank = bodyState.value.meridianRanks[id] ?? 0
-    if (rank <= 0) continue
-    const px = bodyState.value.meridianPianxiangAlloc[id] ?? 'yang'
-    totals[px] += rank
-  }
-  const baseNeiLi = buildBodyLayer1Contribution(bodyState.value).flatStats?.neiLi ?? 0
-  return evaluatePianxiangResonance({ totals, neiLi: baseNeiLi })
-})
 
 function resolveLockForChapter(tabId: BodyChapterKey): BodyChapterLockInfo {
   const locks = chapterLocks.value
@@ -182,12 +164,16 @@ function resolveLockForChapter(tabId: BodyChapterKey): BodyChapterLockInfo {
 
 function isTabLocked(tabId: BodyChapterKey): boolean {
   if (tabId === 'refinement') return false
-  const lock = resolveLockForChapter(tabId)
-  return !lock.unlocked
+  return !resolveLockForChapter(tabId).unlocked
 }
 
-watch(chapter, () => {
+watch(chapter, (nextTab) => {
   pourSpec.value = null
+  if (nextTab === 'meridian' && activeSequentialMeridian.value) {
+    selectedMeridian.value = activeSequentialMeridian.value.meridianId
+  } else if (nextTab === 'core' && activeSequentialOrgan.value) {
+    selectedOrgan.value = activeSequentialOrgan.value.organId
+  }
 })
 
 const chapterTabs = computed(() =>
@@ -197,7 +183,7 @@ const chapterTabs = computed(() =>
       { id: 'meridian' as const, label: trBodyWithFallback(t, te, 'body.tabLabels.meridian', t('body.meridians')) },
       { id: 'cycle' as const, label: trBodyWithFallback(t, te, 'body.tabLabels.cycle', t('body.nineTurnsQi')) },
       { id: 'core' as const, label: trBodyWithFallback(t, te, 'body.tabLabels.core', t('body.fiveOrgans')) },
-      { id: 'kim_cang' as const, label: trBodyWithFallback(t, te, 'body.tabLabels.kim_cang', 'Kim Cang') },
+      { id: 'kim_cang' as const, label: trBodyWithFallback(t, te, 'body.tabLabels.kim_cang', t('body.kimCangTitle')) },
     ] as const
   ).map((tab) => {
     const lock = resolveLockForChapter(tab.id)
@@ -268,9 +254,11 @@ function handleInvest(): void {
   if (chapter.value === 'refinement') {
     emit('v3Action', { kind: 'body_meridians_v3.advance_chapter', chapter: 'toi_cot' })
   } else if (chapter.value === 'meridian') {
+    const nextMer = activeSequentialMeridian.value
+    if (!nextMer) return
     emit('v3Action', {
       kind: 'body_meridians_v3.upgrade_meridian',
-      meridianId: selectedMeridian.value,
+      meridianId: nextMer.meridianId,
       mode: 'full_rank',
     })
   } else if (chapter.value === 'cycle') {
@@ -278,21 +266,15 @@ function handleInvest(): void {
   } else if (chapter.value === 'kim_cang') {
     emit('v3Action', { kind: 'body_meridians_v3.advance_chapter', chapter: 'kim_cang' })
   } else {
+    const nextOrg = activeSequentialOrgan.value
+    if (!nextOrg) return
     emit('v3Action', {
       kind: 'body_meridians_v3.advance_chapter',
       chapter: 'ngu_tang',
-      organId: selectedOrgan.value,
+      organId: nextOrg.organId,
     })
   }
   void confirmInvestNotification(attemptId, errSeqBefore)
-}
-
-function handleAllocatePianxiang(meridianId: MeridianId, nature: PianxiangId): void {
-  emit('v3Action', {
-    kind: 'body_meridians_v3.allocate_meridian_pianxiang',
-    meridianId,
-    pianxiang: nature,
-  })
 }
 
 function handleSelectMeridian(id: MeridianId): void {
@@ -364,21 +346,27 @@ onBeforeUnmount(hideTooltip)
             v-else-if="chapter === 'meridian'"
             key="meridian"
             :meridian-ranks="bodyState.meridianRanks"
-            :meridian-pianxiang-alloc="bodyState.meridianPianxiangAlloc"
-            :required-rank="MAX_MERIDIAN_RANK"
+            :next-meridian-id="activeSequentialMeridian?.meridianId ?? null"
             :selected-id="selectedMeridian"
             @select-meridian="handleSelectMeridian"
           />
-          <BodyCycleAndCoreFigure
-            v-else
-            :key="chapter"
-            :mode="chapter"
+          <BodyCuuChuyenFigure
+            v-else-if="chapter === 'cycle'"
+            key="cycle"
             :cuu-chuyen-step="bodyState.cuuChuyenStep"
+          />
+          <BodyNguKhiFigure
+            v-else-if="chapter === 'core'"
+            key="core"
             :organ-ranks="organRanks"
-            :max-organ-rank="maxOrganRank"
             :selected-organ-id="selectedOrgan"
-            :kim-cang-level="bodyState.kimCangLevel"
+            :next-organ-id="activeSequentialOrgan?.organId ?? null"
             @select-organ="handleSelectOrgan"
+          />
+          <BodyHonNguyenFigure
+            v-else
+            key="kim_cang"
+            :hon-nguyen-step="bodyState.kimCangLevel"
           />
         </Transition>
       </div>
@@ -388,10 +376,12 @@ onBeforeUnmount(hideTooltip)
       :chapter="chapter"
       :title="detailsView.title"
       :identity="detailsView.identity"
+      :next-in-cycle-hint="detailsView.nextInCycleHint"
       :progress-label="detailsView.progressLabel"
       :progress-pct="detailsView.progressPct"
       :gain-rows="detailsView.gainRows"
       :total-rows="detailsView.totalRows"
+      :resonance-title="detailsView.resonanceTitle"
       :resonances="detailsView.resonances"
       :cost-insight="detailsView.insightCost"
       :available-insight="detailsView.available"
@@ -402,14 +392,9 @@ onBeforeUnmount(hideTooltip)
       :is-locked-by-gate="detailsView.isLockedByGate"
       :lock-tooltip-reason="detailsView.lockTooltipReason"
       :gate-hint="detailsView.gateHint"
-      :show-dieu-khi="detailsView.showDieuKhi"
-      :selected-meridian="selectedMeridian"
-      :unlocked-meridians="unlockedMeridiansForDieuKhi"
-      :pianxiang-resonance="livePianxiangResonance"
       :pour-target-id="detailsView.pourTargetId"
       :pour="pourSpec"
       @invest="handleInvest"
-      @allocate-pianxiang="handleAllocatePianxiang"
     />
   </section>
 </template>
@@ -528,7 +513,7 @@ onBeforeUnmount(hideTooltip)
   .body-layout :deep(.body-details-card) {
     height: auto;
   }
-  .body-layout :deep(.body-scroll) {
+  .body-layout :deep(.body-middle) {
     overflow-y: visible;
     max-height: none;
   }

@@ -12,7 +12,6 @@ import { SIX_ARTS_HOMESTEAD_MODULE_ID } from '../homestead/SixArtsHomesteadModul
 import type { KernelCommand } from '../kernel/GameModule'
 import type { MingJiWordId } from '../mingji/MingJiCatalog'
 import { MING_JI_MODULE_ID } from '../mingji/MingJiModule'
-import type { PianxiangId } from '../pianxiang/pianxiang'
 import type { SixArtKey, WeaponMasteryKey } from '../stats/CompactRealmCaps'
 import { UNIT_STATS_MODULE_ID } from '../stats/UnitStatsModule'
 import type { SkillSlotKey } from '../xinfa/XinfaContracts'
@@ -27,14 +26,8 @@ export type V3KernelAction =
     }
   | {
       readonly kind: 'body_meridians_v3.upgrade_meridian'
-      readonly meridianId: MeridianId
+      readonly meridianId?: MeridianId
       readonly mode?: 'subnode' | 'full_rank'
-    }
-  | {
-      readonly kind: 'body_meridians_v3.allocate_meridian_pianxiang'
-      readonly meridianId: MeridianId
-      readonly pianxiang: PianxiangId
-      readonly inCombat?: boolean
     }
   | {
       readonly kind: 'body_meridians_v3.advance_chapter'

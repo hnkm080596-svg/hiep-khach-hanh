@@ -286,7 +286,7 @@ export function evaluateEquipmentStatRequirement(
 
 const LUC_CAN_DEPTH_RANK_WEIGHTS = [1.35, 1.0, 0.72, 0.36, 0.18, 0.1] as const
 const MERIDIAN_RANK_DEPTH_SCORES = [0, 3.2, 9.5, 21, 40] as const
-const ORGAN_RANK_DEPTH_SCORES = [0, 3.2, 10.5, 25, 50] as const
+const ORGAN_RANK_DEPTH_SCORES = [0, 3.2, 10.5, 25, 40, 56, 74, 94, 116, 140] as const
 const XINFA_REALM_TIER_WEIGHTS = [0, 0.5, 1.0, 2.2, 4.0, 6.5] as const
 const STARTER_XINFA_REALM_WEIGHT = 0.30
 const HEART_PAID_LEVEL_POINTS = 6.0
@@ -342,11 +342,11 @@ function computeBodyDepthScore(bodyState?: BodyChaptersV3State | null): number {
   const organs = resolveOrganRanks(bodyState)
   let organScore = 0
   for (const rawRank of Object.values(organs)) {
-    const rank = Math.min(4, Math.max(0, Math.trunc(rawRank)))
+    const rank = Math.min(9, Math.max(0, Math.trunc(rawRank)))
     organScore += ORGAN_RANK_DEPTH_SCORES[rank] ?? 0
   }
-  const kimCangScore = Math.max(0, bodyState.kimCangLevel) * 18
-  return (toiCotScore + meridianScore + cuuChuyenScore + organScore + kimCangScore) * 0.8
+  const honNguyenScore = Math.min(54, Math.max(0, Math.trunc(bodyState.kimCangLevel))) * 4.5
+  return (toiCotScore + meridianScore + cuuChuyenScore + organScore + honNguyenScore) * 0.8
 }
 
 function isBodyRankComplete(bodyState: BodyChaptersV3State | null | undefined, requiredRank: 1 | 2 | 3): boolean {

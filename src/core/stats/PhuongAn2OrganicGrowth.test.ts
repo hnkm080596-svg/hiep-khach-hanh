@@ -499,8 +499,8 @@ describe('Phuong An 2: Organic Growth, 2B Self-Stat Gates & Automatic Canh Gioi'
       ...s.unitStatsV3!.layer0BaseStats,
       tiLi: 24,
       shenFa: 26,
-      genGu: 24,
-      neiLi: 26.85,
+      genGu: 23,
+      neiLi: 28.85,
       zhiJue: 22,
       jingJue: 22,
     }

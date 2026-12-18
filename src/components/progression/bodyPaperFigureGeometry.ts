@@ -1,6 +1,11 @@
-// Pure geometry constants for 5-Chapter Luyen The figures: blood vessels, 8 meridians,
-// Golden-Jade 9-Ring Dantian (Ch.3), 5 organs (Ch.4), and 9-Tier Golden Vajra Aura (Ch.5).
-import type { MeridianId } from '@/core/body/BodyMeridiansV3'
+// Pure geometry constants for 5-Chapter Luyen The figures (1024x936 aspect -> 1000x914 SVG viewBox):
+// Ch.1 Ren Than blood vessels, Ch.2 Ky Kinh smooth splines & 8 acupoints,
+// Ch.4 Ngu Khi anatomical calligraphy nodes & arterial blood vessels, Ch.5 Hon Nguyen 9 concentric rings.
+
+import { HON_NGUYEN_RING_SPECS, type MeridianId, type OrganId } from '@/core/body/BodyMeridiansV3'
+
+export const BODY_STAGE_VIEW_W = 1000
+export const BODY_STAGE_VIEW_H = 914
 
 export const VESSEL_PATHS: readonly { readonly w: number; readonly d: string }[] = [
   { w: 4.5, d: 'M712,568 C690,605 640,650 620,690 C600,728 610,770 600,815 C596,838 602,858 598,872' },
@@ -38,6 +43,7 @@ export const MERIDIAN_LOOP_ORDER: readonly MeridianId[] = [
   'doc',
 ]
 
+// Original 8 acupoint anchor percentages aligned to silhouette-stance-v1.png.
 export const MERIDIAN_POINTS: readonly (readonly [number, number])[] = [
   [17.64, 28.25],
   [44.07, 46.42],
@@ -50,14 +56,14 @@ export const MERIDIAN_POINTS: readonly (readonly [number, number])[] = [
 ]
 
 const MERIDIAN_LINKS = [
-  { from: 7, to: 0, seed: 88, ctrl: [33, 28] as [number, number] },
-  { from: 0, to: 1, seed: 88, ctrl: [33, 36] as [number, number] },
-  { from: 1, to: 2, seed: 88, ctrl: [38, 55] as [number, number] },
-  { from: 2, to: 3, seed: 88, ctrl: [20, 74] as [number, number] },
-  { from: 3, to: 4, seed: 88, ctrl: [52, 82] as [number, number] },
-  { from: 4, to: 5, seed: 88, ctrl: [78, 73] as [number, number] },
-  { from: 5, to: 6, seed: 88, ctrl: [79, 45] as [number, number] },
-  { from: 6, to: 7, seed: 88, ctrl: [72, 23] as [number, number] },
+  { ownerId: 'doc' as MeridianId, from: 7, to: 0, seed: 88, ctrl: [33, 28] as [number, number] },
+  { ownerId: 'nham' as MeridianId, from: 0, to: 1, seed: 88, ctrl: [33, 36] as [number, number] },
+  { ownerId: 'doi' as MeridianId, from: 1, to: 2, seed: 88, ctrl: [38, 55] as [number, number] },
+  { ownerId: 'am_kieu' as MeridianId, from: 2, to: 3, seed: 88, ctrl: [20, 74] as [number, number] },
+  { ownerId: 'am_duy' as MeridianId, from: 3, to: 4, seed: 88, ctrl: [52, 82] as [number, number] },
+  { ownerId: 'duong_duy' as MeridianId, from: 4, to: 5, seed: 88, ctrl: [78, 73] as [number, number] },
+  { ownerId: 'duong_kieu' as MeridianId, from: 5, to: 6, seed: 88, ctrl: [79, 45] as [number, number] },
+  { ownerId: 'xung' as MeridianId, from: 6, to: 7, seed: 88, ctrl: [72, 23] as [number, number] },
 ] as const
 
 // Sequential loop links starting at Nham (0->1->2->...->7) with closing Doc->Nham (7->0) last.
@@ -74,7 +80,7 @@ export const ORDERED_MERIDIAN_LINKS = [
 
 const BEND_DEFAULTS: Record<string, readonly [number, number]> = {
   '0-1:d1': [29.64, 31.77], '0-1:d2': [36.76, 32.65], '0-1:d3': [39.2, 37.95], '0-1:d4': [46.14, 36.51],
-  '1-2:d1': [47.26, 54.99], '1-2:d2': [38.45, 53.63], '1-2:d3': [41.08, 59.07],
+  '1-2:d1': [43.2, 51.2], '1-2:d2': [40.6, 54.8], '1-2:d3': [37.4, 58.0], '1-2:d4': [33.8, 60.3],
   '2-3:d1': [20.83, 61.49], '2-3:d2': [20.08, 68.89], '2-3:d3': [14.64, 70.25], '2-3:d4': [16.92, 78.91],
   '3-4:d1': [23.45, 69.78], '3-4:d2': [39.76, 65.35], '3-4:d3': [53.82, 63.23], '3-4:d4': [78.76, 73.5],
   '4-5:d1': [86.44, 75.45], '4-5:d2': [82.13, 68.74], '4-5:d3': [72.76, 65.84], '4-5:d4': [73.13, 60.86],
@@ -120,61 +126,152 @@ export function buildMeridianChannelDots(
   return dots
 }
 
-export const DANTIAN_CENTER = { x: 50, y: 53.5 } as const
+export function toStageSvgPoint(pctPt: readonly [number, number]): readonly [number, number] {
+  return [
+    Number(((pctPt[0] / 100) * BODY_STAGE_VIEW_W).toFixed(1)),
+    Number(((pctPt[1] / 100) * BODY_STAGE_VIEW_H).toFixed(1)),
+  ]
+}
 
-// 9 concentric Qi circulation rings for Ch.3 Cuu Chuyen Chan Khi (radius in 0..100 SVG space).
-export const CUU_CHUYEN_RINGS: readonly {
-  readonly index: number
-  readonly r: number
-  readonly dash: string
-  readonly durationSec: number
-  readonly reverse: boolean
-}[] = Array.from({ length: 9 }, (_, idx) => ({
-  index: idx + 1,
-  r: Number((4.8 + idx * 2.25).toFixed(2)),
-  dash: idx % 2 === 0 ? '4.5 2.2' : '7.0 2.6',
-  durationSec: 12 + idx * 3,
-  reverse: idx % 2 === 1,
-}))
+// Builds a smooth Catmull-Rom cubic Bezier SVG path through waypoint dots in proportional 1000x914 space.
+export function buildSmoothMeridianPath(pctDots: readonly (readonly [number, number])[]): string {
+  const pts = pctDots.map(toStageSvgPoint)
+  if (pts.length === 0) return ''
+  if (pts.length === 1) return `M ${pts[0]![0]} ${pts[0]![1]}`
+  const segs: string[] = [`M ${pts[0]![0]} ${pts[0]![1]}`]
+  for (let i = 0; i < pts.length - 1; i += 1) {
+    const p0 = pts[Math.max(0, i - 1)]!
+    const p1 = pts[i]!
+    const p2 = pts[i + 1]!
+    const p3 = pts[Math.min(pts.length - 1, i + 2)]!
+    const c1x = Number((p1[0] + (p2[0] - p0[0]) / 6).toFixed(1))
+    const c1y = Number((p1[1] + (p2[1] - p0[1]) / 6).toFixed(1))
+    const c2x = Number((p2[0] - (p3[0] - p1[0]) / 6).toFixed(1))
+    const c2y = Number((p2[1] - (p3[1] - p1[1]) / 6).toFixed(1))
+    segs.push(`C ${c1x} ${c1y} ${c2x} ${c2y} ${p2[0]} ${p2[1]}`)
+  }
+  return segs.join(' ')
+}
 
-// 4 nine-step milestones (9 / 18 / 27 / 36) positioned around the Dantian outer seal ring.
-export const CUU_CHUYEN_MILESTONES: readonly {
-  readonly step: 9 | 18 | 27 | 36
-  readonly tier: 1 | 2 | 3 | 4
+// Ch.4 Ngu Khi Quy Tang: exact anatomical torso positions on seated silhouette (Tam -> Can -> Ty -> Phe -> Than).
+export interface NguKhiOrganMeta {
+  readonly id: OrganId
   readonly x: number
   readonly y: number
-}[] = [
-  { step: 9, tier: 1, x: 50, y: 26.2 },
-  { step: 18, tier: 2, x: 77.3, y: 53.5 },
-  { step: 27, tier: 3, x: 50, y: 80.8 },
-  { step: 36, tier: 4, x: 22.7, y: 53.5 },
+}
+
+export const NGU_KHI_ORGAN_META: readonly NguKhiOrganMeta[] = [
+  { id: 'tam', x: 55.6, y: 42.2 },
+  { id: 'can', x: 43.2, y: 50.6 },
+  { id: 'ty', x: 56.8, y: 51.6 },
+  { id: 'phe', x: 44.6, y: 36.8 },
+  { id: 'than', x: 50.0, y: 61.6 },
 ]
 
-export const TRIEU_DAN_CORE_CENTER = { x: 50, y: 50.2 } as const
-export const TRIEU_DAN_ORGAN_META = [
-  { id: 'tam', x: 50, y: 38.6 },
-  { id: 'phe', x: 60.4, y: 45.2 },
-  { id: 'ty', x: 57.2, y: 59.0 },
-  { id: 'than', x: 42.8, y: 59.0 },
-  { id: 'can', x: 39.6, y: 45.2 },
-] as const
+const NGU_KHI_ORGAN_BY_ID: Readonly<Record<OrganId, NguKhiOrganMeta>> = {
+  tam: NGU_KHI_ORGAN_META[0]!,
+  can: NGU_KHI_ORGAN_META[1]!,
+  ty: NGU_KHI_ORGAN_META[2]!,
+  phe: NGU_KHI_ORGAN_META[3]!,
+  than: NGU_KHI_ORGAN_META[4]!,
+}
 
-export const KIM_CANG_CENTER = { x: 50, y: 48.0 } as const
+// Primary sequential arterial connections (Tam -> Can -> Ty -> Phe -> Than -> Tam).
+export const NGU_KHI_PRIMARY_EDGES: readonly {
+  readonly id: string
+  readonly from: OrganId
+  readonly to: OrganId
+  readonly unlockStep: number
+  readonly bend: number
+}[] = [
+  { id: 'tam-can', from: 'tam', to: 'can', unlockStep: 2, bend: -16 },
+  { id: 'can-ty', from: 'can', to: 'ty', unlockStep: 3, bend: 18 },
+  { id: 'ty-phe', from: 'ty', to: 'phe', unlockStep: 4, bend: -15 },
+  { id: 'phe-than', from: 'phe', to: 'than', unlockStep: 5, bend: -22 },
+  { id: 'than-tam', from: 'than', to: 'tam', unlockStep: 5, bend: 20 },
+]
 
-export const KIM_CANG_SEAL_NODES: readonly {
-  readonly step: number
+// Full-cycle radiating chord vessels connecting each organ to every other organ once cycles complete.
+export const NGU_KHI_CHORD_EDGES: readonly {
+  readonly id: string
+  readonly from: OrganId
+  readonly to: OrganId
+  readonly requiredCycle: number
+  readonly bend: number
+}[] = [
+  { id: 'tam-ty', from: 'tam', to: 'ty', requiredCycle: 1, bend: 14 },
+  { id: 'tam-phe', from: 'tam', to: 'phe', requiredCycle: 1, bend: -14 },
+  { id: 'can-phe', from: 'can', to: 'phe', requiredCycle: 2, bend: -14 },
+  { id: 'can-than', from: 'can', to: 'than', requiredCycle: 2, bend: 14 },
+  { id: 'ty-than', from: 'ty', to: 'than', requiredCycle: 3, bend: -14 },
+]
+
+// Builds a curved blood-vessel strand from the exact center of `from` to `to` in 1000x914 space.
+export function buildOrganVesselPath(
+  fromId: OrganId,
+  toId: OrganId,
+  bendPx: number,
+  strandOffsetPx = 0,
+): string {
+  const a = toStageSvgPoint([NGU_KHI_ORGAN_BY_ID[fromId].x, NGU_KHI_ORGAN_BY_ID[fromId].y])
+  const b = toStageSvgPoint([NGU_KHI_ORGAN_BY_ID[toId].x, NGU_KHI_ORGAN_BY_ID[toId].y])
+  const dx = b[0] - a[0]
+  const dy = b[1] - a[1]
+  const len = Math.hypot(dx, dy) || 1
+  const nx = -dy / len
+  const ny = dx / len
+  const cx = Number(((a[0] + b[0]) / 2 + nx * (bendPx + strandOffsetPx)).toFixed(1))
+  const cy = Number(((a[1] + b[1]) / 2 + ny * (bendPx + strandOffsetPx)).toFixed(1))
+  return `M ${a[0]} ${a[1]} Q ${cx} ${cy} ${b[0]} ${b[1]}`
+}
+
+// Ch.5 Hon Nguyen Cuu Trung: 9 concentric word rings (2..10 = 54 words) around Dantian center,
+// sized so outermost Ring 9 clears the bottom tier pill with zero text occlusion.
+export const HON_NGUYEN_CENTER = { x: 500, y: 438 } as const
+
+export interface HonNguyenWordPlacement {
+  readonly globalStep: number
+  readonly wordId: string
   readonly x: number
   readonly y: number
-}[] = Array.from({ length: 9 }, (_, i) => {
-  const rad = ((-90 + i * 40) * Math.PI) / 180
-  return {
-    step: i + 1,
-    x: Number((KIM_CANG_CENTER.x + Math.cos(rad) * 35.5).toFixed(2)),
-    y: Number((KIM_CANG_CENTER.y + Math.sin(rad) * 35.5).toFixed(2)),
-  }
-})
+  readonly rotateDeg: number
+}
 
-export const KIM_CANG_OCTAGON_POINTS = Array.from({ length: 8 }, (_, i) => {
-  const rad = ((-90 + i * 45) * Math.PI) / 180
-  return `${(KIM_CANG_CENTER.x + Math.cos(rad) * 28.5).toFixed(2)},${(KIM_CANG_CENTER.y + Math.sin(rad) * 28.5).toFixed(2)}`
-}).join(' ')
+export interface HonNguyenRingGeometry {
+  readonly tier: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
+  readonly id: string
+  readonly radius: number
+  readonly startStep: number
+  readonly endStep: number
+  readonly durationSec: number
+  readonly reverse: boolean
+  readonly words: readonly HonNguyenWordPlacement[]
+}
+
+export const HON_NGUYEN_RING_GEOMETRIES: readonly HonNguyenRingGeometry[] = HON_NGUYEN_RING_SPECS.map(
+  (ring, ringIdx): HonNguyenRingGeometry => {
+    const radius = 92 + ringIdx * 35.6
+    const count = ring.wordIds.length
+    const words: HonNguyenWordPlacement[] = ring.wordIds.map((wordId, idx) => {
+      const deg = -90 + (idx / count) * 360
+      const rad = (deg * Math.PI) / 180
+      return {
+        globalStep: ring.startStep + idx,
+        wordId,
+        x: Number((Math.cos(rad) * radius).toFixed(1)),
+        y: Number((Math.sin(rad) * radius).toFixed(1)),
+        rotateDeg: Number((deg + 90).toFixed(1)),
+      }
+    })
+    return {
+      tier: ring.tier,
+      id: ring.id,
+      radius,
+      startStep: ring.startStep,
+      endStep: ring.endStep,
+      durationSec: 26 + ringIdx * 6,
+      reverse: ring.tier % 2 === 0,
+      words,
+    }
+  },
+)

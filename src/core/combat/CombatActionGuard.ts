@@ -35,7 +35,6 @@ const BLOCKED_IN_COMBAT_KERNEL_ACTIONS: Readonly<Record<string, ReadonlySet<stri
   ]),
   body_meridians_v3: new Set([
     'upgrade_meridian',
-    'allocate_meridian_pianxiang',
     'advance_chapter',
   ]),
   duong_thanh_v3: new Set(['run_drill']),

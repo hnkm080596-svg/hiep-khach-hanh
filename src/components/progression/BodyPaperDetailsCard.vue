@@ -1,7 +1,9 @@
 <script setup lang="ts">
-// Right column (31%) of Luyen The panel:
-// Lightweight scalar RAF progress/currency feedback for both Tam Dac & Vo Hoc,
-// interactive Ch.4 4-resonance tooltips, live Ngu Tinh bar in Ch.2, compact 1-row materials, zero inline banners.
+// Right column (31%) of Luyen The panel (v3.6):
+// Zero-scroll compact layout: 1-row 4 resonance seals (Ch.2 Dai Chu Thien & Ch.4 Ngu Khi) with full hover tooltips,
+// compact 2-column stat comparison (Left: Next Step | Right: Current Total), pinned Resource row + Action Button.
+// Zero Dieu Khi / Ngu Tinh UI.
+
 import { computed, inject, onBeforeUnmount, onDeactivated, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import SlotView from '@/components/common/SlotView.vue'
@@ -10,15 +12,11 @@ import WuxiaCard from '@/components/common/WuxiaCard.vue'
 import WuxiaEnergyTube from '@/components/common/WuxiaEnergyTube.vue'
 import WuxiaRichText from '@/components/common/WuxiaRichText.vue'
 import { useTooltip } from '@/composables/useTooltip'
-import type { MeridianId } from '@/core/body/BodyMeridiansV3'
-import { PIANXIANG_IDS, type PianxiangId } from '@/core/pianxiang/pianxiang'
-import type { PianxiangResonanceSummary } from '@/core/pianxiang/PianxiangThresholds'
 import {
   WUXIA_VO_HOC_SEAL,
   wuxiaBodyArtUrl,
   wuxiaControlUrl,
   wuxiaSealIconUrl,
-  wuxiaSealStateIconUrl,
 } from '@/ui/wuxiaChrome'
 import { formatStatNumber } from './characterProgressionHelpers'
 import {
@@ -30,10 +28,11 @@ import {
   type BodyResonanceChip,
 } from './bodyPourChannel'
 
-export interface UnlockedMeridianDieuKhiItem {
-  readonly id: MeridianId
-  readonly rank: number
-  readonly pianxiang: PianxiangId
+const ROMAN_TIERS: Readonly<Record<1 | 2 | 3 | 4, string>> = {
+  1: 'I',
+  2: 'II',
+  3: 'III',
+  4: 'IV',
 }
 
 const props = withDefaults(
@@ -41,10 +40,12 @@ const props = withDefaults(
     chapter: BodyChapterKey
     title: string
     identity: string
+    nextInCycleHint?: string | null
     progressLabel: string
     progressPct: number
     gainRows: readonly BodyDetailStatRow[]
     totalRows: readonly BodyDetailStatRow[]
+    resonanceTitle?: string | null
     resonances: readonly BodyResonanceChip[]
     costInsight: number
     availableInsight: number
@@ -55,30 +56,22 @@ const props = withDefaults(
     isLockedByGate?: boolean
     lockTooltipReason?: string | null
     gateHint: string | null
-    showDieuKhi: boolean
-    selectedMeridian?: MeridianId
-    activeMeridianPianxiang?: PianxiangId
-    unlockedMeridians?: readonly UnlockedMeridianDieuKhiItem[]
-    pianxiangResonance?: PianxiangResonanceSummary | null
     pourTargetId?: string
     pour: BodyPourSpec | null
   }>(),
   {
+    nextInCycleHint: null,
+    resonanceTitle: null,
     costCombatExp: 0,
     availableCombatExp: 0,
     isLockedByGate: false,
     lockTooltipReason: null,
-    selectedMeridian: undefined,
-    activeMeridianPianxiang: 'yang',
-    unlockedMeridians: () => [],
-    pianxiangResonance: null,
     pourTargetId: '',
   },
 )
 
 const emit = defineEmits<{
   (e: 'invest'): void
-  (e: 'allocatePianxiang', meridianId: MeridianId, nature: PianxiangId): void
 }>()
 
 const { t, te } = useI18n()
@@ -90,82 +83,19 @@ const voHocIconSrc = ref(wuxiaSealIconUrl(WUXIA_VO_HOC_SEAL))
 const combatExpTooltipDesc = computed(() =>
   te('hud.currency.combatExpDesc') ? t('hud.currency.combatExpDesc') : undefined,
 )
-const unlockedMeridianRows = computed(() => props.unlockedMeridians ?? [])
-
 const lockBadgeText = computed(() => trBodyWithFallback(t, te, 'body.chapterLockBadge', 'Chưa Mở'))
-const nguTinhTitle = computed(() =>
-  trBodyWithFallback(t, te, 'body.nguTinhHarmonyTitle', 'Ngũ Tính & Cộng Hưởng (30/70/130/150)'),
-)
-
-const natureChips = computed(() => {
-  const res = props.pianxiangResonance
-  return PIANXIANG_IDS.map((px) => {
-    const mono = res?.monoByNature[px]
-    const raw = mono?.value ?? 0
-    const val = Math.abs(raw - Math.round(raw)) < 0.05 ? Math.round(raw) : Number(raw.toFixed(1))
-    return {
-      id: px,
-      label: t(`v3.pianxiang.${px}`),
-      val,
-      tier: mono?.activeTier ?? 0,
-      nextTier: mono?.nextTier ?? 30,
-      pointsToNext: mono?.pointsToNextTier ?? 30,
-    }
-  })
-})
-
-const harmonyReadout = computed(() => {
-  const res = props.pianxiangResonance
-  if (!res) return trBodyWithFallback(t, te, 'body.nguTinhInactive', 'Mốc Đơn: 30 / 70 / 130 / 150')
-  const activeHarmonies = res.harmonies.filter((h) => h.active).map((h) => t(`v3.xinfa.harmonies.${h.id}`))
-  if (activeHarmonies.length > 0) return activeHarmonies.join(' · ')
-  const bestMono = natureChips.value.reduce((best, cur) => (cur.tier > best.tier ? cur : best), natureChips.value[0]!)
-  if (bestMono && bestMono.tier > 0) {
-    return `${bestMono.label} · ${t('v3.char.meridianRankLabel', { rank: bestMono.tier })}`
-  }
-  return trBodyWithFallback(t, te, 'body.nguTinhInactive', 'Mốc Đơn: 30 / 70 / 130 / 150')
-})
+const emptyStatText = computed(() => trBodyWithFallback(t, te, 'body.emptyStatPlaceholder', 'Chưa khai mở'))
+const maxedStatText = computed(() => trBodyWithFallback(t, te, 'body.maxedStatPlaceholder', 'Đã tối đa'))
 
 function resolveBodyRowRichText(row: BodyDetailStatRow): string {
-  return row.statKey === 'neiLi' && row.label === 'Nội Lực' ? '[[lc:neiLi]]' : row.label
-}
-
-function onHoverDieuKhi(event: MouseEvent | FocusEvent, px: PianxiangId): void {
-  const hintKey = `v3.char.pianxiangMono.${px}`
-  showTooltip(event.currentTarget as HTMLElement | null, {
-    title: t(`v3.pianxiang.${px}`),
-    description: te(hintKey) ? t(hintKey) : t(`v3.pianxiang.${px}`),
-  })
+  return row.statKey === 'neiLi' && row.label === t('v3.stats.neiLi') ? '[[lc:neiLi]]' : row.label
 }
 
 function onHoverResonance(event: MouseEvent | FocusEvent, chip: BodyResonanceChip): void {
-  const reqText = trBodyWithFallback(
-    t,
-    te,
-    'body.resonanceRankReq',
-    'Yêu cầu cả 5 tạng đạt Bậc {rank}',
-    { rank: chip.requiredMinRank },
-  )
   showTooltip(event.currentTarget as HTMLElement | null, {
     title: chip.label,
-    badge: `Bậc ${chip.requiredMinRank}/4`,
-    description: `${reqText}\n${chip.summary}`,
-  })
-}
-
-function onHoverNatureChip(event: MouseEvent | FocusEvent, chip: (typeof natureChips.value)[number]): void {
-  const monoTip = te('v3.char.pianxiangTooltipBody')
-    ? t('v3.char.pianxiangTooltipBody', {
-        val: chip.val,
-        resist: chip.val,
-        tier: chip.tier,
-        next: chip.nextTier || trBodyWithFallback(t, te, 'body.maxShort', 'Tối đa'),
-      })
-    : `${chip.label}: ${chip.val} (Bậc ${chip.tier})`
-  showTooltip(event.currentTarget as HTMLElement | null, {
-    title: chip.label,
-    badge: `${chip.val}`,
-    description: monoTip,
+    badge: `${chip.requiredSteps}/${chip.maxSteps}`,
+    description: `${chip.requirementText}\n${chip.summary}`,
   })
 }
 
@@ -282,200 +212,145 @@ const combatExpCostMet = computed(() => isPouring.value || displayedCombatExp.va
 <template>
   <div class="body-details-wrap">
     <WuxiaCard class="body-details-card" :class="{ 'is-pouring': isPouring }">
-      <div class="body-card-title">
-        <img :src="navArt" alt="" />
-        <h2>{{ title }}</h2>
+      <div class="body-card-head">
+        <div class="body-card-title">
+          <img :src="navArt" alt="" />
+          <div class="body-title-stack">
+            <h2>{{ title }}</h2>
+            <p class="body-identity">{{ identity }}</p>
+          </div>
+        </div>
+        <div class="body-progress-row">
+          <span v-if="nextInCycleHint" class="body-next-hint" data-testid="body-next-cycle-hint">{{ nextInCycleHint }}</span>
+          <span class="body-progress-value">{{ activePourMatchesTarget ? (pourLabel ?? progressLabel) : progressLabel }}</span>
+        </div>
+        <WuxiaEnergyTube :fill="activePourMatchesTarget ? (pourFill ?? progressPct) : progressPct" color="#eec76c" />
       </div>
-      <p class="body-identity">{{ identity }}</p>
 
-      <div class="body-progress-value">
-        <span>{{ activePourMatchesTarget ? (pourLabel ?? progressLabel) : progressLabel }}</span>
-      </div>
-      <WuxiaEnergyTube :fill="activePourMatchesTarget ? (pourFill ?? progressPct) : progressPct" color="#eec76c" />
-
-      <div class="body-scroll">
+      <div class="body-middle">
         <p v-if="gateHint" class="body-gate" data-testid="body-gate-hint">{{ gateHint }}</p>
 
-        <div v-if="chapter === 'core' && resonances.length > 0" class="trieu-dan-resonances">
-          <h3 class="body-section-title">{{ t('body.resonancesTitle') }}</h3>
-          <div class="trieu-dan-resonance-list">
+        <div
+          v-if="resonances.length > 0"
+          class="body-resonance-block"
+          data-testid="body-resonance-row"
+        >
+          <h3 v-if="resonanceTitle" class="body-section-title">{{ resonanceTitle }}</h3>
+          <div class="body-resonance-seals">
             <button
               v-for="chip in resonances"
               :key="chip.id"
               type="button"
-              class="trieu-dan-resonance"
+              class="resonance-seal-btn"
               :class="{ done: chip.done }"
               :data-testid="`body-resonance-${chip.id}`"
+              :aria-label="chip.label"
               @mouseenter="onHoverResonance($event, chip)"
               @focus="onHoverResonance($event, chip)"
               @mouseleave="hideTooltip"
               @blur="hideTooltip"
             >
-              <span class="res-head">
-                <strong>{{ chip.label }}</strong>
-                <em>{{ chip.requiredMinRank }}/4</em>
-              </span>
-              <span v-if="chip.summary" class="res-summary">{{ chip.summary }}</span>
+              <span class="seal-medallion" aria-hidden="true">{{ ROMAN_TIERS[chip.tier] }}</span>
+              <span class="seal-name">{{ chip.shortLabel }}</span>
+              <span class="seal-step">{{ chip.requiredSteps }}/{{ chip.maxSteps }}</span>
             </button>
           </div>
         </div>
 
-        <template v-if="gainRows.length > 0">
-          <h3 class="body-section-title">{{ t('body.gains') }}</h3>
-          <dl class="body-stat-list">
-            <div v-for="row in gainRows" :key="`g-${row.statKey ?? row.label}`">
-              <dt><WuxiaRichText :literal="row.statKey === 'maxMp'" :text="resolveBodyRowRichText(row)" /></dt>
-              <dd>{{ row.value }}</dd>
-            </div>
-          </dl>
-        </template>
-
-        <template v-if="totalRows.length > 0">
-          <h3 class="body-section-title">{{ t('body.totalGains') }}</h3>
-          <dl class="body-stat-list">
-            <div v-for="row in totalRows" :key="`t-${row.statKey ?? row.label}`">
-              <dt><WuxiaRichText :literal="row.statKey === 'maxMp'" :text="resolveBodyRowRichText(row)" /></dt>
-              <dd>{{ row.value }}</dd>
-            </div>
-          </dl>
-        </template>
-
-        <div v-if="chapter === 'meridian'" class="body-ngutinh-summary" data-testid="body-ngutinh-summary">
-          <div class="ngutinh-head">
-            <h3 class="body-section-title">{{ nguTinhTitle }}</h3>
-            <span class="ngutinh-harmony-badge" data-testid="body-ngutinh-harmony">{{ harmonyReadout }}</span>
-          </div>
-          <div class="ngutinh-chips">
-            <button
-              v-for="chip in natureChips"
-              :key="chip.id"
-              type="button"
-              class="ngutinh-chip"
-              :class="{ active: chip.tier > 0 }"
-              :data-testid="`body-ngutinh-${chip.id}`"
-              @mouseenter="onHoverNatureChip($event, chip)"
-              @focus="onHoverNatureChip($event, chip)"
-              @mouseleave="hideTooltip"
-              @blur="hideTooltip"
-            >
-              <span>{{ chip.label }}</span>
-              <b>{{ chip.val }}</b>
-            </button>
-          </div>
-        </div>
-
-        <div v-if="showDieuKhi && unlockedMeridianRows.length > 0" class="body-dieukhi-box">
-          <h3 class="body-section-title">{{ t('v3.char.dieuKhiLabel') }}</h3>
-          <div class="body-dieukhi-list" data-testid="body-dieukhi-list">
-            <div
-              v-for="item in unlockedMeridianRows"
-              :key="item.id"
-              class="body-dieukhi-item"
-              :class="{ 'is-focused': item.id === selectedMeridian }"
-              :data-testid="`dieu-khi-row-${item.id}`"
-            >
-              <div class="body-dieukhi-meta">
-                <span class="body-dieukhi-name">{{ t(`v3.meridians.${item.id}`) }}</span>
-                <em class="body-dieukhi-rank">{{ t('v3.char.meridianRankLabel', { rank: item.rank }) }}</em>
+        <div class="body-stats-two-col" data-testid="body-stats-two-col">
+          <div class="body-stat-col" data-testid="body-col-gains">
+            <h3 class="body-section-title">{{ t('body.gains') }}</h3>
+            <dl v-if="gainRows.length > 0" class="body-stat-list">
+              <div v-for="row in gainRows" :key="`g-${row.statKey ?? row.label}`">
+                <dt><WuxiaRichText :literal="row.statKey === 'maxMp'" :text="resolveBodyRowRichText(row)" /></dt>
+                <dd>{{ row.value }}</dd>
               </div>
-              <div class="body-dieukhi-seals">
-                <button
-                  v-for="px in PIANXIANG_IDS"
-                  :key="px"
-                  type="button"
-                  class="body-dieukhi-seal-btn"
-                  :class="{ 'is-selected': item.pianxiang === px }"
-                  :aria-pressed="item.pianxiang === px"
-                  :aria-label="`${t(`v3.meridians.${item.id}`)} - ${t(`v3.pianxiang.${px}`)}`"
-                  :data-seal-state="item.pianxiang === px ? 'active' : 'dim'"
-                  :data-testid="`btn-meridian-pianxiang-${item.id}-${px}`"
-                  @click="emit('allocatePianxiang', item.id, px)"
-                  @mouseenter="onHoverDieuKhi($event, px)"
-                  @focus="onHoverDieuKhi($event, px)"
-                  @mouseleave="hideTooltip"
-                  @blur="hideTooltip"
-                >
+            </dl>
+            <p v-else class="body-stat-empty" data-testid="body-gains-empty">{{ maxedStatText }}</p>
+          </div>
+
+          <div class="body-stat-col body-stat-col--right" data-testid="body-col-totals">
+            <h3 class="body-section-title">{{ t('body.totalGains') }}</h3>
+            <dl v-if="totalRows.length > 0" class="body-stat-list">
+              <div v-for="row in totalRows" :key="`t-${row.statKey ?? row.label}`">
+                <dt><WuxiaRichText :literal="row.statKey === 'maxMp'" :text="resolveBodyRowRichText(row)" /></dt>
+                <dd>{{ row.value }}</dd>
+              </div>
+            </dl>
+            <p v-else class="body-stat-empty" data-testid="body-totals-empty">{{ emptyStatText }}</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="body-footer">
+        <h3 class="body-material-title">{{ t('body.material') }}</h3>
+        <div class="body-materials">
+          <div
+            class="body-mat-row"
+            :class="{ 'is-missing': !costMet, 'is-pouring': isPouring }"
+            data-testid="body-cost-insight"
+          >
+            <div class="body-mat-slot">
+              <SlotView :label="t('v3.char.insightLabel')" size="sm" fill-container>
+                <template #icon>
                   <img
-                    :src="wuxiaSealStateIconUrl(`pianxiang-${px}`, item.pianxiang === px ? 'active' : 'dim')"
-                    :alt="t(`v3.pianxiang.${px}`)"
+                    class="wx-slot__img"
+                    :src="tamDacIconSrc"
+                    :alt="t('v3.char.insightLabel')"
+                    @error="tamDacIconSrc = fallbackTamDacIcon"
                   />
-                </button>
-              </div>
+                </template>
+              </SlotView>
             </div>
+            <b>{{ formatStatNumber(displayedAvailable) }} / {{ formatStatNumber(costInsight) }}</b>
+          </div>
+          <div
+            v-if="costCombatExp > 0"
+            class="body-mat-row"
+            :class="{ 'is-missing': !combatExpCostMet, 'is-pouring': isPouring }"
+            data-testid="body-cost-combat-exp"
+          >
+            <div class="body-mat-slot">
+              <SlotView
+                :label="t('hud.combatExpLabel')"
+                :description="combatExpTooltipDesc"
+                size="sm"
+                fill-container
+              >
+                <template #icon>
+                  <img
+                    class="wx-slot__img"
+                    :src="voHocIconSrc"
+                    :alt="t('hud.combatExpLabel')"
+                    @error="voHocIconSrc = fallbackTamDacIcon"
+                  />
+                </template>
+              </SlotView>
+            </div>
+            <b>{{ formatStatNumber(displayedCombatExp) }} / {{ formatStatNumber(costCombatExp) }}</b>
           </div>
         </div>
-        <p v-else-if="chapter === 'meridian' && !isLockedByGate" class="body-dieukhi-hint">
-          {{ trBodyWithFallback(t, te, 'body.dieuKhiRequiredHint', 'Đả thông mạch lên Bậc 1 để mở Điều Khí.') }}
-        </p>
-      </div>
 
-      <h3 class="body-material-title">{{ t('body.material') }}</h3>
-      <div class="body-materials">
-        <div
-          class="body-mat-row"
-          :class="{ 'is-missing': !costMet, 'is-pouring': isPouring }"
-          data-testid="body-cost-insight"
+        <span
+          class="body-invest-lock-wrap"
+          :class="{ 'is-locked': isLockedByGate }"
+          @mouseenter="onHoverInvestLock"
+          @focusin="onHoverInvestLock"
+          @mouseleave="hideTooltip"
+          @focusout="hideTooltip"
         >
-          <div class="body-mat-slot">
-            <SlotView :label="t('v3.char.insightLabel')" size="sm" fill-container>
-              <template #icon>
-                <img
-                  class="wx-slot__img"
-                  :src="tamDacIconSrc"
-                  :alt="t('v3.char.insightLabel')"
-                  @error="tamDacIconSrc = fallbackTamDacIcon"
-                />
-              </template>
-            </SlotView>
-          </div>
-          <b>{{ formatStatNumber(displayedAvailable) }} / {{ formatStatNumber(costInsight) }}</b>
-        </div>
-        <div
-          v-if="costCombatExp > 0"
-          class="body-mat-row"
-          :class="{ 'is-missing': !combatExpCostMet, 'is-pouring': isPouring }"
-          data-testid="body-cost-combat-exp"
-        >
-          <div class="body-mat-slot">
-            <SlotView
-              :label="t('hud.combatExpLabel')"
-              :description="combatExpTooltipDesc"
-              size="sm"
-              fill-container
-            >
-              <template #icon>
-                <img
-                  class="wx-slot__img"
-                  :src="voHocIconSrc"
-                  :alt="t('hud.combatExpLabel')"
-                  @error="voHocIconSrc = fallbackTamDacIcon"
-                />
-              </template>
-            </SlotView>
-          </div>
-          <b>{{ formatStatNumber(displayedCombatExp) }} / {{ formatStatNumber(costCombatExp) }}</b>
-        </div>
+          <WuxiaActionButton
+            :gold="!actionDisabled"
+            class="body-invest-btn"
+            :class="{ 'is-pouring': isPouring }"
+            :disabled="actionDisabled"
+            data-testid="btn-body-invest"
+            @click="emit('invest')"
+          >
+            {{ actionLabel }}
+          </WuxiaActionButton>
+        </span>
       </div>
-
-      <span
-        class="body-invest-lock-wrap"
-        :class="{ 'is-locked': isLockedByGate }"
-        @mouseenter="onHoverInvestLock"
-        @focusin="onHoverInvestLock"
-        @mouseleave="hideTooltip"
-        @focusout="hideTooltip"
-      >
-        <WuxiaActionButton
-          :gold="!actionDisabled"
-          class="body-invest-btn"
-          :class="{ 'is-pouring': isPouring }"
-          :disabled="actionDisabled"
-          data-testid="btn-body-invest"
-          @click="emit('invest')"
-        >
-          {{ actionLabel }}
-        </WuxiaActionButton>
-      </span>
     </WuxiaCard>
   </div>
 </template>
@@ -483,98 +358,230 @@ const combatExpCostMet = computed(() => isPouring.value || displayedCombatExp.va
 <style scoped>
 .body-details-wrap { height: 100%; min-height: 0; display: flex; flex-direction: column; margin: 0; }
 .body-details-card {
-  height: 100%; min-height: 0; display: flex; flex-direction: column;
-  padding: 10px 12px 10px;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 10px 8px;
+  gap: 5px;
   transition: border-color 0.2s ease;
 }
 .body-details-card.is-pouring { border-color: #f3c860; }
-.body-card-title { display: flex; align-items: center; gap: 8px; flex: none; }
-.body-card-title img { width: 34px; height: 34px; object-fit: contain; }
-.body-card-title h2 { margin: 0; font-size: 18px; color: #f3e4c4; line-height: 1.15; }
-.body-identity { margin: 2px 0 3px; font-size: 12px; color: #cbbba0; flex: none; }
-.body-progress-value { display: flex; justify-content: flex-end; font-size: 12px; margin-bottom: 2px; color: #e8d8b8; flex: none; }
-.body-scroll {
+.body-card-head { flex: none; display: flex; flex-direction: column; gap: 3px; }
+.body-card-title { display: flex; align-items: center; gap: 7px; }
+.body-card-title img { width: 30px; height: 30px; object-fit: contain; flex: none; }
+.body-title-stack { min-width: 0; flex: 1; }
+.body-card-title h2 {
+  margin: 0;
+  font-size: 16px;
+  color: #f3e4c4;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.body-identity {
+  margin: 1px 0 0;
+  font-size: 11px;
+  color: #cbbba0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.body-progress-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  color: #e8d8b8;
+}
+.body-next-hint {
+  color: #f5cd72;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.body-progress-value { margin-left: auto; flex: none; font-weight: 700; }
+
+.body-middle {
   flex: 1 1 auto;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   overflow-y: auto;
-  padding-right: 4px;
   scrollbar-width: thin;
-  scrollbar-color: rgba(196, 154, 76, 0.52) transparent;
-  margin-top: 5px;
+  scrollbar-color: rgba(196, 154, 76, 0.45) transparent;
 }
-.body-scroll::-webkit-scrollbar { width: 4px; }
-.body-scroll::-webkit-scrollbar-track { background: transparent; }
-.body-scroll::-webkit-scrollbar-thumb { background: rgba(196, 154, 76, 0.48); border-radius: 999px; }
-.body-section-title { font-size: 11.5px; margin: 4px 0 2px; color: #d8be82; }
-.body-stat-list { margin: 0 0 2px; }
-.body-stat-list > div { display: flex; justify-content: space-between; padding: 1.5px 0; border-bottom: 1px solid #b28a4333; font-size: 12px; color: #f3e4c4; }
-.body-stat-list dd { margin: 0; font-weight: 700; color: #a3d793; }
+.body-gate {
+  margin: 0;
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: rgba(112, 42, 28, 0.28);
+  border: 1px solid rgba(226, 149, 122, 0.35);
+  font-size: 10.5px;
+  line-height: 1.25;
+  color: #f0ab92;
+  flex: none;
+}
 
-.trieu-dan-resonances { margin: 0 0 4px; }
-.trieu-dan-resonance-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; margin-top: 2px; }
-.trieu-dan-resonance {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left;
-  padding: 3px 5px; border: 1px solid #8a744466; border-radius: 4px; background: #1c171099;
-  color: #b49e78; font-size: 10.5px; cursor: pointer;
+.body-section-title {
+  font-size: 11px;
+  margin: 0 0 3px;
+  color: #d8be82;
+  font-weight: 700;
 }
-.trieu-dan-resonance.done { border-color: #e4be6a; background: linear-gradient(135deg, #352711cc, #1f3122bb); color: #f7e5b7; }
-.res-head { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 4px; }
-.res-head strong { font-size: 10.5px; font-weight: 700; }
-.res-head em { font-style: normal; font-size: 10px; opacity: 0.85; }
-.res-summary { font-size: 9.5px; color: #9fc797; line-height: 1.2; }
 
-.body-ngutinh-summary {
-  margin: 6px 0 4px; padding: 5px 6px; border-radius: 5px;
-  border: 1px solid rgba(178, 138, 67, 0.36); background: rgba(18, 22, 18, 0.72);
+.body-resonance-block { flex: none; }
+.body-resonance-seals {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
 }
-.ngutinh-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px; margin-bottom: 4px; }
-.ngutinh-head .body-section-title { margin: 0; font-size: 11.5px; }
-.ngutinh-harmony-badge { font-size: 10.5px; color: #a7d99c; font-weight: 600; }
-.ngutinh-chips { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; }
-.ngutinh-chip {
-  display: flex; flex-direction: column; align-items: center; padding: 2px;
-  border-radius: 4px; border: 1px solid rgba(178, 138, 67, 0.3); background: rgba(28, 24, 18, 0.8);
-  color: #cbbba0; font-size: 10.5px; cursor: pointer;
+.resonance-seal-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 4px 2px;
+  border-radius: 5px;
+  border: 1px solid rgba(154, 124, 68, 0.42);
+  background: rgba(24, 19, 13, 0.78);
+  color: #b49e78;
+  cursor: pointer;
+  transition: border-color 0.14s ease, transform 0.14s ease, background 0.14s ease;
 }
-.ngutinh-chip.active { border-color: #e4be6a; color: #ffe7a8; }
-.ngutinh-chip b { font-size: 11.5px; color: #f3e4c4; }
+.resonance-seal-btn:hover,
+.resonance-seal-btn:focus-visible {
+  outline: none;
+  border-color: #f0c45c;
+  transform: translateY(-1px);
+}
+.resonance-seal-btn.done {
+  border-color: #e4be6a;
+  background: linear-gradient(155deg, rgba(64, 46, 18, 0.92), rgba(28, 52, 36, 0.88));
+  color: #fae8ba;
+}
+.seal-medallion {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid rgba(188, 152, 82, 0.55);
+  background: rgba(46, 36, 20, 0.9);
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  font-weight: 800;
+  color: #d6ba7c;
+}
+.resonance-seal-btn.done .seal-medallion {
+  border-color: #ffe392;
+  background: radial-gradient(circle, #f7d26c 0%, #a86c14 100%);
+  color: #3a1d04;
+}
+.seal-name {
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.15;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.seal-step {
+  font-size: 8.5px;
+  opacity: 0.82;
+  line-height: 1.1;
+}
 
-.body-dieukhi-box { margin-top: 4px; }
-.body-dieukhi-list { display: flex; flex-direction: column; gap: 3px; margin-top: 3px; }
-.body-dieukhi-item {
-  display: flex; align-items: center; justify-content: space-between; gap: 6px;
-  padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(178, 138, 67, 0.32);
-  background: rgba(14, 20, 17, 0.72);
+.body-stats-two-col {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  align-content: start;
 }
-.body-dieukhi-item.is-focused { border-color: #f0c45c; background: rgba(44, 34, 16, 0.85); }
-.body-dieukhi-meta { display: flex; align-items: baseline; gap: 5px; min-width: 0; }
-.body-dieukhi-name { font-size: 11.5px; font-weight: 700; color: #f0dfbc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.body-dieukhi-rank { font-style: normal; font-size: 10px; color: #ccb27e; white-space: nowrap; }
-.body-dieukhi-seals { display: flex; align-items: center; gap: 2.5px; flex-shrink: 0; }
-.body-dieukhi-seal-btn {
-  display: grid; place-items: center; width: 20px; height: 20px; padding: 1px; border: 1px solid transparent; border-radius: 50%;
-  background: transparent; cursor: pointer; opacity: 0.68; transition: transform 120ms ease, opacity 120ms ease, border-color 120ms ease;
+.body-stat-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
-.body-dieukhi-seal-btn:hover,
-.body-dieukhi-seal-btn:focus-visible { outline: none; opacity: 1; transform: scale(1.08); }
-.body-dieukhi-seal-btn.is-selected { opacity: 1; border-color: #ffd56e; background: rgba(242, 202, 107, 0.22); }
-.body-dieukhi-seal-btn img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
-.body-dieukhi-hint { margin: 4px 0 0; font-size: 11.5px; color: #bfa97a; }
+.body-stat-col--right {
+  padding-left: 8px;
+  border-left: 1px solid rgba(178, 138, 67, 0.28);
+}
+.body-stat-list { margin: 0; }
+.body-stat-list > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 2px 0;
+  border-bottom: 1px solid rgba(178, 138, 67, 0.2);
+  font-size: 11px;
+  line-height: 1.25;
+  color: #f3e4c4;
+}
+.body-stat-list dt {
+  min-width: 0;
+  white-space: normal;
+  word-break: break-word;
+  line-height: 1.2;
+}
+.body-stat-list dd {
+  margin: 0;
+  flex: none;
+  font-weight: 700;
+  color: #a3d793;
+  white-space: nowrap;
+}
+.body-stat-empty {
+  margin: 2px 0 0;
+  font-size: 10.5px;
+  color: #9e8c6e;
+  font-style: italic;
+}
 
-.body-gate { margin: 2px 0 4px; padding: 4px 6px; border-radius: 4px; background: rgba(112, 42, 28, 0.28); border: 1px solid rgba(226, 149, 122, 0.35); font-size: 11.5px; color: #f0ab92; }
-
-.body-material-title { font-size: 12px; margin: 4px 0 2px; color: #ebd49e; flex: none; }
-.body-materials { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 6px; flex: none; }
-.body-mat-row { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: #a3d793; min-width: 0; white-space: nowrap; transition: color 0.15s ease; }
+.body-footer {
+  flex: none;
+  margin-top: auto;
+  padding-top: 4px;
+  border-top: 1px solid rgba(178, 138, 67, 0.26);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.body-material-title { font-size: 11px; margin: 0; color: #ebd49e; }
+.body-materials {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.body-mat-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: #a3d793;
+  min-width: 0;
+  white-space: nowrap;
+  transition: color 0.15s ease;
+}
 .body-mat-row.is-pouring { color: #ffe39a; }
 .body-mat-row.is-missing { color: #d98a6f; }
-.body-mat-slot { width: 30px; height: 30px; flex-shrink: 0; }
+.body-mat-slot { width: 28px; height: 28px; flex-shrink: 0; }
 .body-mat-slot :deep(.wx-slot__img) { width: 84%; height: 84%; }
 
-.body-invest-lock-wrap { display: flex; justify-content: center; flex: none; margin-top: 5px; }
+.body-invest-lock-wrap { display: flex; justify-content: center; flex: none; margin-top: 2px; }
 .body-invest-lock-wrap.is-locked { cursor: not-allowed; }
 .body-invest-lock-wrap :deep(.body-invest-btn:disabled) { pointer-events: none; }
-.body-invest-btn { width: 204px; max-width: 100%; height: 38px; min-height: 36px; font-size: 16px; margin: 0 auto; flex: none; }
+.body-invest-btn { width: 214px; max-width: 100%; height: 36px; min-height: 34px; font-size: 15px; margin: 0 auto; }
 .body-invest-btn.is-pouring { opacity: 0.92; }
 
 @media (max-width: 960px) {
@@ -583,7 +590,7 @@ const combatExpCostMet = computed(() => isPouring.value || displayedCombatExp.va
     height: auto;
     flex: none;
   }
-  .body-scroll {
+  .body-middle {
     flex: none;
     overflow-y: visible;
     max-height: none;

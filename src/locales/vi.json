@@ -1752,17 +1752,21 @@
   },
   "body": {
     "chaptersTitle": "5 Chương Luyện Thể",
-    "bodyRefinement": "Tôi Cốt Rèn Thân",
+    "bodyRefinement": "Rèn Thân",
     "meridians": "Kỳ Kinh Bát Mạch",
     "nineTurnsQi": "Cửu Chuyển Chân Khí",
     "fiveOrgans": "Ngũ Khí Quy Tạng",
     "practiceBtn": "Luyện Tập",
-    "gains": "Tăng mỗi bậc",
-    "totalGains": "Tổng cộng dồn",
+    "gains": "Tăng bước tới",
+    "totalGains": "Tổng đang có",
+    "emptyStatPlaceholder": "Chưa khai mở",
+    "maxedStatPlaceholder": "Đã tối đa",
     "material": "Tài Nguyên",
     "chapterCappedHint": "Đã tu luyện tới đỉnh chương này.",
     "investSubmitted": "Đã vận công tôi luyện.",
-    "kimCangDesc": "Tôi luyện thân kim cang, gia tăng vững chắc khí huyết và hộ thể.",
+    "kimCangDesc": "Hỗn Nguyên Cửu Trùng quy nhất thiên địa, tôi luyện thân phách bất diệt.",
+    "nextInCycleHint": "Bước kế: {name}",
+    "actionAdvanceTarget": "{action} · {target}",
     "organs": {
       "can": "Can",
       "tam": "Tâm",
@@ -1771,6 +1775,7 @@
       "than": "Thận"
     },
     "resonancesTitle": "Cộng Hưởng Ngũ Khí",
+    "meridianResonancesTitle": "Cộng Hưởng Đại Chu Thiên",
     "toiCotStages": {
       "luyen_bi": "Luyện Bì",
       "luyen_nhuc": "Luyện Nhục",
@@ -1779,46 +1784,138 @@
       "luyen_tang": "Luyện Tạng",
       "luyen_mach": "Luyện Mạch"
     },
+    "meridianResonances": {
+      "so_thong_bat_mach": "Sơ Thông",
+      "tieu_chu_thien_thong": "Tiểu Chu",
+      "dai_chu_thien_chuyen": "Đại Chu",
+      "chu_thien_vien_man": "Viên Mãn"
+    },
+    "meridianResonanceFullNames": {
+      "so_thong_bat_mach": "Sơ Thông Bát Mạch",
+      "tieu_chu_thien_thong": "Tiểu Chu Thiên Thông",
+      "dai_chu_thien_chuyen": "Đại Chu Thiên Chuyển",
+      "chu_thien_vien_man": "Chu Thiên Viên Mãn"
+    },
     "organResonances": {
       "so_chuyen": "Sơ Chuyển",
       "trung_chuyen": "Trung Chuyển",
       "ngu_khi_trieu_nguyen": "Ngũ Khí Triều Nguyên",
       "ngu_khi_quy_nguyen": "Ngũ Khí Quy Nguyên"
     },
+    "organResonanceShort": {
+      "so_chuyen": "Sơ Chuyển",
+      "trung_chuyen": "Trung Chuyển",
+      "ngu_khi_trieu_nguyen": "Triều Nguyên",
+      "ngu_khi_quy_nguyen": "Quy Nguyên"
+    },
     "chapterLockBadge": "Chưa Mở",
     "chapterLockReasons": {
-      "meridians_locked_require_toi_cot": "Cần Tôi Cốt đạt cấp {required} ({progress}/{required}) để mở Kỳ Kinh Bát Mạch",
-      "cuu_chuyen_locked_require_meridians": "Cần cả 8 Kỳ Kinh đạt tối thiểu Bậc {rank} ({progress}/{required})",
-      "ngu_tang_locked_require_cuu_chuyen": "Cần Cửu Chuyển đạt cấp {required} ({progress}/{required}) để mở Ngũ Khí Quy Tạng",
-      "kim_cang_locked_require_ngu_tang": "Cần Ngũ Khí Quy Tạng đều đạt Bậc 3 ({progress}/{required})"
+      "meridians_locked_require_toi_cot": "Cần hoàn tất 100% Rèn Thân ({progress}/{required}) để mở Kỳ Kinh Bát Mạch",
+      "cuu_chuyen_locked_require_meridians": "Cần hoàn tất 100% Kỳ Kinh Bát Mạch ({progress}/{required}) để mở Cửu Chuyển Chân Khí",
+      "ngu_tang_locked_require_cuu_chuyen": "Cần hoàn tất 100% Cửu Chuyển Chân Khí ({progress}/{required}) để mở Ngũ Khí Quy Tạng",
+      "kim_cang_locked_require_ngu_tang": "Cần hoàn tất 100% Ngũ Khí Quy Tạng ({progress}/{required}) để mở Hỗn Nguyên Cửu Trùng"
     },
     "tabLabels": {
-      "refinement": "Tôi Cốt",
+      "refinement": "Rèn Thân",
       "meridian": "Kỳ Kinh",
       "cycle": "Cửu Chuyển",
       "core": "Ngũ Khí",
-      "kim_cang": "Kim Cang"
+      "kim_cang": "Hỗn Nguyên"
     },
-    "kimCangTitle": "Kim Cang",
-    "kimCangFullTitle": "Bất Hoại Kim Cang",
-    "organCappedHint": "Tạng đã đạt Bậc 4/4.",
+    "kimCangTitle": "Hỗn Nguyên",
+    "kimCangFullTitle": "Hỗn Nguyên Cửu Trùng",
+    "organCappedHint": "Tạng đã đạt Vòng 9/9.",
     "meridianCappedHint": "Kinh mạch này đã đạt Bậc 4/4.",
-    "dieuKhiRequiredHint": "Đả thông mạch lên Bậc 1 để mở Điều Khí.",
-    "resonanceRankReq": "Yêu cầu cả 5 tạng đạt Bậc {rank}",
-    "nguTinhHarmonyTitle": "Ngũ Tính & Cộng Hưởng (30/70/130/150)",
-    "nguTinhInactive": "Mốc Đơn: 30 / 70 / 130 / 150",
-    "toiCotStageBadge": "Bậc {rank} · {stage}",
+    "dieuKhiRequiredHint": "Hoàn tất vòng kinh mạch để kích hoạt Đại Chu Thiên.",
+    "resonanceRankReq": "Yêu cầu cả 5 tạng đạt Vòng {rank} ({steps}/45)",
+    "meridianResonanceRankReq": "Yêu cầu cả 8 mạch đạt Bậc {rank} ({steps}/32)",
+    "nguTinhHarmonyTitle": "Cộng Hưởng Đại Chu Thiên",
+    "nguTinhInactive": "Mốc Vòng: 8 / 16 / 24 / 32",
+    "toiCotStageBadge": "{stage} · Bậc {rank}/4",
+    "cuuChuyenFloorTurnBadge": "Tầng {tier} · Chuyển {turn}/9",
+    "honNguyenTierBadge": "Bậc {tier}/9 · {cur}/54",
+    "honNguyenRingProgress": "{ring} · {word} ({stepInRing}/{ringSize})",
+    "honNguyenRings": {
+      "luong_nghi": "Lưỡng Nghi",
+      "tam_tai": "Tam Tài",
+      "tu_tuong": "Tứ Tượng",
+      "ngu_hanh": "Ngũ Hành",
+      "luc_khi": "Lục Khí",
+      "that_tinh": "Thất Tinh",
+      "bat_quai": "Bát Quái",
+      "cuu_tinh": "Cửu Tinh",
+      "thap_can": "Thập Can"
+    },
+    "honNguyenWords": {
+      "am": "Âm",
+      "duong": "Dương",
+      "thien": "Thiên",
+      "dia": "Địa",
+      "nhan": "Nhân",
+      "long": "Long",
+      "ho": "Hổ",
+      "tuoc": "Tước",
+      "vu": "Vũ",
+      "kim": "Kim",
+      "moc": "Mộc",
+      "thuy": "Thủy",
+      "hoa": "Hỏa",
+      "tho": "Thổ",
+      "phong": "Phong",
+      "han": "Hàn",
+      "thu": "Thử",
+      "thap": "Thấp",
+      "tao": "Táo",
+      "nhiet": "Nhiệt",
+      "xu": "Xu",
+      "tuyen": "Tuyền",
+      "co": "Cơ",
+      "quyen": "Quyền",
+      "hoanh": "Hoành",
+      "khai": "Khai",
+      "quang": "Quang",
+      "can": "Càn",
+      "kham": "Khảm",
+      "can_tri": "Cấn",
+      "chan": "Chấn",
+      "ton": "Tốn",
+      "ly": "Ly",
+      "khon": "Khôn",
+      "doai": "Đoài",
+      "bong": "Bồng",
+      "nhue": "Nhuế",
+      "xung": "Xung",
+      "phu": "Phụ",
+      "cam": "Cầm",
+      "tam": "Tâm",
+      "tru": "Trụ",
+      "nham_tinh": "Nhậm",
+      "anh": "Anh",
+      "giap": "Giáp",
+      "at": "Ất",
+      "binh": "Bính",
+      "dinh": "Đinh",
+      "mau": "Mậu",
+      "ky": "Kỷ",
+      "canh": "Canh",
+      "tan": "Tân",
+      "nham_can": "Nhâm",
+      "quy": "Quý"
+    },
     "maxShort": "Tối đa",
     "errors": {
       "blocked_in_combat": "Đang trong giao đấu, không thể vận công Luyện Thể.",
       "locked_in_combat": "Đang trong giao đấu, không thể vận công Luyện Thể.",
       "insufficient_insight_or_combat_exp": "Không đủ Tâm Đắc hoặc Võ Học để tôi luyện.",
-      "meridians_locked_require_toi_cot": "Cần Tôi Cốt đạt cấp 6 để khai mở Kỳ Kinh Bát Mạch.",
-      "cuu_chuyen_locked_require_meridians": "Cần cả 8 Kỳ Kinh đạt tối thiểu Bậc 1 để mở Cửu Chuyển.",
-      "ngu_tang_locked_require_cuu_chuyen": "Cần Cửu Chuyển đạt cấp 9 để mở Ngũ Khí Quy Tạng.",
-      "kim_cang_locked_require_ngu_tang": "Cần Ngũ Khí Quy Tạng đều đạt Bậc 3 để mở Kim Cang.",
-      "cannot_reallocate_in_combat": "Đang trong giao đấu, không thể đổi Điều Khí.",
-      "meridian_not_unlocked": "Kinh mạch này chưa đả thông Bậc 1, chưa thể Điều Khí.",
+      "meridians_locked_require_toi_cot": "Cần hoàn tất 24/24 Rèn Thân để khai mở Kỳ Kinh Bát Mạch.",
+      "cuu_chuyen_locked_require_meridians": "Cần hoàn tất 32/32 Kỳ Kinh Bát Mạch để mở Cửu Chuyển Chân Khí.",
+      "ngu_tang_locked_require_cuu_chuyen": "Cần hoàn tất 36/36 Cửu Chuyển Chân Khí để mở Ngũ Khí Quy Tạng.",
+      "kim_cang_locked_require_ngu_tang": "Cần hoàn tất 45/45 Ngũ Khí Quy Tạng để mở Hỗn Nguyên Cửu Trùng.",
+      "meridian_out_of_order": "Kỳ Kinh cần đả thông tuần tự theo đúng vòng mạch.",
+      "organ_out_of_order": "Ngũ Khí cần vận chuyển tuần tự Tâm → Can → Tỳ → Phế → Thận.",
+      "dieu_khi_removed": "Ngũ Tính nay chỉ tu luyện qua Tâm Pháp.",
+      "cannot_reallocate_in_combat": "Đang trong giao đấu, không thể thực hiện thao tác này.",
+      "meridian_not_unlocked": "Kinh mạch này chưa khai mở.",
       "chapter_capped_or_invalid": "Chương hoặc mục tiêu này đã đạt cảnh giới tối đa.",
       "invalid_meridian_id": "Kinh mạch không hợp lệ.",
       "coordinator_unavailable": "Hệ thống tạm thời chưa sẵn sàng.",
@@ -5933,7 +6030,7 @@
       "checkBodyChapter": "Hoàn tất Luyện Thể ({chapter})",
       "checkDungeonOrBoss": "Vượt Bí Cảnh / Boss Tầng {tier}",
       "chapters": {
-        "ch1_toi_cot": "Ch.1 Tôi Cốt",
+        "ch1_toi_cot": "Ch.1 Rèn Thân",
         "ch2_meridian": "Ch.2 Kỳ Kinh Bát Mạch",
         "ch3_cuu_chuyen": "Ch.3 Cửu Chuyển",
         "ch4_ngu_tang": "Ch.4 Ngũ Khí Quy Tạng"
@@ -5970,7 +6067,7 @@
       "realmTotalCap": "Giới hạn Lục Căn: {cap}",
       "masteryCapLabel": "Giới hạn Binh Khí: {cap}/200",
       "drillCostNote": "-20 Tinh Lực · -8 Tâm Trạng",
-      "kimCang": "Kim Cang",
+      "kimCang": "Hỗn Nguyên",
       "dieuKhiLabel": "Thiên Hướng Điều Khí:",
       "checkZeroCost": "Tiêu hao Hoạt Lực / Tinh Lực / Thể Lực",
       "checkGateStatus": "Trạng Thái Công Lực",
@@ -6099,6 +6196,10 @@
         "regenHpTurnPct": {
           "label": "Hồi Huyết Mỗi Nhịp",
           "desc": "Tỷ lệ Khí Huyết tự động điều hòa hồi phục theo mỗi nhịp giao tranh."
+        },
+        "regenMpTurnPct": {
+          "label": "Hồi Nội Lực Mỗi Nhịp",
+          "desc": "Tỷ lệ Nội Lực tự động điều hòa hồi phục theo mỗi nhịp giao tranh."
         },
         "battleStaminaRegenPerSec": {
           "label": "Hồi Thể Khí / s",
@@ -6965,7 +7066,7 @@
       "must_be_in_safe_zone": "Chỉ có thể Tọa Thiền Chu Thiên tại Vân Tê Đảo hoặc Khu An Toàn.",
       "locked_in_combat": "Đang trong chiến đấu, không thể thực hiện thao tác này.",
       "player_not_alive": "Nhân vật đang trọng thương, chưa thể Tọa Thiền Chu Thiên.",
-      "requires_toi_cot_step_1": "Cần Tôi Cốt đạt ít nhất cấp 1 trước khi khai thông Kỳ Kinh Bát Mạch.",
+      "requires_toi_cot_step_1": "Cần hoàn tất 24/24 Rèn Thân trước khi khai thông Kỳ Kinh Bát Mạch.",
       "insufficient_insight_or_combat_exp": "Không đủ Tâm Đắc hoặc Kinh Nghiệm Võ Học để tôi luyện."
     },
     "npcGenericSkillDesc": "Chiêu thức chân truyền từ cao nhân Gia Viên.",
@@ -8309,7 +8410,7 @@
           "balanced": "Nội ngoại hợp nhất không chút tì vết, hành tẩu thiên hạ đã tựa truyền thuyết sống trong võ lâm.",
           "martial": "Chiêu thức tối giản mà uy lực kinh thiên, mỗi nhát xuất thủ đều như định đoạt cục diện tức thì.",
           "internal": "Biển khí vô biên tự sinh tự dưỡng, chỉ vận chuyển tâm niệm đã đủ áp đảo quần hùng.",
-          "body": "Bất hoại kim cang đại thành, giữa vòng vây ngàn quân vẫn sừng sững như núi Thái Sơn."
+          "body": "Hỗn nguyên cửu trùng đại thành, giữa vòng vây ngàn quân vẫn sừng sững như núi Thái Sơn."
         }
       }
     },
@@ -8735,9 +8836,9 @@
         "body": "• Tăng Trưởng Tự Nhiên (Bỏ Đột Phá): Bốn mốc Cảnh Giới (Hậu Thiên → Tiên Thiên → Tông Sư → Đại Tông Sư) tự động khắc ấn theo chiều cao nhất khi Lục Căn, Luyện Thể, Tâm Pháp và Binh Khí tích lũy đủ sâu — không bao giờ bị giáng cấp kể cả khi Tán Công.\n• Đường Cong Hội Tụ Mượt: Dưỡng Thành Lục Căn (trần 300) và Lục Binh (trần 200) tăng càng cao càng chậm; Khí Huyết và Nội Lực nền tăng mượt theo Căn Cốt và Nội Lực tự tu.\n• Bình Phẩm Giang Hồ: Phản ánh phong thái võ học thực chất của bạn và lưu giữ trọn vẹn lịch sử các mốc đã khắc ấn."
       },
       "body": {
-        "title": "Luyện Thể & Bát Mạch",
+        "title": "Luyện Thể Ngũ Chương",
         "badge": "Thể Phách",
-        "body": "• Ngũ Chương Tuyến Tính (Không Khóa Cảnh Giới): Đạt Tôi Cốt cấp 6 mở tự do Kỳ Kinh (4 bậc mỗi mạch); đủ 8 mạch Bậc 1 mở Cửu Chuyển; Cửu Chuyển cấp 9 mở Ngũ Khí; 5 tạng Bậc 3 mở Bất Hoại Kim Cang.\n• Kỳ Kinh & Điều Khí: Nhấn trực tiếp 8 huyệt vị trên đồ hình để xem và rèn từng mạch, điều chỉnh Ngũ Tính kích hoạt cộng hưởng (30/70/130/150).\n• Tâm Đắc & Võ Học: Phối hợp Tâm Đắc với 15% Võ Học từ thực chiến và Bí Cảnh.\n• Căn Cơ Vĩnh Viễn: Chỉ số từ 5 chương tồn tại vĩnh viễn và tính vào căn cơ tự tu."
+        "body": "• Lộ Trình Nối Tiếp 100%: Hoàn tất trọn vẹn từng chương để mở chương kế tiếp — Rèn Thân (24/24) → Kỳ Kinh Bát Mạch (32/32) → Cửu Chuyển Chân Khí (36/36) → Ngũ Khí Quy Tạng (45/45) → Hỗn Nguyên Cửu Trùng (54/54).\n• Cộng Hưởng Đại Chu Thiên & Ngũ Khí: Kỳ Kinh hoàn tất mỗi vòng 8 mạch (8/16/24/32) cộng đồng đều Khí Huyết, Nội Lực và tốc độ hồi; Ngũ Khí vận hành 9 vòng Tâm → Can → Tỳ → Phế → Thận kích hoạt 4 mốc Cộng Hưởng tại vòng 1/3/6/9.\n• Tâm Đắc & Võ Học: Mỗi bước tiêu hao Tâm Đắc cùng 15% Võ Học; bấm vào từng mạch hoặc tạng trên đồ hình để xem chi tiết, nút hành động luôn nâng bước kế tiếp trong vòng.\n• Căn Cơ Vĩnh Viễn: Chỉ số Luyện Thể tồn tại vĩnh viễn và tính vào căn cơ tự tu (Ngũ Tính chỉ có được qua Tâm Pháp)."
       },
       "equipment": {
         "title": "Hành Trang & Chiến Bào Phổ",

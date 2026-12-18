@@ -224,7 +224,7 @@ describe('simulation: 120s @ 60Hz deterministic M2 progression, equipment overha
         }).ok,
       ).toBe(true)
     }
-    for (let step = 0; step < 6; step += 1) {
+    for (let step = 0; step < 24; step += 1) {
       expect(
         reloaded.dispatchKernelCommand({
           moduleId: 'body_meridians_v3',
