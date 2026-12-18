@@ -12,6 +12,7 @@
     "ajv",
     "ajv-formats",
     "cross-env",
+    "phaser",
     "typescript-eslint"
   ]
 }
