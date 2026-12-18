@@ -130,7 +130,7 @@ function setupOnlineController(mockOverrides: Partial<Record<keyof SupabaseConsi
 
 describe('v3.2 Unified 1-Wallet P2P Consignment Market (#C7.1..#C7.5)', () => {
   it('ships unified wallet backfill, stale-tab downward guard, authoritative server slot/origin lookup, and cancel RPC in migration 202612040002', () => {
-    const sql = unifiedMarketSql
+    const sql = unifiedMarketSql.replace(/\r\n/g, '\n')
     expect(sql).toContain('ADD COLUMN IF NOT EXISTS wallet_initialized BOOLEAN NOT NULL DEFAULT false')
     expect(sql).toContain('ADD COLUMN IF NOT EXISTS daily_pve_synced_silver BIGINT NOT NULL DEFAULT 0')
     expect(sql).toContain('ADD COLUMN IF NOT EXISTS pve_sync_day_bucket INTEGER NOT NULL DEFAULT 0')

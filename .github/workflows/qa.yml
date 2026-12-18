@@ -23,13 +23,13 @@ jobs:
       - run: npm ci
       - run: npm run verify
       - name: Log Playwright E2E skip on Git-only checkout
-        if: hashFiles('public/assets/ws3d/proto_wutong/landscape.glb') == ''
+        if: hashFiles('public/assets/ws3d/original_zones/du_tien_dao/landscape.glb') == ''
         run: echo "Skipping full media Playwright E2E on Git-only CI checkout (binary assets in public/assets/** live on the 30 TB Google Drive mirror; full E2E runs on Drive-synced GCE VM and local release gates)."
       - name: Run Playwright E2E (when binary assets are synced)
-        if: hashFiles('public/assets/ws3d/proto_wutong/landscape.glb') != ''
+        if: hashFiles('public/assets/ws3d/original_zones/du_tien_dao/landscape.glb') != ''
         run: npm run test:e2e
       - uses: actions/upload-artifact@v4
-        if: failure() && hashFiles('public/assets/ws3d/proto_wutong/landscape.glb') != ''
+        if: failure() && hashFiles('public/assets/ws3d/original_zones/du_tien_dao/landscape.glb') != ''
         with:
           name: playwright-report
           path: playwright-report/

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { hasSyncedBinaryAssets } from './helpers/binaryAssetsGuard'
 
 interface SceneActorEntry {
   readonly id: string
@@ -129,34 +130,41 @@ function computeWorldAabb(
 describe('architecture: Stage 4 3D geometry seating, alpha flags, and horizon framing', () => {
   it('seats Vo Dang stair balustrades flush inside retaining walls and closes upper plateau West edge', () => {
     const scene = loadZoneScene('vo_dang')
+    const hasBinaries = hasSyncedBinaryAssets()
     const cache = new Map<string, GlbAabb>()
 
     const l1Bals = scene.staticActors.filter(
       (a) => (a.id.startsWith('StairBal_L1_') || a.id.startsWith('FlatBal_L1_')),
     )
     expect(l1Bals.length).toBeGreaterThanOrEqual(10)
-    for (const bal of l1Bals) {
-      const box = computeWorldAabb(bal, scene, cache)
-      expect(box.minX).toBeGreaterThanOrEqual(-15.92)
-      expect(box.maxX).toBeLessThanOrEqual(-11.08)
+    if (hasBinaries) {
+      for (const bal of l1Bals) {
+        const box = computeWorldAabb(bal, scene, cache)
+        expect(box.minX).toBeGreaterThanOrEqual(-15.92)
+        expect(box.maxX).toBeLessThanOrEqual(-11.08)
+      }
     }
 
     const l2Bals = scene.staticActors.filter(
       (a) => (a.id.startsWith('StairBal_L2_') || a.id.startsWith('FlatBal_L2_')),
     )
     expect(l2Bals.length).toBeGreaterThanOrEqual(10)
-    for (const bal of l2Bals) {
-      const box = computeWorldAabb(bal, scene, cache)
-      expect(box.minZ).toBeGreaterThanOrEqual(-36.52)
-      expect(box.maxZ).toBeLessThanOrEqual(-31.48)
+    if (hasBinaries) {
+      for (const bal of l2Bals) {
+        const box = computeWorldAabb(bal, scene, cache)
+        expect(box.minZ).toBeGreaterThanOrEqual(-36.52)
+        expect(box.maxZ).toBeLessThanOrEqual(-31.48)
+      }
     }
 
     const topWestBals = scene.staticActors.filter((a) => a.id.startsWith('Bal_Top_W'))
     expect(topWestBals.length).toBeGreaterThanOrEqual(2)
-    for (const bal of topWestBals) {
-      const box = computeWorldAabb(bal, scene, cache)
-      expect(box.minX).toBeGreaterThanOrEqual(5.48)
-      expect(box.maxX).toBeLessThanOrEqual(5.96)
+    if (hasBinaries) {
+      for (const bal of topWestBals) {
+        const box = computeWorldAabb(bal, scene, cache)
+        expect(box.minX).toBeGreaterThanOrEqual(5.48)
+        expect(box.maxX).toBeLessThanOrEqual(5.96)
+      }
     }
   })
 
@@ -189,6 +197,8 @@ describe('architecture: Stage 4 3D geometry seating, alpha flags, and horizon fr
     expect(nookTrees.length).toBeGreaterThanOrEqual(5)
     expect(upperBaseRocks.length).toBeGreaterThanOrEqual(3)
     expect(upperBaseTrees.length).toBeGreaterThanOrEqual(2)
+
+    if (!hasSyncedBinaryAssets()) return
 
     const allBaseRocks = [...nookRocks, ...upperBaseRocks]
     const allBaseTrees = [...nookTrees, ...upperBaseTrees]
@@ -244,6 +254,7 @@ describe('architecture: Stage 4 3D geometry seating, alpha flags, and horizon fr
   })
 
   it('registers alphaTest and doubleSide on alpha foliage/rock slots and keeps GLBs under 300 KiB', () => {
+    const hasBinaries = hasSyncedBinaryAssets()
     const alphaSlots = new Set([
       'dtd_spring_rapeseed_patch',
       'dtd_moss_rock_sprite',
@@ -251,8 +262,10 @@ describe('architecture: Stage 4 3D geometry seating, alpha flags, and horizon fr
       'dtd_shore_reeds',
     ])
     for (const slug of ['thieu_lam', 'vo_dang', 'foot_thieu_lam', 'foot_vo_dang']) {
-      const glbPath = resolve(ROOT, `public/assets/ws3d/original_zones/${slug}/landscape.glb`)
-      expect(statSync(glbPath).size).toBeLessThan(300 * 1024)
+      if (hasBinaries) {
+        const glbPath = resolve(ROOT, `public/assets/ws3d/original_zones/${slug}/landscape.glb`)
+        expect(statSync(glbPath).size).toBeLessThan(300 * 1024)
+      }
       const scene = loadZoneScene(slug)
       const usedSlots = new Set<string>([
         ...scene.staticActors.map((a) => a.meshSlot),
@@ -262,7 +275,9 @@ describe('architecture: Stage 4 3D geometry seating, alpha flags, and horizon fr
         const entry = scene.meshes[slot]
         expect(entry, `${slug} missing mesh entry ${slot}`).toBeDefined()
         if (!entry) continue
-        expect(existsSync(resolve(KIT_DIR, entry.glb)), `${slug} missing GLB ${entry.glb}`).toBe(true)
+        if (hasBinaries) {
+          expect(existsSync(resolve(KIT_DIR, entry.glb)), `${slug} missing GLB ${entry.glb}`).toBe(true)
+        }
         if (alphaSlots.has(slot)) {
           expect(entry.alphaTest, `${slug}.${slot}.alphaTest`).toBe(0.5)
           expect(entry.doubleSide, `${slug}.${slot}.doubleSide`).toBe(true)

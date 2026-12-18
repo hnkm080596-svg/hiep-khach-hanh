@@ -51,9 +51,15 @@ describe('architecture: character creation preload asset parity', () => {
   it('ensures every preloaded Character Creation 2D artwork and thumbnail exists under public/', () => {
     const urls = listCharacterCreationImageUrls()
     expect(urls.length).toBeGreaterThanOrEqual(40)
-    const missing = urls.filter(
-      (url) => !fs.existsSync(path.join(PUBLIC_DIR, url.replace(/^\/+/, ''))),
-    )
+    const driveOnlyBinaryExtRe = /\.(?:png|webp|gif|mp4|glb|bin|wav|mp3|ogg|fbx)$/i
+    const hasBinaries = hasSyncedBinaryAssets()
+    const missing: string[] = []
+    for (const url of urls) {
+      const rel = url.replace(/^\/+/, '')
+      const diskPath = assertSafeRelativePathString(PUBLIC_DIR, rel, `creationPreload:${url}`)
+      if (!hasBinaries && driveOnlyBinaryExtRe.test(rel)) continue
+      if (!fs.existsSync(diskPath)) missing.push(url)
+    }
     expect(missing).toEqual([])
   })
 

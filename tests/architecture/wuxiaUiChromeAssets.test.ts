@@ -18,6 +18,7 @@ import {
 import { WUXIA_UI_TOKENS, wuxiaVar, type WuxiaTokenKey } from '@/ui/wuxiaTokens'
 import { HEART_METHOD_AURA_SPECS } from '@/game/ws3d/ws3dHeartMethodAuraSpecs'
 import { REAL_HERBS_CATALOG } from '@/data/professions/realHerbsCatalog'
+import { hasSyncedBinaryAssets } from './helpers/binaryAssetsGuard'
 import { PROJECT_ROOT } from './helpers/scanFiles'
 
 describe('wuxia UI foundation disk assets', () => {
@@ -38,19 +39,30 @@ describe('wuxia UI foundation disk assets', () => {
   })
 
   it('ensures all 44 nine-slice chrome PNGs (1x/2x) and Wave 0 fonts exist under public/', () => {
+    const hasBinaries = hasSyncedBinaryAssets()
     expect(chromeManifest.assets.length).toBe(44)
     for (const asset of chromeManifest.assets) {
       expect(asset.status).toBe('ready')
-      const abs1x = path.join(PROJECT_ROOT, 'public', asset.url1x.replace(/^\/+/, ''))
-      const abs2x = path.join(PROJECT_ROOT, 'public', asset.url2x.replace(/^\/+/, ''))
-      expect(fs.existsSync(abs1x), `Missing 1x asset: ${abs1x}`).toBe(true)
-      expect(fs.existsSync(abs2x), `Missing 2x asset: ${abs2x}`).toBe(true)
+      if (hasBinaries) {
+        const abs1x = path.join(PROJECT_ROOT, 'public', asset.url1x.replace(/^\/+/, ''))
+        const abs2x = path.join(PROJECT_ROOT, 'public', asset.url2x.replace(/^\/+/, ''))
+        expect(fs.existsSync(abs1x), `Missing 1x asset: ${abs1x}`).toBe(true)
+        expect(fs.existsSync(abs2x), `Missing 2x asset: ${abs2x}`).toBe(true)
+      }
     }
 
-    const requiredStaticFiles = [
+    const requiredTrackedFonts = [
       'public/assets/fonts/UTM-Ong-Do-Gia-Regular.woff2',
       'public/assets/fonts/source-serif-4/regular.woff2',
       'public/assets/fonts/source-serif-4/bold.woff2',
+    ]
+    for (const rel of requiredTrackedFonts) {
+      expect(fs.existsSync(path.join(PROJECT_ROOT, rel)), `Missing font file: ${rel}`).toBe(true)
+    }
+
+    if (!hasBinaries) return
+
+    const requiredStaticFiles = [
       'public/assets/ui/wuxia-ui/controls/button-primary-v1.png',
       'public/assets/ui/wuxia-ui/controls/button-secondary-v1.png',
       'public/assets/ui/wuxia-ui/controls/character-card-nine-slice-v2.png',
@@ -152,17 +164,20 @@ describe('wuxia UI foundation disk assets', () => {
       ...singleIcons,
       ...statefulBases.flatMap((base) => [base, `${base}-dim`, `${base}-active`]),
     ]
+    const hasBinaries = hasSyncedBinaryAssets()
 
-    const sealDir = path.join(PROJECT_ROOT, 'public/assets/ui/wuxia-ui/icons/wuxia-seals')
-    const actualFiles = fs
-      .readdirSync(sealDir, { withFileTypes: true })
-      .filter((e) => e.isFile())
-      .map((e) => e.name)
-      .sort()
-    const expectedFiles = sealIcons.map((name) => `${name}.png`).sort()
-    expect(actualFiles, 'Unexpected or missing files in public/assets/ui/wuxia-ui/icons/wuxia-seals/').toEqual(
-      expectedFiles,
-    )
+    if (hasBinaries) {
+      const sealDir = path.join(PROJECT_ROOT, 'public/assets/ui/wuxia-ui/icons/wuxia-seals')
+      const actualFiles = fs
+        .readdirSync(sealDir, { withFileTypes: true })
+        .filter((e) => e.isFile())
+        .map((e) => e.name)
+        .sort()
+      const expectedFiles = sealIcons.map((name) => `${name}.png`).sort()
+      expect(actualFiles, 'Unexpected or missing files in public/assets/ui/wuxia-ui/icons/wuxia-seals/').toEqual(
+        expectedFiles,
+      )
+    }
 
     const stripQuery = (url: string): string => url.split('?')[0] ?? url
 
@@ -187,6 +202,7 @@ describe('wuxia UI foundation disk assets', () => {
       expect(versionedUrl).toMatch(
         new RegExp(`^/assets/ui/wuxia-ui/icons/wuxia-seals/${name}\\.png\\?v=\\d+$`),
       )
+      if (!hasBinaries) continue
       const relUrl = stripQuery(versionedUrl).replace(/^\/+/, '')
       const abs = path.join(PROJECT_ROOT, 'public', relUrl)
       expect(fs.existsSync(abs), `Missing wuxia seal icon: ${abs}`).toBe(true)
@@ -210,17 +226,20 @@ describe('wuxia UI foundation disk assets', () => {
       { id: 'phan' as const, w: 300, h: 175 },
       { id: 'van' as const, w: 240, h: 210 },
     ]
-    const tagDir = path.join(PROJECT_ROOT, 'public/assets/ui/wuxia-ui/icons/skill-tags')
-    const actualTagFiles = fs
-      .readdirSync(tagDir, { withFileTypes: true })
-      .filter((e) => e.isFile())
-      .map((e) => e.name)
-      .sort()
-    expect(actualTagFiles).toEqual(expectedTags.map((t) => `tag-${t.id}.png`).sort())
+    if (hasBinaries) {
+      const tagDir = path.join(PROJECT_ROOT, 'public/assets/ui/wuxia-ui/icons/skill-tags')
+      const actualTagFiles = fs
+        .readdirSync(tagDir, { withFileTypes: true })
+        .filter((e) => e.isFile())
+        .map((e) => e.name)
+        .sort()
+      expect(actualTagFiles).toEqual(expectedTags.map((t) => `tag-${t.id}.png`).sort())
+    }
 
     for (const tag of expectedTags) {
       const url = wuxiaSkillTagUrl(tag.id)
       expect(url).toMatch(new RegExp(`^/assets/ui/wuxia-ui/icons/skill-tags/tag-${tag.id}\\.png\\?v=\\d+$`))
+      if (!hasBinaries) continue
       const abs = path.join(PROJECT_ROOT, 'public', stripQuery(url).replace(/^\/+/, ''))
       const buf = fs.readFileSync(abs)
       expect(buf.subarray(0, 8).equals(pngSignature), `Invalid PNG signature for tag-${tag.id}.png`).toBe(true)
@@ -230,26 +249,32 @@ describe('wuxia UI foundation disk assets', () => {
     }
 
     expect(CANONICAL_XINFA_BOOK_SCROLL_IDS.size).toBe(42)
-    const booksDir = path.join(PROJECT_ROOT, 'public/assets/ui/wuxia-ui/xinfa/books')
-    const actualBookFiles = fs
-      .readdirSync(booksDir, { withFileTypes: true })
-      .filter((e) => e.isFile() && e.name.endsWith('.png'))
-      .map((e) => e.name)
-      .sort()
-    const expectedBookFiles = [...CANONICAL_XINFA_BOOK_SCROLL_IDS].map((id) => `${id}.png`).sort()
-    expect(actualBookFiles).toEqual(expectedBookFiles)
-    for (const scrollId of CANONICAL_XINFA_BOOK_SCROLL_IDS) {
-      const abs = path.join(booksDir, `${scrollId}.png`)
-      const buf = fs.readFileSync(abs)
-      expect(buf.subarray(0, 8).equals(pngSignature), `Invalid PNG signature for ${scrollId}.png`).toBe(true)
-      expect(buf.readUInt32BE(16), `Expected 256px width for ${scrollId}.png`).toBe(256)
-      expect(buf.readUInt32BE(20), `Expected 256px height for ${scrollId}.png`).toBe(256)
-      expect(buf[25], `Expected RGBA color type (6) for ${scrollId}.png`).toBe(6)
+    if (hasBinaries) {
+      const booksDir = path.join(PROJECT_ROOT, 'public/assets/ui/wuxia-ui/xinfa/books')
+      const actualBookFiles = fs
+        .readdirSync(booksDir, { withFileTypes: true })
+        .filter((e) => e.isFile() && e.name.endsWith('.png'))
+        .map((e) => e.name)
+        .sort()
+      const expectedBookFiles = [...CANONICAL_XINFA_BOOK_SCROLL_IDS].map((id) => `${id}.png`).sort()
+      expect(actualBookFiles).toEqual(expectedBookFiles)
+      for (const scrollId of CANONICAL_XINFA_BOOK_SCROLL_IDS) {
+        const abs = path.join(booksDir, `${scrollId}.png`)
+        const buf = fs.readFileSync(abs)
+        expect(buf.subarray(0, 8).equals(pngSignature), `Invalid PNG signature for ${scrollId}.png`).toBe(true)
+        expect(buf.readUInt32BE(16), `Expected 256px width for ${scrollId}.png`).toBe(256)
+        expect(buf.readUInt32BE(20), `Expected 256px height for ${scrollId}.png`).toBe(256)
+        expect(buf[25], `Expected RGBA color type (6) for ${scrollId}.png`).toBe(6)
+      }
     }
 
     // All 15 bespoke Wave 5C WC3 Heart Method flow-phase lossless WebPs exist on disk under public/assets/hd2d/auras/
     const auraSpecs = Object.values(HEART_METHOD_AURA_SPECS)
     expect(auraSpecs).toHaveLength(15)
+    const bmSpec = HEART_METHOD_AURA_SPECS.giang_ho_bac_minh_than_cong!
+    const bmFusionRel = bmSpec.fusionAuraFlowTexPath ?? ''
+    expect(bmFusionRel).toBe('assets/hd2d/auras/aura_giang_ho_bac_minh_fusion.webp')
+    if (!hasBinaries) return
     for (const spec of auraSpecs) {
       const absWebp = path.join(PROJECT_ROOT, 'public', spec.auraFlowTexPath)
       expect(fs.existsSync(absWebp), `Missing Heart Method aura WebP: ${absWebp}`).toBe(true)
@@ -265,10 +290,7 @@ describe('wuxia UI foundation disk assets', () => {
     }
 
     // Verify giang_ho_bac_minh_than_cong Solo & Fused WebPs: outer 64-hex ring (>5000px) and active inner vortex/Cuu Cung (>2000px)!
-    const bmSpec = HEART_METHOD_AURA_SPECS.giang_ho_bac_minh_than_cong!
     const bmWebp = path.join(PROJECT_ROOT, 'public', bmSpec.auraFlowTexPath)
-    const bmFusionRel = bmSpec.fusionAuraFlowTexPath ?? ''
-    expect(bmFusionRel).toBe('assets/hd2d/auras/aura_giang_ho_bac_minh_fusion.webp')
     const bmFusionWebp = path.join(PROJECT_ROOT, 'public', bmFusionRel)
     expect(fs.existsSync(bmFusionWebp), `Missing fused Bac Minh aura WebP: ${bmFusionWebp}`).toBe(true)
     const bmFusionBuf = fs.readFileSync(bmFusionWebp)
@@ -313,9 +335,11 @@ describe('wuxia UI foundation disk assets', () => {
 
   it('ensures all 16 real medicinal herb botanical PNG icons exist on disk under public/', () => {
     expect(REAL_HERBS_CATALOG).toHaveLength(16)
+    const hasBinaries = hasSyncedBinaryAssets()
     const herbPngHeader = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
     for (const herb of REAL_HERBS_CATALOG) {
       expect(herb.iconPath).toBe(`/assets/ui/wuxia-ui/icons/herbs/${herb.id}.png`)
+      if (!hasBinaries) continue
       const abs = path.join(PROJECT_ROOT, 'public', herb.iconPath.replace(/^\/+/, ''))
       expect(fs.existsSync(abs), `Missing botanical herb icon: ${abs}`).toBe(true)
       const buf = fs.readFileSync(abs)
@@ -324,6 +348,7 @@ describe('wuxia UI foundation disk assets', () => {
   })
 
   it('ensures all 26 Wave 2 UI assets (mastery tiers, 5 organs, 5 weapons, 4 control icons) are registered and valid 256x256 RGBA PNGs', () => {
+    const hasBinaries = hasSyncedBinaryAssets()
     const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
     const expectedWave2Assets = [
       ...[0, 1, 2, 3, 4, 5].map((tier) => `public/assets/ui/wuxia-ui/icons/mastery-tiers/xinfa-tier-${tier}.png`),
@@ -345,13 +370,15 @@ describe('wuxia UI foundation disk assets', () => {
     const manifestByName = new Map(manifest.artifacts.map((entry) => [entry.name, entry]))
 
     for (const rel of expectedWave2Assets) {
-      const abs = path.join(PROJECT_ROOT, rel)
-      expect(fs.existsSync(abs), `Missing Wave 2 PNG: ${rel}`).toBe(true)
-      const buf = fs.readFileSync(abs)
-      expect(buf.subarray(0, 8).equals(pngSignature), `Invalid PNG signature: ${rel}`).toBe(true)
-      expect(buf.readUInt32BE(16), `Expected 256px width for ${rel}`).toBe(256)
-      expect(buf.readUInt32BE(20), `Expected 256px height for ${rel}`).toBe(256)
-      expect(buf[25], `Expected RGBA color type (6) for ${rel}`).toBe(6)
+      if (hasBinaries) {
+        const abs = path.join(PROJECT_ROOT, rel)
+        expect(fs.existsSync(abs), `Missing Wave 2 PNG: ${rel}`).toBe(true)
+        const buf = fs.readFileSync(abs)
+        expect(buf.subarray(0, 8).equals(pngSignature), `Invalid PNG signature: ${rel}`).toBe(true)
+        expect(buf.readUInt32BE(16), `Expected 256px width for ${rel}`).toBe(256)
+        expect(buf.readUInt32BE(20), `Expected 256px height for ${rel}`).toBe(256)
+        expect(buf[25], `Expected RGBA color type (6) for ${rel}`).toBe(6)
+      }
 
       const manifestName = rel
         .replace(/^public\/assets\/ui\/wuxia-ui\/controls\//, '')
@@ -367,6 +394,7 @@ describe('wuxia UI foundation disk assets', () => {
   })
 
   it('ensures all 41 HUD V3 modular 3-slice sprites and manifest metrics are valid RGBA PNGs in public/assets/ui/wuxia-ui/hud-v3', () => {
+    const hasBinaries = hasSyncedBinaryAssets()
     const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
     const assetIds = Object.keys(HUD_V3_MANIFEST.assets) as Array<keyof typeof HUD_V3_MANIFEST.assets>
     expect(assetIds.length).toBe(41)
@@ -374,6 +402,7 @@ describe('wuxia UI foundation disk assets', () => {
     for (const id of assetIds) {
       const entry = HUD_V3_MANIFEST.assets[id]
       expect(wuxiaHudV3Url(id)).toBe(entry.url)
+      if (!hasBinaries) continue
       const rel = entry.url.replace(/^\/+/, '')
       const abs = path.join(PROJECT_ROOT, 'public', rel)
       expect(fs.existsSync(abs), `Missing HUD V3 sprite: ${rel}`).toBe(true)

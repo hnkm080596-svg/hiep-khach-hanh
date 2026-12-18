@@ -43,6 +43,7 @@ import {
   resolveMaterialSlotVisual,
   resolveWeaponSlotArtUrl,
 } from '@/ui/wuxiaRewardSlots'
+import { hasSyncedBinaryAssets } from './helpers/binaryAssetsGuard'
 
 const ROOT_DIR = process.cwd()
 const PUBLIC_DIR = path.join(ROOT_DIR, 'public')
@@ -79,9 +80,11 @@ function assertValidIconUrl(url: string | null | undefined, context: string): st
   ).toBe(true)
 
   const absPath = path.join(PUBLIC_DIR, resolved.replace(/^\//, ''))
-  expect(fs.existsSync(absPath), `Icon file missing on disk for ${context}: ${absPath}`).toBe(true)
-  const dims = readPngDimensions(absPath)
-  expect(dims, `Unexpected dimensions for ${context}: ${absPath}`).toEqual({ width: 128, height: 128 })
+  if (hasSyncedBinaryAssets()) {
+    expect(fs.existsSync(absPath), `Icon file missing on disk for ${context}: ${absPath}`).toBe(true)
+    const dims = readPngDimensions(absPath)
+    expect(dims, `Unexpected dimensions for ${context}: ${absPath}`).toEqual({ width: 128, height: 128 })
+  }
   return absPath
 }
 
@@ -222,10 +225,6 @@ describe('Wave 4 Song-Ming item icon coverage & disk parity', () => {
   })
 
   it('keeps 100% disk parity for all active equipment/mount/material/consumable PNGs without orphan unmapped folders', () => {
-    const diskFiles = collectFilesRecursive(ITEMS_DISK_ROOT)
-      .map((p) => path.normalize(p))
-      .filter((p) => !p.includes(`${path.sep}gems${path.sep}`))
-
     const mappedDiskFiles = new Set<string>()
     for (const family of CANONICAL_EQUIPMENT_ICON_FAMILIES) {
       for (let t = 0; t <= 3; t += 1) {
@@ -244,6 +243,13 @@ describe('Wave 4 Song-Ming item icon coverage & disk parity', () => {
       if (rel.startsWith('gems/')) continue
       mappedDiskFiles.add(path.normalize(path.join(ITEMS_DISK_ROOT, `${rel}.png`)))
     }
+
+    expect(mappedDiskFiles.size).toBe(124)
+    if (!hasSyncedBinaryAssets()) return
+
+    const diskFiles = collectFilesRecursive(ITEMS_DISK_ROOT)
+      .map((p) => path.normalize(p))
+      .filter((p) => !p.includes(`${path.sep}gems${path.sep}`))
 
     expect(diskFiles.length).toBe(124)
     for (const file of diskFiles) {

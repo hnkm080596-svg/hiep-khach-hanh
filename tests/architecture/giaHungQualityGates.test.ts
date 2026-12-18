@@ -22,6 +22,7 @@ import {
   resolveVendorDuskPosition,
 } from '@/game/ws3d/ws3dTownCrowdData'
 import { collectDeciduousTreeAnchors } from '@/game/ws3d/ws3dWalkableSurface'
+import { hasSyncedBinaryAssets } from './helpers/binaryAssetsGuard'
 import { PROJECT_ROOT } from './helpers/scanFiles'
 
 function decodeSimplePngRgba(pngPath: string): { readonly w: number; readonly h: number; readonly ch: number; readonly data: Uint8Array } {
@@ -255,6 +256,27 @@ const CORE_KIT_DIR = path.join(WS3D_ROOT, 'original_kits', 'core_song_ming')
 
 describe('architecture: Gia Hung Tran v2 quality, wall alignment, urban trees, collision, and horizon gates', () => {
   it('enforces externalized compact GH GLBs, solid gatehouse wings, trimmed landscape, and preserved shared kit entries', () => {
+    const manifest = JSON.parse(fs.readFileSync(path.join(CORE_KIT_DIR, 'kit_manifest.json'), 'utf8')) as {
+      readonly meshes: readonly { readonly name: string }[]
+    }
+    const meshNames = new Set(manifest.meshes.map((m) => m.name))
+    expect(meshNames.has('dtd_tree_ginkgo.glb')).toBe(true)
+    expect(meshNames.has('cm_foliage_pine_ancient_a.glb')).toBe(true)
+    expect(meshNames.has('gh_planter_willow.glb')).toBe(true)
+    expect(meshNames.has('gh_planter_peach.glb')).toBe(true)
+    expect(meshNames.has('gh_planter_pine.glb')).toBe(true)
+    expect(meshNames.has('gh_corral_fence.glb')).toBe(true)
+    expect(meshNames.has('gh_corral_post.glb')).toBe(true)
+    expect(meshNames.has('gh_terrace_balustrade.glb')).toBe(true)
+    expect(meshNames.has('gh_wall_corner_pier.glb')).toBe(true)
+    expect(meshNames.has('gh_shophouse_1f_awning.glb')).toBe(true)
+    expect(meshNames.has('gh_courtyard_house_1f.glb')).toBe(true)
+    expect(meshNames.has('gh_stair_balustrade.glb')).toBe(false)
+    expect(meshNames.has('gh_tree_planter_box.glb')).toBe(false)
+    expect(meshNames.has('gh_weeping_willow.glb')).toBe(false)
+
+    if (!hasSyncedBinaryAssets()) return
+
     const meshDir = path.join(CORE_KIT_DIR, 'meshes')
     const ghGlbs = fs.readdirSync(meshDir).filter((f) => /^gh_.*\.glb$/i.test(f)).sort()
     expect(ghGlbs.length).toBeGreaterThanOrEqual(41)
@@ -283,25 +305,6 @@ describe('architecture: Gia Hung Tran v2 quality, wall alignment, urban trees, c
     const vistaPng = path.join(GH_ZONE_DIR, 'north_vista_parallax.png')
     expect(fs.existsSync(vistaPng)).toBe(true)
     expect(fs.readFileSync(vistaPng).subarray(0, 4).toString('hex')).toBe('89504e47')
-
-    const manifest = JSON.parse(fs.readFileSync(path.join(CORE_KIT_DIR, 'kit_manifest.json'), 'utf8')) as {
-      readonly meshes: readonly { readonly name: string }[]
-    }
-    const meshNames = new Set(manifest.meshes.map((m) => m.name))
-    expect(meshNames.has('dtd_tree_ginkgo.glb')).toBe(true)
-    expect(meshNames.has('cm_foliage_pine_ancient_a.glb')).toBe(true)
-    expect(meshNames.has('gh_planter_willow.glb')).toBe(true)
-    expect(meshNames.has('gh_planter_peach.glb')).toBe(true)
-    expect(meshNames.has('gh_planter_pine.glb')).toBe(true)
-    expect(meshNames.has('gh_corral_fence.glb')).toBe(true)
-    expect(meshNames.has('gh_corral_post.glb')).toBe(true)
-    expect(meshNames.has('gh_terrace_balustrade.glb')).toBe(true)
-    expect(meshNames.has('gh_wall_corner_pier.glb')).toBe(true)
-    expect(meshNames.has('gh_shophouse_1f_awning.glb')).toBe(true)
-    expect(meshNames.has('gh_courtyard_house_1f.glb')).toBe(true)
-    expect(meshNames.has('gh_stair_balustrade.glb')).toBe(false)
-    expect(meshNames.has('gh_tree_planter_box.glb')).toBe(false)
-    expect(meshNames.has('gh_weeping_willow.glb')).toBe(false)
   })
 
   it('enforces compact Co To walls (X=+-46, North Z=-24), 13-planter urban grid, zero south-avenue buildings, and camera/backdrop bounds', () => {
@@ -423,6 +426,8 @@ describe('architecture: Gia Hung Tran v2 quality, wall alignment, urban trees, c
 
     expect(isProtoActorWalkableSurface('gh_terrace_balustrade', 'wall_fence')).toBe(false)
     expect(isProtoActorWalkableSurface('gh_stone_balustrade', 'wall_fence')).toBe(false)
+
+    if (!hasSyncedBinaryAssets()) return
 
     const meshBounds = new Map<string, ParsedGlbBox>()
     const getGlbBox = (meshSlot: string): ParsedGlbBox => {
@@ -546,6 +551,11 @@ describe('architecture: Gia Hung Tran v2 quality, wall alignment, urban trees, c
   })
 
   it('enforces single front-facing Wandering Sword tree cutouts and zero wall/pier/corral/terrace gaps', () => {
+    const scene = ws3dWutongSceneSchema.parse(
+      JSON.parse(fs.readFileSync(path.join(GH_ZONE_DIR, 'scene.json'), 'utf8')) as unknown,
+    )
+    if (!hasSyncedBinaryAssets()) return
+
     const meshDir = path.join(CORE_KIT_DIR, 'meshes')
     for (const fname of ['gh_planter_willow.glb', 'gh_planter_peach.glb', 'gh_planter_pine.glb', 'gh_potted_greenery.glb']) {
       const parsed = parseGlbVerticesAndBounds(path.join(meshDir, fname))
@@ -569,9 +579,6 @@ describe('architecture: Gia Hung Tran v2 quality, wall alignment, urban trees, c
       }
     }
 
-    const scene = ws3dWutongSceneSchema.parse(
-      JSON.parse(fs.readFileSync(path.join(GH_ZONE_DIR, 'scene.json'), 'utf8')) as unknown,
-    )
     const boxByActorId = new Map<string, { readonly all: Box3Bounds; readonly mats: Readonly<Record<string, Box3Bounds>> }>()
     const parsedCache = new Map<string, ParsedGlbBox>()
     for (const actor of scene.staticActors) {
@@ -891,6 +898,8 @@ describe('architecture: Gia Hung Tran v2 quality, wall alignment, urban trees, c
     const steleLanternOverlapY = Math.min(steleBox.y1, lanternBox.y1) - Math.max(steleBox.y0, lanternBox.y0)
     expect(steleLanternOverlapX > 0 && steleLanternOverlapY > 0, 'Stele_Relay_Monument and Lantern_Teahouse_E colliders must not overlap').toBe(false)
 
+    if (!hasSyncedBinaryAssets()) return
+
     // 3. Low bluestone planter curb (<= 0.17m) + soil mound crown above foliage root base (sunk roots!)
     const meshDir = path.join(CORE_KIT_DIR, 'meshes')
     for (const fname of ['gh_planter_willow.glb', 'gh_planter_peach.glb', 'gh_planter_pine.glb']) {
@@ -966,9 +975,11 @@ describe('architecture: Gia Hung Tran v2 quality, wall alignment, urban trees, c
   })
 
   it('enforces clean Inverted-T avenue/square, 10 asymmetric lanterns, 9 non-north Co To stalls, and differentiated houses', () => {
-    const meshDir = path.join(CORE_KIT_DIR, 'meshes')
-    expect(fs.readdirSync(meshDir).filter((f) => /^gh_.*\.glb$/i.test(f)).length).toBe(43)
-    expect(fs.existsSync(path.join(CORE_KIT_DIR, 'textures', 'gh_coto_stall_goods.png'))).toBe(true)
+    if (hasSyncedBinaryAssets()) {
+      const meshDir = path.join(CORE_KIT_DIR, 'meshes')
+      expect(fs.readdirSync(meshDir).filter((f) => /^gh_.*\.glb$/i.test(f)).length).toBe(43)
+      expect(fs.existsSync(path.join(CORE_KIT_DIR, 'textures', 'gh_coto_stall_goods.png'))).toBe(true)
+    }
 
     const scene = ws3dWutongSceneSchema.parse(JSON.parse(fs.readFileSync(path.join(GH_ZONE_DIR, 'scene.json'), 'utf8')) as unknown)
     const allCoords = [...scene.staticActors.map((a) => a.pos), ...scene.instancedBatches.flatMap((b) => b.transforms.map((t) => [t[0], t[1], t[2]] as const))]

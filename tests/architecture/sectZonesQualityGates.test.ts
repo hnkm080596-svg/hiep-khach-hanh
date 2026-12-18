@@ -25,6 +25,7 @@ import { createProtoCoordMapper, ws3dWutongSceneSchema } from '@/game/ws3d/ws3dP
 import { getSectDisciplesForZone } from '@/game/ws3d/ws3dSectCrowdData'
 import { ws3dSceneManifestSchema } from '@/game/ws3d/ws3dSchema'
 import { createWs3dShaderUniforms } from '@/game/ws3d/ws3dShaders'
+import { hasSyncedBinaryAssets } from './helpers/binaryAssetsGuard'
 import { PROJECT_ROOT, readRepoFile } from './helpers/scanFiles'
 
 const ORIGINAL_ZONES_DIR = path.join(PROJECT_ROOT, 'public', 'assets', 'ws3d', 'original_zones')
@@ -67,6 +68,7 @@ function inspectGlbHeaderAndImages(glbPath: string): {
 
 describe('architecture: Stage 5 sect & mountain-foot quality gates', () => {
   it('validates all 4 original_zones (meshes >= 25 non-SM_, landscape < 300KB, 0 embedded GLB images, heightfield + scene3d parity)', () => {
+    const hasBinaries = hasSyncedBinaryAssets()
     for (const spec of [...STAGE4_SECT_ZONE_SPECS, ...WAVE6E_ZONE_SPECS]) {
       const zoneDir = path.join(ORIGINAL_ZONES_DIR, spec.origSlug)
       const sceneJsonPath = path.join(zoneDir, 'scene.json')
@@ -75,7 +77,6 @@ describe('architecture: Stage 5 sect & mountain-foot quality gates', () => {
       const scene3dPath = path.join(MAPS_DIR, spec.scene3dSlug, 'scene3d.json')
 
       expect(fs.existsSync(sceneJsonPath), `Missing ${sceneJsonPath}`).toBe(true)
-      expect(fs.existsSync(landscapePath), `Missing ${landscapePath}`).toBe(true)
       expect(fs.existsSync(hfPath), `Missing ${hfPath}`).toBe(true)
       expect(fs.existsSync(scene3dPath), `Missing ${scene3dPath}`).toBe(true)
 
@@ -86,10 +87,13 @@ describe('architecture: Stage 5 sect & mountain-foot quality gates', () => {
         expect(slot.startsWith('SM_'), `Forbidden SM_ mesh slot: ${slot}`).toBe(false)
       }
 
-      const glbInfo = inspectGlbHeaderAndImages(landscapePath)
-      expect(glbInfo.bytes, `${spec.origSlug}/landscape.glb exceeded 300 KB`).toBeLessThan(300 * 1024)
-      expect(glbInfo.embeddedImages, `${spec.origSlug}/landscape.glb has embedded images`).toBe(0)
-      expect(glbInfo.imageCount).toBeGreaterThan(0)
+      if (hasBinaries) {
+        expect(fs.existsSync(landscapePath), `Missing ${landscapePath}`).toBe(true)
+        const glbInfo = inspectGlbHeaderAndImages(landscapePath)
+        expect(glbInfo.bytes, `${spec.origSlug}/landscape.glb exceeded 300 KB`).toBeLessThan(300 * 1024)
+        expect(glbInfo.embeddedImages, `${spec.origSlug}/landscape.glb has embedded images`).toBe(0)
+        expect(glbInfo.imageCount).toBeGreaterThan(0)
+      }
 
       const hf = new Ws3dHeightfield(ws3dHeightfieldSchema.parse(JSON.parse(fs.readFileSync(hfPath, 'utf8')) as unknown))
       expect(hf.isWalkable(scene.anchors.spawn[0], scene.anchors.spawn[2])).toBe(true)
@@ -328,26 +332,28 @@ describe('architecture: Stage 5 sect & mountain-foot quality gates', () => {
     expect(sqlPa2).toContain('ky_ngo_roll_or_fetch_v1')
 
     // Wave 6E + Wave 6G bespoke kit GLBs must also keep 0 embedded images!
-    const kitMeshDir = path.join(PROJECT_ROOT, 'public', 'assets', 'ws3d', 'original_kits', 'core_song_ming', 'meshes')
-    for (const glbName of [
-      'vls_lac_thu_altar.glb',
-      'vls_jade_cliff_wall.glb',
-      'vls_cavern_mouth_arch.glb',
-      'vls_cavern_vault_walls.glb',
-      'vls_lang_hoan_bookshelf.glb',
-      'vls_jade_maiden_statue.glb',
-      'vls_bo_doan_cushion.glb',
-      'vls_bac_minh_rune_floor.glb',
-      'vls_bac_minh_pillar.glb',
-      'dhk_black_sail_boat.glb',
-      'dhk_banquet_hall_facade.glb',
-      'dhk_laba_cauldron.glb',
-      'dhk_envoy_banner.glb',
-      'dhk_thai_huyen_wall.glb',
-    ]) {
-      const info = inspectGlbHeaderAndImages(path.join(kitMeshDir, glbName))
-      expect(info.embeddedImages, `${glbName} must have 0 embedded images`).toBe(0)
-      expect(info.imageCount, `${glbName} must reference external textures`).toBeGreaterThan(0)
+    if (hasSyncedBinaryAssets()) {
+      const kitMeshDir = path.join(PROJECT_ROOT, 'public', 'assets', 'ws3d', 'original_kits', 'core_song_ming', 'meshes')
+      for (const glbName of [
+        'vls_lac_thu_altar.glb',
+        'vls_jade_cliff_wall.glb',
+        'vls_cavern_mouth_arch.glb',
+        'vls_cavern_vault_walls.glb',
+        'vls_lang_hoan_bookshelf.glb',
+        'vls_jade_maiden_statue.glb',
+        'vls_bo_doan_cushion.glb',
+        'vls_bac_minh_rune_floor.glb',
+        'vls_bac_minh_pillar.glb',
+        'dhk_black_sail_boat.glb',
+        'dhk_banquet_hall_facade.glb',
+        'dhk_laba_cauldron.glb',
+        'dhk_envoy_banner.glb',
+        'dhk_thai_huyen_wall.glb',
+      ]) {
+        const info = inspectGlbHeaderAndImages(path.join(kitMeshDir, glbName))
+        expect(info.embeddedImages, `${glbName} must have 0 embedded images`).toBe(0)
+        expect(info.imageCount, `${glbName} must reference external textures`).toBeGreaterThan(0)
+      }
     }
 
     // Interior cavern weather suppression: winter snow, autumn leaves, spring blossoms & rain clamp to 'clear' inside dong_phu_vo_luong_son!
@@ -474,28 +480,34 @@ describe('architecture: Stage 5 sect & mountain-foot quality gates', () => {
       return { dir, scene, hf }
     }
 
+    const hasBinaries = hasSyncedBinaryAssets()
+
     // 1. All 4 maps: clean dtd_meadow_grass.png, groundRepeatM=7, zero G=22 Bayer speckles, GLB < 300KB
     for (const spec of STAGE4_SECT_ZONE_SPECS) {
       const { dir, scene } = loadZone(spec.origSlug)
       expect(scene.landscape.albedoTexture).toBe('textures/dtd_meadow_grass.png')
       expect(scene.landscape.groundRepeatM).toBe(7)
-      expect(fs.statSync(path.join(dir, 'landscape.glb')).size).toBeLessThan(300 * 1024)
-      const { data } = decodeRgbaPng(path.join(dir, 'splat.png'))
-      const grassGreens: number[] = []
-      for (let i = 0; i < data.length; i += 4) {
-        if (data[i]! > 200 && data[i + 2]! < 50) grassGreens.push(data[i + 1]!)
+      if (hasBinaries) {
+        expect(fs.statSync(path.join(dir, 'landscape.glb')).size).toBeLessThan(300 * 1024)
+        const { data } = decodeRgbaPng(path.join(dir, 'splat.png'))
+        const grassGreens: number[] = []
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i]! > 200 && data[i + 2]! < 50) grassGreens.push(data[i + 1]!)
+        }
+        grassGreens.sort((a, b) => a - b)
+        expect(grassGreens.length).toBeGreaterThan(1000)
+        expect(grassGreens[Math.floor(grassGreens.length / 2)]).toBe(0)
       }
-      grassGreens.sort((a, b) => a - b)
-      expect(grassGreens.length).toBeGreaterThan(1000)
-      expect(grassGreens[Math.floor(grassGreens.length / 2)]).toBe(0)
     }
 
     // 2. Thieu Lam: VoidBlack_South in GLB, obstacles, South void clean, East Wing enclosed, Y-fork divider, NW combat clear
     const tl = loadZone('thieu_lam')
-    const tlGlb = fs.readFileSync(path.join(tl.dir, 'landscape.glb'))
-    const tlGlbJson = tlGlb.subarray(20, 20 + tlGlb.readUInt32LE(12)).toString('utf8')
-    expect(tlGlbJson).toContain('VoidBlack_South')
-    expect(tlGlbJson).toContain('mat_void_black')
+    if (hasBinaries) {
+      const tlGlb = fs.readFileSync(path.join(tl.dir, 'landscape.glb'))
+      const tlGlbJson = tlGlb.subarray(20, 20 + tlGlb.readUInt32LE(12)).toString('utf8')
+      expect(tlGlbJson).toContain('VoidBlack_South')
+      expect(tlGlbJson).toContain('mat_void_black')
+    }
     const tlBundle = JSON.parse(
       fs.readFileSync(path.join(PROJECT_ROOT, 'src', 'data', 'maps', 'sect_tung_son_thieu_lam.bundle.json'), 'utf8'),
     ) as { worldGeometry: { projectedObstacles: Array<{ id: string }> } }
