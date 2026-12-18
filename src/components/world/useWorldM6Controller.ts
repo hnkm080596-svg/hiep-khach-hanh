@@ -1,40 +1,252 @@
-// Presentation controller for M6 ClaimResourcePool (24h), 7 Cao Vo 2.5D Dungeons,
-// JX1 Bestiary, Daily Assassin Contracts, Golden World Bosses, and Pending Offers.
+// Presentation controller for M6 3D Bi Canh Arena, Bestiary Guiding Wind [F],
+// Tieu Cuc 3D PvE Escort Agency, ClaimResourcePool (24h), and Pending Offers.
 
+import { getActivePinia } from 'pinia'
+import type { ConvoyEscortRouteId, ConvoyEscortSnapshot } from '@/core/convoy/ConvoyEscortRuntime'
+import { DUNGEON_ARENA_BLUEPRINTS, type DungeonArenaSnapshot } from '@/core/dungeon/DungeonArenaRuntime'
 import type { SessionCoordinator } from '@/core/orchestration/SessionCoordinator'
 import type { M6ActionCommand, M6ActionResult } from '@/core/orchestration/SessionM6Actions'
+import type { SectExitFormationId, SectExitTrialSnapshot } from '@/core/sect/SectExitTrialRuntime'
+import { isDungeonInstanceZoneId } from '@/core/world/dungeonInstanceZones'
+import type { MountedPhaserHost } from '@/game/PhaserHost'
+import { resolveActivityPreloadPacksFor } from '@/game/ws3d/ws3dActivityPreload'
+import { useUiNotificationStore, type UiToastTone } from '@/stores/uiNotificationStore'
 import type { useWorldHudStore } from '@/stores/worldHudStore'
 
 type WorldHudStore = ReturnType<typeof useWorldHudStore>
+
+export interface WorldGuidePoint {
+  readonly x: number
+  readonly y: number
+}
 
 function resolveM6ErrorKey(reason?: string): string {
   return `m6.errors.${reason ?? 'blocked'}`
 }
 
+function resolveConvoyErrorKey(reason?: string): string {
+  if (reason === 'escort_already_active') return 'convoy.errors.escortActive'
+  if (reason === 'insufficient_activity_energy') return 'convoy.errors.insufficientEnergy'
+  return resolveM6ErrorKey(reason)
+}
+
+function resolveM6SuccessKey(cmd: M6ActionCommand): string | null {
+  if (cmd.kind === 'dungeon_enter') return 'dungeon.status.entered'
+  if (cmd.kind === 'dungeon_complete') return 'dungeon.status.cleared'
+  if (cmd.kind === 'dungeon_abandon') return 'dungeon.status.abandoned'
+  return null
+}
+
+function pushUiToast(
+  key: string,
+  tone: UiToastTone,
+  params?: Readonly<Record<string, string | number>>,
+): void {
+  if (!getActivePinia()) return
+  useUiNotificationStore().pushToast({ key, tone, ...(params ? { params } : {}) })
+}
+
 export function createWorldM6Controller(deps: {
   readonly hudStore: WorldHudStore
   readonly getCoordinator: () => SessionCoordinator | null
+  readonly getPhaserHost?: () => MountedPhaserHost | null
   readonly onAfterMutation: () => void
 }) {
+  function syncLiveActivityStates(): void {
+    const coordinator = deps.getCoordinator()
+    if (!coordinator) return
+    deps.hudStore.setActiveDungeonArena(coordinator.getActiveDungeonArena())
+    deps.hudStore.setActiveEscortConvoy(coordinator.getActiveEscortConvoy())
+    deps.hudStore.setActiveSectExitTrial(coordinator.getActiveSectExitTrial())
+  }
+
   function syncM6Projection(): void {
     const coordinator = deps.getCoordinator()
     if (!coordinator) return
     deps.hudStore.syncM6State(coordinator.getM6Snapshot(), coordinator.timeAuthority.now())
+    deps.hudStore.syncWorldTelemetry(coordinator.getDetachedSlices().world)
+    syncLiveActivityStates()
+  }
+
+  function startSectExitTrial(formationId: SectExitFormationId): {
+    readonly ok: boolean
+    readonly reason?: string
+    readonly state?: SectExitTrialSnapshot
+  } {
+    const coordinator = deps.getCoordinator()
+    if (!coordinator) return { ok: false, reason: 'coordinator_unavailable' }
+    deps.getPhaserHost?.()?.preloadActorPacks?.(resolveActivityPreloadPacksFor('sect_exit', formationId))
+    const result = coordinator.startSectExitTrial(formationId)
+    if (!result.ok) {
+      const errKey = result.reason ? `sects.errors.${result.reason}` : 'sectExit.trialFailedToast'
+      deps.hudStore.setSectStatusKey(errKey)
+      if (deps.hudStore.activeM2Drawer !== 'sect') pushUiToast('sectExit.trialFailedToast', 'warning')
+      syncLiveActivityStates()
+      return result
+    }
+    const nextState = result.state ?? coordinator.getActiveSectExitTrial()
+    deps.hudStore.setActiveSectExitTrial(nextState)
+    if (deps.hudStore.activeM2Drawer) deps.hudStore.setActiveM2Drawer(null)
+    pushUiToast('sectExit.trialStartedToast', 'success')
+    coordinator.saveNowIfWritable()
+    syncM6Projection()
+    deps.onAfterMutation()
+    deps.hudStore.applySnapshot(coordinator.getSnapshot())
+    return result
   }
 
   function openDungeonDrawer(): void {
-    const coordinator = deps.getCoordinator()
-    if (coordinator) {
-      deps.onAfterMutation()
-      syncM6Projection()
+    deps.getPhaserHost?.()?.preloadActorPacks?.(resolveActivityPreloadPacksFor('dungeon'))
+    if (deps.hudStore.activeM2Drawer === 'dungeon_bestiary') {
+      deps.hudStore.setActiveM2Drawer('dungeon_bestiary')
+      return
     }
+    if (deps.getCoordinator()) syncM6Projection()
     deps.hudStore.setM6StatusKey(null)
     deps.hudStore.setActiveM2Drawer('dungeon_bestiary')
+  }
+
+  function openDungeonDrawerWithOffers(): void {
+    deps.getPhaserHost?.()?.preloadActorPacks?.(resolveActivityPreloadPacksFor('dungeon'))
+    deps.hudStore.requestDungeonDrawerTab('offers')
+    if (deps.getCoordinator()) syncM6Projection()
+    deps.hudStore.setM6StatusKey(null)
+    if (deps.hudStore.activeM2Drawer !== 'dungeon_bestiary') {
+      deps.hudStore.setActiveM2Drawer('dungeon_bestiary')
+    }
+  }
+
+  function enterDungeonArena(dungeonId: string): {
+    readonly ok: boolean
+    readonly reason?: string
+    readonly state?: DungeonArenaSnapshot
+  } {
+    const coordinator = deps.getCoordinator()
+    if (!coordinator) return { ok: false, reason: 'coordinator_unavailable' }
+    deps.getPhaserHost?.()?.preloadActorPacks?.(resolveActivityPreloadPacksFor('dungeon', dungeonId))
+
+    const result = coordinator.enterDungeonArena(dungeonId)
+    if (!result.ok) {
+      const errKey = resolveM6ErrorKey(result.reason)
+      deps.hudStore.setM6StatusKey(errKey)
+      if (deps.hudStore.activeM2Drawer !== 'dungeon_bestiary') pushUiToast(errKey, 'warning')
+      syncM6Projection()
+      return result
+    }
+    const blueprint = DUNGEON_ARENA_BLUEPRINTS[dungeonId]
+    if (blueprint) {
+      deps.getPhaserHost?.()?.preloadActorPacks?.([blueprint.eliteSpritePackId, blueprint.bossSpritePackId])
+    }
+
+    if (deps.hudStore.activeM2Drawer) deps.hudStore.setActiveM2Drawer(null)
+    if (deps.hudStore.relayModalOpen) deps.hudStore.setRelayModalOpen(false)
+    deps.hudStore.setActiveNpcDialog(null)
+    deps.hudStore.syncWorldTelemetry(coordinator.getDetachedSlices().world)
+    deps.hudStore.setActiveDungeonArena(result.state ?? coordinator.getActiveDungeonArena())
+    deps.hudStore.setM6StatusKey('dungeon.status.entered')
+    pushUiToast('dungeon.status.entered', 'success')
+    coordinator.saveNowIfWritable()
+    syncM6Projection()
+    deps.onAfterMutation()
+    deps.hudStore.applySnapshot(coordinator.getSnapshot())
+    return result
+  }
+
+  function retreatDungeonArena(): { readonly ok: boolean; readonly previousZoneId?: string } {
+    const coordinator = deps.getCoordinator()
+    if (!coordinator) return { ok: false }
+
+    const result = coordinator.retreatDungeonArena()
+    deps.hudStore.setActiveDungeonArena(coordinator.getActiveDungeonArena())
+    if (result.ok) {
+      if (deps.hudStore.activeM2Drawer) deps.hudStore.setActiveM2Drawer(null)
+      deps.hudStore.syncWorldTelemetry(coordinator.getDetachedSlices().world)
+      deps.hudStore.setM6StatusKey('dungeon.status.abandoned')
+      if (deps.hudStore.activeM2Drawer !== 'dungeon_bestiary') pushUiToast('dungeon.status.abandoned', 'info')
+      coordinator.saveNowIfWritable()
+      syncM6Projection()
+      deps.onAfterMutation()
+      deps.hudStore.applySnapshot(coordinator.getSnapshot())
+    }
+    return result
+  }
+
+  function guideToWorldTarget(
+    _zoneId: string,
+    _position: WorldGuidePoint,
+    _phaserHost?: MountedPhaserHost | null,
+    _formatZoneLabel?: (id: string) => string,
+  ): void {
+    // Guiding wind disabled under A2 zero-handholding.
+  }
+
+  function openEscortAgencyModal(): void {
+    deps.getPhaserHost?.()?.preloadActorPacks?.(resolveActivityPreloadPacksFor('convoy'))
+    const coordinator = deps.getCoordinator()
+    if (coordinator) {
+      deps.hudStore.setActiveEscortConvoy(coordinator.getActiveEscortConvoy())
+    }
+    deps.hudStore.setActiveNpcDialog(null)
+    if (deps.hudStore.activeM2Drawer) deps.hudStore.setActiveM2Drawer(null)
+    deps.hudStore.setEscortModalOpen(true)
+  }
+
+  function startEscortConvoy(routeId: ConvoyEscortRouteId): {
+    readonly ok: boolean
+    readonly reason?: string
+    readonly state?: ConvoyEscortSnapshot
+  } {
+    const coordinator = deps.getCoordinator()
+    if (!coordinator) return { ok: false, reason: 'coordinator_unavailable' }
+    deps.getPhaserHost?.()?.preloadActorPacks?.(resolveActivityPreloadPacksFor('convoy', routeId))
+
+    const result = coordinator.startEscortConvoy(routeId)
+    if (!result.ok) {
+      pushUiToast(resolveConvoyErrorKey(result.reason), 'warning')
+      syncM6Projection()
+      return result
+    }
+
+    deps.hudStore.setActiveEscortConvoy(result.state ?? coordinator.getActiveEscortConvoy())
+    deps.hudStore.setEscortModalOpen(false)
+    pushUiToast('convoy.status.in_progress', 'success')
+    coordinator.saveNowIfWritable()
+    syncM6Projection()
+    deps.onAfterMutation()
+    deps.hudStore.applySnapshot(coordinator.getSnapshot())
+    return result
+  }
+
+  function abandonEscortConvoy(): { readonly ok: boolean; readonly depositLost: number } {
+    const coordinator = deps.getCoordinator()
+    if (!coordinator) return { ok: false, depositLost: 0 }
+
+    const result = coordinator.abandonEscortConvoy()
+    deps.hudStore.setActiveEscortConvoy(coordinator.getActiveEscortConvoy())
+    if (result.ok) {
+      pushUiToast('convoy.status.abandoned', 'info')
+      coordinator.saveNowIfWritable()
+      syncM6Projection()
+      deps.onAfterMutation()
+      deps.hudStore.applySnapshot(coordinator.getSnapshot())
+    }
+    return result
   }
 
   function handleM6Action(cmd: M6ActionCommand): M6ActionResult {
     const coordinator = deps.getCoordinator()
     if (!coordinator) return { ok: false, reason: 'coordinator_unavailable' }
+
+    if (cmd.kind === 'dungeon_abandon') {
+      const liveArena = coordinator.getActiveDungeonArena()
+      if (
+        (liveArena && liveArena.stage !== 'idle' && liveArena.stage !== 'retreated') ||
+        isDungeonInstanceZoneId(coordinator.getSnapshot().zoneId)
+      ) {
+        const retreated = retreatDungeonArena()
+        return retreated.ok ? { ok: true } : { ok: false, reason: 'no_active_dungeon' }
+      }
+    }
 
     const result = coordinator.performM6Action(cmd)
     if (!result.ok) {
@@ -43,8 +255,8 @@ export function createWorldM6Controller(deps: {
       return result
     }
 
-    deps.hudStore.setM6StatusKey(null)
-    coordinator.saveNow()
+    deps.hudStore.setM6StatusKey(resolveM6SuccessKey(cmd))
+    coordinator.saveNowIfWritable()
     syncM6Projection()
     deps.onAfterMutation()
     deps.hudStore.applySnapshot(coordinator.getSnapshot())
@@ -53,7 +265,16 @@ export function createWorldM6Controller(deps: {
 
   return {
     syncM6Projection,
+    syncLiveActivityStates,
     openDungeonDrawer,
+    openDungeonDrawerWithOffers,
+    enterDungeonArena,
+    retreatDungeonArena,
+    startSectExitTrial,
+    guideToWorldTarget,
+    openEscortAgencyModal,
+    startEscortConvoy,
+    abandonEscortConvoy,
     handleM6Action,
   }
 }

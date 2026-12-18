@@ -4,7 +4,7 @@
 import { getProfessionHeartMethodById } from '../../data/heart-methods/heartMethodsCatalog'
 import type { EquipmentSlice } from '../contracts/equipment'
 import {
-  GENERAL_SILVER_DAILY_CAP_BY_REALM,
+  computeDailySilverCapFromLucCanSum,
   type ConsignmentListing,
   type ProfessionEconomySlice,
   type ProfessionElement,
@@ -12,10 +12,12 @@ import {
 } from '../contracts/professionEconomy'
 import type { MingJiCandidateScore, MingJiCharacterId, NatalWeaponPath, NatalWeaponSlice, NatalWeaponType } from '../contracts/natalWeapon'
 import type { ProgressionSlice } from '../contracts/progression'
+import { FIRST_SERVER_CONSIGNMENT_LOCKED } from '../contracts/launchScope'
 import type { PlayerSlice, SaveV1SlicesBundle } from '../contracts/saveSlices'
 import { getUtcDayBucket, syncLedgerDayBucket } from '../economy/SilverLedger'
 import { unlockProfessionHeartMethod } from '../heart-method/HeartMethodSystem'
 import { LocalConsignmentMarket } from '../market/LocalConsignmentMarket'
+import type { GameKernel } from '../kernel/GameKernel'
 import {
   computeMingJiCandidates,
   crystallizeMingJiInscription,
@@ -38,8 +40,9 @@ import {
   stepProfessionJobs,
 } from '../profession/WuXingProfessionSystem'
 import type { MartialSectRegistry } from '../sect/MartialSectRegistry'
-import { ensureM2SlicesPresent } from './SessionM2Actions'
+import { ensureM2SlicesPresent, resolveSessionSelfCultivatedStats } from './SessionM2Actions'
 import { ensureSectSlicePresent } from './SessionM3Actions'
+import { syncEquipmentSilverToKernel } from './SessionSilverSync'
 
 export type M4ActionCommand =
   | { readonly kind: 'natal_select'; readonly weaponType?: NatalWeaponType; readonly selectedPath?: NatalWeaponPath }
@@ -51,8 +54,6 @@ export type M4ActionCommand =
       readonly recipeId: string
       readonly quantity?: number
       readonly jobId: string
-      readonly assistGemId?: string
-      readonly targetSetId?: string
     }
   | { readonly kind: 'profession_claim_job'; readonly jobId: string }
   | {
@@ -64,7 +65,6 @@ export type M4ActionCommand =
   | { readonly kind: 'profession_consume'; readonly consumableId: string }
   | { readonly kind: 'profession_learn_method'; readonly methodId: string }
   | { readonly kind: 'world_harvest_node'; readonly nodeId: string }
-  | { readonly kind: 'market_seed_offers' }
   | {
       readonly kind: 'market_create_listing'
       readonly listingId: string
@@ -131,11 +131,13 @@ export function execGetM4Snapshot(
   slices: SaveV1SlicesBundle,
   sectRegistry: MartialSectRegistry,
   nowMs: number,
+  kernel?: GameKernel,
 ): M4UiSnapshot {
   const { progression } = ensureM2SlicesPresent(slices)
   const sect = ensureSectSlicePresent(slices)
   const { natalWeapon, professionEconomy } = ensureM4SlicesPresent(slices, nowMs)
   syncLedgerDayBucket(professionEconomy.silverLedger, nowMs)
+  const lucCanSum = resolveSessionSelfCultivatedStats(slices, kernel).lucCanSum
 
   const activeMarketListings = DEFAULT_LOCAL_MARKET.listActiveListings(professionEconomy, nowMs)
   const maxConsignmentSlots = DEFAULT_LOCAL_MARKET.getMaxSlots(
@@ -155,7 +157,7 @@ export function execGetM4Snapshot(
     professionEconomy,
     activeProfessionElement: getEquippedProfessionElement(progression),
     silverDailyUsed,
-    silverDailyCap: GENERAL_SILVER_DAILY_CAP_BY_REALM[slices.player.realmId],
+    silverDailyCap: computeDailySilverCapFromLucCanSum(lucCanSum),
     maxConsignmentSlots,
     zoneResourceNodes: DEFAULT_RESOURCE_WORLD.listZoneNodes(slices.world.currentZoneId),
     activeMarketListings,
@@ -208,6 +210,8 @@ function execProfessionOrWorldAction(
   professionEconomy: ProfessionEconomySlice,
   sectRegistry: MartialSectRegistry,
   nowMs: number,
+  rng?: () => number,
+  kernel?: GameKernel,
 ): M4ActionResult {
   const sect = ensureSectSlicePresent(slices)
   if (cmd.kind === 'profession_learn_method') {
@@ -227,8 +231,6 @@ function execProfessionOrWorldAction(
       economySlice: professionEconomy,
       sectSlice: sect,
       sectRegistry,
-      assistGemId: cmd.assistGemId,
-      targetSetId: cmd.targetSetId,
     })
     return { ok: res.ok, reason: res.reason, details: res.job ? { job: structuredClone(res.job) } : undefined }
   }
@@ -241,6 +243,7 @@ function execProfessionOrWorldAction(
       equipmentSlice: equipment,
       economySlice: professionEconomy,
       natalWeaponSlice: natalWeapon,
+      selfLucCanSum: resolveSessionSelfCultivatedStats(slices, kernel).lucCanSum,
     })
     return { ok: res.ok, reason: res.reason, details: { silverCredited: res.silverCredited ?? 0 } }
   }
@@ -255,6 +258,8 @@ function execProfessionOrWorldAction(
       equipmentSlice: equipment,
       economySlice: professionEconomy,
       natalWeaponSlice: natalWeapon,
+      selfLucCanSum: resolveSessionSelfCultivatedStats(slices, kernel).lucCanSum,
+      craftQualityBonus: 0,
     })
     return { ok: res.ok, reason: res.reason }
   }
@@ -268,9 +273,12 @@ function execProfessionOrWorldAction(
       economySlice: professionEconomy,
       sectSlice: sect,
       sectRegistry,
+      wineDurationBonus: 0,
     })
     return { ok: res.ok, reason: res.reason }
   }
+  // World node gathering grants real v3.2 herbs/crops/ores + rare Precious Minerals with 0 legacy Wu Xing EXP.
+  const prevExpByElement = { ...professionEconomy.professionExpByElement }
   const res = DEFAULT_RESOURCE_WORLD.harvestNode({
     nodeId: cmd.nodeId,
     nowMs,
@@ -278,7 +286,9 @@ function execProfessionOrWorldAction(
     progressionSlice: progression,
     equipmentSlice: equipment,
     economySlice: professionEconomy,
+    ...(rng ? { rng } : {}),
   })
+  professionEconomy.professionExpByElement = prevExpByElement
   return {
     ok: res.ok,
     reason: res.reason,
@@ -291,7 +301,6 @@ function execMarketAction(
     M4ActionCommand,
     {
       readonly kind:
-        | 'market_seed_offers'
         | 'market_create_listing'
         | 'market_buy_listing'
         | 'market_cancel_listing'
@@ -303,12 +312,12 @@ function execMarketAction(
   professionEconomy: ProfessionEconomySlice,
   sectRegistry: MartialSectRegistry,
   nowMs: number,
+  kernel?: GameKernel,
 ): M4ActionResult {
-  const sect = ensureSectSlicePresent(slices)
-  if (cmd.kind === 'market_seed_offers') {
-    DEFAULT_LOCAL_MARKET.seedDefaultListingsIfEmpty(professionEconomy, nowMs)
-    return { ok: true }
+  if (FIRST_SERVER_CONSIGNMENT_LOCKED) {
+    return { ok: false, reason: 'feature_not_open_yet' }
   }
+  const sect = ensureSectSlicePresent(slices)
   if (cmd.kind === 'market_create_listing') {
     const res = DEFAULT_LOCAL_MARKET.createListing({
       listingId: cmd.listingId,
@@ -324,6 +333,7 @@ function execMarketAction(
       sectSlice: sect,
       sectRegistry,
       reputation: slices.player.jianghu?.reputation ?? 0,
+      originId: slices.player.originId,
     })
     return { ok: res.ok, reason: res.reason, details: res.listing ? { listing: structuredClone(res.listing) } : undefined }
   }
@@ -349,8 +359,9 @@ function execMarketAction(
   }
   const res = DEFAULT_LOCAL_MARKET.claimMail({
     mailId: cmd.mailId,
+    claimerId: 'local_player',
     nowMs,
-    realmId: slices.player.realmId,
+    selfLucCanSum: resolveSessionSelfCultivatedStats(slices, kernel).lucCanSum,
     equipmentSlice: equipment,
     economySlice: professionEconomy,
   })
@@ -362,28 +373,41 @@ export function execPerformM4Action(input: {
   readonly cmd: M4ActionCommand
   readonly sectRegistry: MartialSectRegistry
   readonly nowMs: number
+  readonly kernel?: GameKernel
+  readonly rng?: () => number
 }): M4ActionResult {
-  const { slices, cmd, sectRegistry, nowMs } = input
+  const { slices, cmd, sectRegistry, nowMs, rng } = input
   const { progression, equipment } = ensureM2SlicesPresent(slices)
   const { natalWeapon, professionEconomy } = ensureM4SlicesPresent(slices, nowMs)
 
-  if (
+  const beforeSilver = equipment.silver
+  const res =
     cmd.kind === 'natal_select' ||
     cmd.kind === 'natal_advance_stage' ||
     cmd.kind === 'natal_upgrade_grade' ||
     cmd.kind === 'natal_crystallize_mingji'
-  ) {
-    return execNatalWeaponAction(cmd, natalWeapon, slices.player, equipment, nowMs)
+      ? execNatalWeaponAction(cmd, natalWeapon, slices.player, equipment, nowMs)
+      : cmd.kind === 'profession_start_job' ||
+          cmd.kind === 'profession_claim_job' ||
+          cmd.kind === 'profession_manual_craft' ||
+          cmd.kind === 'profession_consume' ||
+          cmd.kind === 'profession_learn_method' ||
+          cmd.kind === 'world_harvest_node'
+        ? execProfessionOrWorldAction(
+            cmd,
+            slices,
+            progression,
+            equipment,
+            natalWeapon,
+            professionEconomy,
+            sectRegistry,
+            nowMs,
+            rng,
+            input.kernel,
+          )
+        : execMarketAction(cmd, slices, equipment, professionEconomy, sectRegistry, nowMs, input.kernel)
+  if (input.kernel && equipment.silver !== beforeSilver) {
+    syncEquipmentSilverToKernel(input.kernel, slices)
   }
-  if (
-    cmd.kind === 'profession_start_job' ||
-    cmd.kind === 'profession_claim_job' ||
-    cmd.kind === 'profession_manual_craft' ||
-    cmd.kind === 'profession_consume' ||
-    cmd.kind === 'profession_learn_method' ||
-    cmd.kind === 'world_harvest_node'
-  ) {
-    return execProfessionOrWorldAction(cmd, slices, progression, equipment, natalWeapon, professionEconomy, sectRegistry, nowMs)
-  }
-  return execMarketAction(cmd, slices, equipment, professionEconomy, sectRegistry, nowMs)
+  return res
 }

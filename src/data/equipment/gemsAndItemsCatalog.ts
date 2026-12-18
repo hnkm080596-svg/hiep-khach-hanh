@@ -1,106 +1,25 @@
-// Complete 10 2-purpose Wu Xing Gems (Sinh Mach uses hpRegenPerSecond, zero seal-array overhead)
-// plus base x10 gear template builders for all 7 Equipment slots including Mount (#7).
+// Gear template base modifiers and instance factory for Huong 2B 3-Tier Equipment Ladder.
 
 import {
-  wuXingGemDefSchema,
   type EquipmentItemInstance,
   type EquipmentOrigin,
   type EquipmentRarity,
   type EquipmentSlotId,
-  type WuXingGemDef,
+  type EquipmentTierOrigin,
+  type V3SubAffixEntry,
 } from '../../core/contracts/equipment'
 import type { WeaponQualificationKey } from '../../core/contracts/qualifications'
 import type { StatKey, StatModifier } from '../../core/contracts/stats'
-import type { ElementType } from '../../core/foundation/element'
-
-function makeGem(
-  gemId: string,
-  element: ElementType,
-  allowedSlots: WuXingGemDef['allowedSlots'],
-  forgeKind: WuXingGemDef['forgeEffect']['kind'],
-  targetTags: readonly string[],
-  socketStat: StatKey,
-  value: { readonly flat?: number; readonly percent?: number },
-  extraModifiers: readonly StatModifier[] = [],
-): WuXingGemDef {
-  return {
-    gemId,
-    element,
-    nameKey: `equipment.gems.${gemId}.name`,
-    allowedSlots,
-    forgeEffect: {
-      kind: forgeKind,
-      descriptionKey: `equipment.gems.${gemId}.forge`,
-      targetTags: [...targetTags],
-    },
-    socketModifiers: [
-      {
-        id: `gem_socket_${gemId}`,
-        sourceId: gemId,
-        sourceType: 'equipment',
-        stat: socketStat,
-        ...(value.flat !== undefined ? { flat: value.flat } : {}),
-        ...(value.percent !== undefined ? { percent: value.percent } : {}),
-      },
-      ...extraModifiers,
-    ],
-  }
-}
-
-const RAW_WU_XING_GEMS: readonly WuXingGemDef[] = [
-  makeGem('liet_tam', 'fire', ['weapon', 'ring'], 'double_roll_quality', ['quality'], 'skillDamagePercent', {
-    flat: 0.08,
-  }),
-  makeGem('huyet_phach', 'fire', ['weapon', 'necklace'], 'boost_affix_group', ['leech', 'might', 'maxHp'], 'leechPercent', {
-    flat: 0.04,
-  }),
-  makeGem('tu_hai', 'water', ['armor', 'necklace'], 'boost_affix_group', ['wardMax'], 'wardMax', {
-    flat: 220,
-  }),
-  makeGem('tinh_hon', 'water', ['helmet', 'necklace'], 'boost_affix_group', ['ailmentResistRating', 'dotResistancePercent'], 'ailmentResistRating', {
-    flat: 60,
-  }),
-  makeGem('sinh_mach', 'wood', ['armor', 'necklace'], 'boost_affix_group', ['maxHp', 'hpRegenPerSecond', 'vitality'], 'hpRegenPerSecond', {
-    flat: 30,
-  }),
-  makeGem('tat_anh', 'wood', ['boots', 'ring'], 'boost_affix_group', ['speed', 'evasionRating', 'accuracyRating', 'dexterity'], 'evasionRating', {
-    flat: 75,
-  }),
-  makeGem('pha_quan', 'metal', ['weapon', 'ring'], 'boost_affix_group', ['critRating', 'criticalDamage', 'accuracyRating', 'penetration'], 'accuracyRating', {
-    flat: 75,
-  }),
-  makeGem('tinh_nhan', 'metal', ['weapon', 'ring'], 'raise_sub_roll', ['primary_half'], 'critRating', {
-    flat: 65,
-  }),
-  makeGem(
-    'tran_son',
-    'earth',
-    ['armor', 'helmet'],
-    'boost_affix_group',
-    ['armorRating', 'guardRating', 'resistance', 'finalDamageReductionPercent'],
-    'armorRating',
-    { flat: 80 },
-    [{ id: 'gem_socket_tran_son_guard', sourceId: 'tran_son', sourceType: 'equipment', stat: 'guardRating', flat: 65 }],
-  ),
-  makeGem(
-    'bat_dong',
-    'earth',
-    ['helmet', 'boots'],
-    'raise_sub_roll',
-    ['sub_half', 'critAvoidanceRating'],
-    'wardMax',
-    { flat: 220 },
-    [{ id: 'gem_socket_bat_dong_crit_avoid', sourceId: 'bat_dong', sourceType: 'equipment', stat: 'critAvoidanceRating', flat: 60 }],
-  ),
-]
-
-export const WU_XING_GEM_CATALOG: readonly WuXingGemDef[] = RAW_WU_XING_GEMS.map((gem) =>
-  wuXingGemDefSchema.parse(gem),
-)
-
-export const WU_XING_GEM_BY_ID: ReadonlyMap<string, WuXingGemDef> = new Map(
-  WU_XING_GEM_CATALOG.map((gem) => [gem.gemId, gem]),
-)
+import {
+  ITEM_RARITY_FORGE_USES,
+  rollInitialV3SubAffixesForCreation,
+  v3SubAffixesToStatModifiers,
+} from '../../core/equipment/V3SubAffixCatalog'
+import {
+  BLUEPRINT_PASSIVE_BY_ID,
+  MASTERWORK_BLUEPRINT_BASELINE_MULT,
+  MERCHANT_TIER1_BASELINE_MULT,
+} from './blueprintsAndMineralsCatalog'
 
 export const SUB_AFFIX_POOL_KEYS: readonly StatKey[] = [
   'might',
@@ -125,51 +44,93 @@ const RARITY_MULTIPLIER: Readonly<Record<EquipmentRarity, number>> = {
   legendary: 1.85,
 }
 
+function resolveTierOriginBaselineMult(tierOrigin: EquipmentTierOrigin | undefined): number {
+  if (tierOrigin === 'merchant') return MERCHANT_TIER1_BASELINE_MULT
+  if (tierOrigin === 'masterwork_blueprint') return MASTERWORK_BLUEPRINT_BASELINE_MULT
+  return 1.0
+}
+
 export function buildSlotBaseModifiers(
   templateId: string,
   slotId: EquipmentSlotId,
   tierIndex: number,
   rarity: EquipmentRarity,
+  options?: {
+    readonly tierOrigin?: EquipmentTierOrigin
+    readonly baseRollFactor?: number
+    readonly blueprintPassiveId?: string
+  },
 ): StatModifier[] {
   const tierScale = Math.pow(10, Math.min(3, Math.max(0, tierIndex)))
-  const mult = tierScale * RARITY_MULTIPLIER[rarity]
+  const originMult = resolveTierOriginBaselineMult(options?.tierOrigin)
+  const rollMult =
+    typeof options?.baseRollFactor === 'number' && Number.isFinite(options.baseRollFactor)
+      ? options.baseRollFactor
+      : 1.0
+  const mult = tierScale * RARITY_MULTIPLIER[rarity] * originMult * rollMult
+  const passiveDef = options?.blueprintPassiveId
+    ? BLUEPRINT_PASSIVE_BY_ID[options.blueprintPassiveId]
+    : undefined
+  const hpBonusMult = 1 + (passiveDef?.equipBaseHpBonusPct ?? 0)
+
   if (slotId === 'weapon') {
-    return [{ id: `${templateId}_might`, sourceId: templateId, sourceType: 'equipment', stat: 'might', flat: Math.round(45 * mult) }]
+    return [
+      { id: `${templateId}_might`, sourceId: templateId, sourceType: 'equipment', stat: 'might', flat: Math.round(45 * mult) },
+    ]
   }
   if (slotId === 'helmet') {
     const mods: StatModifier[] = [
-      { id: `${templateId}_hp`, sourceId: templateId, sourceType: 'equipment', stat: 'maxHp', flat: Math.round(220 * mult) },
+      {
+        id: `${templateId}_hp`,
+        sourceId: templateId,
+        sourceType: 'equipment',
+        stat: 'maxHp',
+        flat: Math.round(220 * mult * hpBonusMult),
+      },
     ]
     if (tierIndex >= 1) {
-      const resFlat = 10 * Math.min(3, tierIndex)
-      mods.push(
-        { id: `${templateId}_cavoid`, sourceId: templateId, sourceType: 'equipment', stat: 'critAvoidanceRating', flat: Math.round(25 * mult) },
-        { id: `${templateId}_water_res`, sourceId: templateId, sourceType: 'equipment', stat: 'waterResistance', flat: resFlat },
-        { id: `${templateId}_fire_res`, sourceId: templateId, sourceType: 'equipment', stat: 'fireResistance', flat: resFlat },
-      )
+      mods.push({
+        id: `${templateId}_cavoid`,
+        sourceId: templateId,
+        sourceType: 'equipment',
+        stat: 'critAvoidanceRating',
+        flat: Math.round(25 * mult),
+      })
     }
     return mods
   }
   if (slotId === 'armor') {
     const mods: StatModifier[] = [
       { id: `${templateId}_def`, sourceId: templateId, sourceType: 'equipment', stat: 'defense', flat: Math.round(35 * mult) },
-      { id: `${templateId}_hp`, sourceId: templateId, sourceType: 'equipment', stat: 'maxHp', flat: Math.round(280 * mult) },
+      {
+        id: `${templateId}_hp`,
+        sourceId: templateId,
+        sourceType: 'equipment',
+        stat: 'maxHp',
+        flat: Math.round(280 * mult * hpBonusMult),
+      },
     ]
     if (tierIndex >= 1) {
-      const resFlat = 10 * Math.min(3, tierIndex)
-      mods.push(
-        { id: `${templateId}_guard`, sourceId: templateId, sourceType: 'equipment', stat: 'guardRating', flat: Math.round(28 * mult) },
-        { id: `${templateId}_metal_res`, sourceId: templateId, sourceType: 'equipment', stat: 'metalResistance', flat: resFlat },
-        { id: `${templateId}_wood_res`, sourceId: templateId, sourceType: 'equipment', stat: 'woodResistance', flat: resFlat },
-        { id: `${templateId}_earth_res`, sourceId: templateId, sourceType: 'equipment', stat: 'earthResistance', flat: resFlat },
-      )
+      mods.push({
+        id: `${templateId}_guard`,
+        sourceId: templateId,
+        sourceType: 'equipment',
+        stat: 'guardRating',
+        flat: Math.round(28 * mult),
+      })
     }
     return mods
   }
   if (slotId === 'boots') {
     return [
       { id: `${templateId}_eva`, sourceId: templateId, sourceType: 'equipment', stat: 'evasionRating', flat: Math.round(45 * mult) },
-      { id: `${templateId}_spd`, sourceId: templateId, sourceType: 'equipment', stat: 'moveSpeedMultiplier', percent: 0.04 + tierIndex * 0.02 },
+      {
+        id: `${templateId}_spd`,
+        sourceId: templateId,
+        sourceType: 'equipment',
+        stat: 'moveSpeedMultiplier',
+        percent: Number(((0.04 + tierIndex * 0.02) * originMult * rollMult).toFixed(4)),
+      },
     ]
   }
   if (slotId === 'ring') {
@@ -178,9 +139,14 @@ export function buildSlotBaseModifiers(
   if (slotId === 'necklace') {
     return [{ id: `${templateId}_ward`, sourceId: templateId, sourceType: 'equipment', stat: 'wardMax', flat: Math.round(140 * mult) }]
   }
-  // Slot #7 Mount: movement speed bonus + stamina-free mobility feel; zero riding sprite required.
   return [
-    { id: `${templateId}_mount_spd`, sourceId: templateId, sourceType: 'equipment', stat: 'moveSpeedMultiplier', percent: 0.12 + tierIndex * 0.06 },
+    {
+      id: `${templateId}_mount_spd`,
+      sourceId: templateId,
+      sourceType: 'equipment',
+      stat: 'moveSpeedMultiplier',
+      percent: 0.12 + tierIndex * 0.06,
+    },
   ]
 }
 
@@ -193,10 +159,59 @@ export function createEquipmentItemInstance(input: {
   readonly tierIndex: number
   readonly rarity: EquipmentRarity
   readonly origin: EquipmentOrigin
-  readonly setId?: string
-  readonly socketedGemId?: string
+  readonly tierOrigin?: EquipmentTierOrigin
+  readonly baseRollFactor?: number
+  readonly blueprintId?: string
+  readonly blueprintPassiveId?: string
+  readonly infusedMineralId?: string
   readonly subAffixes?: readonly StatModifier[]
+  readonly v3SubAffixes?: readonly V3SubAffixEntry[]
+  readonly forgeUsesTotal?: number
+  readonly forgeUsesRemaining?: number
+  readonly rng?: () => number
+  readonly subAffixRollOptions?: {
+    readonly preferredStatKeys?: readonly string[]
+    readonly minRollFrac?: number
+    readonly biasHighAffixCount?: boolean
+    readonly minSubAffixCount?: number
+    readonly maxSubAffixCount?: number
+  }
 }): EquipmentItemInstance {
+  const rolledV3 =
+    input.v3SubAffixes !== undefined
+      ? input.v3SubAffixes.map((e) => ({ ...e }))
+      : input.subAffixes !== undefined
+        ? []
+        : rollInitialV3SubAffixesForCreation({
+            instanceId: input.instanceId,
+            slotId: input.slotId,
+            rarity: input.rarity,
+            rng: input.rng,
+            preferredStatKeys: input.subAffixRollOptions?.preferredStatKeys,
+            minRollFrac: input.subAffixRollOptions?.minRollFrac,
+            biasHighAffixCount: input.subAffixRollOptions?.biasHighAffixCount,
+            minSubAffixCount: input.subAffixRollOptions?.minSubAffixCount,
+            maxSubAffixCount: input.subAffixRollOptions?.maxSubAffixCount,
+          })
+  const resolvedSubModifiers =
+    input.subAffixes !== undefined
+      ? [...input.subAffixes]
+      : v3SubAffixesToStatModifiers({ templateId: input.templateId, v3SubAffixes: rolledV3 })
+  const passiveDef = input.blueprintPassiveId
+    ? BLUEPRINT_PASSIVE_BY_ID[input.blueprintPassiveId]
+    : undefined
+  const extraForgeUses = passiveDef?.extraForgeUses ?? 0
+  const defaultForgeTotal =
+    input.slotId === 'mount' ? 0 : (ITEM_RARITY_FORGE_USES[input.rarity] ?? 2) + extraForgeUses
+  const forgeTotal =
+    typeof input.forgeUsesTotal === 'number' && Number.isFinite(input.forgeUsesTotal)
+      ? Math.max(0, Math.trunc(input.forgeUsesTotal))
+      : defaultForgeTotal
+  const forgeRemaining =
+    typeof input.forgeUsesRemaining === 'number' && Number.isFinite(input.forgeUsesRemaining)
+      ? Math.max(0, Math.min(forgeTotal, Math.trunc(input.forgeUsesRemaining)))
+      : forgeTotal
+
   return {
     instanceId: input.instanceId,
     templateId: input.templateId,
@@ -205,13 +220,21 @@ export function createEquipmentItemInstance(input: {
     ...(input.weaponType && input.slotId === 'weapon' ? { weaponType: input.weaponType } : {}),
     tierIndex: input.tierIndex,
     rarity: input.rarity,
-    ...(input.setId ? { setId: input.setId } : {}),
-    ...(input.socketedGemId && input.slotId !== 'mount'
-      ? { socketedGemId: input.socketedGemId }
+    ...(input.blueprintId ? { blueprintId: input.blueprintId } : {}),
+    ...(input.blueprintPassiveId ? { blueprintPassiveId: input.blueprintPassiveId } : {}),
+    ...(input.infusedMineralId && input.slotId !== 'mount'
+      ? { infusedMineralId: input.infusedMineralId }
       : {}),
-    baseModifiers: buildSlotBaseModifiers(input.templateId, input.slotId, input.tierIndex, input.rarity),
-    subAffixes: [...(input.subAffixes ?? [])],
-    isSetPieceProtected: input.setId !== undefined,
+    ...(input.tierOrigin ? { tierOrigin: input.tierOrigin } : {}),
+    ...(typeof input.baseRollFactor === 'number' ? { baseRollFactor: input.baseRollFactor } : {}),
+    baseModifiers: buildSlotBaseModifiers(input.templateId, input.slotId, input.tierIndex, input.rarity, {
+      tierOrigin: input.tierOrigin,
+      baseRollFactor: input.baseRollFactor,
+      blueprintPassiveId: input.blueprintPassiveId,
+    }),
+    subAffixes: resolvedSubModifiers,
+    ...(rolledV3.length > 0 ? { v3SubAffixes: rolledV3 } : {}),
+    ...(input.slotId !== 'mount' ? { forgeUsesTotal: forgeTotal, forgeUsesRemaining: forgeRemaining } : {}),
     origin: input.origin,
   }
 }

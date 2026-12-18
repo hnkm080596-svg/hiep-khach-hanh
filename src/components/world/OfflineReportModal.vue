@@ -1,8 +1,13 @@
 <script setup lang="ts">
-// Modal summarizing bounded 8h offline settlement rewards upon restore.
+// Ornate scroll modal summarizing bounded 8h offline settlement rewards upon restore.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import WuxiaActionButton from '@/components/common/WuxiaActionButton.vue'
+import WuxiaHelpButton from '@/components/common/WuxiaHelpButton.vue'
+import WuxiaOrnateDialog from '@/components/common/WuxiaOrnateDialog.vue'
+import WuxiaOrnateDivider from '@/components/common/WuxiaOrnateDivider.vue'
 import type { OfflineSettlementReport } from '@/core/contracts/saveSlices'
+import { buildStandaloneModalHelpTooltip } from '@/ui/panelHelpTooltips'
 
 interface Props {
   report: OfflineSettlementReport
@@ -10,7 +15,12 @@ interface Props {
 
 const props = defineProps<Props>()
 const emit = defineEmits<{ (e: 'dismiss'): void }>()
-const { t } = useI18n()
+const { t, te } = useI18n()
+const trHelp = (key: string, params?: Record<string, string | number>): string =>
+  te(key) ? (params ? t(key, params) : t(key)) : key
+const offlineHelpTooltip = computed(() =>
+  buildStandaloneModalHelpTooltip('offline_report', trHelp),
+)
 
 const formattedDuration = computed(() => {
   const total = Math.max(0, Math.floor(props.report.clampedElapsedSeconds))
@@ -21,72 +31,63 @@ const formattedDuration = computed(() => {
   if (mins > 0) return t('offline.durationMinutes', { min: mins, sec: secs })
   return t('offline.durationSeconds', { sec: secs })
 })
-
-const statDeltas = computed(() => {
-  const d = props.report.nguCanDelta
-  return [
-    { key: 'strength', val: d.strength },
-    { key: 'dexterity', val: d.dexterity },
-    { key: 'intelligence', val: d.intelligence },
-    { key: 'attunement', val: d.attunement },
-    { key: 'vitality', val: d.vitality },
-  ].filter((item) => item.val > 0)
-})
 </script>
 
 <template>
   <div class="offline-backdrop" data-testid="offline-report-modal">
-    <section class="offline-card">
-      <header class="offline-head">
-        <h2>{{ t('offline.title') }}</h2>
+    <WuxiaOrnateDialog
+      :title="t('offline.title')"
+      badge="none"
+      width="min(560px, 94%)"
+      role="dialog"
+      aria-modal="true"
+    >
+      <div class="offline-head-row">
         <span v-if="report.wasCapped" class="cap-badge">{{ t('offline.cappedBadge') }}</span>
-      </header>
-
-      <ul class="offline-rows">
-        <li>
-          <span>{{ t('offline.elapsedLabel') }}</span>
-          <strong>{{ formattedDuration }}</strong>
-        </li>
-        <li>
-          <span>{{ t('offline.insightGained') }}</span>
-          <strong>+{{ report.insightGained.toFixed(1) }}</strong>
-        </li>
-        <li>
-          <span>{{ t('offline.staminaRecovered') }}</span>
-          <strong>+{{ Math.floor(report.staminaRecovered) }}</strong>
-        </li>
-        <li v-if="report.chuThienMinorGained > 0">
-          <span>{{ t('offline.chuThienMinor') }}</span>
-          <strong>+{{ report.chuThienMinorGained }}</strong>
-        </li>
-        <li v-if="report.chuThienMajorGained > 0">
-          <span>{{ t('offline.chuThienMajor') }}</span>
-          <strong>+{{ report.chuThienMajorGained }}</strong>
-        </li>
-        <li v-if="report.chuThienPerfectGained > 0">
-          <span>{{ t('offline.chuThienPerfect') }}</span>
-          <strong>+{{ report.chuThienPerfectGained }}</strong>
-        </li>
-      </ul>
-
-      <div v-if="statDeltas.length > 0" class="ngu-can-section">
-        <p class="ngu-can-title">{{ t('offline.nguCanBonus') }}</p>
-        <div class="ngu-can-list">
-          <span v-for="stat in statDeltas" :key="stat.key" class="ngu-can-pill">
-            {{ t(`stats.${stat.key}`) }} +{{ stat.val.toFixed(1) }}
-          </span>
-        </div>
+        <WuxiaHelpButton :tooltip="offlineHelpTooltip" variant="paper" test-id="offline-report-help-btn" />
+      </div>
+      <WuxiaOrnateDivider />
+      <div class="offline-summary-box">
+        <ul class="offline-rows">
+          <li>
+            <span>{{ t('offline.elapsedLabel') }}</span>
+            <strong>{{ formattedDuration }}</strong>
+          </li>
+          <li>
+            <span>{{ t('offline.insightGained') }}</span>
+            <strong>+{{ report.insightGained.toFixed(1) }}</strong>
+          </li>
+          <li>
+            <span>{{ t('offline.staminaRecovered') }}</span>
+            <strong>+{{ Math.floor(report.staminaRecovered) }}</strong>
+          </li>
+          <li v-if="report.chuThienMinorGained > 0">
+            <span>{{ t('offline.chuThienMinor') }}</span>
+            <strong>+{{ report.chuThienMinorGained }}</strong>
+          </li>
+          <li v-if="report.chuThienMajorGained > 0">
+            <span>{{ t('offline.chuThienMajor') }}</span>
+            <strong>+{{ report.chuThienMajorGained }}</strong>
+          </li>
+          <li v-if="report.chuThienPerfectGained > 0">
+            <span>{{ t('offline.chuThienPerfect') }}</span>
+            <strong>+{{ report.chuThienPerfectGained }}</strong>
+          </li>
+        </ul>
       </div>
 
-      <button
-        type="button"
-        class="claim-btn"
-        data-testid="btn-dismiss-offline"
-        @click="emit('dismiss')"
-      >
-        {{ t('offline.claimButton') }}
-      </button>
-    </section>
+      <template #actions>
+        <WuxiaActionButton
+          :filter-art="false"
+          gold
+          class="claim-btn"
+          data-testid="btn-dismiss-offline"
+          @click="emit('dismiss')"
+        >
+          {{ t('offline.claimButton') }}
+        </WuxiaActionButton>
+      </template>
+    </WuxiaOrnateDialog>
   </div>
 </template>
 
@@ -94,91 +95,79 @@ const statDeltas = computed(() => {
 .offline-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(8, 12, 10, 0.72);
+  background: var(--wx-modal-backdrop-bg, rgba(8, 12, 10, 0.72));
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 40;
+  z-index: 42;
+  pointer-events: auto;
 }
 
-.offline-card {
-  width: 360px;
-  padding: 18px 20px;
-  border-radius: 8px;
-  border: 1px solid #b89855;
-  background: #161d19;
-  color: #efe5cf;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
-}
-
-.offline-head {
+.offline-head-row {
+  width: 100%;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12px;
-}
-
-.offline-head h2 {
-  margin: 0;
-  font-size: 16px;
-  color: #f0d285;
+  justify-content: flex-end;
+  gap: 8px;
+  min-height: 28px;
 }
 
 .cap-badge {
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: #3d3119;
-  color: #f2d282;
-  font-size: 11px;
+  margin-right: auto;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid #9d7533;
+  background: rgba(178, 138, 67, 0.22);
+  color: #5b3d12;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.offline-summary-box {
+  width: 100%;
+  margin-top: 8px;
+  padding: 12px 16px;
+  border-radius: 6px;
+  border: 1px solid rgba(154, 118, 56, 0.55);
+  background: rgba(246, 236, 212, 0.82);
+  box-shadow: inset 0 0 0 2px rgba(178, 138, 67, 0.18);
+  box-sizing: border-box;
 }
 
 .offline-rows {
   list-style: none;
   padding: 0;
-  margin: 0 0 12px 0;
+  margin: 0;
+  width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  font-size: 13px;
+  gap: 8px;
+  font-size: 14px;
+  color: #2f2314;
 }
 
 .offline-rows li {
   display: flex;
   justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(154, 118, 56, 0.24);
 }
 
-.ngu-can-section {
-  margin-bottom: 14px;
+.offline-rows li:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
 }
 
-.ngu-can-title {
-  margin: 0 0 6px 0;
-  font-size: 12px;
-  color: #a9b8ad;
-}
-
-.ngu-can-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.ngu-can-pill {
-  padding: 2px 8px;
-  border-radius: 4px;
-  border: 1px solid #485e50;
-  background: #202b24;
-  font-size: 11px;
+.offline-rows strong {
+  color: #1c5b43;
+  font-variant-numeric: tabular-nums;
 }
 
 .claim-btn {
-  width: 100%;
-  padding: 8px 12px;
-  border-radius: 5px;
-  border: 1px solid #d4b062;
-  background: #3a3019;
-  color: #fae3a2;
-  font-weight: 600;
-  cursor: pointer;
+  min-width: 170px;
+  min-height: 40px;
+  font-size: 15px;
 }
 </style>

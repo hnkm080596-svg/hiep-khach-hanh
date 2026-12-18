@@ -1,64 +1,57 @@
-# Chương #6 — Luyện Thể 4 Chương, Kỳ Kinh Bát Mạch & Rèn Luyện Ngũ Căn
+# 06 — Hệ Thống Luyện Thể 5 Chương & Lục Căn (`v3.5`)
 
-- **Trạng thái:** ✅ Đã chốt — `v2.1 — Code-Aligned` (`2026-11-21`)
-- **Baseline đối chiếu:** `master` commit `08e321d61` (`CURRENT_SAVE_VERSION = 99 → v100+`)
-- **Tài liệu & Code gốc trên `master`:** `game/docs/systems/{body-refinement,meridians,training-ngu-can}.md`, `src/core/realm/body/*`, `src/core/realm/hidden/{AncientBeastTrial,QuanTheDiversion,NghichChuTian,LuuLyDanKhu}.ts`, `src/core/stats/StatCap.ts`, `src/core/training/{NguCanTrainingSystem,PhysicalTrainingGames,MentalTrainingGames,TrainingTypes}.ts`, `src/data/realm/Meridians.ts`, `src/stores/player.ts`, `src/components/scenes/character/CharacterSurface.vue`
+> **SSOT:** `src/core/body/BodyChaptersV3Tables.ts`, `src/core/body/BodyMeridiansV3.ts`, `src/core/body/BodyMeridiansModule.ts`, `src/components/progression/BodyMeridiansPanel.vue`.
 
 ---
 
-## 1. Giữ Nguyên 4 Chương Luyện Thể & Đối Chiếu Đúng Code `Meridians.ts`
+## 1. Ngũ Chương Tuyến Tính (Không Khóa Cảnh Giới, Không Tiểu Huyệt Làm Tròn)
 
-Tiếp tục vận hành **4 Chương Luyện Thể (`BodyProgressionSystem`)** khớp 1:1 với 4 Đại Cảnh Giới Live, đổi tên Chương 3 để **không trùng với đơn vị thời gian `Chu Thiên`** ở Chương #1 & #5:
+Mọi người chơi đều tu luyện thẳng theo trình tự tuyến tính **5 Chương độc lập** (không chờ Cảnh Giới, không khóa vòng lặp `6*r` ở Ch.2, và mọi lần nâng Kỳ Kinh đều là **1 bậc nguyên trực tiếp `0 -> 1 -> 2 -> 3 -> 4`** với `meridianSubNodes` bằng `0`):
 
-| Chương | Đại cảnh giới mới | Canonical ID & Lớp (`master`) | Tiến trình Thường (Tầng 1–12) — Theo Code Thật | Cực Cảnh Thân Thể Ẩn (Tầng 13–18) |
-|---:|---|---|---|---|
-| **1. Tôi Cốt Rèn Thân** | **Hậu Thiên** | `mortal` (`BodyRefinementChapter`) | 6 tầng Tôi Thể (*Bì → Nhục → Cân → Cốt → Tủy → Hoán Huyết*). | Thử luyện Ngoại Gia / Bách Chiến Mộc Nhân *(chuyển ngữ từ `AncientBeastTrial`)*. |
-| **2. Kỳ Kinh Bát Mạch** | **Tiên Thiên** | `qi_refining` (`MeridianChapter`) | **Đúng code `Meridians.ts:44-51`:** 8 mạch mở dần tại mốc **`requiredRealmLevel: 1, 2, 4, 5, 7, 8, 10, 12`** *(mạch thứ 9 cũ đã bị xóa trên `master` ở `Meridians.ts:5-8`)*. | **Cơ chế `Quán Thể` (`QuanTheDiversion.ts`) — nâng cấp thành Công tắc chủ động**. |
-| **3. Cửu Chuyển Chân Khí** | **Tông Sư** | `foundation_establishment` (`ZhouTianChapter`) | `36` bước đả thông nội tức (`3` bước/tầng ở Tầng 12). | *Nghịch Chuyển Chân Khí* (`NghichChuTian` ở Tầng 13–18, mở biến thể nội tại Cực Cảnh). |
-| **4. Ngũ Khí Quy Tạng** | **Đại Tông Sư** | `golden_core` (`TrieuDanChapter`) | `5 Tạng × 3 Cảnh = 15/15` ở Tầng 12. | *Kim Cang Bất Hoại Thể* (`0/9`, chuyển ngữ từ `LuuLyDanKhu`, thưởng mở trần Ngũ Căn). |
+| Chương | ID / Tab | Phạm Vi | Điều Kiện Mở Khóa | Quy Mô & Cơ Chế Chính |
+|---|---|---:|---|---|
+| **Ch.1 Tôi Cốt** | `toi_cot` / `Tôi Cốt` | `0..24` | Mở ngay từ đầu | 4 bậc × 6 tầng (`Luyện Bì` → `Luyện Mạch`), hiển thị rõ `Bậc 1..4` & hào quang 4 tầng. |
+| **Ch.2 Kỳ Kinh** | `meridian` / `Kỳ Kinh` | `8 × 4 = 32` | `toiCotLevel >= 6` | Click chọn trực tiếp từng huyệt trên đồ hình, rèn tự do bất kỳ mạch nào từ Bậc `0 -> 4`; mỗi bậc cấp +1 **Điều Khí** Ngũ Tính (`Âm/Nhu/Dương/Cương/Độc`) cùng thanh cộng hưởng `30/70/130/150`. |
+| **Ch.3 Cửu Chuyển** | `cuu_chuyen` / `Cửu Chuyển` | `0..36` | Cả 8 Kỳ Kinh `>= 1` | Dưỡng Đan Điền Hoàng Ngọc 9 vòng (`9 / 18 / 27 / 36`). Tăng Nội Lực (`maxMp`), Giảm Tiêu Nội Lực (`mpCostReductionRate`) và **`Hồi Thể Khí / s` (`battleStaminaRegenBonus`)** thực chiến. |
+| **Ch.4 Ngũ Khí** | `ngu_tang` / `Ngũ Khí` | `5 × 4 = 20` | `cuuChuyenStep >= 9` | Rèn riêng 5 tạng `Can / Tâm / Tỳ / Phế / Thận` tự do từ `0 -> 4`; tự động chuyển tạng tiếp theo khi tạng hiện tại đạt `4/4`. Gồm **4 mốc Cộng Hưởng Ngũ Khí**. |
+| **Ch.5 Kim Cang** | `kim_cang` / `Kim Cang` | `0..9` | Cả 5 Tạng `>= 3` | Tab riêng biệt với pháp trận Kim Cang 9 ấn: tăng thật **`maxHp`** (`120 × hệ số`), **`neiDefenceAddRate`**, và **`damageTakenReductionPct`**. |
 
-- **Lưu ý vật liệu Khai Mạch (`MeridianChapter.ts:202` + `Meridians.ts:18-19`):** Code `master` hiện đã chuyển từ đan dược sang tiêu hao `TINH_HOA_BAO_THE_MATERIAL_ID` (`tinh_hoa_bao_the`) trong `materialBag`. Khi dựng bộ 5 Nghề Ngũ Hành (Chương #14), chuẩn hóa nguồn cung vật phẩm Luyện Thể / Khai Mạch (*Thông Mạch Đan* / *Tinh Hoa Bảo Thể*) từ **Nghề Thủy — Y Sư** và **Phó Bản Huyết Trì Luyện Cốt** (Chương #11).
+### Quy Tắc Giao Diện & Xem Trước
 
----
-
-## 2. Thang Trần Ngũ Căn Nhân ×10 & Sửa Lỗi Cắt Số Thập Phân Trên `master`
-
-### 2.1. Công thức Trần Ngũ Căn mới (`StatCap.ts`)
-Thay bảng thủ công `10 / 30 / 100 / 200` trong `StatCap.ts:17-39` bằng quy luật mỗi Đại Cảnh Giới kế tiếp có trần cơ bản **gấp `10` lần** Đại Cảnh Giới trước (`baseCap = 10 × 10^realmIndex`, khởi điểm mỗi Ngũ Căn = `1`):
-
-| Đại Cảnh Giới | `realmIndex` | Trần Ngũ Căn cơ bản | Ghi chú |
-|---|---:|---:|---|
-| **Hậu Thiên** *(Live)* | `0` | **`10`** | Khởi điểm giang hồ. |
-| **Tiên Thiên** *(Live)* | `1` | **`100`** | Mở rộng ×10 cho Tâm Pháp Tu Luyện + Minigame + Đan dược. |
-| **Tông Sư** *(Live)* | `2` | **`1,000`** | Phục vụ nhịp 1 tháng & rèn luyện chuyên sâu. |
-| **Đại Tông Sư** *(Live — Trần Đợt 1)* | `3` | **`10,000`** | Phục vụ lộ trình 1 năm & tài nguyên cao cấp. |
-| *Võ Tông / Võ Vương* *(Sau)* | `4` / `5` | `100,000` / `1,000,000` | Tiếp tục giữ quy luật ×10 khi mở trần sau. |
-
-### 2.2. Dọn bỏ nhánh `shatteredThroughTurn` & giữ `+10%` Trần Ngũ Căn từ Cực Cảnh Thân Thể Ẩn (`StatCap.ts:65-76`)
-- Vì đã **bỏ hoàn toàn Vẫn Đạo / Trọng Tu / Tán Công** (Chương #7), cần gỡ bỏ nhánh `shatteredThroughTurn` (và điều kiện `player.realmId === 'foundation_establishment'`) khỏi `StatCap.ts:68-76`.
-- Tiếp tục giữ phần thưởng **`+10%` Trần Ngũ Căn (`HIDDEN_BODY_CAP_BONUS_PER_REALM = 0.1`)** cho mỗi **Cực Cảnh Thân Thể Ẩn** hoàn thành ở 4 Chương Luyện Thể, áp dụng xuyên suốt tới Đại Tông Sư qua `getEffectiveMainStatCap()`.
-
-### 2.3. Tích lũy & Hiển thị đúng số thập phân (Định vị đúng lỗi trên `master`)
-- **Audit chính xác vị trí cắt số thập phân trên `master`:** `validatePlayerCoreSaveShape.ts:533` **đã chấp nhận** `isFiniteNumber(statValue)` rồi; kẻ ngầm giết số thập phân thật sự là:
-  1. **`game/src/stores/player.ts:577`:** biểu thức `(!(MAIN_STAT_KEYS as readonly string[]).includes(key) || Number.isInteger(value))` đang **lặng lẽ ném bỏ mọi giá trị `baseStats` không nguyên về `1`** khi khôi phục save!
-  2. **`game/src/components/scenes/character/CharacterSurface.vue:269`:** ép `Math.floor((player.baseStats[key] ?? 1) - 1)` khi hiển thị UI.
-  3. **`game/src/core/stats/StatCap.ts:73`:** `Math.floor` ở phép tính trần tổng.
-- **Quyết định v2:** Gỡ bỏ check `Number.isInteger` ở `stores/player.ts:577` và `Math.floor` ở UI `CharacterSurface.vue:269`; làm tròn sạch 2 chữ số thập phân (`Math.round(v * 100) / 100`) và hiển thị chính xác (ví dụ `12.4`, `105.75`) để phản ánh đúng Ngũ Căn lẻ sau mỗi **Đại Chu Thiên**.
+- **Phím tắt `[N]`:** `worldInteractResolver.ts` ánh xạ `KeyN -> 'body'`; nút trên `WorldLShapeDock.vue` hiển thị badge `[N]`.
+- **Xem trước 5 tab tự do:** Người chơi có thể click xem toàn bộ thông số & đồ hình cả 5 tab kể cả khi chưa mở khóa (tab khóa hiển thị biểu tượng ổ khóa nhỏ; nút `Luyện Tập` bị vô hiệu hóa và hiện tooltip giải thích điều kiện mở).
+- **Thông báo lỗi riêng (`body.errors.*`):** Toàn bộ mã lỗi Luyện Thể (bao gồm `blocked_in_combat`) được ánh xạ qua `body.errors.*`, tách biệt hoàn toàn khỏi lỗi vật phẩm.
 
 ---
 
-## 3. Nâng Cấp `Quán Thể` (`QuanTheDiversion.ts`) & Minigame Ngũ Căn Tốn Thể Lực
+## 2. Kinh Tế 15% Võ Học & Hệ Số Khuếch Đại Bậc (`v3.5`)
 
-### 3.1. Sửa cơ chế `Quán Thể` (`QuanTheDiversion.ts:50`) — Chốt Phương Án Chủ Động Bật/Tắt
-- **Bất cập trên `master`:** `QuanTheDiversion.ts:50` đặt `QUAN_THE_REQUIRED_CULTIVATION = 50_000` và `CultivationSystem.ts:52` hút cưỡng bức **`100%`** lượng Cảm Ngộ vào `quanTheProgress` ngay sau khi thông 8/8 Kỳ Kinh Bát Mạch. Trên thang **Tiên Thiên 7 ngày (`56h = 201,600s` ở mức `1/s`)**, mức `50,000` đóng băng cả tiến trình lên tầng lẫn ví tiền `insightCurrent` suốt **~25% toàn cảnh giới (~1.7 ngày)** mà người chơi không tắt được!
-- **Thiết kế mới đã chốt (`2026-11-21`):**
-  1. Chuyển `Quán Thể` thành **công tắc Chủ động Bật / Tắt** (UI rõ ràng, tắt mặc định hoặc bật theo ý người chơi).
-  2. Khi **BẬT**, `Quán Thể` chỉ trích một tỷ lệ nhẹ **`30–50%`** dòng `Cảm Ngộ` nhận được để bồi `quanTheProgress` (mục tiêu tổng khối lượng chuẩn khoảng `~20%` tổng Cảm Ngộ chặng Tiên Thiên ≈ `1.5 ngày` Chu Thiên, có thể hiệu chỉnh cân đối theo tốc độ 100% mới).
-  3. **Tuyệt đối không chặn** phần `totalInsightGained` còn lại nếu người chơi tắt công tắc — không bao giờ làm đứng hình cả chặng Tiên Thiên ngoài ý muốn.
+### Chi Phí Kép (Tâm Đắc + Võ Học)
 
-### 3.2. Minigame Rèn Luyện Ngũ Căn (`NguCanTrainingSystem.ts:93`) — Theo Luật Thể Lực WWM
-- **Giữ nguyên 5 minigame Thân & Tâm (`PhysicalTrainingGames.ts`, `MentalTrainingGames.ts`):** Giữ giới hạn thắng ngày (`TRAINING_DAILY_SUCCESSES = 5`, theo `utcDayBucket`).
-- **Thích ứng thang `×10` & Luật Thể Lực WWM:**
-  - `NguCanTrainingSystem.ts:93` hiện chỉ cộng `+1` phẳng mỗi lần thắng (`player.baseStats[game.kind]++`) và **không trừ Thể Lực**.
-  - **Cập nhật v2:** Lượng Ngũ Căn thưởng từ minigame scale tương xứng theo Đại Cảnh Giới (`10 → 100 → 1,000 → 10,000`), và kết nối trực tiếp `ClaimResourcePool.ts`: **chỉ trừ Thể Lực khi kết quả trả về trạng thái `'awarded'`**, tuyệt đối không trừ ở `'practice' | 'capped' | 'failed' | 'expired'`.
-- *(Xem định hướng cân bằng dẫn xuất chỉ số từ Ngũ Căn 10k sang thực chiến 2.5D tại [Chương #10](./10-combat-pipeline-stats-elements.md).)*
+- `computeBodyCombatExpCost(insightCost) = insightCost <= 0 ? 0 : Math.max(5, Math.round(insightCost * 0.15))` (giảm từ `50%` xuống **`15%`**, tổng Võ Học toàn 5 chương giảm từ `106,943` xuống **`~32,050`**).
+- **Kỳ Kinh (`MERIDIAN_RANK_COSTS`):** `[120, 500, 2000, 7000]` Tâm Đắc mỗi bậc (`960 / 4,000 / 16,000 / 56,000` cho cả 8 mạch), áp dụng đồng nhất cho cả click thường lẫn `mode: 'full_rank'`.
+- **Tổng Chi Phí Toàn 5 Chương:** `213,630` Tâm Đắc (`Ch.1: 54,120 | Ch.2: 76,960 | Ch.3: 41,850 | Ch.4: 28,100 | Ch.5: 12,600`) + `~32,050` Võ Học.
+
+### Hệ Số Tăng Tiến Theo Bậc (`BODY_RANK_REWARD_SCALES` & `KIM_CANG_TIER_SCALES`)
+
+- **Ch.2 Kỳ Kinh (`Bậc 1..4`), Ch.3 Cửu Chuyển (`1..9 / 10..18 / 19..27 / 28..36`), Ch.4 Ngũ Khí (`Bậc 1..4`):**
+  - Bậc 1: **`1.0x`** | Bậc 2: **`1.25x`** | Bậc 3: **`1.6x`** | Bậc 4: **`2.1x`**.
+- **Ch.5 Kim Cang (`1..9`):**
+  - Bước `1..4`: **`1.0x`** (`+120 Khí Huyết`, `+2.5% Hộ Thể Nội Công`, `+0.8% Giảm ST Nhận` mỗi bước).
+  - Bước `5..9`: **`1.4x`** (`+168 Khí Huyết`, `+3.5% Hộ Thể Nội Công`, `+1.12% Giảm ST Nhận` mỗi bước).
+  - Tổng Kim Cang 9/9: `+1,320 Khí Huyết`, `+27.5% Hộ Thể Nội Công`, `+8.8% Giảm ST Nhận`.
+- **4 Mốc Cộng Hưởng Ngũ Khí (`ORGAN_RESONANCE_MILESTONES`):**
+  1. `so_chuyen` (`Sơ Chuyển`, cả 5 tạng `>= 1`)
+  2. `trung_chuyen` (`Trung Chuyển`, cả 5 tạng `>= 2`)
+  3. `ngu_khi_trieu_nguyen` (`Ngũ Khí Triều Nguyên`, cả 5 tạng `>= 3`)
+  4. `ngu_khi_quy_nguyen` (`Ngũ Khí Quy Nguyên`, cả 5 tạng `>= 4`)
+- **UI & Core dùng chung nguồn:** `bodyPourChannel.ts` gọi thẳng `getMeridianRankDelta`, `getCuuChuyenStepDelta`, `getOrganRankDelta`, `getKimCangStepDelta`, và `sum*Deltas` từ `BodyMeridiansV3.ts` nên số liệu hiển thị và Layer 1 khớp 100%.
+
+---
+
+## 3. Đồng Bộ Thể Khí Thực Chiến & Chuẩn Hóa Save Cũ
+
+- **Hồi Thể Khí trong giao đấu (`WorldCombatCastHelper.ts`):** `syncPlayerXinfaStaminaSpec` ưu tiên đọc `assembled = m2Context?.getV3AssembledStats?.()` (vì Layer 1 `XinfaDeck` đã gộp sẵn Tâm Pháp + `battleStaminaRegenBonus` của Cửu Chuyển), chỉ dùng `explicitSpec` khi không có `assembled`.
+- **Nội Thị `[C]` (`CharacterDetailColumn.vue`):** Hiển thị trực tiếp dòng **`Hồi Thể Khí / s`** (`battleStaminaRegenPerSec`).
+- **Tương thích ngược Save cũ (`normalizeBodyChaptersV3State`):** Clamp an toàn `toiCotLevel (0..24)`, `meridianRanks (0..4)`, `organRanks (0..4)`, `cuuChuyenStep (0..36)`, `kimCangLevel (0..9)`, và ép toàn bộ `meridianSubNodes` cũ về `0` khi khôi phục.
+- **Lục Căn (Phương Án 2):** Rèn luyện theo đường cong mềm hữu cơ `/(1 + (cur/12)^2.6)` tới trần mềm `300` (dormant `350/400`), hoàn toàn không có tường cứng cảnh giới hay mini-game riêng.

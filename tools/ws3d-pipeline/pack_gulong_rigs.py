@@ -70,7 +70,7 @@ PACK_SPECS: tuple[dict[str, Any], ...] = (
         "attachWeapon": None,
         "stretchDurations": None,
         "woodRemap": False,
-        "heroReskin": True,
+        "heroReskin": False,
     },
     {
         "packId": "vo_mon_nu_dd001",

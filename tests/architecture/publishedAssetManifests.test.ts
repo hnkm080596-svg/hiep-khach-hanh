@@ -1,4 +1,4 @@
-// Validates all published sprite, audio, VFX, arena, and 11-zone WS 3D catalog manifests under public/assets/**.
+// Validates all published sprite, audio, VFX, arena, and 14-zone WS 3D catalog manifests under public/assets/**.
 
 import fs from 'node:fs'
 import path from 'node:path'
@@ -24,17 +24,23 @@ interface CoreWorldMapSpec {
 }
 
 const CORE_WS3D_WORLD_MAPS: readonly CoreWorldMapSpec[] = [
-  { slug: 'thanh_phong_thon', zoneId: 'zone_starter_courtyard', width: 3864, height: 1825 },
-  { slug: 'town_gia_hung', zoneId: 'town_gia_hung', width: 4416, height: 2168 },
+  { slug: 'thanh_phong_thon', zoneId: 'zone_starter_courtyard', width: 4324, height: 1939 },
+  { slug: 'town_gia_hung', zoneId: 'town_gia_hung', width: 4416, height: 1760 },
   { slug: 'road_so_cap_giang_nam', zoneId: 'road_so_cap_giang_nam', width: 4784, height: 1939 },
-  { slug: 'sect_tung_son_thieu_lam', zoneId: 'sect_tung_son_thieu_lam', width: 4600, height: 2168 },
-  { slug: 'sect_vo_dang', zoneId: 'sect_vo_dang', width: 4784, height: 2225 },
+  { slug: 'foot_thieu_lam', zoneId: 'foot_thieu_lam', width: 3128, height: 1654 },
+  { slug: 'sect_tung_son_thieu_lam', zoneId: 'sect_tung_son_thieu_lam', width: 5336, height: 2738 },
+  { slug: 'foot_vo_dang', zoneId: 'foot_vo_dang', width: 3128, height: 1654 },
+  { slug: 'sect_vo_dang', zoneId: 'sect_vo_dang', width: 5428, height: 2795 },
   { slug: 'sect_cai_bang', zoneId: 'sect_cai_bang', width: 4324, height: 2053 },
   { slug: 'town_lac_duong', zoneId: 'town_lac_duong', width: 4784, height: 2282 },
   { slug: 'road_hiem_dia_tay_nam', zoneId: 'road_hiem_dia_tay_nam', width: 4968, height: 1996 },
   { slug: 'sect_dao_hoa_dao', zoneId: 'sect_dao_hoa_dao', width: 4416, height: 2168 },
   { slug: 'town_hac_thuy', zoneId: 'town_hac_thuy', width: 4416, height: 2168 },
   { slug: 'sect_ngu_doc', zoneId: 'sect_ngu_doc', width: 4508, height: 2168 },
+  { slug: 'tieu_vien_gia_vien', zoneId: 'tieu_vien_gia_vien', width: 4416, height: 2736 },
+  { slug: 'vo_luong_son', zoneId: 'vo_luong_son', width: 5796, height: 2795 },
+  { slug: 'dong_phu_vo_luong_son', zoneId: 'dong_phu_vo_luong_son', width: 3864, height: 2624 },
+  { slug: 'dao_hiep_khach', zoneId: 'dao_hiep_khach', width: 5796, height: 2795 },
 ]
 
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
@@ -225,7 +231,7 @@ describe('architecture: published asset manifests in public/assets/**', () => {
     }
   })
 
-  it('validates clean 11-zone WS 3D catalog, compiled bundles, and zero legacy 2D world folders', () => {
+  it('validates clean 16-zone WS 3D catalog, compiled bundles, and zero legacy 2D world folders', () => {
     const catalogPath = path.join(PROJECT_ROOT, 'public/assets/asset-catalog.json')
     expect(fs.existsSync(catalogPath), 'Missing public/assets/asset-catalog.json').toBe(true)
     const catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8')) as {

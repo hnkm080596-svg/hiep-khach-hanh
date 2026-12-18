@@ -6,7 +6,7 @@ import path from 'node:path'
 import { expect } from 'vitest'
 import { PROJECT_ROOT } from './scanFiles'
 
-const CANARY_SYNCED_BINARY_REL_PATH = 'public/assets/ws3d/proto_wutong/landscape.glb'
+const CANARY_SYNCED_BINARY_REL_PATH = 'public/assets/ws3d/original_zones/du_tien_dao/landscape.glb'
 
 export function hasSyncedBinaryAssets(): boolean {
   if (process.env.REQUIRE_BINARY_ASSETS === '1') {

@@ -1,53 +1,71 @@
-# Chương #11 — Quái Vật, Phó Bản Bí Cảnh 2.5D, Luật Không Rơi Đồ & Thể Lực
+# 11 — Quái Vật `EnemyStatsV3`, Hào Quang JX1, Boss 2 Pha, Bí Cảnh 3D & Quỹ `Thể Lực` (`v3.3`)
 
-- **Trạng thái:** ✅ Đã chốt — `v2.2 — Code-Aligned` (`2026-11-21` — bổ sung Hệ Quái Dã Ngoại & Boss phân khu kiểu Võ Lâm Truyền Kỳ tại [11a-bestiary-mobs-bosses-jx1.md](./11a-bestiary-mobs-bosses-jx1.md); gỡ bỏ hoàn toàn `equipmentRolls` ở Boss/Phó Bản; nối `ClaimResourcePool` vào `DungeonSystem`)
-- **Baseline đối chiếu:** `master` commit `08e321d61` (`CURRENT_SAVE_VERSION = 99 → v100+`)
-- **Code gốc kiểm chứng trực tiếp trên `master`:** `src/core/reward/{ClaimResourcePool,RewardSystem,RewardGrantApplier}.ts`, `src/core/dungeon/{DungeonSystem,DungeonTypes,WorldBossMechanic,SectTrialSchedule}.ts`, `src/core/dungeon/arena/{DungeonArenaController,mechanics/*}.ts`, `src/data/dungeon/Dungeons.ts`, `src/core/world/WorldEncounterAdapter.ts`, `src/core/world-combat/WorldCombatSettlement.ts`, `src/core/drop/{DropTable,DropModifier,resolveDrops}.ts`, `src/data/drop/{FamilyDropTables,StageDropTables,WorldDropTables}.ts`, `src/core/stage/StageSystem.ts`
+> **Phiên bản:** `v3.3 — Playable World & Combat` | **Tham chiếu code:** `src/core/combat/EnemyStatsV3.ts`, `src/core/world-combat/EnemySkillAndPhaseAi.ts`, `src/core/world-combat/WorldCombatEnemyHooksHelper.ts`, `src/data/world/safeZoneBounds.ts`, `src/data/enemies/{wave1Mobs,wave4WorldSpawns,wave6WildernessSpawns}.ts`, `src/core/dungeon/DungeonArenaRuntime.ts`, `src/core/reward/ClaimResourcePool.ts` | **Liên chương:** [10 — Sát Thương 9 Bước & Telegraph Vàng/Đỏ](./10-combat-pipeline-stats-elements.md), [11A — Bestiary JX1 & Phân Bố 36 Bãi Quái](./11a-bestiary-mobs-bosses-jx1.md), [14 — 6 Lục Nghệ](./14-professions-production-market.md), [16 — Solo-First & Smart Assist AI](./16-multiplayer-and-map-studio.md), [19 — Dưỡng Thành](./19-duong-thanh-tale-of-wuxia.md), [20 — Vân Tê Đảo](./20-gia-vien-huu-nhan-3d.md).
 
 ---
 
-## 1. Hợp Nhất `ClaimResourcePool.ts` Thành Bể Thể Lực Duy Nhất (`24 Giờ`) & Sửa Bug Live
+## 1. Quỹ `Thể Lực` (`ClaimResourcePool 24h`) & Hệ Tài Nguyên Thực Chiến (`v3.3`)
 
-- **Một nguồn chân lý duy nhất cho Thể Lực:** Hợp nhất toàn bộ Thể Lực (dùng cho mở thưởng **Bí Cảnh**, **Tinh Anh**, **Boss Vùng** và **Minigame Ngũ Căn**; **5 Nghề Ngũ Hành KHÔNG tốn Thể Lực**) vào **`src/core/reward/ClaimResourcePool.ts`**.
-- **Thông số đã chốt:**
-  - **Chu kỳ hồi đầy:** Đổi `FULL_REFILL_SECONDS` từ `8 * 3600` (`8 giờ`) trên `master` lên **`24 * 3600` (`24 giờ` hồi đầy `100%`)** theo `TimeAuthority`.
-  - **Trần & Cơ chế giữ nguyên:** Mở rộng trần theo Đại Cảnh Giới (`BASE_MORTAL_MAX_CAP = 480`, `+120` mỗi Đại Cảnh), hòm thưởng chờ `PendingBattleRewardOffer` (hạn `CLAIM_OFFER_TTL_MS = 72 giờ`), và 3 mức mở thưởng **`1× / 2× / 3×` (`RewardClaimTier = 1 | 2 | 3`)**.
-- **2 Lỗ hổng nối dây trên `master` bắt buộc sửa:**
-  1. **`DungeonSystem.ts` & `GameManagerDungeonOps.ts` hiện CHƯA nối `ClaimResourcePool.ts`:** Dù `ClaimResourcePool.ts:11` khai báo nguồn `'dungeon'`, chưa có dòng nào trong `DungeonSystem.ts` hay `CoopArenaSessionContract.ts` (Chương #16) đọc/tiêu Thể Lực hoặc tạo `PendingBattleRewardOffer`. Phải nối `ClaimResourcePool` vào cả Bí Cảnh đơn lẫn Co-op.
-  2. **Sửa bug `WorldEncounterAdapter.ts:183`:** Hiện `WorldEncounterAdapter.ts:183` đang hardcode **`hostRealmId: 'mortal'`** (`roomCapRealmIndex = 0`) cho MỌI Tinh Anh và Boss Vùng dã ngoại — khiến phần thưởng rơi từ Tinh Anh/Boss cấp cao luôn bị kẹp xuống bậc Phàm Nhân! Bắt buộc truyền đúng cảnh giới khu vực/quái thực tế.
-
----
-
-## 2. Phó Bản Bí Cảnh 2.5D: Bỏ Giới Hạn Lượt Ngày, Bỏ Càn Quét (`Sweep`) & Đổi Thưởng Chuẩn Cao Võ
-
-- **Gỡ bỏ giới hạn lượt ngày & Càn Quét (`DungeonSystem.ts:283-350` & `GameManagerDungeonOps.ts:805`):**
-  - Hiện `DungeonSystem.ts` khóa **`DAILY_DUNGEON_MAX_ATTEMPTS = 3`**, `WEEKLY_DUNGEON_MAX_ATTEMPTS_PER_REALM = 2`, `WORLD_BOSS_MAX_ATTEMPTS_PER_WEEK` (và `validateRootGameSaveShape.ts:558` khóa `dailyAttemptsUsed <= 3`), cùng chức năng **Càn Quét (`sweepDungeonStage` / `not_cleared_for_sweep`)** — trong `Dungeons.ts:21-603` vẫn còn sót metadata đánh theo lượt cũ (`scripture_memory`, `blood_pulse`, `forge_whack`, `herb_match`, `treasure_maze`, `turnLimit`).
-  - **Quyết định v2:** Gỡ bỏ giới hạn lượt ngày (`3/ngày`) và gỡ bỏ hoàn toàn **Càn Quét** cho 5 Bí Cảnh thường + dọn metadata theo lượt cũ; người chơi vào đánh tự do, **sản lượng thưởng được điều tiết bằng Thể Lực (`1× / 2× / 3×`) theo Luật WWM** (chỉ trừ khi mở thưởng thành công). Giữ chu kỳ tổng kết tuần cho **Võ Lâm Lôi Đài Tuần** & **Tứ Tượng Đại Boss Tuần (`worldBossWeeklyDamage`)**.
-- **Giữ trọn 10 file cơ chế Đấu Trường 2.5D (`src/core/dungeon/arena/mechanics/`) chuyển ngữ Cao Võ:**
-
-| Bí Cảnh / Cơ chế trên `master` | Vai trò & Phần thưởng định hướng Cao Võ *(KHÔNG chứa trang bị hoàn chỉnh)* |
-|---|---|
-| *Tàng Kinh Bí Các* (`ScriptureSteles.ts`) | **Tàng Kinh Các** — Thưởng **`Kinh Nghiệm Võ Học` / Mảnh Tâm Pháp Chiến Đấu**. |
-| *Chân Linh Huyết Trì* (`BloodGeysers.ts`) | **Huyết Trì Luyện Cốt** — Thưởng nguyên liệu **Luyện Thể 4 Chương**. |
-| *Cổ Khí Phần Lò* (`ForgeAnvil.ts`) & *Dược Vương Cốc* (`HerbCauldron.ts`) | **Cổ Lò Rèn** & **Dược Vương Cốc** — Thưởng **Phôi rèn hiếm, Bản vẽ Bộ (Set Blueprint), nguyên liệu dược/khoáng cao cấp & Ngân Lượng**. |
-| *Tụ Bảo Linh Động* (`TreasureVeins.ts`) | **Tụ Bảo Sơn Trang** — Thưởng **Ngân Lượng / Đá Khảm Bảo Thạch**. |
-| *Tuần Luyện Cảnh Giới* (`RealmBossMechanics.ts`) | **Võ Lâm Lôi Đài Tuần** — Thưởng nguyên liệu đột phá / bản vẽ Bộ / phôi cao cấp / Ngân Lượng. |
-| *Tứ Tượng Đại Boss* (`BachHoCleaves`, `ChuTuocFeathers`, `HuyenVuPillars`, `ThanhLongPolarity`) | **Tứ Tượng Đại Boss** xoay vòng tuần + tổng sát thương tuần — Thưởng **Bản vẽ Bộ (Set Blueprint), Phôi Thần Binh, Đá Khảm hiếm, Ngân Lượng**. |
+1. **Ranh giới tuyệt đối giữa 3 Quỹ (`v3.3`):**
+   - **Quỹ 3 — `Thể Lực` (`combatStamina`, `poolMax = 480 / 600 / 720 / 840`, Dormant `960 / 1,080`, hồi đầy `24h`):** Dùng **DUY NHẤT** để **Mở Rương Thưởng 7 Bí Cảnh 3D, Thủ Lĩnh Vàng, Ám Sát Lệnh & 5 Đại Boss Hoàng Kim (`1× / 2× / 3×`, `PendingBattleRewardOffer` hạn `72h`)** — vào đấu trường 3D luôn **`0` phí**, và **thua hoặc rút lui (`retreatDungeonArena`) mất `0` Thể Lực** (`staminaLost = 0`)!
+   - **Quỹ 2 — `Tinh Lực` (`poolMax = 240`, Ch. #19):** Hồi riêng `24h`, dành riêng cho **Dưỡng Thành**.
+   - **Quỹ 1 — `Hoạt Lực` (`poolMax = 240`, Ch. #14 & #20):** Hồi riêng `24h`, dành riêng cho **Vân Tê Đảo 3D + 6 Lục Nghệ (`0..200`) + Hộ Tiêu PvE 3D**.
+   - *(Chuyển đổi chéo qua **Trà Đạo Chuyển Khí**: phí `-20%`, trần `<= 30%/ngày` cả đầu ra lẫn đầu vào, chặn tràn `> 100%` — Ch. #01 §2.2.)*
+2. **Thống nhất tài nguyên thưởng thực chiến (`v3.3` — Sửa ghi chú cũ):**
+   - **`Võ Học` (`combatExp` — Kinh Nghiệm Võ Học, icon `vo-hoc.png`)** là **tài nguyên lõi chính thức** chạy song song với **`Tâm Đắc` (`insight`)** để nâng cấp Nút Võ Kỹ DAG (`Lv 1..5`) và Luyện Thể 4 Chương (`BodyMeridiansV3`). Quái dã ngoại, 7 Đấu Trường Bí Cảnh 3D và Chương 0 đều cấp trực tiếp `Võ Học` (`combatExp`) + `Tâm Đắc` (`insight`) + Nguyên liệu thô / Hạt giống / Phôi Rèn / Bảo Thạch (**`0` trang bị thành phẩm**, **`0` item Ngũ Hành / mồ côi**).
+   - **Xóa bỏ 100% nút 1-click thông quan / chốt sát thương tĩnh (`damageDealt = 1,500`)** trên `DungeonRunTab.vue` và `BestiaryBossTab.vue`: mọi Bí Cảnh bắt buộc tiến vào đấu trường 3D thật qua `DungeonArenaRuntime.ts` (`enterDungeonArena`), còn 5 Đại Boss Hoàng Kim & Ám Sát Lệnh dẫn người chơi ra đúng tọa độ thế giới 3D bằng **`Kim Tuyến Dẫn Lộ` `[Chỉ Đường]` (`[F]`)**.
 
 ---
 
-## 3. Luật Tuyệt Đối: `Trang Bị Chỉ Có Thể Được Mua Hoặc Tạo Ra` & Dọn `StageSystem`
+## 2. Hệ Quái `EnemyStatsV3`, Ranh Giới An Toàn (`safeZoneBounds.ts`) & Rơi Nguyên Liệu Thô
 
-### 3.1. Cấm hoàn toàn `equipmentRolls` ở Quái, Tinh Anh, Phó Bản & Boss (Quyết định C)
-- **Thực trạng mâu thuẫn trên `master`:** Dù quái thường (`WorldDropTables.ts`, `FamilyDropTables.ts`, `StageDropTables.ts`) không rơi trang bị, nhưng **4 Phó Bản Cảnh Giới Tuần (`Dungeons.ts:646,689,733,776`)**, **World Boss (`WorldBossMechanic.ts:163,181,199,217`)**, và **Thí Luyện Môn Phái (`SectTrialSchedule.ts:103,119,135`)** đều đang gọi `equipmentRolls` (`GameManagerDungeonOps.ts:1071-1072`) để cấp trực tiếp trang bị hoàn chỉnh!
-- **Luật bất di bất dịch v2 (`2026-11-21`):** **"Trang bị chỉ có thể được mua hoặc tạo ra."**
-  - **GỠ BỎ HOÀN TOÀN `equipmentRolls`** khỏi `Dungeons.ts`, `WorldBossMechanic.ts`, `SectTrialSchedule.ts` và `GameManagerDungeonOps.ts`!
-  - Thay phần thưởng trang bị cũ ở Phó Bản Tuần / World Boss / Thí Luyện Môn Phái bằng **Phôi rèn hiếm, Bản vẽ Bộ (`Set Blueprint`), Nguyên liệu cao cấp và Ngân Lượng** — buộc mọi trang bị trong server đều phải đi qua **Nghề Thiết Tượng (Kim), Thương Hội NPC hoặc Chợ Ký Gửi**!
+1. **Tỉ lệ chỉ số theo Cảnh Giới (`EnemyStatsV3.ts` — `REALM_ENEMY_SCALING_TABLE`):**
+   - Thay thế hoàn toàn công thức HP/chỉ số phẳng cũ bằng bảng scale theo 6 Cảnh Giới (`postnatal → great_grandmaster`, Dormant `martial_sovereign / martial_monarch`), 4 tầng (`normal / elite / leader / boss`) và 7 vai trò (`melee_bruiser`, `spear_vanguard`, `ranged_archer`, `poison_adept`, `elite_champion`, `world_boss`, `training_dummy`):
+     - `postnatal`: Quái Thường `900–1,250` HP *(bãi tân thủ Thạch Khê Thôn `650–900` HP)* · Tinh Anh `2,400` · Thủ Lĩnh `3,800` · Boss `6,500`.
+     - `innate`: Quái Thường `3,200–4,200` · Tinh Anh `8,500` · Thủ Lĩnh `14,000` · Boss `24,000`.
+     - `grandmaster`: Quái Thường `11,000–15,000` · Tinh Anh `32,000` · Thủ Lĩnh `52,000` · Boss `85,000`.
+     - `great_grandmaster`: Quái Thường `32,000–45,000` · Tinh Anh `95,000` · Thủ Lĩnh `140,000` · Boss `180,000–260,000`.
+2. **Phân định Ranh Giới An Toàn vs Dã Ngoại (`src/data/world/safeZoneBounds.ts`):**
+   - **`4` bản đồ luôn an toàn (`always_safe`):** `tieu_vien_gia_vien`, `town_gia_hung`, `town_lac_duong` (`city_lac_duong`), `town_hac_thuy`.
+   - **`6` bản đồ hỗn hợp (`mixed` — nội khu an toàn, ngoại vi/đường núi chiến đấu):** `zone_starter_courtyard` (Thạch Khê Thôn), `sect_tung_son_thieu_lam`, `sect_vo_dang`, `sect_cai_bang`, `sect_dao_hoa_dao`, `sect_ngu_doc`. Quái vật không aggro/đuổi vào vùng an toàn; `[Z]` Điều Tức & Chu Thiên online kiểm tra trực tiếp `isPositionInSafeRegion(zoneId, pos)`.
+   - **`2` quan đạo chiến đấu hoàn toàn (`always_unsafe`):** `road_so_cap_giang_nam`, `road_hiem_dia_tay_nam`.
+3. **Danh mục Quái Dã Ngoại & Rơi Nguyên Liệu Thô (`0` đồ thành phẩm, `0` rig `npc_*`):**
+   - Toàn bộ **`17` mẫu quái (`WAVE1_ENEMY_TEMPLATES`)** trải đều trên **`36` bãi quái (`55` cá thể sống)** tại `wave1Mobs.ts`, `wave4WorldSpawns.ts`, `wave6WildernessSpawns.ts`, gồm đầy đủ **cận chiến** (*Sơn Tặc, Đao Khách, Thương Khách, Võ Tặc*), **tầm xa / ám khí / độc sư** (*Cung Thủ Lục Lâm, Ám Khí Thủ Hắc Đạo, Độc Sư Miêu Cương* bắn đạn qua `onEnemyFireProjectile`), **`3` Tinh Anh JX1**, **`5` Đại Boss Hoàng Kim**, *Tâm Ma Tông Sư*, và *Mộc Nhân Thử Chiêu* (`isImmortalDummy: true`, `0` thưởng). **100% dùng GLB chiến đấu** (`0` pack `npc_*`).
+   - Khi hạ quái, `WorldCombatHitResolver.ts` gọi `rollEnemyRawMaterialDrops` từ `REGIONAL_RAW_DROP_TABLES` (chịu thưởng Phúc Duyên, bổ sung đặc sản vùng như `seed_doan_truong_thao` tại Ngũ Độc và `lua_tuyet` tại Đào Hoa Đảo): chỉ rơi **quặng, gỗ, tơ, lụa, đá rèn và hạt giống thảo dược/nông sản** — **tuyệt đối `0 equipmentRolls` (0 trang bị hoàn chỉnh)**!
 
-### 3.2. Phân tầng thưởng Quái Dã Ngoại 2.5D (`WorldEncounterAdapter.ts` & `WorldCombatSettlement.ts`)
-- **Quái thường (`normal`):** Lưu ý trên `master`, `DAILY_NORMAL_MONSTER_REWARD_CAP = 40` (`WorldEncounterAdapter.ts:19`) hiện **chỉ khóa tiền tệ** (`suppressCurrency`), không chặn rơi nguyên liệu hay kill mastery (`recordSkillSetKill`), đồng thời trả `0` Linh Thạch ở `mortal` và `0` `techniqueMastery` ở mọi cảnh giới. Sang v2, giữ trần nhận tiền tệ ngày & chỉnh thưởng **`combatExp` (Kinh Nghiệm Võ Học) + nguyên liệu nền** phù hợp (không tốn Thể Lực).
-- **Quái Tinh Anh (`elite`) & Boss Vùng (`zone_boss`):** Tạo hòm chờ `PendingBattleRewardOffer` (đã sửa bug `hostRealmId: 'mortal'`), mở thưởng **`1× / 2× / 3×`** bằng **Thể Lực** để lấy nguyên liệu hiếm / bản vẽ / Bảo Thạch (0 trang bị hoàn chỉnh!).
-- **Hệ Quái & Boss Theo Khu Vực (Kiểu *Võ Lâm Truyền Kỳ*):** Toàn bộ bảng phân bố `5` tầng quái (*Thường Trắng · Xanh + Hào Quang · Thủ Lĩnh Vàng · Boss Sát Thủ Tím · 5 Đại Boss Hoàng Kim Ngũ Hành*) trên `10` vùng Dã Ngoại xem tại **[Phụ Lục 11A — 11a-bestiary-mobs-bosses-jx1.md](./11a-bestiary-mobs-bosses-jx1.md)**.
+---
 
-### 3.3. Lộ trình gỡ `StageSystem` & `completedStageIds` (`10+` hệ thống đang bám)
-Audit phát hiện `StageSystem.ts` / `Stages.ts` / `completedStageIds` đang ràng buộc qua **hơn 10 module sống** chứ không tách rời: `WorldExplorationSystem.ts:533-670,851,1019`, `WorldZoneGraph.ts:55,91` (`requiredCompletedStageId`), `WorldCombatSettlement.ts:132-135,255-285` (`spawn.stageId`), `QuestSystem.ts:548`, `BreakthroughGate.ts:60,217`, `HiddenLineage.ts:36`, `betaScopeSurface.ts:259-276`, `AchievementSystem.ts:57-65`, `App.vue:92,532`, và **7 file save validator** (`STAGE_BY_ID`). Khi gỡ `StageSystem.ts`, phải di cư toàn bộ điều kiện sang **Dịch Trạm / Nhiệm vụ / Vùng bản đồ 2.5D mới** trước rồi mới rút bỏ trường `completedStageIds`.
+## 3. Sáu Hào Quang JX1 Live, Boss 2 Pha & Telegraph Vàng `[Q]` / Đỏ (`WASD` / `[Space]` Thân Pháp)
+
+1. **6 Hào Quang Tinh Anh JX1 hoạt động thực chiến (`EnemyStatsV3.ts` + `EnemySkillAndPhaseAi.ts` + `WorldCombatEnemyHooksHelper.ts`):**
+   - `phan_chan` (**Phản Chấn**): `+10%` HP, phản **`12%`** sát thương cận chiến qua `EntityVitalsSystem` (`WorldCombatHitResolver.ts`).
+   - `tat_phong` (**Tật Phong**): `+25%` tốc di chuyển & tốc đánh.
+   - `thiet_huyet` (**Thiết Huyết**): `+60%` HP, `+8` Kháng.
+   - `doc_vu` (**Độc Vụ**): `+15%` HP, mỗi **`2.0s`** phát xung độc AoE bán kính **`135px`** (`0.35×` lực đánh) qua `EntityVitalsSystem`.
+   - `ho_khang` (**Hộ Kháng**): `+25%` HP, `+28` Kháng toàn hệ.
+   - `cuong_bao` (**Cuồng Bạo**): `+20%` HP, `+15%` tốc độ, `+12%` Bạo kích, `+15%` sát thương & kích hoạt **Cuồng Nộ khi `< 40%` HP**.
+2. **AI Boss 2 Pha & Hệ Telegraph Hai Màu (`EnemySkillAndPhaseAi.ts`):**
+   - **Pha 1 → Pha 2 (`BOSS_PHASE2_HP_THRESHOLD = 0.50`):** Khi Boss tụt xuống `<= 50%` HP, tự động kích hoạt chuyển pha **Bạo Khí** (sóng xung kích `190px`, `1.35×` sát thương) và mở khóa bộ tuyệt kỹ Pha 2 (`boss_p2_red_expanding_ring`, `boss_p2_gold_blade_volley`, `boss_p2_red_venom_domain`).
+   - **Telegraph Vàng (`gold_parryable` — `[Q]` Phản Đòn):** Đòn tụ lực ánh vàng (vd `elite_gold_heavy_cleave`, `boss_p1_gold_cleave`, `boss_p1_gold_thrust`, `boss_p2_gold_blade_volley`). Bấm **`[Q]` Parry** trúng cửa sổ `0.15s` (khi đang lắp chiêu `parry`) hóa giải đòn và gây **phá thế thưởng (`parryBreakBonus: +80..+120`)**!
+   - **Telegraph Đỏ (`red_unparryable` — Di Chuyển / `[Space]` Thân Pháp):** Đòn hủy diệt ánh đỏ (vd `elite_red_tremor_slam`, `boss_p1_red_earthshatter`, `boss_p2_red_expanding_ring`, `boss_p2_red_venom_domain`). **Không thể đỡ bằng `[Q]`** (`resolveTelegraphParryInteraction` bỏ qua Parry) — né bằng di chuyển `WASD` hoặc **`[Space]` Thân Pháp** (Force-Cancel + `0.28s`/`0.32s` i-frame; `0` `[Shift]` Universal Dash)!
+
+---
+
+## 4. Bảy Đấu Trường Bí Cảnh 3D (`DungeonArenaRuntime.ts`) & `5` Đại Boss Hoàng Kim `[Chỉ Đường]`
+
+1. **7 Đấu Trường Bí Cảnh 3D thực chiến (KHÔNG 1-click sweep / complete):**
+   - Toàn bộ 7 Bí Cảnh trong `WUXIA_DUNGEONS_CATALOG` chạy qua máy trạng thái `DungeonArenaRuntime.ts` (`DUNGEON_ARENA_BLUEPRINTS`):
+     - Chuỗi 3 giai đoạn bắt buộc: **`wave_1_elites` (`3–5` Tinh Anh) → `wave_2_elites` (`4–5` Tinh Anh) → `wave_3_boss` (Boss 2 Pha, tăng `1.25×..1.40×` sát thương ở `<50%` HP) → `victory`**.
+     - Chỉ khi hạ gục Boss Pha 3 (`victory`), hệ thống mới sinh `PendingBattleRewardOffer` để người chơi mở rương bằng **`Thể Lực` (`1× / 2× / 3×`)** và roll xác suất **`25%–35%` rơi Bí Kíp & Tâm Pháp Giang Hồ Tán Tu** (`UNALIGNED_TAN_TU_SCROLL_POOL` — gồm `5` Tâm Pháp Giang Hồ & **độc quyền `5` Bí Kíp Võ Học `Tuyệt/Trấn`**: *Lăng Ba Vi Bộ*, *Mãn Thiên Hoa Vũ*, *Bạo Vũ Lê Hoa Châm*, *Thất Luật Đoạn Hồn Tiêu*, *Bích Hải Triều Sinh Khúc* — `0` bán ở Thương Hội Bạc, chia sẻ nguồn duy nhất cùng Kỳ Ngộ `RQ-LEG-01..05`) ở các Bí Cảnh Tiên Thiên / Tông Sư+ (*Cổ Lò Rèn, Linh Thảo Thâm Cốc, Tụ Bảo Sơn Trang, Võ Lâm Lôi Đài Tuần, Tứ Tượng Đại Boss*).
+     - Thua trận hoặc bấm Rút Lui (`retreatDungeonArena`) đưa nhân vật về `previousZoneId` với **`0` Thể Lực bị mất**.
+2. **5 Đại Boss Hoàng Kim Thế Giới & Ám Sát Lệnh — `Kim Tuyến Dẫn Lộ` `[Chỉ Đường]` (`[F]`):**
+   - `BestiaryBossTab.vue` hiển thị vị trí thật của 5 Đại Boss Hoàng Kim từ `GOLDEN_WORLD_BOSS_LOCATORS` (`wave6WildernessSpawns.ts`):
+     1. `boss_gold_metal` (*Kim Mao Sư Vương*, Tiên Thiên) — `sect_tung_son_thieu_lam` `(960, 240)`
+     2. `boss_gold_wood` (*Độc Long Miêu Cương*, Đại Tông Sư) — `sect_ngu_doc` `(960, 480)`
+     3. `boss_gold_water` (*Bích Ba Giao Chủ*, Tông Sư) — `sect_dao_hoa_dao` `(3180, 480)`
+     4. `boss_gold_fire` (*Xích Diễm Pháp Vương*, Tông Sư) — `road_hiem_dia_tay_nam` `(3600, 1680)`
+     5. `boss_gold_earth` (*Sơn Nhạc Kim Cang*, Đại Tông Sư) — `sect_vo_dang` `(3060, 180)`
+   - Bấm **`[Chỉ Đường]`** đóng bảng, kích hoạt **`Kim Tuyến Dẫn Lộ` (`[F]`)** dẫn đa chặng (bao gồm cả Bến Thuyền nếu đang ở Vân Tê Đảo) tới đúng tọa độ Boss/Mục tiêu Ám Sát Lệnh để giao chiến trực tiếp trên `Ws3dWorldHost` — không còn nút cộng sát thương giả `1500`!
+3. **Luật Co-op & `Smart Assist AI` (cho pha Online kế tiếp):**
+   - Chế độ Solo + AI giữ HP chuẩn `1.0×` (AI không tính vào BXH tuần). Chế độ `coop_instance` (5/7 Bí Cảnh cho phép) tăng `+65% HP`/đồng đội, kẹp thưởng theo `min(playerRealmId, hostRealmId)` và yêu cầu đóng góp `>= 5%`.
+   - **Cấm 100% `equipmentRolls`:** Trang bị chỉ đến từ **Công Tượng**, **Thương Hội NPC** hoặc **Chợ Ký Gửi P2P Online**.

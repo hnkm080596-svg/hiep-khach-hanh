@@ -14,17 +14,18 @@ from typing import Sequence
 from PIL import Image, ImageDraw
 
 SCRATCH_DIR = os.environ.get("CLOUD_SCRATCH_DIR", "/tmp")
-SRC_ROOT = os.environ.get("DOJO_RAW_DIR", os.path.join(SCRATCH_DIR, "nhien_moc_dojo_v8"))
-OUT_DIR = os.environ.get("DOJO_OUT_DIR", os.path.join(SCRATCH_DIR, "thieu_lam_nhien_moc_live_v8"))
-PROOF_NAME = os.environ.get("DOJO_PROOF_NAME", "nm_v8_dojo_proof.png")
+PREFIX = os.environ.get("DOJO_PREFIX", "nm_v11")
+SRC_ROOT = os.environ.get("DOJO_RAW_DIR", os.path.join(SCRATCH_DIR, "nhien_moc_dojo_v11"))
+OUT_DIR = os.environ.get("DOJO_OUT_DIR", os.path.join(SCRATCH_DIR, "thieu_lam_nhien_moc_live_v11"))
+PROOF_NAME = os.environ.get("DOJO_PROOF_NAME", f"{PREFIX}_dojo_proof.png")
 MAX_GIF_KB = 825.0
 
 CLIPS: tuple[tuple[str, str, int, int, list[int]], ...] = (
-    ("slot1_tu_bi_1b", "nm_v8_slot1_tu_bi_1b.gif", 390, 16, [5, 13, 21, 36]),
-    ("slot2_bat_phuong_wave", "nm_v8_slot2_bat_phuong_wave.gif", 410, 16, [5, 7, 10, 14]),
-    ("slot3_nhat_thiem_x", "nm_v8_slot3_nhat_thiem_x.gif", 380, 16, [8, 13, 22, 36]),
-    ("slot4_phap_tuong_and_phach_tuyet", "nm_v8_slot4_phap_tuong_phach_tuyet.gif", 350, 16, [18, 28, 38, 49]),
-    ("slot4_khai_thien_1hp", "nm_v8_slot4_khai_thien_1hp.gif", 355, 16, [28, 31, 36, 45]),
+    ("slot1_tu_bi_1b", f"{PREFIX}_slot1_tu_bi_1b.gif", 390, 16, [5, 11, 18, 30]),
+    ("slot2_bat_phuong_wave", f"{PREFIX}_slot2_bat_phuong_wave.gif", 410, 16, [8, 14, 17, 22]),
+    ("slot3_nhat_thiem_x", f"{PREFIX}_slot3_nhat_thiem_x.gif", 390, 16, [7, 13, 18, 22]),
+    ("slot4_phap_tuong_and_phach_tuyet", f"{PREFIX}_slot4_phap_tuong_phach_tuyet.gif", 360, 16, [12, 18, 41, 65]),
+    ("slot4_khai_thien_1hp", f"{PREFIX}_slot4_khai_thien_1hp.gif", 355, 16, [28, 31, 36, 45]),
 )
 
 
@@ -39,6 +40,35 @@ def build_global_palette(imgs: Sequence[Image.Image], colors: int) -> Image.Imag
     return atlas.quantize(colors=colors, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
 
 
+def save_truecolor_webp(files: Sequence[str], out_webp_path: str, target_w: int, fps: int) -> float:
+    tw = max(460, int(round(target_w * 1.24)))
+    imgs: list[Image.Image] = []
+    nh = tw
+    for frame_path in files:
+        with Image.open(frame_path) as raw_im:
+            im = raw_im.convert("RGB")
+        w, h = im.size
+        nh = int(round(h * tw / w))
+        imgs.append(im.resize((tw, nh), Image.Resampling.LANCZOS))
+    dur = int(round(1000 / max(8, fps)))
+    for q in (76, 68, 60):
+        imgs[0].save(
+            out_webp_path,
+            format="WEBP",
+            save_all=True,
+            append_images=imgs[1:],
+            duration=dur,
+            loop=0,
+            quality=q,
+            method=4,
+        )
+        kb = os.path.getsize(out_webp_path) / 1024.0
+        if kb <= 820.0 or q == 60:
+            print(f"{os.path.basename(out_webp_path)}: {kb:.1f} KB ({len(imgs)}f, {tw}x{nh}, 24-bit TrueColor q={q})")
+            return kb
+    return 0.0
+
+
 def save_gif(folder: str, out_name: str, target_w: int, fps: int) -> tuple[list[str], float]:
     files = sorted(glob.glob(os.path.join(SRC_ROOT, folder, "f_*.jpg")))
     if not files:
@@ -46,6 +76,9 @@ def save_gif(folder: str, out_name: str, target_w: int, fps: int) -> tuple[list[
     if len(files) > 2:
         # Drop pre-RAF stale f_0000.jpg ghost frame captured before first loop step
         files = files[1:]
+
+    webp_name = out_name[:-4] + ".webp" if out_name.endswith(".gif") else out_name + ".webp"
+    save_truecolor_webp(files, os.path.join(OUT_DIR, webp_name), target_w, fps)
 
     out_path = os.path.join(OUT_DIR, out_name)
     trials = [

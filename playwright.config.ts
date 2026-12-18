@@ -31,5 +31,8 @@ export default defineConfig({
     url: `http://localhost:${DEV_PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 30_000,
+    env: {
+      DISABLE_VUE_DEVTOOLS: '1',
+    },
   },
 })

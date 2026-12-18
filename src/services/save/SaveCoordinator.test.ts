@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { createEquipmentItemInstance } from '@/data/equipment/gemsAndItemsCatalog'
 import { SAVE_SCHEMA_VERSION } from '@/core/foundation/saveContracts'
 import { assertSaveEnvelopeV1Invariants } from './invariants'
-import { createInMemorySaveStorage, LocalSaveRepository } from './LocalSaveRepository'
+import { createInMemorySaveStorage, LocalSaveRepository, resolveLocalSaveKey } from './LocalSaveRepository'
 import { createDefaultM2SaveV1Slices, createDefaultSaveV1Slices, SaveCoordinator } from './SaveCoordinator'
 
 describe('Save v1 slices, repository, and coordinator', () => {
@@ -47,9 +47,18 @@ describe('Save v1 slices, repository, and coordinator', () => {
     badInsight.player.totalInsightGained = 100
     expect(
       coordinator.parseAndValidateEnvelope({
-        version: 1,
+        version: SAVE_SCHEMA_VERSION,
         savedAtMs: 1000,
         slices: badInsight,
+      }).ok,
+    ).toBe(false)
+
+    // Clean cutover (v3.1.1 Decision A3): legacy version 1 & version 2 saves are cleanly rejected.
+    expect(
+      coordinator.parseAndValidateEnvelope({
+        version: 1,
+        savedAtMs: 1000,
+        slices: valid,
       }).ok,
     ).toBe(false)
 
@@ -63,7 +72,7 @@ describe('Save v1 slices, repository, and coordinator', () => {
 
     expect(
       coordinator.parseAndValidateEnvelope({
-        version: 1,
+        version: SAVE_SCHEMA_VERSION,
         savedAtMs: 1000,
         slices: {
           ...valid,
@@ -98,18 +107,18 @@ describe('Save v1 slices, repository, and coordinator', () => {
     expect(loaded.slices?.equipment?.bag).toHaveLength(1)
     expect(env.slices.progression).toBeDefined()
 
-    // Exceeding postnatal 4 passive slot cap (4 + realmIndex 0) must fail cross-slice invariant.
-    const tooManyPassives = structuredClone(m2)
-    tooManyPassives.progression.equippedPassiveIds = ['p1', 'p2', 'p3', 'p4', 'p5']
+    // Legacy equippedPassiveIds arrays remain backward-tolerant under v3.2 (manual Shared Passive Pool removed).
+    const legacyPassives = structuredClone(m2)
+    legacyPassives.progression.equippedPassiveIds = ['p1', 'p2', 'p3', 'p4', 'p5']
     expect(
-      coordinator.parseAndValidateEnvelope({ version: 1, savedAtMs: 3000, slices: tooManyPassives }).ok,
-    ).toBe(false)
+      coordinator.parseAndValidateEnvelope({ version: SAVE_SCHEMA_VERSION, savedAtMs: 3000, slices: legacyPassives }).ok,
+    ).toBe(true)
 
     // Unowned combat kit in combatSlice must fail cross-slice invariant.
     const unownedKit = structuredClone(m2)
     unownedKit.combat.equippedCombatKitId = 'thanh_phong_kiem_quyet'
     expect(
-      coordinator.parseAndValidateEnvelope({ version: 1, savedAtMs: 3000, slices: unownedKit }).ok,
+      coordinator.parseAndValidateEnvelope({ version: SAVE_SCHEMA_VERSION, savedAtMs: 3000, slices: unownedKit }).ok,
     ).toBe(false)
   })
 
@@ -151,14 +160,14 @@ describe('Save v1 slices, repository, and coordinator', () => {
     const badCap = structuredClone(m3)
     ;(badCap.sect.sectStateById.thieu_lam as { phatPhapPoints: number }).phatPhapPoints = 80
     expect(
-      coordinator.parseAndValidateEnvelope({ version: 1, savedAtMs: 4000, slices: badCap }).ok,
+      coordinator.parseAndValidateEnvelope({ version: SAVE_SCHEMA_VERSION, savedAtMs: 4000, slices: badCap }).ok,
     ).toBe(false)
 
     // Reject player.sectId divergence or equipped locked sect kit.
     const diverged = structuredClone(m3)
     diverged.player.sectId = null
     expect(
-      coordinator.parseAndValidateEnvelope({ version: 1, savedAtMs: 4000, slices: diverged }).ok,
+      coordinator.parseAndValidateEnvelope({ version: SAVE_SCHEMA_VERSION, savedAtMs: 4000, slices: diverged }).ok,
     ).toBe(false)
 
     const equippedLocked = structuredClone(m3)
@@ -166,7 +175,7 @@ describe('Save v1 slices, repository, and coordinator', () => {
     equippedLocked.combat.equippedCombatKitId = 'shaolin_la_han_ban_nhuoc'
     equippedLocked.sect.lockedSectHeartMethodIds = ['shaolin_la_han_ban_nhuoc']
     expect(
-      coordinator.parseAndValidateEnvelope({ version: 1, savedAtMs: 4000, slices: equippedLocked }).ok,
+      coordinator.parseAndValidateEnvelope({ version: SAVE_SCHEMA_VERSION, savedAtMs: 4000, slices: equippedLocked }).ok,
     ).toBe(false)
   })
 
@@ -190,11 +199,11 @@ describe('Save v1 slices, repository, and coordinator', () => {
     const omitM7 = structuredClone(m7) as Record<string, unknown>
     delete omitM7.multiplayer
     expect(
-      coordinator.parseAndValidateEnvelope({ version: 1, savedAtMs: 5000, slices: omitM7 }).ok,
+      coordinator.parseAndValidateEnvelope({ version: SAVE_SCHEMA_VERSION, savedAtMs: 5000, slices: omitM7 }).ok,
     ).toBe(true)
   })
 
-  it('maintains Save v1 backward compatibility for legacy saves omitting jianghu and qualifications', () => {
+  it('supports optional jianghu and qualifications fields cleanly under SAVE_SCHEMA_VERSION = 3', () => {
     const repo = new LocalSaveRepository(createInMemorySaveStorage())
     const coordinator = new SaveCoordinator(repo)
     const modern = createDefaultM2SaveV1Slices(2_000)
@@ -209,17 +218,100 @@ describe('Save v1 slices, repository, and coordinator', () => {
     expect(loadedModern.slices?.player.jianghu).toEqual(modern.player.jianghu)
     expect(loadedModern.slices?.progression?.qualifications).toEqual(modern.progression.qualifications)
 
-    // Strip new optional fields to simulate an existing legacy Save v1 payload.
-    const legacyPayload = structuredClone(modern)
-    delete legacyPayload.player.jianghu
-    delete legacyPayload.progression.qualifications
-    const parsedLegacy = coordinator.parseAndValidateEnvelope({
-      version: 1,
+    const omitOptionalPayload = structuredClone(modern)
+    delete omitOptionalPayload.player.jianghu
+    delete omitOptionalPayload.progression.qualifications
+    const parsedOmitted = coordinator.parseAndValidateEnvelope({
+      version: SAVE_SCHEMA_VERSION,
       savedAtMs: 3_000,
-      slices: legacyPayload,
+      slices: omitOptionalPayload,
     })
-    expect(parsedLegacy.ok).toBe(true)
-    expect(parsedLegacy.slices?.player.jianghu).toBeUndefined()
-    expect(parsedLegacy.slices?.progression?.qualifications).toBeUndefined()
+    expect(parsedOmitted.ok).toBe(true)
+    expect(parsedOmitted.slices?.player.jianghu).toBeUndefined()
+    expect(parsedOmitted.slices?.progression?.qualifications).toBeUndefined()
+  })
+
+  it('persists equipment locked flag, slotEnhanceLevels, and overflowQueue across SAVE_SCHEMA_VERSION = 3 roundtrip', () => {
+    const repo = new LocalSaveRepository(createInMemorySaveStorage())
+    const coordinator = new SaveCoordinator(repo)
+    const save = createDefaultM2SaveV1Slices(4_000)
+    const lockedSword = createEquipmentItemInstance({
+      instanceId: 'save_locked_sword',
+      templateId: 'iron_dao_t0',
+      nameKey: 'equipment.templates.iron_dao_t0.name',
+      slotId: 'weapon',
+      weaponType: 'saber',
+      tierIndex: 1,
+      rarity: 'rare',
+      origin: 'crafted',
+    })
+    lockedSword.locked = true
+    const overflowRing = createEquipmentItemInstance({
+      instanceId: 'save_overflow_ring',
+      templateId: 'copper_ring_t0',
+      nameKey: 'equipment.templates.copper_ring_t0.name',
+      slotId: 'ring',
+      tierIndex: 0,
+      rarity: 'common',
+      origin: 'merchant',
+    })
+    overflowRing.locked = true
+    save.equipment.slotEnhanceLevels.helmet = 4
+    save.equipment.slotEnhanceLevels.mount = 2
+    save.equipment.bag.push(lockedSword)
+    save.equipment.overflowQueue.push(overflowRing)
+
+    coordinator.saveSlices(save, 5_000)
+    const loaded = coordinator.loadFromRepository()
+    expect(loaded.ok).toBe(true)
+    expect(loaded.envelope?.version).toBe(SAVE_SCHEMA_VERSION)
+    expect(loaded.slices?.equipment?.slotEnhanceLevels.helmet).toBe(4)
+    expect(loaded.slices?.equipment?.slotEnhanceLevels.mount).toBe(2)
+    expect(loaded.slices?.equipment?.bag.find((i) => i.instanceId === 'save_locked_sword')?.locked).toBe(true)
+    expect(loaded.slices?.equipment?.overflowQueue.find((i) => i.instanceId === 'save_overflow_ring')?.locked).toBe(true)
+  })
+
+  it('quarantines corrupt JSON or invalid v3 slices to .corrupt.bak and blocks saveRaw overwrite until explicitly cleared', () => {
+    const storage = createInMemorySaveStorage()
+    storage.setItem('q_save', '{not valid json')
+    const repo = new LocalSaveRepository(storage, 'q_save')
+    const coord = new SaveCoordinator(repo)
+
+    const corruptLoad = coord.loadFromRepository()
+    expect(corruptLoad.ok).toBe(false)
+    expect(repo.isQuarantineLocked()).toBe(true)
+    expect(coord.isQuarantineLocked()).toBe(true)
+    expect(storage.getItem('q_save.corrupt.bak')).toBe('{not valid json')
+    expect(() => coord.saveSlices(createDefaultSaveV1Slices(1000), 1000)).toThrow()
+    expect(storage.getItem('q_save')).toBe('{not valid json')
+
+    coord.clearQuarantineLock()
+    expect(coord.isQuarantineLocked()).toBe(false)
+
+    // Invalid schema envelope also triggers quarantine backup & lock.
+    storage.setItem('q_save', JSON.stringify({ version: 2, savedAtMs: 100, slices: {} }))
+    const badSchemaLoad = coord.loadFromRepository()
+    expect(badSchemaLoad.ok).toBe(false)
+    expect(coord.isQuarantineLocked()).toBe(true)
+    expect(storage.getItem('q_save.corrupt.bak')).toContain('"version":2')
+  })
+
+  it('namespaces localStorage save keys by userId (hiep_khach_hanh.save.v1.<userId|guest>) and isolates accounts', () => {
+    expect(resolveLocalSaveKey()).toBe('hiep_khach_hanh.save.v1.guest')
+    expect(resolveLocalSaveKey(null)).toBe('hiep_khach_hanh.save.v1.guest')
+    expect(resolveLocalSaveKey('user_abc')).toBe('hiep_khach_hanh.save.v1.user_abc')
+
+    const storage = createInMemorySaveStorage()
+    const repoA = new LocalSaveRepository(storage, resolveLocalSaveKey('user_a'))
+    const repoB = new LocalSaveRepository(storage, resolveLocalSaveKey('user_b'))
+    const coordA = new SaveCoordinator(repoA)
+    const coordB = new SaveCoordinator(repoB)
+
+    const slicesA = createDefaultSaveV1Slices(1000)
+    slicesA.player.originId = 'thuong_gia'
+    coordA.saveSlices(slicesA, 1000)
+
+    expect(coordA.loadFromRepository().slices?.player.originId).toBe('thuong_gia')
+    expect(coordB.loadFromRepository().ok).toBe(false)
   })
 })

@@ -1,10 +1,17 @@
-// Playwright MS Edge E2E vertical slice for Milestone M3 across all 3 Full-Scene maps:
-// Thanh Phong Thon (Scene10) -> Gia Hung Tran (Scene05) -> Chua Thieu Lam Tu (Scene102),
-// Living HD-2D tiled floor/water/layers with zero 404, Thieu Lam enrollment, and Save/F5 parity.
+// Playwright E2E vertical slice for Milestone M3 across connected zones:
+// Thach Khe Thon -> Thuy Van Tran -> Truong Dinh Quan Dao -> Tung Duong Son Lo -> Thieu Lam Tu,
+// Living HD-2D tiled floor/water/layers with zero 404, Thieu Lam enrollment, and Save v3 / F5 parity.
 
 import { expect, test, type Page } from '@playwright/test'
+import { enterWorldFromAuth } from './helpers/enterWorldFromAuth'
+import { closeHudDrawer, openHudDrawer, saveProgressViaSettings, waitForWorldReady } from './helpers/hudDockHelper'
+import {
+  travelFromVanTeDaoToThachKhe,
+  walkWaypointsWithWasd,
+  walkWithWasdToPoint,
+} from './helpers/qcbhWorldActions'
 
-const SAVE_STORAGE_KEY = 'hiep_khach_hanh.save.v1'
+const SAVE_STORAGE_KEY = 'hiep_khach_hanh.save.v1.guest'
 
 interface SavedM3EnvelopeShape {
   version: number
@@ -12,6 +19,7 @@ interface SavedM3EnvelopeShape {
   slices: {
     world: { currentZoneId: string; position: { x: number; y: number } }
     sect?: { activeSectId: string | null; contribution: number }
+    xinfaV3?: { ownedScrollIds?: string[] }
   }
 }
 
@@ -113,58 +121,6 @@ async function readWorldSceneDiagnostics(page: Page): Promise<{
   })
 }
 
-async function clickWorldPointOnCanvas(page: Page, worldX: number, worldY: number): Promise<void> {
-  const canvas = page.locator('[data-testid="phaser-host"] canvas')
-  const box = await canvas.boundingBox()
-  expect(box).not.toBeNull()
-  const proj = await page.evaluate(
-    ([wx, wy]) => {
-      const win = window as Window & {
-        __hkhPhaserGame?: {
-          scene: {
-            getScene: (key: string) => {
-              projectCoreToCanvasFraction?: (x: number, y: number) => { nx: number; ny: number }
-            } | null
-          }
-        }
-      }
-      return win.__hkhPhaserGame?.scene.getScene('WorldScene')?.projectCoreToCanvasFraction?.(wx, wy) ?? null
-    },
-    [worldX, worldY] as const,
-  )
-  if (proj) {
-    await page.mouse.click(box!.x + proj.nx * box!.width, box!.y + proj.ny * box!.height)
-    return
-  }
-  const diag = await readWorldSceneDiagnostics(page)
-  expect(diag.worldView).not.toBeNull()
-  const screenX = box!.x + ((worldX - diag.worldView!.x) / diag.worldView!.width) * box!.width
-  const screenY = box!.y + ((worldY - diag.worldView!.y) / diag.worldView!.height) * box!.height
-  await page.mouse.click(screenX, screenY)
-}
-
-async function walkWaypoints(
-  page: Page,
-  waypoints: readonly (readonly [number, number])[],
-  exactStopLast = false,
-): Promise<void> {
-  for (let idx = 0; idx < waypoints.length; idx += 1) {
-    const [wx, wy] = waypoints[idx]!
-    const isLast = idx === waypoints.length - 1
-    const stopRadius = isLast && exactStopLast ? 22 : 24
-    await clickWorldPointOnCanvas(page, wx, wy)
-    await expect
-      .poll(
-        async () => {
-          const p = (await readWorldSceneDiagnostics(page)).playerPos
-          return p ? Math.hypot(p.x - wx, p.y - wy) : 9999
-        },
-        { timeout: 10_000 },
-      )
-      .toBeLessThan(stopRadius)
-  }
-}
-
 async function waitForLivingZoneLoaded(
   page: Page,
   expectedZoneId: string,
@@ -180,9 +136,19 @@ async function waitForLivingZoneLoaded(
     .poll(
       async () => {
         const diag = await readWorldSceneDiagnostics(page)
-        const protoNs = expectedZoneId === 'zone_starter_courtyard' ? 'proto_wutong' : expectedZoneId
+        const protoNs = expectedZoneId === 'zone_starter_courtyard' ? 'thanh_phong_thon' : expectedZoneId
+        const minProtoTextures =
+          expectedZoneId === 'town_gia_hung' ||
+          expectedZoneId === 'zone_starter_courtyard' ||
+          expectedZoneId === 'road_so_cap_giang_nam' ||
+          expectedZoneId === 'town_lac_duong'
+            ? 2
+            : 10
+        const zoneProtoTexCount = diag.textureKeys.filter((k) => k.startsWith(`ws3d:zone:${protoNs}:`)).length
+        const sharedProtoTexCount = diag.textureKeys.filter((k) => k.startsWith('ws3d:shared:proto_wutong:')).length
         const hasProtoTextures =
-          diag.textureKeys.filter((k) => k.startsWith(`ws3d:zone:${protoNs}:`)).length >= 10
+          zoneProtoTexCount >= minProtoTextures ||
+          (zoneProtoTexCount >= 1 && zoneProtoTexCount + sharedProtoTexCount >= minProtoTextures)
         const hasSkinTextures =
           diag.textureKeys.includes('ws3d:skin:jiangnan_starter:ground_flagstone.png') &&
           diag.textureKeys.includes('ws3d:skin:jiangnan_starter:arch_albedo.png') &&
@@ -198,38 +164,16 @@ async function waitForLivingZoneLoaded(
           diag.npcCount >= options.minNpcs
         )
       },
-      { timeout: 25_000 },
+      { timeout: 60_000 },
     )
     .toBe(true)
-}
-
-async function repositionSaveAnchorAndReload(
-  page: Page,
-  zoneId: string,
-  x: number,
-  y: number,
-): Promise<void> {
-  await page.getByTestId('btn-save-now').click()
-  await page.evaluate(
-    ({ key, nextZoneId, nx, ny }) => {
-      const raw = window.localStorage.getItem(key)
-      if (!raw) throw new Error('Missing Save v1 before anchor update')
-      const parsed = JSON.parse(raw) as SavedM3EnvelopeShape
-      parsed.slices.world.currentZoneId = nextZoneId
-      parsed.slices.world.position = { x: nx, y: ny }
-      window.localStorage.setItem(key, JSON.stringify(parsed))
-    },
-    { key: SAVE_STORAGE_KEY, nextZoneId: zoneId, nx: x, ny: y },
-  )
-  await page.reload()
-  await expect(page.locator('.wuxia-status')).toHaveAttribute('data-ready', 'true')
-  await expect(page.getByTestId('offline-report-modal')).toHaveCount(0)
+  await expect(page.getByTestId('world-zone-transition-curtain')).toHaveCount(0, { timeout: 60_000 })
 }
 
 test('M3 vertical slice: 3-zone full-scene travel, Living HD-2D tiles, Thieu Lam Tu enrollment, and F5 parity', async ({
   page,
 }) => {
-  test.setTimeout(120_000)
+  test.setTimeout(300_000)
 
   const errors: string[] = []
   const failedAssetRequests: string[] = []
@@ -251,6 +195,8 @@ test('M3 vertical slice: 3-zone full-scene travel, Living HD-2D tiles, Thieu Lam
     if (res.status() >= 400) {
       failedAssetRequests.push(`HTTP ${res.status()} ${url}`)
     } else if (
+      url.includes('/assets/ws3d/original_zones/') ||
+      url.includes('/assets/ws3d/original_kits/') ||
       url.includes('/assets/ws3d/proto_zones/') ||
       url.includes('/assets/ws3d/proto_wutong/') ||
       url.includes('/assets/ws3d/maps/') ||
@@ -260,11 +206,16 @@ test('M3 vertical slice: 3-zone full-scene travel, Living HD-2D tiles, Thieu Lam
     }
   })
 
-  // 1. Boot cleanly in Thanh Phong Thon and verify WS 3D v2 scene, skin slots, and live ticks.
+  // 1. Boot cleanly in Van Te Dao, take ferry to Thach Khe Thon, verify WS 3D v2 scene and live ticks.
   await page.goto('/')
-  await expect(page.locator('.wuxia-status')).toHaveAttribute('data-ready', 'true')
-  await expect(page.getByTestId('hud-zone')).toHaveText('Thanh Phong Thôn')
-  await expect(page.getByTestId('hud-sect')).toHaveText('Vô Môn Vô Phái')
+  await enterWorldFromAuth(page)
+  await waitForWorldReady(page, 45_000)
+  await expect(page.getByTestId('hud-zone')).toHaveText('Vân Tê Đảo')
+  await openHudDrawer(page, 'sect')
+  await expect(page.getByTestId('sect-affiliation-pill')).toContainText('Vô Môn Vô Phái')
+  await closeHudDrawer(page)
+
+  await travelFromVanTeDaoToThachKhe(page)
 
   await waitForLivingZoneLoaded(page, 'zone_starter_courtyard', 6, {
     expectWater: true,
@@ -278,29 +229,28 @@ test('M3 vertical slice: 3-zone full-scene travel, Living HD-2D tiles, Thieu Lam
   const tick1 = await readSimTickCount(page)
   expect(tick1).toBeGreaterThan(tick0)
 
-  // Walk south across the stone arch bridge and village gate to South Portal -> Gia Hung Tran.
+  // Walk south via WASD across the stone arch bridge and village gate to South Portal -> Gia Hung Tran.
   const starterDiag = await readWorldSceneDiagnostics(page)
   const portalToGiaHung = starterDiag.portals.find((p) => p.targetZoneId === 'town_gia_hung')
   expect(portalToGiaHung).toBeDefined()
-  await walkWaypoints(page, [
-    [1932, 1170],
-    [1928, 1235],
-    [1920, 1300],
-    [1912, 1365],
-    [1912, 1430],
-    [1910, 1475],
-  ])
-  await clickWorldPointOnCanvas(page, portalToGiaHung!.x, 1535)
+  await walkWaypointsWithWasd(
+    page,
+    [
+      { x: 2162, y: 1520, stopRadius: 24 },
+      { x: portalToGiaHung!.x, y: portalToGiaHung!.y, stopRadius: 26 },
+    ],
+    { abortOnZoneChange: true },
+  )
 
-  // 2. Arrive in Gia Hung Tran and verify multi-tier WS 3D scene, water, glow, and 9 NPCs.
-  await expect(page.getByTestId('hud-zone')).toHaveText('Gia Hưng Trấn', { timeout: 20_000 })
+  // 2. Arrive in Thuy Van Tran and verify multi-tier WS 3D scene, water, glow, and 2 town NPCs.
+  await expect(page.getByTestId('hud-zone')).toHaveText('Thủy Vân Trấn', { timeout: 60_000 })
   await waitForLivingZoneLoaded(page, 'town_gia_hung', 8, {
     expectWater: true,
     expectGlow: true,
     minDepthLayers: 70,
-    minNpcs: 9,
+    minNpcs: 2,
   })
-  expect(loadedMapAssetUrls.some((u) => u.includes('/assets/ws3d/proto_zones/gia_hung/scene.json'))).toBe(true)
+  expect(loadedMapAssetUrls.some((u) => u.includes('/assets/ws3d/original_zones/gia_hung/scene.json'))).toBe(true)
   expect(failedAssetRequests).toEqual([])
 
   const ghTick0 = await readSimTickCount(page)
@@ -308,14 +258,30 @@ test('M3 vertical slice: 3-zone full-scene travel, Living HD-2D tiles, Thieu Lam
   const ghTick1 = await readSimTickCount(page)
   expect(ghTick1).toBeGreaterThan(ghTick0)
 
-  // Travel Gia Hung -> Quan Dao So Cap -> Chua Thieu Lam Tu along the 11-zone bidirectional portal graph.
-  await repositionSaveAnchorAndReload(page, 'town_gia_hung', 4205, 1211)
+  // Verify remote enrollment from Thuy Van Tran is blocked until visiting Thieu Lam Mountain Gate.
+  await openHudDrawer(page, 'sect')
+  await page.getByTestId('sect-card-thieu_lam').click()
+  await expect(page.getByTestId('btn-trial-thieu_lam')).toHaveCount(0)
+  await expect(page.getByTestId('sect-mountain-gate-required')).toBeVisible()
+  await expect(page.getByTestId('btn-enroll-thieu_lam')).toBeDisabled()
+  await closeHudDrawer(page)
+
+  // Travel Thuy Van Tran -> Truong Dinh Quan Dao -> Tung Duong Son Lo -> Thieu Lam Tu along real portals via WASD.
+  await page.getByTestId('btn-toggle-auto').evaluate((el) => {
+    if (el.classList.contains('is-active-gold') || el.classList.contains('is-active')) {
+      ;(el as HTMLButtonElement).click()
+    }
+  })
   const giaHungDiag = await readWorldSceneDiagnostics(page)
   const portalToRoad = giaHungDiag.portals.find((p) => p.targetZoneId === 'road_so_cap_giang_nam')
   expect(portalToRoad).toBeDefined()
-  await clickWorldPointOnCanvas(page, portalToRoad!.x, portalToRoad!.y)
+  await walkWithWasdToPoint(page, portalToRoad!.x, portalToRoad!.y, {
+    stopRadius: 34,
+    timeoutMs: 35_000,
+    abortOnZoneChange: true,
+  })
 
-  await expect(page.getByTestId('hud-zone')).toHaveText('Quan Đạo Sơ Cấp', { timeout: 20_000 })
+  await expect(page.getByTestId('hud-zone')).toHaveText('Trường Đình Quan Đạo', { timeout: 60_000 })
   await waitForLivingZoneLoaded(page, 'road_so_cap_giang_nam', 6, {
     expectWater: true,
     expectGlow: true,
@@ -323,16 +289,49 @@ test('M3 vertical slice: 3-zone full-scene travel, Living HD-2D tiles, Thieu Lam
     minNpcs: 0,
   })
 
-  await repositionSaveAnchorAndReload(page, 'road_so_cap_giang_nam', 2909, 1073)
   const roadDiag = await readWorldSceneDiagnostics(page)
-  const portalToThieuLam = roadDiag.portals.find(
+  const portalToFootThieuLam = roadDiag.portals.find(
+    (p) => p.targetZoneId === 'foot_thieu_lam',
+  )
+  expect(portalToFootThieuLam).toBeDefined()
+  await walkWaypointsWithWasd(
+    page,
+    [
+      { x: 2960, y: 1083, stopRadius: 42, timeoutMs: 28_000 },
+      { x: 2960, y: 700, stopRadius: 42, timeoutMs: 16_000 },
+      { x: 3220, y: 620, stopRadius: 42, timeoutMs: 16_000 },
+      { x: portalToFootThieuLam!.x, y: portalToFootThieuLam!.y, stopRadius: 34, timeoutMs: 18_000 },
+    ],
+    { abortOnZoneChange: true },
+  )
+
+  // Arrive in Tung Duong Son Lo and ascend north stair portal to Thieu Lam Tu.
+  await expect(page.getByTestId('hud-zone')).toHaveText('Tung Dương Sơn Lộ', { timeout: 60_000 })
+  await waitForLivingZoneLoaded(page, 'foot_thieu_lam', 6, {
+    expectWater: false,
+    expectGlow: true,
+    minDepthLayers: 50,
+    minNpcs: 0,
+  })
+  expect(
+    loadedMapAssetUrls.some((u) => u.includes('/assets/ws3d/original_zones/foot_thieu_lam/scene.json')),
+  ).toBe(true)
+  const footTlDiag = await readWorldSceneDiagnostics(page)
+  const portalToThieuLam = footTlDiag.portals.find(
     (p) => p.targetZoneId === 'sect_tung_son_thieu_lam',
   )
   expect(portalToThieuLam).toBeDefined()
-  await clickWorldPointOnCanvas(page, portalToThieuLam!.x, portalToThieuLam!.y)
+  await walkWaypointsWithWasd(
+    page,
+    [
+      { x: 1564, y: 700, stopRadius: 42, timeoutMs: 20_000 },
+      { x: portalToThieuLam!.x, y: portalToThieuLam!.y, stopRadius: 34, timeoutMs: 20_000 },
+    ],
+    { abortOnZoneChange: true },
+  )
 
-  // 3. Arrive in Chua Thieu Lam Tu and verify multi-tier temple scene, depth count, and 5 NPCs.
-  await expect(page.getByTestId('hud-zone')).toHaveText('Chùa Thiếu Lâm Tự', { timeout: 20_000 })
+  // 3. Arrive in Thieu Lam Tu and verify multi-tier temple scene, depth count, and 5 NPCs.
+  await expect(page.getByTestId('hud-zone')).toHaveText('Thiếu Lâm Tự', { timeout: 25_000 })
   await waitForLivingZoneLoaded(page, 'sect_tung_son_thieu_lam', 6, {
     expectWater: false,
     expectGlow: true,
@@ -340,7 +339,7 @@ test('M3 vertical slice: 3-zone full-scene travel, Living HD-2D tiles, Thieu Lam
     minNpcs: 5,
   })
   expect(
-    loadedMapAssetUrls.some((u) => u.includes('/assets/ws3d/proto_zones/thieu_lam/scene.json')),
+    loadedMapAssetUrls.some((u) => u.includes('/assets/ws3d/original_zones/thieu_lam/scene.json')),
   ).toBe(true)
   expect(failedAssetRequests).toEqual([])
 
@@ -349,20 +348,19 @@ test('M3 vertical slice: 3-zone full-scene travel, Living HD-2D tiles, Thieu Lam
   const tlTick1 = await readSimTickCount(page)
   expect(tlTick1).toBeGreaterThan(tlTick0)
 
-  await walkWaypoints(page, [[1990, 1900], [2095, 1900], [2103, 1961]], false)
+  await walkWaypointsWithWasd(page, [
+    { x: 2576, y: 2040, stopRadius: 26 },
+    { x: 2576, y: 1920, stopRadius: 24 },
+  ])
 
-  // 4. Open Sect drawer, complete 3 entry trials, pick branch & starter box, enroll Thieu Lam Tu.
-  await page.getByTestId('btn-drawer-sect').click()
+  // 4. Open Sect drawer physically at Thieu Lam Mountain Gate (zero fake trial buttons), pick branch & starter box, enroll, do duties, and perform real V3 Linh Hoi.
+  await openHudDrawer(page, 'sect')
   const sectPanel = page.getByTestId('sect-panel')
   await expect(sectPanel).toBeVisible()
   await expect(page.getByTestId('sect-enroll-view')).toBeVisible()
   await expect(page.getByTestId('sect-card-thieu_lam')).toBeVisible()
-
-  const trialBtn = page.getByTestId('btn-trial-thieu_lam')
-  await trialBtn.click()
-  await trialBtn.click()
-  await trialBtn.click()
-  await expect(sectPanel).toContainText('Khảo Nghiệm Nhập Môn: 3/3')
+  await expect(page.getByTestId('btn-trial-thieu_lam')).toHaveCount(0)
+  await expect(page.getByTestId('sect-mountain-gate-required')).toHaveCount(0)
 
   await page.getByTestId('btn-branch-thieu_lam-tuc_gia').click()
   await page.getByTestId('btn-branch-thieu_lam-xuat_gia').click()
@@ -371,52 +369,53 @@ test('M3 vertical slice: 3-zone full-scene travel, Living HD-2D tiles, Thieu Lam
   await expect(page.getByTestId('btn-enroll-thieu_lam')).toBeEnabled()
   await page.getByTestId('btn-enroll-thieu_lam').click()
 
-  await expect(page.getByTestId('hud-sect')).toHaveText('Thiếu Lâm Tự')
+  await expect(page.getByTestId('sect-affiliation-pill')).toContainText('Thiếu Lâm Tự')
   const activeSectView = page.getByTestId('sect-active-view')
   await expect(activeSectView).toBeVisible()
   await expect(activeSectView).toContainText('Thiếu Lâm Tự')
   await expect(activeSectView).toContainText('Phật Pháp vs Lệ Khí')
   await expect(activeSectView).toContainText('Sa Di')
-  await expect(page.getByTestId('btn-duty-weekly-chore')).toContainText('Tảo Khóa Tuần')
-  await expect(page.getByTestId('btn-duty-chant')).toContainText('Tụng Kinh Sáng')
-  await expect(page.getByTestId('btn-duty-penance')).toContainText('Diện Bích Sám Hối')
+  await expect(page.getByTestId('sect-auto-duties-list')).toBeVisible()
+  // v3.2 #C6: 0-cost instant duty buttons removed; only Lawful Exit trial and auto-duty board remain.
+  await expect(page.getByTestId('btn-duty-weekly-chore')).toHaveCount(0)
+  await expect(page.getByTestId('btn-duty-chant')).toHaveCount(0)
+  await expect(page.getByTestId('btn-duty-penance')).toHaveCount(0)
   await expect(page.getByTestId('btn-duty-clear-lawful-exit')).toContainText('Vượt Ải Xuất Sơn')
 
-  await page.getByTestId('btn-duty-chant').click()
-  await expect(activeSectView).toContainText('Cống Hiến: 25')
+  // v3.2 #C6 / v3.4: Joining Thieu Lam automatically imparts the rank-0 starter Heart Method into Tang Kinh Cac (0 cost).
+  await expect(page.getByTestId('sect-codex-count')).toHaveText('1/14')
+  await expect(page.getByTestId('sect-v3-learned-thieu_lam_thien_tong_van_thu')).toBeVisible()
+  await expect(activeSectView).toContainText('Cống Hiến: 0')
 
   const sectText = (await sectPanel.innerText()).trim()
   expect(sectText).not.toMatch(/\b(sects|npc|relay|hud|skills|elements)\.[a-z0-9_]+/i)
   expect(sectText).not.toContain('undefined')
   expect(sectText).not.toContain('NaN')
 
-  await page.getByTestId('btn-close-m2-drawer').click()
+  await closeHudDrawer(page)
 
-  // 5. Save game, verify persisted Shaolin zone + sect, and reload (F5) checking full state parity.
-  await page.getByTestId('btn-save-now').click()
+  // 5. Save game, verify persisted Shaolin sect + starter V3 Heart Method, and reload (F5) checking Law 4 home spawn + full state parity.
+  await saveProgressViaSettings(page)
   const preReloadSave = await readSavedM3Envelope(page)
-  expect(preReloadSave.version).toBe(1)
+  expect(preReloadSave.version).toBe(3)
   expect(preReloadSave.slices.world.currentZoneId).toBe('sect_tung_son_thieu_lam')
   expect(preReloadSave.slices.sect?.activeSectId).toBe('thieu_lam')
-  expect(preReloadSave.slices.sect?.contribution).toBeGreaterThanOrEqual(25)
+  expect(preReloadSave.slices.sect?.contribution).toBe(0)
+  expect(preReloadSave.slices.xinfaV3?.ownedScrollIds).toContain('thieu_lam_thien_tong_van_thu')
 
   await page.reload()
-  await expect(page.locator('.wuxia-status')).toHaveAttribute('data-ready', 'true')
+  await enterWorldFromAuth(page)
+  await waitForWorldReady(page, 45_000)
   await expect(page.getByTestId('offline-report-modal')).toHaveCount(0)
-  await expect(page.getByTestId('hud-zone')).toHaveText('Chùa Thiếu Lâm Tự')
-  await expect(page.getByTestId('hud-sect')).toHaveText('Thiếu Lâm Tự')
+  await expect(page.getByTestId('hud-zone')).toHaveText('Vân Tê Đảo')
 
-  await waitForLivingZoneLoaded(page, 'sect_tung_son_thieu_lam', 6, {
-    expectWater: false,
-    expectGlow: true,
-    minDepthLayers: 70,
-    minNpcs: 5,
-  })
-
-  await page.getByTestId('btn-drawer-sect').click()
+  await openHudDrawer(page, 'sect')
+  await expect(page.getByTestId('sect-affiliation-pill')).toContainText('Thiếu Lâm Tự')
   await expect(page.getByTestId('sect-active-view')).toContainText('Thiếu Lâm Tự')
   await expect(page.getByTestId('sect-active-view')).toContainText('Phật Pháp vs Lệ Khí')
-  await expect(page.getByTestId('sect-active-view')).toContainText('Cống Hiến: 25')
+  await expect(page.getByTestId('sect-active-view')).toContainText('Cống Hiến: 0')
+  await expect(page.getByTestId('sect-v3-learned-thieu_lam_thien_tong_van_thu')).toBeVisible()
+  await expect(page.getByTestId('sect-codex-count')).toHaveText('1/14')
 
   expect(failedAssetRequests).toEqual([])
   expect(errors).toEqual([])

@@ -5,6 +5,24 @@ import type { Ws3dCoordMapper } from './ws3dProtoSchema'
 
 const finiteNum = z.number().finite()
 
+function isFiniteNumberArrayMin4(val: unknown): val is number[] {
+  if (!Array.isArray(val) || val.length < 4) return false
+  for (let i = 0; i < val.length; i += 1) {
+    const n = val[i]
+    if (typeof n !== 'number' || !Number.isFinite(n)) return false
+  }
+  return true
+}
+
+function isBinaryFlagArrayMin4(val: unknown): val is number[] {
+  if (!Array.isArray(val) || val.length < 4) return false
+  for (let i = 0; i < val.length; i += 1) {
+    const n = val[i]
+    if (n !== 0 && n !== 1) return false
+  }
+  return true
+}
+
 export const ws3dHeightfieldSchema = z
   .object({
     minX: finiteNum,
@@ -14,8 +32,8 @@ export const ws3dHeightfieldSchema = z
     cols: z.number().int().min(2).max(2048),
     rows: z.number().int().min(2).max(2048),
     cellSizeM: z.number().finite().positive(),
-    heights: z.array(finiteNum).min(4),
-    walkable: z.array(z.number().int().min(0).max(1)).min(4),
+    heights: z.custom<number[]>(isFiniteNumberArrayMin4),
+    walkable: z.custom<number[]>(isBinaryFlagArrayMin4),
   })
   .refine((d) => d.maxX > d.minX && d.maxZ > d.minZ, {
     message: 'Heightfield bounds require maxX > minX and maxZ > minZ',

@@ -19,7 +19,7 @@ import {
   type NatalWeaponType,
 } from '../contracts/natalWeapon'
 import type { StatKey, StatModifier } from '../contracts/stats'
-import { getRealmTierIndex, type RealmId } from '../foundation/realm'
+import type { RealmId } from '../foundation/realm'
 import { computeMingJiCandidates, createDefaultMingJiTelemetry } from './MingJiSystem'
 
 export function createDefaultNatalWeaponSlice(
@@ -67,13 +67,13 @@ export function grantNatalWeaponExp(
 
 export interface NatalStageAdvanceResult {
   readonly ok: boolean
-  readonly reason?: 'max_stage_reached' | 'realm_too_low' | 'level_too_low' | 'insufficient_materials'
+  readonly reason?: 'max_stage_reached' | 'level_too_low' | 'insufficient_materials'
   readonly stage: number
 }
 
 export function advanceNatalWeaponStage(
   slice: NatalWeaponSlice,
-  playerRealmId: RealmId,
+  _playerRealmId: RealmId | undefined,
   equipmentSlice: EquipmentSlice,
 ): NatalStageAdvanceResult {
   if (slice.stage >= MAX_NATAL_WEAPON_STAGE) {
@@ -82,9 +82,6 @@ export function advanceNatalWeaponStage(
   const nextSpec = NATAL_WEAPON_STAGES.find((s) => s.stage === slice.stage + 1)
   if (!nextSpec) {
     return { ok: false, reason: 'max_stage_reached', stage: slice.stage }
-  }
-  if (getRealmTierIndex(playerRealmId) < getRealmTierIndex(nextSpec.minRealmId)) {
-    return { ok: false, reason: 'realm_too_low', stage: slice.stage }
   }
   if (slice.level < nextSpec.minLevel) {
     return { ok: false, reason: 'level_too_low', stage: slice.stage }

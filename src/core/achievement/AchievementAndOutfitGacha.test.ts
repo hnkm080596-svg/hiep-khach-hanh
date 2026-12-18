@@ -27,6 +27,16 @@ describe('M5 Achievements, Titles, Outfit Gacha, Vo Dang Offline & Save v1', () 
     })
 
     expect(WUXIA_ACHIEVEMENTS.length).toBeGreaterThanOrEqual(12)
+    // Zero achievements grant locked wardrobe currencies (outfitTokens / cosmeticSilk).
+    for (const ach of WUXIA_ACHIEVEMENTS) {
+      expect(ach.rewards.outfitTokens ?? 0, `${ach.achievementId} outfitTokens`).toBe(0)
+      expect(ach.rewards.cosmeticSilk ?? 0, `${ach.achievementId} cosmeticSilk`).toBe(0)
+    }
+    // Minh Ky and legacy Natal Weapon must never be exposed in achievements UI.
+    expect(WUXIA_ACHIEVEMENTS.some((a) => a.achievementId.includes('mingji'))).toBe(false)
+    expect(WUXIA_ACHIEVEMENTS.some((a) => a.achievementId.includes('natal'))).toBe(false)
+    expect(WUXIA_ACHIEVEMENTS.some((a) => (a.category as string) === 'natal_weapon')).toBe(false)
+    expect(WUXIA_ACHIEVEMENTS.some((a) => a.achievementId === 'ach_gear_temper_3')).toBe(true)
 
     // Locked achievement fails claim; invalid title rejected.
     expect(coord.performM5Action({ kind: 'achievement_claim', achievementId: 'ach_realm_innate' })).toEqual({
@@ -38,14 +48,16 @@ describe('M5 Achievements, Titles, Outfit Gacha, Vo Dang Offline & Save v1', () 
       reason: 'title_not_unlocked',
     })
 
-    // Advance slices cleanly via Save restore to trigger Innate/Grandmaster + Market achievements.
+    // Advance slices cleanly via Save restore to trigger Innate/Grandmaster + Gear Temper +3 + Market achievements.
     const slices = coord.getDetachedSlices()
     slices.player.realmId = 'grandmaster'
+    slices.equipment!.slotEnhanceLevels.weapon = 3
     slices.professionEconomy!.silverLedger.lifetimeMarketEarned = 250
-    expect(coord.restoreAndSettle({ version: 1, savedAtMs: nowMs, slices }, nowMs).restored).toBe(true)
+    expect(coord.restoreAndSettle({ version: 3, savedAtMs: nowMs, slices }, nowMs).restored).toBe(true)
 
     expect(coord.performM5Action({ kind: 'achievement_claim', achievementId: 'ach_realm_innate' }).ok).toBe(true)
     expect(coord.performM5Action({ kind: 'achievement_claim', achievementId: 'ach_realm_grandmaster' }).ok).toBe(true)
+    expect(coord.performM5Action({ kind: 'achievement_claim', achievementId: 'ach_gear_temper_3' }).ok).toBe(true)
     expect(coord.performM5Action({ kind: 'achievement_claim', achievementId: 'ach_market_merchant' }).ok).toBe(true)
 
     // Duplicate achievement claim fails permanently.
@@ -60,10 +72,10 @@ describe('M5 Achievements, Titles, Outfit Gacha, Vo Dang Offline & Save v1', () 
     expect(coord.performM5Action({ kind: 'title_equip', titleId: 'title_thanh_tu_tien_thien' }).ok).toBe(true)
     expect(coord.getM5Snapshot().wuxiaContent.equippedTitleId).toBe('title_thanh_tu_tien_thien')
 
-    // Market slot bonus synced safely inside [0..5] -> max consignment slots up to 13..15.
+    // Market slot bonus synced safely inside [0..5] -> max consignment slots up to 3..8.
     const market = new LocalConsignmentMarket()
     const maxSlots = market.getMaxSlots(coord.getM4Snapshot().professionEconomy)
-    expect(maxSlots).toBe(13)
+    expect(maxSlots).toBe(6)
   })
 
   it('runs exact Ch. #15 Section 2 Outfit Gacha rates & 30/90/180 pity, Silk exchange, 0 P2W combat stats, and verified published spritePackIds', () => {
@@ -77,7 +89,9 @@ describe('M5 Achievements, Titles, Outfit Gacha, Vo Dang Offline & Save v1', () 
     })
 
     const initialSnap = coord.getM5Snapshot()
-    expect(initialSnap.wuxiaContent.cosmeticGacha.outfitTokens).toBe(STARTER_OUTFIT_TOKENS)
+    expect(STARTER_OUTFIT_TOKENS).toBe(0)
+    expect(initialSnap.wuxiaContent.cosmeticGacha.outfitTokens).toBe(0)
+    expect(initialSnap.wuxiaContent.cosmeticGacha.cosmeticSilk).toBe(0)
 
     // Verify 0 P2W combat stat delta across outfit equips.
     const combatStatsBefore = coord.combatRuntime.m2Bridge.resolvePlayerStats({
@@ -93,19 +107,34 @@ describe('M5 Achievements, Titles, Outfit Gacha, Vo Dang Offline & Save v1', () 
       },
     })
 
-    // Pull 3 starter tokens -> duplicate pham pulls grant cosmeticSilk.
-    for (let i = 0; i < 3; i += 1) {
-      expect(coord.performM5Action({ kind: 'gacha_pull', count: 1 }).ok).toBe(true)
-    }
+    // Backend lock: live M5 actions reject wardrobe/gacha mutations even if dormant tokens are seeded.
+    const seededPullSlices = coord.getDetachedSlices()
+    seededPullSlices.wuxiaContent!.cosmeticGacha.outfitTokens = 3
+    seededPullSlices.wuxiaContent!.cosmeticGacha.cosmeticSilk = 700
+    expect(coord.restoreAndSettle({ version: 3, savedAtMs: nowMs, slices: seededPullSlices }, nowMs).restored).toBe(true)
     expect(coord.performM5Action({ kind: 'gacha_pull', count: 1 })).toEqual({
+      ok: false,
+      reason: 'wardrobe_gacha_locked',
+    })
+    expect(
+      coord.performM5Action({ kind: 'gacha_exchange_silk', outfitId: 'outfit_tuyet_the_vo_lam_chi_ton' }),
+    ).toEqual({ ok: false, reason: 'wardrobe_gacha_locked' })
+    expect(
+      coord.performM5Action({ kind: 'outfit_equip', outfitId: 'outfit_tuyet_the_vo_lam_chi_ton' }),
+    ).toEqual({ ok: false, reason: 'wardrobe_gacha_locked' })
+
+    // Test dormant LocalOutfitGachaRpc pull/pity/exchange/equip directly with ZERO combat stat change.
+    const rpc = new LocalOutfitGachaRpc()
+    const slices = coord.getDetachedSlices()
+    const wuxia = slices.wuxiaContent!
+    for (let i = 0; i < 3; i += 1) {
+      expect(rpc.pullOutfits({ count: 1, nowMs, wuxiaSlice: wuxia, roll01: () => 0.4 }).ok).toBe(true)
+    }
+    expect(rpc.pullOutfits({ count: 1, nowMs, wuxiaSlice: wuxia, roll01: () => 0.4 })).toEqual({
       ok: false,
       reason: 'insufficient_outfit_tokens',
     })
 
-    // Test exact 30 / 90 / 180 pity thresholds on LocalOutfitGachaRpc using 0.99 (worst-case non-pity pham roll).
-    const rpc = new LocalOutfitGachaRpc()
-    const slices = coord.getDetachedSlices()
-    const wuxia = slices.wuxiaContent!
     wuxia.cosmeticGacha.pitySinceDia = OUTFIT_PITY_THRESHOLDS.dia - 1
     wuxia.cosmeticGacha.outfitTokens = 1
     const diaPityRes = rpc.pullOutfits({ count: 1, nowMs, wuxiaSlice: wuxia, roll01: () => 0.99 })
@@ -124,23 +153,28 @@ describe('M5 Achievements, Titles, Outfit Gacha, Vo Dang Offline & Save v1', () 
     expect(tuyetRes.items?.[0]?.rarity).toBe('tuyet_the')
     expect(tuyetRes.items?.[0]?.triggeredPity).toBe('tuyet_the')
 
-    // Silk exchange + equip updates player.spritePackId cleanly with ZERO combat stat change.
     const testCoord = new SessionCoordinator({
       timeAuthority: new TimeAuthority({ wallNow: () => nowMs, monotonicNow: () => nowMs }),
     })
     const boosted = testCoord.getDetachedSlices()
-    boosted.wuxiaContent!.cosmeticGacha.cosmeticSilk = 700
-    expect(testCoord.restoreAndSettle({ version: 1, savedAtMs: nowMs, slices: boosted }, nowMs).restored).toBe(true)
+    const rpcPlayer = boosted.player
+    const rpcWuxia = boosted.wuxiaContent!
+    rpcWuxia.cosmeticGacha.cosmeticSilk = 700
     expect(
-      testCoord.performM5Action({
-        kind: 'gacha_exchange_silk',
+      rpc.exchangeSilkForOutfit({
         outfitId: 'outfit_tuyet_the_vo_lam_chi_ton',
+        wuxiaSlice: rpcWuxia,
       }).ok,
     ).toBe(true)
     expect(
-      testCoord.performM5Action({ kind: 'outfit_equip', outfitId: 'outfit_tuyet_the_vo_lam_chi_ton' }).ok,
+      rpc.equipOutfit({
+        outfitId: 'outfit_tuyet_the_vo_lam_chi_ton',
+        wuxiaSlice: rpcWuxia,
+        playerSlice: rpcPlayer,
+      }).ok,
     ).toBe(true)
-    expect(testCoord.getDetachedSlices().player.spritePackId).toBe('vo_mon_nu_dd001')
+    expect(rpcPlayer.spritePackId).toBe('vo_mon_nu_dd001')
+    expect(testCoord.restoreAndSettle({ version: 3, savedAtMs: nowMs, slices: boosted }, nowMs).restored).toBe(true)
 
     const combatStatsAfter = testCoord.combatRuntime.m2Bridge.resolvePlayerStats({
       zoneTierIndex: 0,
@@ -162,7 +196,9 @@ describe('M5 Achievements, Titles, Outfit Gacha, Vo Dang Offline & Save v1', () 
     const coord = new SessionCoordinator({
       timeAuthority: new TimeAuthority({ wallNow: () => startMs, monotonicNow: () => startMs }),
     })
-    coord.advanceSectTrial('vo_dang', 3)
+    const atVoDang = coord.getDetachedSlices()
+    atVoDang.world.currentZoneId = 'sect_vo_dang'
+    coord.restoreAndSettle({ version: 3, savedAtMs: startMs, slices: atVoDang }, startMs)
     expect(coord.enrollSect('vo_dang').ok).toBe(true)
     expect(
       coord.performSectAction({ kind: 'duty', dutyId: 'unlock_sect_item', params: { itemId: 'wudang_thuan_duong_vo_cuc' } })
@@ -193,7 +229,7 @@ describe('M5 Achievements, Titles, Outfit Gacha, Vo Dang Offline & Save v1', () 
     // Equipped unowned title rejected by strict Zod superRefine.
     const badTitle = createDefaultM2SaveV1Slices(10_000)
     badTitle.wuxiaContent.equippedTitleId = 'title_not_owned'
-    expect(saveCoord.parseAndValidateEnvelope({ version: 1, savedAtMs: 10_000, slices: badTitle }).ok).toBe(false)
+    expect(saveCoord.parseAndValidateEnvelope({ version: 3, savedAtMs: 10_000, slices: badTitle }).ok).toBe(false)
 
     // M1 legacy omit still loads cleanly.
     const m1 = createDefaultSaveV1Slices(1_000)

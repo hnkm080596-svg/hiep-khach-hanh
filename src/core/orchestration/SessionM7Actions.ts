@@ -13,17 +13,21 @@ import {
   type WorldChatMessage,
 } from '../contracts/multiplayer'
 import type { SaveV1SlicesBundle } from '../contracts/saveSlices'
+import { FIRST_SERVER_M7_ONLINE_LOCKED } from '../contracts/launchScope'
 import type { ZoneId } from '../foundation/ids'
-import { isZoneConvoyPvpEnabled } from '../multiplayer/ConvoyEscortPvpSystem'
+import { SIX_ARTS_HOMESTEAD_MODULE_ID } from '../homestead/SixArtsHomesteadModule'
+import type { GameKernel } from '../kernel/GameKernel'
 import { applyDuelStrike } from '../multiplayer/DuelSessionStateMachine'
 import type { MultiplayerShardPort } from '../multiplayer/MultiplayerShardPort'
 import type { MartialSectRegistry } from '../sect/MartialSectRegistry'
+import { isDungeonInstanceZoneId } from '../world/dungeonInstanceZones'
 import type { WorldRegionCategory, WorldZoneDef } from '../world/WorldMapContract'
-import { ensureM2SlicesPresent } from './SessionM2Actions'
+import { ensureM2SlicesPresent, resolveSessionSelfCultivatedStats } from './SessionM2Actions'
 import { ensureSectSlicePresent, getResolvedZoneDef } from './SessionM3Actions'
 import { ensureM4SlicesPresent } from './SessionM4Actions'
 import { ensureM5SlicePresent } from './SessionM5Actions'
 import { ensureM6SlicePresent } from './SessionM6Actions'
+import { syncEquipmentSilverToKernel } from './SessionSilverSync'
 
 export type M7ActionCommand =
   | { readonly kind: 'join_shard'; readonly shardId?: string | null }
@@ -106,6 +110,7 @@ export function execStepM7OnlineRuntime(input: {
   readonly dtSeconds: number
   readonly nowMs: number
 }): void {
+  if (isDungeonInstanceZoneId(input.zone.id)) return
   const sect = input.slices.sect
   const m = input.slices.multiplayer
   if (
@@ -151,23 +156,27 @@ export function execGetM7Snapshot(
   const content = ensureM5SlicePresent(slices, nowMs)
   const zone = getResolvedZoneDef(slices.world.currentZoneId) ?? defaultZone
   const regionCategory: WorldRegionCategory = zone.regionCategory ?? (zone.isSafeZone ? 'town' : 'wilderness')
-  const shards = hub.listZoneShards(zone.id, regionCategory, nowMs)
-  const shardId = multiplayer.preferredShardId ?? shards[0]?.shardId ?? `${zone.id}#1`
+  const inInstance = isDungeonInstanceZoneId(zone.id)
+  const shards = inInstance ? [] : hub.listZoneShards(zone.id, regionCategory, nowMs)
+  const shardId = inInstance ? null : (multiplayer.preferredShardId ?? shards[0]?.shardId ?? `${zone.id}#1`)
   const localStance: RemotePlayerStance = slices.combat.autoCombatEnabled ? 'combat' : 'peaceful'
-  const nearbyPeers = hub.listNearbyPeers({
-    shardId,
-    zoneId: zone.id,
-    localStance,
-    player: slices.player,
-    sect,
-    combat: slices.combat,
-    content,
-  })
+  const nearbyPeers =
+    inInstance || !shardId
+      ? []
+      : hub.listNearbyPeers({
+          shardId,
+          zoneId: zone.id,
+          localStance,
+          player: slices.player,
+          sect,
+          combat: slices.combat,
+          content,
+        })
   return {
     currentZoneId: zone.id,
     regionCategory,
     isSafeZone: zone.isSafeZone,
-    pvpEnabledInCurrentZone: isZoneConvoyPvpEnabled(zone.id, zone),
+    pvpEnabledInCurrentZone: false,
     preferredShardId: shardId,
     shards: structuredClone([...shards]),
     nearbyPeers: structuredClone([...nearbyPeers]),
@@ -258,12 +267,105 @@ function handleCoopAction(
     : { ok: false, reason: out.reason }
 }
 
+const MANUAL_CONVOY_MAX_CARGO_BY_ROUTE: Readonly<Record<string, number>> = {
+  road_so_cap_giang_nam: 360,
+  road_hiem_dia_tay_nam: 620,
+}
+
+function handleConvoyStartAction(input: {
+  readonly multiplayer: MultiplayerSlice
+  readonly hub: MultiplayerShardPort
+  readonly equipment: ReturnType<typeof ensureM2SlicesPresent>['equipment']
+  readonly kernel?: GameKernel
+  readonly hasHomesteadV3: boolean
+  readonly cmd: Extract<M7ActionCommand, { kind: 'convoy_start' }>
+  readonly nowMs: number
+}): M7ActionResult {
+  const { multiplayer, hub, equipment, kernel, hasHomesteadV3, cmd, nowMs } = input
+  const maxCargo = MANUAL_CONVOY_MAX_CARGO_BY_ROUTE[cmd.routeZoneId]
+  if (!maxCargo) {
+    return { ok: false, reason: 'invalid_convoy_route' }
+  }
+  const canonicalCargo = Math.min(maxCargo, Math.max(1, Math.round(Number.isFinite(cmd.cargoValueSilver) ? cmd.cargoValueSilver : 120)))
+  const canonicalDeposit = Math.max(0, Math.min(maxCargo, Math.round(Number.isFinite(cmd.depositSilver) ? cmd.depositSilver : 0)))
+  const r = hub.startManualConvoy({
+    multiplayer,
+    equipment,
+    routeZoneId: cmd.routeZoneId,
+    depositSilver: canonicalDeposit,
+    cargoValueSilver: canonicalCargo,
+    nowMs,
+  })
+  if (!r.ok) return { ok: false, reason: r.reason }
+  if (!multiplayer.activeConvoy) return { ok: true, details: { pvpEnabled: false } }
+  multiplayer.activeConvoy.pvpEnabled = false
+  if (hasHomesteadV3 && kernel) {
+    const v3Res = kernel.dispatchCommand({
+      moduleId: SIX_ARTS_HOMESTEAD_MODULE_ID,
+      action: 'start_pve_convoy',
+      payload: {
+        convoyId: multiplayer.activeConvoy.convoyId,
+        routeId: cmd.routeZoneId,
+        activityCostOnComplete: 25,
+        rewardSilver: canonicalCargo,
+      },
+    })
+    if (!v3Res.ok) {
+      equipment.silver += canonicalDeposit
+      multiplayer.activeConvoy = null
+      return { ok: false, reason: v3Res.reason }
+    }
+  }
+  return { ok: true, details: { pvpEnabled: false } }
+}
+
+function handleConvoyDeliverAction(input: {
+  readonly slices: SaveV1SlicesBundle
+  readonly multiplayer: MultiplayerSlice
+  readonly hub: MultiplayerShardPort
+  readonly equipment: ReturnType<typeof ensureM2SlicesPresent>['equipment']
+  readonly professionEconomy: ReturnType<typeof ensureM4SlicesPresent>['professionEconomy']
+  readonly kernel?: GameKernel
+  readonly hasHomesteadV3: boolean
+  readonly nowMs: number
+}): M7ActionResult {
+  const { slices, multiplayer, hub, equipment, professionEconomy, kernel, hasHomesteadV3, nowMs } = input
+  if (hasHomesteadV3 && kernel) {
+    const convoy = multiplayer.activeConvoy
+    if (!convoy) return { ok: false, reason: 'no_active_convoy' }
+    if (convoy.progress01 < 0.9999) return { ok: false, reason: 'convoy_incomplete' }
+    const v3Done = kernel.dispatchCommand({
+      moduleId: SIX_ARTS_HOMESTEAD_MODULE_ID,
+      action: 'complete_pve_convoy',
+      payload: { silverLedger: professionEconomy.silverLedger, skipUnitStatsCredit: true },
+    })
+    if (!v3Done.ok) return { ok: false, reason: v3Done.reason }
+    const remainingRatio = Math.max(0, 1 - convoy.robbedFraction)
+    const depositRefunded = Math.round(convoy.depositSilver * remainingRatio)
+    const creditedRewardSilver = typeof v3Done.data?.rewardSilver === 'number' ? v3Done.data.rewardSilver : 0
+    equipment.silver += depositRefunded + creditedRewardSilver
+    multiplayer.activeConvoy = null
+    return { ok: true, details: { creditedRewardSilver, depositRefunded } }
+  }
+  const r = hub.deliverManualConvoy({
+    multiplayer,
+    equipment,
+    profession: professionEconomy,
+    selfLucCanSum: resolveSessionSelfCultivatedStats(slices, kernel).lucCanSum,
+    nowMs,
+  })
+  return r.ok
+    ? { ok: true, details: { creditedRewardSilver: r.creditedRewardSilver, depositRefunded: r.depositRefunded } }
+    : { ok: false, reason: r.reason }
+}
+
 function handleConvoyAction(input: {
   readonly slices: SaveV1SlicesBundle
   readonly multiplayer: MultiplayerSlice
   readonly hub: MultiplayerShardPort
   readonly sectRegistry: MartialSectRegistry
   readonly zone: WorldZoneDef
+  readonly kernel?: GameKernel
   readonly cmd: Extract<
     M7ActionCommand,
     | { kind: 'convoy_start' }
@@ -275,20 +377,12 @@ function handleConvoyAction(input: {
   >
   readonly nowMs: number
 }): M7ActionResult {
-  const { slices, multiplayer, hub, sectRegistry, zone, cmd, nowMs } = input
+  const { slices, multiplayer, hub, kernel, cmd, nowMs } = input
   const { equipment } = ensureM2SlicesPresent(slices)
   const { professionEconomy } = ensureM4SlicesPresent(slices, nowMs)
-  const sect = ensureSectSlicePresent(slices)
+  const hasHomesteadV3 = Boolean(kernel?.hasModule(SIX_ARTS_HOMESTEAD_MODULE_ID))
   if (cmd.kind === 'convoy_start') {
-    const r = hub.startManualConvoy({
-      multiplayer,
-      equipment,
-      routeZoneId: cmd.routeZoneId,
-      depositSilver: cmd.depositSilver,
-      cargoValueSilver: cmd.cargoValueSilver,
-      nowMs,
-    })
-    return r.ok ? { ok: true, details: { pvpEnabled: r.data?.pvpEnabled } } : { ok: false, reason: r.reason }
+    return handleConvoyStartAction({ multiplayer, hub, equipment, kernel, hasHomesteadV3, cmd, nowMs })
   }
   if (cmd.kind === 'convoy_advance') {
     if (!multiplayer.activeConvoy) return { ok: false, reason: 'no_active_convoy' }
@@ -296,36 +390,38 @@ function handleConvoyAction(input: {
     return { ok: true, details: { progress01: multiplayer.activeConvoy.progress01 } }
   }
   if (cmd.kind === 'convoy_deliver') {
-    const r = hub.deliverManualConvoy({
-      multiplayer,
-      equipment,
-      profession: professionEconomy,
-      realmId: slices.player.realmId,
-      nowMs,
+    return handleConvoyDeliverAction({
+      slices, multiplayer, hub, equipment, professionEconomy, kernel, hasHomesteadV3, nowMs,
     })
-    return r.ok ? { ok: true, details: { creditedRewardSilver: r.creditedRewardSilver, depositRefunded: r.depositRefunded } } : { ok: false, reason: r.reason }
   }
-  if (cmd.kind === 'convoy_pk_telegraph') {
-    const r = hub.initiateConvoyPkTelegraph({ multiplayer, sect, sectRegistry, zone })
-    return r.ok ? { ok: true, details: r.data } : { ok: false, reason: r.reason }
-  }
-  if (cmd.kind === 'convoy_pk_robbery') {
-    const r = hub.triggerConvoyPkRobbery({
-      multiplayer,
-      sect,
-      sectRegistry,
-      zone,
-      targetConvoyCargoSilver: cmd.targetConvoyCargoSilver,
-      elapsedTelegraphSec: cmd.elapsedTelegraphSec,
-      robberyFraction: cmd.robberyFraction,
-    })
-    return r.ok ? { ok: true, details: { stolenSilver: r.stolenSilver, satKhiAfter: r.satKhiAfter, wantedBountySilver: r.wantedBountySilver } } : { ok: false, reason: r.reason }
-  }
-  const r = hub.settleWantedCaptureLevelA({ multiplayer, equipment, sect, sectRegistry, fineSilver: cmd.fineSilver, nowMs })
-  return r.ok
-    ? { ok: true, details: { confiscatedContrabandSilver: r.confiscatedContrabandSilver, finePaidSilver: r.finePaidSilver, prisonDebuffUntilMs: r.prisonDebuffUntilMs } }
-    : { ok: false, reason: r.reason }
+  return { ok: false, reason: 'pvp_convoy_dormant' }
 }
+
+function isDuelM7Command(
+  cmd: M7ActionCommand,
+): cmd is Extract<M7ActionCommand, { readonly kind: `duel_${string}` }> {
+  return cmd.kind.startsWith('duel_')
+}
+
+function isCoopM7Command(
+  cmd: M7ActionCommand,
+): cmd is Extract<M7ActionCommand, { readonly kind: `coop_${string}` }> {
+  return cmd.kind.startsWith('coop_')
+}
+
+const LOCKED_LAUNCH_M7_KINDS: ReadonlySet<string> = new Set([
+  'join_shard',
+  'post_chat',
+  'duel_invite',
+  'duel_accept',
+  'duel_strike',
+  'duel_finish',
+  'coop_create',
+  'coop_join',
+  'coop_begin_starting',
+  'coop_activate',
+  'coop_complete',
+])
 
 export function execPerformM7Action(input: {
   readonly slices: SaveV1SlicesBundle
@@ -334,12 +430,19 @@ export function execPerformM7Action(input: {
   readonly defaultZone: WorldZoneDef
   readonly cmd: M7ActionCommand
   readonly nowMs: number
+  readonly kernel?: GameKernel
 }): M7ActionResult {
-  const { slices, hub, sectRegistry, defaultZone, cmd, nowMs } = input
+  const { slices, hub, sectRegistry, defaultZone, cmd, nowMs, kernel } = input
   const multiplayer = ensureM7SlicePresent(slices)
   const sect = ensureSectSlicePresent(slices)
   const zone = getResolvedZoneDef(slices.world.currentZoneId) ?? defaultZone
+  if (FIRST_SERVER_M7_ONLINE_LOCKED && LOCKED_LAUNCH_M7_KINDS.has(cmd.kind)) {
+    return { ok: false, reason: 'feature_not_open_yet' }
+  }
   if (cmd.kind === 'join_shard') {
+    if (isDungeonInstanceZoneId(zone.id)) {
+      return { ok: false, reason: 'in_dungeon_instance' }
+    }
     const category: WorldRegionCategory = zone.regionCategory ?? (zone.isSafeZone ? 'town' : 'wilderness')
     const shard = hub.joinZoneShard({ zoneId: zone.id, regionCategory: category, preferredShardId: cmd.shardId ?? null, nowMs })
     multiplayer.preferredShardId = shard.shardId
@@ -356,11 +459,18 @@ export function execPerformM7Action(input: {
     })
     return { ok: true }
   }
-  if (cmd.kind === 'duel_invite' || cmd.kind === 'duel_accept' || cmd.kind === 'duel_strike' || cmd.kind === 'duel_finish') {
-    return handleDuelAction(slices, multiplayer, hub, cmd, nowMs)
+  const beforeSilver = slices.equipment?.silver ?? 0
+  const res = isDuelM7Command(cmd)
+    ? handleDuelAction(slices, multiplayer, hub, cmd, nowMs)
+    : isCoopM7Command(cmd)
+      ? handleCoopAction(slices, multiplayer, hub, cmd, nowMs)
+      : handleConvoyAction({ slices, multiplayer, hub, sectRegistry, zone, kernel, cmd, nowMs })
+  if (
+    kernel &&
+    slices.equipment &&
+    (slices.equipment.silver !== beforeSilver || (res.ok && (cmd.kind === 'convoy_start' || cmd.kind === 'convoy_deliver')))
+  ) {
+    syncEquipmentSilverToKernel(kernel, slices)
   }
-  if (cmd.kind === 'coop_create' || cmd.kind === 'coop_join' || cmd.kind === 'coop_begin_starting' || cmd.kind === 'coop_activate' || cmd.kind === 'coop_complete') {
-    return handleCoopAction(slices, multiplayer, hub, cmd, nowMs)
-  }
-  return handleConvoyAction({ slices, multiplayer, hub, sectRegistry, zone, cmd, nowMs })
+  return res
 }

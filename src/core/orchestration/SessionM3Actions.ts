@@ -1,7 +1,6 @@
 // Authoritative M3 World Travel, NPC Interaction, and Martial Sect action handlers.
 // Keeps SessionCoordinator thin (< 400 LOC) with 0 concrete sectId branches (Rule A13).
 
-import { PROFESSION_HEART_METHODS } from '../../data/heart-methods/heartMethodsCatalog'
 import {
   DEFAULT_PRODUCTION_ZONE_ENTRIES,
   getWorldZoneOrM3Catalog,
@@ -10,16 +9,25 @@ import {
 import { findZoneRoute, type ZoneRouteGuidance } from '../world/WorldZoneGraph'
 import type { SaveV1SlicesBundle, WorldSlice } from '../contracts/saveSlices'
 import { getWorldZone, registerProductionZone } from '../world/WorldZoneRegistry'
+import { isDungeonInstanceZoneId } from '../world/dungeonInstanceZones'
 import type { SectActionOutcome, SectCombatGaugeSnapshot, SectSlice } from '../contracts/sect'
 import type { ElementType } from '../foundation/element'
 import type { ZoneId } from '../foundation/ids'
-import { unlockProfessionHeartMethod } from '../heart-method/HeartMethodSystem'
+import type { GameKernel } from '../kernel/GameKernel'
+import { isTravelBlockedByPveConvoy } from '../homestead/HomesteadSystem'
 import { interactWithZoneNpc, type NpcInteractionOutcome } from '../npc/NpcInteractionAuthority'
-import type { SectAlignment, SectModuleContentCatalog, SectRankDuty } from '../sect/MartialSectKit'
+import type {
+  SectAlignment,
+  SectAvailability,
+  SectModuleContentCatalog,
+  SectRankDuty,
+  SectV3ScrollCodexEntry,
+} from '../sect/MartialSectKit'
 import type { MartialSectRegistry } from '../sect/MartialSectRegistry'
+import { claimSectAutoDuty, ensureSectDutyBoardSynced } from '../sect/sectAutoDutyBoard'
+import { resolveFinalUnitCost } from '../equipment/MerchantPricing'
 import {
   addSectContribution,
-  adjustSectMerchantPrice,
   advanceSectEntryTrial,
   betraySect,
   changeSectKillingIntent,
@@ -35,12 +43,20 @@ import {
 import type { WorldZoneDef } from '../world/WorldMapContract'
 import {
   fastTravelToRelay,
+  teleportToZone,
+  teleportViaBoat,
   traversePortal,
   unlockNearbyRelayStations,
+  validateFastTravelToRelay,
+  validateTeleportToZone,
+  validateTeleportViaBoat,
+  validateTraversePortal,
   type PortalTravelOutcome,
   type TravelAuthorityContext,
 } from '../world/WorldTravelSystem'
 import { ensureM2SlicesPresent } from './SessionM2Actions'
+
+export type { PortalTravelOutcome }
 
 export type SectActionCommand =
   | { readonly kind: 'add_contribution'; readonly delta: number }
@@ -48,14 +64,18 @@ export type SectActionCommand =
   | { readonly kind: 'leave_lawfully' }
   | { readonly kind: 'betray_sect'; readonly reason?: 'voluntary' | 'expelled' }
   | { readonly kind: 'adjust_sat_khi'; readonly delta: number }
+  | { readonly kind: 'claim_auto_duty'; readonly dutyKey: string }
   | { readonly kind: 'duty'; readonly dutyId: string; readonly params?: Record<string, unknown> }
 
 interface SectSummaryMeta {
   readonly sectId: string
   readonly sectElement: ElementType
   readonly alignment: SectAlignment
+  readonly availability: SectAvailability
+  readonly hubZoneId: ZoneId
   readonly trialQuestIds: readonly string[]
   readonly ranksAndDuties: readonly SectRankDuty[]
+  readonly v3CodexScrolls: readonly SectV3ScrollCodexEntry[]
   readonly content?: SectModuleContentCatalog
 }
 
@@ -102,90 +122,222 @@ export function listResolvedTravelZones(): readonly WorldZoneDef[] {
 }
 
 export function execStepWorldRelayUnlocks(world: WorldSlice, zone: WorldZoneDef): readonly string[] {
-  return unlockNearbyRelayStations(world, zone)
+  const newlyUnlocked = [...unlockNearbyRelayStations(world, zone)]
+  if (
+    world.currentZoneId === 'town_gia_hung' &&
+    zone.id === 'town_gia_hung' &&
+    !world.unlockedRelayStationIds.includes('relay_town_gia_hung')
+  ) {
+    world.unlockedRelayStationIds.push('relay_town_gia_hung')
+    newlyUnlocked.push('relay_town_gia_hung')
+  }
+  return newlyUnlocked
+}
+
+function buildReadonlyTravelContext(
+  slices: SaveV1SlicesBundle,
+  sectRegistry: MartialSectRegistry,
+): TravelAuthorityContext {
+  const sect = slices.sect
+  const activeSectId = sect?.activeSectId ?? null
+  const mod = sectRegistry.get(activeSectId)
+  const activePveConvoy = Boolean(
+    slices.sixArtsHomestead && isTravelBlockedByPveConvoy(slices.sixArtsHomestead),
+  )
+  return {
+    activePveConvoy,
+    satKhi: sect?.satKhi ?? 0,
+    pkComplianceHook: mod?.ports.pkComplianceHook,
+    sectState: activeSectId ? (sect?.sectStateById[activeSectId] ?? {}) : {},
+  }
 }
 
 function buildTravelContext(
   slices: SaveV1SlicesBundle,
   sectRegistry: MartialSectRegistry,
-  inBreakthroughArena: boolean,
 ): TravelAuthorityContext {
-  const sect = ensureSectSlicePresent(slices)
-  const mod = sectRegistry.get(sect.activeSectId)
-  return {
-    inBreakthroughArena,
-    satKhi: sect.satKhi,
-    pkComplianceHook: mod?.ports.pkComplianceHook,
-    sectState: sect.activeSectId ? (sect.sectStateById[sect.activeSectId] ?? {}) : {},
+  ensureSectSlicePresent(slices)
+  return buildReadonlyTravelContext(slices, sectRegistry)
+}
+
+function resolveRelayIdForTravel(
+  targetRelayOrZoneId: string,
+  unlockedRelayIds: readonly string[],
+  zones: readonly WorldZoneDef[],
+): string {
+  for (const z of zones) {
+    if (z.relayStations.some((r) => r.id === targetRelayOrZoneId)) return targetRelayOrZoneId
   }
+  const byZone = zones.find((z) => z.id === targetRelayOrZoneId)
+  if (!byZone) return targetRelayOrZoneId
+  const unlocked = byZone.relayStations.find((r) => unlockedRelayIds.includes(r.id))
+  return unlocked?.id ?? byZone.relayStations[0]?.id ?? targetRelayOrZoneId
+}
+
+export function execCanTraverseWorldPortal(
+  slices: SaveV1SlicesBundle,
+  portalId: string,
+  sectRegistry: MartialSectRegistry,
+  inCombat: boolean,
+): PortalTravelOutcome {
+  if (isDungeonInstanceZoneId(slices.world.currentZoneId)) return { ok: false, reason: 'in_dungeon_instance' }
+  if (inCombat) return { ok: false, reason: 'locked_in_combat' }
+  const zone = getWorldZoneOrM3Catalog(slices.world.currentZoneId)
+  const portal = zone?.portals.find((p) => p.id === portalId)
+  if (!portal) return { ok: false, reason: 'portal_not_found' }
+  const targetZone = getWorldZoneOrM3Catalog(portal.targetZoneId)
+  return validateTraversePortal(slices.world, portal, buildReadonlyTravelContext(slices, sectRegistry), targetZone)
+}
+
+export function execCanFastTravelRelay(
+  slices: SaveV1SlicesBundle,
+  targetRelayOrZoneId: string,
+  sectRegistry: MartialSectRegistry,
+  inCombat: boolean,
+): PortalTravelOutcome {
+  if (isDungeonInstanceZoneId(slices.world.currentZoneId)) return { ok: false, reason: 'in_dungeon_instance' }
+  if (inCombat) return { ok: false, reason: 'locked_in_combat' }
+  if (slices.multiplayer?.activeConvoy) return { ok: false, reason: 'convoy_blocks_fast_travel' }
+  const zones = listAllTravelZones()
+  const resolvedRelayId = resolveRelayIdForTravel(targetRelayOrZoneId, slices.world.unlockedRelayStationIds, zones)
+  return validateFastTravelToRelay(slices.world, resolvedRelayId, zones, buildReadonlyTravelContext(slices, sectRegistry))
+}
+
+export function execCanTeleportViaBoat(
+  slices: SaveV1SlicesBundle,
+  targetZoneId: ZoneId,
+  sectRegistry: MartialSectRegistry,
+  inCombat: boolean,
+): PortalTravelOutcome {
+  if (isDungeonInstanceZoneId(slices.world.currentZoneId)) return { ok: false, reason: 'in_dungeon_instance' }
+  if (inCombat) return { ok: false, reason: 'locked_in_combat' }
+  if (slices.multiplayer?.activeConvoy) return { ok: false, reason: 'convoy_blocks_fast_travel' }
+  return validateTeleportViaBoat(slices.world, targetZoneId, listAllTravelZones(), buildReadonlyTravelContext(slices, sectRegistry))
+}
+
+export function execCanTeleportToZone(
+  slices: Readonly<SaveV1SlicesBundle>,
+  targetZoneId: ZoneId,
+  sectRegistry: MartialSectRegistry,
+  inCombat: boolean,
+): PortalTravelOutcome {
+  if (isDungeonInstanceZoneId(slices.world.currentZoneId)) return { ok: false, reason: 'in_dungeon_instance' }
+  if (inCombat) return { ok: false, reason: 'locked_in_combat' }
+  if (slices.multiplayer?.activeConvoy) return { ok: false, reason: 'convoy_blocks_fast_travel' }
+  return validateTeleportToZone(slices.world, targetZoneId, listAllTravelZones(), buildReadonlyTravelContext(slices, sectRegistry))
+}
+
+export function execPrepareCrossZoneRespawn(
+  slices: SaveV1SlicesBundle,
+  targetZoneId: ZoneId,
+): PortalTravelOutcome {
+  const targetZone = getWorldZoneOrM3Catalog(targetZoneId)
+  if (!targetZone) return { ok: false, reason: 'unknown_destination' }
+  slices.world.currentZoneId = targetZone.id
+  slices.world.position = { x: targetZone.safeSpawn.x, y: targetZone.safeSpawn.y }
+  if (!slices.world.unlockedZoneIds.includes(targetZone.id)) {
+    slices.world.unlockedZoneIds.push(targetZone.id)
+  }
+  slices.combat.lastHpRatio = 0.3
+  slices.combat.lastMpRatio = 0.3
+  slices.player.isCultivatingChuThien = false
+  return { ok: true, destinationZoneId: targetZone.id }
 }
 
 export function execTraverseWorldPortal(
   slices: SaveV1SlicesBundle,
   portalId: string,
-  inBreakthroughArena: boolean,
   sectRegistry: MartialSectRegistry,
 ): PortalTravelOutcome {
+  if (isDungeonInstanceZoneId(slices.world.currentZoneId)) return { ok: false, reason: 'in_dungeon_instance' }
   const zone = getWorldZoneOrM3Catalog(slices.world.currentZoneId)
   const portal = zone?.portals.find((p) => p.id === portalId)
   if (!portal) return { ok: false, reason: 'portal_not_found' }
-  return traversePortal(slices.world, portal, buildTravelContext(slices, sectRegistry, inBreakthroughArena))
+  const targetZone = getWorldZoneOrM3Catalog(portal.targetZoneId)
+  return traversePortal(slices.world, portal, buildTravelContext(slices, sectRegistry), targetZone)
 }
 
 export function execFastTravelRelay(
   slices: SaveV1SlicesBundle,
   targetRelayId: string,
-  inBreakthroughArena: boolean,
   sectRegistry: MartialSectRegistry,
+  _kernel?: GameKernel,
 ): PortalTravelOutcome {
+  if (isDungeonInstanceZoneId(slices.world.currentZoneId)) return { ok: false, reason: 'in_dungeon_instance' }
   if (slices.multiplayer?.activeConvoy) {
     return { ok: false, reason: 'convoy_blocks_fast_travel' }
   }
+  const zones = listAllTravelZones()
+  const resolvedRelayId = resolveRelayIdForTravel(targetRelayId, slices.world.unlockedRelayStationIds, zones)
   return fastTravelToRelay(
     slices.world,
-    targetRelayId,
+    resolvedRelayId,
+    zones,
+    buildTravelContext(slices, sectRegistry),
+  )
+}
+
+export function execTeleportViaBoat(
+  slices: SaveV1SlicesBundle,
+  targetZoneId: ZoneId,
+  sectRegistry: MartialSectRegistry,
+  _kernel?: GameKernel,
+): PortalTravelOutcome {
+  if (isDungeonInstanceZoneId(slices.world.currentZoneId)) return { ok: false, reason: 'in_dungeon_instance' }
+  if (slices.multiplayer?.activeConvoy) {
+    return { ok: false, reason: 'convoy_blocks_fast_travel' }
+  }
+  return teleportViaBoat(
+    slices.world,
+    targetZoneId,
     listAllTravelZones(),
-    buildTravelContext(slices, sectRegistry, inBreakthroughArena),
+    buildTravelContext(slices, sectRegistry),
+  )
+}
+
+export function execTeleportToZone(
+  slices: SaveV1SlicesBundle,
+  targetZoneId: ZoneId,
+  sectRegistry: MartialSectRegistry,
+): PortalTravelOutcome {
+  if (isDungeonInstanceZoneId(slices.world.currentZoneId)) return { ok: false, reason: 'in_dungeon_instance' }
+  if (slices.multiplayer?.activeConvoy) {
+    return { ok: false, reason: 'convoy_blocks_fast_travel' }
+  }
+  return teleportToZone(
+    slices.world,
+    targetZoneId,
+    listAllTravelZones(),
+    buildTravelContext(slices, sectRegistry),
   )
 }
 
 export function execInteractWorldNpc(
   slices: SaveV1SlicesBundle,
   npcId: string,
-  inBreakthroughArena: boolean,
   sectRegistry: MartialSectRegistry,
 ): NpcInteractionOutcome {
   const zone = getWorldZoneOrM3Catalog(slices.world.currentZoneId)
   if (!zone) return { ok: false, reason: 'npc_not_found' }
   const sect = ensureSectSlicePresent(slices)
   const mod = sectRegistry.get(sect.activeSectId)
-  const outcome = interactWithZoneNpc(slices.world, zone, npcId, {
+  return interactWithZoneNpc(slices.world, zone, npcId, {
     satKhi: sect.satKhi,
     activeSectId: sect.activeSectId,
-    inBreakthroughArena,
     merchantPriceHook: mod?.ports.merchantPriceHook,
     sectState: sect.activeSectId ? (sect.sectStateById[sect.activeSectId] ?? {}) : {},
   })
-  if (outcome.ok && outcome.kind === 'open_profession_master') {
-    const apprentice = PROFESSION_HEART_METHODS.find(
-      (m) => m.element === outcome.professionElement && m.rarity === 'common',
-    )
-    if (apprentice) {
-      unlockProfessionHeartMethod({
-        progressionSlice: ensureM2SlicesPresent(slices).progression,
-        professionMethod: apprentice,
-      })
-    }
-  }
-  return outcome
 }
 
 export function execGetSectStateSnapshot(
   slices: SaveV1SlicesBundle,
   sectRegistry: MartialSectRegistry,
+  nowMs = 0,
+  activePassiveIds?: readonly string[],
 ): SectUiSnapshot {
   const { progression } = ensureM2SlicesPresent(slices)
   const sect = ensureSectSlicePresent(slices)
+  if (sect.activeSectId) ensureSectDutyBoardSynced(sect, nowMs)
   const availableSects: SectSummaryMeta[] = sectRegistry
     .listRegisteredIds()
     .map((id) => sectRegistry.get(id))
@@ -194,15 +346,18 @@ export function execGetSectStateSnapshot(
       sectId: mod.identity.sectId,
       sectElement: mod.identity.sectElement,
       alignment: mod.identity.alignment,
+      availability: mod.identity.availability ?? 'live',
+      hubZoneId: mod.identity.hubZoneId,
       trialQuestIds: [...mod.entryTrial.trialQuestIds],
       ranksAndDuties: [...mod.ranksAndDuties],
+      v3CodexScrolls: [...(mod.heartMethods.v3CodexScrolls ?? [])],
       ...(mod.content ? { content: mod.content } : {}),
     }))
 
   return {
     sect: structuredClone(sect),
-    gauge: evaluateActiveSectCombatGauge(sect, progression, sectRegistry),
-    equippedPassiveWeight: evaluateEquippedPassiveWeights(sect, progression, sectRegistry),
+    gauge: evaluateActiveSectCombatGauge(sect, progression, sectRegistry, activePassiveIds, nowMs),
+    equippedPassiveWeight: evaluateEquippedPassiveWeights(sect, progression, sectRegistry, activePassiveIds),
     redNameRelayExempt: isSectRelayExemptFromRedName(sect, sectRegistry),
     availableSects,
   }
@@ -229,7 +384,7 @@ export function execEnrollSect(
 ): SectActionOutcome {
   const { progression } = ensureM2SlicesPresent(slices)
   const sect = ensureSectSlicePresent(slices)
-  return enrollIntoSect({
+  const outcome = enrollIntoSect({
     playerSlice: slices.player,
     progressionSlice: progression,
     combatSlice: slices.combat,
@@ -237,9 +392,14 @@ export function execEnrollSect(
     registry: sectRegistry,
     sectId,
     nowMs,
+    currentZoneId: slices.world.currentZoneId,
     branch,
     starterCombatKitId,
   })
+  if (outcome.ok) {
+    ensureSectDutyBoardSynced(sect, nowMs)
+  }
+  return outcome
 }
 
 export function execPerformSectAction(
@@ -247,11 +407,25 @@ export function execPerformSectAction(
   sectRegistry: MartialSectRegistry,
   cmd: SectActionCommand,
   nowMs: number,
+  ownedV3ScrollIds?: readonly string[],
+  activePassiveIds?: readonly string[],
+  availableActivityEnergy?: number,
 ): SectActionOutcome {
   const { progression } = ensureM2SlicesPresent(slices)
   const sect = ensureSectSlicePresent(slices)
   if (cmd.kind === 'add_contribution') return addSectContribution(sect, cmd.delta)
   if (cmd.kind === 'promote_rank') return promoteSectRank(sect, sectRegistry)
+  if (cmd.kind === 'claim_auto_duty') {
+    const claimed = claimSectAutoDuty(sect, cmd.dutyKey, nowMs, sectRegistry)
+    if (!claimed.ok) return { ok: false, reason: claimed.reason }
+    return {
+      ok: true,
+      sectId: sect.activeSectId,
+      rankId: sect.rankId,
+      contribution: sect.contribution,
+      gauge: evaluateActiveSectCombatGauge(sect, progression, sectRegistry, activePassiveIds, nowMs),
+    }
+  }
   if (cmd.kind === 'leave_lawfully') {
     return leaveSectLawfully({
       playerSlice: slices.player,
@@ -284,6 +458,9 @@ export function execPerformSectAction(
     sectSlice: sect,
     registry: sectRegistry,
     wallNowMs: nowMs,
+    ...(availableActivityEnergy !== undefined ? { availableActivityEnergy } : {}),
+    ownedV3ScrollIds: ownedV3ScrollIds ?? slices.xinfaV3?.ownedScrollIds,
+    activePassiveIds,
   })
 }
 
@@ -293,13 +470,14 @@ export function execEvaluateSectMerchantPrice(
   itemId: string,
   baseSilver: number,
 ): number {
+  ensureSectSlicePresent(slices)
   const zoneTaxExempt =
     getResolvedZoneDef(slices.world.currentZoneId)?.taxPunishExemptForEvilSect === true
-  return adjustSectMerchantPrice(
-    ensureSectSlicePresent(slices),
-    sectRegistry,
-    itemId,
+  return resolveFinalUnitCost({
+    slices,
+    entryId: itemId,
     baseSilver,
+    sectRegistry,
     zoneTaxExempt,
-  )
+  }).finalPrice
 }

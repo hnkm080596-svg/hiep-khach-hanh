@@ -6,12 +6,14 @@
 import * as THREE from 'three'
 import type { SkillVfxEvent } from '@/core/contracts/worldRuntime'
 import { createGoldenCrescentBladeGeometry } from './ws3dGoldenCrescentMesh'
+import { swapWs3dMaterialMap } from './ws3dMaterialPolicy'
 import { Ws3dSaberAfterimageController, type HeroAfterimageSpawnerFn } from './ws3dSaberAfterimages'
-import { computeSubUvOffset, type Ws3dVfxAssetBank, type Ws3dVfxMeshKind } from './ws3dVfxAssetBank'
+import { computeSubUvOffset, WS3D_VFX_MESH_KINDS, type Ws3dVfxAssetBank, type Ws3dVfxMeshKind } from './ws3dVfxAssetBank'
 import type { Ws3dVfxDecalManager } from './ws3dVfxDecals'
 import type { Ws3dVfxPools } from './ws3dVfxPools'
 import type { ShaolinVfxDispatchContext } from './ws3dVfxShaolinBursts'
 import {
+  applySaberAnchorOffset,
   applySaberMeshPose,
   createPhapTuongRig,
   createSaberLayerMaterial,
@@ -24,9 +26,15 @@ import {
 const LAYER_POOL_SIZE = 48
 const DEBRIS_POOL_SIZE = 10
 const NOOP_RAYCAST = (): void => undefined
+const HERO_FOLLOW_IMPULSE_PRESETS = new Set([
+  'nm_tu_bi_phap_tuong_roar', 'nm_bat_phuong_wave', 'nm_nhat_thiem_reappear_slash', 'nm_nhat_thiem_wave',
+])
 
 interface PooledSaberSlot {
-  readonly mesh: THREE.Mesh; readonly material: THREE.ShaderMaterial
+  readonly mesh: THREE.Mesh
+  readonly additiveMaterial: THREE.ShaderMaterial
+  readonly normalMaterial: THREE.ShaderMaterial
+  material: THREE.ShaderMaterial
   active: boolean; spec: SaberVfxLayerSpec | null
   delayRemainingSec: number; elapsedSec: number; durationSec: number
   originX: number; originY: number; originZ: number; heroAimYawRad: number
@@ -55,6 +63,7 @@ export class Ws3dShaolinSaberVfxController {
   private readonly phapTuong: PhapTuongRig
   private readonly billboardGeo = new THREE.PlaneGeometry(1, 1)
   private readonly crescentGeo = createGoldenCrescentBladeGeometry()
+  private readonly longCrescentGeo = createGoldenCrescentBladeGeometry(0.5)
   private readonly slotPool: PooledSaberSlot[] = []
   private readonly debrisPool: BallisticMagmaShard[] = []
   private readonly pendingImpulses: PendingSaberImpulse[] = []
@@ -75,11 +84,12 @@ export class Ws3dShaolinSaberVfxController {
 
     const fallback = assetBank.getFallbackTexture()
     for (let i = 0; i < LAYER_POOL_SIZE; i += 1) {
-      const material = createSaberLayerMaterial(fallback)
-      const mesh = new THREE.Mesh(this.billboardGeo, material)
+      const additiveMaterial = createSaberLayerMaterial(fallback, THREE.AdditiveBlending)
+      const normalMaterial = createSaberLayerMaterial(fallback, THREE.NormalBlending)
+      const mesh = new THREE.Mesh(this.billboardGeo, additiveMaterial)
       mesh.visible = false; mesh.renderOrder = 16; mesh.raycast = NOOP_RAYCAST
       this.slotPool.push({
-        mesh, material, active: false, spec: null, delayRemainingSec: 0, elapsedSec: 0, durationSec: 0.3,
+        mesh, additiveMaterial, normalMaterial, material: additiveMaterial, active: false, spec: null, delayRemainingSec: 0, elapsedSec: 0, durationSec: 0.3,
         originX: 0, originY: 0, originZ: 0, heroAimYawRad: 0, orbitIndex: 0, orbitTotal: 1, orbitRadiusM: 0,
       })
       this.root.add(mesh)
@@ -124,7 +134,10 @@ export class Ws3dShaolinSaberVfxController {
     this.impulseCallback = ctx.onImpulse
 
     if (presetId === 'nm_nhat_thiem_x_cross') { this.afterimages.startXCross(evt, ctx); return true }
-    if (presetId === 'nm_nhat_thiem_detonate') { this.afterimages.triggerReappearDetonate(evt, ctx); return true }
+    if (presetId === 'nm_nhat_thiem_detonate') {
+      this.afterimages.triggerReappearDetonate(evt, ctx); this.spawnMagmaDebris(ctx.endWx, ctx.endY, ctx.endWz)
+    }
+    if (presetId === 'nm_nhat_thiem_reappear_slash') this.afterimages.onReappearAtOrigin(evt, ctx)
 
     const layers = SABER_PRESET_LAYERS[presetId]
     if (!layers) return false
@@ -143,7 +156,7 @@ export class Ws3dShaolinSaberVfxController {
   private scheduleImpulse(presetId: string, rotationRad: number, ctx: ShaolinVfxDispatchContext): void {
     const imp = SABER_PRESET_IMPULSES[presetId]
     if (!imp) return
-    const followHero = presetId === 'nm_tu_bi_phap_tuong_roar' || presetId === 'nm_bat_phuong_wave'
+    const followHero = HERO_FOLLOW_IMPULSE_PRESETS.has(presetId)
     const spawnFissureDecal = presetId === 'nm_khai_thien_cleave'
     if (imp.delaySec <= 1e-6) {
       this.pools.spawnImpactLight(ctx.endWx, ctx.endY, ctx.endWz, imp.lightHex, imp.lightRadiusM, imp.lightIntensity, ctx.nightFactor)
@@ -167,12 +180,12 @@ export class Ws3dShaolinSaberVfxController {
     slot.originZ = spec.anchor === 'target' ? ctx.endWz : ctx.heroWz
     slot.heroAimYawRad = baseYawRad
     slot.orbitIndex = orbitIndex; slot.orbitTotal = orbitTotal; slot.orbitRadiusM = spec.orbitRadiusM ?? 0
-    const isCrescent = spec.meshId === 'golden_crescent_blade'
+    const isCrescent = spec.meshId === 'golden_crescent_blade' || spec.meshId === 'golden_crescent_blade_long'
     slot.mesh.geometry = this.resolveGeo(spec.meshId)
     slot.mesh.renderOrder = isCrescent ? 19 : (spec.blendMode === 'alpha' ? 14 : 16)
     slot.mesh.visible = false
-    const nextBlend = spec.blendMode === 'additive' ? THREE.AdditiveBlending : THREE.NormalBlending
-    if (slot.material.blending !== nextBlend) { slot.material.blending = nextBlend; slot.material.needsUpdate = true }
+    const nextMaterial = spec.blendMode === 'additive' ? slot.additiveMaterial : slot.normalMaterial
+    if (slot.material !== nextMaterial) { slot.material = nextMaterial; slot.mesh.material = nextMaterial }
     const u = slot.material.uniforms
     ;(u.uUvTile!.value as THREE.Vector2).set(spec.uvTile?.[0] ?? 1, spec.uvTile?.[1] ?? 1)
     ;(u.uNoiseTile!.value as THREE.Vector2).set(spec.noiseTile?.[0] ?? 1, spec.noiseTile?.[1] ?? 1)
@@ -188,7 +201,8 @@ export class Ws3dShaolinSaberVfxController {
   private resolveGeo(meshId: string | null): THREE.BufferGeometry {
     if (!meshId) return this.billboardGeo
     if (meshId === 'golden_crescent_blade') return this.crescentGeo
-    if (meshId === 'slash_arc_wide') return this.assetBank.getMeshGeometry(meshId as Ws3dVfxMeshKind)
+    if (meshId === 'golden_crescent_blade_long') return this.longCrescentGeo
+    if ((WS3D_VFX_MESH_KINDS as readonly string[]).includes(meshId)) return this.assetBank.getMeshGeometry(meshId as Ws3dVfxMeshKind)
     return this.assetBank.getCustomMeshGeometry(meshId)
   }
 
@@ -224,7 +238,7 @@ export class Ws3dShaolinSaberVfxController {
   }
 
   private syncPhapTuong(
-    dt: number, heroWx: number, heroY: number, heroWz: number, camYawRad: number, heroFacingYawRad: number,
+    dt: number, heroWx: number, heroY: number, heroWz: number, camYawRad: number, _heroFacingYawRad: number,
     active: boolean, swastikaActive: boolean,
   ): void {
     const pt = this.phapTuong
@@ -234,7 +248,7 @@ export class Ws3dShaolinSaberVfxController {
     pt.swastikaMesh.visible = pt.swastikaFade01 > 0.01
     if (pt.swastikaMesh.visible) {
       const swTex = this.assetBank.getTexture('tex_nm_swastika_aura').texture
-      if (pt.swastikaMat.map !== swTex) { pt.swastikaMat.map = swTex; pt.swastikaMat.needsUpdate = true }
+      if (pt.swastikaMat.map !== swTex) swapWs3dMaterialMap(pt.swastikaMat, swTex)
       pt.swastikaMesh.position.set(heroWx, heroY + 0.048, heroWz)
       pt.swastikaMesh.rotation.y = -pt.elapsedSec * 1.15
       const swPulse = 0.92 + 0.08 * Math.sin(pt.elapsedSec * 4.2)
@@ -248,14 +262,13 @@ export class Ws3dShaolinSaberVfxController {
     if (!pt.root.visible) return
 
     const scriptTex = this.assetBank.getTexture('tex_nm_buddha_script_ring').texture
-    if (pt.scriptRingMat.map !== scriptTex) { pt.scriptRingMat.map = scriptTex; pt.scriptRingMat.needsUpdate = true }
+    if (pt.scriptRingMat.map !== scriptTex) swapWs3dMaterialMap(pt.scriptRingMat, scriptTex)
     const wispTex = this.assetBank.getTexture('tex_nm_ember_sparks').texture
-    if (pt.wispMat.map !== wispTex) { pt.wispMat.map = wispTex; pt.wispMat.needsUpdate = true }
+    if (pt.wispMat.map !== wispTex) swapWs3dMaterialMap(pt.wispMat, wispTex)
 
-    // Float delicate translucent Buddhist script halo right behind Hero's shoulders (local y=1.65, z=-0.35) + rising golden Qi wisps.
-    const haloYaw = Math.max(-0.24, Math.min(0.24, Math.sin(heroFacingYawRad) * 0.24))
+    // Float delicate translucent Buddhist script halo right behind Hero on a strictly straight axis (0 yaw twist).
     pt.root.position.set(heroWx, heroY, heroWz)
-    pt.root.rotation.set(0, haloYaw, 0)
+    pt.root.rotation.set(0, 0, 0)
     pt.scriptRingMesh.rotation.z = -pt.elapsedSec * 0.55
     pt.scriptRingMesh.scale.setScalar(0.82 + 0.18 * pt.fade01)
     pt.scriptRingMat.opacity = pt.fade01 * 0.42
@@ -266,9 +279,8 @@ export class Ws3dShaolinSaberVfxController {
       const ang = pt.elapsedSec * 1.6 + (i / pt.wispMeshes.length) * Math.PI * 2
       const rad = 0.65 + 0.28 * Math.sin(phase * Math.PI)
       m.position.set(Math.cos(ang) * rad, 0.35 + phase * 1.95, Math.sin(ang) * rad - 0.12)
-      m.rotation.set(0, camYawRad - haloYaw, pt.elapsedSec * 1.2 + i)
-      const s = 0.55 + 0.55 * Math.sin(phase * Math.PI)
-      m.scale.setScalar(s)
+      m.rotation.set(0, camYawRad, pt.elapsedSec * 1.2 + i)
+      m.scale.setScalar(0.55 + 0.55 * Math.sin(phase * Math.PI))
     }
   }
 
@@ -330,7 +342,7 @@ export class Ws3dShaolinSaberVfxController {
       slot.mesh.position.set(ax + Math.cos(ang) * rad, ay + spec.yOffset + t * 0.42, az + Math.sin(ang) * rad)
       slot.mesh.rotation.set(0, camYawRad, slot.elapsedSec * 0.7)
     } else if (spec.kind === 'billboard') {
-      slot.mesh.position.set(ax, ay + spec.yOffset, az)
+      applySaberAnchorOffset(slot.mesh, spec, ax, ay, az, slot.heroAimYawRad)
       slot.mesh.rotation.set(0, camYawRad, slot.elapsedSec * spec.rotSpeedRad)
     } else {
       const nextGeo = this.resolveGeo(spec.meshId)
@@ -373,8 +385,8 @@ export class Ws3dShaolinSaberVfxController {
     this.phapTuong.scriptRingMat.dispose(); this.phapTuong.scriptRingGeo.dispose()
     this.phapTuong.wispMat.dispose(); this.phapTuong.wispGeo.dispose()
     this.phapTuong.swastikaMat.dispose(); this.phapTuong.swastikaGeo.dispose()
-    this.billboardGeo.dispose(); this.crescentGeo.dispose()
-    for (const s of this.slotPool) s.material.dispose()
+    this.billboardGeo.dispose(); this.crescentGeo.dispose(); this.longCrescentGeo.dispose()
+    for (const s of this.slotPool) { s.additiveMaterial.dispose(); s.normalMaterial.dispose() }
     for (const d of this.debrisPool) d.material.dispose()
     this.root.parent?.remove(this.root)
   }

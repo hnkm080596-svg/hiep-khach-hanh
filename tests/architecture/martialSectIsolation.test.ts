@@ -16,7 +16,7 @@ describe('architecture: Rule A13 MartialSectKit isolation', () => {
   it('exposes all 8 narrow ports and defaults cleanly to sectless null', () => {
     const expectedPorts: readonly MartialSectKitPortName[] = [
       'combatGaugeHook',
-      'elementChannelHook',
+      'pianxiangChannelHook',
       'passiveWeightHook',
       'merchantPriceHook',
       'pkComplianceHook',

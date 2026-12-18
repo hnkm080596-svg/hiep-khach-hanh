@@ -1,19 +1,25 @@
 // @vitest-environment jsdom
 import { createPinia, setActivePinia } from 'pinia'
-import { createApp, type Component } from 'vue'
+import { createApp, nextTick, type Component } from 'vue'
 import { createI18n } from 'vue-i18n'
 import { describe, expect, it, vi } from 'vitest'
 import { SessionCoordinator } from '@/core/orchestration/SessionCoordinator'
+import { nguDocModule } from '@/core/sect/modules/ngu_doc/nguDocModule'
 import { HAC_THUY_TOWN_DEF } from '@/data/maps/hacThuyZoneManifest'
+import { listAllTravelZones } from '@/data/world/giaHungTownCatalog'
+import { DEFAULT_WS3D_LIVE_TUNER_OVERRIDES } from '@/game/ws3d/ws3dLivingWorldTypes'
 import en from '@/locales/en.json'
 import viLocale from '@/locales/vi.json'
 import { useWorldHudStore } from '@/stores/worldHudStore'
 import MerchantPanel from '@/components/equipment/MerchantPanel.vue'
+import DuTienDaoIslandHudHost from './DuTienDaoIslandHudHost.vue'
 import NpcDialogOverlay from './NpcDialogOverlay.vue'
 import RelayTravelModal from './RelayTravelModal.vue'
 import WorldHudHeader from './WorldHudHeader.vue'
 import WorldM2DrawerHost from './WorldM2DrawerHost.vue'
-import WorldM2Toolbar from './WorldM2Toolbar.vue'
+import WorldLShapeDock from './WorldLShapeDock.vue'
+import WorldZoneMinimap from './WorldZoneMinimap.vue'
+import Ws3dLiveTunerOverlay from './Ws3dLiveTunerOverlay.vue'
 import { WORLD_ZONE_TITLE_KEYS } from './worldZoneTitles'
 import { mergeSectHeartMethodCatalogs } from './dispatchM3Action'
 import { createWorldM2Controller } from './useWorldM2Controller'
@@ -33,31 +39,36 @@ function mountComp(component: Component, props: Record<string, unknown>) {
 }
 
 describe('M2+M3 World toolbar, drawer host, overlays, and controllers', () => {
-  it('mounts WorldM2Toolbar, WorldM2DrawerHost, RelayTravelModal, and NpcDialogOverlay cleanly with 11-zone parity', () => {
+  it('mounts WorldLShapeDock, WorldZoneMinimap, WorldM2DrawerHost, RelayTravelModal, and NpcDialogOverlay cleanly with 14-zone parity', async () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    const mountedBar = mountComp(WorldM2Toolbar, { activeDrawer: 'progression' })
-    expect(mountedBar.host.querySelector('[data-testid="btn-drawer-heart_methods"]')).not.toBeNull()
+    const mountedBar = mountComp(WorldLShapeDock, { collapsed: false, activeDrawer: 'progression' })
+    expect(mountedBar.host.querySelector('[data-testid="home-dock-master-toggle"]')).not.toBeNull()
     expect(mountedBar.host.querySelector('[data-testid="btn-drawer-progression"]')).not.toBeNull()
+    expect(mountedBar.host.querySelector('[data-testid="btn-drawer-realm"]')).not.toBeNull()
+    expect(mountedBar.host.querySelector('[data-testid="btn-drawer-body"]')).not.toBeNull()
+    expect(mountedBar.host.querySelector('[data-testid="btn-drawer-heart_methods"]')).not.toBeNull()
+    expect(mountedBar.host.querySelector('[data-testid="btn-drawer-martial_arts"]')).not.toBeNull()
     expect(mountedBar.host.querySelector('[data-testid="btn-drawer-equipment"]')).not.toBeNull()
-    expect(mountedBar.host.querySelector('[data-testid="btn-drawer-natal_weapon"]')).not.toBeNull()
-    expect(mountedBar.host.querySelector('[data-testid="btn-drawer-profession_market"]')).not.toBeNull()
+    expect(mountedBar.host.querySelector('[data-testid="btn-drawer-natal_weapon"]')).toBeNull()
+    expect(mountedBar.host.querySelector('[data-testid="btn-drawer-du_tien_dao"]')).toBeNull()
+    expect(mountedBar.host.querySelector('[data-testid="btn-drawer-profession_market"]')).toBeNull()
     expect(mountedBar.host.querySelector('[data-testid="btn-drawer-jianghu_chronicle"]')).not.toBeNull()
     expect(mountedBar.host.querySelector('[data-testid="btn-drawer-dungeon_bestiary"]')).not.toBeNull()
-    expect(mountedBar.host.querySelector('[data-testid="btn-drawer-multiplayer_hub"]')).not.toBeNull()
-    expect(mountedBar.host.querySelector('[data-testid="btn-drawer-merchant"]')).not.toBeNull()
+    expect(mountedBar.host.querySelector('[data-testid="btn-drawer-multiplayer_hub"]')).toBeNull()
+    expect(mountedBar.host.querySelector('[data-testid="btn-drawer-merchant"]')).toBeNull()
     expect(mountedBar.host.querySelector('[data-testid="btn-drawer-sect"]')).not.toBeNull()
-    expect(mountedBar.host.querySelector('[data-testid="btn-open-relays"]')).not.toBeNull()
+    expect(mountedBar.host.querySelector('[data-testid="btn-dock-settings"]')).toBeNull()
     mountedBar.unmount()
 
     const coordinator = new SessionCoordinator()
     coordinator.bootOrRestore()
     const slices = coordinator.getDetachedSlices()
     const sectSnapshot = coordinator.getSectStateSnapshot()
+    let closeCount = 0
     const mountedHost = mountComp(WorldM2DrawerHost, {
       activeDrawer: 'sect',
       progression: slices.progression,
       equipment: slices.equipment,
-      breakthroughEligibility: coordinator.getBreakthroughEligibility(),
       equippedCombatKitId: slices.combat.equippedCombatKitId,
       playerRealmId: slices.player.realmId,
       playerSectId: slices.player.sectId,
@@ -70,9 +81,15 @@ describe('M2+M3 World toolbar, drawer host, overlays, and controllers', () => {
       effectiveStatCap: 20,
       sectSnapshot,
       merchantPriceMultiplier: 1.3,
+      onClose: () => {
+        closeCount += 1
+      },
     })
-    expect(mountedHost.host.querySelector('[data-testid="m2-drawer-host"]')).not.toBeNull()
-    expect(mountedHost.host.querySelector('[data-testid="btn-close-m2-drawer"]')).not.toBeNull()
+    const backdrop = mountedHost.host.querySelector('[data-testid="m2-drawer-host"]') as HTMLElement | null
+    expect(backdrop).not.toBeNull()
+    expect(mountedHost.host.querySelector('[data-testid="btn-close-m2-drawer"]')).toBeNull()
+    backdrop?.dispatchEvent(new MouseEvent('click', { bubbles: false }))
+    expect(closeCount).toBe(1)
     mountedHost.unmount()
 
     const mountedRelay = mountComp(RelayTravelModal, {
@@ -83,14 +100,15 @@ describe('M2+M3 World toolbar, drawer host, overlays, and controllers', () => {
       redNameRelayExempt: false,
     })
     expect(mountedRelay.host.querySelector('[data-testid="relay-travel-modal"]')).not.toBeNull()
+    expect(mountedRelay.host.querySelector('[data-testid="relay-harbor-mode-tabs"]')).toBeNull()
     expect(mountedRelay.host.textContent).toContain(viLocale.world.giaHungTown)
     expect(mountedRelay.host.textContent).toContain(viLocale.world.roadSoCap)
     expect(mountedRelay.host.textContent).toContain(viLocale.world.thieuLamTu)
     expect(mountedRelay.host.textContent).toContain(viLocale.world.lacDuongTown)
     expect(mountedRelay.host.textContent).toContain(viLocale.world.voDangSect)
-    expect(mountedRelay.host.textContent).toContain(viLocale.world.caiBangSect)
-    expect(mountedRelay.host.textContent).toContain(viLocale.world.daoHoaSect)
-    expect(mountedRelay.host.textContent).toContain(viLocale.world.nguDocSect)
+    expect(mountedRelay.host.textContent).not.toContain(viLocale.world.caiBangSect)
+    expect(mountedRelay.host.textContent).not.toContain(viLocale.world.daoHoaSect)
+    expect(mountedRelay.host.textContent).not.toContain(viLocale.world.nguDocSect)
     expect(mountedRelay.host.textContent).toContain(viLocale.world.hacThuyTown)
     expect(mountedRelay.host.textContent).toContain(viLocale.world.roadHiemDia)
     expect(mountedRelay.host.textContent).toContain(viLocale.relay.stations.town_gia_hung)
@@ -100,12 +118,118 @@ describe('M2+M3 World toolbar, drawer host, overlays, and controllers', () => {
     expect(mountedRelay.host.textContent).toContain(viLocale.relay.stations.road_hiem_dia_tay_nam)
     mountedRelay.unmount()
 
-    expect(Object.keys(WORLD_ZONE_TITLE_KEYS)).toHaveLength(11)
+    const connectedEmitted: string[] = []
+    const mountedConnected = mountComp(RelayTravelModal, {
+      travelZones: coordinator.listResolvedTravelZones(),
+      unlockedRelayIds: ['relay_tung_son_thieu_lam'],
+      currentZoneId: 'town_gia_hung',
+      satKhi: 0,
+      redNameRelayExempt: false,
+      onTravel: (relayId: string) => connectedEmitted.push(relayId),
+    })
+    const tlPin = mountedConnected.host.querySelector(
+      '[data-testid="map-node-zone-sect_tung_son_thieu_lam"]',
+    ) as HTMLButtonElement | null
+    expect(tlPin).not.toBeNull()
+    expect(tlPin!.disabled).toBe(false)
+    tlPin!.click()
+    await nextTick()
+    expect(mountedConnected.host.querySelector('[data-testid="map-node-popover"]')).not.toBeNull()
+    ;(mountedConnected.host.querySelector('[data-testid="btn-confirm-map-travel"]') as HTMLButtonElement).click()
+    expect(connectedEmitted).toEqual(['relay_tung_son_thieu_lam'])
+    const vdPin = mountedConnected.host.querySelector(
+      '[data-testid="map-node-zone-sect_vo_dang"]',
+    ) as HTMLButtonElement | null
+    expect(vdPin).not.toBeNull()
+    expect(vdPin!.disabled).toBe(true)
+    mountedConnected.unmount()
+
+    // Unified map from Van Te Dao: sea harbors are 0-Silver free with zero toll badges, combat lock, and inland cross-sea lock.
+    const mountedFreeSea = mountComp(RelayTravelModal, {
+      travelZones: coordinator.listResolvedTravelZones(),
+      unlockedRelayIds: [],
+      currentZoneId: 'tieu_vien_gia_vien',
+      satKhi: 0,
+      redNameRelayExempt: false,
+      storyFlags: { unlocked_dao_hiep_khach: true },
+    })
+    expect((mountedFreeSea.host.querySelector('[data-testid="map-node-zone-dao_hiep_khach"]') as HTMLButtonElement).disabled).toBe(false)
+    expect((mountedFreeSea.host.querySelector('[data-testid="map-node-zone-town_gia_hung"]') as HTMLButtonElement).disabled).toBe(false)
+    expect(mountedFreeSea.host.querySelector('.toll-pill')).toBeNull()
+    expect(mountedFreeSea.host.querySelector('[data-testid^="relay-toll-badge-"]')).toBeNull()
+    ;(mountedFreeSea.host.querySelector('[data-testid="map-node-zone-dao_hiep_khach"]') as HTMLButtonElement).click()
+    await nextTick()
+    expect(mountedFreeSea.host.querySelector('[data-testid="map-node-popover"]')).not.toBeNull()
+    expect(mountedFreeSea.host.querySelector('[data-testid="map-popover-toll"]')).toBeNull()
+    mountedFreeSea.unmount()
+
+    const mountedCombat = mountComp(RelayTravelModal, {
+      travelZones: coordinator.listResolvedTravelZones(),
+      unlockedRelayIds: [],
+      currentZoneId: 'tieu_vien_gia_vien',
+      satKhi: 0,
+      redNameRelayExempt: false,
+      inCombat: true,
+    })
+    expect(mountedCombat.host.querySelector('[data-testid="relay-combat-lock-banner"]')).not.toBeNull()
+    expect((mountedCombat.host.querySelector('[data-testid="map-node-zone-town_gia_hung"]') as HTMLButtonElement).disabled).toBe(true)
+    mountedCombat.unmount()
+
+    const boatEmitted: string[] = []
+    const mountedBoat = mountComp(RelayTravelModal, {
+      travelZones: coordinator.listResolvedTravelZones(),
+      unlockedRelayIds: [],
+      currentZoneId: 'tieu_vien_gia_vien',
+      satKhi: 0,
+      redNameRelayExempt: false,
+      storyFlags: { unlocked_dao_hiep_khach: true },
+      mode: 'boat',
+      onTeleportZone: (zoneId: string) => boatEmitted.push(zoneId),
+    })
+    for (const harborId of ['tieu_vien_gia_vien', 'town_gia_hung', 'dao_hiep_khach'] as const) {
+      expect(mountedBoat.host.querySelector(`[data-testid="map-node-zone-${harborId}"]`)?.getAttribute('data-harbor')).toBe('true')
+    }
+    expect(mountedBoat.host.querySelector('[data-testid="map-node-zone-sect_dao_hoa_dao"]')).toBeNull()
+    expect(mountedBoat.host.querySelector('[data-testid="map-node-zone-sect_cai_bang"]')).toBeNull()
+    expect(mountedBoat.host.querySelector('[data-testid="map-node-zone-sect_ngu_doc"]')).toBeNull()
+    expect((mountedBoat.host.querySelector('[data-testid="map-node-zone-tieu_vien_gia_vien"]') as HTMLButtonElement).disabled).toBe(true)
+
+    const giaHungPin = mountedBoat.host.querySelector('[data-testid="map-node-zone-town_gia_hung"]') as HTMLButtonElement
+    expect(giaHungPin.disabled).toBe(false)
+    giaHungPin.click()
+    await nextTick()
+    expect(mountedBoat.host.querySelector('[data-testid="map-node-popover"]')).not.toBeNull()
+    ;(mountedBoat.host.querySelector('[data-testid="btn-confirm-map-travel"]') as HTMLButtonElement).click()
+    expect(boatEmitted).toEqual(['town_gia_hung'])
+
+    for (const inlandId of [
+      'zone_starter_courtyard',
+      'road_so_cap_giang_nam',
+      'foot_thieu_lam',
+      'sect_tung_son_thieu_lam',
+      'foot_vo_dang',
+      'sect_vo_dang',
+      'town_lac_duong',
+      'road_hiem_dia_tay_nam',
+      'town_hac_thuy',
+    ] as const) {
+      const pinBtn = mountedBoat.host.querySelector(`[data-testid="map-node-zone-${inlandId}"]`) as HTMLButtonElement
+      expect(pinBtn.disabled, `${inlandId} should be disabled cross-sea from Van Te Dao`).toBe(true)
+      expect(pinBtn.getAttribute('data-harbor')).toBe('false')
+      pinBtn.click()
+    }
+    expect(boatEmitted).toEqual(['town_gia_hung'])
+    mountedBoat.unmount()
+
+    expect(Object.keys(WORLD_ZONE_TITLE_KEYS)).toHaveLength(17)
     for (const [zoneId, expectedText] of [
+      ['tieu_vien_gia_vien', viLocale.world.duTienDao],
       ['zone_starter_courtyard', viLocale.world.starterCourtyard],
       ['town_gia_hung', viLocale.world.giaHungTown],
       ['road_so_cap_giang_nam', viLocale.world.roadSoCap],
+      ['foot_thieu_lam', viLocale.world.footThieuLam],
       ['sect_tung_son_thieu_lam', viLocale.world.thieuLamTu],
+      ['foot_vo_dang', viLocale.world.footVoDang],
       ['sect_vo_dang', viLocale.world.voDangSect],
       ['sect_cai_bang', viLocale.world.caiBangSect],
       ['town_lac_duong', viLocale.world.lacDuongTown],
@@ -113,18 +237,29 @@ describe('M2+M3 World toolbar, drawer host, overlays, and controllers', () => {
       ['sect_dao_hoa_dao', viLocale.world.daoHoaSect],
       ['town_hac_thuy', viLocale.world.hacThuyTown],
       ['sect_ngu_doc', viLocale.world.nguDocSect],
+      ['vo_luong_son', viLocale.world.voLuongSon],
+      ['dong_phu_vo_luong_son', viLocale.world.dongPhuVoLuongSon],
+      ['dao_hiep_khach', viLocale.world.daoHiepKhach],
     ] as const) {
-      const hdr = mountComp(WorldHudHeader, {
-        activeRealmId: 'grandmaster',
-        activeSectId: null,
-        currentZoneId: zoneId,
-        simTickCount: 1,
-        simElapsedSeconds: 0.1,
-        phaserReady: true,
+      const mm = mountComp(WorldZoneMinimap, {
+        zone: { ...HAC_THUY_TOWN_DEF, id: zoneId, name: expectedText },
+        playerPos: { x: 100, y: 100 },
       })
-      expect(hdr.host.querySelector('[data-testid="hud-zone"]')?.textContent?.trim()).toBe(expectedText)
-      hdr.unmount()
+      expect(mm.host.querySelector('[data-testid="btn-open-relays"]')).not.toBeNull()
+      expect(mm.host.querySelector('[data-testid="hud-zone"]')?.textContent?.trim()).toBe(expectedText)
+      mm.unmount()
     }
+    const hdr = mountComp(WorldHudHeader, {
+      activeRealmId: 'grandmaster',
+      activeSectId: null,
+      silver: 1250,
+      insightPool: 40,
+    })
+    expect(hdr.host.querySelector('[data-testid="hud-identity-seal"]')).toBeNull()
+    expect(hdr.host.querySelector('[data-testid="hud-realm"]')).toBeNull()
+    expect(hdr.host.querySelector('[data-testid="hud-currency-silver"]')?.textContent).toContain('1,250')
+    expect(hdr.host.querySelector('[data-testid="hud-world-clock"]')).not.toBeNull()
+    hdr.unmount()
 
     const intlifyWarns = warnSpy.mock.calls.filter((args) =>
       String(args[0] ?? '').includes('[intlify]'),
@@ -166,13 +301,17 @@ describe('M2+M3 World toolbar, drawer host, overlays, and controllers', () => {
 
     m2.toggleDrawer('progression')
     m3.syncM3Projection()
-    expect(hudStore.effectiveStatCap).toBe(20)
+    expect(hudStore.effectiveStatCap).toBe(300)
     expect(hudStore.travelZones.length).toBeGreaterThanOrEqual(2)
 
+    // Legacy breakthrough talent roll is purged in v3.2: selectedTalentIds remains empty.
     m2.dispatchPanelAction({ kind: 'roll_starter_talent' })
-    expect(hudStore.progression?.selectedTalentIds.length).toBe(1)
+    expect(hudStore.progression?.selectedTalentIds.length).toBe(0)
 
-    m3.dispatchSectAction({ kind: 'advance_trial', sectId: 'thieu_lam', steps: 3, branch: 'tuc_gia' })
+    const atShaolin = coordinator.getDetachedSlices()
+    atShaolin.world.currentZoneId = 'sect_tung_son_thieu_lam'
+    const shNow = coordinator.timeAuthority.now()
+    coordinator.restoreAndSettle({ version: 3, savedAtMs: shNow, slices: atShaolin }, shNow)
     const enrolled = m3.dispatchSectAction({
       kind: 'enroll_sect',
       sectId: 'thieu_lam',
@@ -180,6 +319,11 @@ describe('M2+M3 World toolbar, drawer host, overlays, and controllers', () => {
       starterCombatKitId: 'shaolin_la_han_ban_nhuoc',
     })
     expect(enrolled.ok).toBe(true)
+    const backStarter = coordinator.getDetachedSlices()
+    backStarter.world.currentZoneId = 'zone_starter_courtyard'
+    const stNow = coordinator.timeAuthority.now()
+    coordinator.restoreAndSettle({ version: 3, savedAtMs: stNow, slices: backStarter }, stNow)
+    m3.syncM3Projection()
     expect(hudStore.sectSnapshot?.sect.activeSectId).toBe('thieu_lam')
     expect(hudStore.merchantPriceMultiplier).toBe(1)
     expect(coordinator.evaluateSectMerchantPrice('tang_kinh_cac_scroll', 100)).toBe(130)
@@ -192,7 +336,7 @@ describe('M2+M3 World toolbar, drawer host, overlays, and controllers', () => {
     })
     expect(merged.combatDefs.length).toBeGreaterThan(0)
 
-    // Portal from spawn initially walks toward portal range.
+    // Out-of-range portal interaction sets localized toast without auto-walking.
     const spyMove = vi.fn()
     const m3RangeTest = createWorldM3Controller({
       hudStore,
@@ -201,9 +345,8 @@ describe('M2+M3 World toolbar, drawer host, overlays, and controllers', () => {
       onSyncM2: () => m2.syncM2Projection(false),
     })
     m3RangeTest.handlePortalTrigger('portal_thanh_phong_to_gia_hung')
-    expect(spyMove).toHaveBeenCalledWith(
-      expect.objectContaining({ kind: 'move_to_point' }),
-    )
+    expect(spyMove).not.toHaveBeenCalled()
+    expect(hudStore.travelToastKey).toBe('world.errors.moveCloserToInteract')
 
     // Stepping onto portal traverses to town_gia_hung cleanly.
     const starterPortal = coordinator
@@ -222,7 +365,7 @@ describe('M2+M3 World toolbar, drawer host, overlays, and controllers', () => {
         },
       },
     })
-    cTravel.bootOrRestore()
+    cTravel.restoreAndSettle(savedEnvelope as never, coordinator.timeAuthority.now())
     const m3Travel = createWorldM3Controller({
       hudStore,
       getCoordinator: () => cTravel,
@@ -250,7 +393,7 @@ describe('M2+M3 World toolbar, drawer host, overlays, and controllers', () => {
         },
       },
     })
-    cTown.bootOrRestore()
+    cTown.restoreAndSettle(savedEnvelope as never, coordinator.timeAuthority.now())
     const m3Town = createWorldM3Controller({
       hudStore,
       getCoordinator: () => cTown,
@@ -260,9 +403,13 @@ describe('M2+M3 World toolbar, drawer host, overlays, and controllers', () => {
     m3Town.handleNpcInteract('npc_gia_hung_merchant')
     expect(hudStore.activeNpcDialog?.blockedReason).toBe('sat_khi_locked')
 
-    // Clearing penance restores orthodox town merchant access.
+    // Clearing penance restores orthodox town merchant access through 5-Port NpcDialogOverlay -> Port 5 Merchant drawer.
     m3Town.dispatchSectAction({ kind: 'duty', dutyId: 'penance' })
     m3Town.handleNpcInteract('npc_gia_hung_merchant')
+    expect(hudStore.activeNpcDialog?.npcId).toBe('npc_gia_hung_merchant')
+    expect(hudStore.activeNpcDialog?.kind).toBe('open_merchant')
+    expect(hudStore.activeNpcDialog?.blockedReason).toBeUndefined()
+    m3Town.openNpcService(hudStore.activeNpcDialog!.kind)
     expect(hudStore.activeM2Drawer).toBe('merchant')
 
     // Locked relay triggers error toast cleanly.
@@ -289,8 +436,18 @@ describe('M2+M3 World toolbar, drawer host, overlays, and controllers', () => {
       onSyncM2: () => m2.syncM2Projection(false),
     })
 
-    m3.dispatchSectAction({ kind: 'advance_trial', sectId: 'ngu_doc', steps: 3 })
-    expect(m3.dispatchSectAction({ kind: 'enroll_sect', sectId: 'ngu_doc' }).ok).toBe(true)
+    // Ngu Doc enrollment is locked in live v3.2; preserved evil-sect surcharge hook still renders on hydrated saves.
+    expect(m3.dispatchSectAction({ kind: 'enroll_sect', sectId: 'ngu_doc' })).toEqual({
+      ok: false,
+      reason: 'sect_not_open_yet',
+    })
+    const nguDocSeed = cNguDoc.getDetachedSlices()
+    nguDocSeed.player.sectId = 'ngu_doc'
+    nguDocSeed.sect!.activeSectId = 'ngu_doc'
+    nguDocSeed.sect!.rankId = nguDocModule.ranksAndDuties[0]!.rankId
+    nguDocSeed.sect!.sectStateById.ngu_doc = nguDocModule.createDefaultState() as unknown as Record<string, unknown>
+    expect(cNguDoc.restoreAndSettle({ version: 3, savedAtMs: cNguDoc.timeAuthority.now(), slices: nguDocSeed }).restored).toBe(true)
+    m3.syncM3Projection()
     expect(hudStore.merchantPriceMultiplier).toBe(1.2)
 
     const orthodoxMerchant = mountComp(MerchantPanel, {
@@ -308,7 +465,7 @@ describe('M2+M3 World toolbar, drawer host, overlays, and controllers', () => {
     const hacThuySeed = cNguDoc.getDetachedSlices()
     hacThuySeed.world.currentZoneId = HAC_THUY_TOWN_DEF.id
     hacThuySeed.world.position = { ...HAC_THUY_TOWN_DEF.safeSpawn }
-    expect(cNguDoc.restoreAndSettle({ version: 1, savedAtMs: cNguDoc.timeAuthority.now(), slices: hacThuySeed }).restored).toBe(true)
+    expect(cNguDoc.restoreAndSettle({ version: 3, savedAtMs: cNguDoc.timeAuthority.now(), slices: hacThuySeed }).restored).toBe(true)
     m3.syncM3Projection()
     expect(hudStore.merchantPriceMultiplier).toBe(1)
 
@@ -332,7 +489,7 @@ describe('M2+M3 World toolbar, drawer host, overlays, and controllers', () => {
     expect(hudStore.transitionTargetZoneId).toBeNull()
   })
 
-  it('auto-completes out-of-range portal arrival inside pollPendingNpcInteract and clears travel toast', () => {
+  it('requires manual movement into portal range before traversing and clears travel toast on success', () => {
     setActivePinia(createPinia())
     const hudStore = useWorldHudStore()
     const coord = new SessionCoordinator()
@@ -351,12 +508,96 @@ describe('M2+M3 World toolbar, drawer host, overlays, and controllers', () => {
     })
 
     m3.handlePortalTrigger('portal_thanh_phong_to_gia_hung')
-    expect(hudStore.travelToastKey).toBeNull()
+    expect(hudStore.travelToastKey).toBe('world.errors.moveCloserToInteract')
+    expect(coord.getSnapshot().zoneId).toBe('zone_starter_courtyard')
+
+    const portal = coord.getResolvedWorldZone('zone_starter_courtyard')!.portals.find((p) => p.id === 'portal_thanh_phong_to_gia_hung')!
+    const snap = coord.getSnapshot()
+    const dx = portal.x - snap.player.x
+    const dy = portal.y - snap.player.y
+    const dist = Math.hypot(dx, dy)
+    coord.dispatchCommand({ kind: 'move_direction', dx: dx / dist, dy: dy / dist })
     for (let i = 0; i < 60 && coord.getSnapshot().zoneId !== 'town_gia_hung'; i += 1) {
       coord.stepFrame(250)
-      m3.pollPendingNpcInteract()
+      const cur = coord.getSnapshot()
+      if (Math.hypot(portal.x - cur.player.x, portal.y - cur.player.y) <= portal.radius) {
+        coord.dispatchCommand({ kind: 'stop_move' })
+        m3.handlePortalTrigger('portal_thanh_phong_to_gia_hung')
+      }
     }
     expect(coord.getSnapshot().zoneId).toBe('town_gia_hung')
     expect(hudStore.travelToastKey).toBeNull()
+  })
+
+  it('exposes the live tuner pill on all 17 zones and supports in-panel 17-zone quick teleport', () => {
+    setActivePinia(createPinia())
+    const zones = listAllTravelZones()
+    expect(zones).toHaveLength(17)
+
+    for (const nonIslandZoneId of ['town_gia_hung', 'sect_tung_son_thieu_lam', 'sect_vo_dang'] as const) {
+      const hudHost = mountComp(DuTienDaoIslandHudHost, {
+        currentZoneId: nonIslandZoneId,
+        activeDrawer: null,
+        activeStationSpotId: null,
+        pendingWalkSpotId: null,
+        activeActivity: null,
+        v3Contracts: null,
+        equipment: null,
+        nowMs: 1000,
+        statusKey: null,
+        liveTunerOpen: false,
+      })
+      expect(hudHost.host.querySelector('[data-testid="btn-dtd-live-tuner-pill"]')).not.toBeNull()
+      expect(hudHost.host.querySelector('[data-testid="dtd-quick-walk-bar"]')).toBeNull()
+      hudHost.unmount()
+    }
+
+    const emittedZones: string[] = []
+    const tuner = mountComp(Ws3dLiveTunerOverlay, {
+      open: true,
+      qualityProfile: 'high',
+      seasonMode: 'summer',
+      timeOfDayMode: 'noon',
+      weatherMode: 'clear',
+      dofEnabled: true,
+      overrides: { ...DEFAULT_WS3D_LIVE_TUNER_OVERRIDES },
+      currentZoneId: 'town_gia_hung',
+      travelZones: zones,
+      onTeleportZone: (zoneId: string) => emittedZones.push(zoneId),
+    })
+
+    const tunerBody = tuner.host.querySelector('.ws3d-tuner__body')
+    expect(tunerBody?.firstElementChild?.getAttribute('data-testid')).toBe('live-tuner-skill-section')
+    for (const basicSkillId of [
+      'skill_basic_quyen_phap',
+      'skill_basic_dao_phap',
+      'skill_basic_con_phap',
+      'skill_basic_kiem_phap',
+      'skill_basic_am_khi',
+      'skill_basic_tieu_phap',
+    ]) {
+      expect(
+        tuner.host.querySelector(`[data-testid="live-tuner-skill-${basicSkillId}"]`),
+        `missing basic skill button ${basicSkillId}`,
+      ).not.toBeNull()
+    }
+
+    for (const zone of zones) {
+      const btn = tuner.host.querySelector(`[data-testid="live-tuner-teleport-${zone.id}"]`) as HTMLButtonElement | null
+      expect(btn, `missing teleport button for ${zone.id}`).not.toBeNull()
+      if (zone.id === 'town_gia_hung') {
+        expect(btn!.disabled).toBe(true)
+        expect(btn!.classList.contains('is-active')).toBe(true)
+      } else {
+        expect(btn!.disabled).toBe(false)
+      }
+    }
+
+    const voDangBtn = tuner.host.querySelector('[data-testid="live-tuner-teleport-sect_vo_dang"]') as HTMLButtonElement
+    voDangBtn.click()
+    const starterBtn = tuner.host.querySelector('[data-testid="live-tuner-teleport-zone_starter_courtyard"]') as HTMLButtonElement
+    starterBtn.click()
+    expect(emittedZones).toEqual(['sect_vo_dang', 'zone_starter_courtyard'])
+    tuner.unmount()
   })
 })

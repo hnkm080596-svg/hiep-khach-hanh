@@ -1,4 +1,4 @@
-// Equipment domain Save v1 slice validator and clean default factory.
+// Equipment domain Save v3 slice validator (Clean-Break 2B strict schema).
 
 import { equipmentSliceSchema, type EquipmentSlice } from '@/core/contracts/equipment'
 import { createDefaultEquipmentSlice } from '@/core/equipment/EquipmentSystem'

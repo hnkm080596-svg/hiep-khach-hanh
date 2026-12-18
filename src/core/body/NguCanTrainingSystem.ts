@@ -11,13 +11,12 @@ import {
 import type { PlayerSlice } from '../contracts/saveSlices'
 import type { FiveBaseStatKey } from '../contracts/stats'
 import { getRealmTierIndex } from '../foundation/realm'
+import { utcDayBucket } from '../idle/GameClock'
 import { applyCappedNguCanGains } from './StatCap'
-
-const MS_PER_DAY = 86_400_000
 
 function computeUtcDayBucket(wallNowMs: number): number {
   const safeMs = Number.isFinite(wallNowMs) && wallNowMs >= 0 ? wallNowMs : 0
-  return Math.floor(safeMs / MS_PER_DAY)
+  return Math.max(0, utcDayBucket(safeMs))
 }
 
 export interface NguCanTrainingAttemptInput {

@@ -109,7 +109,7 @@ describe('core foundation primitives', () => {
 
     const phase: SaveRestorePhase = SAVE_RESTORE_PHASES[0]
     expect(phase).toBe('restore_slices')
-    expect(SAVE_SCHEMA_VERSION).toBe(1)
+    expect(SAVE_SCHEMA_VERSION).toBe(3)
 
     const validators = new Map<string, SaveSliceValidator<unknown>>()
     const registry: SaveSliceRegistry = {

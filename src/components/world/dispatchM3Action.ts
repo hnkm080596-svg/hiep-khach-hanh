@@ -30,6 +30,8 @@ export type SectPanelAction =
       readonly dutyId: string
       readonly params?: Record<string, unknown>
     }
+  | { readonly kind: 'claim_auto_duty'; readonly dutyKey: string }
+  | { readonly kind: 'unlock_v3_scroll'; readonly scrollId: string }
   | { readonly kind: 'unlock_sect_item'; readonly itemId: string }
 
 export function executeSectPanelAction(
@@ -47,6 +49,14 @@ export function executeSectPanelAction(
       return coordinator.performSectAction({ kind: 'leave_lawfully' })
     case 'betray_sect':
       return coordinator.performSectAction({ kind: 'betray_sect', reason: action.reason })
+    case 'claim_auto_duty':
+      return coordinator.performSectAction({ kind: 'claim_auto_duty', dutyKey: action.dutyKey })
+    case 'unlock_v3_scroll':
+      return coordinator.performSectAction({
+        kind: 'duty',
+        dutyId: 'unlock_v3_scroll',
+        params: { scrollId: action.scrollId },
+      })
     case 'unlock_sect_item':
       return coordinator.performSectAction({
         kind: 'duty',

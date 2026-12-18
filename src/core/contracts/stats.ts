@@ -99,6 +99,14 @@ export const DERIVED_STAT_KEYS = [
   'finalDamageReductionPercent',
   'dotResistancePercent',
   'chanceToIgnoreResistance',
+  'neiResistanceIgnorePct',
+  'multiHitRate',
+  'blockRating',
+  'breakBlockRating',
+  'counterRate',
+  'regenMpTurnPct',
+  'externalDamageFlat',
+  'internalPower',
   'reactionEffectPercent',
   'cooldownReductionPercent',
 ] as const
@@ -108,7 +116,7 @@ export type StatKey = FiveBaseStatKey | DerivedStatKey
 
 const statKeySchema = z.enum([...FIVE_BASE_STAT_KEYS, ...DERIVED_STAT_KEYS])
 
-export const MODIFIER_SOURCE_TYPES = [
+const MODIFIER_SOURCE_TYPES = [
   'realm',
   'attribute',
   'heart_method',
@@ -164,6 +172,7 @@ export const resolvedCombatStatsSchema = z
     hpRegenPerSecond: z.number().finite().nonnegative(),
     mpRegenPerSecond: z.number().finite().nonnegative(),
     speed: z.number().finite().positive(),
+    attackSpeed: z.number().finite().min(0.6).max(2.0).optional(),
     moveSpeedMultiplier: z.number().finite().positive(),
     might: z.number().finite().nonnegative(),
     defense: z.number().finite().nonnegative(),
@@ -206,12 +215,19 @@ export const resolvedCombatStatsSchema = z
     manaShieldPercent: z.number().finite().min(0).max(0.8),
     wardBreakDamagePercent: z.number().finite().min(0),
     leechPercent: z.number().finite().min(0).max(0.25),
-    healingEffectivenessPercent: z.number().finite().min(0),
+    healingEffectivenessPercent: z.number().finite().min(-0.9),
     skillDamagePercent: z.number().finite().min(0),
     finalDamagePercent: z.number().finite().min(-1),
     finalDamageReductionPercent: z.number().finite().min(-1).max(0.75),
     dotResistancePercent: z.number().finite().min(-1).max(0.75),
     chanceToIgnoreResistance: z.number().finite().min(0).max(1),
+    neiResistanceIgnorePct: z.number().finite().min(0).max(0.75).optional(),
+    multiHitRate: z.number().finite().min(0).max(0.5).optional(),
+    breakBlockRating: z.number().finite().nonnegative().optional(),
+    counterRate: z.number().finite().min(0).max(0.5).optional(),
+    regenMpTurnPct: z.number().finite().min(0).max(0.2).optional(),
+    externalDamageFlat: z.number().finite().nonnegative().optional(),
+    internalPower: z.number().finite().nonnegative().optional(),
     reactionEffectPercent: z.number().finite().min(0),
     cooldownReductionPercent: z.number().finite().min(0).max(0.6),
     zoneScale: zoneRatingScaleSchema,

@@ -1,9 +1,14 @@
 // Authoritative 5-Element Wu Xing Profession manager (0 Stamina strictly).
 // Binds strictly to Slot 3 Profession Heart Method, finishes finite batch jobs once mature,
-// applies Gem Forge Assist, honors MartialSectKit hooks, and blocks alcohol for Xuat Gia monks.
+// honors MartialSectKit hooks, and blocks alcohol for Xuat Gia monks.
 
-import { WU_XING_GEM_BY_ID, createEquipmentItemInstance } from '../../data/equipment/gemsAndItemsCatalog'
+import { createEquipmentItemInstance } from '../../data/equipment/gemsAndItemsCatalog'
 import { getProfessionHeartMethodById } from '../../data/heart-methods/heartMethodsCatalog'
+import {
+  WUXIA_WINE_COOLDOWN_SEC,
+  WUXIA_WINE_DURATION_SEC,
+  WUXIA_WINE_RECIPES_BY_OUTPUT_ID,
+} from '../../data/professions/wineFishSilkCatalog'
 import {
   PROFESSION_CONSUMABLES_BY_ID,
   PROFESSION_RECIPES_BY_ID,
@@ -33,6 +38,33 @@ import { applyQualificationGains } from '../stats/QualificationSystem'
 
 const RARITY_UPGRADE_ORDER: readonly EquipmentRarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary']
 const MAX_PROF_LEVEL = 15
+const lastWineDrinkAtMsByEconomy = new WeakMap<ProfessionEconomySlice, number>()
+
+export function recordWineDrinkTimestamp(economy: ProfessionEconomySlice, nowMs: number): void {
+  lastWineDrinkAtMsByEconomy.set(economy, Number.isFinite(nowMs) && nowMs >= 0 ? Math.trunc(nowMs) : 0)
+}
+
+export function resolveWineDrinkCooldownRemainingMs(
+  economy: ProfessionEconomySlice | undefined,
+  nowMs: number,
+  cooldownSec = WUXIA_WINE_COOLDOWN_SEC,
+): number {
+  if (!economy || cooldownSec <= 0) return 0
+  const safeNow = Number.isFinite(nowMs) && nowMs >= 0 ? Math.trunc(nowMs) : 0
+  const cooldownMs = cooldownSec * 1_000
+  let latestDrinkMs = lastWineDrinkAtMsByEconomy.get(economy) ?? -1
+  for (const buff of economy.activeConsumableBuffs) {
+    if (!buff.isAlcohol) continue
+    const def = PROFESSION_CONSUMABLES_BY_ID.get(buff.consumableId)
+    const durMs = (def?.durationSeconds ?? WUXIA_WINE_DURATION_SEC) * 1_000
+    const inferredStartMs = buff.expiresAtMs - durMs
+    if (inferredStartMs >= 0 && inferredStartMs > latestDrinkMs) latestDrinkMs = inferredStartMs
+  }
+  if (latestDrinkMs < 0) return 0
+  const elapsed = safeNow - latestDrinkMs
+  if (elapsed < 0) return cooldownMs
+  return elapsed < cooldownMs ? cooldownMs - elapsed : 0
+}
 
 export function createDefaultProfessionEconomySlice(nowMs = 0): ProfessionEconomySlice {
   return {
@@ -87,23 +119,13 @@ function craftBatchEquipmentOutput(input: {
   readonly equipmentSlice: EquipmentSlice
   readonly economySlice: ProfessionEconomySlice
   readonly instanceId: string
-  readonly assistGemId?: string
-  readonly targetSetId?: string
   readonly qualityBonus: number
 }): void {
   const spec = input.recipe.craftEquipment
-  if (!spec) return
+  if (!spec || !spec.blueprintId) return
   const level = input.economySlice.professionLevels[input.recipe.element]
-  let rarityIdx = Math.min(3, Math.floor((level - 1) / 3) + (input.qualityBonus > 0 ? 1 : 0))
-  const assistGem = input.assistGemId ? WU_XING_GEM_BY_ID.get(input.assistGemId) : undefined
-  if (assistGem?.forgeEffect.kind === 'double_roll_quality') {
-    rarityIdx = Math.min(RARITY_UPGRADE_ORDER.length - 1, rarityIdx + 1)
-  }
+  const rarityIdx = Math.min(3, Math.floor((level - 1) / 3) + (input.qualityBonus > 0 ? 1 : 0))
   const rarity = RARITY_UPGRADE_ORDER[rarityIdx] ?? 'common'
-  const chosenSetId =
-    input.targetSetId && spec.setIdPool?.includes(input.targetSetId)
-      ? input.targetSetId
-      : spec.setIdPool?.[0]
   const item = createEquipmentItemInstance({
     instanceId: input.instanceId,
     templateId: `${input.recipe.recipeId}_${spec.slotId}_t${spec.tierIndex}`,
@@ -111,17 +133,10 @@ function craftBatchEquipmentOutput(input: {
     slotId: spec.slotId,
     tierIndex: spec.tierIndex,
     rarity,
-    ...(chosenSetId ? { setId: chosenSetId } : {}),
+    tierOrigin: 'basic_blueprint',
+    blueprintId: spec.blueprintId,
     origin: 'crafted',
   })
-  if (assistGem && (assistGem.forgeEffect.kind === 'boost_affix_group' || assistGem.forgeEffect.kind === 'raise_sub_roll')) {
-    const boosted = item.baseModifiers.map((m) => ({
-      ...m,
-      ...(m.flat !== undefined ? { flat: Math.round(m.flat * 1.25 * 100) / 100 } : {}),
-    }))
-    addEquipmentToBag(input.equipmentSlice, { ...item, baseModifiers: boosted })
-    return
-  }
   addEquipmentToBag(input.equipmentSlice, item)
 }
 
@@ -134,9 +149,8 @@ function applyRecipeRewards(input: {
   readonly equipmentSlice: EquipmentSlice
   readonly economySlice: ProfessionEconomySlice
   readonly natalWeaponSlice?: NatalWeaponSlice
+  readonly selfLucCanSum?: number
   readonly nowMs: number
-  readonly assistGemId?: string
-  readonly targetSetId?: string
   readonly instanceIdPrefix: string
 }): { readonly silverCredited: number } {
   const { recipe, quantity, qualityBonus, equipmentSlice, economySlice, natalWeaponSlice } = input
@@ -145,26 +159,22 @@ function applyRecipeRewards(input: {
     const baseOut = qty * quantity
     equipmentSlice.materials[matId] = (equipmentSlice.materials[matId] ?? 0) + baseOut + Math.floor(baseOut * yieldBonus) + qualityBonus
   }
-  if (recipe.rewardGemPool?.length) {
-    const gemId = recipe.rewardGemPool[economySlice.dailyConvoyCount % recipe.rewardGemPool.length]!
-    equipmentSlice.ownedGems[gemId] = (equipmentSlice.ownedGems[gemId] ?? 0) + quantity
-  }
   for (let i = 0; i < quantity; i += 1) {
     craftBatchEquipmentOutput({
       recipe, equipmentSlice, economySlice, instanceId: `${input.instanceIdPrefix}_${i}`,
-      assistGemId: input.assistGemId, targetSetId: input.targetSetId, qualityBonus,
+      qualityBonus,
     })
   }
   let silverCredited = 0
   if (recipe.rewardSilver && recipe.rewardSilver > 0) {
     silverCredited = creditSilver(
       equipmentSlice, economySlice.silverLedger, recipe.rewardSilver * quantity,
-      recipe.mode === 'convoy' ? 'convoy' : 'general', input.playerSlice.realmId, input.nowMs,
+      recipe.mode === 'convoy' ? 'convoy' : 'general', input.selfLucCanSum ?? 0, input.nowMs,
     ).credited
   }
   addProfessionExp(economySlice, recipe.element, recipe.professionExpGain * quantity)
   input.progressionSlice.qualifications = applyQualificationGains({
-    profile: input.progressionSlice.qualifications, realmId: input.playerSlice.realmId,
+    profile: input.progressionSlice.qualifications,
     elementDeltas: { [recipe.element]: 0.5 * quantity },
   })
   if (natalWeaponSlice) {
@@ -181,7 +191,6 @@ export interface ProfessionJobStartResult {
     | 'matching_profession_required'
     | 'profession_level_too_low'
     | 'insufficient_materials'
-    | 'invalid_assist_gem'
     | 'daily_convoy_cap_reached'
   readonly job?: ProfessionBatchJob
 }
@@ -196,8 +205,6 @@ export function startTimedProfessionJob(input: {
   readonly economySlice: ProfessionEconomySlice
   readonly sectSlice?: SectSlice
   readonly sectRegistry?: MartialSectRegistry
-  readonly assistGemId?: string
-  readonly targetSetId?: string
 }): ProfessionJobStartResult {
   const recipe = PROFESSION_RECIPES_BY_ID.get(input.recipeId)
   if (!recipe) return { ok: false, reason: 'unknown_recipe' }
@@ -207,11 +214,6 @@ export function startTimedProfessionJob(input: {
     return { ok: false, reason: 'profession_level_too_low' }
   }
   const qty = Math.max(1, Math.min(20, Math.trunc(input.quantity ?? 1)))
-  if (input.assistGemId) {
-    if (!recipe.craftEquipment?.allowGemForgeAssist || !WU_XING_GEM_BY_ID.has(input.assistGemId) || (input.equipmentSlice.ownedGems[input.assistGemId] ?? 0) < 1) {
-      return { ok: false, reason: 'invalid_assist_gem' }
-    }
-  }
   const bucket = getUtcDayBucket(input.nowMs)
   if (input.economySlice.dailyConvoyUtcDayBucket !== bucket) {
     input.economySlice.dailyConvoyUtcDayBucket = bucket
@@ -222,9 +224,6 @@ export function startTimedProfessionJob(input: {
   }
   if (!hasAndConsumeMaterials(input.equipmentSlice.materials, recipe.inputMaterials, qty)) {
     return { ok: false, reason: 'insufficient_materials' }
-  }
-  if (input.assistGemId) {
-    input.equipmentSlice.ownedGems[input.assistGemId] = Math.max(0, (input.equipmentSlice.ownedGems[input.assistGemId] ?? 0) - 1)
   }
   if (recipe.mode === 'convoy') input.economySlice.dailyConvoyCount += qty
 
@@ -247,8 +246,6 @@ export function startTimedProfessionJob(input: {
     completesAtMs: safeNow + durationMs,
     status: 'in_progress',
     quantity: qty,
-    ...(input.assistGemId ? { assistGemId: input.assistGemId } : {}),
-    ...(input.targetSetId ? { targetSetId: input.targetSetId } : {}),
   }
   input.economySlice.activeJobs.push(job)
   return { ok: true, job }
@@ -275,6 +272,7 @@ export function claimMatureProfessionJob(input: {
   readonly equipmentSlice: EquipmentSlice
   readonly economySlice: ProfessionEconomySlice
   readonly natalWeaponSlice?: NatalWeaponSlice
+  readonly selfLucCanSum?: number
 }): { readonly ok: boolean; readonly reason?: 'job_not_found' | 'job_not_ready' | 'unknown_recipe'; readonly silverCredited?: number } {
   const job = input.economySlice.activeJobs.find((j) => j.jobId === input.jobId)
   if (!job) return { ok: false, reason: 'job_not_found' }
@@ -286,16 +284,15 @@ export function claimMatureProfessionJob(input: {
   const res = applyRecipeRewards({
     recipe,
     quantity: job.quantity,
-    qualityBonus: job.assistGemId ? 1 : 0,
+    qualityBonus: 0,
     playerSlice: input.playerSlice,
     progressionSlice: input.progressionSlice,
     equipmentSlice: input.equipmentSlice,
     economySlice: input.economySlice,
     natalWeaponSlice: input.natalWeaponSlice,
     nowMs: input.nowMs,
-    assistGemId: job.assistGemId,
-    targetSetId: job.targetSetId,
     instanceIdPrefix: `craft_${job.jobId}`,
+    selfLucCanSum: input.selfLucCanSum,
   })
   job.status = 'claimed'
   return { ok: true, silverCredited: res.silverCredited }
@@ -311,6 +308,8 @@ export function executeManualProfessionCraft(input: {
   readonly equipmentSlice: EquipmentSlice
   readonly economySlice: ProfessionEconomySlice
   readonly natalWeaponSlice?: NatalWeaponSlice
+  readonly craftQualityBonus?: number
+  readonly selfLucCanSum?: number
 }): { readonly ok: boolean; readonly reason?: string } {
   const recipe = PROFESSION_RECIPES_BY_ID.get(input.recipeId)
   if (!recipe) return { ok: false, reason: 'unknown_recipe' }
@@ -321,10 +320,11 @@ export function executeManualProfessionCraft(input: {
     return { ok: false, reason: 'insufficient_materials' }
   }
   const score = Math.max(0, Math.min(1, Number.isFinite(input.minigameScore01) ? input.minigameScore01 : 0))
+  const qualityBoost = Math.max(0, Math.min(0.25, Number.isFinite(input.craftQualityBonus) ? (input.craftQualityBonus ?? 0) : 0))
   applyRecipeRewards({
     recipe,
     quantity: 1,
-    qualityBonus: score >= 0.8 ? 1 : 0,
+    qualityBonus: score + qualityBoost >= 0.8 ? 1 : 0,
     playerSlice: input.playerSlice,
     progressionSlice: input.progressionSlice,
     equipmentSlice: input.equipmentSlice,
@@ -332,6 +332,7 @@ export function executeManualProfessionCraft(input: {
     natalWeaponSlice: input.natalWeaponSlice,
     nowMs: input.nowMs,
     instanceIdPrefix: input.instanceIdPrefix,
+    selfLucCanSum: input.selfLucCanSum,
   })
   return { ok: true }
 }
@@ -345,7 +346,17 @@ export function consumeProfessionItem(input: {
   readonly economySlice: ProfessionEconomySlice
   readonly sectSlice?: SectSlice
   readonly sectRegistry?: MartialSectRegistry
-}): { readonly ok: boolean; readonly reason?: 'unknown_consumable' | 'insufficient_materials' | 'alcohol_forbidden_by_sect'; readonly consumable?: ProfessionConsumableDef } {
+  readonly wineDurationBonus?: number
+}): {
+  readonly ok: boolean
+  readonly reason?:
+    | 'unknown_consumable'
+    | 'insufficient_materials'
+    | 'alcohol_forbidden_by_sect'
+    | 'consumable_on_cooldown'
+  readonly consumable?: ProfessionConsumableDef
+  readonly cooldownRemainingSec?: number
+} {
   const def = PROFESSION_CONSUMABLES_BY_ID.get(input.consumableId)
   if (!def) return { ok: false, reason: 'unknown_consumable' }
   if (def.isAlcohol && input.sectSlice && input.sectRegistry) {
@@ -356,20 +367,34 @@ export function consumeProfessionItem(input: {
   }
   const owned = input.equipmentSlice.materials[def.consumableId] ?? 0
   if (owned < 1) return { ok: false, reason: 'insufficient_materials' }
+  const safeNow = Number.isFinite(input.nowMs) && input.nowMs >= 0 ? Math.trunc(input.nowMs) : 0
+  if (def.isAlcohol) {
+    const cooldownSec = WUXIA_WINE_RECIPES_BY_OUTPUT_ID.get(def.consumableId)?.cooldownSec ?? WUXIA_WINE_COOLDOWN_SEC
+    const remainingMs = resolveWineDrinkCooldownRemainingMs(input.economySlice, safeNow, cooldownSec)
+    if (remainingMs > 0) {
+      return { ok: false, reason: 'consumable_on_cooldown', cooldownRemainingSec: Math.ceil(remainingMs / 1_000) }
+    }
+  }
   input.equipmentSlice.materials[def.consumableId] = owned - 1
 
   if (def.insightGain > 0) {
     input.playerSlice.insightCurrent += def.insightGain
     input.playerSlice.totalInsightGained += def.insightGain
   }
-  const safeNow = Number.isFinite(input.nowMs) && input.nowMs >= 0 ? Math.trunc(input.nowMs) : 0
+  if (def.isAlcohol) recordWineDrinkTimestamp(input.economySlice, safeNow)
+  const wineBonus = def.isAlcohol
+    ? Math.max(0, Math.min(1, Number.isFinite(input.wineDurationBonus) ? (input.wineDurationBonus ?? 0) : 0))
+    : 0
+  const durationMs = Math.round(def.durationSeconds * 1_000 * (1 + wineBonus))
   input.economySlice.activeConsumableBuffs = [
-    ...input.economySlice.activeConsumableBuffs.filter((b) => b.consumableId !== def.consumableId && safeNow < b.expiresAtMs),
+    ...input.economySlice.activeConsumableBuffs.filter(
+      (b) => (def.isAlcohol ? !b.isAlcohol : b.consumableId !== def.consumableId) && safeNow < b.expiresAtMs,
+    ),
     {
       consumableId: def.consumableId,
       nameKey: def.nameKey,
       isAlcohol: def.isAlcohol,
-      expiresAtMs: safeNow + def.durationSeconds * 1_000,
+      expiresAtMs: safeNow + durationMs,
       insightBonusMultiplier: def.insightBonusMultiplier,
       statModifiers: [...def.statModifiers],
     },

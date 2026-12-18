@@ -6,6 +6,7 @@ import { createDefaultPlayerSlice } from '../../services/save/slices/playerSlice
 import { GOLDEN_WORLD_BOSSES, JX1_AURAS_CATALOG, WUXIA_DUNGEONS_CATALOG, resolveRealmIdFromZoneTier } from '../../data/dungeons/wuxiaDungeonsCatalog'
 import { TimeAuthority } from '../idle/TimeAuthority'
 import { SessionCoordinator, type SessionSaveStoragePort } from '../orchestration/SessionCoordinator'
+import { caiBangModule } from '../sect/modules/cai_bang/caiBangModule'
 import { createDefaultProfessionEconomySlice } from '../profession/WuXingProfessionSystem'
 import { createDefaultWuxiaContentSlice } from '../quest/WuxiaQuestSystem'
 import {
@@ -20,7 +21,7 @@ import {
   FULL_REFILL_SECONDS,
   claimPendingRewardOffer,
   dismissPendingRewardOffer,
-  getStaminaMaxForRealm,
+  getStaminaMaxFromSelfGenGu,
   refillClaimPool,
 } from './ClaimResourcePool'
 
@@ -37,12 +38,12 @@ function createMemoryPort(): SessionSaveStoragePort & { raw: unknown | null } {
 }
 
 describe('M6 ClaimResourcePool (24h), 7 Dungeons, JX1 Bestiary & Golden Bosses', () => {
-  it('enforces 24h full stamina refill, realm caps (480/600/720/840), 1x/2x/3x claims, 72h expiry, and 0 equipment drops', () => {
+  it('enforces 24h full stamina refill, smooth self-GenGu caps (480..840), 1x/2x/3x claims, 72h expiry, and 0 equipment drops', () => {
     expect(FULL_REFILL_SECONDS).toBe(86_400)
-    expect(getStaminaMaxForRealm('postnatal')).toBe(480)
-    expect(getStaminaMaxForRealm('innate')).toBe(600)
-    expect(getStaminaMaxForRealm('grandmaster')).toBe(720)
-    expect(getStaminaMaxForRealm('great_grandmaster')).toBe(840)
+    expect(getStaminaMaxFromSelfGenGu(0)).toBe(480)
+    expect(getStaminaMaxFromSelfGenGu(90)).toBe(600)
+    expect(getStaminaMaxFromSelfGenGu(170)).toBe(720)
+    expect(getStaminaMaxFromSelfGenGu(250)).toBe(840)
 
     const player = createDefaultPlayerSlice(0)
     const equipment = createDefaultEquipmentSlice()
@@ -51,19 +52,18 @@ describe('M6 ClaimResourcePool (24h), 7 Dungeons, JX1 Bestiary & Golden Bosses',
     const dungeonSlice = createDefaultDungeonRewardSlice(0)
 
     player.staminaCurrent = 0
-    const halfway = refillClaimPool(player, 12 * 3_600_000)
+    const halfway = refillClaimPool(player, 12 * 3_600_000, 1, 0)
     expect(halfway.recovered).toBeCloseTo(240, 2)
     expect(halfway.staminaCurrent).toBeCloseTo(240, 2)
 
-    player.realmId = 'innate'
-    const full = refillClaimPool(player, 24 * 3_600_000)
+    const full = refillClaimPool(player, 24 * 3_600_000, 1, 90)
     expect(full.staminaMax).toBe(600)
     expect(full.staminaCurrent).toBeCloseTo(540, 2)
 
     player.staminaCurrent = 0
     player.staminaLastRefillMs = 0
-    const fullInnate = refillClaimPool(player, 24 * 3_600_000)
-    expect(fullInnate.staminaCurrent).toBeCloseTo(600, 2)
+    const fullWith90GenGu = refillClaimPool(player, 24 * 3_600_000, 1, 90)
+    expect(fullWith90GenGu.staminaCurrent).toBeCloseTo(600, 2)
 
     // Unlimited dungeon entries cost 0 stamina and 0 daily cap.
     for (let i = 0; i < 4; i += 1) {
@@ -136,12 +136,19 @@ describe('M6 ClaimResourcePool (24h), 7 Dungeons, JX1 Bestiary & Golden Bosses',
 
     // Verify M1-M5 omit parity (bundle lacking dungeonReward restores cleanly).
     const m1Bundle = createDefaultSaveV1Slices(wallMs)
-    expect(session.restoreAndSettle({ version: 1, savedAtMs: wallMs, slices: m1Bundle }, wallMs).restored).toBe(true)
+    expect(session.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices: m1Bundle }, wallMs).restored).toBe(true)
     expect(session.getM6Snapshot().canAccessBeggarIntel).toBe(false)
 
-    // Enroll Cai Bang -> canAccessBeggarIntel becomes true via MarketIntelHook.
-    session.advanceSectTrial('cai_bang', 3, 'tinh_y')
-    expect(session.enrollSect('cai_bang', 'tinh_y').ok).toBe(true)
+    // Cai Bang enrollment is locked in live v3.2; preserved dormant MarketIntelHook still reports true on legacy/hydrated Cai Bang saves.
+    expect(session.enrollSect('cai_bang', 'tinh_y')).toEqual({ ok: false, reason: 'sect_not_open_yet' })
+    const hydratedCaiBang = session.getDetachedSlices()
+    hydratedCaiBang.player.sectId = 'cai_bang'
+    hydratedCaiBang.sect!.activeSectId = 'cai_bang'
+    hydratedCaiBang.sect!.rankId = caiBangModule.ranksAndDuties[0]!.rankId
+    hydratedCaiBang.sect!.sectStateById.cai_bang = caiBangModule.createDefaultState({
+      branch: 'tinh_y',
+    }) as unknown as Record<string, unknown>
+    expect(session.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices: hydratedCaiBang }, wallMs).restored).toBe(true)
     expect(session.getM6Snapshot().canAccessBeggarIntel).toBe(true)
 
     // Assassin contracts capped at 3 per UTC day; Golden World Boss contribution awards offer.

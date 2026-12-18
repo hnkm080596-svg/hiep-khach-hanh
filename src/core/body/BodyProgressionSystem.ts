@@ -17,6 +17,7 @@ export interface BodyStepOutcome {
     | 'already_unlocked'
     | 'insufficient_insight'
     | 'insufficient_material'
+    | 'blocked_in_combat'
   readonly completedHiddenBodyRealm?: RealmId
 }
 

@@ -57,6 +57,7 @@ infra/cloud/gcp/terraform/*.tfvars
 # Keep *.json manifests tracked in Git for code/schema parity.
 art-source/
 public/assets/**/*.png
+public/assets/**/*.bin
 public/assets/**/*.wav
 public/assets/**/*.mp3
 public/assets/**/*.ogg
@@ -85,3 +86,7 @@ public/assets/**/*.gif
 *.mdb
 *.opendb
 *.VC.db
+
+# Firebase Hosting local upload cache & debug logs
+.firebase/
+firebase-debug.log*

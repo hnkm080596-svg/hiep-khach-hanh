@@ -13,7 +13,8 @@ import { FIVE_BASE_STAT_MIN } from '../contracts/stats'
 import { computeHyperbolicRate } from './HyperbolicRating'
 
 export const MAX_NODE_INSIGHT_DISCOUNT = 0.2
-export const MIN_CONSIGNMENT_DEPOSIT_RATE = 0.01
+// Decision v3.1.1 + Supabase SQL CHECK (deposit_rate_bps = 200): deposit rate stays invariant at 2%.
+export const MIN_CONSIGNMENT_DEPOSIT_RATE = CONSIGNMENT_DEPOSIT_RATE
 export const MAX_CONSIGNMENT_DEPOSIT_RATE = CONSIGNMENT_DEPOSIT_RATE
 const MAX_REPUTATION_BONUS_SLOTS = MAX_CONSIGNMENT_SLOTS - BASE_CONSIGNMENT_SLOTS
 export const INVARIANT_CONSIGNMENT_TAX_RATE = CONSIGNMENT_TAX_RATE
@@ -23,7 +24,6 @@ export const MAX_FORTUNE_PROFESSION_YIELD_BONUS = 0.2
 const INSIGHT_PER_INTELLIGENCE_ABOVE_BASE = 0.05
 const INSIGHT_DISCOUNT_HALF_K = 100
 const REPUTATION_PER_BONUS_SLOT = 200
-const REPUTATION_FOR_MIN_DEPOSIT = 1_000
 const FORTUNE_HALF_K = 100
 const MAX_CHIVALROUS_MERCHANT_DISCOUNT = 0.05
 
@@ -109,20 +109,14 @@ export interface ReputationMarketBenefits {
   readonly taxRate: typeof CONSIGNMENT_TAX_RATE
 }
 
-// Expands market slots 10 -> 15 and lowers listing deposit 2% -> 1% while hard-locking tax at 10%.
+// Expands market slots 10 -> 15 while hard-locking consignment tax (10%) and deposit (2%).
 export function computeReputationMarketBenefits(reputation: number): ReputationMarketBenefits {
   const safeRep = clampNonNeg(reputation)
   const bonusSlots = Math.min(
     MAX_REPUTATION_BONUS_SLOTS,
     Math.floor(safeRep / REPUTATION_PER_BONUS_SLOT),
   )
-  const depositProgress = Math.min(1, safeRep / REPUTATION_FOR_MIN_DEPOSIT)
-  const rawDeposit =
-    MAX_CONSIGNMENT_DEPOSIT_RATE -
-    (MAX_CONSIGNMENT_DEPOSIT_RATE - MIN_CONSIGNMENT_DEPOSIT_RATE) * depositProgress
-  const depositRate = Number(
-    Math.min(MAX_CONSIGNMENT_DEPOSIT_RATE, Math.max(MIN_CONSIGNMENT_DEPOSIT_RATE, rawDeposit)).toFixed(6),
-  )
+  const depositRate = CONSIGNMENT_DEPOSIT_RATE
   let tier: JianghuReputationTier = 'nameless'
   if (safeRep >= 5_000) tier = 'jianghu_supreme'
   else if (safeRep >= 1_500) tier = 'grand_chivalrous'

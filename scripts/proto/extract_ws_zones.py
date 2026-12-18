@@ -17,13 +17,14 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import re
 import shutil
 import struct
 import sys
 from collections import deque
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
 import numpy as np
 from PIL import Image, ImageDraw
@@ -155,7 +156,6 @@ EXTRA_PROP_TOKENS = (
     "zhalan",
     "qiang",
     "mutong",
-    "jiutanzi",
     "muxiang",
     "aimuxiangzi",
     "muchai",
@@ -188,6 +188,8 @@ EXTRA_PROP_TOKENS = (
 
 STAIR_TOKENS = ("taijie", "louti", "jieti", "stair")
 BRIDGE_TOKENS = ("qiao", "bridge")
+WALKABLE_PLATFORM_TOKENS = ("pingtai", "taijie", "qiao", "bridge")
+SOLID_GATE_OR_TREE_TOKENS = ("shanzhai_meng", "xsc_meng", "shineizhuzi", "yjdashu")
 NON_SOLID_KEYWORDS = (
     "bjb",
     "chabei",
@@ -204,22 +206,35 @@ NON_SOLID_KEYWORDS = (
 )
 
 
-def classify_multi_obstacle(slot: str, category: str) -> Optional[str]:
-    """Classify mesh slot as 'building', 'rock', 'prop', or None for collision."""
+def is_bridge_slot(slot_lower: str, is_foliage: bool = False) -> bool:
+    if is_foliage or "jialianqiao" in slot_lower:
+        return False
+    return any(tok in slot_lower for tok in BRIDGE_TOKENS)
+
+
+def classify_multi_obstacle(slot: str, category: str, is_foliage: bool = False) -> Optional[str]:
+    """Classify mesh slot as 'rock', 'prop', or None for torso-height collision (platforms stay walkable)."""
     sl = slot.lower()
     if sl.startswith(("jhcliff", "jhwall", "jhroad")):
         return None
+    if is_foliage or category == "foliage" or "jialianqiao" in sl:
+        return None
+    if any(tok in sl for tok in WALKABLE_PLATFORM_TOKENS) and "weilan" not in sl:
+        return None
     if any(tok in sl for tok in STAIR_TOKENS) and "weilan" not in sl:
         return None
-    if any(tok in sl for tok in BRIDGE_TOKENS):
+    if is_bridge_slot(sl, is_foliage):
         return None
     if any(tok in sl for tok in NON_SOLID_KEYWORDS):
         return None
-    if category == "building":
-        return "building"
     if any(tok in sl for tok in EXTRA_ROCK_TOKENS):
         return "rock"
-    if category == "wall_fence" or any(tok in sl for tok in EXTRA_PROP_TOKENS):
+    if (
+        category == "building"
+        or category == "wall_fence"
+        or any(tok in sl for tok in EXTRA_PROP_TOKENS)
+        or any(tok in sl for tok in SOLID_GATE_OR_TREE_TOKENS)
+    ):
         return "prop"
     return None
 
@@ -788,6 +803,604 @@ class JhBlueprintCatalog:
 # ============================================================================
 # Single-Zone Extractor + Exact UE4 Collision Builder
 # ============================================================================
+def decode_recast_nav_tris(p_pkg: base.UEPackage, p_ue: bytes) -> Tuple[List[Tuple[np.ndarray, np.ndarray, np.ndarray]], int]:
+    """Decode RecastNavMesh tiles from a persistent _P.umap package into unshifted Three.js meters."""
+    raw_nav_tris_ue: List[Tuple[np.ndarray, np.ndarray, np.ndarray]] = []
+    rnm = next((ex for ex in p_pkg.exports if ex["class_name"] == "RecastNavMesh"), None)
+    nav_tile_count = 0
+    if rnm:
+        _, rp = p_pkg.read_properties(p_ue, rnm["uexp_offset"], rnm["uexp_offset"] + rnm["serial_size"])
+        blob = p_ue[rp : rnm["uexp_offset"] + rnm["serial_size"]]
+        magic_bytes = struct.pack("<I", 0x444E4156)
+        pos = 0
+        while True:
+            o = blob.find(magic_bytes, pos)
+            if o < 0:
+                break
+            pos = o + 4
+            if o + 116 > len(blob):
+                break
+            h = struct.unpack_from("<15i", blob, o)
+            poly_c, vert_c = h[6], h[7]
+            if poly_c <= 0 or vert_c <= 0:
+                continue
+            v_off = o + 116
+            p_off = v_off + vert_c * 12
+            if p_off + poly_c * 32 > len(blob):
+                continue
+            nav_tile_count += 1
+            verts_rc = np.frombuffer(blob, dtype="<f4", count=vert_c * 3, offset=v_off).reshape(vert_c, 3)
+            verts_m = np.column_stack([-verts_rc[:, 2], verts_rc[:, 1], verts_rc[:, 0]]).astype(np.float64) * 0.01
+            for pi in range(poly_c):
+                po = p_off + pi * 32
+                pverts = struct.unpack_from("<6H", blob, po + 4)
+                _fl, vc, at = struct.unpack_from("<HBB", blob, po + 28)
+                if ((at >> 6) & 0x03) != 0 or vc < 3 or vc > 6:
+                    continue
+                v0 = verts_m[pverts[0]]
+                for k in range(1, vc - 1):
+                    raw_nav_tris_ue.append((v0, verts_m[pverts[k]], verts_m[pverts[k + 1]]))
+    return raw_nav_tris_ue, nav_tile_count
+
+
+def build_zone_heightfield_from_data(
+    zone_cfg: Dict[str, str],
+    zone_out_dir: Path,
+    pak: base.PakReader,
+    s_key: str,
+    p_key: str,
+    origin_offset_m: np.ndarray,
+    ps_th: np.ndarray,
+    real_npcs_th: List[np.ndarray],
+    nav_tris: List[Tuple[np.ndarray, np.ndarray, np.ndarray]],
+    nav_tile_count: int,
+    ls_pos: np.ndarray,
+    ls_idx: np.ndarray,
+    ls_tex_file: str,
+    used_meshes: Dict[str, Any],
+    static_actors: List[Dict[str, Any]],
+    instanced_batches: List[Dict[str, Any]],
+    water_planes: List[Dict[str, Any]],
+    point_lights: List[Dict[str, Any]],
+    manifest_spec: Dict[str, Any],
+    skipped_sm: int = 0,
+    jh_total_inst: int = 0,
+    fol_total_inst: int = 0,
+    existing_scene: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Build exact UE4 collision heightfield.json + anchors from geometry, RecastNavMesh & BlockingVolumes."""
+    zid = zone_cfg["zoneId"]
+    slug = zone_cfg["slug"]
+
+    vol_s = base.extract_ue_volume_boxes(pak, s_key, origin_offset_m, ("BlockingVolume",)) + base.extract_ue_volume_boxes(
+        pak, p_key, origin_offset_m, ("BlockingVolume",)
+    )
+    nocollision_ids = base.extract_nocollision_actor_ids(pak, s_key) | base.extract_nocollision_actor_ids(pak, p_key, id_prefix="P_")
+
+    focus_pts = [ps_th] + real_npcs_th
+    for act in static_actors:
+        cat = used_meshes[act["meshSlot"]]["category"]
+        if cat in ("building", "gate", "stair"):
+            focus_pts.append(np.array(act["pos"], dtype=np.float64))
+    fp_arr = np.array(focus_pts, dtype=np.float64)
+    road_pts: List[List[float]] = []
+    for batch in instanced_batches:
+        if batch["meshSlot"].startswith("JHRoad"):
+            for tf in batch["transforms"]:
+                road_pts.append(tf[0:3])
+    if road_pts:
+        rp_arr = np.array(road_pts, dtype=np.float64)
+        all_focus = np.vstack([fp_arr, rp_arr])
+    else:
+        all_focus = fp_arr
+
+    fx_min = float(np.min(all_focus[:, 0])) - 20.0
+    fx_max = float(np.max(all_focus[:, 0])) + 20.0
+    fz_min = float(np.min(all_focus[:, 2])) - 20.0
+    fz_max = float(np.max(all_focus[:, 2])) + 20.0
+
+    ls_min_x, ls_max_x = float(ls_pos[:, 0].min()), float(ls_pos[:, 0].max())
+    ls_min_z, ls_max_z = float(ls_pos[:, 2].min()), float(ls_pos[:, 2].max())
+    hf_min_x = math.floor(max(ls_min_x - 8.0, fx_min))
+    hf_max_x = math.ceil(min(ls_max_x + 8.0, fx_max))
+    hf_min_z = math.floor(max(ls_min_z - 8.0, fz_min))
+    hf_max_z = math.ceil(min(ls_max_z + 8.0, fz_max))
+    if hf_max_x - hf_min_x < 40.0:
+        hf_min_x, hf_max_x = math.floor(ls_min_x), math.ceil(ls_max_x)
+    if hf_max_z - hf_min_z < 40.0:
+        hf_min_z, hf_max_z = math.floor(ls_min_z), math.ceil(ls_max_z)
+
+    span_max = max(hf_max_x - hf_min_x, hf_max_z - hf_min_z)
+    cell_m = 0.50
+    for cand in (0.50, 0.60, 0.70, 0.75, 0.85, 1.00, 1.25):
+        c_est = int(math.ceil((hf_max_x - hf_min_x) / cand)) + 1
+        r_est = int(math.ceil((hf_max_z - hf_min_z) / cand)) + 1
+        if c_est <= 320 and r_est <= 320 and (c_est * r_est) <= 95000:
+            cell_m = cand
+            break
+    else:
+        cell_m = round(span_max / 300.0, 2)
+
+    cols = int(math.ceil((hf_max_x - hf_min_x) / cell_m)) + 1
+    rows = int(math.ceil((hf_max_z - hf_min_z) / cell_m)) + 1
+    hf_max_x = round(hf_min_x + (cols - 1) * cell_m, 3)
+    hf_max_z = round(hf_min_z + (rows - 1) * cell_m, 3)
+
+    heights = np.full((rows, cols), -999.0, dtype=np.float32)
+    aux_h = np.full((rows, cols), -999.0, dtype=np.float32)
+    is_stair_cell = np.zeros((rows, cols), dtype=bool)
+    is_stair_ramp_core = np.zeros((rows, cols), dtype=bool)
+    is_road_cell = np.zeros((rows, cols), dtype=bool)
+
+    def rasterize_floor(
+        verts: np.ndarray,
+        tris: np.ndarray,
+        mark_stair: bool = False,
+        mark_road: bool = False,
+        mark_stair_ramp: bool = False,
+    ) -> None:
+        if len(verts) == 0 or len(tris) == 0:
+            return
+        if float(verts[:, 0].max()) < hf_min_x or float(verts[:, 0].min()) > hf_max_x or float(verts[:, 2].max()) < hf_min_z or float(verts[:, 2].min()) > hf_max_z:
+            return
+        v0, v1, v2 = verts[tris[:, 0]], verts[tris[:, 1]], verts[tris[:, 2]]
+        fn = np.cross(v1 - v0, v2 - v0)
+        flen = np.linalg.norm(fn, axis=1)
+        up = (flen > 1e-5) & ((fn[:, 1] / np.maximum(flen, 1e-5)) > 0.30)
+        for ti in np.nonzero(up)[0]:
+            ax, ay, az = float(v0[ti, 0]), float(v0[ti, 1]), float(v0[ti, 2])
+            bx, by, bz = float(v1[ti, 0]), float(v1[ti, 1]), float(v1[ti, 2])
+            cx, cy, cz = float(v2[ti, 0]), float(v2[ti, 1]), float(v2[ti, 2])
+            if max(ax, bx, cx) < hf_min_x or min(ax, bx, cx) > hf_max_x or max(az, bz, cz) < hf_min_z or min(az, bz, cz) > hf_max_z:
+                continue
+            x0 = max(0, int(math.floor((min(ax, bx, cx) - hf_min_x) / cell_m)))
+            x1 = min(cols - 1, int(math.ceil((max(ax, bx, cx) - hf_min_x) / cell_m)))
+            z0 = max(0, int(math.floor((min(az, bz, cz) - hf_min_z) / cell_m)))
+            z1 = min(rows - 1, int(math.ceil((max(az, bz, cz) - hf_min_z) / cell_m)))
+            denom = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz)
+            if abs(denom) < 1e-7:
+                continue
+            inv_d = 1.0 / denom
+            for rz in range(z0, z1 + 1):
+                pz = hf_min_z + rz * cell_m
+                for c_i in range(x0, x1 + 1):
+                    px = hf_min_x + c_i * cell_m
+                    w0 = ((bz - cz) * (px - cx) + (cx - bx) * (pz - cz)) * inv_d
+                    if w0 < -0.02:
+                        continue
+                    w1 = ((cz - az) * (px - cx) + (ax - cx) * (pz - cz)) * inv_d
+                    if w1 < -0.02:
+                        continue
+                    w2 = 1.0 - w0 - w1
+                    if w2 < -0.02:
+                        continue
+                    hy = w0 * ay + w1 * by + w2 * cy
+                    if hy > heights[rz, c_i]:
+                        heights[rz, c_i] = hy
+                    if mark_stair:
+                        is_stair_cell[rz, c_i] = True
+                        if hy > aux_h[rz, c_i]:
+                            aux_h[rz, c_i] = hy
+                    if mark_stair_ramp:
+                        is_stair_ramp_core[rz, c_i] = True
+                    if mark_road:
+                        is_road_cell[rz, c_i] = True
+                        if hy > aux_h[rz, c_i]:
+                            aux_h[rz, c_i] = hy
+
+    glb_tri_cache: Dict[str, Tuple[np.ndarray, np.ndarray]] = {}
+
+    def get_glb_tris(rel_glb: str) -> Tuple[np.ndarray, np.ndarray]:
+        if rel_glb not in glb_tri_cache:
+            glb_tri_cache[rel_glb] = base.read_glb_triangles(SHARED_ROOT / rel_glb)
+        return glb_tri_cache[rel_glb]
+
+    rasterize_floor(ls_pos, ls_idx.reshape(-1, 3))
+    valid_h = heights > -900.0
+    fallback_h = float(np.median(heights[valid_h])) if np.any(valid_h) else 0.0
+    heights[~valid_h] = fallback_h
+
+    STAIR_RAMP_V = np.array([[1.05, 0.0, -0.55], [1.05, 0.0, 0.55], [-1.05, 1.0, 0.55], [-1.05, 1.0, -0.55]], dtype=np.float32)
+    STAIR_RAMP_T = np.array([[0, 1, 2], [0, 2, 3]], dtype=np.uint32)
+    obstacle_meshes: List[Tuple[str, np.ndarray, np.ndarray]] = []
+
+    for act in static_actors:
+        if act["id"] in nocollision_ids:
+            continue
+        slot = act["meshSlot"]
+        mdef = used_meshes[slot]
+        cat = mdef["category"]
+        is_fol = bool(mdef.get("isFoliage", False))
+        v_loc, t_loc = get_glb_tris(mdef["glb"])
+        if len(v_loc) == 0:
+            continue
+        rot_m = base.quat_to_rot3(act["quat"])
+        scl_arr = np.array(act["scale"], dtype=np.float32)
+        pos_arr = np.array(act["pos"], dtype=np.float32)
+        wv = (v_loc * scl_arr) @ rot_m.T + pos_arr
+        sl_low = slot.lower()
+
+        is_stair_mesh = (not is_fol) and ((cat == "stair") or (any(tok in sl_low for tok in STAIR_TOKENS) and "weilan" not in sl_low))
+        is_bridge_mesh = ((cat == "bridge") and "jialianqiao" not in sl_low and not is_fol) or is_bridge_slot(sl_low, is_fol)
+
+        if "grasstops" in sl_low:
+            rasterize_floor(wv, t_loc, mark_stair=False, mark_road=False)
+        elif is_stair_mesh or is_bridge_mesh:
+            rasterize_floor(wv, t_loc, mark_stair=True, mark_road=False, mark_stair_ramp=False)
+            if "sm_jzc_taijie002" in sl_low:
+                rwv = (STAIR_RAMP_V * scl_arr) @ rot_m.T + pos_arr
+                v0_r, v1_r, v2_r = rwv[STAIR_RAMP_T[:, 0]], rwv[STAIR_RAMP_T[:, 1]], rwv[STAIR_RAMP_T[:, 2]]
+                for ti in range(len(STAIR_RAMP_T)):
+                    ax, ay, az = float(v0_r[ti, 0]), float(v0_r[ti, 1]), float(v0_r[ti, 2])
+                    bx, by, bz = float(v1_r[ti, 0]), float(v1_r[ti, 1]), float(v1_r[ti, 2])
+                    cx, cy, cz = float(v2_r[ti, 0]), float(v2_r[ti, 1]), float(v2_r[ti, 2])
+                    x0 = max(0, int(math.floor((min(ax, bx, cx) - hf_min_x) / cell_m)))
+                    x1 = min(cols - 1, int(math.ceil((max(ax, bx, cx) - hf_min_x) / cell_m)))
+                    z0 = max(0, int(math.floor((min(az, bz, cz) - hf_min_z) / cell_m)))
+                    z1 = min(rows - 1, int(math.ceil((max(az, bz, cz) - hf_min_z) / cell_m)))
+                    denom = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz)
+                    if abs(denom) < 1e-7:
+                        continue
+                    inv_d = 1.0 / denom
+                    for rz in range(z0, z1 + 1):
+                        pz = hf_min_z + rz * cell_m
+                        for c_i in range(x0, x1 + 1):
+                            px = hf_min_x + c_i * cell_m
+                            w0 = ((bz - cz) * (px - cx) + (cx - bx) * (pz - cz)) * inv_d
+                            if w0 < -0.02:
+                                continue
+                            w1 = ((cz - az) * (px - cx) + (ax - cx) * (pz - cz)) * inv_d
+                            if w1 < -0.02:
+                                continue
+                            w2 = 1.0 - w0 - w1
+                            if w2 < -0.02:
+                                continue
+                            hy = w0 * ay + w1 * by + w2 * cy
+                            if hy > heights[rz, c_i]:
+                                heights[rz, c_i] = hy
+                            if hy > aux_h[rz, c_i]:
+                                aux_h[rz, c_i] = hy
+                            is_stair_cell[rz, c_i] = True
+                            is_stair_ramp_core[rz, c_i] = True
+        else:
+            obs_kind = classify_multi_obstacle(slot, cat, is_fol)
+            if obs_kind in ("rock", "prop"):
+                obstacle_meshes.append((obs_kind, wv, t_loc))
+
+    for batch in instanced_batches:
+        slot = batch["meshSlot"]
+        if not slot.startswith("JHRoad"):
+            continue
+        v_loc, t_loc = get_glb_tris(used_meshes[slot]["glb"])
+        if len(v_loc) == 0:
+            continue
+        for tf in batch["transforms"]:
+            rot_m = base.quat_to_rot3(tf[3:7])
+            wv = (v_loc * np.array(tf[7:10], dtype=np.float32)) @ rot_m.T + np.array(tf[0:3], dtype=np.float32)
+            rasterize_floor(wv, t_loc, mark_stair=False, mark_road=True)
+
+    if slug == "dao_hoa_dao":
+        min_playable_y = float(ps_th[1]) - 1.35
+    elif slug == "vo_dang":
+        min_playable_y = -6.5
+    else:
+        min_playable_y = min(float(ps_th[1]) - 14.0, float(np.min(fp_arr[:, 1])) - 8.0)
+
+    seed_pts: List[Tuple[float, float, float]] = [(float(ps_th[0]), float(ps_th[2]), float(ps_th[1]) - 0.85)]
+    for npt in real_npcs_th[:24]:
+        seed_pts.append((float(npt[0]), float(npt[2]), float(npt[1]) - 0.85))
+    road_rs, road_cs = np.nonzero(is_road_cell)
+    if len(road_rs) > 0:
+        for i in range(0, len(road_rs), max(1, len(road_rs) // 16)):
+            rr, cc = int(road_rs[i]), int(road_cs[i])
+            seed_pts.append((hf_min_x + cc * cell_m, hf_min_z + rr * cell_m, float(heights[rr, cc])))
+
+    step_base = max(0.62, cell_m * 1.15)
+    step_stair = max(1.35, cell_m * 2.15)
+    solved = base.solve_layered_walkable_heightfield(
+        rows=rows,
+        cols=cols,
+        hf_min_x=hf_min_x,
+        hf_max_x=hf_max_x,
+        hf_min_z=hf_min_z,
+        hf_max_z=hf_max_z,
+        cell_m=cell_m,
+        heights=heights,
+        aux_h=aux_h,
+        is_stair_cell=is_stair_cell,
+        is_stair_ramp_core=is_stair_ramp_core,
+        is_road_cell=is_road_cell,
+        nav_tris=nav_tris,
+        obstacle_meshes=obstacle_meshes,
+        volumes=vol_s,
+        water_planes=water_planes,
+        min_playable_y=min_playable_y,
+        step_base=step_base,
+        step_stair=step_stair,
+        seed_points=seed_pts,
+        real_npcs_th=real_npcs_th,
+        ps_th=ps_th,
+        ps_ground_y=float(ps_th[1]) - 0.85,
+        npc_ground_offset=0.85,
+        require_near_nav_for_road=False,
+        single_seed_mode=False,
+    )
+    walkable = solved["walkable"]
+    heights = solved["heights"]
+    is_stair_core = solved["is_stair_core"]
+    blocked_rock = solved["blocked_rock"]
+    blocked_prop = solved["blocked_prop"]
+    blocked_vol = solved["blocked_vol"]
+    pad_w = np.pad(walkable, 1, mode="constant", constant_values=False)
+    clear_mask = (
+        walkable
+        & pad_w[:-2, :-2] & pad_w[:-2, 1:-1] & pad_w[:-2, 2:]
+        & pad_w[1:-1, :-2] & pad_w[1:-1, 2:]
+        & pad_w[2:, :-2] & pad_w[2:, 1:-1] & pad_w[2:, 2:]
+    )
+    if not np.any(clear_mask):
+        clear_mask = walkable
+
+    def sample_y(wx: float, wz: float) -> float:
+        cx_f = max(0.0, min(cols - 1.001, (wx - hf_min_x) / cell_m))
+        rz_f = max(0.0, min(rows - 1.001, (wz - hf_min_z) / cell_m))
+        c0, r0 = int(cx_f), int(rz_f)
+        tx, tz = cx_f - c0, rz_f - r0
+        w00, w10, w01, w11 = (1 - tx) * (1 - tz), tx * (1 - tz), (1 - tx) * tz, tx * tz
+        m00, m10 = int(walkable[r0, c0]), int(walkable[r0, c0 + 1])
+        m01, m11 = int(walkable[r0 + 1, c0]), int(walkable[r0 + 1, c0 + 1])
+        ww = w00 * m00 + w10 * m10 + w01 * m01 + w11 * m11
+        if ww > 1e-4:
+            hy = (heights[r0, c0] * w00 * m00 + heights[r0, c0 + 1] * w10 * m10 + heights[r0 + 1, c0] * w01 * m01 + heights[r0 + 1, c0 + 1] * w11 * m11) / ww
+            return round(float(hy), 3)
+        return round(float(heights[r0, c0]), 3)
+
+    clear_rs, clear_cs = np.nonzero(clear_mask)
+    clear_xs = hf_min_x + clear_cs * cell_m
+    clear_zs = hf_min_z + clear_rs * cell_m
+
+    def _cell_flags(pt: Any) -> Tuple[bool, bool]:
+        if not isinstance(pt, (list, tuple)) or len(pt) < 3:
+            return False, False
+        gx = int(round((float(pt[0]) - hf_min_x) / cell_m))
+        gz = int(round((float(pt[2]) - hf_min_z) / cell_m))
+        if gz < 0 or gz >= rows or gx < 0 or gx >= cols:
+            return False, False
+        return bool(walkable[gz, gx]), bool(clear_mask[gz, gx])
+
+    def snap_clear(wx: float, wz: float, prefer_road: bool = False, min_sep_from: Optional[List[List[float]]] = None, min_sep_m: float = 0.0) -> List[float]:
+        mask = (clear_mask & is_road_cell) if (prefer_road and np.any(clear_mask & is_road_cell)) else clear_mask
+        rs_m, cs_m = np.nonzero(mask)
+        xs_m = hf_min_x + cs_m * cell_m
+        zs_m = hf_min_z + rs_m * cell_m
+        d2 = (xs_m - wx) ** 2 + (zs_m - wz) ** 2
+        order = np.argsort(d2)
+        for idx_i in order:
+            cx_v = float(xs_m[idx_i])
+            cz_v = float(zs_m[idx_i])
+            if min_sep_from and min_sep_m > 0.0:
+                if any(math.hypot(cx_v - o[0], cz_v - o[2]) < min_sep_m for o in min_sep_from):
+                    continue
+            return [round(cx_v, 3), sample_y(cx_v, cz_v), round(cz_v, 3)]
+        d2_all = (clear_xs - wx) ** 2 + (clear_zs - wz) ** 2
+        best_i = int(np.argmin(d2_all))
+        cx_v, cz_v = float(clear_xs[best_i]), float(clear_zs[best_i])
+        return [round(cx_v, 3), sample_y(cx_v, cz_v), round(cz_v, 3)]
+
+    prev_anchors = existing_scene.get("anchors", {}) if isinstance(existing_scene, dict) else {}
+    prev_pb = prev_anchors.get("playableBoundsM") if isinstance(prev_anchors, dict) else None
+    if isinstance(prev_pb, dict) and all(k in prev_pb for k in ("minX", "maxX", "minZ", "maxZ")):
+        play_min_x = round(float(prev_pb["minX"]), 2)
+        play_max_x = round(float(prev_pb["maxX"]), 2)
+        play_min_z = round(float(prev_pb["minZ"]), 2)
+        play_max_z = round(float(prev_pb["maxZ"]), 2)
+    else:
+        wr_ys, wr_xs = np.nonzero(walkable)
+        play_min_x = round(float(hf_min_x + wr_xs.min() * cell_m), 2)
+        play_max_x = round(float(hf_min_x + wr_xs.max() * cell_m), 2)
+        play_min_z = round(float(hf_min_z + wr_ys.min() * cell_m), 2)
+        play_max_z = round(float(hf_min_z + wr_ys.max() * cell_m), 2)
+    play_cx = 0.5 * (play_min_x + play_max_x)
+    play_cz = 0.5 * (play_min_z + play_max_z)
+
+    prev_spawn = prev_anchors.get("spawn") if isinstance(prev_anchors, dict) else None
+    if _cell_flags(prev_spawn)[0]:
+        spawn_anchor = [round(float(prev_spawn[0]), 3), round(float(prev_spawn[1]), 3), round(float(prev_spawn[2]), 3)]
+    else:
+        spawn_anchor = snap_clear(float(ps_th[0]), float(ps_th[2]), prefer_road=True)
+    used_pts: List[List[float]] = [spawn_anchor]
+
+    prev_shrine = prev_anchors.get("shrine") if isinstance(prev_anchors, dict) else None
+    if _cell_flags(prev_shrine)[1] and math.hypot(prev_shrine[0] - spawn_anchor[0], prev_shrine[2] - spawn_anchor[2]) >= 2.0:
+        shrine_anchor = [round(float(prev_shrine[0]), 3), sample_y(float(prev_shrine[0]), float(prev_shrine[2])), round(float(prev_shrine[2]), 3)]
+    else:
+        shrine_anchor = snap_clear(spawn_anchor[0] + 5.5, spawn_anchor[2] + 4.0, prefer_road=False, min_sep_from=used_pts, min_sep_m=4.5)
+    used_pts.append(shrine_anchor)
+
+    prev_portals_by_id = {p.get("targetZoneId"): p.get("pos") for p in prev_anchors.get("portals", []) if isinstance(p, dict)}
+    portals_out: List[Dict[str, Any]] = []
+    dir_targets = {
+        "west": (play_min_x + 2.0, play_cz),
+        "east": (play_max_x - 2.0, play_cz),
+        "north": (play_cx, play_min_z + 2.0),
+        "south": (play_cx, play_max_z - 2.0),
+    }
+    for pi_idx, pspec in enumerate(manifest_spec["portals"]):
+        pp_prev = prev_portals_by_id.get(pspec["targetZoneId"])
+        if _cell_flags(pp_prev)[1]:
+            ppos = [round(float(pp_prev[0]), 3), sample_y(float(pp_prev[0]), float(pp_prev[2])), round(float(pp_prev[2]), 3)]
+        else:
+            adir = pspec.get("arrowDirection", "south")
+            tx, tz = dir_targets.get(adir, (play_cx, play_max_z - 2.0))
+            if pi_idx > 0:
+                ang = pi_idx * 1.25
+                tx += math.cos(ang) * 8.0
+                tz += math.sin(ang) * 8.0
+            ppos = snap_clear(tx, tz, prefer_road=True, min_sep_from=used_pts, min_sep_m=5.0)
+        used_pts.append(ppos)
+        portals_out.append({"targetZoneId": pspec["targetZoneId"], "label": pspec["label"], "pos": ppos})
+
+    prev_npcs_by_id = {n.get("id"): n.get("pos") for n in prev_anchors.get("npcs", []) if isinstance(n, dict)}
+    sorted_ue_npcs = sorted(real_npcs_th, key=lambda p: math.hypot(p[0] - spawn_anchor[0], p[2] - spawn_anchor[2]))
+    npcs_out: List[Dict[str, Any]] = []
+    for ni, nspec in enumerate(manifest_spec["npcs"]):
+        np_prev = prev_npcs_by_id.get(nspec["id"])
+        if _cell_flags(np_prev)[1]:
+            picked = [round(float(np_prev[0]), 3), sample_y(float(np_prev[0]), float(np_prev[2])), round(float(np_prev[2]), 3)]
+        else:
+            picked = None
+            for upt in sorted_ue_npcs:
+                if math.hypot(upt[0] - spawn_anchor[0], upt[2] - spawn_anchor[2]) < 3.5:
+                    continue
+                cand = snap_clear(float(upt[0]), float(upt[2]), prefer_road=False)
+                if all(math.hypot(cand[0] - o[0], cand[2] - o[2]) >= 4.0 for o in used_pts):
+                    picked = cand
+                    break
+            if picked is None:
+                ang = (ni * 2.39996) + 0.4
+                rad = 9.0 + (ni % 3) * 6.5
+                picked = snap_clear(spawn_anchor[0] + math.cos(ang) * rad, spawn_anchor[2] + math.sin(ang) * rad, min_sep_from=used_pts, min_sep_m=4.0)
+        used_pts.append(picked)
+        npcs_out.append({"id": nspec["id"], "role": nspec["role"], "pos": picked})
+
+    prev_gather_by_id = {g.get("id"): g.get("pos") for g in prev_anchors.get("gatherNodes", []) if isinstance(g, dict)}
+    gather_out: List[Dict[str, Any]] = []
+    for gi, gspec in enumerate(manifest_spec["gatherNodes"]):
+        gp_prev = prev_gather_by_id.get(gspec["id"])
+        if _cell_flags(gp_prev)[1]:
+            gpos = [round(float(gp_prev[0]), 3), sample_y(float(gp_prev[0]), float(gp_prev[2])), round(float(gp_prev[2]), 3)]
+        else:
+            ang = gi * 2.1 + 1.1
+            rad = 14.0 + gi * 4.5
+            gpos = snap_clear(play_cx + math.cos(ang) * rad, play_cz + math.sin(ang) * rad, min_sep_from=used_pts, min_sep_m=4.5)
+        used_pts.append(gpos)
+        gather_out.append({"id": gspec["id"], "element": gspec["element"], "pos": gpos})
+
+    prev_bz = prev_anchors.get("banditZone", {}) if isinstance(prev_anchors.get("banditZone"), dict) else {}
+    if _cell_flags(prev_bz.get("center"))[1]:
+        bc = prev_bz["center"]
+        bandit_center = [round(float(bc[0]), 3), sample_y(float(bc[0]), float(bc[2])), round(float(bc[2]), 3)]
+    else:
+        d_from_spawn = np.hypot(clear_xs - spawn_anchor[0], clear_zs - spawn_anchor[2])
+        target_dist = float(np.percentile(d_from_spawn, 75)) if len(d_from_spawn) > 10 else 15.0
+        bi = int(np.argmin(np.abs(d_from_spawn - target_dist)))
+        bandit_center = snap_clear(float(clear_xs[bi]), float(clear_zs[bi]), min_sep_from=used_pts, min_sep_m=6.0)
+
+    if _cell_flags(prev_bz.get("gatePos"))[1]:
+        bg = prev_bz["gatePos"]
+        bandit_gate = [round(float(bg[0]), 3), sample_y(float(bg[0]), float(bg[2])), round(float(bg[2]), 3)]
+    else:
+        gate_mid_x = 0.5 * (spawn_anchor[0] + bandit_center[0])
+        gate_mid_z = 0.5 * (spawn_anchor[2] + bandit_center[2])
+        bandit_gate = snap_clear(gate_mid_x, gate_mid_z, prefer_road=True)
+
+    hf_json = {
+        "minX": round(hf_min_x, 3),
+        "maxX": round(hf_max_x, 3),
+        "minZ": round(hf_min_z, 3),
+        "maxZ": round(hf_max_z, 3),
+        "cols": cols,
+        "rows": rows,
+        "cellSizeM": cell_m,
+        "heights": [round(float(x), 2) for x in heights.reshape(-1)],
+        "walkable": [int(x) for x in walkable.reshape(-1)],
+    }
+    hf_text = json.dumps(hf_json, separators=(",", ":"))
+    hf_path = zone_out_dir / "heightfield.json"
+    hf_tmp = zone_out_dir / "heightfield.json.tmp"
+    hf_tmp.write_text(hf_text, encoding="utf-8")
+    os.replace(hf_tmp, hf_path)
+
+    scene_json = {
+        **(existing_scene if isinstance(existing_scene, dict) else {}),
+        "schemaVersion": "1.0.0-ws3d-wutong-proto",
+        "assetBaseDir": "assets/ws3d/proto_wutong",
+        "sourceMap": zone_cfg["sMap"],
+        "originOffsetM": [round(float(x), 3) for x in origin_offset_m],
+        "boundsM": {
+            "minX": round(hf_min_x, 2),
+            "maxX": round(hf_max_x, 2),
+            "minZ": round(hf_min_z, 2),
+            "maxZ": round(hf_max_z, 2),
+            "minY": round(float(heights[walkable].min()) if np.any(walkable) else float(heights.min()), 2),
+            "maxY": round(float(heights[walkable].max()) if np.any(walkable) else float(heights.max()), 2),
+        },
+        "landscape": {
+            "glb": "landscape.glb",
+            "albedoTexture": ls_tex_file,
+            "heightfieldUrl": "heightfield.json",
+        },
+        "meshes": used_meshes,
+        "staticActors": static_actors,
+        "instancedBatches": instanced_batches,
+        "waterPlanes": water_planes,
+        "pointLights": point_lights,
+        "anchors": {
+            "spawn": spawn_anchor,
+            "worldScalePxPerMeter": 46,
+            "playableBoundsM": {
+                "minX": play_min_x,
+                "maxX": play_max_x,
+                "minZ": play_min_z,
+                "maxZ": play_max_z,
+            },
+            "npcs": npcs_out,
+            "banditZone": {
+                "center": bandit_center,
+                "radiusM": 12.0,
+                "gatePos": bandit_gate,
+            },
+            "portals": portals_out,
+            "gatherNodes": gather_out,
+            "shrine": shrine_anchor,
+        },
+    }
+    scene_path = zone_out_dir / "scene.json"
+    scene_tmp = zone_out_dir / "scene.json.tmp"
+    scene_tmp.write_text(json.dumps(scene_json, separators=(",", ":")), encoding="utf-8")
+    os.replace(scene_tmp, scene_path)
+
+    tile_img = render_zone_proof_tile(
+        slug,
+        heights,
+        walkable,
+        is_stair_core,
+        is_road_cell,
+        blocked_rock,
+        blocked_prop,
+        blocked_vol,
+        (hf_min_x, hf_max_x, hf_min_z, hf_max_z, cell_m),
+        scene_json,
+    )
+
+    stats = {
+        "zoneId": zid,
+        "slug": slug,
+        "grid": f"{cols}x{rows}@{cell_m}m",
+        "hfKB": round(len(hf_text) / 1024.0, 1),
+        "walkCells": int(walkable.sum()),
+        "meshes": len(used_meshes),
+        "staticActors": len(static_actors),
+        "instBatches": len(instanced_batches),
+        "instances": jh_total_inst + fol_total_inst,
+        "water": len(water_planes),
+        "lights": len(point_lights),
+        "volumes": len(vol_s),
+        "navTiles": nav_tile_count,
+        "skippedSm": skipped_sm,
+        "playableSpanM": [round(play_max_x - play_min_x, 1), round(play_max_z - play_min_z, 1)],
+        "yRangeM": [scene_json["boundsM"]["minY"], scene_json["boundsM"]["maxY"]],
+        "tileImg": tile_img,
+    }
+    print(
+        f"  [DONE] {slug}: {stats['grid']} ({stats['hfKB']} KB) | walk={stats['walkCells']} | "
+        f"meshes={stats['meshes']} actors={stats['staticActors']} inst={stats['instances']} | "
+        f"span={stats['playableSpanM'][0]}x{stats['playableSpanM'][1]}m Y={stats['yRangeM']} | "
+        f"anchors: P={len(portals_out)} N={len(npcs_out)} G={len(gather_out)}"
+    )
+    return stats
+
+
 def extract_single_zone(
     zone_cfg: Dict[str, str],
     pak: base.PakReader,
@@ -874,42 +1487,7 @@ def extract_single_zone(
                     house_ue_positions.append(get_wm(ex["idx"])[0:3, 3].copy())
 
     # Decode RecastNavMesh in raw UE space first (helps pick fallback origin if PlayerStart missing!)
-    raw_nav_tris_ue: List[Tuple[np.ndarray, np.ndarray, np.ndarray]] = []
-    rnm = next((ex for ex in p_pkg.exports if ex["class_name"] == "RecastNavMesh"), None)
-    nav_tile_count = 0
-    if rnm:
-        _, rp = p_pkg.read_properties(p_ue, rnm["uexp_offset"], rnm["uexp_offset"] + rnm["serial_size"])
-        blob = p_ue[rp : rnm["uexp_offset"] + rnm["serial_size"]]
-        magic_bytes = struct.pack("<I", 0x444E4156)
-        pos = 0
-        while True:
-            o = blob.find(magic_bytes, pos)
-            if o < 0:
-                break
-            pos = o + 4
-            if o + 116 > len(blob):
-                break
-            h = struct.unpack_from("<15i", blob, o)
-            poly_c, vert_c = h[6], h[7]
-            if poly_c <= 0 or vert_c <= 0:
-                continue
-            v_off = o + 116
-            p_off = v_off + vert_c * 12
-            if p_off + poly_c * 32 > len(blob):
-                continue
-            nav_tile_count += 1
-            verts_rc = np.frombuffer(blob, dtype="<f4", count=vert_c * 3, offset=v_off).reshape(vert_c, 3)
-            # Recast -> Three.js unshifted meters: (-rz, ry, rx) * 0.01
-            verts_m = np.column_stack([-verts_rc[:, 2], verts_rc[:, 1], verts_rc[:, 0]]).astype(np.float64) * 0.01
-            for pi in range(poly_c):
-                po = p_off + pi * 32
-                pverts = struct.unpack_from("<6H", blob, po + 4)
-                _fl, vc, at = struct.unpack_from("<HBB", blob, po + 28)
-                if ((at >> 6) & 0x03) != 0 or vc < 3 or vc > 6:
-                    continue
-                v0 = verts_m[pverts[0]]
-                for k in range(1, vc - 1):
-                    raw_nav_tris_ue.append((v0, verts_m[pverts[k]], verts_m[pverts[k + 1]]))
+    raw_nav_tris_ue, nav_tile_count = decode_recast_nav_tris(p_pkg, p_ue)
 
     # Compute clean origin_offset_m centered around PlayerStart / NPCs / Houses!
     ref_pts_m: List[np.ndarray] = []
@@ -1096,7 +1674,7 @@ def extract_single_zone(
         # Ensure stair meshes like SM_LouTi are ALWAYS categorized 'stair' (never 'building' due to 'lou'!)
         if any(tok in sl_l for tok in STAIR_TOKENS) and "weilan" not in sl_l:
             cat_fixed = "stair"
-        elif any(tok in sl_l for tok in BRIDGE_TOKENS):
+        elif not minfo["isFoliage"] and is_bridge_slot(sl_l, minfo["isFoliage"]):
             cat_fixed = "bridge"
         used_meshes[minfo["slot"]] = {
             "glb": minfo["glb"],
@@ -1411,686 +1989,33 @@ def extract_single_zone(
             if not any(math.hypot(lp[0] - o["pos"][0], lp[2] - o["pos"][2]) < 5.0 for o in point_lights):
                 point_lights.append({"id": f"lamp_{act['id']}", "pos": lp, "color": "#ffb656", "intensity": 5.2, "distance": 13.0})
 
-    # --- E. Exact UE4 Collision Heightfield (`<= 320x320`, `< 900 KB`) ---
-    vol_s = base.extract_ue_volume_boxes(pak, s_key, origin_offset_m, ("BlockingVolume",))
+    # --- E..G. Build Exact UE4 Collision Heightfield, Proof & Anchors ---
     ps_th = ((base.B_MAT @ player_start_ue) * 0.01 - origin_offset_m)
     real_npcs_th = [((base.B_MAT @ p) * 0.01 - origin_offset_m) for _, p in npc_ue_positions]
-
-    # Determine tight playable bounding box from RecastNavMesh + NPCs + PlayerStart + StaticActors!
-    # Filter navmesh triangles to reasonable world window around village/sect (exclude distant +200m void islands)
-    focus_pts = [ps_th] + real_npcs_th
-    for act in static_actors:
-        cat = used_meshes[act["meshSlot"]]["category"]
-        if cat in ("building", "gate", "stair"):
-            focus_pts.append(np.array(act["pos"], dtype=np.float64))
-    fp_arr = np.array(focus_pts, dtype=np.float64)
-    # Include all road tiles in focus too!
-    road_pts: List[List[float]] = []
-    for batch in instanced_batches:
-        if batch["meshSlot"].startswith("JHRoad"):
-            for tf in batch["transforms"]:
-                road_pts.append(tf[0:3])
-    if road_pts:
-        rp_arr = np.array(road_pts, dtype=np.float64)
-        all_focus = np.vstack([fp_arr, rp_arr])
-    else:
-        all_focus = fp_arr
-
-    # Use 1st..99th percentile + 22m rim so isolated far-away props never blow up the grid
-    fx_min = float(np.min(all_focus[:, 0])) - 20.0
-    fx_max = float(np.max(all_focus[:, 0])) + 20.0
-    fz_min = float(np.min(all_focus[:, 2])) - 20.0
-    fz_max = float(np.max(all_focus[:, 2])) + 20.0
-
-    # Clamp to landscape bounds if landscape is smaller/similar, else keep focus bounds
-    ls_min_x, ls_max_x = float(ls_pos[:, 0].min()), float(ls_pos[:, 0].max())
-    ls_min_z, ls_max_z = float(ls_pos[:, 2].min()), float(ls_pos[:, 2].max())
-    hf_min_x = math.floor(max(ls_min_x - 8.0, fx_min))
-    hf_max_x = math.ceil(min(ls_max_x + 8.0, fx_max))
-    hf_min_z = math.floor(max(ls_min_z - 8.0, fz_min))
-    hf_max_z = math.ceil(min(ls_max_z + 8.0, fz_max))
-    if hf_max_x - hf_min_x < 40.0:
-        hf_min_x, hf_max_x = math.floor(ls_min_x), math.ceil(ls_max_x)
-    if hf_max_z - hf_min_z < 40.0:
-        hf_min_z, hf_max_z = math.floor(ls_min_z), math.ceil(ls_max_z)
-
-    # Pick adaptive cellSizeM (`0.50m..0.75m`, or larger only if span > 235m) so cols/rows <= 320 and JSON < 900 KB!
-    span_max = max(hf_max_x - hf_min_x, hf_max_z - hf_min_z)
-    cell_m = 0.50
-    for cand in (0.50, 0.60, 0.70, 0.75, 0.85, 1.00, 1.25):
-        c_est = int(math.ceil((hf_max_x - hf_min_x) / cand)) + 1
-        r_est = int(math.ceil((hf_max_z - hf_min_z) / cand)) + 1
-        if c_est <= 320 and r_est <= 320 and (c_est * r_est) <= 95000:
-            cell_m = cand
-            break
-    else:
-        cell_m = round(span_max / 300.0, 2)
-
-    cols = int(math.ceil((hf_max_x - hf_min_x) / cell_m)) + 1
-    rows = int(math.ceil((hf_max_z - hf_min_z) / cell_m)) + 1
-    hf_max_x = round(hf_min_x + (cols - 1) * cell_m, 3)
-    hf_max_z = round(hf_min_z + (rows - 1) * cell_m, 3)
-
-    heights = np.full((rows, cols), -999.0, dtype=np.float32)
-    is_stair_cell = np.zeros((rows, cols), dtype=bool)
-    is_stair_ramp_core = np.zeros((rows, cols), dtype=bool)
-    is_road_cell = np.zeros((rows, cols), dtype=bool)
-    in_recast = np.zeros((rows, cols), dtype=bool)
-    nav_h_matched = np.full((rows, cols), -999.0, dtype=np.float32)
-    rock_min_y = np.full((rows, cols), 999.0, dtype=np.float32)
-    rock_max_y = np.full((rows, cols), -999.0, dtype=np.float32)
-    prop_min_y = np.full((rows, cols), 999.0, dtype=np.float32)
-    prop_max_y = np.full((rows, cols), -999.0, dtype=np.float32)
-
-    def rasterize_floor(verts: np.ndarray, tris: np.ndarray, mark_stair: bool = False, mark_road: bool = False) -> None:
-        if len(verts) == 0 or len(tris) == 0:
-            return
-        if float(verts[:, 0].max()) < hf_min_x or float(verts[:, 0].min()) > hf_max_x or float(verts[:, 2].max()) < hf_min_z or float(verts[:, 2].min()) > hf_max_z:
-            return
-        v0, v1, v2 = verts[tris[:, 0]], verts[tris[:, 1]], verts[tris[:, 2]]
-        fn = np.cross(v1 - v0, v2 - v0)
-        flen = np.linalg.norm(fn, axis=1)
-        up = (flen > 1e-5) & ((fn[:, 1] / np.maximum(flen, 1e-5)) > 0.30)
-        for ti in np.nonzero(up)[0]:
-            ax, ay, az = float(v0[ti, 0]), float(v0[ti, 1]), float(v0[ti, 2])
-            bx, by, bz = float(v1[ti, 0]), float(v1[ti, 1]), float(v1[ti, 2])
-            cx, cy, cz = float(v2[ti, 0]), float(v2[ti, 1]), float(v2[ti, 2])
-            if max(ax, bx, cx) < hf_min_x or min(ax, bx, cx) > hf_max_x or max(az, bz, cz) < hf_min_z or min(az, bz, cz) > hf_max_z:
-                continue
-            x0 = max(0, int(math.floor((min(ax, bx, cx) - hf_min_x) / cell_m)))
-            x1 = min(cols - 1, int(math.ceil((max(ax, bx, cx) - hf_min_x) / cell_m)))
-            z0 = max(0, int(math.floor((min(az, bz, cz) - hf_min_z) / cell_m)))
-            z1 = min(rows - 1, int(math.ceil((max(az, bz, cz) - hf_min_z) / cell_m)))
-            denom = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz)
-            if abs(denom) < 1e-7:
-                continue
-            inv_d = 1.0 / denom
-            for rz in range(z0, z1 + 1):
-                pz = hf_min_z + rz * cell_m
-                for c_i in range(x0, x1 + 1):
-                    px = hf_min_x + c_i * cell_m
-                    w0 = ((bz - cz) * (px - cx) + (cx - bx) * (pz - cz)) * inv_d
-                    if w0 < -0.02:
-                        continue
-                    w1 = ((cz - az) * (px - cx) + (ax - cx) * (pz - cz)) * inv_d
-                    if w1 < -0.02:
-                        continue
-                    w2 = 1.0 - w0 - w1
-                    if w2 < -0.02:
-                        continue
-                    hy = w0 * ay + w1 * by + w2 * cy
-                    if hy > heights[rz, c_i]:
-                        heights[rz, c_i] = hy
-                    if mark_stair:
-                        is_stair_cell[rz, c_i] = True
-                    if mark_road:
-                        is_road_cell[rz, c_i] = True
-
-    def rasterize_obstacle(verts: np.ndarray, tris: np.ndarray, min_arr: np.ndarray, max_arr: np.ndarray) -> None:
-        if len(verts) == 0 or len(tris) == 0:
-            return
-        if float(verts[:, 0].max()) < hf_min_x or float(verts[:, 0].min()) > hf_max_x or float(verts[:, 2].max()) < hf_min_z or float(verts[:, 2].min()) > hf_max_z:
-            return
-        v0, v1, v2 = verts[tris[:, 0]], verts[tris[:, 1]], verts[tris[:, 2]]
-        for ti in range(len(tris)):
-            ax, ay, az = float(v0[ti, 0]), float(v0[ti, 1]), float(v0[ti, 2])
-            bx, by, bz = float(v1[ti, 0]), float(v1[ti, 1]), float(v1[ti, 2])
-            cx, cy, cz = float(v2[ti, 0]), float(v2[ti, 1]), float(v2[ti, 2])
-            if max(ax, bx, cx) < hf_min_x or min(ax, bx, cx) > hf_max_x or max(az, bz, cz) < hf_min_z or min(az, bz, cz) > hf_max_z:
-                continue
-            x0 = max(0, int(math.floor((min(ax, bx, cx) - hf_min_x) / cell_m)))
-            x1 = min(cols - 1, int(math.ceil((max(ax, bx, cx) - hf_min_x) / cell_m)))
-            z0 = max(0, int(math.floor((min(az, bz, cz) - hf_min_z) / cell_m)))
-            z1 = min(rows - 1, int(math.ceil((max(az, bz, cz) - hf_min_z) / cell_m)))
-            denom = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz)
-            t_min_y = min(ay, by, cy)
-            t_max_y = max(ay, by, cy)
-            if abs(denom) < 1e-5:
-                for rz in range(z0, z1 + 1):
-                    for c_i in range(x0, x1 + 1):
-                        if t_min_y < min_arr[rz, c_i]:
-                            min_arr[rz, c_i] = t_min_y
-                        if t_max_y > max_arr[rz, c_i]:
-                            max_arr[rz, c_i] = t_max_y
-                continue
-            inv_d = 1.0 / denom
-            for rz in range(z0, z1 + 1):
-                pz = hf_min_z + rz * cell_m
-                for c_i in range(x0, x1 + 1):
-                    px = hf_min_x + c_i * cell_m
-                    w0 = ((bz - cz) * (px - cx) + (cx - bx) * (pz - cz)) * inv_d
-                    if w0 < -0.04:
-                        continue
-                    w1 = ((cz - az) * (px - cx) + (ax - cx) * (pz - cz)) * inv_d
-                    if w1 < -0.04:
-                        continue
-                    w2 = 1.0 - w0 - w1
-                    if w2 < -0.04:
-                        continue
-                    hy = w0 * ay + w1 * by + w2 * cy
-                    if hy < min_arr[rz, c_i]:
-                        min_arr[rz, c_i] = hy
-                    if hy > max_arr[rz, c_i]:
-                        max_arr[rz, c_i] = hy
-
-    # Read GLB geometry cache for floor & obstacle rasterization
-    glb_tri_cache: Dict[str, Tuple[np.ndarray, np.ndarray]] = {}
-
-    def get_glb_tris(rel_glb: str) -> Tuple[np.ndarray, np.ndarray]:
-        if rel_glb not in glb_tri_cache:
-            glb_tri_cache[rel_glb] = base.read_glb_triangles(SHARED_ROOT / rel_glb)
-        return glb_tri_cache[rel_glb]
-
-    # 1) Landscape floor
-    rasterize_floor(ls_pos, ls_idx.reshape(-1, 3))
-    valid_h = heights > -900.0
-    fallback_h = float(np.median(heights[valid_h])) if np.any(valid_h) else 0.0
-    heights[~valid_h] = fallback_h
-
-    # 2) Static actors: merged grass/plaza tops, stairs/bridges, buildings, rocks, solid props
-    STAIR_RAMP_V = np.array([[1.05, 0.0, -0.55], [1.05, 0.0, 0.55], [-1.05, 1.0, 0.55], [-1.05, 1.0, -0.55]], dtype=np.float32)
-    STAIR_RAMP_T = np.array([[0, 1, 2], [0, 2, 3]], dtype=np.uint32)
-    building_footprints_xz: List[Tuple[float, float, float, float, float]] = []  # x0, x1, z0, z1, base_y
-
-    for act in static_actors:
-        slot = act["meshSlot"]
-        mdef = used_meshes[slot]
-        cat = mdef["category"]
-        v_loc, t_loc = get_glb_tris(mdef["glb"])
-        if len(v_loc) == 0:
-            continue
-        rot_m = base.quat_to_rot3(act["quat"])
-        scl_arr = np.array(act["scale"], dtype=np.float32)
-        pos_arr = np.array(act["pos"], dtype=np.float32)
-        wv = (v_loc * scl_arr) @ rot_m.T + pos_arr
-        sl_low = slot.lower()
-
-        if "grasstops" in sl_low:
-            rasterize_floor(wv, t_loc, mark_stair=False, mark_road=False)
-        elif cat in ("stair", "bridge") or any(tok in sl_low for tok in BRIDGE_TOKENS) or (any(tok in sl_low for tok in STAIR_TOKENS) and "weilan" not in sl_low):
-            rasterize_floor(wv, t_loc, mark_stair=True, mark_road=False)
-            if "sm_jzc_taijie002" in sl_low:
-                rwv = (STAIR_RAMP_V * scl_arr) @ rot_m.T + pos_arr
-                v0_r, v1_r, v2_r = rwv[STAIR_RAMP_T[:, 0]], rwv[STAIR_RAMP_T[:, 1]], rwv[STAIR_RAMP_T[:, 2]]
-                for ti in range(len(STAIR_RAMP_T)):
-                    ax, ay, az = float(v0_r[ti, 0]), float(v0_r[ti, 1]), float(v0_r[ti, 2])
-                    bx, by, bz = float(v1_r[ti, 0]), float(v1_r[ti, 1]), float(v1_r[ti, 2])
-                    cx, cy, cz = float(v2_r[ti, 0]), float(v2_r[ti, 1]), float(v2_r[ti, 2])
-                    x0 = max(0, int(math.floor((min(ax, bx, cx) - hf_min_x) / cell_m)))
-                    x1 = min(cols - 1, int(math.ceil((max(ax, bx, cx) - hf_min_x) / cell_m)))
-                    z0 = max(0, int(math.floor((min(az, bz, cz) - hf_min_z) / cell_m)))
-                    z1 = min(rows - 1, int(math.ceil((max(az, bz, cz) - hf_min_z) / cell_m)))
-                    denom = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz)
-                    if abs(denom) < 1e-7:
-                        continue
-                    inv_d = 1.0 / denom
-                    for rz in range(z0, z1 + 1):
-                        pz = hf_min_z + rz * cell_m
-                        for c_i in range(x0, x1 + 1):
-                            px = hf_min_x + c_i * cell_m
-                            w0 = ((bz - cz) * (px - cx) + (cx - bx) * (pz - cz)) * inv_d
-                            if w0 < -0.02:
-                                continue
-                            w1 = ((cz - az) * (px - cx) + (ax - cx) * (pz - cz)) * inv_d
-                            if w1 < -0.02:
-                                continue
-                            w2 = 1.0 - w0 - w1
-                            if w2 < -0.02:
-                                continue
-                            hy = w0 * ay + w1 * by + w2 * cy
-                            if hy > heights[rz, c_i]:
-                                heights[rz, c_i] = hy
-                            is_stair_cell[rz, c_i] = True
-                            is_stair_ramp_core[rz, c_i] = True
-        else:
-            obs_kind = classify_multi_obstacle(slot, cat)
-            if obs_kind == "building":
-                bx0, bx1 = float(wv[:, 0].min()) + 0.55, float(wv[:, 0].max()) - 0.55
-                bz0, bz1 = float(wv[:, 2].min()) + 0.55, float(wv[:, 2].max()) - 0.55
-                if bx1 > bx0 and bz1 > bz0:
-                    building_footprints_xz.append((bx0, bx1, bz0, bz1, float(wv[:, 1].min())))
-            elif obs_kind == "rock":
-                rasterize_obstacle(wv, t_loc, rock_min_y, rock_max_y)
-            elif obs_kind == "prop":
-                rasterize_obstacle(wv, t_loc, prop_min_y, prop_max_y)
-
-    # 3) Road overlays (JHRoad_*) into walkable floor!
-    for batch in instanced_batches:
-        slot = batch["meshSlot"]
-        if not slot.startswith("JHRoad"):
-            continue
-        v_loc, t_loc = get_glb_tris(used_meshes[slot]["glb"])
-        if len(v_loc) == 0:
-            continue
-        for tf in batch["transforms"]:
-            rot_m = base.quat_to_rot3(tf[3:7])
-            wv = (v_loc * np.array(tf[7:10], dtype=np.float32)) @ rot_m.T + np.array(tf[0:3], dtype=np.float32)
-            rasterize_floor(wv, t_loc, mark_stair=False, mark_road=True)
-
-    # 4) Rasterize decoded UE4 RecastNavMesh (`_P.umap`)
-    gx_arr = hf_min_x + np.arange(cols, dtype=np.float64)[None, :] * cell_m
-    gz_arr = hf_min_z + np.arange(rows, dtype=np.float64)[:, None] * cell_m
-
-    blocked_bldg = np.zeros((rows, cols), dtype=bool)
-    for bx0, bx1, bz0, bz1, by0 in building_footprints_xz:
-        # Only block floor cells at/near building base elevation (don't block a cliff terrace 8m above a lower cottage!)
-        in_b = (gx_arr >= bx0) & (gx_arr <= bx1) & (gz_arr >= bz0) & (gz_arr <= bz1) & (np.abs(heights - by0) < 3.5) & (~is_stair_cell)
-        blocked_bldg |= in_b
-
-    # Compute ground elevation floor threshold: keep dao_hoa_dao strictly inside its raised cliff/road sanctuary!
-    if slug == "dao_hoa_dao":
-        min_playable_y = float(ps_th[1]) - 0.15
-    else:
-        min_playable_y = min(float(ps_th[1]) - 14.0, float(np.min(fp_arr[:, 1])) - 8.0)
-
-    # First pass: collect ALL RecastNavMesh elevations (supports elevated StaticMesh sects like Wudang 30m above Landscape!)
-    nav_h_high = np.full((rows, cols), -999.0, dtype=np.float32)
-    for a, b, c in nav_tris:
-        ax, ay, az = float(a[0]), float(a[1]), float(a[2])
-        bx, by, bz = float(b[0]), float(b[1]), float(b[2])
-        cx, cy, cz = float(c[0]), float(c[1]), float(c[2])
-        if max(ay, by, cy) < min_playable_y:
-            continue
-        if max(ax, bx, cx) < hf_min_x or min(ax, bx, cx) > hf_max_x or max(az, bz, cz) < hf_min_z or min(az, bz, cz) > hf_max_z:
-            continue
-        x0 = max(0, int(math.floor((min(ax, bx, cx) - hf_min_x) / cell_m)))
-        x1 = min(cols - 1, int(math.ceil((max(ax, bx, cx) - hf_min_x) / cell_m)))
-        z0 = max(0, int(math.floor((min(az, bz, cz) - hf_min_z) / cell_m)))
-        z1 = min(rows - 1, int(math.ceil((max(az, bz, cz) - hf_min_z) / cell_m)))
-        denom = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz)
-        if abs(denom) < 1e-7:
-            continue
-        inv_d = 1.0 / denom
-        for rz in range(z0, z1 + 1):
-            pz = hf_min_z + rz * cell_m
-            for c_i in range(x0, x1 + 1):
-                if blocked_bldg[rz, c_i]:
-                    continue
-                px = hf_min_x + c_i * cell_m
-                w0 = ((bz - cz) * (px - cx) + (cx - bx) * (pz - cz)) * inv_d
-                if w0 < -0.02:
-                    continue
-                w1 = ((cz - az) * (px - cx) + (ax - cx) * (pz - cz)) * inv_d
-                if w1 < -0.02:
-                    continue
-                w2 = 1.0 - w0 - w1
-                if w2 < -0.02:
-                    continue
-                hy = w0 * ay + w1 * by + w2 * cy
-                if hy < min_playable_y:
-                    continue
-                fh = float(heights[rz, c_i])
-                # Reject isolated Recast polygons sitting on top of a decorative boulder!
-                if (not is_stair_cell[rz, c_i]) and (not is_road_cell[rz, c_i]) and rock_max_y[rz, c_i] > -900.0 and hy > fh + 0.95 and abs(hy - float(rock_max_y[rz, c_i])) < 0.75:
-                    continue
-                in_recast[rz, c_i] = True
-                if hy > nav_h_high[rz, c_i]:
-                    nav_h_high[rz, c_i] = hy
-                prev_nh = float(nav_h_matched[rz, c_i])
-                if prev_nh <= -900.0:
-                    nav_h_matched[rz, c_i] = hy
-                elif is_road_cell[rz, c_i] or is_stair_cell[rz, c_i]:
-                    if abs(hy - fh) < abs(prev_nh - fh):
-                        nav_h_matched[rz, c_i] = hy
-                elif hy > prev_nh:
-                    nav_h_matched[rz, c_i] = hy
-
-    # Adopt exact UE4 RecastNavMesh heights cleanly (including elevated Wudang/city StaticMesh courtyards & stairs!)
-    nav_has_h = in_recast & (nav_h_matched > -900.0)
-    adopt_nav = nav_has_h & ((~is_stair_ramp_core) | (np.abs(nav_h_matched - heights) <= 1.25))
-    heights[adopt_nav] = nav_h_matched[adopt_nav]
-    valid_h |= nav_has_h
-
-    # Re-evaluate building footprints against final adopted heights (now accurate on elevated courtyards too!)
-    blocked_bldg = np.zeros((rows, cols), dtype=bool)
-    for bx0, bx1, bz0, bz1, by0 in building_footprints_xz:
-        in_b = (gx_arr >= bx0) & (gx_arr <= bx1) & (gz_arr >= bz0) & (gz_arr <= bz1) & (np.abs(heights - by0) < 3.5) & (~is_stair_cell)
-        blocked_bldg |= in_b
-
-    pad_st = np.pad(is_stair_cell, 1, mode="constant", constant_values=False)
-    near_stair = is_stair_cell | pad_st[:-2, 1:-1] | pad_st[2:, 1:-1] | pad_st[1:-1, :-2] | pad_st[1:-1, 2:]
-    is_stair_core = is_stair_ramp_core | (near_stair & in_recast)
-
-    # 5) Combine rock, prop, BlockingVolume, building, water blockers!
-    # Note: Where UE4 RecastNavMesh (35cm AgentRadius) confirms a cell walkable on elevated stairs/terraces,
-    # only block props/rocks protruding solidly above the walkable floor (prevents overhead arches/balustrades pinching stairs!).
-    blocked_rock = (rock_max_y > heights + 0.35) & (rock_min_y < heights + 1.75) & (~is_stair_core)
-    blocked_prop = (prop_max_y > heights + 0.35) & (prop_min_y < heights + 1.65) & (~is_stair_core) & (~(is_stair_cell & in_recast))
-
-    blocked_vol = np.zeros((rows, cols), dtype=bool)
-    for inv_r, b_ctr, b_half in vol_s:
-        pad_x = max(0.06, 0.22 - float(b_half[0])) if b_half[0] < 0.22 else 0.06
-        pad_z = max(0.06, 0.22 - float(b_half[2])) if b_half[2] < 0.22 else 0.06
-        hx, hy, hz = float(b_half[0]) + pad_x, float(b_half[1]) + 0.35, float(b_half[2]) + pad_z
-        rad = math.sqrt(hx * hx + hy * hy + hz * hz)
-        c0 = max(0, int(math.floor((b_ctr[0] - rad - hf_min_x) / cell_m)))
-        c1 = min(cols - 1, int(math.ceil((b_ctr[0] + rad - hf_min_x) / cell_m)))
-        r0 = max(0, int(math.floor((b_ctr[2] - rad - hf_min_z) / cell_m)))
-        r1 = min(rows - 1, int(math.ceil((b_ctr[2] + rad - hf_min_z) / cell_m)))
-        if c0 > c1 or r0 > r1:
-            continue
-        sub_x = gx_arr[0, c0 : c1 + 1][None, :]
-        sub_z = gz_arr[r0 : r1 + 1, 0][:, None]
-        sub_y = heights[r0 : r1 + 1, c0 : c1 + 1] + 0.85
-        dx, dy, dz = sub_x - b_ctr[0], sub_y - b_ctr[1], sub_z - b_ctr[2]
-        lx = inv_r[0, 0] * dx + inv_r[0, 1] * dy + inv_r[0, 2] * dz
-        ly = inv_r[1, 0] * dx + inv_r[1, 1] * dy + inv_r[1, 2] * dz
-        lz = inv_r[2, 0] * dx + inv_r[2, 1] * dy + inv_r[2, 2] * dz
-        hit = (np.abs(lx) <= hx) & (np.abs(ly) <= hy) & (np.abs(lz) <= hz) & (~is_stair_core[r0 : r1 + 1, c0 : c1 + 1])
-        blocked_vol[r0 : r1 + 1, c0 : c1 + 1] |= hit
-
-    blocked_water = np.zeros((rows, cols), dtype=bool)
-    for wp in water_planes:
-        wx0, wx1 = wp["center"][0] - wp["size"][0] * 0.5, wp["center"][0] + wp["size"][0] * 0.5
-        wz0, wz1 = wp["center"][2] - wp["size"][1] * 0.5, wp["center"][2] + wp["size"][1] * 0.5
-        blocked_water |= (gx_arr >= wx0) & (gx_arr <= wx1) & (gz_arr >= wz0) & (gz_arr <= wz1) & (heights < wp["waterY"] - 0.12) & (~is_stair_core)
-
-    nav_or_path = in_recast | is_stair_ramp_core | is_road_cell
-    walkable_raw = (
-        valid_h
-        & nav_or_path
-        & (~blocked_rock)
-        & (~blocked_prop)
-        & (~blocked_vol)
-        & (~blocked_bldg)
-        & (~blocked_water)
+    return build_zone_heightfield_from_data(
+        zone_cfg=zone_cfg,
+        zone_out_dir=zone_out_dir,
+        pak=pak,
+        s_key=s_key,
+        p_key=p_key,
+        origin_offset_m=origin_offset_m,
+        ps_th=ps_th,
+        real_npcs_th=real_npcs_th,
+        nav_tris=nav_tris,
+        nav_tile_count=nav_tile_count,
+        ls_pos=ls_pos,
+        ls_idx=ls_idx,
+        ls_tex_file=ls_tex_info["file"],
+        used_meshes=used_meshes,
+        static_actors=static_actors,
+        instanced_batches=instanced_batches,
+        water_planes=water_planes,
+        point_lights=point_lights,
+        manifest_spec=manifest_spec,
+        skipped_sm=skipped_sm,
+        jh_total_inst=jh_total_inst,
+        fol_total_inst=fol_total_inst,
     )
-
-    # 6) 4-neighbor BFS seeded from PlayerStart + real NPCs + road centers -> select richest playable component!
-    seed_pts: List[Tuple[float, float]] = [(float(ps_th[0]), float(ps_th[2]))]
-    for npt in real_npcs_th[:24]:
-        seed_pts.append((float(npt[0]), float(npt[2])))
-    road_rs, road_cs = np.nonzero(walkable_raw & is_road_cell)
-    if len(road_rs) > 0:
-        for i in range(0, len(road_rs), max(1, len(road_rs) // 16)):
-            seed_pts.append((hf_min_x + int(road_cs[i]) * cell_m, hf_min_z + int(road_rs[i]) * cell_m))
-    # Fallback: sample RecastNavMesh cells if map has no roads/NPCs
-    nav_rs, nav_cs = np.nonzero(walkable_raw & in_recast)
-    if len(nav_rs) > 0:
-        for i in range(0, len(nav_rs), max(1, len(nav_rs) // 16)):
-            seed_pts.append((hf_min_x + int(nav_cs[i]) * cell_m, hf_min_z + int(nav_rs[i]) * cell_m))
-
-    global_seen = np.zeros((rows, cols), dtype=bool)
-    best_comp = np.zeros((rows, cols), dtype=bool)
-    best_score = -1.0
-    step_base = max(0.62, cell_m * 1.15)
-    step_stair = max(1.10, cell_m * 1.95)
-
-    for sx, sz in seed_pts:
-        sc0 = max(0, min(cols - 1, int(round((sx - hf_min_x) / cell_m))))
-        sr0 = max(0, min(rows - 1, int(round((sz - hf_min_z) / cell_m))))
-        if not walkable_raw[sr0, sc0]:
-            found = None
-            for rad in range(1, 16):
-                for dr in range(-rad, rad + 1):
-                    for dc in range(-rad, rad + 1):
-                        nr, nc = sr0 + dr, sc0 + dc
-                        if 0 <= nr < rows and 0 <= nc < cols and walkable_raw[nr, nc]:
-                            found = (nc, nr)
-                            break
-                    if found:
-                        break
-                if found:
-                    sc0, sr0 = found
-                    break
-        if not walkable_raw[sr0, sc0] or global_seen[sr0, sc0]:
-            continue
-        comp = np.zeros((rows, cols), dtype=bool)
-        q: deque[Tuple[int, int]] = deque([(sc0, sr0)])
-        comp[sr0, sc0] = True
-        global_seen[sr0, sc0] = True
-        cnt = 0
-        while q:
-            cc, cr = q.popleft()
-            cnt += 1
-            ch = float(heights[cr, cc])
-            for dc, dr in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                nc, nr = cc + dc, cr + dr
-                if 0 <= nc < cols and 0 <= nr < rows and walkable_raw[nr, nc] and not comp[nr, nc]:
-                    lim = step_stair if (is_stair_core[nr, nc] or is_stair_core[cr, cc]) else step_base
-                    if abs(float(heights[nr, nc]) - ch) <= lim:
-                        comp[nr, nc] = True
-                        global_seen[nr, nc] = True
-                        q.append((nc, nr))
-        road_hits = int((comp & is_road_cell).sum())
-        stair_hits = int((comp & is_stair_core).sum())
-        ps_hit = 1 if comp[max(0, min(rows - 1, int(round((ps_th[2] - hf_min_z) / cell_m)))), max(0, min(cols - 1, int(round((ps_th[0] - hf_min_x) / cell_m))))] else 0
-        npc_hits = sum(
-            1
-            for npt in real_npcs_th
-            if 0 <= int(round((npt[2] - hf_min_z) / cell_m)) < rows
-            and 0 <= int(round((npt[0] - hf_min_x) / cell_m)) < cols
-            and comp[int(round((npt[2] - hf_min_z) / cell_m)), int(round((npt[0] - hf_min_x) / cell_m))]
-        )
-        score = ps_hit * 25000 + npc_hits * 1200 + road_hits * 8 + stair_hits * 120 + min(cnt, 12000)
-        if score > best_score:
-            best_score = score
-            best_comp = comp
-
-    walkable = best_comp
-    # 9/9 neighborhood clearance mask
-    pad_w = np.pad(walkable, 1, mode="constant", constant_values=False)
-    clear_mask = (
-        walkable
-        & pad_w[:-2, :-2] & pad_w[:-2, 1:-1] & pad_w[:-2, 2:]
-        & pad_w[1:-1, :-2] & pad_w[1:-1, 2:]
-        & pad_w[2:, :-2] & pad_w[2:, 1:-1] & pad_w[2:, 2:]
-    )
-    if not np.any(clear_mask):
-        clear_mask = walkable
-
-    def sample_y(wx: float, wz: float) -> float:
-        cx_f = max(0.0, min(cols - 1.001, (wx - hf_min_x) / cell_m))
-        rz_f = max(0.0, min(rows - 1.001, (wz - hf_min_z) / cell_m))
-        c0, r0 = int(cx_f), int(rz_f)
-        tx, tz = cx_f - c0, rz_f - r0
-        w00, w10, w01, w11 = (1 - tx) * (1 - tz), tx * (1 - tz), (1 - tx) * tz, tx * tz
-        m00, m10 = int(walkable[r0, c0]), int(walkable[r0, c0 + 1])
-        m01, m11 = int(walkable[r0 + 1, c0]), int(walkable[r0 + 1, c0 + 1])
-        ww = w00 * m00 + w10 * m10 + w01 * m01 + w11 * m11
-        if ww > 1e-4:
-            hy = (heights[r0, c0] * w00 * m00 + heights[r0, c0 + 1] * w10 * m10 + heights[r0 + 1, c0] * w01 * m01 + heights[r0 + 1, c0 + 1] * w11 * m11) / ww
-            return round(float(hy), 3)
-        return round(float(heights[r0, c0]), 3)
-
-    clear_rs, clear_cs = np.nonzero(clear_mask)
-    clear_xs = hf_min_x + clear_cs * cell_m
-    clear_zs = hf_min_z + clear_rs * cell_m
-
-    def snap_clear(wx: float, wz: float, prefer_road: bool = False, min_sep_from: Optional[List[List[float]]] = None, min_sep_m: float = 0.0) -> List[float]:
-        mask = (clear_mask & is_road_cell) if (prefer_road and np.any(clear_mask & is_road_cell)) else clear_mask
-        rs_m, cs_m = np.nonzero(mask)
-        xs_m = hf_min_x + cs_m * cell_m
-        zs_m = hf_min_z + rs_m * cell_m
-        d2 = (xs_m - wx) ** 2 + (zs_m - wz) ** 2
-        order = np.argsort(d2)
-        for idx_i in order:
-            cx_v = float(xs_m[idx_i])
-            cz_v = float(zs_m[idx_i])
-            if min_sep_from and min_sep_m > 0.0:
-                if any(math.hypot(cx_v - o[0], cz_v - o[2]) < min_sep_m for o in min_sep_from):
-                    continue
-            return [round(cx_v, 3), sample_y(cx_v, cz_v), round(cz_v, 3)]
-        # Fallback without separation or road preference
-        d2_all = (clear_xs - wx) ** 2 + (clear_zs - wz) ** 2
-        best_i = int(np.argmin(d2_all))
-        cx_v, cz_v = float(clear_xs[best_i]), float(clear_zs[best_i])
-        return [round(cx_v, 3), sample_y(cx_v, cz_v), round(cz_v, 3)]
-
-    # --- F. Place ALL Required HKH Gameplay Anchors on Verified 9/9-Clear Walkable Cells! ---
-    wr_ys, wr_xs = np.nonzero(walkable)
-    play_min_x = round(float(hf_min_x + wr_xs.min() * cell_m), 2)
-    play_max_x = round(float(hf_min_x + wr_xs.max() * cell_m), 2)
-    play_min_z = round(float(hf_min_z + wr_ys.min() * cell_m), 2)
-    play_max_z = round(float(hf_min_z + wr_ys.max() * cell_m), 2)
-    play_cx = 0.5 * (play_min_x + play_max_x)
-    play_cz = 0.5 * (play_min_z + play_max_z)
-
-    spawn_anchor = snap_clear(float(ps_th[0]), float(ps_th[2]), prefer_road=True)
-    used_pts: List[List[float]] = [spawn_anchor]
-
-    # Shrine near spawn (5..12m away)
-    shrine_anchor = snap_clear(spawn_anchor[0] + 5.5, spawn_anchor[2] + 4.0, prefer_road=False, min_sep_from=used_pts, min_sep_m=4.5)
-    used_pts.append(shrine_anchor)
-
-    # Portals matched to compass arrowDirection (west/east/north/south)
-    portals_out: List[Dict[str, Any]] = []
-    dir_targets = {
-        "west": (play_min_x + 2.0, play_cz),
-        "east": (play_max_x - 2.0, play_cz),
-        "north": (play_cx, play_min_z + 2.0),
-        "south": (play_cx, play_max_z - 2.0),
-    }
-    for pi_idx, pspec in enumerate(manifest_spec["portals"]):
-        adir = pspec.get("arrowDirection", "south")
-        tx, tz = dir_targets.get(adir, (play_cx, play_max_z - 2.0))
-        # Spread slightly if multiple portals share a compass side (e.g. road_so_cap has 5 portals!)
-        if pi_idx > 0:
-            ang = pi_idx * 1.25
-            tx += math.cos(ang) * 8.0
-            tz += math.sin(ang) * 8.0
-        ppos = snap_clear(tx, tz, prefer_road=True, min_sep_from=used_pts, min_sep_m=5.0)
-        used_pts.append(ppos)
-        portals_out.append({"targetZoneId": pspec["targetZoneId"], "label": pspec["label"], "pos": ppos})
-
-    # NPCs matched to real BP_SceneNPC_C spots first, then evenly spread across walkable plaza!
-    sorted_ue_npcs = sorted(real_npcs_th, key=lambda p: math.hypot(p[0] - spawn_anchor[0], p[2] - spawn_anchor[2]))
-    npcs_out: List[Dict[str, Any]] = []
-    for ni, nspec in enumerate(manifest_spec["npcs"]):
-        picked: Optional[List[float]] = None
-        for upt in sorted_ue_npcs:
-            if math.hypot(upt[0] - spawn_anchor[0], upt[2] - spawn_anchor[2]) < 3.5:
-                continue
-            cand = snap_clear(float(upt[0]), float(upt[2]), prefer_road=False)
-            if all(math.hypot(cand[0] - o[0], cand[2] - o[2]) >= 4.0 for o in used_pts):
-                picked = cand
-                break
-        if picked is None:
-            ang = (ni * 2.39996) + 0.4
-            rad = 9.0 + (ni % 3) * 6.5
-            picked = snap_clear(spawn_anchor[0] + math.cos(ang) * rad, spawn_anchor[2] + math.sin(ang) * rad, min_sep_from=used_pts, min_sep_m=4.0)
-        used_pts.append(picked)
-        npcs_out.append({"id": nspec["id"], "role": nspec["role"], "pos": picked})
-
-    # Gather Nodes
-    gather_out: List[Dict[str, Any]] = []
-    for gi, gspec in enumerate(manifest_spec["gatherNodes"]):
-        ang = gi * 2.1 + 1.1
-        rad = 14.0 + gi * 4.5
-        gpos = snap_clear(play_cx + math.cos(ang) * rad, play_cz + math.sin(ang) * rad, min_sep_from=used_pts, min_sep_m=4.5)
-        used_pts.append(gpos)
-        gather_out.append({"id": gspec["id"], "element": gspec["element"], "pos": gpos})
-
-    # Bandit / Combat Zone clearing (farthest open 9/9-clear area from spawn, inside walkable plateau!)
-    d_from_spawn = np.hypot(clear_xs - spawn_anchor[0], clear_zs - spawn_anchor[2])
-    # Pick near 75th percentile distance so it's well inside an open combat arena, not trapped at a narrow edge
-    target_dist = float(np.percentile(d_from_spawn, 75)) if len(d_from_spawn) > 10 else 15.0
-    bi = int(np.argmin(np.abs(d_from_spawn - target_dist)))
-    bandit_center = snap_clear(float(clear_xs[bi]), float(clear_zs[bi]), min_sep_from=used_pts, min_sep_m=6.0)
-    gate_mid_x = 0.5 * (spawn_anchor[0] + bandit_center[0])
-    gate_mid_z = 0.5 * (spawn_anchor[2] + bandit_center[2])
-    bandit_gate = snap_clear(gate_mid_x, gate_mid_z, prefer_road=True)
-
-    # --- G. Write `heightfield.json` & `scene.json` ---
-    hf_json = {
-        "minX": round(hf_min_x, 3),
-        "maxX": round(hf_max_x, 3),
-        "minZ": round(hf_min_z, 3),
-        "maxZ": round(hf_max_z, 3),
-        "cols": cols,
-        "rows": rows,
-        "cellSizeM": cell_m,
-        "heights": [round(float(x), 2) for x in heights.reshape(-1)],
-        "walkable": [int(x) for x in walkable.reshape(-1)],
-    }
-    hf_text = json.dumps(hf_json, separators=(",", ":"))
-    (zone_out_dir / "heightfield.json").write_text(hf_text, encoding="utf-8")
-
-    scene_json = {
-        "schemaVersion": "1.0.0-ws3d-wutong-proto",
-        "assetBaseDir": "assets/ws3d/proto_wutong",
-        "sourceMap": zone_cfg["sMap"],
-        "originOffsetM": [round(float(x), 3) for x in origin_offset_m],
-        "boundsM": {
-            "minX": round(hf_min_x, 2),
-            "maxX": round(hf_max_x, 2),
-            "minZ": round(hf_min_z, 2),
-            "maxZ": round(hf_max_z, 2),
-            "minY": round(float(heights[walkable].min()) if np.any(walkable) else float(heights.min()), 2),
-            "maxY": round(float(heights[walkable].max()) if np.any(walkable) else float(heights.max()), 2),
-        },
-        "landscape": {
-            "glb": "landscape.glb",
-            "albedoTexture": ls_tex_info["file"],
-            "heightfieldUrl": "heightfield.json",
-        },
-        "meshes": used_meshes,
-        "staticActors": static_actors,
-        "instancedBatches": instanced_batches,
-        "waterPlanes": water_planes,
-        "pointLights": point_lights,
-        "anchors": {
-            "spawn": spawn_anchor,
-            "worldScalePxPerMeter": 46,
-            "playableBoundsM": {
-                "minX": play_min_x,
-                "maxX": play_max_x,
-                "minZ": play_min_z,
-                "maxZ": play_max_z,
-            },
-            "npcs": npcs_out,
-            "banditZone": {
-                "center": bandit_center,
-                "radiusM": 12.0,
-                "gatePos": bandit_gate,
-            },
-            "portals": portals_out,
-            "gatherNodes": gather_out,
-            "shrine": shrine_anchor,
-        },
-    }
-    (zone_out_dir / "scene.json").write_text(json.dumps(scene_json, separators=(",", ":")), encoding="utf-8")
-
-    # Render compact tile image for the 10-zone contact sheet!
-    tile_img = render_zone_proof_tile(
-        slug,
-        heights,
-        walkable,
-        is_stair_core,
-        is_road_cell,
-        blocked_rock,
-        blocked_prop,
-        blocked_vol,
-        (hf_min_x, hf_max_x, hf_min_z, hf_max_z, cell_m),
-        scene_json,
-    )
-
-    stats = {
-        "zoneId": zid,
-        "slug": slug,
-        "grid": f"{cols}x{rows}@{cell_m}m",
-        "hfKB": round(len(hf_text) / 1024.0, 1),
-        "walkCells": int(walkable.sum()),
-        "meshes": len(used_meshes),
-        "staticActors": len(static_actors),
-        "instBatches": len(instanced_batches),
-        "instances": jh_total_inst + fol_total_inst,
-        "water": len(water_planes),
-        "lights": len(point_lights),
-        "volumes": len(vol_s),
-        "navTiles": nav_tile_count,
-        "skippedSm": skipped_sm,
-        "playableSpanM": [round(play_max_x - play_min_x, 1), round(play_max_z - play_min_z, 1)],
-        "yRangeM": [scene_json["boundsM"]["minY"], scene_json["boundsM"]["maxY"]],
-        "tileImg": tile_img,
-    }
-    print(
-        f"  [DONE] {slug}: {stats['grid']} ({stats['hfKB']} KB) | walk={stats['walkCells']} | "
-        f"meshes={stats['meshes']} actors={stats['staticActors']} inst={stats['instances']} | "
-        f"span={stats['playableSpanM'][0]}x{stats['playableSpanM'][1]}m Y={stats['yRangeM']} | "
-        f"anchors: P={len(portals_out)} N={len(npcs_out)} G={len(gather_out)}"
-    )
-    return stats
 
 
 def render_zone_proof_tile(
@@ -2438,12 +2363,114 @@ def rebuild_landscape_only(zone_cfg: Dict[str, str], pak: base.PakReader) -> Non
     print(f"[LANDSCAPE-ONLY] {slug}: {ls_comp_count} comps (ubulk={'YES' if s_ub else 'NO'}) -> {ls_v}v / {ls_t}t | Y=[{ls_pos[:,1].min():+.2f}..{ls_pos[:,1].max():+.2f}] | steepTris(>5m)={int((dy > 5.0).sum())}")
 
 
+def rebuild_collision_only(zone_cfg: Dict[str, str], pak: base.PakReader, manifest_spec: Dict[str, Any]) -> Dict[str, Any]:
+    """Regenerate ONLY heightfield.json & anchors in scene.json using existing meshes/landscape.glb and exact PAK NavMesh/BlockingVolumes."""
+    slug = zone_cfg["slug"]
+    zone_dir = ZONES_ROOT / slug
+    existing_scene = json.loads((zone_dir / "scene.json").read_text(encoding="utf-8"))
+    origin_offset_m = np.array(existing_scene["originOffsetM"], dtype=np.float64)
+
+    p_key = pak.resolve_key(f"Wandering_Sword/Content/JH/Maps/{zone_cfg['pMap']}.umap")
+    s_key = pak.resolve_key(f"Wandering_Sword/Content/JH/Maps/{zone_cfg['sMap']}.umap")
+    assert p_key and s_key, f"Missing umap in PAK for {slug}: p={p_key}, s={s_key}"
+    print(f"\n==================== [{slug}] (--collision-only) ====================")
+
+    s_ua = pak.read_entry(s_key)
+    s_ue = pak.read_entry(s_key.replace(".umap", ".uexp"))
+    p_ua = pak.read_entry(p_key)
+    p_ue = pak.read_entry(p_key.replace(".umap", ".uexp"))
+    assert s_ua and s_ue and p_ua and p_ue
+    pkg = base.UEPackage(s_ua, s_ue)
+    p_pkg = base.UEPackage(p_ua, p_ue)
+
+    def make_helpers(target_pkg: base.UEPackage):
+        pr_cache: Dict[int, Dict[str, Any]] = {}
+        wm_cache: Dict[int, np.ndarray] = {}
+
+        def g_pr(idx: int) -> Dict[str, Any]:
+            if idx not in pr_cache:
+                ex = target_pkg.exports[idx - 1]
+                pr, _ = target_pkg.read_properties(target_pkg.ue, ex["uexp_offset"], ex["uexp_offset"] + ex["serial_size"])
+                pr_cache[idx] = pr
+            return pr_cache[idx]
+
+        def g_wm(idx: int) -> np.ndarray:
+            if idx in wm_cache:
+                return wm_cache[idx]
+            pr = g_pr(idx)
+            m_loc = base.ue_trs_to_mat4_col(pr.get("RelativeLocation", (0.0, 0.0, 0.0)), pr.get("RelativeRotation", (0.0, 0.0, 0.0)), pr.get("RelativeScale3D", (1.0, 1.0, 1.0)))
+            ap = pr.get("AttachParent")
+            if isinstance(ap, int) and ap > 0 and ap != idx:
+                m_loc = g_wm(ap) @ m_loc
+            wm_cache[idx] = m_loc
+            return m_loc
+
+        return g_pr, g_wm
+
+    player_start_ue: Optional[np.ndarray] = None
+    npc_ue_positions: List[Tuple[str, np.ndarray]] = []
+    for src_pkg in (pkg, p_pkg):
+        g_pr, g_wm = make_helpers(src_pkg)
+        for ex in src_pkg.exports:
+            cn = ex["class_name"]
+            if cn == "PlayerStart" and player_start_ue is None:
+                rc = g_pr(ex["idx"]).get("RootComponent")
+                if isinstance(rc, int) and rc > 0:
+                    player_start_ue = g_wm(rc)[0:3, 3].copy()
+            elif cn == "BP_SceneNPC_C":
+                rc = g_pr(ex["idx"]).get("RootComponent")
+                if isinstance(rc, int) and rc > 0:
+                    npc_ue_positions.append((ex["obj_name"], g_wm(rc)[0:3, 3].copy()))
+
+    raw_nav_tris_ue, nav_tile_count = decode_recast_nav_tris(p_pkg, p_ue)
+    nav_tris = [(a - origin_offset_m, b - origin_offset_m, c - origin_offset_m) for a, b, c in raw_nav_tris_ue]
+
+    if player_start_ue is not None:
+        ps_th = ((base.B_MAT @ player_start_ue) * 0.01 - origin_offset_m)
+    else:
+        ps_th = np.array(existing_scene["anchors"]["spawn"], dtype=np.float64)
+    real_npcs_th = [((base.B_MAT @ p) * 0.01 - origin_offset_m) for _, p in npc_ue_positions]
+    if not real_npcs_th:
+        real_npcs_th = [np.array(n["pos"], dtype=np.float64) for n in existing_scene.get("anchors", {}).get("npcs", [])]
+
+    ls_pos, ls_idx = base.read_glb_triangles(zone_dir / "landscape.glb")
+    inst_batches = existing_scene.get("instancedBatches", [])
+    inst_total = sum(len(b.get("transforms", [])) for b in inst_batches)
+
+    return build_zone_heightfield_from_data(
+        zone_cfg=zone_cfg,
+        zone_out_dir=zone_dir,
+        pak=pak,
+        s_key=s_key,
+        p_key=p_key,
+        origin_offset_m=origin_offset_m,
+        ps_th=ps_th,
+        real_npcs_th=real_npcs_th,
+        nav_tris=nav_tris,
+        nav_tile_count=nav_tile_count,
+        ls_pos=ls_pos,
+        ls_idx=ls_idx,
+        ls_tex_file=existing_scene["landscape"]["albedoTexture"],
+        used_meshes=existing_scene["meshes"],
+        static_actors=existing_scene["staticActors"],
+        instanced_batches=inst_batches,
+        water_planes=existing_scene.get("waterPlanes", []),
+        point_lights=existing_scene.get("pointLights", []),
+        manifest_spec=manifest_spec,
+        skipped_sm=0,
+        jh_total_inst=inst_total,
+        fol_total_inst=0,
+        existing_scene=existing_scene,
+    )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Extract 10 canonical HKH zones into shared proto_wutong pool + proto_zones/<slug>/")
     parser.add_argument("--zones", type=str, default="all", help="'all' or comma-separated slugs (e.g. gia_hung,vo_dang)")
     parser.add_argument("--scratch-dir", type=str, default=str(DEFAULT_COORD_SCRATCH))
     parser.add_argument("--proof-out", type=str, default="")
     parser.add_argument("--landscape-only", action="store_true", help="Regenerate only proto_zones/<slug>/landscape.glb (preserves all textures/meshes/scenes/heightfields)")
+    parser.add_argument("--collision-only", action="store_true", help="Regenerate only heightfield.json & anchors in scene.json from cached GLBs + PAK NavMesh/BlockingVolumes")
     args = parser.parse_args()
 
     coord_scratch = Path(args.scratch_dir)
@@ -2460,17 +2487,21 @@ def main() -> None:
         for zcfg in selected:
             rebuild_landscape_only(zcfg, pak)
         return
-    ext = SharedPoolExtractor(pak, backup_dir)
-    jh_cat = JhBlueprintCatalog(pak, ext)
+
     all_gather_nodes = load_all_gather_nodes()
-
     all_stats: List[Dict[str, Any]] = []
-    for zcfg in selected:
-        mspec = parse_hkh_zone_manifest(zcfg, all_gather_nodes)
-        st = extract_single_zone(zcfg, pak, ext, jh_cat, mspec)
-        all_stats.append(st)
-
-    update_shared_slot_registry_and_delta_manifest(ext, coord_scratch, backup_dir)
+    if args.collision_only:
+        for zcfg in selected:
+            mspec = parse_hkh_zone_manifest(zcfg, all_gather_nodes)
+            all_stats.append(rebuild_collision_only(zcfg, pak, mspec))
+    else:
+        ext = SharedPoolExtractor(pak, backup_dir)
+        jh_cat = JhBlueprintCatalog(pak, ext)
+        for zcfg in selected:
+            mspec = parse_hkh_zone_manifest(zcfg, all_gather_nodes)
+            st = extract_single_zone(zcfg, pak, ext, jh_cat, mspec)
+            all_stats.append(st)
+        update_shared_slot_registry_and_delta_manifest(ext, coord_scratch, backup_dir)
 
     # Assemble 10-zone (5x2) collision & anchor proof contact sheet!
     tiles = [s["tileImg"] for s in all_stats]

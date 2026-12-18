@@ -1,22 +1,29 @@
-// Dynamic-import world host mounting official HD-2D Three.js overworld and lazy Phaser arena.
+// Dynamic-import world host mounting the official HD-2D Three.js WS3D engine (zero Phaser runtime).
 
-import type Phaser from 'phaser'
-import type {
-  BreakthroughArenaCommand,
-  BreakthroughArenaSnapshot,
-} from '@/core/contracts/breakthrough'
-import type { CombatCommand } from '@/core/contracts/combat'
+import type { CombatCommand, ControlSchemeId } from '@/core/contracts/combat'
+import type { CompassDirection } from '@/core/foundation/spatial25d'
 import type { WorldCombatStateSnapshot } from '@/core/contracts/worldRuntime'
 import type { SessionCoordinator } from '@/core/orchestration/SessionCoordinator'
 import type { WorldZoneDef, WorldZoneGroundManifestDef } from '@/core/world/WorldMapContract'
-import { WuxiaAudioBridge } from '@/game/audio/WuxiaAudioBridge'
+import { WuxiaAudioBridge, type WuxiaAudioPreferences } from '@/game/audio/WuxiaAudioBridge'
 import type {
-  TimeOfDayMode,
-  WeatherOverrideMode,
+  Ws3dLiveTunerOverrides,
+  Ws3dQualityProfile,
+  Ws3dSeasonMode,
+} from './ws3d/ws3dLivingWorldTypes'
+import type { Ws3dLiveTunerStateSnapshot } from './ws3d/Ws3dWorldHost'
+import type { Ws3dOverworldFishingVisualState } from './ws3d/ws3dOverworldFishingRig'
+import type {
+  ModularHairId,
+  ModularOutfitId,
   Ws3dEnvironmentMode,
 } from './ws3d/ws3dSchema'
 
-export type { TimeOfDayMode, WeatherOverrideMode, Ws3dEnvironmentMode }
+export type {
+  ModularHairId,
+  ModularOutfitId,
+  Ws3dEnvironmentMode,
+}
 
 export interface MountPhaserHostOptions {
   readonly container: HTMLElement
@@ -24,43 +31,106 @@ export interface MountPhaserHostOptions {
   readonly zoneDef: WorldZoneDef
   readonly groundManifest: WorldZoneGroundManifestDef
   readonly initialMuted?: boolean
+  readonly initialAudioPrefs?: WuxiaAudioPreferences
+  readonly initialDofEnabled?: boolean
+  readonly initialQualityProfile?: Ws3dQualityProfile
+  readonly initialSeasonMode?: Ws3dSeasonMode
+  readonly initialEnvironmentMode?: Ws3dEnvironmentMode
+  readonly initialControlScheme?: ControlSchemeId
   readonly initialCollisionDebug?: boolean
   readonly initialWorldInputEnabled?: boolean
   readonly translate?: (key: string) => string
   readonly onClickPortal?: (portalId: string) => void
   readonly onClickRelay?: (relayId: string) => void
   readonly onClickNpc?: (npcId: string) => void
+  readonly onClickBoat?: (boatId: string) => void
+  readonly onClickIslandSpot?: (spotId: string) => void
+  readonly onClickResourceNode?: (nodeId: string) => void
+  readonly onClickEncounterSpot?: (encounterId: string) => void
+  readonly onClickIncenseShrine?: (shrineId: string) => void
+  readonly onContextInteract?: () => void
+  readonly onGuidingWindPulse?: () => void
+  readonly onToggleAutoCombat?: () => void
+  readonly onToggleMount?: () => void
+  readonly onCycleTarget?: () => void
   readonly onReady?: () => void
+  readonly onLoadingProgress?: (progress: number, stageKey: string) => void
   readonly onSnapshot?: (snapshot: WorldCombatStateSnapshot) => void
   readonly onZoneTransitionChange?: (transitioning: boolean, zoneId: string) => void
+  readonly onCommandRejected?: (reason: string, cmd: CombatCommand) => void
 }
 
 export interface MountedPhaserHost {
   dispatchCommand(cmd: CombatCommand): void
-  dispatchBreakthroughCommand(cmd: BreakthroughArenaCommand): BreakthroughArenaSnapshot | null
-  enterBreakthroughArenaScene(onArenaSnapshot: (snapshot: BreakthroughArenaSnapshot) => void): Promise<void>
-  exitBreakthroughArenaScene(): void
   setAudioMuted(muted: boolean): void
   isAudioMuted(): boolean
+  applyAudioPreferences?(prefs: WuxiaAudioPreferences): void
+  getEnvironmentState?(): {
+    readonly timeOfDay: 'auto' | 'dawn' | 'noon' | 'dusk' | 'night'
+    readonly weather: string
+    readonly season: string
+  }
+  getSimulationEnvironmentState?(): {
+    readonly timeOfDay: 'auto'
+    readonly weather: string
+    readonly season: string
+  }
+  setBgmOverride?(trackId: string | null): void
+  getEffectiveBgmTrackId?(): string
+  setDofEnabled?(enabled: boolean): void
+  isDofEnabled?(): boolean
+  setControlScheme?(scheme: ControlSchemeId): void
   setCollisionDebugVisible(visible: boolean): void
   isCollisionDebugVisible(): boolean
   setWorldInputEnabled(enabled: boolean): void
+  setRenderThrottled?(throttled: boolean): void
   setGuidingWindTarget(point: { readonly x: number; readonly y: number } | null): void
+  triggerGuidingWindPulse?(): boolean
+  getGuidingWindWaypoints?(): readonly { readonly x: number; readonly y: number }[]
+  getBoatPositions?(): readonly { readonly id: string; readonly x: number; readonly y: number }[]
   setActiveDialogNpcId?(npcId: string | null): void
+  setOverworldFishingState?(state: Ws3dOverworldFishingVisualState | null): void
   setEnvironmentMode?(mode: Ws3dEnvironmentMode): void
+  setQualityProfile?(profile: Ws3dQualityProfile): void
+  setSeasonMode?(mode: Ws3dSeasonMode): void
+  setLiveTunerOverrides?(overrides: Ws3dLiveTunerOverrides): void
+  getLiveTunerState?(): Ws3dLiveTunerStateSnapshot
+  setHeroHairId?(id: ModularHairId): void
+  getHeroHairId?(): ModularHairId
+  setHeroOutfitId?(id: ModularOutfitId): void
+  getHeroOutfitId?(): ModularOutfitId
+  setHeroMountToggleEnabled?(enabled: boolean): void
+  preloadActorPacks?(packIds: readonly string[]): void
+  isHeroMounted?(): boolean
+  triggerHeroQiBurst?(durationSec?: number): void
+  triggerHeroActionClip?(clipName: string, durationSec?: number): void
+  setKyNgoKneelRitualAnchor?(
+    anchor: { readonly zoneId: string; readonly wx: number; readonly wz: number; readonly facing: CompassDirection } | null,
+  ): void
+  triggerJadeStatueSlide?(offsetX?: number, durationSec?: number): void
+  playHeroDisintegrate(): void
+  playHeroDepartureSeal(): void
+  playHeroArrivalReform(variant: 'respawn' | 'home' | 'relay'): void
+  setHeroTransitionHidden(hidden: boolean): void
+  getHeroScreenYNormalized(): number | null
   destroy(): void
 }
-
-const ARENA_VIEWPORT_WIDTH = 1280
-const ARENA_VIEWPORT_HEIGHT = 720
 
 export async function mountPhaserHost(
   options: MountPhaserHostOptions,
 ): Promise<MountedPhaserHost> {
+  const prefs = options.initialAudioPrefs
   const audioBridge = new WuxiaAudioBridge({
-    initialMuted: options.initialMuted ?? false,
+    initialMuted: prefs ? !prefs.enabled : (options.initialMuted ?? false),
+    initialMasterVolume: prefs?.masterVolume,
+    initialChannelVolumes: prefs
+      ? { bgm: prefs.effectiveMusicVolume ?? prefs.musicVolume, ambient: prefs.ambientVolume, sfx: prefs.sfxVolume, ui: prefs.uiVolume }
+      : undefined,
   })
-  const { Ws3dWorldHost } = await import('./ws3d/Ws3dWorldHost')
+  const [{ Ws3dWorldHost }, kyNgoRitualHelper] = await Promise.all([
+    import('./ws3d/Ws3dWorldHost'),
+    import('./ws3d/ws3dKyNgoRitualHelper'),
+  ])
 
   const worldHost = new Ws3dWorldHost({
     container: options.container,
@@ -70,39 +140,53 @@ export async function mountPhaserHost(
     audioBridge,
     initialCollisionDebug: options.initialCollisionDebug,
     initialWorldInputEnabled: options.initialWorldInputEnabled,
+    initialDofEnabled: options.initialDofEnabled,
+    initialQualityProfile: options.initialQualityProfile,
+    initialSeasonMode: options.initialSeasonMode,
+    initialEnvironmentMode: options.initialEnvironmentMode,
+    initialControlScheme: options.initialControlScheme,
     translate: options.translate,
     onClickPortal: options.onClickPortal,
     onClickRelay: options.onClickRelay,
     onClickNpc: options.onClickNpc,
+    onClickBoat: options.onClickBoat,
+    onClickIslandSpot: options.onClickIslandSpot,
+    onClickResourceNode: options.onClickResourceNode,
+    onClickEncounterSpot: options.onClickEncounterSpot,
+    onClickIncenseShrine: options.onClickIncenseShrine,
+    onContextInteract: options.onContextInteract,
+    onGuidingWindPulse: options.onGuidingWindPulse,
+    onToggleAutoCombat: options.onToggleAutoCombat,
+    onToggleMount: options.onToggleMount,
+    onCycleTarget: options.onCycleTarget,
     onReady: options.onReady,
+    onLoadingProgress: options.onLoadingProgress,
     onSnapshot: options.onSnapshot,
     onZoneTransitionChange: options.onZoneTransitionChange,
+    onCommandRejected: options.onCommandRejected,
   })
-
-  let arenaGame: Phaser.Game | null = null
 
   const diagnosticBridge = {
     scene: {
       pause(key: string) {
         if (key === 'WorldScene') {
           worldHost.setPaused(true)
-          return
         }
-        arenaGame?.scene.pause(key)
       },
       resume(key: string) {
         if (key === 'WorldScene') {
           worldHost.setPaused(false)
-          return
         }
-        arenaGame?.scene.resume(key)
       },
       getScene(key: string): unknown {
         if (key === 'WorldScene') {
           return worldHost.getWorldSceneDiagnosticProxy()
         }
-        return arenaGame?.scene.getScene(key) ?? null
+        return null
       },
+    },
+    getKyNgoStatueWorldX(): number | null {
+      return kyNgoRitualHelper.getKyNgoJadeStatueWorldX()
     },
   }
 
@@ -111,73 +195,67 @@ export async function mountPhaserHost(
     getNpcStates: () => worldHost.getNpcDiagnosticStates(),
     getLoadedCelPackIds: () => worldHost.getLoadedCelPackIds(),
     getVfxStats: () => worldHost.getVfxStats(),
+    setHeroHairId: (id) => worldHost.setHeroHairId(id),
+    getHeroHairId: () => worldHost.getHeroHairId(),
+    setHeroOutfitId: (id) => worldHost.setHeroOutfitId(id),
+    getHeroOutfitId: () => worldHost.getHeroOutfitId(),
+    setEnvironmentMode: (mode) => worldHost.setEnvironmentMode(mode),
+    setQualityProfile: (profile) => worldHost.setQualityProfile(profile),
+    setSeasonMode: (mode) => worldHost.setSeasonMode(mode),
+    setLiveTunerOverrides: (overrides) => worldHost.setLiveTunerOverrides(overrides),
+    getLiveTunerState: () => worldHost.getLiveTunerState(),
+    getEnvironmentState: () => worldHost.getEnvironmentState(),
+    getSimulationEnvironmentState: () => worldHost.getSimulationEnvironmentState(),
   }
 
   window.__hkhPhaserGame = diagnosticBridge
-  window.__HKH_DEBUG__ = debugBridge
+  if (import.meta.env.DEV) {
+    window.__HKH_DEBUG__ = debugBridge
+  }
 
   return {
     dispatchCommand(cmd: CombatCommand) {
       worldHost.dispatchCommand(cmd)
     },
-    dispatchBreakthroughCommand(cmd: BreakthroughArenaCommand): BreakthroughArenaSnapshot | null {
-      void audioBridge.unlock()
-      return options.coordinator.dispatchBreakthroughCommand(cmd, 0.016)
-    },
-    async enterBreakthroughArenaScene(onArenaSnapshot: (snapshot: BreakthroughArenaSnapshot) => void) {
-      worldHost.setPaused(true)
-      worldHost.detachCanvasFromContainer()
-
-      const [phaserModule, { BreakthroughArenaScene }] = await Promise.all([
-        import('phaser'),
-        import('./breakthrough/BreakthroughArenaScene'),
-      ])
-      const PhaserLib = phaserModule.default
-
-      if (!arenaGame) {
-        arenaGame = new PhaserLib.Game({
-          type: PhaserLib.AUTO,
-          parent: options.container,
-          width: Math.min(options.zoneDef.width, ARENA_VIEWPORT_WIDTH),
-          height: Math.min(options.zoneDef.height, ARENA_VIEWPORT_HEIGHT),
-          backgroundColor: '#111714',
-          input: { windowEvents: false },
-          render: { pixelArt: false, antialias: true, roundPixels: false },
-          scale: { mode: PhaserLib.Scale.FIT, autoCenter: PhaserLib.Scale.CENTER_BOTH },
-        })
-      }
-
-      if (!arenaGame.scene.getScene('BreakthroughArenaScene')) {
-        arenaGame.scene.add('BreakthroughArenaScene', BreakthroughArenaScene, true, {
-          coordinator: options.coordinator,
-          onArenaSnapshot,
-        })
-      } else {
-        arenaGame.scene.start('BreakthroughArenaScene', {
-          coordinator: options.coordinator,
-          onArenaSnapshot,
-        })
-      }
-    },
-    exitBreakthroughArenaScene() {
-      if (arenaGame) {
-        if (arenaGame.scene.getScene('BreakthroughArenaScene')) {
-          arenaGame.scene.stop('BreakthroughArenaScene')
-        }
-        arenaGame.destroy(true)
-        arenaGame = null
-      }
-      worldHost.attachCanvasToContainer()
-      worldHost.setPaused(false)
-    },
     setAudioMuted(muted: boolean) {
       audioBridge.setMuted(muted)
       if (!muted) {
-        void audioBridge.unlock().then(() => audioBridge.loadManifest())
+        void audioBridge.unlock().then(async (ok) => {
+          const loaded = await audioBridge.loadManifest()
+          if (ok && loaded) worldHost.notifyAudioUnlocked()
+        })
       }
     },
     isAudioMuted(): boolean {
       return audioBridge.getStatus().muted
+    },
+    applyAudioPreferences(prefs: WuxiaAudioPreferences) {
+      worldHost.applyAudioPreferences(prefs)
+    },
+    setBgmOverride(trackId: string | null) {
+      const status = audioBridge.getStatus()
+      if (!status.muted && (status.audioRunning !== true || Boolean(status.pendingBgmId) || !status.manifestLoaded)) {
+        void audioBridge.unlock().then(async (ok) => {
+          const loaded = await audioBridge.loadManifest()
+          if (ok && (loaded || trackId === 'giang_son_huu_mong')) worldHost.notifyAudioUnlocked()
+        })
+      }
+      worldHost.setBgmOverride(trackId)
+    },
+    getEffectiveBgmTrackId(): string {
+      return worldHost.getEffectiveBgmTrackId()
+    },
+    setDofEnabled(enabled: boolean) {
+      worldHost.setDofEnabled(enabled)
+    },
+    getSimulationEnvironmentState() {
+      return worldHost.getSimulationEnvironmentState()
+    },
+    isDofEnabled(): boolean {
+      return worldHost.isDofEnabled()
+    },
+    setControlScheme(scheme: ControlSchemeId) {
+      worldHost.setControlScheme(scheme)
     },
     setCollisionDebugVisible(visible: boolean) {
       worldHost.setCollisionDebugVisible(visible)
@@ -188,26 +266,98 @@ export async function mountPhaserHost(
     setWorldInputEnabled(enabled: boolean) {
       worldHost.setWorldInputEnabled(enabled)
     },
+    setRenderThrottled(throttled: boolean) {
+      worldHost.setRenderThrottled(throttled)
+    },
     setGuidingWindTarget(point: { readonly x: number; readonly y: number } | null) {
       worldHost.setGuidingWindTarget(point)
+    },
+    triggerGuidingWindPulse() {
+      return worldHost.triggerGuidingWindPulse()
+    },
+    getGuidingWindWaypoints() {
+      return worldHost.getGuidingWindWaypoints()
+    },
+    getBoatPositions() {
+      return worldHost.getBoatPositions()
     },
     setActiveDialogNpcId(npcId: string | null) {
       worldHost.setActiveDialogNpcId(npcId)
     },
+    setOverworldFishingState(state: Ws3dOverworldFishingVisualState | null) {
+      worldHost.setOverworldFishingState(state)
+    },
     setEnvironmentMode(mode: Ws3dEnvironmentMode) {
       worldHost.setEnvironmentMode(mode)
+    },
+    setQualityProfile(profile: Ws3dQualityProfile) {
+      worldHost.setQualityProfile(profile)
+    },
+    setSeasonMode(mode: Ws3dSeasonMode) {
+      worldHost.setSeasonMode(mode)
+    },
+    setLiveTunerOverrides(overrides: Ws3dLiveTunerOverrides) {
+      worldHost.setLiveTunerOverrides(overrides)
+    },
+    getLiveTunerState(): Ws3dLiveTunerStateSnapshot {
+      return worldHost.getLiveTunerState()
+    },
+    setHeroHairId(id: ModularHairId) {
+      worldHost.setHeroHairId(id)
+    },
+    getHeroHairId(): ModularHairId {
+      return worldHost.getHeroHairId()
+    },
+    setHeroOutfitId(id: ModularOutfitId) {
+      worldHost.setHeroOutfitId(id)
+    },
+    getHeroOutfitId(): ModularOutfitId {
+      return worldHost.getHeroOutfitId()
+    },
+    setHeroMountToggleEnabled(enabled: boolean) {
+      worldHost.setHeroMountToggleEnabled(enabled)
+    },
+    preloadActorPacks(packIds: readonly string[]) {
+      worldHost.preloadActorPacks(packIds)
+    },
+    isHeroMounted(): boolean {
+      return worldHost.isHeroMounted()
+    },
+    triggerHeroQiBurst(durationSec?: number) {
+      worldHost.triggerHeroQiBurst(durationSec)
+    },
+    triggerHeroActionClip(clipName: string, durationSec?: number) {
+      worldHost.triggerHeroActionClip(clipName, durationSec)
+    },
+    setKyNgoKneelRitualAnchor(anchor) {
+      kyNgoRitualHelper.setKyNgoKneelRitualAnchor(anchor)
+    },
+    triggerJadeStatueSlide(offsetX?: number, durationSec?: number) {
+      kyNgoRitualHelper.triggerJadeStatueSlide(offsetX, durationSec)
+    },
+    playHeroDisintegrate() {
+      worldHost.playHeroDisintegrate()
+    },
+    playHeroDepartureSeal() {
+      worldHost.playHeroDepartureSeal()
+    },
+    playHeroArrivalReform(variant: 'respawn' | 'home' | 'relay') {
+      worldHost.playHeroArrivalReform(variant)
+    },
+    setHeroTransitionHidden(hidden: boolean) {
+      worldHost.setHeroTransitionHidden(hidden)
+    },
+    getHeroScreenYNormalized(): number | null {
+      return worldHost.getHeroScreenYNormalized()
     },
     destroy() {
       if (window.__hkhPhaserGame === diagnosticBridge) {
         delete window.__hkhPhaserGame
       }
-      if (window.__HKH_DEBUG__ === debugBridge) {
+      if (import.meta.env.DEV && window.__HKH_DEBUG__ === debugBridge) {
         delete window.__HKH_DEBUG__
       }
-      if (arenaGame) {
-        arenaGame.destroy(true)
-        arenaGame = null
-      }
+      kyNgoRitualHelper.resetKyNgoRitualSceneState()
       worldHost.destroy()
     },
   }

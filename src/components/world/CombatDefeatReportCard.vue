@@ -1,10 +1,11 @@
 <script setup lang="ts">
-// Dismissible post-defeat telemetry breakdown projecting normalized [0..100] cause scores.
+// Dismissible post-defeat telemetry breakdown inside WuxiaCard 9-slice projecting normalized [0..100] cause scores.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import WuxiaButton from '@/components/common/WuxiaButton.vue'
+import WuxiaCard from '@/components/common/WuxiaCard.vue'
 import type {
   DefeatCauseCategory,
-  DefeatRecommendationDrawer,
   DefeatTelemetryReport,
 } from '@/core/world-combat/CombatDefeatTelemetry'
 import { resolveZoneTitleKey } from './worldZoneTitles'
@@ -15,7 +16,6 @@ interface Props {
 
 const props = defineProps<Props>()
 const emit = defineEmits<{
-  (e: 'openDrawer', drawerId: DefeatRecommendationDrawer): void
   (e: 'dismiss'): void
 }>()
 
@@ -27,12 +27,6 @@ const CAUSE_ORDER: readonly DefeatCauseCategory[] = [
   'defensive_gear',
   'crowd_control',
 ]
-
-const DRAWER_LABEL_KEY: Readonly<Record<DefeatRecommendationDrawer, string>> = {
-  equipment: 'hud.m2.equipment',
-  heart_methods: 'hud.m2.heartMethods',
-  progression: 'hud.m2.progression',
-}
 
 const zoneLabel = computed(() => {
   const key = resolveZoneTitleKey(props.report.zoneId)
@@ -46,13 +40,42 @@ function formatCauseScore(cat: DefeatCauseCategory): number {
   return Number.isFinite(raw) ? Math.max(0, Math.min(100, Math.round(raw))) : 0
 }
 
-function resolveSkillSourceLabel(rawId: string, tier?: string): string {
+function resolveEntityOrSkillLabel(rawId: string, tier?: string): string | null {
   const isSpecialTier = tier === 'elite' || tier === 'boss'
   const candidateKeys = isSpecialTier
-    ? [`enemies.${rawId}.eliteName`, `enemies.${rawId}.name`, `skills.${rawId}.name`]
-    : [`enemies.${rawId}.name`, `skills.${rawId}.name`]
+    ? [
+        `enemies.${rawId}.eliteName`,
+        `enemies.${rawId}.name`,
+        `worldBosses.${rawId}.name`,
+        `enemySkills.${rawId}.name`,
+        `skills.${rawId}.name`,
+      ]
+    : [
+        `enemies.${rawId}.name`,
+        `worldBosses.${rawId}.name`,
+        `enemySkills.${rawId}.name`,
+        `skills.${rawId}.name`,
+      ]
   for (const key of candidateKeys) {
     if (te(key)) return t(key)
+  }
+  return null
+}
+
+function resolveSkillSourceLabel(rawId: string, tier?: string): string {
+  const directLabel = resolveEntityOrSkillLabel(rawId, tier)
+  if (directLabel) return directLabel
+  if (rawId === 'enemy_ranged_bolt' && te('enemies.hostile_projectile.name')) {
+    return t('enemies.hostile_projectile.name')
+  }
+  if (rawId.endsWith('_ranged_shot')) {
+    const baseId = rawId.slice(0, -'_ranged_shot'.length)
+    const baseLabel = resolveEntityOrSkillLabel(baseId, tier)
+    if (baseLabel) {
+      return te('enemies.hostile_projectile.name')
+        ? `${baseLabel} · ${t('enemies.hostile_projectile.name')}`
+        : baseLabel
+    }
   }
   if (rawId === 'other' && te('ux.defeatReport.otherSource')) {
     return t('ux.defeatReport.otherSource')
@@ -61,19 +84,26 @@ function resolveSkillSourceLabel(rawId: string, tier?: string): string {
 }
 
 function formatSkillSource(sourceSkillId: string): string {
-  const [rawId = '', tier] = sourceSkillId.split(':')
-  const label = resolveSkillSourceLabel(rawId, tier)
-  if (tier === 'boss' || tier === 'elite' || tier === 'normal') {
-    const tierKey = `ux.defeatReport.tiers.${tier}`
-    const tierText = te(tierKey) ? t(tierKey) : tier
+  const [rawId = '', suffix] = sourceSkillId.split(':')
+  const label = resolveSkillSourceLabel(rawId, suffix)
+  if (suffix === 'boss' || suffix === 'elite' || suffix === 'normal') {
+    const tierKey = `ux.defeatReport.tiers.${suffix}`
+    const tierText = te(tierKey) ? t(tierKey) : suffix
     return `${label} (${tierText})`
+  }
+  if (suffix?.startsWith('aura_')) {
+    const auraKey = `auras.${suffix.slice('aura_'.length)}.name`
+    if (te(auraKey)) return `${label} · ${t(auraKey)}`
+  }
+  if (suffix === 'phase2_shockwave' && te('enemySkills.boss_phase2_shockwave.name')) {
+    return `${label} · ${t('enemySkills.boss_phase2_shockwave.name')}`
   }
   return label
 }
 </script>
 
 <template>
-  <section class="defeat-card" data-testid="combat-defeat-telemetry-card">
+  <WuxiaCard as="section" class="defeat-card" data-testid="combat-defeat-telemetry-card">
     <header class="defeat-head">
       <div>
         <h3>{{ t('ux.defeatReport.title') }}</h3>
@@ -81,14 +111,14 @@ function formatSkillSource(sourceSkillId: string): string {
           {{ t('ux.defeatReport.subtitle', { zone: zoneLabel, dmg: report.totalDamageTaken }) }}
         </p>
       </div>
-      <button
-        type="button"
-        class="dismiss-btn"
+      <WuxiaButton
+        variant="secondary"
+        size="sm"
         data-testid="btn-dismiss-defeat-report"
         @click="emit('dismiss')"
       >
         {{ t('ux.defeatReport.dismissBtn') }}
-      </button>
+      </WuxiaButton>
     </header>
 
     <div class="score-list">
@@ -103,7 +133,7 @@ function formatSkillSource(sourceSkillId: string): string {
           <strong>{{ formatCauseScore(cat) }}/100</strong>
         </div>
         <div class="score-track">
-          <div class="score-fill" :style="{ width: `${formatCauseScore(cat)}%` }"></div>
+          <div class="score-fill" :style="{ width: `${formatCauseScore(cat)}%` }" />
         </div>
       </div>
     </div>
@@ -115,46 +145,23 @@ function formatSkillSource(sourceSkillId: string): string {
         <span>{{ sk.totalDamage }} ({{ sk.hitCount }})</span>
       </div>
     </div>
-
-    <footer class="defeat-actions">
-      <button
-        type="button"
-        class="jump-btn primary"
-        :data-testid="`btn-defeat-open-${report.recommendedDrawer}`"
-        @click="emit('openDrawer', report.recommendedDrawer)"
-      >
-        {{ t('ux.defeatReport.openDrawerBtn', { drawer: t(DRAWER_LABEL_KEY[report.recommendedDrawer]) }) }}
-      </button>
-      <button
-        v-if="report.secondaryDrawer && report.secondaryDrawer !== report.recommendedDrawer"
-        type="button"
-        class="jump-btn"
-        :data-testid="`btn-defeat-open-secondary-${report.secondaryDrawer}`"
-        @click="emit('openDrawer', report.secondaryDrawer)"
-      >
-        {{ t('ux.defeatReport.secondaryDrawerBtn', { drawer: t(DRAWER_LABEL_KEY[report.secondaryDrawer]) }) }}
-      </button>
-    </footer>
-  </section>
+  </WuxiaCard>
 </template>
 
 <style scoped>
-.defeat-card {
+.defeat-card.wx-card {
   position: absolute;
-  left: 50%;
-  top: 47%;
-  transform: translate(-50%, -50%);
-  width: min(440px, 90vw);
+  right: 20px;
+  bottom: 96px;
+  width: min(360px, 90%);
   z-index: 18;
-  padding: 12px 14px;
-  border-radius: 8px;
-  border: 1px solid #8a4e40;
-  background: rgba(20, 18, 17, 0.95);
+  padding: 16px 18px;
   color: #efe5cf;
   display: flex;
   flex-direction: column;
-  gap: 9px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+  gap: 10px;
+  pointer-events: auto;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.72);
 }
 .defeat-head {
   display: flex;
@@ -164,35 +171,35 @@ function formatSkillSource(sourceSkillId: string): string {
 }
 .defeat-head h3 {
   margin: 0;
-  font-size: 14px;
-  color: #f4a896;
+  font-size: 18px;
+  color: #f6b5a2;
+  line-height: 1.2;
 }
 .defeat-sub {
-  margin: 2px 0 0;
-  font-size: 11px;
-  color: #c5b6a9;
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: #cbbba6;
 }
 .score-list {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
 }
 .score-row {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  font-size: 11px;
+  gap: 3px;
+  font-size: 12.5px;
 }
 .score-top,
-.skill-line,
-.defeat-actions {
+.skill-line {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 .score-track {
-  height: 5px;
+  height: 6px;
   border-radius: 999px;
   background: #2b211f;
   overflow: hidden;
@@ -202,36 +209,17 @@ function formatSkillSource(sourceSkillId: string): string {
   background: linear-gradient(90deg, #b86a3a, #e6c678);
 }
 .skills-box {
-  padding: 6px 8px;
+  padding: 8px 10px;
   border-radius: 5px;
-  border: 1px solid #3f312d;
-  background: #171211;
-  font-size: 10.5px;
+  border: 1px solid rgba(178, 138, 67, 0.35);
+  background: rgba(16, 14, 13, 0.85);
+  font-size: 12px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 }
 .skills-head {
-  color: #d6b262;
-  font-weight: 600;
-}
-.defeat-actions {
-  justify-content: flex-start;
-  flex-wrap: wrap;
-}
-.jump-btn,
-.dismiss-btn {
-  padding: 4px 10px;
-  border-radius: 4px;
-  border: 1px solid #594b45;
-  background: #241e1b;
-  color: #efe5cf;
-  font-size: 11px;
-  cursor: pointer;
-}
-.jump-btn.primary {
-  border-color: #d6b262;
-  background: #302816;
-  color: #f6dd9c;
+  color: #e2be6c;
+  font-weight: 700;
 }
 </style>

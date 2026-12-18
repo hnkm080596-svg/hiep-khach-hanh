@@ -4,7 +4,6 @@
 import {
   GOLDEN_WORLD_BOSSES_BY_ID,
   WUXIA_DUNGEONS_BY_ID,
-  resolveRealmIdFromZoneTier,
 } from '../../data/dungeons/wuxiaDungeonsCatalog'
 import {
   ASSASSIN_CONTRACT_DAILY_CAP,
@@ -14,9 +13,13 @@ import {
 } from '../contracts/dungeonReward'
 import type { PlayerSlice } from '../contracts/saveSlices'
 import { getUtcDayBucket } from '../economy/SilverLedger'
-import { getRealmTierIndex } from '../foundation/realm'
+import type { RealmId } from '../foundation/realm'
 import { utcWeekBucket } from '../idle/GameClock'
 import { createPendingRewardOffer, pruneExpiredOffers } from '../reward/ClaimResourcePool'
+import {
+  computeWeeklyLeaderboardDamage,
+  isEligibleForCoopDungeonChest,
+} from './DungeonPolicyV3'
 
 export function createDefaultDungeonRewardSlice(nowMs = 0): DungeonRewardSlice {
   return {
@@ -51,15 +54,21 @@ export function enterDungeon(input: {
   readonly playerSlice: PlayerSlice
   readonly dungeonSlice: DungeonRewardSlice
   readonly nowMs: number
-}): { readonly ok: boolean; readonly reason?: 'unknown_dungeon' | 'realm_too_low' } {
+}): { readonly ok: boolean; readonly reason?: 'unknown_dungeon' } {
   const dungeon = WUXIA_DUNGEONS_BY_ID.get(input.dungeonId)
   if (!dungeon) return { ok: false, reason: 'unknown_dungeon' }
-  if (getRealmTierIndex(input.playerSlice.realmId) < getRealmTierIndex(dungeon.minRealmId)) {
-    return { ok: false, reason: 'realm_too_low' }
-  }
   syncDungeonSchedule(input.dungeonSlice, input.nowMs)
   input.dungeonSlice.activeDungeonId = dungeon.dungeonId
   return { ok: true }
+}
+
+export function abandonDungeonRun(input: {
+  readonly dungeonSlice: DungeonRewardSlice
+}): { readonly ok: boolean; readonly reason?: 'no_active_dungeon'; readonly abandonedDungeonId?: string } {
+  const activeId = input.dungeonSlice.activeDungeonId
+  if (!activeId) return { ok: false, reason: 'no_active_dungeon' }
+  input.dungeonSlice.activeDungeonId = null
+  return { ok: true, abandonedDungeonId: activeId }
 }
 
 export function completeDungeonRun(input: {
@@ -67,10 +76,26 @@ export function completeDungeonRun(input: {
   readonly damageDealt?: number
   readonly dungeonSlice: DungeonRewardSlice
   readonly nowMs: number
-}): { readonly ok: boolean; readonly reason?: 'unknown_dungeon'; readonly offer?: PendingBattleRewardOffer } {
+  readonly playerRealmId?: RealmId
+  readonly hostRealmId?: RealmId
+  readonly isCoop?: boolean
+  readonly bossMaxHp?: number
+  readonly rng?: () => number
+}): {
+  readonly ok: boolean
+  readonly reason?: 'unknown_dungeon' | 'coop_contribution_too_low'
+  readonly offer?: PendingBattleRewardOffer
+} {
   const dungeon = WUXIA_DUNGEONS_BY_ID.get(input.dungeonId)
   if (!dungeon) return { ok: false, reason: 'unknown_dungeon' }
   syncDungeonSchedule(input.dungeonSlice, input.nowMs)
+
+  if (input.isCoop && typeof input.bossMaxHp === 'number' && input.bossMaxHp > 0) {
+    const ratio = (input.damageDealt ?? 0) / input.bossMaxHp
+    if (!isEligibleForCoopDungeonChest(ratio)) {
+      return { ok: false, reason: 'coop_contribution_too_low' }
+    }
+  }
 
   input.dungeonSlice.dungeonClearCounts[dungeon.dungeonId] =
     (input.dungeonSlice.dungeonClearCounts[dungeon.dungeonId] ?? 0) + 1
@@ -78,11 +103,26 @@ export function completeDungeonRun(input: {
     input.dungeonSlice.activeDungeonId = null
   }
   if (dungeon.isWeeklyRanked) {
-    const safeDmg =
-      typeof input.damageDealt === 'number' && Number.isFinite(input.damageDealt) && input.damageDealt > 0
-        ? Math.round(input.damageDealt)
-        : 1_000
-    input.dungeonSlice.weeklyWorldBossDamage += safeDmg
+    const playerDmg = computeWeeklyLeaderboardDamage(
+      typeof input.damageDealt === 'number' ? input.damageDealt : 1_000,
+    )
+    input.dungeonSlice.weeklyWorldBossDamage += playerDmg
+  }
+
+  const effectiveTier = dungeon.zoneTierIndex
+
+  const rng = input.rng ?? Math.random
+  const rolledMaterials: Record<string, number> = { ...dungeon.rewards.materials }
+  for (const drop of dungeon.rareDrops ?? []) {
+    const raw = rng()
+    const unit = Number.isFinite(raw) ? Math.max(0, Math.min(0.999999, raw)) : 0.5
+    if (unit < drop.chance) {
+      const span = Math.max(1, drop.maxQty - drop.minQty + 1)
+      const qRaw = rng()
+      const qUnit = Number.isFinite(qRaw) ? Math.max(0, Math.min(0.999999, qRaw)) : 0
+      const qty = drop.minQty + Math.floor(qUnit * span)
+      rolledMaterials[drop.materialId] = (rolledMaterials[drop.materialId] ?? 0) + qty
+    }
   }
 
   const offer = createPendingRewardOffer({
@@ -91,8 +131,11 @@ export function completeDungeonRun(input: {
     sourceId: dungeon.dungeonId,
     titleKey: dungeon.nameKey,
     baseStaminaCost: dungeon.baseStaminaCost,
-    zoneTierIndex: dungeon.zoneTierIndex,
-    rewards: dungeon.rewards,
+    zoneTierIndex: effectiveTier,
+    rewards: {
+      ...dungeon.rewards,
+      materials: rolledMaterials,
+    },
     nowMs: input.nowMs,
   })
   return { ok: true, offer }
@@ -137,7 +180,8 @@ export function completeAssassinContract(input: {
   input.dungeonSlice.activeAssassinContract = null
 
   const tier = active.zoneTierIndex
-  const gemCycle = ['pha_quan', 'tinh_nhan', 'huyet_phach', 'tat_anh'] as const
+  const mineralCycle = ['huyen_thiet_khoang', 'van_thiet_sa', 'xich_viem_dong', 'thanh_ngoc_tuy'] as const
+  const bonusMineral = mineralCycle[tier % mineralCycle.length]!
   const offer = createPendingRewardOffer({
     slice: input.dungeonSlice,
     sourceKind: 'assassin_boss',
@@ -152,8 +196,8 @@ export function completeAssassinContract(input: {
       materials: {
         doan_bao_thach: 2 + tier,
         tinh_luyen_thiet: 3 + tier * 2,
+        [bonusMineral]: 1,
       },
-      gemIds: [gemCycle[tier % gemCycle.length]!],
     },
     nowMs: input.nowMs,
   })
@@ -165,17 +209,46 @@ export function recordGoldenBossContribution(input: {
   readonly damageDealt: number
   readonly dungeonSlice: DungeonRewardSlice
   readonly nowMs: number
-}): { readonly ok: boolean; readonly reason?: 'unknown_golden_boss' | 'invalid_damage'; readonly offer?: PendingBattleRewardOffer } {
+  readonly playerRealmId?: RealmId
+  readonly isCoop?: boolean
+  readonly bossMaxHp?: number
+  readonly skipWeeklyDamageIncrement?: boolean
+  readonly rng?: () => number
+}): {
+  readonly ok: boolean
+  readonly reason?: 'unknown_golden_boss' | 'invalid_damage' | 'coop_contribution_too_low'
+  readonly offer?: PendingBattleRewardOffer
+} {
   const boss = GOLDEN_WORLD_BOSSES_BY_ID.get(input.bossId)
   if (!boss) return { ok: false, reason: 'unknown_golden_boss' }
-  if (!Number.isFinite(input.damageDealt) || input.damageDealt <= 0) {
+  const leaderboardDamage = computeWeeklyLeaderboardDamage(input.damageDealt)
+  if (leaderboardDamage <= 0) {
     return { ok: false, reason: 'invalid_damage' }
   }
+  if (input.isCoop && typeof input.bossMaxHp === 'number' && input.bossMaxHp > 0) {
+    if (!isEligibleForCoopDungeonChest(input.damageDealt / input.bossMaxHp)) {
+      return { ok: false, reason: 'coop_contribution_too_low' }
+    }
+  }
   syncDungeonSchedule(input.dungeonSlice, input.nowMs)
-  input.dungeonSlice.weeklyWorldBossDamage += Math.round(input.damageDealt)
-  // Resolve host realm from boss tier dynamically (never hardcoded mortal).
-  const hostRealmId = resolveRealmIdFromZoneTier(boss.zoneTierIndex)
-  void hostRealmId
+  if (!input.skipWeeklyDamageIncrement) {
+    input.dungeonSlice.weeklyWorldBossDamage += leaderboardDamage
+  }
+  const effectiveTier = boss.zoneTierIndex
+
+  const rng = input.rng ?? Math.random
+  const rolledMaterials: Record<string, number> = { ...boss.rewards.materials }
+  for (const drop of boss.rareDrops ?? []) {
+    const raw = rng()
+    const unit = Number.isFinite(raw) ? Math.max(0, Math.min(0.999999, raw)) : 0.5
+    if (unit < drop.chance) {
+      const span = Math.max(1, drop.maxQty - drop.minQty + 1)
+      const qRaw = rng()
+      const qUnit = Number.isFinite(qRaw) ? Math.max(0, Math.min(0.999999, qRaw)) : 0
+      const qty = drop.minQty + Math.floor(qUnit * span)
+      rolledMaterials[drop.materialId] = (rolledMaterials[drop.materialId] ?? 0) + qty
+    }
+  }
 
   const offer = createPendingRewardOffer({
     slice: input.dungeonSlice,
@@ -183,8 +256,11 @@ export function recordGoldenBossContribution(input: {
     sourceId: boss.bossId,
     titleKey: boss.nameKey,
     baseStaminaCost: boss.baseStaminaCost,
-    zoneTierIndex: boss.zoneTierIndex,
-    rewards: boss.rewards,
+    zoneTierIndex: effectiveTier,
+    rewards: {
+      ...boss.rewards,
+      materials: rolledMaterials,
+    },
     nowMs: input.nowMs,
   })
   return { ok: true, offer }

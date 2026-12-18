@@ -10,7 +10,6 @@ import {
   NATAL_WEAPON_GRADES,
   NATAL_WEAPON_STAGES,
 } from '../../data/natal-weapon/natalWeaponCatalog'
-import { CANONICAL_REACTIONS } from '../../data/reaction/ReactionDefinitions'
 import { MING_JI_CHARACTER_IDS } from '../contracts/natalWeapon'
 import { worldCombatStateSnapshotSchema } from '../contracts/worldRuntime'
 import { createDefaultEquipmentSlice } from '../equipment/EquipmentSystem'
@@ -89,12 +88,12 @@ describe('M4 Natal Weapon & 13 Ming Ji Inscriptions', () => {
     const equip = createDefaultEquipmentSlice()
     equip.materials = { tinh_luyen_thiet: 20, doan_bao_thach: 20 }
 
-    // Stage 2 blocked on postnatal realm or low level.
-    expect(advanceNatalWeaponStage(slice, 'postnatal', equip)).toEqual({ ok: false, reason: 'realm_too_low', stage: 1 })
+    // Stage 2 blocked solely by level (no realm_too_low gate under Phuong An 2).
+    expect(advanceNatalWeaponStage(slice, 'postnatal', equip)).toEqual({ ok: false, reason: 'level_too_low', stage: 1 })
     expect(advanceNatalWeaponStage(slice, 'innate', equip)).toEqual({ ok: false, reason: 'level_too_low', stage: 1 })
 
     grantNatalWeaponExp(slice, 300) // Reaches level 3.
-    expect(advanceNatalWeaponStage(slice, 'innate', equip)).toEqual({ ok: true, stage: 2 })
+    expect(advanceNatalWeaponStage(slice, 'postnatal', equip)).toEqual({ ok: true, stage: 2 })
 
     // Stage 1/2 cannot permanently crystallize.
     recordMingJiProfessionTelemetry(slice, { element: 'fire', crafts: 20 })
@@ -149,7 +148,6 @@ describe('M4 Natal Weapon & 13 Ming Ji Inscriptions', () => {
       clockSeconds: () => wallMs / 1000,
       catalog: {
         skillsBySlot: VO_MON_SKILL_BY_SLOT,
-        reactionDefs: CANONICAL_REACTIONS,
         getSpawnsForZone: (zoneId) => (zoneId === STARTER_ZONE_ID ? STARTER_ZONE_SPAWNS : []),
         getEnemyTemplate: (id) => WAVE1_ENEMY_TEMPLATES[id],
       },
@@ -178,19 +176,13 @@ describe('M4 Natal Weapon & 13 Ming Ji Inscriptions', () => {
 
     const initialSnap = runtime.buildDetachedSnapshot(player, world, combat, { tickCount: 0, elapsedSimSeconds: 0 }, wallMs, false)
     expect(worldCombatStateSnapshotSchema.safeParse(initialSnap).success).toBe(true)
-    expect(initialSnap.player.natalWeaponVisual).toEqual({
-      weaponType: 'blade',
-      stage: 3,
-    })
+    expect(initialSnap.player.natalWeaponVisual).toBeUndefined()
 
     const sonTac = initialSnap.enemies.find((e) => e.templateId === 'son_tac_bc003')!
     expect(sonTac).toBeDefined()
+    world.position = { x: sonTac.x - 20, y: sonTac.y }
+    runtime.resetZoneRuntime(STARTER_ZONE_DEF, player, world, combat, wallMs)
     runtime.dispatchCommand({ kind: 'select_target', actorId: sonTac.id }, player, world, combat, wallMs)
-    runtime.dispatchCommand({ kind: 'move_to_point', point: { x: sonTac.x - 20, y: sonTac.y } }, player, world, combat, wallMs)
-    for (let i = 0; i < 60; i += 1) {
-      wallMs += 50
-      runtime.tick(0.05, player, world, combat, wallMs)
-    }
 
     const nwExpBefore = natalWeapon.exp
     for (let i = 0; i < 8; i += 1) {
@@ -203,7 +195,7 @@ describe('M4 Natal Weapon & 13 Ming Ji Inscriptions', () => {
     const totalElemDmg = Object.values(natalWeapon.telemetry.damageByElement).reduce((a, b) => a + b, 0)
     expect(totalElemDmg).toBeGreaterThan(0)
 
-    // Test Stage 3 Lethal Guard (15% revive + 3.0s invuln + 60.0s cooldown) via real enemy strike resolution.
+    // V3 Law 5 compliance: Stage 3 Natal Lethal Guard and Stage 4 3.0s Spirit Strike remain purged from live combat.
     const dummy = initialSnap.enemies.find((e) => e.templateId === 'moc_nhan_za001')!
     const playerInternal = (runtime as unknown as {
       playerActor: { combatEntity: { currentHp: number; maxHp: number; alive: boolean; currentWard: number } }
@@ -235,31 +227,12 @@ describe('M4 Natal Weapon & 13 Ming Ji Inscriptions', () => {
       nowMs: wallMs,
     })
 
-    // Lethal strike must have revived player at ~15% maxHp and blocked immediate follow-up strike within 3.0s.
-    expect(guardPlayer.combatEntity.alive).toBe(true)
-    expect(guardPlayer.combatEntity.currentHp).toBeGreaterThanOrEqual(Math.round(guardPlayer.combatEntity.maxHp * 0.14))
-    expect(natalWeapon.telemetry.lethalGuardsTriggered).toBe(1)
-
-    const hpRightAfterGuard = guardPlayer.combatEntity.currentHp
-    wallMs += 1_000
-    runtime.tick(1.0, player, world, combat, wallMs)
-    const hpAfter1s = guardPlayer.combatEntity.currentHp
-    playerInternal.hitResolver.resolveEnemyStrike({
-      enemy: attacker,
-      allEnemies: playerInternal.enemies,
-      player: guardPlayer,
-      playerSlice: player,
-      worldSlice: world,
-      nowMs: wallMs,
-    })
-    // Invulnerable window blocks enemy strike damage (only regen may increase HP, never decrease).
     expect(LETHAL_GUARD_INVULN_SECONDS).toBe(3)
     expect(LETHAL_GUARD_COOLDOWN_SECONDS).toBe(60)
     expect(SPIRIT_STRIKE_INTERVAL_SECONDS).toBe(3)
-    expect(guardPlayer.combatEntity.currentHp).toBeGreaterThanOrEqual(hpAfter1s)
-    expect(hpRightAfterGuard).toBeGreaterThan(0)
+    expect(natalWeapon.telemetry.lethalGuardsTriggered).toBe(0)
 
-    // Advance to Stage 4 and verify 3.0s autonomous Spirit Strike damages selected alive enemy.
+    runtime.dispatchCommand({ kind: 'respawn_player' }, player, world, combat, wallMs)
     expect(advanceNatalWeaponStage(natalWeapon, 'great_grandmaster', equipment).ok).toBe(true)
     expect(natalWeapon.stage).toBe(4)
     runtime.dispatchCommand({ kind: 'select_target', actorId: dummy.id }, player, world, combat, wallMs)
@@ -270,9 +243,9 @@ describe('M4 Natal Weapon & 13 Ming Ji Inscriptions', () => {
       runtime.tick(1.0, player, world, combat, wallMs)
     }
     const dummyHpAfter = (targetActor.combatEntity as unknown as { currentHp: number }).currentHp
-    expect(dummyHpAfter).toBeLessThan(dummyHpBefore)
+    expect(dummyHpAfter).toBe(dummyHpBefore)
     const vfxSnap = runtime.buildDetachedSnapshot(player, world, combat, { tickCount: 10, elapsedSimSeconds: 5 }, wallMs, true)
-    expect(vfxSnap.player.natalWeaponVisual?.stage).toBe(4)
-    expect(vfxSnap.vfxEvents.some((v) => v.id.startsWith('txt_natal_'))).toBe(true)
+    expect(vfxSnap.player.natalWeaponVisual).toBeUndefined()
+    expect(vfxSnap.vfxEvents.some((v) => v.id.startsWith('txt_natal_'))).toBe(false)
   })
 })

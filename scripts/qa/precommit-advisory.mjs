@@ -21,6 +21,24 @@ function readStagedFiles(cwd) {
   }
 }
 
+function chunkByArgBudget(files, maxChars = 12000) {
+  const chunks = []
+  let current = []
+  let charCount = 0
+  for (const file of files) {
+    const nextLen = file.length + 3
+    if (current.length > 0 && charCount + nextLen > maxChars) {
+      chunks.push(current)
+      current = []
+      charCount = 0
+    }
+    current.push(file)
+    charCount += nextLen
+  }
+  if (current.length > 0) chunks.push(current)
+  return chunks
+}
+
 function main() {
   const cwd = process.cwd()
   const staged = readStagedFiles(cwd)
@@ -29,14 +47,21 @@ function main() {
   )
 
   if (lintTargets.length > 0) {
-    try {
-      const eslintBin = path.resolve(cwd, 'node_modules/eslint/bin/eslint.js')
-      execFileSync(process.execPath, [eslintBin, '--max-warnings', '0', ...lintTargets], {
-        cwd,
-        stdio: 'inherit',
-        windowsHide: true,
-      })
-    } catch {
+    const eslintBin = path.resolve(cwd, 'node_modules/eslint/bin/eslint.js')
+    const batches = chunkByArgBudget(lintTargets)
+    let eslintFailed = false
+    for (const batch of batches) {
+      try {
+        execFileSync(process.execPath, [eslintBin, '--max-warnings', '0', ...batch], {
+          cwd,
+          stdio: 'inherit',
+          windowsHide: true,
+        })
+      } catch {
+        eslintFailed = true
+      }
+    }
+    if (eslintFailed) {
       console.warn('[ADVISORY] ESLint reported issues on staged files (non-blocking).')
     }
   } else {

@@ -1,0 +1,105 @@
+{
+  "schemaVersion": "2.0.0-consult-v2",
+  "heartMethodId": "wudang_luong_nghi_hoa_kinh",
+  "weaponFamily": "fist",
+  "executor": "TheTuExecutor (bodyPath: true)",
+  "element": "earth",
+  "lockedSlotDesign": {
+    "slot1_auto": {
+      "normalAutoAttack": false,
+      "mechanic": "Extended Parry Counter Stance (zero normal auto-attack)",
+      "lockedParryBlockClip": "m_empty_block00",
+      "normalParryCounter": {
+        "skillNameVi": "Thái Cực Quyền",
+        "bonusScaling": "currentHp",
+        "lockedLibraryGame": "halac",
+        "lockedTimeline": "skill_wp0a007",
+        "sourceNameVi": "Cửu Cung Bát Quái · Du Long Chưởng (八卦遊龍掌)",
+        "status": "USER_LOCKED"
+      },
+      "perfectParryCounter": {
+        "skillNameVi": "Lãm Tước Vĩ",
+        "bonusScaling": "currentHp",
+        "lockedLibraryGame": "halac",
+        "lockedTimeline": "skill_wp0a008",
+        "sourceNameVi": "Cửu Cung Bát Quái · Du Thân Chưởng (八卦遊身掌)",
+        "status": "USER_LOCKED"
+      }
+    },
+    "slot2_w": {
+      "skillNameVi": "Lưỡng Nghi Khiêu Khích Hộ Thể",
+      "activeMechanic": "AoE Taunt forcing nearby enemies to attack Hero (feeding Slot [1] counters) + Damage Reduction Ward scaling with Current MP",
+      "passiveMechanic": "Continuous AoE DoT erosion aura around Hero",
+      "damageReductionScaling": "currentMp",
+      "lockedLibraryGame": "colong",
+      "lockedTimeline": "gl_skill_buff_014",
+      "lockedAnimClip": "gl_skill_empty_011",
+      "sourceNameVi": "Di Hoa Tiếp Ngọc — Hoa Vô Khuyết (na0058_s0003)",
+      "status": "USER_LOCKED"
+    },
+    "slot3_e": {
+      "isPassive": true,
+      "skillNameVi": "Âm Dương Đồng Hiện Ấn",
+      "onCounterEffect": "Restores vitals and stamps random Yin (Am -> restores MP) or Yang (Duong -> restores HP) mark on target",
+      "coexistenceDetonation": "When both Yin & Yang marks coexist on target, they fuse into Taiji (☯) and detonate",
+      "detonationScaling": "maxHp + maxMp",
+      "status": "USER_LOCKED"
+    },
+    "slot4_r": {
+      "skillNameVi": "Bát Quái Lục Thập Tứ Chưởng",
+      "inspiration": "Naruto Byakugan — Neji Eight Trigrams Sixty-Four Palms",
+      "mechanic": "Locks 1 target at center of luminous 3.65m 8-Trigram Bagua diagram; Hero becomes uncontrollable, blinking (vanish & reappear) across all 8 Bagua trigram positions (1..8), executing Đa Tý Quyền (gl_skill_empty_099) flurries at each trigram (8 * X total hits) where EVERY hit triggers Passive [3] E (stamping Yin/Yang, restoring HP/MP, and chain-detonating ☯)",
+      "hitsPerStationScaling": "maxHp + maxMp",
+      "lockedLibraryGame": "colong",
+      "lockedTimeline": "gl_skill_empty_099",
+      "lockedAnimClip": "gl_skill_empty_024",
+      "sourceNameVi": "Đa Tý Quyền / Bách Bộ Thần Quyền (gl_skill_empty_099)",
+      "status": "USER_LOCKED"
+    }
+  },
+  "shaolin1ClaimedCrossCheck": {
+    "combat_idle_fist": "fight_empty_idle01",
+    "auto_1": "gl_skill_empty_133",
+    "auto_2": "gl_skill_empty_134",
+    "auto_3": "gl_skill_empty_025",
+    "base_fist_3": "gl_skill_empty_107",
+    "special_w": "gl_skill_buff_017",
+    "agile_e": "gl_skill_buff_008",
+    "ultimate_r": "gl_skill_empty_086",
+    "overlapWithV2Timelines": 0
+  },
+  "studioStageV2": {
+    "resolution": [520, 368],
+    "fps": 16,
+    "colorDepth": "24-bit TrueColor Animated WebP + 24-bit Peak PNG",
+    "groundHex": "#353b44",
+    "borderMaxAlphaVerified": 0,
+    "closeMediumCamera": {
+      "tabs": [1, 2, 3],
+      "camPos": [3.25, 2.24, -2.22],
+      "lookAt": [0.0, 1.02, 0.98],
+      "fov": 39
+    },
+    "tacticalBaguaCamera": {
+      "tabs": [4],
+      "camPos": [4.15, 4.08, -2.92],
+      "lookAt": [0.0, 0.86, 1.80],
+      "fov": 43,
+      "baguaDiameterM": 3.65
+    }
+  },
+  "options": {
+    "P1":  { "slot": "1_parry",         "parryClip": "fight_empty_blocka1_r1", "counterTimeline": "gl_skill_empty_129", "counterAnimClip": "gl_skill_empty_056", "frames16": 38, "peakStep16": 23 },
+    "P2":  { "slot": "1_parry",         "parryClip": "m_empty_block00",        "counterTimeline": "gl_skill_empty_114", "counterAnimClip": "gl_skill_empty_107", "frames16": 37, "peakStep16": 23 },
+    "P3":  { "slot": "1_parry",         "parryClip": "fight_empty_blocka1_r1", "counterTimeline": "gl_skill_empty_036", "counterAnimClip": "gl_skill_empty_036", "frames16": 32, "peakStep16": 17 },
+    "PP1": { "slot": "1_perfect_parry", "parryClip": "fight_empty_blocka1_r1", "counterTimeline": "gl_skill_empty_127", "counterAnimClip": "gl_skill_empty_127", "frames16": 42, "peakStep16": 29 },
+    "PP2": { "slot": "1_perfect_parry", "parryClip": "m_empty_block00",        "counterTimeline": "gl_skill_empty_075", "counterAnimClip": "gl_skill_empty_075", "frames16": 42, "peakStep16": 25 },
+    "PP3": { "slot": "1_perfect_parry", "parryClip": "fight_empty_blocka1_r1", "counterTimeline": "gl_skill_empty_011", "counterAnimClip": "gl_skill_empty_011", "frames16": 42, "peakStep16": 27 },
+    "W1":  { "slot": "2_w",             "timeline": "gl_skill_buff_002",       "animClip": "gl_skill_buff_002",         "frames16": 38, "peakStep16": 16 },
+    "W2":  { "slot": "2_w",             "timeline": "gl_skill_empty_095",      "animClip": "gl_skill_empty_038",        "frames16": 40, "peakStep16": 24 },
+    "E1":  { "slot": "3_e_passive",     "style": "chest_twin_fish_seal",       "counterClips": ["gl_skill_empty_036", "gl_skill_empty_107"], "frames16": 44, "peakStep16": 35 },
+    "E2":  { "slot": "3_e_passive",     "style": "ground_split_crescents",     "counterClips": ["gl_skill_empty_036", "gl_skill_empty_107"], "frames16": 44, "peakStep16": 35 },
+    "R1":  { "slot": "4_r_bagua_64",    "style": "byakugan_acupoint_palms",    "stationClips": ["gl_skill_empty_067", "gl_skill_empty_075", "gl_skill_empty_107"], "stations": 8, "frames16": 56, "peakStep16": 41 },
+    "R2":  { "slot": "4_r_bagua_64",    "style": "multi_afterimage_barrage",   "stationClips": ["gl_skill_empty_024", "gl_skill_empty_092ab", "gl_skill_empty_092ac", "gl_skill_empty_092ad"], "stations": 8, "frames16": 56, "peakStep16": 41 }
+  }
+}

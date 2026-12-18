@@ -18,7 +18,6 @@ import type { CombatSlice, PlayerSlice } from '../contracts/saveSlices'
 import type { SectSlice } from '../contracts/sect'
 import type { WuxiaContentSlice } from '../contracts/wuxiaContent'
 import type { ZoneId } from '../foundation/ids'
-import type { RealmId } from '../foundation/realm'
 import type { MartialSectRegistry } from '../sect/MartialSectRegistry'
 import type { WorldRegionCategory, WorldZoneDef } from '../world/WorldMapContract'
 
@@ -154,7 +153,7 @@ export interface MultiplayerShardPort {
     readonly multiplayer: MultiplayerSlice
     readonly equipment: EquipmentSlice
     readonly profession: ProfessionEconomySlice
-    readonly realmId: RealmId
+    readonly selfLucCanSum?: number
     readonly nowMs: number
   }): ConvoyDeliverOutcome
   initiateConvoyPkTelegraph(input: {

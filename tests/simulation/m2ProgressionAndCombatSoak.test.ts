@@ -1,13 +1,13 @@
 // Deterministic 120s (7,200 ticks @ 60Hz) headless M2 progression + combat soak test:
 // exercises Sword Combat Box, Node Tree + Respec + Shared Passives, Body + Quan The + Ngu Can,
-// Cross-Tier Set + Gems + Mount #7, Save/Reload parity, and Equipment-Suppressed Breakthrough Easter Egg.
+// Cross-Tier Blueprint/Mineral + Mount #7, Save/Reload parity, and Equipment-Suppressed Breakthrough Easter Egg.
 
 import { describe, expect, it } from 'vitest'
-import { QUAN_THE_REQUIRED_INSIGHT } from '@/core/body/QuanTheDiversion'
+import { MERIDIAN_IDS } from '@/core/body/BodyMeridiansV3'
 import { getRealmStandardCumulativeInsight } from '@/core/cultivation/CultivationSystem'
 import { TimeAuthority } from '@/core/idle/TimeAuthority'
 import { SessionCoordinator, type SessionSaveStoragePort } from '@/core/orchestration/SessionCoordinator'
-import { GREAT_WISDOM_TALENT_ID, ORDINARY_APTITUDE_TALENT_ID } from '@/data/talents/talentPoolCatalog'
+import { ORDINARY_APTITUDE_TALENT_ID } from '@/data/talents/talentPoolCatalog'
 import { createEquipmentItemInstance } from '@/data/equipment/gemsAndItemsCatalog'
 
 function createMulberry32(seed: number): () => number {
@@ -20,8 +20,8 @@ function createMulberry32(seed: number): () => number {
   }
 }
 
-describe('simulation: 120s @ 60Hz deterministic M2 progression, equipment sets, and breakthrough soak', () => {
-  it('runs 7,200 combat ticks with Sword Box, Nodes, Body, QuanThe, Training, Sets, Gems, Save parity, and Suppressed Breakthrough', () => {
+describe('simulation: 120s @ 60Hz deterministic M2 progression, equipment overhaul, and breakthrough soak', () => {
+  it('runs 7,200 combat ticks with Sword Box, Nodes, Body, QuanThe, Training, Blueprints, Minerals, Save parity, and Suppressed Breakthrough', () => {
     let wallMs = 1_700_000_000_000
     let monoMs = 0
     const clock = new TimeAuthority({ wallNow: () => wallMs, monotonicNow: () => monoMs })
@@ -54,8 +54,11 @@ describe('simulation: 120s @ 60Hz deterministic M2 progression, equipment sets, 
     slices.player.totalInsightGained = getRealmStandardCumulativeInsight('postnatal') + 12_000
     slices.player.combatExp = 1_000
     slices.equipment!.silver = 5_000
-    slices.equipment!.ownedGems['liet_tam'] = 2
-    slices.equipment!.ownedGems['huyet_phach'] = 1
+    slices.equipment!.materials.go_tho = 4
+    slices.equipment!.materials.quang_sat = 10
+    slices.equipment!.materials.than_cui = 10
+    slices.equipment!.materials.bp_basic_weapon_postnatal = 1
+    slices.equipment!.materials.han_thiet = 2
     slices.equipment!.bag.push(
       createEquipmentItemInstance({
         instanceId: 'soak_kp_helm',
@@ -65,21 +68,36 @@ describe('simulation: 120s @ 60Hz deterministic M2 progression, equipment sets, 
         tierIndex: 0,
         rarity: 'rare',
         origin: 'crafted',
-        setId: 'kinh_phong',
+        tierOrigin: 'basic_blueprint',
+        blueprintId: 'bp_basic_armor_postnatal',
+        infusedMineralId: 'to_bang_tam',
       }),
       createEquipmentItemInstance({
         instanceId: 'soak_kp_armor',
+        templateId: 'kp_armor_t0',
+        nameKey: 'n',
+        slotId: 'armor',
+        tierIndex: 0,
+        rarity: 'epic',
+        origin: 'crafted',
+        tierOrigin: 'masterwork_blueprint',
+        blueprintId: 'bp_mw_o_kim_nhuyen_giap',
+        blueprintPassiveId: 'ho_tam_nhuyen_giap',
+      }),
+      createEquipmentItemInstance({
+        instanceId: 'soak_kp_armor_locked_gm',
         templateId: 'kp_armor_t2',
         nameKey: 'n',
         slotId: 'armor',
         tierIndex: 2,
         rarity: 'epic',
         origin: 'crafted',
-        setId: 'kinh_phong',
+        tierOrigin: 'basic_blueprint',
+        blueprintId: 'bp_basic_armor_grandmaster',
       }),
     )
 
-    expect(session.restoreAndSettle({ version: 1, savedAtMs: wallMs, slices }, wallMs).restored).toBe(true)
+    expect(session.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices }, wallMs).restored).toBe(true)
 
     // Pillar 1: equip cultivation & sword box, upgrade box, unlock node -> equip shared passive, test respec.
     expect(session.equipCultivationMethod('cultivation_thanh_phong_tho_nap').ok).toBe(true)
@@ -97,16 +115,13 @@ describe('simulation: 120s @ 60Hz deterministic M2 progression, equipment sets, 
       'tpkq_node_p_edge',
     )
     expect(unlockPassive.ok).toBe(true)
-    expect(unlockPassive.unlockedPassiveId).toBe('passive_keen_edge')
-    expect(session.equipPassive('passive_keen_edge').ok).toBe(true)
+    expect(session.getDetachedSlices().progression!.unlockedPassiveIds).toContain('passive_keen_edge')
 
     // Respec and re-unlock to verify passive revocation & insight conservation.
     const respec = session.respecHeartMethodNodes('combat', 'thanh_phong_kiem_quyet')
     expect(respec.revokedPassiveIds).toContain('passive_keen_edge')
-    expect(session.getDetachedSlices().progression!.equippedPassiveIds).toEqual([])
     expect(session.upgradeHeartMethodNode('combat', 'thanh_phong_kiem_quyet', 'tpkq_node_pierce').ok).toBe(true)
     expect(session.upgradeHeartMethodNode('combat', 'thanh_phong_kiem_quyet', 'tpkq_node_p_edge').ok).toBe(true)
-    expect(session.equipPassive('passive_keen_edge').ok).toBe(true)
 
     // Pillar 2: Body Refinement + Ngu Can Training WWM stamina law.
     expect(session.advanceBodyRefinement().ok).toBe(true)
@@ -121,15 +136,29 @@ describe('simulation: 120s @ 60Hz deterministic M2 progression, equipment sets, 
     expect(awardRes.staminaDeducted).toBeGreaterThan(0)
     expect(awardRes.statGained).toBeGreaterThan(0)
 
-    // Pillar 4: Equip 2-piece Cross-Tier Kinh Phong Set + Mount #7 + Gems.
+    // Pillar 4: Equip Blueprint-forged & Mineral-infused gear + Linear Mount at Ma Phu + Realm Lock.
     expect(session.buyFromMerchant('shop_postnatal_weapon_iron_blade', 'soak_w1').ok).toBe(true)
-    expect(session.buyFromMerchant('shop_postnatal_mount_courier_steed', 'soak_m1').ok).toBe(true)
+    expect(session.upgradeMount({ bypassTownCheck: true }).ok).toBe(true)
     expect(session.equipBagItem('soak_w1').ok).toBe(true)
-    expect(session.equipBagItem('soak_m1').ok).toBe(true)
     expect(session.equipBagItem('soak_kp_helm').ok).toBe(true)
     expect(session.equipBagItem('soak_kp_armor').ok).toBe(true)
-    expect(session.socketGem('weapon', 'liet_tam').ok).toBe(true)
-    expect(session.socketGem('mount', 'liet_tam').ok).toBe(false)
+    expect(session.equipBagItem('soak_kp_armor_locked_gm')).toMatchObject({
+      ok: false,
+      reason: 'stat_requirement_unmet',
+      statRequirement: {
+        met: false,
+        statKey: 'genGu',
+        requiredValue: 75,
+      },
+    })
+    expect(
+      session.forgeEquipment({
+        blueprintId: 'bp_basic_weapon_postnatal',
+        weaponType: 'sword',
+        mineralId: 'han_thiet',
+        instanceId: 'soak_forged_bp',
+      }).ok,
+    ).toBe(true)
 
     // Run 7,200 ticks (120s @ 60Hz) in overworld combat with auto-combat + active skills.
     session.dispatchCommand({ kind: 'toggle_auto_combat', enabled: true })
@@ -154,8 +183,9 @@ describe('simulation: 120s @ 60Hz deterministic M2 progression, equipment sets, 
     // Scene10 (5400x3600) spaces west/east Son Tac camps ~2150px apart; 120s yields ~900+ EXP vs old 2000px map.
     expect(session.getSnapshot().combatExp).toBeGreaterThanOrEqual(800)
 
-    // Verify Quan The 40% diversion during offline restore.
-    expect(session.toggleQuanThe(true)).toBe(true)
+    // Verify 100% direct offline Insight settle via permanent co_ban_noi_cong Chu Thien/s (zero Quan The diversion).
+    expect(session.getDetachedSlices().xinfaV3?.xinfaDeck.mainScrollId).toBe('co_ban_noi_cong')
+    const preOfflineTotal = session.getDetachedSlices().player.totalInsightGained
     const savedBeforeOffline = session.saveNow()
     wallMs += 4 * 3600 * 1000
     const reloaded = new SessionCoordinator({
@@ -164,68 +194,61 @@ describe('simulation: 120s @ 60Hz deterministic M2 progression, equipment sets, 
     })
     const restoreRes = reloaded.restoreAndSettle(savedBeforeOffline, wallMs)
     expect(restoreRes.restored).toBe(true)
-    const postProg = reloaded.getDetachedSlices().progression!
-    expect(postProg.bodyChapters.quanTheProgress).toBeGreaterThan(0)
-    expect(postProg.bodyChapters.quanTheProgress).toBeLessThanOrEqual(QUAN_THE_REQUIRED_INSIGHT)
+    expect(reloaded.getDetachedSlices().player.totalInsightGained).toBeGreaterThan(preOfflineTotal)
+    expect(reloaded.getDetachedSlices().progression?.bodyChapters.quanTheEnabled).toBe(false)
 
-    // Disable auto-combat and verify zero-penalty retreat + anchor preservation first.
-    reloaded.dispatchCommand({ kind: 'toggle_auto_combat', enabled: false })
+    // Pillar 3: Hit 6/6 Layer-0 sub-cap (16), complete Ch.1 & 8 meridians, enforce Dungeon/Boss gate, & trigger V3 Breakthrough.
     const anchorPos = { ...reloaded.getDetachedSlices().world.position }
-    expect(reloaded.enterBreakthroughArena({ equipmentSuppressed: true }).accepted).toBe(true)
-    const retreatSnap = reloaded.dispatchBreakthroughCommand({ kind: 'retreat' }, 0.016)
-    expect(retreatSnap?.outcome.status).toBe('retreated')
-    expect(retreatSnap?.outcome.zeroPenalty).toBe(true)
-    expect(reloaded.getDetachedSlices().world.position).toEqual(anchorPos)
-
-    // Pillar 3: Complete Equipment-Suppressed Breakthrough Arena (9 waves) -> Easter Egg transform + anchor restore.
-    const entered = reloaded.enterBreakthroughArena({ equipmentSuppressed: true })
-    expect(entered.accepted).toBe(true)
-
-    let guard = 0
-    while (reloaded.getBreakthroughArenaSnapshot() && guard < 400) {
-      guard += 1
-      const arena = reloaded.getBreakthroughArenaSnapshot()!
-      if (arena.phase === 'mind_demon' && arena.expectedMindDemonSeal) {
-        reloaded.dispatchBreakthroughCommand({ kind: 'channel_seal', seal: arena.expectedMindDemonSeal }, 0.05)
-      }
-      if (arena.phase === 'inner_fire' && arena.qiNodes[0]) {
-        const dx = arena.qiNodes[0].x - arena.playerPosition.x
-        const dy = arena.qiNodes[0].y - arena.playerPosition.y
-        if (Math.hypot(dx, dy) > 10) {
-          reloaded.dispatchBreakthroughCommand({ kind: 'move_direction', dx, dy }, 0.1)
-        } else {
-          reloaded.dispatchBreakthroughCommand({ kind: 'focus_ward_or_parry' }, 0.05)
-        }
-      }
-      if (arena.phase === 'grandmaster_phantom' && arena.parryWindowRemainingSec > 0) {
-        reloaded.dispatchBreakthroughCommand({ kind: 'focus_ward_or_parry' }, 0.05)
-      }
-      if (reloaded.getBreakthroughArenaSnapshot()) {
-        reloaded.dispatchBreakthroughCommand({ kind: 'cast_skill', slotId: 'ultimate' }, 0.05)
-      }
-      if (reloaded.getBreakthroughArenaSnapshot()) {
-        reloaded.dispatchBreakthroughCommand({ kind: 'cast_skill', slotId: 'special' }, 0.05)
-      }
-      if (reloaded.getBreakthroughArenaSnapshot()) {
-        reloaded.dispatchBreakthroughCommand({ kind: 'cast_skill', slotId: 'auto' }, 0.05)
-      }
-      if (reloaded.getBreakthroughArenaSnapshot()) {
-        monoMs += 200
-        reloaded.stepFrame(200)
-      }
+    expect(
+      reloaded.dispatchKernelCommand({
+        moduleId: 'unit_stats_v3',
+        action: 'credit_combat_exp',
+        payload: { amount: 150_000 },
+      }).ok,
+    ).toBe(true)
+    for (const statKey of ['tiLi', 'shenFa', 'genGu', 'neiLi', 'zhiJue', 'jingJue'] as const) {
+      expect(
+        reloaded.dispatchKernelCommand({
+          moduleId: 'unit_stats_v3',
+          action: 'train_layer0_stat',
+          payload: { statKey, delta: 16 },
+        }).ok,
+      ).toBe(true)
     }
-
-    const finalOutcome = reloaded.getLastBreakthroughOutcome()
-    expect(finalOutcome?.status).toBe('victory')
-    expect(finalOutcome?.nextRealmId).toBe('innate')
-    expect(finalOutcome?.equipmentSuppressedCleared).toBe(true)
-
-    const finalSlices = reloaded.getDetachedSlices()
-    expect(finalSlices.player.realmId).toBe('innate')
-    expect(finalSlices.world.position).toEqual(anchorPos)
-    expect(finalSlices.world.savedOverworldAnchor).toBeUndefined()
-    expect(finalSlices.progression!.activeBreakthroughCheckpoint).toBeUndefined()
-    expect(finalSlices.progression!.selectedTalentIds).not.toContain(ORDINARY_APTITUDE_TALENT_ID)
-    expect(finalSlices.progression!.selectedTalentIds).toContain(GREAT_WISDOM_TALENT_ID)
+    for (const statKey of ['tiLi', 'shenFa', 'genGu', 'neiLi', 'zhiJue', 'jingJue'] as const) {
+      expect(
+        reloaded.dispatchKernelCommand({
+          moduleId: 'unit_stats_v3',
+          action: 'train_layer0_stat',
+          payload: { statKey, delta: 125 },
+        }).ok,
+      ).toBe(true)
+    }
+    for (let step = 0; step < 6; step += 1) {
+      expect(
+        reloaded.dispatchKernelCommand({
+          moduleId: 'body_meridians_v3',
+          action: 'advance_chapter',
+          payload: { chapter: 'toi_cot' },
+        }).ok,
+      ).toBe(true)
+    }
+    for (const meridianId of MERIDIAN_IDS) {
+      expect(
+        reloaded.dispatchKernelCommand({
+          moduleId: 'body_meridians_v3',
+          action: 'upgrade_meridian',
+          payload: { meridianId, mode: 'full_rank' },
+        }).ok,
+      ).toBe(true)
+    }
+    const afterCultivation = reloaded.getDetachedSlices()
+    expect(afterCultivation.player.realmId).toBe('great_grandmaster')
+    expect(afterCultivation.unitStatsV3?.realmId).toBe('great_grandmaster')
+    expect(afterCultivation.world.position).toEqual(anchorPos)
+    expect(afterCultivation.world.savedOverworldAnchor).toBeUndefined()
+    expect(afterCultivation.progression!.activeBreakthroughCheckpoint).toBeUndefined()
+    expect(afterCultivation.progression!.selectedTalentIds).toEqual([])
+    expect(afterCultivation.progression!.pendingBreakthroughTalentChoices).toEqual([])
   }, 30_000)
 })

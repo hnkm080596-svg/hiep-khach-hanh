@@ -55,8 +55,8 @@ function makeTalent(
   })
 }
 
-// 34 equal-weight (weight = 1) Talents across Groups I..V.
-export const STANDARD_TALENT_POOL_34: readonly TalentDef[] = [
+// 34 equal-weight (weight = 1) Talents across Groups I..V (archived read-only reference).
+const STANDARD_TALENT_POOL_34: readonly TalentDef[] = [
   // Group I: Combat Offense (6)
   makeTalent('tang_phong_lo_mang', 'combat_offense', {
     stat: 'skillDamagePercent',
@@ -121,7 +121,7 @@ export const STANDARD_TALENT_POOL_34: readonly TalentDef[] = [
 ]
 
 export const ORDINARY_APTITUDE_TALENT_ID = 'tu_chat_binh_pham'
-export const GREAT_WISDOM_TALENT_ID = 'dai_tri_nhuoc_ngu'
+const GREAT_WISDOM_TALENT_ID = 'dai_tri_nhuoc_ngu'
 
 const HIDDEN_EASTER_EGG_TALENTS: readonly TalentDef[] = [
   makeTalent(ORDINARY_APTITUDE_TALENT_ID, 'hidden_easter_egg', {
@@ -135,6 +135,13 @@ const HIDDEN_EASTER_EGG_TALENTS: readonly TalentDef[] = [
   }),
 ]
 
+const V3_NAMED_TALENT_ALIASES: readonly TalentDef[] = [
+  makeTalent('thanh_thu', 'cultivation', { combatEffectId: 'thanh_thu' }),
+  makeTalent('can_co_tham_hau', 'cultivation', { combatEffectId: 'can_co_tham_hau' }),
+  makeTalent('luc_nghe_da_tai', 'jianghu', { combatEffectId: 'luc_nghe_da_tai' }),
+  makeTalent('chuyen_tinh_mot_dao', 'combat_offense', { combatEffectId: 'chuyen_tinh_mot_dao' }),
+]
+
 export const ALL_TALENTS_BY_ID: ReadonlyMap<string, TalentDef> = new Map(
-  [...STANDARD_TALENT_POOL_34, ...HIDDEN_EASTER_EGG_TALENTS].map((t) => [t.talentId, t]),
+  [...STANDARD_TALENT_POOL_34, ...HIDDEN_EASTER_EGG_TALENTS, ...V3_NAMED_TALENT_ALIASES].map((t) => [t.talentId, t]),
 )

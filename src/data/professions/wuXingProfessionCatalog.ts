@@ -1,14 +1,19 @@
-// Pure data catalog for 5 Wu Xing Professions (0 Stamina) and Alcohol/Food consumables.
+// Pure data catalog for Luc Nghe Craftsmanship, Herbalism, Medicine, Brewing, and Escort Recipes (0 Stamina).
 
 import type { ProfessionConsumableDef, ProfessionRecipeDef } from '../../core/contracts/professionEconomy'
-import { EQUIPMENT_SET_CATALOG } from '../equipment/equipmentSetsCatalog'
-import { WU_XING_GEM_CATALOG } from '../equipment/gemsAndItemsCatalog'
+import type { SixArtKey } from '../../core/stats/CompactRealmCaps'
+import { WUXIA_WINE_CONSUMABLES } from './wineFishSilkCatalog'
 
-const SET_IDS = EQUIPMENT_SET_CATALOG.map((s) => s.setId)
-const ALL_GEM_IDS = WU_XING_GEM_CATALOG.map((g) => g.gemId)
+const SIX_ART_BY_RECIPE_ELEMENT: Readonly<Record<ProfessionRecipeDef['element'], SixArtKey>> = {
+  metal: 'cong_tuong',
+  wood: 'doc_thuat',
+  water: 'y_thuat',
+  fire: 'tuu_nghe',
+  earth: 'cong_tuong',
+}
 
-export const PROFESSION_RECIPES: readonly ProfessionRecipeDef[] = [
-  // Kim (Thiet Tuong)
+export const PROFESSION_RECIPES: readonly ProfessionRecipeDef[] = ([
+  // Cong Tuong (Ren Duc)
   {
     recipeId: 'metal_smelt_iron_ingot',
     element: 'metal',
@@ -28,9 +33,9 @@ export const PROFESSION_RECIPES: readonly ProfessionRecipeDef[] = [
     mode: 'timed_or_manual',
     durationSeconds: 30,
     requiredProfLevel: 1,
-    inputMaterials: { tinh_luyen_thiet: 3, go_than: 1 },
+    inputMaterials: { tinh_luyen_thiet: 3, go_than: 1, bp_basic_weapon_postnatal: 1 },
     outputMaterials: {},
-    craftEquipment: { slotId: 'weapon', tierIndex: 0, setIdPool: SET_IDS.slice(0, 4), allowGemForgeAssist: true },
+    craftEquipment: { slotId: 'weapon', tierIndex: 0, blueprintId: 'bp_basic_weapon_postnatal' },
     professionExpGain: 45,
     natalWeaponExpGain: 40,
   },
@@ -41,9 +46,9 @@ export const PROFESSION_RECIPES: readonly ProfessionRecipeDef[] = [
     mode: 'timed_or_manual',
     durationSeconds: 45,
     requiredProfLevel: 2,
-    inputMaterials: { tinh_luyen_thiet: 5, nuoc_toi_thep: 1 },
+    inputMaterials: { tinh_luyen_thiet: 5, nuoc_toi_thep: 1, bp_basic_armor_innate: 1 },
     outputMaterials: {},
-    craftEquipment: { slotId: 'armor', tierIndex: 1, setIdPool: SET_IDS.slice(4, 12), allowGemForgeAssist: true },
+    craftEquipment: { slotId: 'armor', tierIndex: 1, blueprintId: 'bp_basic_armor_innate' },
     professionExpGain: 70,
     natalWeaponExpGain: 60,
   },
@@ -59,7 +64,7 @@ export const PROFESSION_RECIPES: readonly ProfessionRecipeDef[] = [
     professionExpGain: 60,
     natalWeaponExpGain: 55,
   },
-  // Moc (Lam Nong)
+  // Doc Thuat & Thao Moc (Duoc Nong)
   {
     recipeId: 'wood_log_bamboo_lumber',
     element: 'wood',
@@ -91,8 +96,8 @@ export const PROFESSION_RECIPES: readonly ProfessionRecipeDef[] = [
     mode: 'timed_or_manual',
     durationSeconds: 25,
     requiredProfLevel: 1,
-    inputMaterials: { hat_giong_duoc: 2, duoc_thuy: 1 },
-    outputMaterials: { thao_moc_nen: 3 },
+    inputMaterials: { cam_thao: 2 },
+    outputMaterials: { cam_thao: 3 },
     professionExpGain: 30,
     natalWeaponExpGain: 20,
   },
@@ -108,16 +113,16 @@ export const PROFESSION_RECIPES: readonly ProfessionRecipeDef[] = [
     professionExpGain: 25,
     natalWeaponExpGain: 15,
   },
-  // Thuy (Y Su)
+  // Y Thuat (Luyen Dan)
   {
-    recipeId: 'water_brew_duoc_thuy',
+    recipeId: 'water_brew_herbal_extract',
     element: 'water',
-    nameKey: 'professions.recipes.water_brew_duoc_thuy.name',
+    nameKey: 'professions.recipes.water_brew_herbal_extract.name',
     mode: 'timed_or_manual',
     durationSeconds: 20,
     requiredProfLevel: 1,
-    inputMaterials: { thao_moc_nen: 2 },
-    outputMaterials: { duoc_thuy: 2 },
+    inputMaterials: { cam_thao: 2 },
+    outputMaterials: { duong_quy: 2 },
     professionExpGain: 25,
     natalWeaponExpGain: 18,
   },
@@ -128,7 +133,7 @@ export const PROFESSION_RECIPES: readonly ProfessionRecipeDef[] = [
     mode: 'timed_or_manual',
     durationSeconds: 22,
     requiredProfLevel: 1,
-    inputMaterials: { thao_moc_nen: 1, than_cui: 1 },
+    inputMaterials: { cam_thao: 1, than_cui: 1 },
     outputMaterials: { nuoc_toi_thep: 2 },
     professionExpGain: 30,
     natalWeaponExpGain: 22,
@@ -140,7 +145,7 @@ export const PROFESSION_RECIPES: readonly ProfessionRecipeDef[] = [
     mode: 'timed_or_manual',
     durationSeconds: 30,
     requiredProfLevel: 1,
-    inputMaterials: { thao_moc_nen: 3, duoc_thuy: 1 },
+    inputMaterials: { cam_thao: 3, duong_quy: 1 },
     outputMaterials: { thong_mach_dan: 2 },
     professionExpGain: 45,
     natalWeaponExpGain: 28,
@@ -152,12 +157,12 @@ export const PROFESSION_RECIPES: readonly ProfessionRecipeDef[] = [
     mode: 'timed_or_manual',
     durationSeconds: 45,
     requiredProfLevel: 2,
-    inputMaterials: { thao_moc_nen: 4, co_duoc_lieu: 1 },
+    inputMaterials: { cam_thao: 4, tam_that: 1 },
     outputMaterials: { tinh_hoa_bao_the: 1 },
     professionExpGain: 65,
     natalWeaponExpGain: 45,
   },
-  // Hoa (Tru Su / Tuu Su)
+  // Tuu Nghe & Tra Dao
   {
     recipeId: 'fire_cook_dry_rations',
     element: 'fire',
@@ -177,7 +182,7 @@ export const PROFESSION_RECIPES: readonly ProfessionRecipeDef[] = [
     mode: 'timed_or_manual',
     durationSeconds: 25,
     requiredProfLevel: 1,
-    inputMaterials: { thao_moc_nen: 2, than_cui: 1 },
+    inputMaterials: { cam_thao: 2, than_cui: 1 },
     outputMaterials: { thanh_tam_tra: 2 },
     professionExpGain: 32,
     natalWeaponExpGain: 24,
@@ -189,12 +194,12 @@ export const PROFESSION_RECIPES: readonly ProfessionRecipeDef[] = [
     mode: 'timed_or_manual',
     durationSeconds: 35,
     requiredProfLevel: 1,
-    inputMaterials: { nong_san_luong: 3, duoc_thuy: 1 },
+    inputMaterials: { nong_san_luong: 3, duong_quy: 1 },
     outputMaterials: { my_tuu_ngo_dao: 1 },
     professionExpGain: 50,
     natalWeaponExpGain: 32,
   },
-  // Tho (Tieu Su)
+  // Tieu Cuc (Van Tieu & Luong Thao)
   {
     recipeId: 'earth_escort_jiangnan_standard',
     element: 'earth',
@@ -205,7 +210,6 @@ export const PROFESSION_RECIPES: readonly ProfessionRecipeDef[] = [
     inputMaterials: { luong_kho_chien_tieu: 1, go_than: 1 },
     outputMaterials: { tho_tinh: 1, doan_bao_thach: 2 },
     rewardSilver: 120,
-    rewardGemPool: ALL_GEM_IDS.slice(0, 5),
     professionExpGain: 55,
     natalWeaponExpGain: 45,
   },
@@ -217,13 +221,15 @@ export const PROFESSION_RECIPES: readonly ProfessionRecipeDef[] = [
     durationSeconds: 60,
     requiredProfLevel: 2,
     inputMaterials: { luong_kho_chien_tieu: 2, tinh_luyen_thiet: 1 },
-    outputMaterials: { co_duoc_lieu: 2, doan_bao_thach: 5 },
+    outputMaterials: { tam_that: 2, doan_bao_thach: 5 },
     rewardSilver: 260,
-    rewardGemPool: ALL_GEM_IDS.slice(5, 10),
     professionExpGain: 85,
     natalWeaponExpGain: 75,
   },
-]
+] as readonly ProfessionRecipeDef[]).map((recipe) => ({
+  ...recipe,
+  sixArtKey: SIX_ART_BY_RECIPE_ELEMENT[recipe.element],
+}))
 
 export const PROFESSION_RECIPES_BY_ID: ReadonlyMap<string, ProfessionRecipeDef> = new Map(
   PROFESSION_RECIPES.map((r) => [r.recipeId, r]),
@@ -240,8 +246,6 @@ export const PROFESSION_CONSUMABLES: readonly ProfessionConsumableDef[] = [
     statModifiers: [
       { id: 'buff_luong_kho_hp', sourceId: 'luong_kho_chien_tieu', sourceType: 'buff', stat: 'maxHp', flat: 180 },
       { id: 'buff_luong_kho_reg', sourceId: 'luong_kho_chien_tieu', sourceType: 'buff', stat: 'hpRegenPerSecond', flat: 6 },
-      { id: 'buff_luong_kho_fire_res', sourceId: 'luong_kho_chien_tieu', sourceType: 'buff', stat: 'fireResistance', flat: 10 },
-      { id: 'buff_luong_kho_metal_res', sourceId: 'luong_kho_chien_tieu', sourceType: 'buff', stat: 'metalResistance', flat: 10 },
     ],
   },
   {
@@ -249,13 +253,10 @@ export const PROFESSION_CONSUMABLES: readonly ProfessionConsumableDef[] = [
     nameKey: 'professions.consumables.thanh_tam_tra.name',
     isAlcohol: false,
     durationSeconds: 600,
-    insightGain: 120,
+    insightGain: 0,
     insightBonusMultiplier: 1.12,
     statModifiers: [
       { id: 'buff_tra_mpreg', sourceId: 'thanh_tam_tra', sourceType: 'buff', stat: 'mpRegenPerSecond', flat: 4 },
-      { id: 'buff_tra_water_res', sourceId: 'thanh_tam_tra', sourceType: 'buff', stat: 'waterResistance', flat: 10 },
-      { id: 'buff_tra_wood_res', sourceId: 'thanh_tam_tra', sourceType: 'buff', stat: 'woodResistance', flat: 10 },
-      { id: 'buff_tra_earth_res', sourceId: 'thanh_tam_tra', sourceType: 'buff', stat: 'earthResistance', flat: 10 },
     ],
   },
   {
@@ -270,6 +271,7 @@ export const PROFESSION_CONSUMABLES: readonly ProfessionConsumableDef[] = [
       { id: 'buff_tuu_crit', sourceId: 'my_tuu_ngo_dao', sourceType: 'buff', stat: 'critRating', flat: 80 },
     ],
   },
+  ...WUXIA_WINE_CONSUMABLES,
 ]
 
 export const PROFESSION_CONSUMABLES_BY_ID: ReadonlyMap<string, ProfessionConsumableDef> = new Map(

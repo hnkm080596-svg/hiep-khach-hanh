@@ -16,6 +16,17 @@ module.exports = {
       },
     },
     {
+      name: 'core-no-three',
+      comment: 'Core gameplay logic must not depend on Three.js rendering internals (Rule A2).',
+      severity: 'error',
+      from: {
+        path: '^src/core',
+      },
+      to: {
+        path: '(?:^|/)node_modules/three(?:$|/)',
+      },
+    },
+    {
       name: 'core-no-supabase',
       comment: 'Core gameplay logic must remain isolated from Supabase client infrastructure.',
       severity: 'error',
@@ -116,6 +127,18 @@ module.exports = {
       to: {
         path: '^src/core/sect/modules/',
         pathNot: '^src/core/sect/modules/$1/',
+      },
+    },
+    {
+      name: 'components-domain-no-cross-import',
+      comment: 'Domain presentation folders must remain isolated and only communicate via orchestration/common.',
+      severity: 'error',
+      from: {
+        path: '^src/components/(progression|sect|equipment|natal-weapon|profession|jianghu|dungeon|multiplayer|breakthrough|homestead)/',
+      },
+      to: {
+        path: '^src/components/(progression|sect|equipment|natal-weapon|profession|jianghu|dungeon|multiplayer|breakthrough|homestead)/',
+        pathNot: '^src/components/$1/',
       },
     },
   ],

@@ -2,7 +2,7 @@
 // JX1 Bestiary Auras, Golden World Bosses, and Assassin Contracts (strictly 0 gear drops).
 
 import { z } from 'zod'
-import { ELEMENTS } from '../foundation/element'
+import { PIANXIANG_IDS } from '../pianxiang/pianxiang'
 import { REALM_IDS } from '../foundation/realm'
 
 export const CLAIM_OFFER_TTL_MS = 72 * 3_600_000
@@ -46,7 +46,6 @@ export const pendingOfferRewardsSchema = z
     combatExp: z.number().int().nonnegative(),
     outfitTokens: z.number().int().nonnegative(),
     materials: z.record(z.string().min(1), z.number().int().positive()),
-    gemIds: z.array(z.string().min(1)),
   })
   .strict()
 
@@ -77,6 +76,15 @@ export const pendingBattleRewardOfferSchema = z
 
 export type PendingBattleRewardOffer = z.infer<typeof pendingBattleRewardOfferSchema>
 
+const rareMaterialDropSchema = z
+  .object({
+    materialId: z.string().min(1),
+    chance: z.number().finite().min(0).max(1),
+    minQty: z.number().int().positive(),
+    maxQty: z.number().int().positive(),
+  })
+  .strict()
+
 export const dungeonDefSchema = z
   .object({
     dungeonId: z.string().min(1),
@@ -88,6 +96,7 @@ export const dungeonDefSchema = z
     isWeeklyRanked: z.boolean(),
     allowCoop: z.boolean(),
     rewards: pendingOfferRewardsSchema,
+    rareDrops: z.array(rareMaterialDropSchema).optional(),
   })
   .strict()
 
@@ -110,12 +119,13 @@ export type Jx1AuraDef = z.infer<typeof jx1AuraDefSchema>
 export const goldenWorldBossDefSchema = z
   .object({
     bossId: z.string().min(1),
-    element: z.enum(ELEMENTS),
+    pianxiang: z.enum(PIANXIANG_IDS),
     nameKey: z.string().min(1),
     zoneId: z.string().min(1),
     zoneTierIndex: z.number().int().min(0).max(5),
     baseStaminaCost: z.number().int().positive(),
     rewards: pendingOfferRewardsSchema,
+    rareDrops: z.array(rareMaterialDropSchema).optional(),
   })
   .strict()
 

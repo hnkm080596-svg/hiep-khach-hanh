@@ -3,7 +3,7 @@
 // through CombatHitPipeline while applying DoTs, Slow, Armor Shred, and caster Ward regen.
 
 import type { CombatContext, CombatEntity, CombatSkillDef, SkillGroundZoneSpec, SkillStageDeliverySpec } from '../contracts/combat'
-import type { WorldGroundZoneVisualState } from '../contracts/worldRuntime'
+import type { SkillVfxEvent, WorldGroundZoneVisualState } from '../contracts/worldRuntime'
 import type { WorldPoint } from '../foundation/spatial25d'
 import type { EntityVitalsSystem } from '../combat/EntityVitalsSystem'
 import type { WorldCollisionWorld } from './spatial/WorldCollisionWorld'
@@ -11,6 +11,9 @@ import type { WorldEnemyActor } from './WorldCombatEnemyAi'
 import type { WorldTimedStatusSystem } from './WorldTimedStatusSystem'
 
 const GLOBAL_MAX_GROUND_ZONES = 16
+const TRAP_CAPTURE_RADIUS_MULT = 1.05
+const TRAP_CLAMP_RADIUS_MULT = 0.88
+const TICK_EPSILON_SEC = 1e-6
 
 export interface ActiveWorldGroundZone {
   readonly zoneId: string
@@ -19,6 +22,7 @@ export interface ActiveWorldGroundZone {
   readonly stage: SkillStageDeliverySpec
   readonly spec: SkillGroundZoneSpec
   readonly center: WorldPoint
+  readonly trappedEnemyIds: Set<string>
   remainingSec: number
   tickAccumSec: number
   tickIndex: number
@@ -30,6 +34,45 @@ export interface GroundZoneHitEvent {
   readonly tickPowerMultiplier: number
   readonly applySeal: boolean
   readonly breakDamageOverride?: number
+}
+
+function isLivingZoneEnemy(enemy: WorldEnemyActor): boolean {
+  return enemy.actorState !== 'dead' && enemy.combatEntity.alive && enemy.combatEntity.currentHp > 0
+}
+
+function captureAndClampZonePrisoners(
+  zone: ActiveWorldGroundZone,
+  enemies: readonly WorldEnemyActor[],
+  collisionWorld?: WorldCollisionWorld,
+): void {
+  if (!zone.spec.trapEnemiesInside || zone.remainingSec <= TICK_EPSILON_SEC) return
+  const captureRadius = zone.spec.radiusPx * TRAP_CAPTURE_RADIUS_MULT
+  const clampRadius = zone.spec.radiusPx * TRAP_CLAMP_RADIUS_MULT
+
+  for (const enemy of enemies) {
+    if (!isLivingZoneEnemy(enemy)) {
+      zone.trappedEnemyIds.delete(enemy.id)
+      continue
+    }
+    const dx = enemy.position.x - zone.center.x
+    const dy = enemy.position.y - zone.center.y
+    const dist = Math.hypot(dx, dy)
+    if (dist <= captureRadius) {
+      zone.trappedEnemyIds.add(enemy.id)
+    }
+    if (!zone.trappedEnemyIds.has(enemy.id) || dist <= clampRadius || dist <= 1e-4) continue
+
+    const desired = {
+      x: zone.center.x + (dx / dist) * clampRadius,
+      y: zone.center.y + (dy / dist) * clampRadius,
+    }
+    const clamped =
+      collisionWorld && collisionWorld.isPointBlocked(desired.x, desired.y, 12)
+        ? collisionWorld.clampWalkableStep(zone.center, desired, 12)
+        : desired
+    enemy.position.x = clamped.x
+    enemy.position.y = clamped.y
+  }
 }
 
 export class WorldGroundZoneSystem {
@@ -49,6 +92,8 @@ export class WorldGroundZoneSystem {
     readonly skill: CombatSkillDef
     readonly stage: SkillStageDeliverySpec
     readonly center: WorldPoint
+    readonly enemies?: readonly WorldEnemyActor[]
+    readonly collisionWorld?: WorldCollisionWorld
   }): ActiveWorldGroundZone | null {
     const spec = input.stage.groundZoneSpec
     if (!spec) return null
@@ -71,12 +116,23 @@ export class WorldGroundZoneSystem {
       stage: input.stage,
       spec,
       center: { x: input.center.x, y: input.center.y },
+      trappedEnemyIds: new Set(),
       remainingSec: spec.durationSec,
       tickAccumSec: 0,
       tickIndex: 0,
     }
+    if (input.enemies) {
+      captureAndClampZonePrisoners(zone, input.enemies, input.collisionWorld)
+    }
     this.zones.push(zone)
     return zone
+  }
+
+  enforceTrappedEnemies(enemies: readonly WorldEnemyActor[], collisionWorld: WorldCollisionWorld): void {
+    if (this.zones.length === 0 || enemies.length === 0) return
+    for (const zone of this.zones) {
+      captureAndClampZonePrisoners(zone, enemies, collisionWorld)
+    }
   }
 
   tick(input: {
@@ -88,6 +144,8 @@ export class WorldGroundZoneSystem {
     readonly vitals: EntityVitalsSystem
     readonly timedStatuses: WorldTimedStatusSystem
     readonly combatContext?: CombatContext
+    readonly nextSeq?: () => number
+    readonly pushVfx?: (ev: SkillVfxEvent) => void
     readonly onZoneHitEnemy: (ev: GroundZoneHitEvent) => void
   }): void {
     const { dtSeconds, collisionWorld, casterPos, casterEntity, enemies, vitals, timedStatuses, onZoneHitEnemy } = input
@@ -95,13 +153,14 @@ export class WorldGroundZoneSystem {
 
     const survivors: ActiveWorldGroundZone[] = []
     for (const zone of this.zones) {
+      captureAndClampZonePrisoners(zone, enemies, collisionWorld)
       zone.remainingSec -= dtSeconds
       zone.tickAccumSec += dtSeconds
 
-      while (zone.tickAccumSec >= zone.spec.tickIntervalSec) {
-        zone.tickAccumSec -= zone.spec.tickIntervalSec
+      while (zone.tickAccumSec + TICK_EPSILON_SEC >= zone.spec.tickIntervalSec) {
+        zone.tickAccumSec = Math.max(0, zone.tickAccumSec - zone.spec.tickIntervalSec)
         zone.tickIndex += 1
-        this.executeZonePulse(
+        this.executeZonePulse({
           zone,
           collisionWorld,
           casterPos,
@@ -109,12 +168,14 @@ export class WorldGroundZoneSystem {
           enemies,
           vitals,
           timedStatuses,
-          input.combatContext ?? 'pve',
+          combatContext: input.combatContext ?? 'pve',
+          nextSeq: input.nextSeq,
+          pushVfx: input.pushVfx,
           onZoneHitEnemy,
-        )
+        })
       }
 
-      if (zone.remainingSec > 0) {
+      if (zone.remainingSec > TICK_EPSILON_SEC) {
         survivors.push(zone)
       }
     }
@@ -137,18 +198,47 @@ export class WorldGroundZoneSystem {
     }))
   }
 
-  private executeZonePulse(
-    zone: ActiveWorldGroundZone,
-    collisionWorld: WorldCollisionWorld,
-    casterPos: WorldPoint,
-    casterEntity: CombatEntity,
-    enemies: readonly WorldEnemyActor[],
-    vitals: EntityVitalsSystem,
-    timedStatuses: WorldTimedStatusSystem,
-    combatContext: CombatContext,
-    onZoneHitEnemy: (ev: GroundZoneHitEvent) => void,
-  ): void {
+  private executeZonePulse(input: {
+    readonly zone: ActiveWorldGroundZone
+    readonly collisionWorld: WorldCollisionWorld
+    readonly casterPos: WorldPoint
+    readonly casterEntity: CombatEntity
+    readonly enemies: readonly WorldEnemyActor[]
+    readonly vitals: EntityVitalsSystem
+    readonly timedStatuses: WorldTimedStatusSystem
+    readonly combatContext: CombatContext
+    readonly nextSeq?: () => number
+    readonly pushVfx?: (ev: SkillVfxEvent) => void
+    readonly onZoneHitEnemy: (ev: GroundZoneHitEvent) => void
+  }): void {
+    const { zone, collisionWorld, casterPos, casterEntity, enemies, vitals, timedStatuses, combatContext, onZoneHitEnemy } = input
     const { spec } = zone
+
+    if (spec.tickBurstKind && input.pushVfx && input.nextSeq) {
+      const seq = input.nextSeq()
+      input.pushVfx({
+        id: `vfx_gz_tick_${seq}`,
+        seq,
+        kind: 'skill_burst',
+        burstKind: spec.tickBurstKind,
+        vfxPackId: zone.stage.vfx.vfxPackId ?? 'vfx_wuxing_burst',
+        x: zone.center.x,
+        y: zone.center.y,
+        fromX: casterPos.x,
+        fromY: casterPos.y,
+        rotationRad: 0,
+        radiusPx: spec.radiusPx,
+        worldScale: zone.stage.vfx.worldScale,
+        anchorPlane: 'ground_25d',
+        verticalOffsetPx: 0,
+        element: zone.skill.element,
+        amount: zone.tickIndex,
+        delayMs: 0,
+        ttlMs: 560,
+        ...(zone.stage.vfx.vfx3d ? { vfx3d: { ...zone.stage.vfx.vfx3d, presetId: spec.tickBurstKind } } : {}),
+      })
+    }
+
     const applySeal = zone.tickIndex % spec.applySealEveryNTicks === 0
     const targets = collisionWorld.queryActorsInCircle(zone.center, spec.radiusPx, enemies)
     const debuffDuration = spec.tickIntervalSec + 0.35

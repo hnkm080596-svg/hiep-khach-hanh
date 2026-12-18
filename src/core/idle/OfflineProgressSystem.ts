@@ -1,10 +1,7 @@
 // Greenfield 8h-capped offline cultivation settlement with Chu Thien remainder carry-over,
-// Cultivation Heart Method rates, Quan The 40% diversion, StatCap ceiling, 24h stamina refill,
-// offline Talents, and strict idempotency.
+// Cultivation Heart Method rates, 24h stamina refill, and idempotency (clean 8h cap, zero breakthrough talent overrides).
 
 import { getCultivationHeartMethodById } from '../../data/heart-methods/heartMethodsCatalog'
-import { applyQuanTheInsightStream } from '../body/QuanTheDiversion'
-import { applyCappedNguCanGains } from '../body/StatCap'
 import type { ProgressionSlice } from '../contracts/progression'
 import {
   offlineSettlementReportSchema,
@@ -14,12 +11,9 @@ import {
   type PlayerSlice,
 } from '../contracts/saveSlices'
 import type { SectSlice } from '../contracts/sect'
-import { FIVE_BASE_STAT_KEYS, type FiveBaseStats } from '../contracts/stats'
 import {
-  CHU_THIEN_MAJOR_SECONDS,
   CLAIM_POOL_FULL_REFILL_SECONDS,
   DEFAULT_MAX_OFFLINE_SECONDS,
-  EXTENDED_MAX_OFFLINE_SECONDS,
 } from '../foundation/clock'
 import type { MartialSectRegistry } from '../sect/MartialSectRegistry'
 import { evaluateActiveSectCombatGauge } from '../sect/MartialSectSystem'
@@ -27,9 +21,12 @@ import { calculateOfflineSeconds, decomposeChuThien } from './GameClock'
 
 export interface OfflineSettlementOptions {
   readonly insightMultiplier?: number
+  readonly baseInsightPerSecondOverride?: number
   readonly maxOfflineSeconds?: number
   readonly sectRegistry?: MartialSectRegistry
   readonly sectSlice?: SectSlice
+  readonly cultivationActive?: boolean
+  readonly remainderModSeconds?: number
 }
 
 const ZERO_NGU_CAN_DELTA: NguCanDelta = {
@@ -40,70 +37,62 @@ const ZERO_NGU_CAN_DELTA: NguCanDelta = {
   vitality: 0,
 }
 
-function resolveTalentOfflineModifiers(progression?: ProgressionSlice): {
-  readonly insightMult: number
-  readonly nguCanMult: number
-  readonly staminaMult: number
-  readonly maxOfflineSeconds: number
-} {
-  if (!progression) {
-    return {
-      insightMult: 1,
-      nguCanMult: 1,
-      staminaMult: 1,
-      maxOfflineSeconds: DEFAULT_MAX_OFFLINE_SECONDS,
-    }
-  }
-  const selected = new Set(progression.selectedTalentIds)
-  let insightMult = 1
-  if (selected.has('tu_chat_binh_pham')) insightMult *= 0.25
-  else if (selected.has('dai_tri_nhuoc_ngu')) insightMult *= 1.25
-
-  let additivePct = 0
-  if (selected.has('tam_nhu_chi_thuy')) additivePct += 0.08
-  if (selected.has('hau_tich_bat_phat')) additivePct += 0.1
-  insightMult *= 1 + additivePct
-
-  const nguCanMult = selected.has('tay_tuy_phat_mao') ? 1.25 : 1
-  const staminaMult = selected.has('khi_huyet_phuong_cuong') ? 1.15 : 1
-  const maxOfflineSeconds = selected.has('hai_nap_bach_xuyen')
-    ? EXTENDED_MAX_OFFLINE_SECONDS
-    : DEFAULT_MAX_OFFLINE_SECONDS
-  return { insightMult, nguCanMult, staminaMult, maxOfflineSeconds }
-}
-
-function applyMajorCycleNguCanGains(
+function resolveCultivationBaseRate(
   playerSlice: PlayerSlice,
-  majorGained: number,
   progressionSlice: ProgressionSlice | undefined,
-  nguCanMult: number,
-  sectRegistry?: MartialSectRegistry,
-): NguCanDelta {
-  if (majorGained <= 0) return ZERO_NGU_CAN_DELTA
+  options: OfflineSettlementOptions,
+): number {
+  const hasOverride =
+    options.baseInsightPerSecondOverride !== undefined && Number.isFinite(options.baseInsightPerSecondOverride)
+  if (hasOverride) return Math.max(0, options.baseInsightPerSecondOverride!)
   const cultId = progressionSlice?.equippedHeartMethods.cultivationId
   const cultMethod = cultId
-    ? (getCultivationHeartMethodById(cultId) ?? sectRegistry?.findCultivationMethod(cultId))
+    ? (getCultivationHeartMethodById(cultId) ?? options.sectRegistry?.findCultivationMethod(cultId))
     : undefined
-  const perCycle = cultMethod?.nguCanBonusPerMajorChuThien ?? {
-    strength: 0.1,
-    dexterity: 0.1,
-    intelligence: 0.1,
-    attunement: 0.1,
-    vitality: 0.1,
+  return cultMethod ? cultMethod.insightPerSecond : playerSlice.insightPerSecondBase
+}
+
+function computeOfflineNetInsight(input: {
+  readonly clampedElapsedSeconds: number
+  readonly playerSlice: PlayerSlice
+  readonly progressionSlice?: ProgressionSlice
+  readonly options: OfflineSettlementOptions
+}): number {
+  const baseRate = resolveCultivationBaseRate(input.playerSlice, input.progressionSlice, input.options)
+  let sectInsightMult = 1
+  if (input.options.sectSlice && input.options.sectRegistry && input.progressionSlice) {
+    const gauge = evaluateActiveSectCombatGauge(
+      input.options.sectSlice,
+      input.progressionSlice,
+      input.options.sectRegistry,
+    )
+    if (gauge.blocksAlcoholConsumables && input.options.sectSlice.satKhi > 0) sectInsightMult = 0.5
   }
-  const deltas: Partial<Record<keyof FiveBaseStats, number>> = {}
-  for (const key of FIVE_BASE_STAT_KEYS) {
-    deltas[key] = Number((perCycle[key] * majorGained * nguCanMult).toFixed(4))
-  }
-  const hiddenCount = progressionSlice?.completedHiddenBodyRealms.length ?? 0
-  const capped = applyCappedNguCanGains(
-    playerSlice.baseStats,
-    deltas,
-    playerSlice.realmId,
-    hiddenCount,
+  const rawExtMult = input.options.insightMultiplier
+  const extMult = rawExtMult !== undefined && Number.isFinite(rawExtMult) ? Math.max(0, rawExtMult) : 1
+  return Number(
+    (input.clampedElapsedSeconds * baseRate * sectInsightMult * extMult).toFixed(4),
   )
-  playerSlice.baseStats = capped.nextStats
-  return capped.appliedDelta
+}
+
+function applyOfflineStaminaRecovery(
+  playerSlice: PlayerSlice,
+  baselineMs: number,
+  safeNowMs: number,
+): number {
+  const staminaBaselineMs =
+    playerSlice.staminaLastRefillMs > 0 ? Math.min(playerSlice.staminaLastRefillMs, safeNowMs) : baselineMs
+  const staminaElapsed = Math.max(0, (safeNowMs - staminaBaselineMs) / 1000)
+  const rawStaminaGain =
+    (playerSlice.staminaMax * Math.min(CLAIM_POOL_FULL_REFILL_SECONDS, staminaElapsed)) /
+    CLAIM_POOL_FULL_REFILL_SECONDS
+  const staminaSpace = Math.max(0, playerSlice.staminaMax - playerSlice.staminaCurrent)
+  const staminaRecovered = Number(Math.min(staminaSpace, rawStaminaGain).toFixed(4))
+  playerSlice.staminaCurrent = Number(
+    Math.min(playerSlice.staminaMax, playerSlice.staminaCurrent + staminaRecovered).toFixed(4),
+  )
+  playerSlice.staminaLastRefillMs = safeNowMs
+  return staminaRecovered
 }
 
 export class OfflineProgressSystem {
@@ -135,82 +124,46 @@ export class OfflineProgressSystem {
       })
     }
 
-    const talentMods = resolveTalentOfflineModifiers(progressionSlice)
-    const maxOfflineCap = options.maxOfflineSeconds ?? talentMods.maxOfflineSeconds
+    const rawCap = options.maxOfflineSeconds ?? DEFAULT_MAX_OFFLINE_SECONDS
+    const maxOfflineCap = Math.min(
+      DEFAULT_MAX_OFFLINE_SECONDS,
+      Math.max(0, Number.isFinite(rawCap) ? rawCap : DEFAULT_MAX_OFFLINE_SECONDS),
+    )
     const rawElapsedSeconds = Math.max(0, (safeNowMs - baselineMs) / 1000)
     const clampedElapsedSeconds = calculateOfflineSeconds(baselineMs, safeNowMs, maxOfflineCap)
     const wasCapped = rawElapsedSeconds > maxOfflineCap
 
+    const isCultivating = options.cultivationActive !== false
     const prevRemainderMs = Math.round(
-      Math.min(59.999, Math.max(0, playerSlice.chuThienRemainderSeconds)) * 1000,
+      Math.min(1439.999, Math.max(0, playerSlice.chuThienRemainderSeconds)) * 1000,
     )
-    const addedMs = Math.round(clampedElapsedSeconds * 1000)
-    const totalMs = prevRemainderMs + addedMs
-    const totalWholeSeconds = Math.floor(totalMs / 1000)
-    const subSecondMs = totalMs % 1000
-    const parts = decomposeChuThien(totalWholeSeconds)
-    const nextRemainderSeconds = Number((parts.remainderSeconds + subSecondMs / 1000).toFixed(3))
+    const totalMs = prevRemainderMs + Math.round(clampedElapsedSeconds * 1000)
+    const parts = isCultivating
+      ? decomposeChuThien(Math.floor(totalMs / 1000))
+      : { minorCount: 0, majorCount: 0, perfectCount: 0, remainderSeconds: 0 }
+    let nextRemainderSeconds = Number((prevRemainderMs / 1000).toFixed(3))
+    let netInsight = 0
 
-    const prevWholeBeforeSettle = Math.floor(prevRemainderMs / 1000)
-    const majorGained = Math.max(
-      0,
-      Math.floor(totalWholeSeconds / CHU_THIEN_MAJOR_SECONDS) -
-        Math.floor(prevWholeBeforeSettle / CHU_THIEN_MAJOR_SECONDS),
-    )
-
-    const cultId = progressionSlice?.equippedHeartMethods.cultivationId
-    const cultMethod = cultId
-      ? (getCultivationHeartMethodById(cultId) ?? options.sectRegistry?.findCultivationMethod(cultId))
-      : undefined
-    const baseRate = cultMethod ? cultMethod.insightPerSecond : playerSlice.insightPerSecondBase
-    let sectInsightMult = 1
-    if (options.sectSlice && options.sectRegistry && progressionSlice) {
-      const gauge = evaluateActiveSectCombatGauge(
-        options.sectSlice,
-        progressionSlice,
-        options.sectRegistry,
-      )
-      if (gauge.blocksAlcoholConsumables && options.sectSlice.satKhi > 0) {
-        sectInsightMult = 0.5
+    if (isCultivating) {
+      const hasCustomMod = options.remainderModSeconds !== undefined && options.remainderModSeconds > 0
+      if (hasCustomMod) {
+        const modMs = Math.max(1000, Math.round(options.remainderModSeconds! * 1000))
+        nextRemainderSeconds = Number(((totalMs % modMs) / 1000).toFixed(3))
+      } else {
+        nextRemainderSeconds = Number((parts.remainderSeconds + (totalMs % 1000) / 1000).toFixed(3))
       }
+      netInsight = computeOfflineNetInsight({
+        clampedElapsedSeconds,
+        playerSlice,
+        progressionSlice,
+        options,
+      })
+      playerSlice.insightCurrent = Number((playerSlice.insightCurrent + netInsight).toFixed(4))
+      playerSlice.totalInsightGained = Number((playerSlice.totalInsightGained + netInsight).toFixed(4))
+      playerSlice.chuThienRemainderSeconds = nextRemainderSeconds
     }
-    const extMult =
-      options.insightMultiplier !== undefined && Number.isFinite(options.insightMultiplier)
-        ? Math.max(0, options.insightMultiplier)
-        : 1
 
-    const rawInsight = Number(
-      (clampedElapsedSeconds * baseRate * talentMods.insightMult * sectInsightMult * extMult).toFixed(4),
-    )
-    const netInsight = progressionSlice
-      ? applyQuanTheInsightStream(progressionSlice, rawInsight).netInsight
-      : rawInsight
-
-    playerSlice.insightCurrent = Number((playerSlice.insightCurrent + netInsight).toFixed(4))
-    playerSlice.totalInsightGained = Number((playerSlice.totalInsightGained + netInsight).toFixed(4))
-    playerSlice.chuThienRemainderSeconds = nextRemainderSeconds
-
-    const nguCanDelta = applyMajorCycleNguCanGains(
-      playerSlice,
-      majorGained,
-      progressionSlice,
-      talentMods.nguCanMult,
-      options.sectRegistry,
-    )
-
-    const staminaBaselineMs = Math.max(playerSlice.staminaLastRefillMs, baselineMs)
-    const staminaElapsed = Math.max(0, (safeNowMs - staminaBaselineMs) / 1000)
-    const rawStaminaGain =
-      (playerSlice.staminaMax *
-        talentMods.staminaMult *
-        Math.min(CLAIM_POOL_FULL_REFILL_SECONDS, staminaElapsed)) /
-      CLAIM_POOL_FULL_REFILL_SECONDS
-    const staminaSpace = Math.max(0, playerSlice.staminaMax - playerSlice.staminaCurrent)
-    const staminaRecovered = Number(Math.min(staminaSpace, rawStaminaGain).toFixed(4))
-    playerSlice.staminaCurrent = Number(
-      Math.min(playerSlice.staminaMax, playerSlice.staminaCurrent + staminaRecovered).toFixed(4),
-    )
-    playerSlice.staminaLastRefillMs = safeNowMs
+    const staminaRecovered = applyOfflineStaminaRecovery(playerSlice, baselineMs, safeNowMs)
     clockSlice.lastSettledAtMs = safeNowMs
 
     return offlineSettlementReportSchema.parse({
@@ -226,7 +179,7 @@ export class OfflineProgressSystem {
       chuThienMajorGained: parts.majorCount,
       chuThienPerfectGained: parts.perfectCount,
       chuThienRemainderSeconds: nextRemainderSeconds,
-      nguCanDelta,
+      nguCanDelta: ZERO_NGU_CAN_DELTA,
     })
   }
 }

@@ -18,6 +18,7 @@ import type { DuelStepOutcome, MultiplayerActionResult } from './MultiplayerShar
 export function sendDuelInvite(input: {
   readonly multiplayer: MultiplayerSlice
   readonly combat: CombatSlice
+  readonly duelMode?: 'pvp' | 'ghost_ai'
   readonly challengerId: string
   readonly challengerMaxHp: number
   readonly opponentId: string
@@ -26,10 +27,11 @@ export function sendDuelInvite(input: {
   readonly nowMs: number
 }): MultiplayerActionResult<ActiveDuelSession> {
   const safeNow = Number.isFinite(input.nowMs) && input.nowMs >= 0 ? input.nowMs : 0
+  const duelMode = input.duelMode ?? 'pvp'
   if (input.multiplayer.prisonDebuffUntilMs > safeNow) {
     return { ok: false, reason: 'prison_debuff_active' }
   }
-  if (input.multiplayer.duelCooldownUntilMs > safeNow) {
+  if (duelMode === 'pvp' && input.multiplayer.duelCooldownUntilMs > safeNow) {
     return { ok: false, reason: 'duel_on_cooldown' }
   }
   const existing = input.multiplayer.activeDuel
@@ -44,6 +46,7 @@ export function sendDuelInvite(input: {
   const opHp = Math.max(DUEL_HP_FLOOR, Math.round(input.opponentMaxHp ?? chHp))
   const duel = activeDuelSessionSchema.parse({
     duelId: `duel_${safeNow}_${input.opponentId}`,
+    duelMode,
     challengerId: input.challengerId,
     opponentId: input.opponentId,
     opponentName: input.opponentName,
@@ -93,10 +96,13 @@ export function finishDuelSession(input: {
   input.combat.lastMpRatio = duel.preDuelMpRatio
   duel.status = 'finished'
   duel.winnerId = input.winnerId
-  if (input.winnerId === duel.challengerId) {
-    input.multiplayer.duelWins += 1
+  // Async Ghost AI sparring never inflates PvP duelWins or locks the 60s PvP duel cooldown.
+  if (duel.duelMode !== 'ghost_ai') {
+    if (input.winnerId === duel.challengerId) {
+      input.multiplayer.duelWins += 1
+    }
+    input.multiplayer.duelCooldownUntilMs = safeNow + DUEL_COOLDOWN_MS
   }
-  input.multiplayer.duelCooldownUntilMs = safeNow + DUEL_COOLDOWN_MS
   return { ok: true, data: duel }
 }
 

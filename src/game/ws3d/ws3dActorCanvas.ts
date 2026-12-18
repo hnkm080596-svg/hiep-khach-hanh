@@ -1,4 +1,4 @@
-// Canvas-backed actor billboard HUD plates, contact shadows, floating text, and Natal Spirit Weapon orb.
+// Canvas-backed actor billboard HUD plates, contact shadows, and floating combat text.
 
 import * as THREE from 'three'
 import type { ElementOrPhysical } from '@/core/contracts/combat'
@@ -12,22 +12,6 @@ const ELEMENT_CSS: Readonly<Record<ElementOrPhysical, string>> = {
   fire: '#ef4d3d',
   earth: '#c77c2c',
   physical: '#e8dfc8',
-}
-
-const ELEMENT_SHORT_LABEL: Readonly<Record<string, string>> = {
-  metal: 'Kim',
-  wood: 'Moc',
-  water: 'Thuy',
-  fire: 'Hoa',
-  earth: 'Tho',
-}
-
-const SPIRIT_WEAPON_HEX: Readonly<Record<string, number>> = {
-  sword: 0x8be4ff,
-  blade: 0xf49d4b,
-  staff: 0x76e0a8,
-  fan: 0xa2f2d8,
-  seal: 0xf6d36b,
 }
 
 export function getElementHexNumber(element?: ElementOrPhysical | null): number {
@@ -100,37 +84,48 @@ export function paintFloatingTextCanvas(
 ): void {
   const ctx = canvas?.getContext('2d')
   if (!canvas || !ctx) return
+  const normalized = text.normalize('NFC')
+  const maxTextW = Math.max(64, canvas.width - 12)
   ctx.clearRect(0, 0, canvas.width, canvas.height)
-  ctx.font = `bold ${fontPx}px Consolas, "Noto Serif", monospace`
+  ctx.font = `bold ${fontPx}px "PC Paper Serif", serif`
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.lineWidth = 6
   ctx.strokeStyle = 'rgba(10, 10, 12, 0.96)'
-  ctx.strokeText(text, canvas.width * 0.5, canvas.height * 0.5)
+  ctx.strokeText(normalized, canvas.width * 0.5, canvas.height * 0.5, maxTextW)
   ctx.fillStyle = colorCss
-  ctx.fillText(text, canvas.width * 0.5, canvas.height * 0.5)
+  ctx.fillText(normalized, canvas.width * 0.5, canvas.height * 0.5, maxTextW)
   texture.needsUpdate = true
 }
 
 export function paintPlayerLabel(canvas: HTMLCanvasElement | null, texture: THREE.Texture, actor: WorldActorVisualState): void {
   const ctx = canvas?.getContext('2d')
   if (!canvas || !ctx) return
+  const normalizedName = actor.displayName.normalize('NFC')
+  const maxTextW = Math.max(64, canvas.width - 12)
   ctx.clearRect(0, 0, canvas.width, canvas.height)
-  ctx.font = 'bold 20px "Noto Serif", Georgia, serif'
+  ctx.font = 'bold 20px "PC Paper Serif", serif'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.lineWidth = 4
   ctx.strokeStyle = 'rgba(9, 12, 11, 0.92)'
-  ctx.strokeText(actor.displayName, canvas.width * 0.5, canvas.height * 0.54)
+  ctx.strokeText(normalizedName, canvas.width * 0.5, canvas.height * 0.54, maxTextW)
   ctx.fillStyle = actor.element && actor.element !== 'physical' ? ELEMENT_CSS[actor.element] : '#f5e7c8'
-  ctx.fillText(actor.displayName, canvas.width * 0.5, canvas.height * 0.54)
+  ctx.fillText(normalizedName, canvas.width * 0.5, canvas.height * 0.54, maxTextW)
   texture.needsUpdate = true
 }
 
+export function resolveEnemyTierBadge(tier: WorldActorVisualState['tier']): string {
+  if (tier === 'boss') return '[Thủ Lĩnh] '
+  if (tier === 'leader') return '[Đầu Mục] '
+  if (tier === 'elite') return '[Tinh Anh] '
+  return ''
+}
+
 function resolveTierStyle(tier: WorldActorVisualState['tier']): { readonly badge: string; readonly color: string; readonly barHex: string } {
-  if (tier === 'boss') return { badge: '[BOSS] ', color: '#ff9b7b', barHex: '#c93e36' }
-  if (tier === 'leader') return { badge: '[LDR] ', color: '#ffa87f', barHex: '#cc4a3c' }
-  if (tier === 'elite') return { badge: '[ELITE] ', color: '#f5d27a', barHex: '#d9873b' }
+  if (tier === 'boss') return { badge: resolveEnemyTierBadge(tier), color: '#ffb07a', barHex: '#c93e36' }
+  if (tier === 'leader') return { badge: resolveEnemyTierBadge(tier), color: '#ffb886', barHex: '#cc4a3c' }
+  if (tier === 'elite') return { badge: resolveEnemyTierBadge(tier), color: '#f5d27a', barHex: '#d9873b' }
   return { badge: '', color: '#ede5d2', barHex: '#b8463e' }
 }
 
@@ -156,11 +151,29 @@ function paintEnemyBreakBar(
   ctx.fillRect(bx, 42, Math.round(barW * breakRatio), 4)
 }
 
+export function resolveLocalizedEnemyLabel(
+  actor: WorldActorVisualState,
+  translate?: (key: string) => string,
+): string {
+  const raw = actor.displayName
+  if (typeof translate !== 'function') return raw
+  if (raw.includes('.')) {
+    const tr = translate(raw)
+    if (tr && tr !== raw) return tr
+  }
+  if (actor.nameKey && actor.nameKey.includes('.')) {
+    const tr = translate(actor.nameKey)
+    if (tr && tr !== actor.nameKey) return tr
+  }
+  return raw
+}
+
 export function paintEnemyHud(
   canvas: HTMLCanvasElement | null,
   texture: THREE.Texture,
   actor: WorldActorVisualState,
   elapsedSec = 0,
+  resolvedDisplayName?: string,
 ): void {
   const ctx = canvas?.getContext('2d')
   if (!canvas || !ctx) return
@@ -168,22 +181,23 @@ export function paintEnemyHud(
   ctx.clearRect(0, 0, w, canvas.height)
 
   const tier = resolveTierStyle(actor.tier)
-  const title = `${tier.badge}${actor.displayName}`
-  ctx.font = 'bold 17px "Noto Serif", Georgia, serif'
+  const title = `${tier.badge}${resolvedDisplayName ?? actor.displayName}`.normalize('NFC')
+  const maxTextW = Math.max(64, w - 12)
+  ctx.font = 'bold 17px "PC Paper Serif", serif'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'top'
   ctx.lineWidth = 4
   ctx.strokeStyle = 'rgba(10, 12, 11, 0.92)'
-  ctx.strokeText(title, w * 0.5, 4)
+  ctx.strokeText(title, w * 0.5, 4, maxTextW)
   ctx.fillStyle = tier.color
-  ctx.fillText(title, w * 0.5, 4)
+  ctx.fillText(title, w * 0.5, 4, maxTextW)
 
   const maxBreak = actor.maxBreakGauge ?? 0
   const hasBreak = maxBreak > 0
   const breakDamaged = hasBreak && ((actor.breakGauge ?? maxBreak) < maxBreak || Boolean(actor.isBroken))
   const showBar =
     actor.isSelectedTarget || actor.hp < actor.maxHp || actor.ward > 0
-    || actor.activeSeals.length > 0 || actor.tier !== 'normal' || breakDamaged
+    || actor.tier !== 'normal' || breakDamaged
 
   if (showBar) {
     const barW = 124
@@ -202,17 +216,6 @@ export function paintEnemyHud(
     ctx.strokeRect(bx - 1, 27, barW + 2, 12)
     paintEnemyBreakBar(ctx, bx, barW, actor, elapsedSec)
   }
-
-  if (actor.activeSeals.length > 0) {
-    const sealText = actor.activeSeals.map((s) => `${ELEMENT_SHORT_LABEL[s.element] ?? s.element}x${s.stacks}`).join(' ')
-    const sealY = showBar && hasBreak ? 50 : 45
-    ctx.font = 'bold 14px Consolas, monospace'
-    ctx.strokeStyle = 'rgba(8, 10, 9, 0.95)'
-    ctx.lineWidth = 3
-    ctx.strokeText(sealText, w * 0.5, sealY)
-    ctx.fillStyle = '#e7d598'
-    ctx.fillText(sealText, w * 0.5, sealY)
-  }
   texture.needsUpdate = true
 }
 
@@ -224,69 +227,24 @@ export function paintNpcPlate(
 ): void {
   const ctx = canvas?.getContext('2d')
   if (!canvas || !ctx) return
+  const normalizedLabel = label.normalize('NFC')
+  const maxTextW = Math.max(64, canvas.width - 12)
   ctx.clearRect(0, 0, canvas.width, canvas.height)
   const badge = role === 'merchant' ? '[T]' : role === 'breakthrough_gate' ? '[!]' : role === 'beggar_intel' ? '[?]' : '[i]'
   const badgeColor = role === 'merchant' ? '#f3d179' : role === 'breakthrough_gate' ? '#ffe18a' : role === 'beggar_intel' ? '#c4df8b' : '#9ee8bc'
-  ctx.font = 'bold 16px "Noto Serif", Georgia, serif'
+  ctx.font = 'bold 16px "PC Paper Serif", serif'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.lineWidth = 4
   ctx.strokeStyle = 'rgba(8, 12, 10, 0.92)'
-  ctx.strokeText(badge, canvas.width * 0.5, 16)
+  ctx.strokeText(badge, canvas.width * 0.5, 16, maxTextW)
   ctx.fillStyle = badgeColor
-  ctx.fillText(badge, canvas.width * 0.5, 16)
-  ctx.font = 'bold 18px "Noto Serif", Georgia, serif'
-  ctx.strokeText(label, canvas.width * 0.5, 40)
+  ctx.fillText(badge, canvas.width * 0.5, 16, maxTextW)
+  ctx.font = 'bold 18px "PC Paper Serif", serif'
+  ctx.strokeText(normalizedLabel, canvas.width * 0.5, 40, maxTextW)
   ctx.fillStyle = role === 'breakthrough_gate' ? '#f6d882' : '#d9f0db'
-  ctx.fillText(label, canvas.width * 0.5, 40)
+  ctx.fillText(normalizedLabel, canvas.width * 0.5, 40, maxTextW)
   texture.needsUpdate = true
-}
-
-export function createSpiritOrbMesh(): {
-  readonly group: THREE.Group
-  readonly coreMat: THREE.MeshBasicMaterial
-  readonly haloMat: THREE.MeshBasicMaterial
-  readonly dispose: () => void
-} {
-  const group = new THREE.Group()
-  const coreGeo = new THREE.OctahedronGeometry(0.14, 0)
-  const haloGeo = new THREE.RingGeometry(0.18, 0.25, 16)
-  const coreMat = new THREE.MeshBasicMaterial({ color: 0x8be4ff, transparent: true, opacity: 0.92 })
-  const haloMat = new THREE.MeshBasicMaterial({ color: 0x8be4ff, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false })
-  group.add(new THREE.Mesh(coreGeo, coreMat), new THREE.Mesh(haloGeo, haloMat))
-  group.visible = false
-  return {
-    group,
-    coreMat,
-    haloMat,
-    dispose() {
-      coreGeo.dispose()
-      haloGeo.dispose()
-      coreMat.dispose()
-      haloMat.dispose()
-    },
-  }
-}
-
-export function stepSpiritOrb(
-  orb: ReturnType<typeof createSpiritOrbMesh>,
-  actor: WorldActorVisualState,
-  elapsedSec: number,
-  yawAngle: number,
-): void {
-  const visual = actor.natalWeaponVisual
-  if (!visual || visual.stage < 3 || !actor.alive) {
-    orb.group.visible = false
-    return
-  }
-  orb.group.visible = true
-  const color = SPIRIT_WEAPON_HEX[visual.weaponType] ?? 0x8be4ff
-  orb.coreMat.color.setHex(color)
-  orb.haloMat.color.setHex(color)
-  orb.haloMat.opacity = visual.stage >= 4 ? 0.44 : 0.28
-  const angle = elapsedSec * (visual.stage >= 4 ? 2.5 : 1.85)
-  orb.group.position.set(Math.cos(angle) * 0.72, 1.28 + Math.sin(elapsedSec * 3.4) * 0.08, Math.sin(angle) * 0.56)
-  orb.group.rotation.set(0, yawAngle + elapsedSec * 1.4, Math.sin(elapsedSec * 2.2) * 0.14)
 }
 
 export interface CombatCalloutStyleSpec {
@@ -299,23 +257,20 @@ export interface CombatCalloutStyleSpec {
 const CALLOUT_STYLES: Readonly<Record<string, CombatCalloutStyleSpec>> = {
   glancing: { label: 'Sượt', color: '#b8c2cc', fontSize: 24, yOffset: 3.15 },
   backstab: { label: 'Đánh Lưng', color: '#ffb84d', fontSize: 32, yOffset: 3.45 },
-  parry: { label: 'Cách Đở!', color: '#ffe066', fontSize: 36, yOffset: 3.6 },
-  perfect_parry: { label: 'Tuyệt Đở!', color: '#fff099', fontSize: 38, yOffset: 3.68 },
-  perfect_riposte: { label: 'Tuyệt Đở · Xử Quyết!', color: '#ff3b4f', fontSize: 40, yOffset: 3.82 },
   posture_broken: { label: 'Vỡ Thế!', color: '#ff4d5a', fontSize: 36, yOffset: 3.7 },
+  activity_callout: { label: '', color: '#ffe066', fontSize: 36, yOffset: 3.6 },
+  climax_callout: { label: 'Tuyệt Kỹ!', color: '#ff3b4f', fontSize: 40, yOffset: 3.82 },
   iframe: { label: 'Lách Đòn', color: '#7ff4d6', fontSize: 28, yOffset: 3.35 },
   projectile_reflected: { label: 'Phản Đạn!', color: '#ffe066', fontSize: 36, yOffset: 3.65 },
   wrong_weapon: { label: 'Binh khí không phù hợp!', color: '#ff7a5c', fontSize: 24, yOffset: 3.5 },
-  slot_locked: { label: 'Nhập phái để lĩnh ngộ!', color: '#c9b896', fontSize: 24, yOffset: 3.5 },
+  slot_locked: { label: 'Chưa trang bị chiêu thức ở ô này!', color: '#c9b896', fontSize: 24, yOffset: 3.5 },
 }
 
 const CALLOUT_KEY_ALIASES: Readonly<Record<string, string>> = {
   glancing: 'glancing', 'combat.callout.glancing': 'glancing',
   backstab: 'backstab', 'combat.callout.backstab': 'backstab',
-  parry: 'parry', parry_clash: 'parry', 'combat.callout.parry': 'parry',
-  perfect_parry: 'perfect_parry', 'combat.callout.perfectParry': 'perfect_parry',
-  perfect_riposte: 'perfect_riposte', parry_riposte_finisher: 'perfect_riposte', 'combat.callout.perfectRiposte': 'perfect_riposte',
   posture_broken: 'posture_broken', posture_break: 'posture_broken', 'combat.callout.postureBroken': 'posture_broken',
+  activity_callout: 'activity_callout', climax_callout: 'climax_callout',
   iframe: 'iframe', dodged_iframe: 'iframe', 'combat.callout.iframe': 'iframe',
   projectile_reflected: 'projectile_reflected', 'combat.callout.projectileReflected': 'projectile_reflected',
   wrong_weapon: 'wrong_weapon', 'combat.callout.wrongWeapon': 'wrong_weapon',
@@ -323,11 +278,8 @@ const CALLOUT_KEY_ALIASES: Readonly<Record<string, string>> = {
 }
 
 const CALLOUT_LABEL_PATTERNS: ReadonlyArray<readonly [string, string]> = [
-  ['Xử Quyết', 'perfect_riposte'],
-  ['Tuyệt Đở', 'perfect_parry'],
   ['Phản Đạn', 'projectile_reflected'],
   ['Vỡ Thế', 'posture_broken'],
-  ['Cách Đở', 'parry'],
   ['Đánh Lưng', 'backstab'],
   ['Sượt', 'glancing'],
   ['Binh khí', 'wrong_weapon'],

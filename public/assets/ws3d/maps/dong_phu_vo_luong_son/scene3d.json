@@ -1,0 +1,901 @@
+{
+  "schemaVersion": "2.0.0-ws3d-scene",
+  "zoneId": "dong_phu_vo_luong_son",
+  "slug": "dong_phu_vo_luong_son",
+  "kitId": "ws_modular",
+  "skinTheme": "wudang_peak",
+  "worldWidthM": 84.0,
+  "worldDepthM": 92.0,
+  "biome": {
+    "climate": "subterranean_jade_cavern",
+    "weatherDefault": "clear",
+    "windStrength": 0.04,
+    "windAngleRad": 0.0,
+    "dayNightBias": "twilight",
+    "skyTintDay": "#16282c",
+    "skyTintDusk": "#122026",
+    "skyTintNight": "#0a141a",
+    "waterKind": "lake",
+    "waterTintShallow": "#60e2d2",
+    "waterTintDeep": "#0c3c44",
+    "wildlife": [
+      {
+        "kind": "fireflies",
+        "count": 8
+      }
+    ]
+  },
+  "groundRepeatM": 5.5,
+  "waterSurfaceY": -0.35,
+  "elevationRegions": [
+    {
+      "id": "cavern_floor",
+      "minX": 0,
+      "maxX": 84.0,
+      "minZ": 0,
+      "maxZ": 92.0,
+      "elevationM": 0.0,
+      "surface": "flagstone",
+      "walkable": true
+    }
+  ],
+  "surfacePatches": [
+    {
+      "id": "lang_hoan_sanctuary",
+      "minX": 24.0,
+      "maxX": 60.0,
+      "minZ": 44.0,
+      "maxZ": 74.0,
+      "surface": "flagstone"
+    },
+    {
+      "id": "bac_minh_chamber",
+      "minX": 33.0,
+      "maxX": 51.0,
+      "minZ": 14.0,
+      "maxZ": 32.0,
+      "surface": "flagstone"
+    }
+  ],
+  "stairs": [],
+  "streams": [],
+  "bridges": [],
+  "buildings": [
+    {
+      "id": "JadeMaiden_Statue_Main",
+      "model": "vls_jade_maiden_statue.glb",
+      "wx": 42.0,
+      "wy": 0.0,
+      "wz": 49.0,
+      "rotY": 0.0,
+      "scaleX": 1.16,
+      "scaleY": 1.16,
+      "scaleZ": 1.16
+    },
+    {
+      "id": "Entry_CavernMouth_South",
+      "model": "vls_cavern_mouth_arch.glb",
+      "wx": 42.0,
+      "wy": 0.0,
+      "wz": 75.8,
+      "rotY": 3.1416,
+      "scaleX": 1.12,
+      "scaleY": 1.05,
+      "scaleZ": 1.08
+    },
+    {
+      "id": "Passage_NorthArch",
+      "model": "cl_stone_archway.glb",
+      "wx": 42.0,
+      "wy": 0.0,
+      "wz": 36.8,
+      "rotY": 0.0,
+      "scaleX": 1.25,
+      "scaleY": 1.12,
+      "scaleZ": 1.18
+    },
+    {
+      "id": "Bookshelf_West_0",
+      "model": "vls_lang_hoan_bookshelf.glb",
+      "wx": 26.8,
+      "wy": 0.0,
+      "wz": 61.2,
+      "rotY": 1.5708,
+      "scaleX": 1.05,
+      "scaleY": 1.08,
+      "scaleZ": 1.05
+    },
+    {
+      "id": "Bookshelf_East_0",
+      "model": "vls_lang_hoan_bookshelf.glb",
+      "wx": 57.2,
+      "wy": 0.0,
+      "wz": 61.2,
+      "rotY": -1.5708,
+      "scaleX": 1.05,
+      "scaleY": 1.08,
+      "scaleZ": 1.05
+    },
+    {
+      "id": "Bookshelf_West_1",
+      "model": "vls_lang_hoan_bookshelf.glb",
+      "wx": 26.8,
+      "wy": 0.0,
+      "wz": 55.8,
+      "rotY": 1.5708,
+      "scaleX": 1.05,
+      "scaleY": 1.08,
+      "scaleZ": 1.05
+    },
+    {
+      "id": "Bookshelf_East_1",
+      "model": "vls_lang_hoan_bookshelf.glb",
+      "wx": 57.2,
+      "wy": 0.0,
+      "wz": 55.8,
+      "rotY": -1.5708,
+      "scaleX": 1.05,
+      "scaleY": 1.08,
+      "scaleZ": 1.05
+    },
+    {
+      "id": "Bookshelf_West_2",
+      "model": "vls_lang_hoan_bookshelf.glb",
+      "wx": 26.8,
+      "wy": 0.0,
+      "wz": 50.4,
+      "rotY": 1.5708,
+      "scaleX": 1.05,
+      "scaleY": 1.08,
+      "scaleZ": 1.05
+    },
+    {
+      "id": "Bookshelf_East_2",
+      "model": "vls_lang_hoan_bookshelf.glb",
+      "wx": 57.2,
+      "wy": 0.0,
+      "wz": 50.4,
+      "rotY": -1.5708,
+      "scaleX": 1.05,
+      "scaleY": 1.08,
+      "scaleZ": 1.05
+    },
+    {
+      "id": "Bookshelf_West_3",
+      "model": "vls_lang_hoan_bookshelf.glb",
+      "wx": 26.8,
+      "wy": 0.0,
+      "wz": 45.2,
+      "rotY": 1.5708,
+      "scaleX": 1.05,
+      "scaleY": 1.08,
+      "scaleZ": 1.05
+    },
+    {
+      "id": "Bookshelf_East_3",
+      "model": "vls_lang_hoan_bookshelf.glb",
+      "wx": 57.2,
+      "wy": 0.0,
+      "wz": 45.2,
+      "rotY": -1.5708,
+      "scaleX": 1.05,
+      "scaleY": 1.08,
+      "scaleZ": 1.05
+    }
+  ],
+  "walls": [
+    {
+      "id": "BacMinh_Pillar_0",
+      "model": "vls_bac_minh_pillar.glb",
+      "wx": 48.467,
+      "wy": 0.0,
+      "wz": 25.679,
+      "rotY": -0.3927,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "BacMinh_Pillar_1",
+      "model": "vls_bac_minh_pillar.glb",
+      "wx": 44.679,
+      "wy": 0.0,
+      "wz": 29.467,
+      "rotY": -1.1781,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "BacMinh_Pillar_2",
+      "model": "vls_bac_minh_pillar.glb",
+      "wx": 39.321,
+      "wy": 0.0,
+      "wz": 29.467,
+      "rotY": -1.9635,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "BacMinh_Pillar_3",
+      "model": "vls_bac_minh_pillar.glb",
+      "wx": 35.533,
+      "wy": 0.0,
+      "wz": 25.679,
+      "rotY": -2.7489,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "BacMinh_Pillar_4",
+      "model": "vls_bac_minh_pillar.glb",
+      "wx": 35.533,
+      "wy": 0.0,
+      "wz": 20.321,
+      "rotY": -3.5343,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "BacMinh_Pillar_5",
+      "model": "vls_bac_minh_pillar.glb",
+      "wx": 39.321,
+      "wy": 0.0,
+      "wz": 16.533,
+      "rotY": -4.3197,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "BacMinh_Pillar_6",
+      "model": "vls_bac_minh_pillar.glb",
+      "wx": 44.679,
+      "wy": 0.0,
+      "wz": 16.533,
+      "rotY": -5.1051,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "BacMinh_Pillar_7",
+      "model": "vls_bac_minh_pillar.glb",
+      "wx": 48.467,
+      "wy": 0.0,
+      "wz": 20.321,
+      "rotY": -5.8905,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "VaultWall_W1",
+      "model": "vls_cavern_vault_walls.glb",
+      "wx": 21.5,
+      "wy": 0.0,
+      "wz": 68.0,
+      "rotY": 1.5708,
+      "scaleX": 1.15,
+      "scaleY": 1.12,
+      "scaleZ": 1.15
+    },
+    {
+      "id": "VaultWall_W2",
+      "model": "vls_cavern_vault_walls.glb",
+      "wx": 21.5,
+      "wy": 0.0,
+      "wz": 56.0,
+      "rotY": 1.5708,
+      "scaleX": 1.15,
+      "scaleY": 1.12,
+      "scaleZ": 1.15
+    },
+    {
+      "id": "VaultWall_W3",
+      "model": "vls_cavern_vault_walls.glb",
+      "wx": 21.5,
+      "wy": 0.0,
+      "wz": 44.5,
+      "rotY": 1.4312,
+      "scaleX": 1.15,
+      "scaleY": 1.12,
+      "scaleZ": 1.15
+    },
+    {
+      "id": "VaultWall_E1",
+      "model": "vls_cavern_vault_walls.glb",
+      "wx": 62.5,
+      "wy": 0.0,
+      "wz": 68.0,
+      "rotY": -1.5708,
+      "scaleX": 1.15,
+      "scaleY": 1.12,
+      "scaleZ": 1.15
+    },
+    {
+      "id": "VaultWall_E2",
+      "model": "vls_cavern_vault_walls.glb",
+      "wx": 62.5,
+      "wy": 0.0,
+      "wz": 56.0,
+      "rotY": -1.5708,
+      "scaleX": 1.15,
+      "scaleY": 1.12,
+      "scaleZ": 1.15
+    },
+    {
+      "id": "VaultWall_E3",
+      "model": "vls_cavern_vault_walls.glb",
+      "wx": 62.5,
+      "wy": 0.0,
+      "wz": 44.5,
+      "rotY": -1.4312,
+      "scaleX": 1.15,
+      "scaleY": 1.12,
+      "scaleZ": 1.15
+    },
+    {
+      "id": "VaultWall_PassW",
+      "model": "vls_cavern_vault_walls.glb",
+      "wx": 30.5,
+      "wy": 0.0,
+      "wz": 37.5,
+      "rotY": 1.0123,
+      "scaleX": 1.05,
+      "scaleY": 1.12,
+      "scaleZ": 1.05
+    },
+    {
+      "id": "VaultWall_PassE",
+      "model": "vls_cavern_vault_walls.glb",
+      "wx": 53.5,
+      "wy": 0.0,
+      "wz": 37.5,
+      "rotY": -1.0123,
+      "scaleX": 1.05,
+      "scaleY": 1.12,
+      "scaleZ": 1.05
+    },
+    {
+      "id": "VaultWall_BM_W",
+      "model": "vls_cavern_vault_walls.glb",
+      "wx": 28.5,
+      "wy": 0.0,
+      "wz": 25.0,
+      "rotY": 1.4312,
+      "scaleX": 1.15,
+      "scaleY": 1.12,
+      "scaleZ": 1.15
+    },
+    {
+      "id": "VaultWall_BM_NW",
+      "model": "vls_cavern_vault_walls.glb",
+      "wx": 32.5,
+      "wy": 0.0,
+      "wz": 13.8,
+      "rotY": 0.5934,
+      "scaleX": 1.15,
+      "scaleY": 1.12,
+      "scaleZ": 1.15
+    },
+    {
+      "id": "VaultWall_BM_N",
+      "model": "vls_cavern_vault_walls.glb",
+      "wx": 42.0,
+      "wy": 0.0,
+      "wz": 10.2,
+      "rotY": 0.0,
+      "scaleX": 1.25,
+      "scaleY": 1.12,
+      "scaleZ": 1.25
+    },
+    {
+      "id": "VaultWall_BM_NE",
+      "model": "vls_cavern_vault_walls.glb",
+      "wx": 51.5,
+      "wy": 0.0,
+      "wz": 13.8,
+      "rotY": -0.5934,
+      "scaleX": 1.15,
+      "scaleY": 1.12,
+      "scaleZ": 1.15
+    },
+    {
+      "id": "VaultWall_BM_E",
+      "model": "vls_cavern_vault_walls.glb",
+      "wx": 55.5,
+      "wy": 0.0,
+      "wz": 25.0,
+      "rotY": -1.4312,
+      "scaleX": 1.15,
+      "scaleY": 1.12,
+      "scaleZ": 1.15
+    }
+  ],
+  "props": [
+    {
+      "id": "BoDoan_Cushion_7C",
+      "model": "vls_bo_doan_cushion.glb",
+      "wx": 42.0,
+      "wy": 0.0,
+      "wz": 53.2,
+      "rotY": 0.0,
+      "scaleX": 1.1,
+      "scaleY": 1.0,
+      "scaleZ": 1.1
+    },
+    {
+      "id": "Censer_Statue_W",
+      "model": "vd_bagua_censer.glb",
+      "wx": 38.6,
+      "wy": 0.0,
+      "wz": 50.4,
+      "rotY": 0.0,
+      "scaleX": 0.95,
+      "scaleY": 0.95,
+      "scaleZ": 0.95
+    },
+    {
+      "id": "Censer_Statue_E",
+      "model": "vd_bagua_censer.glb",
+      "wx": 45.4,
+      "wy": 0.0,
+      "wz": 50.4,
+      "rotY": 0.0,
+      "scaleX": 0.95,
+      "scaleY": 0.95,
+      "scaleZ": 0.95
+    },
+    {
+      "id": "Incense_Front_W",
+      "model": "tl_incense_burner.glb",
+      "wx": 37.2,
+      "wy": 0.0,
+      "wz": 57.2,
+      "rotY": 0.0,
+      "scaleX": 0.92,
+      "scaleY": 0.92,
+      "scaleZ": 0.92
+    },
+    {
+      "id": "Incense_Front_E",
+      "model": "tl_incense_burner.glb",
+      "wx": 46.8,
+      "wy": 0.0,
+      "wz": 57.2,
+      "rotY": 0.0,
+      "scaleX": 0.92,
+      "scaleY": 0.92,
+      "scaleZ": 0.92
+    },
+    {
+      "id": "ScholarDesk_West",
+      "model": "dtd_doc_sach_desk.glb",
+      "wx": 31.2,
+      "wy": 0.0,
+      "wz": 60.0,
+      "rotY": 1.5708,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "GoTable_East",
+      "model": "dtd_ky_ban_table.glb",
+      "wx": 52.8,
+      "wy": 0.0,
+      "wz": 60.0,
+      "rotY": -1.5708,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Guqin_East",
+      "model": "dtd_cam_dai_guqin.glb",
+      "wx": 52.8,
+      "wy": 0.0,
+      "wz": 52.2,
+      "rotY": -1.5708,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "LacThu_Relic_West",
+      "model": "vls_lac_thu_altar.glb",
+      "wx": 31.2,
+      "wy": 0.0,
+      "wz": 52.2,
+      "rotY": 0.0,
+      "scaleX": 0.85,
+      "scaleY": 0.85,
+      "scaleZ": 0.85
+    },
+    {
+      "id": "SwordStele_NW",
+      "model": "gh_sword_stele.glb",
+      "wx": 32.8,
+      "wy": 0.0,
+      "wz": 45.4,
+      "rotY": 0.3142,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "SwordStele_NE",
+      "model": "gh_sword_stele.glb",
+      "wx": 51.2,
+      "wy": 0.0,
+      "wz": 45.4,
+      "rotY": -0.3142,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "StoneBench_W",
+      "model": "gh_stone_bench.glb",
+      "wx": 32.5,
+      "wy": 0.0,
+      "wz": 64.2,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "StoneBench_E",
+      "model": "gh_stone_bench.glb",
+      "wx": 51.5,
+      "wy": 0.0,
+      "wz": 64.2,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Brazier_Entry_W",
+      "model": "cl_brazier_tall.glb",
+      "wx": 36.8,
+      "wy": 0.0,
+      "wz": 69.8,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Brazier_Entry_E",
+      "model": "cl_brazier_tall.glb",
+      "wx": 47.2,
+      "wy": 0.0,
+      "wz": 69.8,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Brazier_Hall_SW",
+      "model": "cl_brazier_low.glb",
+      "wx": 33.8,
+      "wy": 0.0,
+      "wz": 57.8,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Brazier_Hall_SE",
+      "model": "cl_brazier_low.glb",
+      "wx": 50.2,
+      "wy": 0.0,
+      "wz": 57.8,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Brazier_Hall_NW",
+      "model": "cl_brazier_tall.glb",
+      "wx": 35.6,
+      "wy": 0.0,
+      "wz": 46.6,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Brazier_Hall_NE",
+      "model": "cl_brazier_tall.glb",
+      "wx": 48.4,
+      "wy": 0.0,
+      "wz": 46.6,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Brazier_Pass_W",
+      "model": "cl_brazier_tall.glb",
+      "wx": 37.6,
+      "wy": 0.0,
+      "wz": 37.5,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Brazier_Pass_E",
+      "model": "cl_brazier_tall.glb",
+      "wx": 46.4,
+      "wy": 0.0,
+      "wz": 37.5,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Lamp_Stand_W",
+      "model": "cl_lamp_stand_a.glb",
+      "wx": 29.4,
+      "wy": 0.0,
+      "wz": 63.5,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Lamp_Stand_E",
+      "model": "cl_lamp_stand_a.glb",
+      "wx": 54.6,
+      "wy": 0.0,
+      "wz": 63.5,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "BacMinh_RuneFloor_Main",
+      "model": "vls_bac_minh_rune_floor.glb",
+      "wx": 42.0,
+      "wy": 0.0,
+      "wz": 23.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "BacMinh_CentralPedestal",
+      "model": "dtd_noi_cong_dais.glb",
+      "wx": 42.0,
+      "wy": 0.02,
+      "wz": 23.0,
+      "rotY": 0.0,
+      "scaleX": 0.95,
+      "scaleY": 0.34,
+      "scaleZ": 0.95
+    },
+    {
+      "id": "Cliff_Cavern_NW",
+      "model": "vls_jade_cliff_wall.glb",
+      "wx": 26.5,
+      "wy": -0.5,
+      "wz": 12.5,
+      "rotY": 0.5585,
+      "scaleX": 0.72,
+      "scaleY": 0.65,
+      "scaleZ": 0.72
+    },
+    {
+      "id": "Cliff_Cavern_NE",
+      "model": "vls_jade_cliff_wall.glb",
+      "wx": 57.5,
+      "wy": -0.5,
+      "wz": 12.5,
+      "rotY": -0.5585,
+      "scaleX": 0.72,
+      "scaleY": 0.65,
+      "scaleZ": 0.72
+    },
+    {
+      "id": "CavernRock_Large_W",
+      "model": "dtd_cliff_wall_large.glb",
+      "wx": 19.5,
+      "wy": 0.0,
+      "wz": 75.5,
+      "rotY": 0.4189,
+      "scaleX": 1.0,
+      "scaleY": 0.85,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "CavernRock_Large_E",
+      "model": "dtd_cliff_wall_large.glb",
+      "wx": 64.5,
+      "wy": 0.0,
+      "wz": 75.5,
+      "rotY": -0.4189,
+      "scaleX": 1.0,
+      "scaleY": 0.85,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "CavernRock_Mid_SW",
+      "model": "dtd_cliff_wall_mid.glb",
+      "wx": 30.5,
+      "wy": 0.0,
+      "wz": 75.8,
+      "rotY": 0.1745,
+      "scaleX": 1.0,
+      "scaleY": 0.78,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "CavernRock_Mid_SE",
+      "model": "dtd_cliff_wall_mid.glb",
+      "wx": 53.5,
+      "wy": 0.0,
+      "wz": 75.8,
+      "rotY": -0.1745,
+      "scaleX": 1.0,
+      "scaleY": 0.78,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Boulder_Cavern_1",
+      "model": "dtd_coastal_boulder_a.glb",
+      "wx": 25.8,
+      "wy": 0.0,
+      "wz": 43.2,
+      "rotY": 0.2443,
+      "scaleX": 1.15,
+      "scaleY": 1.05,
+      "scaleZ": 1.15
+    },
+    {
+      "id": "Boulder_Cavern_2",
+      "model": "dtd_coastal_boulder_b.glb",
+      "wx": 58.2,
+      "wy": 0.0,
+      "wz": 43.2,
+      "rotY": -0.4887,
+      "scaleX": 1.15,
+      "scaleY": 1.05,
+      "scaleZ": 1.15
+    },
+    {
+      "id": "JadeOre_Vein_W",
+      "model": "dtd_ore_vein_outcrop.glb",
+      "wx": 30.0,
+      "wy": 0.0,
+      "wz": 30.2,
+      "rotY": 0.384,
+      "scaleX": 1.25,
+      "scaleY": 1.25,
+      "scaleZ": 1.25
+    },
+    {
+      "id": "JadeOre_Vein_E",
+      "model": "dtd_ore_vein_outcrop.glb",
+      "wx": 54.0,
+      "wy": 0.0,
+      "wz": 30.2,
+      "rotY": -0.384,
+      "scaleX": 1.25,
+      "scaleY": 1.25,
+      "scaleZ": 1.25
+    },
+    {
+      "id": "CavernMoss_1",
+      "model": "cm_ground_pebble_moss.glb",
+      "wx": 34.5,
+      "wy": 0.0,
+      "wz": 68.2,
+      "rotY": 0.2094,
+      "scaleX": 1.15,
+      "scaleY": 1.0,
+      "scaleZ": 1.15
+    },
+    {
+      "id": "CavernMoss_2",
+      "model": "dtd_moss_rock_sprite.glb",
+      "wx": 49.5,
+      "wy": 0.0,
+      "wz": 68.2,
+      "rotY": -0.3142,
+      "scaleX": 1.1,
+      "scaleY": 1.0,
+      "scaleZ": 1.1
+    }
+  ],
+  "fences": [
+    {
+      "id": "Balustrade_PoolW",
+      "model": "gh_stone_balustrade.glb",
+      "wx": 27.2,
+      "wy": 0.0,
+      "wz": 65.2,
+      "rotY": 0.0,
+      "scaleX": 1.25,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Balustrade_PoolE",
+      "model": "gh_stone_balustrade.glb",
+      "wx": 56.8,
+      "wy": 0.0,
+      "wz": 65.2,
+      "rotY": 0.0,
+      "scaleX": 1.25,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    }
+  ],
+  "lanterns": [
+    {
+      "id": "StoneLantern_PoolW",
+      "model": "cm_stone_lantern_post.glb",
+      "wx": 31.6,
+      "wy": 0.0,
+      "wz": 68.5,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0,
+      "emitsGlow": {
+        "color": "#ffbc62",
+        "intensity": 5.2,
+        "radiusM": 14.0,
+        "offsetY": 1.6
+      }
+    },
+    {
+      "id": "StoneLantern_PoolE",
+      "model": "cm_stone_lantern_post.glb",
+      "wx": 52.4,
+      "wy": 0.0,
+      "wz": 68.5,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0,
+      "emitsGlow": {
+        "color": "#ffbc62",
+        "intensity": 5.2,
+        "radiusM": 14.0,
+        "offsetY": 1.6
+      }
+    }
+  ],
+  "foliage2d": [],
+  "lightBeams": [
+    {
+      "wx": 42.0,
+      "wy": 2.0,
+      "wz": 49.0,
+      "widthM": 5.5,
+      "heightM": 16.0,
+      "rotY": 0.05,
+      "tiltZ": -0.14
+    }
+  ],
+  "fogSheets": []
+}

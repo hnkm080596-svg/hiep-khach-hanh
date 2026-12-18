@@ -2,6 +2,7 @@
 
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { z } from 'zod'
 import type { Ws3dAssetCache } from './ws3dAssets'
 import { parseGlbBuffer } from './ws3dOcclusion'
@@ -167,6 +168,34 @@ function extractFirstGlbGeometry(root: THREE.Object3D): THREE.BufferGeometry | n
 
 const VFX_BASE_DIR = 'assets/ws3d/vfx'
 
+function createFallbackFlyingSwordDaoGeometry(): THREE.BufferGeometry {
+  // Sleek 1.20m Daoist straight sword along Z (-0.35m pommel -> -0.10m guard -> +0.85m +Z tip).
+  const positions = new Float32Array([
+    0, 0.016, -0.35, -0.022, 0, -0.12, 0.022, 0, -0.12, 0, -0.016, -0.35,
+    -0.12, 0.014, -0.12, 0.12, 0.014, -0.12, 0.10, -0.014, -0.07, -0.10, -0.014, -0.07,
+    0, 0.018, -0.08, -0.046, 0, -0.08, 0.046, 0, -0.08, 0, -0.018, -0.08,
+    0, 0.014, 0.68, -0.036, 0, 0.68, 0.036, 0, 0.68, 0, -0.014, 0.68,
+    0, 0, 0.85,
+  ])
+  const uvs = new Float32Array((positions.length / 3) * 2)
+  for (let i = 0; i < positions.length / 3; i += 1) {
+    uvs[i * 2] = 0.5 + positions[i * 3]! * 3.5
+    uvs[i * 2 + 1] = (positions[i * 3 + 2]! + 0.35) / 1.2
+  }
+  const indices = [
+    0, 1, 2, 3, 2, 1, 4, 5, 6, 4, 6, 7,
+    8, 9, 13, 8, 13, 12, 8, 12, 14, 8, 14, 10,
+    11, 13, 9, 11, 15, 13, 11, 10, 14, 11, 14, 15,
+    12, 13, 16, 12, 16, 14, 15, 16, 13, 15, 14, 16,
+  ]
+  const geo = new THREE.BufferGeometry()
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2))
+  geo.setIndex(indices)
+  geo.computeVertexNormals()
+  return geo
+}
+
 export class Ws3dVfxAssetBank {
   private readonly assetCache: Ws3dAssetCache | null
   private readonly gltfLoader = new GLTFLoader()
@@ -181,10 +210,12 @@ export class Ws3dVfxAssetBank {
   private readonly textureMetaById = new Map<string, Ws3dVfxTextureEntry>()
   private manifest: Ws3dVfxManifest | null = null
   private manifestPromise: Promise<Ws3dVfxManifest | null> | null = null
+  private onTextureLoaded: ((tex: THREE.Texture) => void) | null = null
   private disposed = false
 
   constructor(assetCache?: Ws3dAssetCache | null) {
     this.assetCache = assetCache ?? null
+    this.gltfLoader.setMeshoptDecoder(MeshoptDecoder)
     this.customFallbackGeos.set('buddha_palm_sky', new THREE.BoxGeometry(0.95, 0.22, 1.25))
     this.customFallbackGeos.set('rock_chunk_gold', new THREE.DodecahedronGeometry(0.22, 0))
     this.customFallbackGeos.set('cyclone_funnel_wide', new THREE.CylinderGeometry(1.0, 0.72, 0.71, 20, 1, true))
@@ -196,6 +227,12 @@ export class Ws3dVfxAssetBank {
     this.customFallbackGeos.set('buddha_halo_ring', new THREE.TorusGeometry(0.95, 0.06, 8, 24))
     this.customFallbackGeos.set('saber_wave_crescent', new THREE.RingGeometry(0.55, 1.0, 14, 1, -1.25, 2.5).rotateY(Math.PI * 0.5))
     this.customFallbackGeos.set('saber_flurry_arc', new THREE.RingGeometry(0.45, 0.88, 16, 1, -1.25, 2.5).rotateX(-Math.PI / 2))
+    this.customFallbackGeos.set('flying_sword_dao', createFallbackFlyingSwordDaoGeometry())
+    this.customFallbackGeos.set('palm_shock_cone', new THREE.ConeGeometry(0.65, 1.4, 16, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.7))
+  }
+
+  public setOnTextureLoaded(cb: ((tex: THREE.Texture) => void) | null): void {
+    this.onTextureLoaded = cb
   }
 
   public preloadCorePack(): void {
@@ -206,16 +243,7 @@ export class Ws3dVfxAssetBank {
       const preloadTexIds = [
         'tex_slash_sword_light', 'tex_slash_sweep_arc', 'tex_slash_daoguang_ribbon',
         'tex_hit_flash_burst', 'tex_hit_spark_cross', 'tex_hit_flashes_7x4',
-        'tex_util_radial_glow', 'tex_util_ink_splash', 'tex_trail_qi_ribbon',
-        'tex_kim_vajra_ring', 'tex_kim_bell_wave', 'tex_kim_shield_hex',
-        'tex_kim_swastika', 'tex_kim_decal_seal',
-        'tex_tho_crater_line', 'tex_fx_caustics_gold', 'tex_fx_fog_dust_8x8',
-        'tex_vd_ink_dissolve_noise', 'tex_vd_cyclone_flow', 'tex_vd_cyclone_smoke',
-        'tex_vd_spin_ribbon', 'tex_vd_sand_powder_2x2', 'tex_vd_sand_smoke',
-        'tex_vd_hit_flashes_3x3', 'tex_vd_hit_shock_burst', 'tex_vd_airflow_ring', 'tex_vd_fluid_wave_lines',
-        'tex_nm_slash_trail_gold', 'tex_nm_fire_blade_aura', 'tex_nm_buddha_script_ring',
-        'tex_nm_earth_fissure_gold', 'tex_nm_x_flash_beam', 'tex_nm_ember_sparks',
-        'tex_nm_swastika_aura', 'tex_nm_lotus_petal',
+        'tex_util_radial_glow', 'tex_util_ink_splash', 'tex_trail_qi_ribbon', 'tex_util_qinggong_streak',
       ]
       for (const texId of preloadTexIds) this.requestTextureLoad(texId)
     })
@@ -270,6 +298,7 @@ export class Ws3dVfxAssetBank {
         || textureSlot === 'tex_vd_cyclone_smoke'
         || textureSlot === 'tex_vd_spin_ribbon'
         || textureSlot === 'tex_vd_fluid_wave_lines'
+        || textureSlot === 'tex_vd_di_hoa_rays'
         || textureSlot === 'tex_nm_fire_blade_aura'
       ))
     void this.assetCache
@@ -285,9 +314,10 @@ export class Ws3dVfxAssetBank {
         tex.minFilter = THREE.LinearFilter
         tex.generateMipmaps = false
         tex.wrapS = isTiling ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping
-        tex.wrapT = isTiling ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping
+        tex.wrapT = isTiling && textureSlot !== 'tex_vd_di_hoa_rays' ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping
         tex.needsUpdate = true
         this.loadedTextures.set(textureSlot, tex)
+        this.onTextureLoaded?.(tex)
       })
   }
 
@@ -321,6 +351,10 @@ export class Ws3dVfxAssetBank {
     return this.fallbackTex
   }
 
+  public getAssetCache(): Ws3dAssetCache | null {
+    return this.assetCache
+  }
+
   public getStats(): { readonly meshPackLoaded: boolean; readonly totalNativeMeshes: number; readonly totalNativeTextures: number } {
     return {
       meshPackLoaded: this.manifest !== null && this.loadedGeos.size > 0,
@@ -343,6 +377,7 @@ export class Ws3dVfxAssetBank {
     this.pendingGeos.clear()
     this.pendingTextures.clear()
     this.textureMetaById.clear()
+    this.onTextureLoaded = null
     this.assetCache?.disposeByPrefix('ws3d_vfx_tex:')
   }
 }

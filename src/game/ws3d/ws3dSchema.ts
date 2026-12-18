@@ -8,6 +8,11 @@ import {
 } from '@/core/foundation/spatial25d'
 import { WUXIA_FORBIDDEN_POSES } from '@/presentation/assets/wuxiaSpritePack'
 
+export type {
+  ModularHairId,
+  ModularOutfitId,
+} from './ws3dModularWardrobe'
+
 export const WS3D_PX_PER_METER_X = 46
 export const WS3D_PX_PER_METER_Z = WS3D_PX_PER_METER_X * WORLD_25D_GROUND_Y_RATIO
 

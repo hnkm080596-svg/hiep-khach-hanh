@@ -108,29 +108,26 @@ function buildDinhGiangHitLayers(
 ): readonly VidaVfxLayerSpec[] {
   const s = (x: number, y = x, z = x): readonly [number, number, number] => [x * scaleMul, y * scaleMul, z * scaleMul]
   return [
-    // Crisp Shaolin golden thrust impact starburst synced directly to staff thrust contact on target.
-    { kind: 'billboard', anchor: 'target', meshId: null, textureId: 'tex_hit_flashes_7x4', subuv: [7, 4], colorHex: 0xffe680, alpha: 0.96, hdr: 1.48, blendMode: 'additive', rotSpeedRad: 0, scaleStart: s(1.85), scaleEnd: s(2.55), yOffset: yBase, delaySec: contactDelaySec, durationSec: 0.28 },
-    { kind: 'billboard', anchor: 'target', meshId: null, textureId: 'tex_hit_flashes_7x4', subuv: [7, 4], colorHex: 0xffb830, alpha: 0.88, hdr: 1.42, blendMode: 'additive', rotSpeedRad: 0.7, scaleStart: s(1.65), scaleEnd: s(2.35), yOffset: yBase - 0.04, delaySec: contactDelaySec + 0.02, durationSec: 0.26 },
-    { kind: 'billboard', anchor: 'target', meshId: null, textureId: 'tex_util_radial_glow', colorHex: 0xf29218, alpha: 0.9, hdr: 1.52, blendMode: 'additive', rotSpeedRad: 0, scaleStart: s(1.95), scaleEnd: s(2.7), yOffset: yBase - 0.02, delaySec: contactDelaySec + 0.02, durationSec: 0.2 },
-    { kind: 'billboard', anchor: 'target', meshId: null, textureId: 'tex_vd_hit_shock_burst', colorHex: 0xffe994, alpha: 0.86, hdr: 1.46, blendMode: 'additive', rotSpeedRad: 0.4, scaleStart: s(1.45), scaleEnd: s(2.65), yOffset: yBase + 0.06, delaySec: contactDelaySec, durationSec: 0.34 },
-    { kind: 'billboard', anchor: 'target', meshId: null, textureId: 'tex_vd_hit_flashes_3x3', subuv: [3, 3], colorHex: 0xffca4a, alpha: 0.82, hdr: 1.44, blendMode: 'additive', rotSpeedRad: 0, scaleStart: s(0.85, 1.4, 0.85), scaleEnd: s(1.25, 1.9, 1.25), yOffset: 1.1, delaySec: contactDelaySec + 0.02, durationSec: 0.3 },
+    // Crisp compact Shaolin golden thrust impact starburst synced directly to staff thrust contact on target.
+    { kind: 'billboard', anchor: 'target', meshId: null, textureId: 'tex_hit_flashes_7x4', subuv: [7, 4], colorHex: 0xffe680, alpha: 0.92, hdr: 1.25, blendMode: 'additive', rotSpeedRad: 0, scaleStart: s(0.75), scaleEnd: s(1.12), yOffset: yBase, delaySec: contactDelaySec, durationSec: 0.24 },
+    { kind: 'billboard', anchor: 'target', meshId: null, textureId: 'tex_hit_flashes_7x4', subuv: [7, 4], colorHex: 0xffb830, alpha: 0.84, hdr: 1.2, blendMode: 'additive', rotSpeedRad: 0.7, scaleStart: s(0.68), scaleEnd: s(1.02), yOffset: yBase - 0.04, delaySec: contactDelaySec + 0.02, durationSec: 0.22 },
+    { kind: 'billboard', anchor: 'target', meshId: null, textureId: 'tex_util_radial_glow', colorHex: 0xf29218, alpha: 0.78, hdr: 1.18, blendMode: 'additive', rotSpeedRad: 0, scaleStart: s(0.78), scaleEnd: s(1.15), yOffset: yBase - 0.02, delaySec: contactDelaySec + 0.02, durationSec: 0.18 },
+    { kind: 'billboard', anchor: 'target', meshId: null, textureId: 'tex_vd_hit_shock_burst', colorHex: 0xffe994, alpha: 0.82, hdr: 1.22, blendMode: 'additive', rotSpeedRad: 0.4, scaleStart: s(0.65), scaleEnd: s(1.18), yOffset: yBase + 0.06, delaySec: contactDelaySec, durationSec: 0.28 },
+    { kind: 'billboard', anchor: 'target', meshId: null, textureId: 'tex_vd_hit_flashes_3x3', subuv: [3, 3], colorHex: 0xffca4a, alpha: 0.8, hdr: 1.2, blendMode: 'additive', rotSpeedRad: 0, scaleStart: s(0.55, 0.85, 0.55), scaleEnd: s(0.85, 1.2, 0.85), yOffset: 1.1, delaySec: contactDelaySec + 0.02, durationSec: 0.26 },
     ...extra,
   ]
 }
 
 function buildHoanhTao009Layers(scaleMul = 1.0): readonly VidaVfxLayerSpec[] {
+  // Compact <= 2.50m diameter (2.0m meshes capped <= 1.25 scale) and <= 0.60s TTL for phong_ma_toan_truong.
   const sm = (v: number): number => Number((v * scaleMul).toFixed(3))
   return [
-    ...buildGoldBronzePair(0.16, 0.56, 5.2, 0.0, [-5.6, 0, -18.0], sm(2.15), sm(1.15), sm(2.65), 1.18),
-    ...buildGoldBronzePair(0.45, 0.58, 5.6, 1.25, [4.4, 0, -5.0], sm(2.35), sm(1.25), sm(2.95), 1.26),
-    ...buildGoldBronzePair(0.76, 0.58, 5.8, 2.4, [0.2, 0, 16.0], sm(2.55), sm(1.32), sm(3.15), 1.12),
-    ...buildGoldBronzePair(1.1, 0.58, 6.0, 3.6, [-4.0, 0, -14.0], sm(2.75), sm(1.38), sm(3.35), 1.32),
-    ...buildGoldBronzePair(1.38, 0.52, 6.2, 4.8, [10.0, 0, 10.0], sm(2.9), sm(1.42), sm(3.45), 1.34),
-    // Overhead 009 spinning Shaolin gold-bronze cyclone (clears cleanly before f48 draw-back for f50 final sweep).
-    { kind: 'mesh', anchor: 'hero', meshId: 'cyclone_funnel_wide', textureId: 'tex_vd_cyclone_smoke', noiseTextureId: 'tex_vd_ink_dissolve_noise', uvTile: [2, 1], noiseTile: [1, 1], colorHex: 0x8c4f0a, alpha: 0.8, hdr: 1.05, blendMode: 'alpha', uvScroll: [0.45, -0.35], rotSpeedRad: 5.5, scaleStart: [sm(2.1), sm(1.2), sm(2.1)], scaleEnd: [sm(3.25), sm(1.6), sm(3.25)], yOffset: 0.45, delaySec: 0.28, durationSec: 1.52 },
-    { kind: 'mesh', anchor: 'hero', meshId: 'cyclone_ribbon_sweep', textureId: 'tex_vd_cyclone_smoke', noiseTextureId: 'tex_vd_ink_dissolve_noise', uvTile: [2, 1], noiseTile: [1, 1], colorHex: 0xd99622, alpha: 0.76, hdr: 1.12, blendMode: 'alpha', uvScroll: [0.35, 0], rotSpeedRad: 11.5, startYawRad: 0.5, scaleStart: [sm(2.2), sm(1.35), sm(2.2)], scaleEnd: [sm(3.45), sm(1.65), sm(3.45)], yOffset: 1.15, delaySec: 0.32, durationSec: 1.44 },
-    { kind: 'mesh', anchor: 'hero', meshId: 'cyclone_ribbon_sweep', textureId: 'tex_slash_daoguang_ribbon', uvTile: [2, 1], colorHex: 0xffe37d, alpha: 0.56, hdr: 1.24, blendMode: 'additive', uvScroll: [0.42, 0], rotSpeedRad: -12.5, startYawRad: 1.8, scaleStart: [sm(2.0), sm(1.1), sm(2.0)], scaleEnd: [sm(3.25), sm(1.38), sm(3.25)], yOffset: 1.32, delaySec: 0.42, durationSec: 1.32 },
-    { kind: 'billboard', anchor: 'target', meshId: null, textureId: 'tex_hit_flashes_7x4', subuv: [7, 4], colorHex: 0xffe478, alpha: 0.92, hdr: 1.45, blendMode: 'additive', rotSpeedRad: 0, scaleStart: [sm(1.85), sm(1.85), sm(1.85)], scaleEnd: [sm(2.5), sm(2.5), sm(2.5)], yOffset: 1.25, delaySec: 0.27, durationSec: 0.26 },
+    ...buildGoldBronzePair(0.04, 0.34, 5.4, 0.0, [-5.6, 0, -18.0], sm(0.92), sm(0.72), sm(1.14), 1.08),
+    ...buildGoldBronzePair(0.16, 0.36, 5.8, 1.4, [4.4, 0, -5.0], sm(0.98), sm(0.78), sm(1.17), 1.2),
+    { kind: 'mesh', anchor: 'hero', meshId: 'cyclone_funnel_wide', textureId: 'tex_vd_cyclone_smoke', noiseTextureId: 'tex_vd_ink_dissolve_noise', uvTile: [2, 1], noiseTile: [1, 1], colorHex: 0x8c4f0a, alpha: 0.78, hdr: 1.0, blendMode: 'alpha', uvScroll: [0.45, -0.35], rotSpeedRad: 5.5, scaleStart: [sm(0.92), sm(0.72), sm(0.92)], scaleEnd: [sm(1.22), sm(0.98), sm(1.22)], yOffset: 0.42, delaySec: 0.06, durationSec: 0.5 },
+    { kind: 'mesh', anchor: 'hero', meshId: 'cyclone_ribbon_sweep', textureId: 'tex_vd_cyclone_smoke', noiseTextureId: 'tex_vd_ink_dissolve_noise', uvTile: [2, 1], noiseTile: [1, 1], colorHex: 0xd99622, alpha: 0.74, hdr: 1.05, blendMode: 'alpha', uvScroll: [0.35, 0], rotSpeedRad: 11.5, startYawRad: 0.5, scaleStart: [sm(0.96), sm(0.82), sm(0.96)], scaleEnd: [sm(1.25), sm(1.02), sm(1.25)], yOffset: 1.12, delaySec: 0.08, durationSec: 0.48 },
+    { kind: 'mesh', anchor: 'hero', meshId: 'cyclone_ribbon_sweep', textureId: 'tex_slash_daoguang_ribbon', uvTile: [2, 1], colorHex: 0xffe37d, alpha: 0.52, hdr: 1.08, blendMode: 'additive', uvScroll: [0.42, 0], rotSpeedRad: -12.5, startYawRad: 1.8, scaleStart: [sm(0.88), sm(0.68), sm(0.88)], scaleEnd: [sm(1.18), sm(0.88), sm(1.18)], yOffset: 1.24, delaySec: 0.12, durationSec: 0.44 },
+    { kind: 'billboard', anchor: 'target', meshId: null, textureId: 'tex_hit_flashes_7x4', subuv: [7, 4], colorHex: 0xffe478, alpha: 0.88, hdr: 1.24, blendMode: 'additive', rotSpeedRad: 0, scaleStart: [sm(0.62), sm(0.62), sm(0.62)], scaleEnd: [sm(0.95), sm(0.95), sm(0.95)], yOffset: 1.2, delaySec: 0.14, durationSec: 0.22 },
   ]
 }
 
@@ -185,12 +182,15 @@ const DAT_MA_011_SPIN_LAYERS: readonly VidaVfxLayerSpec[] = [
 
 const DAT_MA_FINISHER_009_LAYERS: readonly VidaVfxLayerSpec[] = buildHoanhTao009Layers(1.12)
 
-// Universal per-target on-hit impact flash layers (camera-facing starburst + shock burst on struck enemy torso).
+// Universal per-target on-hit impact flash layers (0.55-0.70m normal / 0.75-0.90m crit on struck enemy torso).
 export function buildTargetHitImpactLayers(colorHex: number, isCrit: boolean): readonly VidaVfxLayerSpec[] {
-  const m = isCrit ? 1.3 : 1.0
+  const s0 = isCrit ? 0.54 : 0.42
+  const s1 = isCrit ? 0.82 : 0.64
+  const b0 = isCrit ? 0.48 : 0.38
+  const b1 = isCrit ? 0.88 : 0.68
   return [
-    { kind: 'billboard', anchor: 'target', meshId: null, textureId: 'tex_hit_flashes_7x4', subuv: [7, 4], colorHex: isCrit ? 0xfff0a0 : colorHex, alpha: 0.94, hdr: isCrit ? 1.55 : 1.42, blendMode: 'additive', rotSpeedRad: 0.4, scaleStart: [1.35 * m, 1.35 * m, 1.35 * m], scaleEnd: [2.15 * m, 2.15 * m, 2.15 * m], yOffset: 1.18, delaySec: 0, durationSec: 0.24 },
-    { kind: 'billboard', anchor: 'target', meshId: null, textureId: 'tex_vd_hit_shock_burst', colorHex, alpha: 0.86, hdr: isCrit ? 1.48 : 1.38, blendMode: 'additive', rotSpeedRad: -0.55, scaleStart: [1.15 * m, 1.15 * m, 1.15 * m], scaleEnd: [2.25 * m, 2.25 * m, 2.25 * m], yOffset: 1.12, delaySec: 0, durationSec: 0.28 },
+    { kind: 'billboard', anchor: 'target', meshId: null, textureId: 'tex_hit_flashes_7x4', subuv: [7, 4], colorHex: isCrit ? 0xfff0a0 : colorHex, alpha: 0.9, hdr: isCrit ? 1.28 : 1.18, blendMode: 'additive', rotSpeedRad: 0.4, scaleStart: [s0, s0, s0], scaleEnd: [s1, s1, s1], yOffset: 1.16, delaySec: 0, durationSec: isCrit ? 0.2 : 0.18 },
+    { kind: 'billboard', anchor: 'target', meshId: null, textureId: 'tex_vd_hit_shock_burst', colorHex, alpha: 0.82, hdr: isCrit ? 1.22 : 1.15, blendMode: 'additive', rotSpeedRad: -0.55, scaleStart: [b0, b0, b0], scaleEnd: [b1, b1, b1], yOffset: 1.12, delaySec: 0, durationSec: isCrit ? 0.22 : 0.2 },
   ]
 }
 

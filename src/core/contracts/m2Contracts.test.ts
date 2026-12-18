@@ -1,27 +1,12 @@
-// Unit tests validating M2 Phase 1 Zod contracts, backward-compatible Save v1 extensions,
-// Breakthrough Arena bounds, Equipment Set/Gem/Bag rules, and Progression schemas.
+// Unit tests validating M2 Phase 1 Zod contracts, Save v3 schemas,
+// Breakthrough Arena bounds, Equipment Huong 2B schemas, and Progression schemas.
 
 import { describe, expect, it } from 'vitest'
+import { VO_MON_BASIC_SKILLS } from '../../data/martial-arts/voMonBasicKit'
 import {
-  BREAKTHROUGH_ARENA_DIMENSIONS,
-  BREAKTHROUGH_PHASE_IDS,
-  BREAKTHROUGH_QUALITY_GRADES,
-  MIND_DEMON_SEAL_CHOICES,
-  breakthroughArenaCommandSchema,
-  breakthroughArenaSnapshotSchema,
-  breakthroughOutcomeSchema,
   overworldAnchorSchema,
-  type BreakthroughArenaCommand,
-  type BreakthroughArenaSnapshot,
-  type BreakthroughGateEligibility,
-  type BreakthroughOutcome,
-  type BreakthroughPhaseId,
-  type BreakthroughPlayerSkillPort,
-  type BreakthroughQualityGrade,
-  type MindDemonSealChoice,
   type OverworldAnchor,
 } from './breakthrough'
-import { VO_MON_BASIC_SKILLS } from '../../data/martial-arts/voMonBasicKit'
 import {
   EQUIPMENT_BAG_HARD_CAP,
   EQUIPMENT_BAG_SOFT_CAP,
@@ -29,24 +14,23 @@ import {
   EQUIPMENT_OVERFLOW_CAP,
   EQUIPMENT_RARITIES,
   EQUIPMENT_SLOT_IDS,
+  EQUIPMENT_SLOTS_PER_PAGE,
+  EQUIPMENT_TIER_ORIGINS,
+  MATERIAL_BAG_SLOT_CAPACITY,
+  MAX_BAG_PAGES,
   MAX_SLOT_ENHANCE_LEVEL,
   SOCKETABLE_COMBAT_SLOTS,
+  STORAGE_SLOTS_PER_PAGE,
   equipmentItemInstanceSchema,
-  equipmentSetDefSchema,
   equipmentSliceSchema,
   merchantCatalogEntrySchema,
-  setActiveBonusDescriptorSchema,
-  wuXingGemDefSchema,
   type EquipmentItemInstance,
   type EquipmentOrigin,
   type EquipmentRarity,
-  type EquipmentSetDef,
   type EquipmentSlice,
   type EquipmentSlotId,
   type MerchantCatalogEntry,
-  type SetActiveBonusDescriptor,
   type SocketableSlotId,
-  type WuXingGemDef,
 } from './equipment'
 import {
   BODY_CHAPTER_IDS,
@@ -84,7 +68,8 @@ import {
   type TalentCategory,
   type TalentDef,
 } from './progression'
-import { M2_OPTIONAL_SAVE_SLICE_KEYS, saveV1SlicesBundleSchema, worldSliceSchema } from './saveSlices'
+import { DEFAULT_HERO_SPRITE_PACK_ID } from '../character/CharacterCreationSystem'
+import { M2_OPTIONAL_SAVE_SLICE_KEYS, playerSliceSchema, saveV1SlicesBundleSchema, worldSliceSchema } from './saveSlices'
 import { DEFAULT_FIVE_BASE_STATS } from './stats'
 
 describe('M2 Phase 1 contracts and Save v1 extensions', () => {
@@ -218,91 +203,16 @@ describe('M2 Phase 1 contracts and Save v1 extensions', () => {
     expect(nguCanTrainingDailySchema.safeParse({ utcDayBucket: 20_000, successesToday: 0 }).success).toBe(true)
   })
 
-  it('validates Breakthrough Arena snapshots, commands, anchors, and zero-penalty outcomes', () => {
-    const phaseId: BreakthroughPhaseId = BREAKTHROUGH_PHASE_IDS[2]
-    const qualityGrade: BreakthroughQualityGrade = BREAKTHROUGH_QUALITY_GRADES[4]
-    const sealChoice: MindDemonSealChoice = MIND_DEMON_SEAL_CHOICES[1]
-
-    expect(BREAKTHROUGH_ARENA_DIMENSIONS.daisRadiusPx).toBe(380)
-    expect(phaseId).toBe('grandmaster_phantom')
-    expect(qualityGrade).toBe('vo_song')
-    expect(sealChoice).toBe('M2')
-
+  it('validates OverworldAnchor coordinates cleanly', () => {
     const anchor: OverworldAnchor = overworldAnchorSchema.parse({
       zoneId: 'zone_starter_courtyard',
       position: { x: 875, y: 645 },
       facing: 'south',
     })
     expect(anchor.zoneId).toBe('zone_starter_courtyard')
-
-    const cmd: BreakthroughArenaCommand = breakthroughArenaCommandSchema.parse({
-      kind: 'channel_seal',
-      seal: 'M2',
-    })
-    expect(cmd.kind).toBe('channel_seal')
-    expect(breakthroughArenaCommandSchema.safeParse({ kind: 'focus_ward_or_parry' }).success).toBe(true)
-
-    const outcome: BreakthroughOutcome = breakthroughOutcomeSchema.parse({
-      status: 'retreated',
-      equipmentSuppressedCleared: false,
-      unlockedTalentRollPending: false,
-      zeroPenalty: true,
-    })
-    expect(outcome.zeroPenalty).toBe(true)
-
-    const gate: BreakthroughGateEligibility = {
-      currentRealmId: 'postnatal',
-      nextRealmId: 'innate',
-      subTier: 12,
-      eligibleStandard: true,
-      eligibleExtreme: false,
-      staminaCost: 0,
-      missingInsight: 0,
-    }
-    const skillPort: BreakthroughPlayerSkillPort = {
-      getEquippedSkills: () => ({
-        auto: VO_MON_BASIC_SKILLS[0]!,
-        special: VO_MON_BASIC_SKILLS[1]!,
-        agile: VO_MON_BASIC_SKILLS[2]!,
-        ultimate: VO_MON_BASIC_SKILLS[3]!,
-      }),
-      computeSkillDamageMultiplier: (skill) => skill.powerMultiplier,
-    }
-    expect(gate.staminaCost).toBe(0)
-    expect(skillPort.getEquippedSkills().auto.skillId).toBe(VO_MON_BASIC_SKILLS[0]!.skillId)
-
-    const arenaSnap: BreakthroughArenaSnapshot = breakthroughArenaSnapshotSchema.parse({
-      targetRealmId: 'innate',
-      phase: 'mind_demon',
-      waveIndex: 1,
-      totalWaves: 1,
-      equipmentSuppressed: false,
-      timerSeconds: 12.5,
-      playerPosition: { x: 500, y: 520 },
-      playerHp: 200,
-      playerMaxHp: 200,
-      playerMp: 100,
-      playerMaxMp: 100,
-      playerWard: 0,
-      bossPosition: { x: 500, y: 320 },
-      bossHp: 500,
-      bossMaxHp: 500,
-      expectedMindDemonSeal: 'M1',
-      innerFireRingRadiusPx: 360,
-      qiNodes: [{ x: 420, y: 400 }],
-      parryWindowRemainingSec: 0,
-      skillSlots: [],
-      outcome: {
-        status: 'ongoing',
-        equipmentSuppressedCleared: false,
-        unlockedTalentRollPending: false,
-        zeroPenalty: true,
-      },
-    })
-    expect(arenaSnap.phase).toBe('mind_demon')
   })
 
-  it('validates 7 Equipment slots, 12 Set schemas, 10 Gem schemas, Bag caps, and Merchant entries', () => {
+  it('validates 7 Equipment slots, Huong 2B Tier/Blueprint/Mineral fields, Bag caps, and Merchant entries', () => {
     const slotId: EquipmentSlotId = EQUIPMENT_SLOT_IDS[6]
     const socketSlot: SocketableSlotId = SOCKETABLE_COMBAT_SLOTS[0]
     const rarity: EquipmentRarity = EQUIPMENT_RARITIES[2]
@@ -312,76 +222,49 @@ describe('M2 Phase 1 contracts and Save v1 extensions', () => {
     expect(socketSlot).toBe('weapon')
     expect(rarity).toBe('rare')
     expect(origin).toBe('crafted')
-    expect(EQUIPMENT_BAG_SOFT_CAP).toBe(100)
+    expect(EQUIPMENT_TIER_ORIGINS).toContain('masterwork_blueprint')
+    expect(EQUIPMENT_BAG_SOFT_CAP).toBe(40)
+    expect(EQUIPMENT_SLOTS_PER_PAGE).toBe(40)
+    expect(STORAGE_SLOTS_PER_PAGE).toBe(70)
+    expect(MATERIAL_BAG_SLOT_CAPACITY).toBe(70)
+    expect(MAX_BAG_PAGES).toBe(4)
     expect(EQUIPMENT_BAG_HARD_CAP).toBe(500)
     expect(EQUIPMENT_OVERFLOW_CAP).toBe(20)
     expect(MAX_SLOT_ENHANCE_LEVEL).toBe(20)
 
     const validSword: EquipmentItemInstance = equipmentItemInstanceSchema.parse({
       instanceId: 'eq_001',
-      templateId: 'iron_jian',
-      nameKey: 'equipment.iron_jian.name',
+      templateId: 'mw_thanh_suong_kiem_t1',
+      nameKey: 'equipment.items.mw_thanh_suong_kiem_t1.name',
       slotId: 'weapon',
-      tierIndex: 0,
+      weaponType: 'sword',
+      tierIndex: 1,
       rarity: 'rare',
-      setId: 'kinh_phong',
+      tierOrigin: 'masterwork_blueprint',
+      blueprintId: 'bp_mw_thanh_suong_kiem',
+      blueprintPassiveId: 'khinh_kiem_xuyen_hu',
+      infusedMineralId: 'han_thiet',
+      baseRollFactor: 1,
       baseModifiers: [],
       subAffixes: [],
-      socketedGemId: 'gem_pha_quan',
-      isSetPieceProtected: true,
       origin: 'crafted',
     })
     expect(validSword.slotId).toBe('weapon')
+    expect(validSword.blueprintPassiveId).toBe('khinh_kiem_xuyen_hu')
 
-    // Mount slot #7 cannot hold combat gem sockets.
+    // Rejects removed legacy fields (setId, socketedGemId, isSetPieceProtected, durability).
     expect(
       equipmentItemInstanceSchema.safeParse({
         ...validSword,
-        slotId: 'mount',
-        socketedGemId: 'gem_pha_quan',
+        setId: 'kinh_phong',
       }).success,
     ).toBe(false)
-
-    const bonus: SetActiveBonusDescriptor = setActiveBonusDescriptorSchema.parse({
-      threshold: 2,
-      effectId: 'kinh_phong_2pc',
-      descriptionKey: 'sets.kinh_phong.2pc',
-      triggerEvent: 'on_hit',
-      cooldownSec: 5,
-      durationSec: 4,
-      damageScaleCoeff: 0,
-      scaleSource: 'physical',
-      passiveModifiers: [],
-    })
-    const setDef: EquipmentSetDef = equipmentSetDefSchema.parse({
-      setId: 'kinh_phong',
-      nameKey: 'sets.kinh_phong.name',
-      archetypeLabelKey: 'sets.style.agility',
-      bonuses: [bonus, { ...bonus, threshold: 4 }, { ...bonus, threshold: 6 }],
-    })
-    expect(setDef.setId).toBe('kinh_phong')
-
-    const gemDef: WuXingGemDef = wuXingGemDefSchema.parse({
-      gemId: 'gem_sinh_mach',
-      element: 'wood',
-      nameKey: 'gems.sinh_mach.name',
-      allowedSlots: ['armor', 'necklace'],
-      forgeEffect: {
-        kind: 'boost_affix_group',
-        descriptionKey: 'gems.sinh_mach.forge',
-        targetTags: ['maxHp', 'hpRegenPerSecond'],
-      },
-      socketModifiers: [
-        {
-          id: 'gem_sinh_mach_regen',
-          sourceId: 'gem_sinh_mach',
-          sourceType: 'equipment',
-          stat: 'hpRegenPerSecond',
-          flat: 4,
-        },
-      ],
-    })
-    expect(gemDef.gemId).toBe('gem_sinh_mach')
+    expect(
+      equipmentItemInstanceSchema.safeParse({
+        ...validSword,
+        socketedGemId: 'pha_quan',
+      }).success,
+    ).toBe(false)
 
     const merchantEntry: MerchantCatalogEntry = merchantCatalogEntrySchema.parse({
       entryId: 'shop_novice_sword',
@@ -470,8 +353,9 @@ describe('M2 Phase 1 contracts and Save v1 extensions', () => {
       bag: [],
       overflowQueue: [],
       materials: {},
-      ownedGems: {},
     })
+    expect(equipment.unlockedBagPages).toBe(1)
+    expect(equipment.unlockedStoragePages).toBe(1)
 
     const sampleHelmet = {
       instanceId: 'eq_dup',
@@ -482,7 +366,6 @@ describe('M2 Phase 1 contracts and Save v1 extensions', () => {
       rarity: 'common' as const,
       baseModifiers: [],
       subAffixes: [],
-      isSetPieceProtected: false,
       origin: 'merchant' as const,
     }
     expect(
@@ -498,24 +381,27 @@ describe('M2 Phase 1 contracts and Save v1 extensions', () => {
       }).success,
     ).toBe(false)
 
+    const parsedPlayer = playerSliceSchema.parse({
+      realmId: 'postnatal',
+      sectId: null,
+      baseStats: DEFAULT_FIVE_BASE_STATS,
+      insightCurrent: 0,
+      totalInsightGained: 0,
+      combatExp: 0,
+      professionExp: 0,
+      chuThienRemainderSeconds: 0,
+      insightPerSecondBase: 1,
+      staminaCurrent: 480,
+      staminaMax: 480,
+      staminaLastRefillMs: 0,
+      spritePackId: 'vo_mon_nam_ba026',
+    })
+    expect(parsedPlayer.spritePackId).toBe(DEFAULT_HERO_SPRITE_PACK_ID)
+
     expect(
       saveV1SlicesBundleSchema.safeParse({
         clock: { lastSavedWallMs: 0, lastSettledAtMs: 0, totalPlaySeconds: 0 },
-        player: {
-          realmId: 'postnatal',
-          sectId: null,
-          baseStats: DEFAULT_FIVE_BASE_STATS,
-          insightCurrent: 0,
-          totalInsightGained: 0,
-          combatExp: 0,
-          professionExp: 0,
-          chuThienRemainderSeconds: 0,
-          insightPerSecondBase: 1,
-          staminaCurrent: 480,
-          staminaMax: 480,
-          staminaLastRefillMs: 0,
-          spritePackId: 'vo_mon_nam_ba026',
-        },
+        player: parsedPlayer,
         world: {
           ...m1World,
           savedOverworldAnchor: { zoneId: 'zone_starter_courtyard', position: { x: 875, y: 645 }, facing: 'south' },

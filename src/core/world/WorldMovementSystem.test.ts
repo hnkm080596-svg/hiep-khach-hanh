@@ -60,7 +60,7 @@ describe('WorldZoneRegistry and WorldMovementSystem', () => {
 
   it('tracks production zones and rejects synthetic overwrites or unregisters', () => {
     expect(listProductionZoneIds()).toContain(STARTER_ZONE_ID)
-    expect(getWorldZone(STARTER_ZONE_ID)?.safeSpawn).toEqual({ x: 1932, y: 1107 })
+    expect(getWorldZone(STARTER_ZONE_ID)?.safeSpawn).toEqual({ x: 2162, y: 1358 })
     expect(() =>
       registerSyntheticZone({
         zoneId: STARTER_ZONE_ID,
@@ -75,7 +75,7 @@ describe('WorldZoneRegistry and WorldMovementSystem', () => {
     const system = new WorldMovementSystem()
     const { x: spawnX, y: spawnY } = STARTER_ZONE_DEF.safeSpawn
     // Non-walkable north outer hill cliff blocks ground, while safeSpawn is walkable.
-    expect(isZoneGroundPointBlocked(STARTER_ZONE_ID, 1932, 120)).toBe(true)
+    expect(isZoneGroundPointBlocked(STARTER_ZONE_ID, 1932, 60)).toBe(true)
     expect(isZoneGroundPointBlocked(STARTER_ZONE_ID, spawnX, spawnY)).toBe(false)
     expect(isZonePointBlocked(STARTER_ZONE_DEF, 10, spawnY)).toBe(true)
     expect(system.isPointBlocked(STARTER_ZONE_ID, spawnX, spawnY)).toBe(false)

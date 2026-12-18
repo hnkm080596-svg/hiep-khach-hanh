@@ -16,6 +16,7 @@
 | [vo_dang_thai_cuc_manifest.json](./vo_dang_thai_cuc_manifest.json) | Manifest peak-frame & danh sách 9 GIF đối chiếu của Võ Đang #1 |
 | [CLOUD_CAPTURE_PLAYBOOK.md](./CLOUD_CAPTURE_PLAYBOOK.md) | Script quay live sân tập **Mộc Nhân Bất Tử** (Playwright + Pillow GIF packer) đã đổi sang chuẩn Linux/env-var để Cloud Agent chạy ngay ra bộ GIF v8 |
 | [WUXIA_READY_LIBRARY_GUIDE.md](./WUXIA_READY_LIBRARY_GUIDE.md) | Đặc tả thư viện **Wuxia Ready Library** (`colong` + `halac`): cấu trúc thư mục, schema `.npz` / `weapons_calib` / `timelines_catalog`, remap shader 0-magenta, quy trình Zero-Unity Cloud Agent & 5 cổng kiểm duyệt QA |
+| [COLONG_RIG_ANIM_COMPATIBILITY_NOTICE.md](./COLONG_RIG_ANIM_COMPATIBILITY_NOTICE.md) | Kiểm toán & Notice tương thích Rig/Animation Cổ Long (`3,892` clips, `39` GLBs, `236` avatars) phục vụ tách Modular 3D → Pixel HD-2D |
 
 ---
 

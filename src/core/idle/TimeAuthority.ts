@@ -3,6 +3,18 @@
 
 import { utcDayBucket, utcWeekBucket } from './GameClock'
 
+const MIN_VALID_LOCAL_CALENDAR_MS = 86_400_000
+
+/** Formats epoch wall milliseconds into local YYYY-MM-DD calendar day key via authorized Date access. */
+export function formatLocalCalendarDayKeyFromWallMs(wallMs: number): string {
+  if (!Number.isFinite(wallMs) || wallMs < MIN_VALID_LOCAL_CALENDAR_MS) return '1970-01-01'
+  const dt = new Date(wallMs)
+  const y = String(dt.getFullYear()).padStart(4, '0')
+  const m = String(dt.getMonth() + 1).padStart(2, '0')
+  const d = String(dt.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
 export interface TimeAuthorityDeps {
   readonly wallNow?: () => number
   readonly monotonicNow?: () => number
@@ -49,9 +61,10 @@ export class TimeAuthority {
       this.rebase(serverWallMs)
       return true
     }
-    this.anchorWallMs = serverWallMs
+    const safeWall = Math.max(this.lastNowMs, serverWallMs)
+    this.anchorWallMs = safeWall
     this.anchorMonoMs = this.monotonicNow()
-    this.lastNowMs = serverWallMs
+    this.lastNowMs = safeWall
     this.serverAnchored = true
     return true
   }

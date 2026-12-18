@@ -1,5 +1,5 @@
 // Pure Save v1 invariants checking envelope version, slice parity, detachment,
-// and M2 cross-slice invariants (4 + realmIndex passive cap, single CombatKit authority).
+// and M2 cross-slice invariants (single CombatKit authority, sect consistency).
 
 import {
   SAVE_SLICE_KEYS,
@@ -7,19 +7,12 @@ import {
   type SaveV1SlicesBundle,
 } from '@/core/contracts/saveSlices'
 import { SAVE_SCHEMA_VERSION, type SaveEnvelopeV1 } from '@/core/foundation/saveContracts'
-import { getMaxPassiveSlotsForRealm } from '@/core/nodes/NodeSystem'
 
 export function collectSaveCrossSliceErrors(slices: SaveV1SlicesBundle): string[] {
   const errors: string[] = []
   const prog = slices.progression
   if (!prog) return errors
 
-  const maxPassiveSlots = getMaxPassiveSlotsForRealm(slices.player.realmId)
-  if (prog.equippedPassiveIds.length > maxPassiveSlots) {
-    errors.push(
-      `progression.equippedPassiveIds (${prog.equippedPassiveIds.length}) exceeds realm cap ${maxPassiveSlots}`,
-    )
-  }
   if (!prog.ownedCombatHeartMethodIds.includes(slices.combat.equippedCombatKitId)) {
     errors.push(
       `combat.equippedCombatKitId '${slices.combat.equippedCombatKitId}' must exist in progression.ownedCombatHeartMethodIds`,
@@ -50,7 +43,7 @@ export function collectSaveCrossSliceErrors(slices: SaveV1SlicesBundle): string[
 
 export function assertSaveEnvelopeV1Invariants(envelope: SaveEnvelopeV1): void {
   if (envelope.version !== SAVE_SCHEMA_VERSION) {
-    throw new Error(`Save version invariant violated: expected 1, got ${envelope.version}`)
+    throw new Error(`Save version invariant violated: expected ${SAVE_SCHEMA_VERSION}, got ${envelope.version}`)
   }
   if (!Number.isFinite(envelope.savedAtMs) || envelope.savedAtMs < 0) {
     throw new Error(`Save timestamp invariant violated: ${envelope.savedAtMs}`)

@@ -1,7 +1,7 @@
 // Internal helpers for MartialSectSystem keeping MartialSectSystem < 400 LOC
 // and Rule A13 isolated (zero concrete sectId literals).
 
-import { VO_MON_BASIC_KIT_ID } from '../../data/martial-arts/voMonBasicKit'
+import { VO_MON_BASIC_KIT_ID, VO_MON_TAN_TU_KIT_ID } from '../../data/martial-arts/voMonBasicKit'
 import type { ProgressionSlice } from '../contracts/progression'
 import type { CombatSlice, PlayerSlice } from '../contracts/saveSlices'
 import type { SectSlice } from '../contracts/sect'
@@ -43,9 +43,10 @@ export function revokeSectExclusiveAssets(input: {
     playerSlice.insightPerSecondBase = 1.0
   }
   if (methodSet.has(combatSlice.equippedCombatKitId)) {
-    const fallbackKit = progressionSlice.ownedCombatHeartMethodIds.find((id) => !methodSet.has(id)) ?? VO_MON_BASIC_KIT_ID
+    const fallbackKit = progressionSlice.ownedCombatHeartMethodIds.find((id) => !methodSet.has(id)) ?? VO_MON_TAN_TU_KIT_ID
     if (!progressionSlice.ownedCombatHeartMethodIds.includes(fallbackKit)) {
       progressionSlice.ownedCombatHeartMethodIds.push(fallbackKit)
+      progressionSlice.combatTechniqueProgress[fallbackKit] = { level: 1, nodeLevels: {} }
     }
     combatSlice.equippedCombatKitId = fallbackKit
   }
@@ -96,6 +97,9 @@ export function applyModuleDutySideEffects(input: {
   readonly sectSlice: SectSlice
 }): void {
   const { dutyId, res, mod, state, playerSlice, progressionSlice, sectSlice } = input
+  if (res.contributionSpent && res.contributionSpent > 0) {
+    sectSlice.contribution = Math.max(0, sectSlice.contribution - res.contributionSpent)
+  }
   if (res.contributionDelta && res.contributionDelta > 0) sectSlice.contribution += res.contributionDelta
   if (res.clearSatKhi) sectSlice.satKhi = 0
   if (res.unlockedCultivationId && !progressionSlice.ownedCultivationHeartMethodIds.includes(res.unlockedCultivationId)) {
@@ -121,3 +125,31 @@ export function applyModuleDutySideEffects(input: {
   }
   syncRankAfterBranchDuty(dutyId, mod, state, sectSlice)
 }
+
+export function forfeitTatteredPageOnSectEnroll(input: {
+  readonly progressionSlice: ProgressionSlice
+  readonly combatSlice: CombatSlice
+  readonly registry: MartialSectRegistry
+  readonly starterBox: string | undefined
+}): void {
+  const { progressionSlice, combatSlice, registry, starterBox } = input
+  // Enrolling into a sect replaces the starter basic combat kit with the sect starter kit.
+  const tatteredIdx = progressionSlice.ownedCombatHeartMethodIds.indexOf(VO_MON_BASIC_KIT_ID)
+  if (tatteredIdx >= 0 && progressionSlice.ownedCombatHeartMethodIds.length > 1) {
+    progressionSlice.ownedCombatHeartMethodIds.splice(tatteredIdx, 1)
+  }
+  delete progressionSlice.combatTechniqueProgress[VO_MON_BASIC_KIT_ID]
+  if (starterBox && combatSlice.equippedCombatKitId === VO_MON_BASIC_KIT_ID) {
+    combatSlice.equippedCombatKitId = starterBox
+    const boxDef = registry.findCombatBox(starterBox)
+    if (boxDef) {
+      const nextSkillLevels: Record<string, number> = {}
+      const boxLevel = Math.min(10, Math.max(1, progressionSlice.combatTechniqueProgress[starterBox]?.level ?? 1))
+      for (const skill of boxDef.skills) {
+        nextSkillLevels[skill.skillId] = boxLevel
+      }
+      combatSlice.skillLevels = nextSkillLevels
+    }
+  }
+}
+

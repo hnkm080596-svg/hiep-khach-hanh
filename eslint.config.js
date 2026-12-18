@@ -5,6 +5,8 @@ export default defineConfigWithVueTs(
   {
     ignores: [
       'dist/',
+      '.firebase/',
+      'legacy/',
       'node_modules/',
       'coverage/',
       'playwright-report/',

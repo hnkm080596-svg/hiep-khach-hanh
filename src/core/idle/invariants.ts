@@ -40,10 +40,14 @@ export function assertOfflineSettlementInvariants(
   lastSavedMs: number,
   nowMs: number,
   settledSeconds: number,
+  maxOfflineSeconds: number = DEFAULT_MAX_OFFLINE_SECONDS,
 ): void {
-  if (!Number.isFinite(settledSeconds) || settledSeconds < 0 || settledSeconds > DEFAULT_MAX_OFFLINE_SECONDS) {
+  const safeMax = Number.isFinite(maxOfflineSeconds) && maxOfflineSeconds >= 0
+    ? maxOfflineSeconds
+    : DEFAULT_MAX_OFFLINE_SECONDS
+  if (!Number.isFinite(settledSeconds) || settledSeconds < 0 || settledSeconds > safeMax) {
     throw new Error(
-      `Offline cap invariant violated for [${lastSavedMs}, ${nowMs}]: settled=${settledSeconds}`,
+      `Offline cap invariant violated for [${lastSavedMs}, ${nowMs}]: settled=${settledSeconds}, max=${safeMax}`,
     )
   }
   const wholeSeconds = Math.floor(settledSeconds)

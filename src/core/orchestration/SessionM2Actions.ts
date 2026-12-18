@@ -1,6 +1,7 @@
 // Authoritative M2 Progression & Equipment mutation actions for SessionCoordinator.
 // Pure TS keeping SessionCoordinator focused on lifecycle orchestration and < 400 LOC.
 
+import { resolveFinalUnitCost } from '../equipment/MerchantPricing'
 import {
   BODY_REFINEMENT_TIERS,
   EIGHT_MERIDIANS,
@@ -17,14 +18,7 @@ import {
   getCombatHeartMethodById,
   getCultivationHeartMethodById,
   getProfessionHeartMethodById,
-  getSharedPassiveById,
 } from '../../data/heart-methods/heartMethodsCatalog'
-import {
-  ALL_TALENTS_BY_ID,
-  GREAT_WISDOM_TALENT_ID,
-  ORDINARY_APTITUDE_TALENT_ID,
-  STANDARD_TALENT_POOL_34,
-} from '../../data/talents/talentPoolCatalog'
 import {
   advanceBodyRefinementTier,
   advanceFiveOrganGrade,
@@ -33,26 +27,19 @@ import {
   unlockMeridianNode,
   type BodyStepOutcome,
 } from '../body/BodyProgressionSystem'
+import { BODY_MERIDIANS_MODULE_ID } from '../body/BodyMeridiansModule'
+import type { BodyChaptersV3State } from '../body/BodyMeridiansV3'
 import { resolveNguCanTrainingAttempt, type NguCanTrainingAttemptResult } from '../body/NguCanTrainingSystem'
-import { setQuanTheEnabled } from '../body/QuanTheDiversion'
 import type { EquipmentSlotId } from '../contracts/equipment'
 import type { NguCanTrainingGameId, ProgressionSlice } from '../contracts/progression'
 import type { SaveV1SlicesBundle } from '../contracts/saveSlices'
 import { evaluateCultivationProgress } from '../cultivation/CultivationSystem'
 import {
-  buyFromStarterMerchant,
-  createDefaultEquipmentSlice,
-  dissolveBagEquipment,
-  enhanceEquipmentSlot,
-  equipItemFromBag,
-  refineEquipmentItem,
-  socketGemOnEquippedSlot,
-  unequipSlotToBag,
-  unsocketGemFromEquippedSlot,
-  washEquipmentSubAffixes,
+  buyFromStarterMerchant, commitForgePreview, createDefaultEquipmentSlice,
+  discardForgePreview, toggleEquipmentItemLock,
 } from '../equipment/EquipmentSystem'
-import { isPlayerBareHanded } from '../equipment/UnarmedMastery'
 import type { RealmId } from '../foundation/realm'
+import type { GameKernel } from '../kernel/GameKernel'
 import {
   createDefaultProgressionSlice,
   equipCombatHeartMethodBox,
@@ -62,29 +49,40 @@ import {
   type HeartMethodSwitchResult,
 } from '../heart-method/HeartMethodSystem'
 import {
-  equipSharedPassive,
   respecHeartMethodNodes,
-  unequipSharedPassive,
   upgradeHeartMethodNode,
   type NodeRespecResult,
   type NodeUpgradeResult,
-  type PassiveEquipResult,
 } from '../nodes/NodeSystem'
 import { resolveJianghuProfile } from '../contracts/jianghu'
 import { MartialSectRegistry } from '../sect/MartialSectRegistry'
 import { isSectBranchNodeAllowed } from '../sect/MartialSectSystem'
 import {
   computeEffectiveInsight,
-  computeKarmaAlignmentStatus,
   computeNodeInsightDiscount,
 } from '../stats/JianghuProfile'
-import { pickPendingBreakthroughTalent, rollStarterTalent, type TalentRollCatalog } from '../talent/TalentSystem'
+import { computeSelfCultivatedBaseStats, type SelfCultivatedBaseStats } from '../stats/SelfCultivatedStats'
+import { UNIT_STATS_MODULE_ID, type UnitStatsLayer0State } from '../stats/UnitStatsModule'
+import type { XinfaPersistedState } from '../xinfa/XinfaContracts'
+import { XINFA_MODULE_ID } from '../xinfa/XinfaModule'
 
-const DEFAULT_TALENT_ROLL_CATALOG: TalentRollCatalog = {
-  pool34: STANDARD_TALENT_POOL_34,
-  ordinaryAptitudeId: ORDINARY_APTITUDE_TALENT_ID,
-  greatWisdomId: GREAT_WISDOM_TALENT_ID,
-  byId: ALL_TALENTS_BY_ID,
+export function resolveSessionSelfCultivatedStats(
+  slices: SaveV1SlicesBundle,
+  kernel?: GameKernel,
+): SelfCultivatedBaseStats {
+  const unitStats =
+    (kernel?.hasModule(UNIT_STATS_MODULE_ID)
+      ? kernel.getDetachedSlice<UnitStatsLayer0State>(UNIT_STATS_MODULE_ID)
+      : undefined) ?? slices.unitStatsV3
+  const bodyState =
+    (kernel?.hasModule(BODY_MERIDIANS_MODULE_ID)
+      ? kernel.getDetachedSlice<BodyChaptersV3State>(BODY_MERIDIANS_MODULE_ID)
+      : undefined) ?? slices.bodyChaptersV3
+  const xinfaState =
+    (kernel?.hasModule(XINFA_MODULE_ID)
+      ? kernel.getDetachedSlice<XinfaPersistedState>(XINFA_MODULE_ID)
+      : undefined) ?? slices.xinfaV3
+  return computeSelfCultivatedBaseStats(unitStats, bodyState, xinfaState)
 }
 
 export function ensureM2SlicesPresent(slices: SaveV1SlicesBundle): {
@@ -92,6 +90,11 @@ export function ensureM2SlicesPresent(slices: SaveV1SlicesBundle): {
   readonly equipment: NonNullable<SaveV1SlicesBundle['equipment']>
 } {
   if (!slices.progression) slices.progression = createDefaultProgressionSlice()
+  // Breakthrough talents purged in v3.2: clear any legacy talent fields on hydration/restore.
+  if (slices.progression.selectedTalentIds.length > 0) slices.progression.selectedTalentIds = []
+  if (slices.progression.pendingBreakthroughTalentChoices.length > 0) {
+    slices.progression.pendingBreakthroughTalentChoices = []
+  }
   if (!slices.equipment) slices.equipment = createDefaultEquipmentSlice()
   return { progression: slices.progression, equipment: slices.equipment }
 }
@@ -109,16 +112,11 @@ export function execAdvanceHiddenBodyTrial(
   })
 }
 
-export function rollStarterTalentIfNeeded(slices: SaveV1SlicesBundle, rng: () => number): string | null {
+export function rollStarterTalentIfNeeded(slices: SaveV1SlicesBundle, _rng: () => number): string | null {
   const { progression } = ensureM2SlicesPresent(slices)
-  if (progression.ordinaryAptitudeStarterSeedRolled || progression.selectedTalentIds.length > 0) {
-    return progression.selectedTalentIds[0] ?? null
-  }
-  return rollStarterTalent({
-    progressionSlice: progression,
-    catalog: DEFAULT_TALENT_ROLL_CATALOG,
-    roll01: rng,
-  }).rolledTalentId
+  progression.selectedTalentIds = []
+  progression.pendingBreakthroughTalentChoices = []
+  return null
 }
 
 export function execEquipCultivationMethod(
@@ -212,13 +210,12 @@ export function execUpgradeHeartMethodNode(
   ) {
     return { ok: false, reason: 'prerequisite_not_met', newLevel: 0, insightSpent: 0, insightRefundedByTalent: 0 }
   }
-  const hasRefundTalent = progression.selectedTalentIds.includes('don_ngo_nhat_niem')
   const jianghu = resolveJianghuProfile(slices.player.jianghu)
   const insightDiscountFraction = computeNodeInsightDiscount(computeEffectiveInsight(slices.player.baseStats.intelligence, jianghu.insight))
   return upgradeHeartMethodNode({
     playerSlice: slices.player, progressionSlice: progression, scope, techniqueId, nodes, nodeId,
     insightDiscountFraction, refundTriggerRoll: rng(),
-    refundChance: hasRefundTalent ? 0.2 : 0, refundFraction: hasRefundTalent ? 0.25 : 0,
+    refundChance: 0, refundFraction: 0,
   })
 }
 
@@ -235,36 +232,6 @@ export function execRespecHeartMethodNodes(
   const jianghu = resolveJianghuProfile(slices.player.jianghu)
   const insightDiscountFraction = computeNodeInsightDiscount(computeEffectiveInsight(slices.player.baseStats.intelligence, jianghu.insight))
   return respecHeartMethodNodes({ playerSlice: slices.player, progressionSlice: progression, scope, techniqueId, nodes, insightDiscountFraction })
-}
-
-export function execEquipSharedPassive(
-  slices: SaveV1SlicesBundle,
-  passiveId: string,
-  sectRegistry?: MartialSectRegistry,
-): PassiveEquipResult {
-  const { progression } = ensureM2SlicesPresent(slices)
-  if (slices.sect?.lockedSectPassiveIds.includes(passiveId)) {
-    return { ok: false, reason: 'passive_not_unlocked' }
-  }
-  const sectPassive = sectRegistry?.findPassive(passiveId)
-  const requiredOwner = sectPassive?.requiredSectId
-  const activeOwner = slices.player.sectId
-  if (sectPassive?.sectExclusive && requiredOwner && activeOwner !== requiredOwner) {
-    return { ok: false, reason: 'passive_not_unlocked' }
-  }
-  const resolvePassive = (id: string) => getSharedPassiveById(id) ?? sectRegistry?.findPassive(id)
-  return equipSharedPassive(
-    slices.player,
-    progression,
-    passiveId,
-    resolvePassive,
-    isPlayerBareHanded(slices.equipment, false),
-  )
-}
-
-export function execUnequipSharedPassive(slices: SaveV1SlicesBundle, passiveId: string): PassiveEquipResult {
-  const { progression } = ensureM2SlicesPresent(slices)
-  return unequipSharedPassive(progression, passiveId)
 }
 
 export function execAdvanceBodyRefinement(slices: SaveV1SlicesBundle): BodyStepOutcome {
@@ -320,11 +287,6 @@ export function execUpgradeFiveOrgan(slices: SaveV1SlicesBundle, organId: string
   })
 }
 
-export function execToggleQuanThe(slices: SaveV1SlicesBundle, enabled: boolean): boolean {
-  const { progression } = ensureM2SlicesPresent(slices)
-  return setQuanTheEnabled(progression, enabled)
-}
-
 export function execNguCanTraining(
   slices: SaveV1SlicesBundle,
   gameId: NguCanTrainingGameId,
@@ -356,11 +318,13 @@ export function execNguCanTraining(
 
 export function execPickBreakthroughTalent(
   slices: SaveV1SlicesBundle,
-  talentId: string,
-  replaceIndex?: number,
+  _talentId: string,
+  _replaceIndex?: number,
 ): boolean {
   const { progression } = ensureM2SlicesPresent(slices)
-  return pickPendingBreakthroughTalent(progression, talentId, replaceIndex)
+  progression.selectedTalentIds = []
+  progression.pendingBreakthroughTalentChoices = []
+  return false
 }
 
 export function execBuyMerchantItem(
@@ -369,30 +333,27 @@ export function execBuyMerchantItem(
   instanceId: string,
   sectRegistry?: MartialSectRegistry,
   zoneTaxExempt = false,
+  rng?: () => number,
 ) {
-  const { progression, equipment } = ensureM2SlicesPresent(slices)
-  const karmaDiscount = computeKarmaAlignmentStatus(
-    resolveJianghuProfile(slices.player.jianghu).karma,
-    slices.sect?.satKhi ?? 0,
-  ).merchantDiscountFraction
-  let discountRatio = (progression.selectedTalentIds.includes('tu_hai_vi_gia') ? 0.1 : 0) + karmaDiscount
-  let surchargeRatio = 0
-  const hook = sectRegistry?.get(slices.player.sectId)?.ports.merchantPriceHook
-  if (hook?.adjustMerchantPrice) {
-    const sectState = slices.player.sectId ? (slices.sect?.sectStateById[slices.player.sectId] ?? {}) : {}
-    const adjusted = hook.adjustMerchantPrice(entryId, 100, sectState)
-    if (Number.isFinite(adjusted) && adjusted < 100) discountRatio = Math.min(0.4, discountRatio + (100 - adjusted) / 100)
-    else if (Number.isFinite(adjusted) && adjusted > 100 && !zoneTaxExempt) surchargeRatio = Math.min(0.5, (adjusted - 100) / 100)
-  }
+  const { equipment } = ensureM2SlicesPresent(slices)
+  const priced = resolveFinalUnitCost({
+    slices,
+    entryId,
+    baseSilver: 100,
+    sectRegistry,
+    zoneTaxExempt,
+  })
   return buyFromStarterMerchant({
     slice: equipment,
     entryId,
-    playerRealmId: slices.player.realmId,
-    discountRatio,
-    surchargeRatio,
+    discountRatio: priced.discountRatio,
+    surchargeRatio: priced.surchargeRatio,
     instanceId,
+    ...(rng ? { rng } : {}),
   })
 }
 
-export { dissolveBagEquipment, enhanceEquipmentSlot, equipItemFromBag, refineEquipmentItem, socketGemOnEquippedSlot, unequipSlotToBag, unsocketGemFromEquippedSlot, washEquipmentSubAffixes }
+export {
+  commitForgePreview, discardForgePreview, toggleEquipmentItemLock,
+}
 export type { EquipmentSlotId }

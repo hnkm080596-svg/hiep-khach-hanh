@@ -1,76 +1,67 @@
 // Authoritative Pillar 4 Equipment domain: 7 slots (incl. mount #7), EnhanceCurve,
-// Wash/Refine/Dissolve with Set protection, Bag (100/500/20 overflow),
-// 10 2-purpose Wu Xing Gems, Cross-Tier 12 Set counting, and Silver NPC Merchant.
+// Wash/Refine/Dissolve, 4-page Bag (40/page + 20 overflow),
+// 3-Tier Wuxia Blueprint/Mineral Ladder, and Silver NPC Merchant.
 
 import {
-  EQUIPMENT_SET_BY_ID,
-} from '../../data/equipment/equipmentSetsCatalog'
+  BLUEPRINT_PASSIVE_BY_ID,
+  resolvePreciousMineralBonuses,
+} from '../../data/equipment/blueprintsAndMineralsCatalog'
+import { createEquipmentItemInstance } from '../../data/equipment/gemsAndItemsCatalog'
+import { STARTER_MERCHANT_BY_ID, STARTER_MERCHANT_CATALOG } from '../../data/shops/starterMerchantCatalog'
 import {
-  buildSlotBaseModifiers,
-  createEquipmentItemInstance,
-  SUB_AFFIX_POOL_KEYS,
-  WU_XING_GEM_BY_ID,
-} from '../../data/equipment/gemsAndItemsCatalog'
-import { STARTER_MERCHANT_BY_ID } from '../../data/shops/starterMerchantCatalog'
-import {
-  EQUIPMENT_BAG_SOFT_CAP,
-  EQUIPMENT_OVERFLOW_CAP,
-  EQUIPMENT_RARITIES,
-  EQUIPMENT_SLOT_IDS,
-  MAX_SLOT_ENHANCE_LEVEL,
-  SOCKETABLE_COMBAT_SLOTS,
-  type EquipmentItemInstance,
-  type EquipmentRarity,
-  type EquipmentSetDef,
-  type EquipmentSlice,
-  type EquipmentSlotId,
-  type SetActiveBonusDescriptor,
-  type SocketableSlotId,
-  type WuXingGemDef,
+  EQUIPMENT_OVERFLOW_CAP, EQUIPMENT_PROTECTION_CAP, EQUIPMENT_RARITIES,
+  EQUIPMENT_SLOT_IDS, MAX_SLOT_ENHANCE_LEVEL, SOCKETABLE_COMBAT_SLOTS,
+  type EquipmentItemInstance, type EquipmentRarity, type EquipmentSlice,
+  type EquipmentSlotId, type V3SubAffixEntry,
 } from '../contracts/equipment'
 import type { WeaponQualificationKey } from '../contracts/qualifications'
 import { inferWeaponQualificationFromTemplateId } from '../stats/QualificationSystem'
 import { isPlayerBareHanded } from './UnarmedMastery'
 import type { StatModifier } from '../contracts/stats'
-import { getRealmTierIndex, type RealmId } from '../foundation/realm'
+import type { SilverLedgerState } from '../contracts/professionEconomy'
+import { creditSilver } from '../economy/SilverLedger'
+import type { RealmId } from '../foundation/realm'
+import {
+  evaluateEquipmentStatRequirement,
+  type EquipmentStatRequirementResult,
+  type SelfCultivatedBaseStats,
+} from '../stats/SelfCultivatedStats'
+import { findItemAcrossAllPages, syncActivePageMirror } from './ChienBaoPhoSystem'
+import { getEquipmentBagCapacity } from './EquipmentBagPageSystem'
+import { canAddStorageStack } from './InventoryBagCatalog'
+import {
+  computeRefineSilverCost,
+  computeWashSilverCost,
+  refineV3SubAffixesUpward,
+  resolveCongTuongForgePerks,
+  rollV3SubAffixesForWash,
+} from './CongTuongForgePolicy'
+import { resolveItemForgeUses, v3SubAffixesToStatModifiers } from './V3SubAffixCatalog'
 
-export interface ResolvedEquipmentSetSummary {
-  readonly countsBySetId: Readonly<Record<string, number>>
-  readonly activeSets: readonly {
-    readonly setDef: EquipmentSetDef
-    readonly count: number
-    readonly unlockedBonuses: readonly SetActiveBonusDescriptor[]
-  }[]
-}
-
-export interface EffectiveSocketedGemEntry {
-  readonly slotId: SocketableSlotId
-  readonly gem: WuXingGemDef
-}
-
-export function createDefaultEquipmentSlice(initialSilver = 0): EquipmentSlice {
+export function createDefaultEquipmentSlice(
+  initialSilver = 0,
+): EquipmentSlice & { unlockedBagPages: number; unlockedStoragePages: number } {
   return {
     silver: Math.max(0, initialSilver),
     slotEnhanceLevels: {
-      weapon: 0,
-      helmet: 0,
-      armor: 0,
-      boots: 0,
-      ring: 0,
-      necklace: 0,
-      mount: 0,
+      weapon: 0, helmet: 0, armor: 0, boots: 0, ring: 0, necklace: 0, mount: 0,
     },
     equipped: {},
+    equipmentPages: { '0': {} },
+    activeEquipmentPageIndex: 0,
+    unlockedEquipmentPages: 1,
+    unlockedBagPages: 1,
+    unlockedStoragePages: 1,
+    mountState: { tier: 0, mountId: null },
     bag: [],
     overflowQueue: [],
     materials: {},
-    ownedGems: {},
   }
 }
 
-function getSlotEnhanceScale(level: number): number {
+function getSlotEnhanceScale(slotId: EquipmentSlotId, level: number): number {
   const clamped = Math.max(0, Math.min(MAX_SLOT_ENHANCE_LEVEL, level))
-  return 1 + clamped * 0.1
+  return slotId === 'mount' ? 1 + clamped * 0.01 : 1 + clamped * 0.04
 }
 
 function getSlotEnhanceSilverCost(currentLevel: number): number {
@@ -81,7 +72,7 @@ export function addEquipmentToBag(
   slice: EquipmentSlice,
   item: EquipmentItemInstance,
 ): { readonly ok: boolean; readonly destination: 'bag' | 'overflow' | 'full' } {
-  if (slice.bag.length < EQUIPMENT_BAG_SOFT_CAP) {
+  if (slice.bag.length < getEquipmentBagCapacity(slice)) {
     slice.bag.push(item)
     return { ok: true, destination: 'bag' }
   }
@@ -93,8 +84,9 @@ export function addEquipmentToBag(
 }
 
 function claimOverflowToBag(slice: EquipmentSlice): number {
+  const bagCapacity = getEquipmentBagCapacity(slice)
   let moved = 0
-  while (slice.overflowQueue.length > 0 && slice.bag.length < EQUIPMENT_BAG_SOFT_CAP) {
+  while (slice.overflowQueue.length > 0 && slice.bag.length < bagCapacity) {
     const next = slice.overflowQueue.shift()!
     slice.bag.push(next)
     moved += 1
@@ -105,10 +97,26 @@ function claimOverflowToBag(slice: EquipmentSlice): number {
 export function equipItemFromBag(
   slice: EquipmentSlice,
   instanceId: string,
-): { readonly ok: boolean; readonly reason?: 'not_found' | 'bag_and_overflow_full' } {
+  selfStats?: SelfCultivatedBaseStats,
+): {
+  readonly ok: boolean
+  readonly reason?:
+    | 'not_found'
+    | 'bag_and_overflow_full'
+    | 'mount_managed_by_ma_phu'
+    | 'stat_requirement_unmet'
+  readonly statRequirement?: EquipmentStatRequirementResult
+} {
   const bagIdx = slice.bag.findIndex((i) => i.instanceId === instanceId)
   if (bagIdx < 0) return { ok: false, reason: 'not_found' }
   const target = slice.bag[bagIdx]!
+  if (target.slotId === 'mount') return { ok: false, reason: 'mount_managed_by_ma_phu' }
+  if (selfStats !== undefined) {
+    const req = evaluateEquipmentStatRequirement(target, selfStats)
+    if (!req.met) {
+      return { ok: false, reason: 'stat_requirement_unmet', statRequirement: req }
+    }
+  }
   const prev = slice.equipped[target.slotId]
   slice.bag.splice(bagIdx, 1)
   slice.equipped[target.slotId] = target
@@ -121,28 +129,39 @@ export function equipItemFromBag(
       return { ok: false, reason: 'bag_and_overflow_full' }
     }
   }
+  syncActivePageMirror(slice)
   return { ok: true }
 }
 
 export function unequipSlotToBag(
   slice: EquipmentSlice,
   slotId: EquipmentSlotId,
-): { readonly ok: boolean; readonly reason?: 'empty_slot' | 'bag_and_overflow_full' } {
+): { readonly ok: boolean; readonly reason?: 'empty_slot' | 'bag_and_overflow_full' | 'mount_managed_by_ma_phu' } {
+  if (slotId === 'mount') return { ok: false, reason: 'mount_managed_by_ma_phu' }
   const current = slice.equipped[slotId]
   if (!current) return { ok: false, reason: 'empty_slot' }
   const added = addEquipmentToBag(slice, current)
   if (!added.ok) return { ok: false, reason: 'bag_and_overflow_full' }
   slice.equipped[slotId] = undefined
+  syncActivePageMirror(slice)
   return { ok: true }
 }
 
 export function enhanceEquipmentSlot(
   slice: EquipmentSlice,
   slotId: EquipmentSlotId,
-): { readonly ok: boolean; readonly reason?: 'max_level' | 'insufficient_silver'; readonly newLevel?: number } {
+  options?: { readonly congTuongScore?: number },
+): {
+  readonly ok: boolean
+  readonly reason?: 'max_level' | 'cong_tuong_cap_reached' | 'insufficient_silver' | 'mount_managed_by_ma_phu'
+  readonly newLevel?: number
+} {
+  if (slotId === 'mount') return { ok: false, reason: 'mount_managed_by_ma_phu' }
   const level = slice.slotEnhanceLevels[slotId]
   if (level >= MAX_SLOT_ENHANCE_LEVEL) return { ok: false, reason: 'max_level' }
-  const cost = getSlotEnhanceSilverCost(level)
+  const perks = resolveCongTuongForgePerks(options?.congTuongScore ?? 0)
+  if (level >= perks.maxSlotEnhanceLevel) return { ok: false, reason: 'cong_tuong_cap_reached' }
+  const cost = Math.max(1, Math.round(getSlotEnhanceSilverCost(level) * (1 - perks.silverFeeDiscountRate)))
   if (slice.silver < cost) return { ok: false, reason: 'insufficient_silver' }
   slice.silver -= cost
   const next = level + 1
@@ -151,182 +170,272 @@ export function enhanceEquipmentSlot(
 }
 
 function findItemByInstanceId(slice: EquipmentSlice, instanceId: string): EquipmentItemInstance | null {
-  for (const slotId of EQUIPMENT_SLOT_IDS) {
-    const eq = slice.equipped[slotId]
-    if (eq && eq.instanceId === instanceId) return eq
-  }
+  const equippedMatch = findItemAcrossAllPages(slice, instanceId)
+  if (equippedMatch) return equippedMatch.item
   return slice.bag.find((i) => i.instanceId === instanceId) ?? null
+}
+
+export function countLockedEquipmentItems(slice: EquipmentSlice): number {
+  const seenLockedIds = new Set<string>()
+  for (const slotId of SOCKETABLE_COMBAT_SLOTS) {
+    const eq = slice.equipped[slotId]
+    if (eq?.locked) seenLockedIds.add(eq.instanceId)
+  }
+  for (const page of Object.values(slice.equipmentPages ?? {})) {
+    for (const slotId of SOCKETABLE_COMBAT_SLOTS) {
+      const item = page?.[slotId]
+      if (item?.locked) seenLockedIds.add(item.instanceId)
+    }
+  }
+  for (const item of slice.bag) {
+    if (item.locked) seenLockedIds.add(item.instanceId)
+  }
+  for (const item of slice.overflowQueue) {
+    if (item.locked) seenLockedIds.add(item.instanceId)
+  }
+  return seenLockedIds.size
+}
+
+export function toggleEquipmentItemLock(
+  slice: EquipmentSlice,
+  instanceId: string,
+  nextLocked?: boolean,
+): { readonly ok: boolean; readonly locked?: boolean; readonly reason?: 'not_found' | 'protection_cap' } {
+  const item = findItemByInstanceId(slice, instanceId) ?? slice.overflowQueue.find((i) => i.instanceId === instanceId) ?? null
+  if (!item) return { ok: false, reason: 'not_found' }
+  const target = nextLocked ?? !Boolean(item.locked)
+  if (target === Boolean(item.locked)) return { ok: true, locked: target }
+  if (target && countLockedEquipmentItems(slice) >= EQUIPMENT_PROTECTION_CAP) return { ok: false, reason: 'protection_cap' }
+  item.locked = target
+  return { ok: true, locked: target }
+}
+
+export interface WashEquipmentOptions {
+  readonly congTuongScore?: number
+  readonly lockedIndices?: readonly number[]
+  readonly commitImmediately?: boolean
+  readonly nowMs?: number
 }
 
 export function washEquipmentSubAffixes(
   slice: EquipmentSlice,
   instanceId: string,
   rng: () => number,
-): { readonly ok: boolean; readonly reason?: 'not_found' | 'insufficient_silver' } {
+  options?: WashEquipmentOptions,
+): {
+  readonly ok: boolean
+  readonly reason?: 'not_found' | 'no_sub_affixes' | 'no_forge_uses' | 'insufficient_silver'
+  readonly previewPending?: boolean
+} {
   const item = findItemByInstanceId(slice, instanceId)
   if (!item) return { ok: false, reason: 'not_found' }
-  const cost = 40 * (item.tierIndex + 1)
+  if (!item.v3SubAffixes || item.v3SubAffixes.length === 0) {
+    return { ok: false, reason: 'no_sub_affixes' }
+  }
+  const forge = resolveItemForgeUses(item)
+  if (forge.remaining <= 0) {
+    return { ok: false, reason: 'no_forge_uses' }
+  }
+  const congTuongScore = options?.congTuongScore ?? 0
+  const lockedIndices = options?.lockedIndices ?? []
+  const rolled = rollV3SubAffixesForWash({
+    item,
+    lockedIndices,
+    congTuongScore,
+    rng,
+  })
+  const cost = computeWashSilverCost({
+    tierIndex: item.tierIndex,
+    lockedCount: rolled.appliedLockedIndices.length,
+    congTuongScore,
+  })
   if (slice.silver < cost) return { ok: false, reason: 'insufficient_silver' }
   slice.silver -= cost
+  item.forgeUsesTotal = forge.total
+  item.forgeUsesRemaining = forge.remaining - 1
 
-  const count = 1 + Math.min(3, EQUIPMENT_RARITIES.indexOf(item.rarity))
-  const tierScale = Math.pow(10, Math.min(3, Math.max(0, item.tierIndex)))
-  const nextAffixes: StatModifier[] = []
-  for (let i = 0; i < count; i += 1) {
-    const statIdx = Math.min(SUB_AFFIX_POOL_KEYS.length - 1, Math.floor(rng() * SUB_AFFIX_POOL_KEYS.length))
-    const stat = SUB_AFFIX_POOL_KEYS[statIdx]!
-    const flatValue =
-      stat === 'speed' ? 4 + Math.floor(rng() * 9) : Math.round((8 + Math.floor(rng() * 15)) * tierScale)
-    nextAffixes.push({
-      id: `${item.instanceId}_sub_${i}`,
-      sourceId: item.templateId,
-      sourceType: 'equipment',
-      stat,
-      flat: flatValue,
-    })
+  if (options?.commitImmediately === false) {
+    slice.pendingForgePreview = {
+      instanceId: item.instanceId,
+      kind: 'wash',
+      lockedIndices: rolled.appliedLockedIndices,
+      candidateV3SubAffixes: rolled.entries,
+      createdAtMs: Math.max(0, options?.nowMs ?? 0),
+    }
+    return { ok: true, previewPending: true }
   }
-  item.subAffixes = nextAffixes
+
+  item.v3SubAffixes = rolled.entries
+  item.subAffixes = v3SubAffixesToStatModifiers(item)
+  if (slice.pendingForgePreview?.instanceId === item.instanceId) {
+    slice.pendingForgePreview = undefined
+  }
+  return { ok: true, previewPending: false }
+}
+
+export function commitForgePreview(
+  slice: EquipmentSlice,
+  instanceId?: string,
+): { readonly ok: boolean; readonly reason?: 'no_pending_preview' | 'not_found' } {
+  const preview = slice.pendingForgePreview
+  if (!preview || (instanceId && preview.instanceId !== instanceId)) {
+    return { ok: false, reason: 'no_pending_preview' }
+  }
+  const item = findItemByInstanceId(slice, preview.instanceId)
+  if (!item) {
+    slice.pendingForgePreview = undefined
+    return { ok: false, reason: 'not_found' }
+  }
+  item.v3SubAffixes = preview.candidateV3SubAffixes.map((e) => ({ ...e }))
+  item.subAffixes = v3SubAffixesToStatModifiers(item)
+  slice.pendingForgePreview = undefined
   return { ok: true }
 }
 
+export function discardForgePreview(slice: EquipmentSlice): boolean {
+  if (!slice.pendingForgePreview) return false
+  slice.pendingForgePreview = undefined
+  return true
+}
+
+export interface RefineEquipmentOptions {
+  readonly congTuongScore?: number
+  readonly rng?: () => number
+}
+
+// Strict monotonic-upward Tinh Luyen (Owner Ruling #5): never alters rarity or line count; only raises sub-affix values.
 export function refineEquipmentItem(
   slice: EquipmentSlice,
   instanceId: string,
-): { readonly ok: boolean; readonly reason?: 'not_found' | 'max_rarity' | 'insufficient_silver'; readonly rarity?: EquipmentRarity } {
+  options?: RefineEquipmentOptions,
+): {
+  readonly ok: boolean
+  readonly reason?: 'not_found' | 'no_sub_affixes' | 'no_forge_uses' | 'already_max_refined' | 'insufficient_silver'
+  readonly rarity?: EquipmentRarity
+} {
   const item = findItemByInstanceId(slice, instanceId)
   if (!item) return { ok: false, reason: 'not_found' }
-  const rarityIdx = EQUIPMENT_RARITIES.indexOf(item.rarity)
-  if (rarityIdx < 0 || rarityIdx >= EQUIPMENT_RARITIES.length - 1) {
-    return { ok: false, reason: 'max_rarity' }
+  if (!item.v3SubAffixes || item.v3SubAffixes.length === 0) {
+    return { ok: false, reason: 'no_sub_affixes' }
   }
-  const cost = 100 * (rarityIdx + 1) * (item.tierIndex + 1)
+  const forge = resolveItemForgeUses(item)
+  if (forge.remaining <= 0) {
+    return { ok: false, reason: 'no_forge_uses' }
+  }
+  const congTuongScore = options?.congTuongScore ?? 0
+  const rng = options?.rng ?? (() => 0.5)
+
+  const refined = refineV3SubAffixesUpward({
+    item,
+    congTuongScore,
+    rng,
+  })
+  if (!refined.anyStatIncreased) {
+    return { ok: false, reason: 'already_max_refined' }
+  }
+  const cost = computeRefineSilverCost({
+    tierIndex: item.tierIndex,
+    rarity: item.rarity,
+    congTuongScore,
+  })
   if (slice.silver < cost) return { ok: false, reason: 'insufficient_silver' }
   slice.silver -= cost
-  const nextRarity = EQUIPMENT_RARITIES[rarityIdx + 1]!
-  item.rarity = nextRarity
-  item.baseModifiers = buildSlotBaseModifiers(item.templateId, item.slotId, item.tierIndex, nextRarity)
-  return { ok: true, rarity: nextRarity }
+  item.forgeUsesTotal = forge.total
+  item.forgeUsesRemaining = forge.remaining - 1
+
+  item.v3SubAffixes = refined.entries
+  item.subAffixes = v3SubAffixesToStatModifiers(item)
+  return { ok: true, rarity: item.rarity }
+}
+
+function capDissolveSilverByMerchantCatalog(item: EquipmentItemInstance, rawSilver: number): number {
+  const matched = STARTER_MERCHANT_CATALOG.filter((e) => e.templateId === item.templateId)
+  if (matched.length === 0) return rawSilver
+  let minMerchantPrice = Number.POSITIVE_INFINITY
+  for (const entry of matched) {
+    if (entry.silverPrice < minMerchantPrice) minMerchantPrice = entry.silverPrice
+  }
+  // Even with max 40% merchant discount (0.60x price), 0.45x base keeps dissolve <= 0.75x purchase silver (zero arbitrage).
+  return Math.max(1, Math.min(rawSilver, Math.floor(minMerchantPrice * 0.45)))
 }
 
 export function dissolveBagEquipment(
   slice: EquipmentSlice,
   instanceId: string,
-): { readonly ok: boolean; readonly reason?: 'not_found' | 'protected_set_piece'; readonly silverGained?: number } {
+  ledgerContext?: {
+    readonly ledger: SilverLedgerState
+    readonly selfLucCanSum?: number
+    readonly nowMs: number
+    readonly congTuongScore?: number
+  },
+  congTuongScoreArg?: number,
+): {
+  readonly ok: boolean
+  readonly reason?: 'not_found' | 'locked_item' | 'mount_cannot_dissolve'
+  readonly silverGained?: number
+} {
   const idx = slice.bag.findIndex((i) => i.instanceId === instanceId)
   if (idx < 0) return { ok: false, reason: 'not_found' }
   const item = slice.bag[idx]!
-  if (item.isSetPieceProtected || item.setId !== undefined) {
-    return { ok: false, reason: 'protected_set_piece' }
-  }
-  if (item.socketedGemId) {
-    slice.ownedGems[item.socketedGemId] = (slice.ownedGems[item.socketedGemId] ?? 0) + 1
-  }
+  if (item.slotId === 'mount') return { ok: false, reason: 'mount_cannot_dissolve' }
+  if (item.locked) return { ok: false, reason: 'locked_item' }
   slice.bag.splice(idx, 1)
   const rarityIdx = Math.max(0, EQUIPMENT_RARITIES.indexOf(item.rarity))
-  const silverGained = 25 * (rarityIdx + 1) * (item.tierIndex + 1)
-  slice.silver += silverGained
+  const baseSalvage = 25 * (rarityIdx + 1) * (item.tierIndex + 1)
+  const score = congTuongScoreArg ?? ledgerContext?.congTuongScore ?? 0
+  const perks = resolveCongTuongForgePerks(score)
+  const yieldMult = item.origin === 'merchant' ? 1 : perks.dissolveYieldMultiplier
+  const scaledSalvage = Math.max(1, Math.round(baseSalvage * yieldMult))
+  const rawSilver = item.origin === 'merchant' ? capDissolveSilverByMerchantCatalog(item, scaledSalvage) : scaledSalvage
+  let silverGained = rawSilver
+  if (ledgerContext) {
+    silverGained = creditSilver(
+      slice,
+      ledgerContext.ledger,
+      rawSilver,
+      'general',
+      ledgerContext.selfLucCanSum ?? 0,
+      ledgerContext.nowMs,
+    ).credited
+  } else {
+    slice.silver += rawSilver
+  }
   slice.materials.iron_scrap = (slice.materials.iron_scrap ?? 0) + rarityIdx + 1
   claimOverflowToBag(slice)
   return { ok: true, silverGained }
 }
 
-export function socketGemOnEquippedSlot(
-  slice: EquipmentSlice,
+function collectSingleSlotStatModifiers(
   slotId: EquipmentSlotId,
-  gemId: string,
-): { readonly ok: boolean; readonly reason?: 'mount_not_socketable' | 'no_item' | 'unknown_gem' | 'slot_not_allowed' | 'no_gem_owned' } {
-  if (slotId === 'mount') return { ok: false, reason: 'mount_not_socketable' }
-  const item = slice.equipped[slotId]
-  if (!item) return { ok: false, reason: 'no_item' }
-  const gem = WU_XING_GEM_BY_ID.get(gemId)
-  if (!gem) return { ok: false, reason: 'unknown_gem' }
-  if (!gem.allowedSlots.includes(slotId)) return { ok: false, reason: 'slot_not_allowed' }
-  if ((slice.ownedGems[gemId] ?? 0) < 1) return { ok: false, reason: 'no_gem_owned' }
-
-  if (item.socketedGemId) {
-    slice.ownedGems[item.socketedGemId] = (slice.ownedGems[item.socketedGemId] ?? 0) + 1
+  item: EquipmentItemInstance,
+  slotEnhanceLevel: number | undefined,
+  mods: StatModifier[],
+): void {
+  const scale = getSlotEnhanceScale(slotId, slotEnhanceLevel ?? 0)
+  for (const m of item.baseModifiers) {
+    mods.push({
+      ...m,
+      ...(m.flat !== undefined ? { flat: Math.round(m.flat * scale * 100) / 100 } : {}),
+      ...(m.percent !== undefined ? { percent: Math.round(m.percent * scale * 1000) / 1000 } : {}),
+    })
   }
-  slice.ownedGems[gemId] = (slice.ownedGems[gemId] ?? 0) - 1
-  item.socketedGemId = gemId
-  return { ok: true }
-}
-
-export function unsocketGemFromEquippedSlot(
-  slice: EquipmentSlice,
-  slotId: EquipmentSlotId,
-): boolean {
-  if (slotId === 'mount') return false
-  const item = slice.equipped[slotId]
-  if (!item || !item.socketedGemId) return false
-  const gemId = item.socketedGemId
-  slice.ownedGems[gemId] = (slice.ownedGems[gemId] ?? 0) + 1
-  item.socketedGemId = undefined
-  return true
-}
-
-export function resolveEffectiveSocketedGems(slice: EquipmentSlice): readonly EffectiveSocketedGemEntry[] {
-  const seenGemIds = new Set<string>()
-  const effective: EffectiveSocketedGemEntry[] = []
-  // Deduplicate duplicate gems: only the first matching gem in priority combat slot order counts.
-  for (const slotId of SOCKETABLE_COMBAT_SLOTS) {
-    const item = slice.equipped[slotId]
-    if (!item?.socketedGemId || seenGemIds.has(item.socketedGemId)) continue
-    const gem = WU_XING_GEM_BY_ID.get(item.socketedGemId)
-    if (!gem) continue
-    seenGemIds.add(gem.gemId)
-    effective.push({ slotId, gem })
+  const hasV3Subs = Boolean(item.v3SubAffixes && item.v3SubAffixes.length > 0)
+  mods.push(...(hasV3Subs ? v3SubAffixesToStatModifiers(item) : item.subAffixes))
+  if (slotId === 'mount') return
+  if (item.infusedMineralId) {
+    mods.push(...resolvePreciousMineralBonuses(item.infusedMineralId, item.tierIndex, slotId).statModifiers)
   }
-  return effective
-}
-
-export function resolveEquippedSets(slice: EquipmentSlice): ResolvedEquipmentSetSummary {
-  const counts: Record<string, number> = {}
-  // Cross-Tier Set Counting: items with matching setId across ANY tiers stack together.
-  for (const slotId of EQUIPMENT_SLOT_IDS) {
-    const item = slice.equipped[slotId]
-    if (!item?.setId) continue
-    counts[item.setId] = (counts[item.setId] ?? 0) + 1
+  if (item.blueprintPassiveId) {
+    const passive = BLUEPRINT_PASSIVE_BY_ID[item.blueprintPassiveId]
+    if (passive) mods.push(...passive.legacyModifiers)
   }
-
-  const activeSets: {
-    readonly setDef: EquipmentSetDef
-    readonly count: number
-    readonly unlockedBonuses: readonly SetActiveBonusDescriptor[]
-  }[] = []
-
-  const bareHanded = isPlayerBareHanded(slice)
-  for (const [setId, count] of Object.entries(counts)) {
-    const setDef = EQUIPMENT_SET_BY_ID.get(setId)
-    if (!setDef) continue
-    // Vo Khi Quyen Y: when bare-handed, 5 matching non-weapon pieces activate the 6-piece bonus.
-    const effectiveCount = bareHanded && count >= 5 ? Math.max(count, 6) : count
-    const unlockedBonuses = setDef.bonuses.filter((b) => effectiveCount >= b.threshold)
-    if (unlockedBonuses.length > 0) {
-      activeSets.push({ setDef, count, unlockedBonuses })
-    }
-  }
-
-  return { countsBySetId: counts, activeSets }
 }
 
 export function aggregateEquipmentStatModifiers(slice: EquipmentSlice): StatModifier[] {
   const mods: StatModifier[] = []
   for (const slotId of EQUIPMENT_SLOT_IDS) {
     const item = slice.equipped[slotId]
-    if (!item) continue
-    const scale = getSlotEnhanceScale(slice.slotEnhanceLevels[slotId])
-    for (const m of item.baseModifiers) {
-      mods.push({
-        ...m,
-        ...(m.flat !== undefined ? { flat: Math.round(m.flat * scale * 100) / 100 } : {}),
-        ...(m.percent !== undefined ? { percent: Math.round(m.percent * scale * 1000) / 1000 } : {}),
-      })
-    }
-    mods.push(...item.subAffixes)
-  }
-
-  for (const entry of resolveEffectiveSocketedGems(slice)) {
-    mods.push(...entry.gem.socketModifiers)
+    if (item) collectSingleSlotStatModifiers(slotId, item, slice.slotEnhanceLevels[slotId], mods)
   }
   return mods
 }
@@ -334,38 +443,65 @@ export function aggregateEquipmentStatModifiers(slice: EquipmentSlice): StatModi
 export function buyFromStarterMerchant(input: {
   readonly slice: EquipmentSlice
   readonly entryId: string
-  readonly playerRealmId: RealmId
+  readonly playerRealmId?: RealmId
   readonly discountRatio?: number
   readonly surchargeRatio?: number
   readonly instanceId: string
+  readonly rng?: () => number
+  readonly v3SubAffixes?: readonly V3SubAffixEntry[]
 }): {
   readonly ok: boolean
-  readonly reason?: 'unknown_entry' | 'realm_locked' | 'insufficient_silver' | 'bag_full'
+  readonly reason?: 'unknown_entry' | 'insufficient_silver' | 'bag_full'
   readonly item?: EquipmentItemInstance
+  readonly materialId?: string
+  readonly materialQty?: number
   readonly finalPrice?: number
 } {
   const entry = STARTER_MERCHANT_BY_ID.get(input.entryId)
   if (!entry) return { ok: false, reason: 'unknown_entry' }
-  if (
-    entry.minRealmId &&
-    getRealmTierIndex(input.playerRealmId) < getRealmTierIndex(entry.minRealmId)
-  ) {
-    return { ok: false, reason: 'realm_locked' }
-  }
   const discount = Math.max(0, Math.min(0.4, input.discountRatio ?? 0))
   const surcharge = Math.max(0, Math.min(0.5, input.surchargeRatio ?? 0))
   const finalPrice = Math.max(1, Math.round(entry.silverPrice * (1 - discount) * (1 + surcharge)))
   if (input.slice.silver < finalPrice) return { ok: false, reason: 'insufficient_silver' }
 
+  if (entry.entryKind === 'material' && entry.materialId) {
+    const qty = Math.max(1, Math.trunc(entry.materialQty ?? 1))
+    if (
+      !canAddStorageStack({
+        equipment: input.slice,
+        itemId: entry.materialId,
+        amount: qty,
+      })
+    ) {
+      return { ok: false, reason: 'bag_full' }
+    }
+    input.slice.silver -= finalPrice
+    input.slice.materials[entry.materialId] = (input.slice.materials[entry.materialId] ?? 0) + qty
+    return { ok: true, materialId: entry.materialId, materialQty: qty, finalPrice }
+  }
+
+  const rng = input.rng ?? Math.random
+  const rawRoll = rng()
+  const unitRoll = Number.isFinite(rawRoll) ? Math.max(0, Math.min(0.999999, rawRoll)) : 0.5
+  const baseRollFactor = Number((0.9 + unitRoll * 0.2).toFixed(4))
+  const slotId = entry.slotId ?? 'weapon'
   const item = createEquipmentItemInstance({
     instanceId: input.instanceId,
     templateId: entry.templateId,
     nameKey: entry.nameKey,
-    slotId: entry.slotId,
+    slotId,
     ...(entry.weaponType ? { weaponType: entry.weaponType } : {}),
     tierIndex: entry.tierIndex,
-    rarity: entry.rarity,
+    rarity: 'common',
     origin: 'merchant',
+    tierOrigin: 'merchant',
+    baseRollFactor,
+    forgeUsesTotal: 2,
+    forgeUsesRemaining: 2,
+    rng,
+    ...(input.v3SubAffixes !== undefined
+      ? { v3SubAffixes: input.v3SubAffixes }
+      : { subAffixRollOptions: { minSubAffixCount: 1, maxSubAffixCount: 1 } }),
   })
   const added = addEquipmentToBag(input.slice, item)
   if (!added.ok) return { ok: false, reason: 'bag_full' }

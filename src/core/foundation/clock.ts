@@ -17,5 +17,6 @@ export const CLAIM_POOL_FULL_REFILL_SECONDS = 24 * 3600
 
 // Integer Chu Thien cycle conversions aligned to the 8h offline cap.
 export const CHU_THIEN_MINOR_SECONDS = 60
+export const CHU_THIEN_MEDITATION_CYCLE_SECONDS = 1440
 export const CHU_THIEN_MAJOR_SECONDS = 3600
 export const CHU_THIEN_PERFECT_SECONDS = 28_800

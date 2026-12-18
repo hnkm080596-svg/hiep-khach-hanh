@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   ELEMENT_QUALIFICATION_KEYS,
-  QUALIFICATION_CAP_BY_REALM,
+  GLOBAL_QUALIFICATION_CAP,
   WEAPON_QUALIFICATION_KEYS,
   createDefaultQualificationProfile,
   qualificationProfileSchema,
@@ -17,13 +17,13 @@ import {
   applyQualificationGains,
   computeSameStyleDissolveReduction,
   computeSpecializationBonus,
-  getQualificationCapForRealm,
+  getGlobalQualificationCap,
   meetsQualificationRequirement,
   resolveArchetypeWeaponQualification,
 } from './QualificationSystem'
 
 describe('Tier 1: Weapon (6) x Wu Xing (5) Qualifications', () => {
-  it('defines exact 6 weapon and 5 Wu Xing canonical keys with realm-clamped 2-decimal gains', () => {
+  it('defines exact 6 weapon and 5 Wu Xing canonical keys with unified global cap 2-decimal gains', () => {
     expect(WEAPON_QUALIFICATION_KEYS).toEqual([
       'fist',
       'sword',
@@ -38,23 +38,21 @@ describe('Tier 1: Weapon (6) x Wu Xing (5) Qualifications', () => {
     expect(qualificationProfileSchema.safeParse(fresh).success).toBe(true)
     expect(resolveQualificationProfile(undefined)).toEqual(fresh)
 
-    const postnatalGained = applyQualificationGains({
+    const gained = applyQualificationGains({
       profile: fresh,
-      realmId: 'postnatal',
-      weaponDeltas: { sword: 12.345, fist: 999 },
-      elementDeltas: { earth: 40.5, metal: 999 },
+      weaponDeltas: { sword: 12.345, fist: 99_999 },
+      elementDeltas: { earth: 40.5, metal: 99_999 },
     })
-    expect(postnatalGained.weapons.sword).toBe(12.35)
-    expect(postnatalGained.weapons.fist).toBe(QUALIFICATION_CAP_BY_REALM.postnatal)
-    expect(postnatalGained.elements.earth).toBe(40.5)
-    expect(postnatalGained.elements.metal).toBe(getQualificationCapForRealm('postnatal'))
+    expect(gained.weapons.sword).toBe(12.35)
+    expect(gained.weapons.fist).toBe(GLOBAL_QUALIFICATION_CAP)
+    expect(gained.elements.earth).toBe(40.5)
+    expect(gained.elements.metal).toBe(getGlobalQualificationCap())
 
-    const innateGained = applyQualificationGains({
-      profile: postnatalGained,
-      realmId: 'innate',
+    const moreSword = applyQualificationGains({
+      profile: gained,
       weaponDeltas: { sword: 200 },
     })
-    expect(innateGained.weapons.sword).toBe(150)
+    expect(moreSword.weapons.sword).toBe(212.35)
   })
 
   it('computes bounded Specialization Bonus (<= +20%) without locking untrained weapon swaps', () => {
@@ -106,7 +104,6 @@ describe('Tier 1: Weapon (6) x Wu Xing (5) Qualifications', () => {
 
   it('evaluates qualification threshold requirements cleanly for Dual-Seal affixes', () => {
     const profile = applyQualificationGains({
-      realmId: 'innate',
       weaponDeltas: { sword: 120 },
       elementDeltas: { earth: 80 },
     })

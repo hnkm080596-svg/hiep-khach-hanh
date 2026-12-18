@@ -6,13 +6,6 @@ import type { WorldSlice } from '../contracts/saveSlices'
 import type { EntityVitalsSystem } from '../combat/EntityVitalsSystem'
 import type { WorldEnemyActor } from './WorldCombatEnemyAi'
 
-const TIER_EXP_MULTIPLIER: Readonly<Record<WorldEnemyTier, number>> = {
-  normal: 1,
-  elite: 2.5,
-  leader: 4,
-  boss: 8,
-}
-
 const TIER_BASE_SILVER_REWARD: Readonly<Record<WorldEnemyTier, number>> = {
   normal: 18,
   elite: 45,
@@ -54,6 +47,7 @@ export class WorldCombatSettlement {
     readonly remainingAliveInSpawn: number
     readonly worldSlice: WorldSlice
     readonly nowMs: number
+    readonly fortuneYieldBonusRate?: number
   }): WorldKillSettlementOutcome {
     const { enemy, killerId, baseExpReward, remainingAliveInSpawn, worldSlice, nowMs } = input
 
@@ -68,9 +62,8 @@ export class WorldCombatSettlement {
     this.vitals.markDefeated(enemy.combatEntity, killerId)
     enemy.actorState = 'dead'
 
-    const tierMult = TIER_EXP_MULTIPLIER[enemy.spawnSpec.tier] ?? 1
     const safeBaseExp = Number.isFinite(baseExpReward) ? Math.max(0, baseExpReward) : 0
-    const combatExpGained = Math.round(safeBaseExp * tierMult)
+    const combatExpGained = Math.round(safeBaseExp)
 
     let packCleared = false
     const spawnId = enemy.spawnSpec.spawnId
@@ -82,7 +75,8 @@ export class WorldCombatSettlement {
     }
 
     const baseSilver = TIER_BASE_SILVER_REWARD[enemy.spawnSpec.tier] ?? 18
-    const silverReward = Math.round(baseSilver * (1 + Math.max(0, enemy.spawnSpec.zoneTierIndex) * 0.5))
+    const fortuneMult = 1 + Math.max(0, Math.min(1, Number.isFinite(input.fortuneYieldBonusRate) ? (input.fortuneYieldBonusRate ?? 0) : 0))
+    const silverReward = Math.round(baseSilver * (1 + Math.max(0, enemy.spawnSpec.zoneTierIndex) * 0.5) * fortuneMult)
 
     return {
       settled: true,

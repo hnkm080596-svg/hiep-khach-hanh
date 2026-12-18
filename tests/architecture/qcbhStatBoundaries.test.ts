@@ -12,10 +12,11 @@ import { WEAPON_QUALIFICATION_KEYS } from '@/core/contracts/qualifications'
 import type { StatModifier } from '@/core/contracts/stats'
 import { createDefaultMartialSectRegistry } from '@/core/sect/defaultSectRegistry'
 import { INVARIANT_CONSIGNMENT_TAX_RATE } from '@/core/stats/JianghuProfile'
-import { SUB_AFFIX_POOL_KEYS, WU_XING_GEM_CATALOG } from '@/data/equipment/gemsAndItemsCatalog'
+import { PRECIOUS_MINERAL_CATALOG } from '@/data/equipment/blueprintsAndMineralsCatalog'
+import { SUB_AFFIX_POOL_KEYS } from '@/data/equipment/gemsAndItemsCatalog'
 import { CANONICAL_DUAL_SEAL_AFFIXES } from '@/data/heart-methods/dualSealAffixCatalog'
 import { COMBAT_HEART_METHODS } from '@/data/heart-methods/heartMethodsCatalog'
-import { MING_JI_INSCRIPTIONS } from '@/data/natal-weapon/natalWeaponCatalog'
+import { MING_JI_CATALOG_13 } from '@/core/mingji/MingJiCatalog'
 
 const ROOT = resolve(process.cwd())
 
@@ -48,9 +49,10 @@ describe('architecture: QCBH Online Wuxia 4-tier stat boundaries', () => {
     expect(violations).toEqual([])
   })
 
-  it('enforces zero sectId branches in DualSealAffixRunner and dualSealAffixCatalog (Rule A13)', () => {
+  it('enforces zero sectId branches in XinfaDeck, CombatActionGuard, and dualSealAffixCatalog (Rule A13)', () => {
     const files = [
-      join(ROOT, 'src', 'core', 'nodes', 'DualSealAffixRunner.ts'),
+      join(ROOT, 'src', 'core', 'xinfa', 'XinfaDeck.ts'),
+      join(ROOT, 'src', 'core', 'combat', 'CombatActionGuard.ts'),
       join(ROOT, 'src', 'data', 'heart-methods', 'dualSealAffixCatalog.ts'),
     ]
     for (const file of files) {
@@ -64,13 +66,13 @@ describe('architecture: QCBH Online Wuxia 4-tier stat boundaries', () => {
     expect(INVARIANT_CONSIGNMENT_TAX_RATE).toBe(0.1)
   })
 
-  it('requires explicit weaponQualification across all 19 combat kits covering 6/6 weapon tracks', () => {
+  it('requires explicit weaponQualification across all 20 combat kits covering 6/6 weapon tracks', () => {
     const registry = createDefaultMartialSectRegistry()
     const sectBoxes = registry
       .listRegisteredIds()
       .flatMap((id) => registry.get(id)?.content?.combatBoxes ?? [])
     const allBoxes = [...COMBAT_HEART_METHODS, ...sectBoxes]
-    expect(allBoxes.length).toBe(19)
+    expect(allBoxes.length).toBe(20)
     const coveredWeapons = new Set<string>()
     for (const box of allBoxes) {
       expect(box.weaponQualification).toBeTruthy()
@@ -81,7 +83,7 @@ describe('architecture: QCBH Online Wuxia 4-tier stat boundaries', () => {
     }
   })
 
-  it('forbids sub-1 fractional *Penetration modifiers across all combat kits, passives, gems, and natal inscriptions', () => {
+  it('forbids sub-1 fractional *Penetration modifiers across all combat kits, passives, minerals, and natal inscriptions', () => {
     const registry = createDefaultMartialSectRegistry()
     const sectBoxes = registry
       .listRegisteredIds()
@@ -98,11 +100,20 @@ describe('architecture: QCBH Online Wuxia 4-tier stat boundaries', () => {
     for (const passive of sectPassives) {
       for (const mod of passive.modifiers) allMods.push({ owner: passive.passiveId, mod })
     }
-    for (const gem of WU_XING_GEM_CATALOG) {
-      for (const mod of gem.socketModifiers) allMods.push({ owner: gem.gemId, mod })
-    }
-    for (const mingJi of Object.values(MING_JI_INSCRIPTIONS)) {
-      for (const mod of mingJi.statModifiers) allMods.push({ owner: mingJi.characterId, mod })
+    expect(PRECIOUS_MINERAL_CATALOG).toHaveLength(7)
+    for (const mingJi of MING_JI_CATALOG_13) {
+      for (const [stat, flat] of Object.entries(mingJi.mainFlatStats ?? {})) {
+        allMods.push({
+          owner: mingJi.wordId,
+          mod: { id: `${mingJi.wordId}_flat_${stat}`, sourceId: mingJi.wordId, sourceType: 'equipment', stat: stat as StatModifier['stat'], flat },
+        })
+      }
+      for (const [stat, flat] of Object.entries(mingJi.mainPctStats ?? {})) {
+        allMods.push({
+          owner: mingJi.wordId,
+          mod: { id: `${mingJi.wordId}_pct_${stat}`, sourceId: mingJi.wordId, sourceType: 'equipment', stat: stat as StatModifier['stat'], flat },
+        })
+      }
     }
     const fractionalPens = allMods.filter(
       ({ mod }) =>

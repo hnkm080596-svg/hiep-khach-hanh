@@ -9,6 +9,9 @@ export const SKILL_SLOT_IDS = ['auto', 'special', 'agile', 'ultimate'] as const
 export const skillSlotIdSchema = z.enum(SKILL_SLOT_IDS)
 export type SkillSlotId = z.infer<typeof skillSlotIdSchema>
 
+export const CONTROL_SCHEME_IDS = ['mouse_keyboard', 'keyboard_only'] as const
+export type ControlSchemeId = (typeof CONTROL_SCHEME_IDS)[number]
+
 const DAMAGE_TYPES = ['physical', 'primordial', 'elemental'] as const
 export const damageTypeSchema = z.enum(DAMAGE_TYPES)
 export type DamageType = z.infer<typeof damageTypeSchema>
@@ -22,15 +25,21 @@ export const worldPointSchema = z
 
 export const combatCommandSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('move_direction'), dx: z.number().finite(), dy: z.number().finite() }).strict(),
-  z.object({ kind: z.literal('move_to_point'), point: worldPointSchema }).strict(),
+  z.object({ kind: z.literal('move_to'), target: worldPointSchema, stopRadiusPx: z.number().finite().positive().optional() }).strict(),
   z.object({ kind: z.literal('stop_move') }).strict(),
   z.object({ kind: z.literal('select_target'), actorId: z.string().min(1).nullable(), engage: z.boolean().optional() }).strict(),
-  z.object({ kind: z.literal('cast_skill'), slotId: skillSlotIdSchema, aimPoint: worldPointSchema.nullable().optional() }).strict(),
+  z.object({
+    kind: z.literal('cast_skill'),
+    slotId: skillSlotIdSchema,
+    aimPoint: worldPointSchema.nullable().optional(),
+    steerDirection: z.object({ dx: z.number().finite(), dy: z.number().finite() }).strict().nullable().optional(),
+  }).strict(),
   z.object({ kind: z.literal('toggle_rest'), active: z.boolean().optional() }).strict(),
   z.object({ kind: z.literal('toggle_auto_combat'), enabled: z.boolean() }).strict(),
+  z.object({ kind: z.literal('toggle_auto_attack'), enabled: z.boolean() }).strict(),
+  z.object({ kind: z.literal('set_mount_ride'), enabled: z.boolean() }).strict(),
   z.object({ kind: z.literal('use_portal'), portalId: z.string().min(1) }).strict(),
   z.object({ kind: z.literal('interact_relay'), relayId: z.string().min(1) }).strict(),
-  z.object({ kind: z.literal('parry') }).strict(),
   z.object({ kind: z.literal('respawn_player') }).strict(),
 ])
 
@@ -77,6 +86,7 @@ export type CombatTelemetryEvent =
       readonly skillId: SkillId
       readonly slotId: SkillSlotId
       readonly element: ElementOrPhysical
+      readonly inCombat?: boolean
     }
   | {
       readonly type: 'hit_resolved'

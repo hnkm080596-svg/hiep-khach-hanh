@@ -1,4 +1,4 @@
-// Verbatim Wandering Sword HD-2D Post-Process: Optical Bokeh DoF, 24m Start-Distance Fog, Bloom, and UE4 Grading.
+// Wandering Sword HD-2D Post-Process: 2 full-res passes (Half-Res Bloom + Bokeh DoF/Far-Mist/Grading + OutputPass IGN Dither).
 
 import * as THREE from 'three'
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
@@ -6,16 +6,23 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { FullScreenQuad, Pass } from 'three/examples/jsm/postprocessing/Pass.js'
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
-import type { Ws3dDayNightState } from './ws3dDayNight'
+import { WS3D_FOG_START_M, type Ws3dDayNightState } from './ws3dDayNight'
+import {
+  DEFAULT_WS3D_LIVE_TUNER_OVERRIDES,
+  WS3D_QUALITY_SPECS,
+  type Ws3dLiveTunerOverrides,
+  type Ws3dQualityProfile,
+} from './ws3dLivingWorldTypes'
+import type { ActiveWeatherKind } from './ws3dWeatherParticles'
 
-const BOKEH_VERT = /* glsl */ `
+const FULLSCREEN_VERT = /* glsl */ `
 varying vec2 vUv;
 void main() {
   vUv = uv;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`
 
-const BOKEH_FRAG = /* glsl */ `
+const BOKEH_DOF_FRAG = /* glsl */ `
 uniform sampler2D tDiffuse;
 uniform sampler2D tDepth;
 uniform vec2 uResolution;
@@ -35,29 +42,21 @@ float linearizeViewDist(float rawDepth) {
   return (2.0 * uNear * uFar) / max(0.0001, (uFar + uNear - zNdc * (uFar - uNear)));
 }
 
-// Verbatim WS LV_00/LV_20_S1 color grading: WhiteTemp 8000K, Gain 1.20, Contrast 0.80, Gamma 0.60, ShadowTint (0.30,0.37,1.0), Sat 0.90, Vignette 0.72.
+// Painterly HD-2D color grading: gentle warm key balance without dark-crushing gamma or indigo mud.
 vec3 applyWanderingSwordGrading(vec3 col, vec2 uv) {
-  vec3 warmTemp = mix(vec3(1.09, 1.01, 0.87), vec3(0.95, 0.99, 1.07), clamp(uNightFactor * 0.85, 0.0, 1.0));
+  vec3 warmTemp = mix(vec3(1.07, 1.01, 0.89), vec3(0.94, 0.99, 1.08), clamp(uNightFactor * 0.85, 0.0, 1.0));
   vec3 c = max(col * uDayNightTint * warmTemp, vec3(0.0));
-  c *= mix(1.20, 1.36, uNightFactor);
+  c *= 1.12 - uNightFactor * 0.28;
 
-  // UE4 ColorContrast = 0.80 around 0.18 mid-grey lifts deep shadows before midtone gamma deepens stones.
-  c = pow(max(c / 0.18, vec3(0.0)), vec3(0.80)) * 0.18;
+  float preLuma = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  float shadowLift = (1.0 - smoothstep(0.0, 0.16, preLuma)) * (1.0 - uNightFactor * 0.85);
+  c = mix(c, c * 1.08, shadowLift);
 
-  // UE4 ColorGamma = 0.60 calibrated for linear HDR + ColorGammaShadows (0.30, 0.37, 1.00) cool indigo darks.
-  float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
-  float shadowMask = 1.0 - smoothstep(0.02, 0.30, luma);
-  vec3 shadowTint = vec3(1.0 - 0.24 * shadowMask, 1.0 - 0.17 * shadowMask, 1.0 + 0.20 * shadowMask);
-  float midExp = mix(1.28, 1.04, uNightFactor);
-  c = pow(max(c, vec3(0.0)), vec3(midExp)) * shadowTint * mix(1.30, 1.12, uNightFactor);
-
-  // UE4 ColorSaturation = 0.90 painterly restraint.
   float postLuma = dot(c, vec3(0.2126, 0.7152, 0.0722));
-  c = mix(vec3(postLuma), c, 0.90);
+  c = mix(vec3(postLuma), c, 0.95);
 
-  // UE4 VignetteIntensity = 0.72 cinematic diorama edge framing.
   vec2 vPos = (uv - 0.5) * 2.0;
-  float vig = pow(clamp(1.0 - dot(vPos, vPos) * 0.14 * 0.72, 0.0, 1.0), 2.0);
+  float vig = pow(clamp(1.0 - dot(vPos, vPos) * 0.12 * 0.28, 1e-4, 1.0), 2.0);
   return max(c * vig, vec3(0.0));
 }
 
@@ -67,71 +66,89 @@ void main() {
   float centerRawDepth = texture2D(tDepth, vUv).r;
   float centerDist = linearizeViewDist(centerRawDepth);
 
-  // Exact WS BP_SceneHero + LV_00 DoF: focalRegion 8.0m (+/-4.0m), nearTransition 12.0m, farTransition 32.0m, scale 0.20.
+  // Wide HD-2D tilt-shift focal band (+/-11.0m): keeps combat actors, NPCs, trees, and courtyards razor-sharp.
   if (uDofEnabled > 0.5) {
-    float nearBound = uFocusDist - 4.0;
-    float farBound = uFocusDist + 4.0;
-    float centerNearCoc = clamp((nearBound - centerDist) / 12.0, 0.0, 1.0);
-    float centerFarCoc = clamp((centerDist - farBound) / 32.0, 0.0, 1.0);
+    float nearBound = uFocusDist - 11.0;
+    float farBound = uFocusDist + 11.0;
+    float centerNearCoc = clamp((nearBound - centerDist) / 14.0, 0.0, 1.0);
+    float centerFarCoc = clamp((centerDist - farBound) / 36.0, 0.0, 1.0);
 
     vec2 pxSize = 1.0 / max(uResolution, vec2(1.0));
-    float nearRadiusPx = 5.2;
-    float farRadiusPx = centerFarCoc * 6.4;
+    float nearRadiusPx = 4.6;
+    float farRadiusPx = centerFarCoc * 4.8;
 
-    vec3 nearInteriorAccum = vec3(0.0);
-    float nearInteriorWeight = 0.0;
-    vec3 nearScatterAccum = vec3(0.0);
-    float nearScatterWeight = 0.0;
-    vec3 farAccum = centerCol * (1.0 - centerNearCoc);
-    float farWeightSum = 1.0 - centerNearCoc;
-
-    const float GOLDEN_ANGLE = 2.39996323;
-    for (int i = 0; i < 16; i++) {
-      float fi = float(i);
-      float r = sqrt((fi + 0.5) / 16.0);
-      float theta = fi * GOLDEN_ANGLE;
-      vec2 unitDir = vec2(cos(theta), sin(theta)) * r;
-
-      vec2 nearUv = clamp(vUv + unitDir * nearRadiusPx * pxSize, vec2(0.001), vec2(0.999));
-      float nDist = linearizeViewDist(texture2D(tDepth, nearUv).r);
-      float nCoc = clamp((nearBound - nDist) / 12.0, 0.0, 1.0);
-      vec3 nCol = texture2D(tDiffuse, nearUv).rgb;
-
-      if (centerNearCoc > 0.005) {
-        float w = 1.0 - 0.35 * step(centerDist + 1.5, nDist);
-        nearInteriorAccum += nCol * w;
-        nearInteriorWeight += w;
-      } else if (nCoc > 0.02 && nDist < centerDist - 1.2) {
-        nearScatterAccum += nCol * nCoc;
-        nearScatterWeight += nCoc;
+    // Sharp in-focus early-out: 4-tap ring probe avoids the 8-tap bokeh loop when center and perimeter are crisp.
+    bool skipDof = false;
+    if (centerNearCoc <= 0.005 && centerFarCoc <= 0.005) {
+      vec2 diagOff = nearRadiusPx * 0.70710678 * pxSize;
+      float p0 = linearizeViewDist(texture2D(tDepth, clamp(vUv + vec2( diagOff.x,  diagOff.y), vec2(0.001), vec2(0.999))).r);
+      float p1 = linearizeViewDist(texture2D(tDepth, clamp(vUv + vec2(-diagOff.x,  diagOff.y), vec2(0.001), vec2(0.999))).r);
+      float p2 = linearizeViewDist(texture2D(tDepth, clamp(vUv + vec2( diagOff.x, -diagOff.y), vec2(0.001), vec2(0.999))).r);
+      float p3 = linearizeViewDist(texture2D(tDepth, clamp(vUv + vec2(-diagOff.x, -diagOff.y), vec2(0.001), vec2(0.999))).r);
+      float minNearDist = min(min(p0, p1), min(p2, p3));
+      float nearRingSample = clamp((nearBound - minNearDist) / 12.0, 0.0, 1.0);
+      if (nearRingSample <= 0.002 || minNearDist >= centerDist - 1.2) {
+        skipDof = true;
       }
+    }
 
-      if (centerFarCoc > 0.005) {
-        vec2 farUv = clamp(vUv + unitDir * farRadiusPx * pxSize, vec2(0.001), vec2(0.999));
-        float fDist = linearizeViewDist(texture2D(tDepth, farUv).r);
-        float fCoc = clamp((fDist - farBound) / 32.0, 0.0, 1.0);
-        float accept = step(centerDist - 1.5, fDist) * smoothstep(0.0, 0.25, fCoc);
-        if (accept > 0.001) {
-          farAccum += texture2D(tDiffuse, farUv).rgb * accept;
-          farWeightSum += accept;
+    if (!skipDof) {
+      vec3 nearInteriorAccum = vec3(0.0);
+      float nearInteriorWeight = 0.0;
+      vec3 nearScatterAccum = vec3(0.0);
+      float nearScatterWeight = 0.0;
+      vec3 farAccum = centerCol * (1.0 - centerNearCoc);
+      float farWeightSum = 1.0 - centerNearCoc;
+
+      const float GOLDEN_ANGLE = 2.39996323;
+      for (int i = 0; i < 8; i++) {
+        float fi = float(i);
+        float r = sqrt((fi + 0.5) / 8.0);
+        float theta = fi * GOLDEN_ANGLE;
+        vec2 unitDir = vec2(cos(theta), sin(theta)) * r;
+
+        vec2 nearUv = clamp(vUv + unitDir * nearRadiusPx * pxSize, vec2(0.001), vec2(0.999));
+        float nDist = linearizeViewDist(texture2D(tDepth, nearUv).r);
+        float nCoc = clamp((nearBound - nDist) / 12.0, 0.0, 1.0);
+
+        if (centerNearCoc > 0.005) {
+          vec3 nCol = texture2D(tDiffuse, nearUv).rgb;
+          float w = 1.0 - 0.35 * step(centerDist + 1.5, nDist);
+          nearInteriorAccum += nCol * w;
+          nearInteriorWeight += w;
+        } else if (nCoc > 0.02 && nDist < centerDist - 1.2) {
+          vec3 nCol = texture2D(tDiffuse, nearUv).rgb;
+          nearScatterAccum += nCol * nCoc;
+          nearScatterWeight += nCoc;
+        }
+
+        if (centerFarCoc > 0.005) {
+          vec2 farUv = clamp(vUv + unitDir * farRadiusPx * pxSize, vec2(0.001), vec2(0.999));
+          float fDist = linearizeViewDist(texture2D(tDepth, farUv).r);
+          float fCoc = clamp((fDist - farBound) / 32.0, 0.0, 1.0);
+          float accept = step(centerDist - 1.5, fDist) * smoothstep(0.0, 0.25, fCoc);
+          if (accept > 0.001) {
+            farAccum += texture2D(tDiffuse, farUv).rgb * accept;
+            farWeightSum += accept;
+          }
         }
       }
-    }
 
-    vec3 midCol = centerCol;
-    if (centerFarCoc > 0.005 && farWeightSum > 0.001) {
-      midCol = mix(centerCol, farAccum / farWeightSum, smoothstep(0.0, 0.38, centerFarCoc));
+      vec3 midCol = centerCol;
+      if (centerFarCoc > 0.005 && farWeightSum > 0.001) {
+        midCol = mix(centerCol, farAccum / farWeightSum, smoothstep(0.0, 0.38, centerFarCoc));
+      }
+      if (centerNearCoc > 0.005 && nearInteriorWeight > 0.001) {
+        midCol = mix(midCol, nearInteriorAccum / nearInteriorWeight, smoothstep(0.0, 0.45, centerNearCoc));
+      } else if (nearScatterWeight > 0.001) {
+        float coverage = smoothstep(0.05, 1.0, clamp(nearScatterWeight / 8.0, 0.0, 1.0)) * 0.72;
+        midCol = mix(midCol, nearScatterAccum / nearScatterWeight, coverage);
+      }
+      centerCol = midCol;
     }
-    if (centerNearCoc > 0.005 && nearInteriorWeight > 0.001) {
-      midCol = mix(midCol, nearInteriorAccum / nearInteriorWeight, smoothstep(0.0, 0.45, centerNearCoc));
-    } else if (nearScatterWeight > 0.001) {
-      float coverage = smoothstep(0.05, 1.0, clamp(nearScatterWeight / 16.0, 0.0, 1.0)) * 0.72;
-      midCol = mix(midCol, nearScatterAccum / nearScatterWeight, coverage);
-    }
-    centerCol = midCol;
   }
 
-  // Exact WS Start-Distance Fog (StartDistance = 24m, MaxOpacity = 0.20 day / 0.26 night; 0% haze on courtyard).
+  // Far-backdrop atmospheric mist (starts strictly past courtyard > 58m so foreground stays crystal clear).
   if (centerRawDepth < 0.9999 && centerDist > uFogStartM) {
     float fogRamp = smoothstep(uFogStartM, uFogStartM + 58.0, centerDist);
     centerCol = mix(centerCol, uFarMistColor, fogRamp * uFogMaxOpacity);
@@ -144,6 +161,7 @@ class OpticalBokehDofPass extends Pass {
   public readonly uniforms: Record<string, THREE.IUniform>
   private readonly material: THREE.ShaderMaterial
   private readonly fsQuad: FullScreenQuad
+  private sceneDepthTexture: THREE.Texture | null = null
 
   constructor() {
     super()
@@ -157,19 +175,24 @@ class OpticalBokehDofPass extends Pass {
       uFar: { value: 160.0 },
       uDofEnabled: { value: 1.0 },
       uNightFactor: { value: 0.0 },
-      uFogStartM: { value: 34.0 },
+      uFogStartM: { value: WS3D_FOG_START_M },
       uFogMaxOpacity: { value: 0.20 },
       uDayNightTint: { value: new THREE.Color(0xffffff) },
       uFarMistColor: { value: new THREE.Color(0xffecbf) },
     })
     this.material = new THREE.ShaderMaterial({
       uniforms: this.uniforms,
-      vertexShader: BOKEH_VERT,
-      fragmentShader: BOKEH_FRAG,
+      vertexShader: FULLSCREEN_VERT,
+      fragmentShader: BOKEH_DOF_FRAG,
       depthTest: false,
       depthWrite: false,
+      toneMapped: false,
     })
     this.fsQuad = new FullScreenQuad(this.material)
+  }
+
+  public setSceneDepthTexture(depthTexture: THREE.Texture | null): void {
+    this.sceneDepthTexture = depthTexture
   }
 
   public override render(
@@ -178,7 +201,7 @@ class OpticalBokehDofPass extends Pass {
     readBuffer: THREE.WebGLRenderTarget,
   ): void {
     this.uniforms.tDiffuse!.value = readBuffer.texture
-    this.uniforms.tDepth!.value = readBuffer.depthTexture
+    this.uniforms.tDepth!.value = this.sceneDepthTexture ?? readBuffer.depthTexture
     renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer)
     if (this.clear) renderer.clear()
     this.fsQuad.render(renderer)
@@ -190,8 +213,36 @@ class OpticalBokehDofPass extends Pass {
   }
 }
 
+const IGN_DITHER_FUNCS = /* glsl */ `
+uniform float uIgnDitherEnabled;
+float wsInterleavedGradientNoise(vec2 px) {
+  vec3 magic = vec3(0.06711056, 0.00583715, 52.9829189);
+  return fract(magic.z * fract(dot(px, magic.xy)));
+}`
+
+const IGN_DITHER_APPLY = /* glsl */ `
+#ifdef SRGB_TRANSFER
+  gl_FragColor = sRGBTransferOETF( gl_FragColor );
+#endif
+if (uIgnDitherEnabled > 0.5) {
+  float ign = wsInterleavedGradientNoise(gl_FragCoord.xy);
+  gl_FragColor.rgb = clamp(gl_FragColor.rgb + vec3((ign - 0.5) / 255.0), 0.0, 1.0);
+}`
+
+function createDitheredOutputPass(): OutputPass {
+  const pass = new OutputPass()
+  pass.uniforms.uIgnDitherEnabled = { value: 1.0 }
+  pass.material.fragmentShader = pass.material.fragmentShader
+    .replace('void main() {', `${IGN_DITHER_FUNCS}\nvoid main() {`)
+    .replace(/#ifdef SRGB_TRANSFER[\s\S]*?#endif/, IGN_DITHER_APPLY)
+  pass.material.needsUpdate = true
+  return pass
+}
+
 export class Ws3dPostPipeline {
   private readonly renderer: THREE.WebGLRenderer
+  private readonly hdrTarget: THREE.WebGLRenderTarget
+  private readonly rtNoDepth: THREE.WebGLRenderTarget
   private readonly composer: EffectComposer
   private readonly renderPass: RenderPass
   private readonly bloomPass: UnrealBloomPass
@@ -199,6 +250,14 @@ export class Ws3dPostPipeline {
   private readonly outputPass: OutputPass
   private readonly focusVec = new THREE.Vector3()
   private readonly forwardVec = new THREE.Vector3()
+  private dofEnabled = true
+  private qualityBloomEnabled = true
+  private qualityIgnEnabled = true
+  private baseFogMaxOpacity = 0.2
+  private lastPixelRatio: number
+  private lastWidth = -1
+  private lastHeight = -1
+  private tunerOverrides: Ws3dLiveTunerOverrides = DEFAULT_WS3D_LIVE_TUNER_OVERRIDES
 
   constructor(
     renderer: THREE.WebGLRenderer,
@@ -208,39 +267,96 @@ export class Ws3dPostPipeline {
     height: number,
   ) {
     this.renderer = renderer
+    const safeW = Math.max(1, width)
+    const safeH = Math.max(1, height)
     const pixelRatio = renderer.getPixelRatio()
-    const rtWidth = Math.max(1, Math.floor(width * pixelRatio))
-    const rtHeight = Math.max(1, Math.floor(height * pixelRatio))
+    this.lastPixelRatio = pixelRatio
+    this.lastWidth = safeW
+    this.lastHeight = safeH
+    const rtWidth = Math.max(1, Math.floor(safeW * pixelRatio))
+    const rtHeight = Math.max(1, Math.floor(safeH * pixelRatio))
 
     const depthTexture = new THREE.DepthTexture(rtWidth, rtHeight)
     depthTexture.type = THREE.UnsignedIntType
     depthTexture.minFilter = THREE.NearestFilter
     depthTexture.magFilter = THREE.NearestFilter
 
-    const hdrTarget = new THREE.WebGLRenderTarget(rtWidth, rtHeight, {
+    this.hdrTarget = new THREE.WebGLRenderTarget(rtWidth, rtHeight, {
       type: THREE.HalfFloatType,
       samples: 0,
       depthBuffer: true,
       depthTexture,
     })
+    this.rtNoDepth = new THREE.WebGLRenderTarget(rtWidth, rtHeight, {
+      type: THREE.HalfFloatType,
+      samples: 0,
+      depthBuffer: false,
+      stencilBuffer: false,
+    })
 
-    this.composer = new EffectComposer(renderer, hdrTarget)
-    this.composer.setPixelRatio(pixelRatio)
-    this.composer.setSize(Math.max(1, width), Math.max(1, height))
+    this.composer = new EffectComposer(renderer, this.hdrTarget)
+    // Dispose cloned depth-bearing renderTarget2 and replace with depthless HalfFloat target (-1 depth buffer VRAM).
+    this.composer.renderTarget2.dispose()
+    this.composer.renderTarget2 = this.rtNoDepth
+    this.composer.setSize(safeW, safeH)
 
     this.renderPass = new RenderPass(scene, initialCamera)
-    // Verbatim WS BloomIntensity = 0.50 @ BloomThreshold = 1.0.
-    this.bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.50, 0.44, 1.0)
+    this.bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(Math.max(1, Math.floor(safeW * 0.5)), Math.max(1, Math.floor(safeH * 0.5))),
+      0.50,
+      0.44,
+      1.0,
+    )
     this.dofPass = new OpticalBokehDofPass()
-    this.outputPass = new OutputPass()
+    this.outputPass = createDitheredOutputPass()
+
     ;(this.dofPass.uniforms.uResolution!.value as THREE.Vector2).set(rtWidth, rtHeight)
     this.dofPass.uniforms.uNear!.value = initialCamera.near
     this.dofPass.uniforms.uFar!.value = initialCamera.far
+    this.dofPass.setSceneDepthTexture(depthTexture)
 
     this.composer.addPass(this.renderPass)
     this.composer.addPass(this.bloomPass)
     this.composer.addPass(this.dofPass)
     this.composer.addPass(this.outputPass)
+    this.syncBloomHalfSize(safeW, safeH)
+  }
+
+  private syncBloomHalfSize(width: number, height: number): void {
+    const halfW = Math.max(1, Math.floor(width * 0.5))
+    const halfH = Math.max(1, Math.floor(height * 0.5))
+    this.bloomPass.resolution.set(halfW, halfH)
+    this.bloomPass.setSize(halfW, halfH)
+  }
+
+  private syncPassStates(): void {
+    const tuner = this.tunerOverrides
+    if (tuner.enabled) {
+      const clampedBloom = Math.max(0, Math.min(2.0, tuner.bloomStrength))
+      this.bloomPass.strength = clampedBloom
+      this.bloomPass.enabled = clampedBloom > 0.001
+      this.outputPass.uniforms.uIgnDitherEnabled!.value = tuner.ignDitherEnabled ? 1.0 : 0.0
+      const fogScale = Math.max(0, Math.min(3.0, tuner.fogOpacityScale))
+      this.dofPass.uniforms.uFogMaxOpacity!.value = Math.min(0.95, this.baseFogMaxOpacity * fogScale)
+    } else {
+      this.bloomPass.strength = 0.5
+      this.bloomPass.enabled = this.qualityBloomEnabled
+      this.outputPass.uniforms.uIgnDitherEnabled!.value = this.qualityIgnEnabled ? 1.0 : 0.0
+      this.dofPass.uniforms.uFogMaxOpacity!.value = this.baseFogMaxOpacity
+    }
+  }
+
+  public applyQualityProfile(profile: Ws3dQualityProfile): void {
+    const spec = WS3D_QUALITY_SPECS[profile]
+    this.qualityBloomEnabled = spec.bloomEnabled
+    this.qualityIgnEnabled = spec.ignDitherEnabled
+    this.setDofEnabled(spec.dofEnabled)
+    this.syncPassStates()
+  }
+
+  public applyTunerOverrides(overrides: Ws3dLiveTunerOverrides): void {
+    this.tunerOverrides = overrides
+    this.syncPassStates()
   }
 
   public setFocusWorldPos(worldPos: THREE.Vector3, camera: THREE.PerspectiveCamera): void {
@@ -251,26 +367,66 @@ export class Ws3dPostPipeline {
     this.dofPass.uniforms.uFar!.value = camera.far
   }
 
+  public setDofEnabled(enabled: boolean): void {
+    this.dofEnabled = enabled
+    this.dofPass.uniforms.uDofEnabled!.value = enabled ? 1.0 : 0.0
+  }
+
+  public isDofEnabled(): boolean { return this.dofEnabled }
+  public isBloomEnabled(): boolean { return this.bloomPass.enabled }
+  public isIgnDitherEnabled(): boolean { return Number(this.outputPass.uniforms.uIgnDitherEnabled?.value ?? 0) > 0.5 }
+  public getHdrRenderTarget(): THREE.WebGLRenderTarget { return this.hdrTarget }
+  public getPassOrder(): readonly string[] { return this.composer.passes.map((pass) => pass.constructor.name) }
+
   public applyDayNight(dayNight: Ws3dDayNightState): void {
     ;(this.dofPass.uniforms.uDayNightTint!.value as THREE.Color).copy(dayNight.tintColor)
     ;(this.dofPass.uniforms.uFarMistColor!.value as THREE.Color).copy(dayNight.fogColor)
     this.dofPass.uniforms.uNightFactor!.value = dayNight.nightFactor
     this.dofPass.uniforms.uFogStartM!.value = dayNight.fogStartM
-    this.dofPass.uniforms.uFogMaxOpacity!.value = dayNight.fogMaxOpacity
+    this.baseFogMaxOpacity = dayNight.fogMaxOpacity
+    this.syncPassStates()
+  }
+
+  public updateAtmosphere(
+    _elapsedSec: number,
+    dayNight: Ws3dDayNightState,
+    _camera?: THREE.PerspectiveCamera,
+    _weatherKind?: ActiveWeatherKind | string,
+  ): void {
+    this.applyDayNight(dayNight)
   }
 
   public setSize(width: number, height: number): void {
     const safeW = Math.max(1, width)
     const safeH = Math.max(1, height)
     const pixelRatio = this.renderer.getPixelRatio()
-    this.composer.setSize(safeW, safeH)
+    if (safeW === this.lastWidth && safeH === this.lastHeight && pixelRatio === this.lastPixelRatio) return
+    const sizeChanged = safeW !== this.lastWidth || safeH !== this.lastHeight
+    this.lastWidth = safeW
+    this.lastHeight = safeH
+    if (pixelRatio !== this.lastPixelRatio) {
+      this.lastPixelRatio = pixelRatio
+      if (sizeChanged) {
+        // Defer single pass resize to composer.setSize(safeW, safeH) below instead of double-resizing passes.
+        ;(this.composer as unknown as { _pixelRatio: number })._pixelRatio = pixelRatio
+      } else {
+        this.composer.setPixelRatio(pixelRatio)
+      }
+    }
+    if (sizeChanged) this.composer.setSize(safeW, safeH)
+    this.syncBloomHalfSize(safeW, safeH)
     ;(this.dofPass.uniforms.uResolution!.value as THREE.Vector2).set(
       Math.max(1, Math.floor(safeW * pixelRatio)),
       Math.max(1, Math.floor(safeH * pixelRatio)),
     )
+    this.dofPass.setSceneDepthTexture(this.hdrTarget.depthTexture)
   }
 
   public render(): void {
+    // Pin depthful hdrTarget as initial readBuffer so RenderPass always writes depth there without swapping to rtNoDepth.
+    this.composer.readBuffer = this.hdrTarget
+    this.composer.writeBuffer = this.rtNoDepth
+    this.dofPass.setSceneDepthTexture(this.hdrTarget.depthTexture)
     this.composer.render()
   }
 
@@ -278,6 +434,36 @@ export class Ws3dPostPipeline {
     this.bloomPass.dispose()
     this.dofPass.dispose()
     this.outputPass.dispose()
+    this.hdrTarget.depthTexture?.dispose()
+    this.hdrTarget.dispose()
+    this.rtNoDepth.dispose()
     this.composer.dispose()
   }
+}
+
+export function syncWs3dPostPipelineForQuality(input: {
+  readonly current: Ws3dPostPipeline | null
+  readonly renderer: THREE.WebGLRenderer | null
+  readonly scene: THREE.Scene
+  readonly camera: THREE.PerspectiveCamera
+  readonly width: number
+  readonly height: number
+  readonly profile: Ws3dQualityProfile
+  readonly softwareRenderer: boolean
+  readonly preferredDofEnabled?: boolean
+  readonly overrides: Ws3dLiveTunerOverrides
+}): Ws3dPostPipeline | null {
+  const { current, renderer, scene, camera, width, height, profile, softwareRenderer, preferredDofEnabled, overrides } = input
+  if (!renderer || softwareRenderer || !WS3D_QUALITY_SPECS[profile].postProcessEnabled) {
+    current?.dispose()
+    return null
+  }
+  const pipeline = current ?? new Ws3dPostPipeline(renderer, scene, camera, width, height)
+  pipeline.setSize(width, height)
+  pipeline.applyQualityProfile(profile)
+  if (preferredDofEnabled !== undefined && WS3D_QUALITY_SPECS[profile].dofEnabled) {
+    pipeline.setDofEnabled(preferredDofEnabled)
+  }
+  pipeline.applyTunerOverrides(overrides)
+  return pipeline
 }

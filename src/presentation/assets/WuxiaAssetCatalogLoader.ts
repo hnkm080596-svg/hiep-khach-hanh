@@ -30,7 +30,7 @@ export interface LoadAssetCatalogOptions {
   readonly skipFetch?: boolean
 }
 
-export function createEmptyAssetCatalog(): PublishedAssetCatalog {
+function createEmptyAssetCatalog(): PublishedAssetCatalog {
   return {
     loaded: false,
     spritePacks: new Set(),

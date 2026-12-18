@@ -9,14 +9,14 @@ const CLAIM_POOL_HIGH_RATIO_THRESHOLD = 0.85
 
 export type BottleneckTargetDrawer =
   | 'progression'
+  | 'realm'
+  | 'body'
   | 'dungeon_bestiary'
   | 'equipment'
   | 'heart_methods'
   | 'sect'
 
 export type BottleneckReasonCode =
-  | 'pending_talent_choice'
-  | 'breakthrough_ready'
   | 'claim_pool_near_cap'
   | 'empty_equipment_slots'
   | 'unspent_insight'
@@ -45,8 +45,6 @@ export interface ProgressionBottleneckInput {
   readonly professionExp: number
   readonly staminaCurrent: number
   readonly staminaMax: number
-  readonly breakthroughEligible: boolean
-  readonly pendingBreakthroughTalentCount: number
   readonly emptyEquipmentSlotIds: readonly EquipmentSlotId[]
   readonly cheapestAffordableNodeCost?: number | null
   readonly canUpgradeCombatBox?: boolean
@@ -57,32 +55,6 @@ function collectCandidateRecommendations(
   input: ProgressionBottleneckInput,
 ): BottleneckRecommendation[] {
   const candidates: BottleneckRecommendation[] = []
-
-  if (input.pendingBreakthroughTalentCount > 0) {
-    candidates.push({
-      id: 'bn_pending_talent_choice',
-      reason: 'pending_talent_choice',
-      priority: 95,
-      targetDrawer: 'progression',
-      titleKey: 'advisor.bottleneck.pendingTalent.title',
-      descriptionKey: 'advisor.bottleneck.pendingTalent.desc',
-      metricCurrent: input.pendingBreakthroughTalentCount,
-      metricTarget: 1,
-    })
-  }
-
-  if (input.breakthroughEligible) {
-    candidates.push({
-      id: 'bn_breakthrough_ready',
-      reason: 'breakthrough_ready',
-      priority: 90,
-      targetDrawer: 'progression',
-      titleKey: 'advisor.bottleneck.breakthroughReady.title',
-      descriptionKey: 'advisor.bottleneck.breakthroughReady.desc',
-      metricCurrent: Math.round(input.totalInsightGained),
-      metricTarget: Math.round(input.totalInsightGained),
-    })
-  }
 
   const staminaCap = Math.max(1, input.staminaMax)
   const staminaRatio = Math.max(0, input.staminaCurrent) / staminaCap
@@ -107,8 +79,8 @@ function collectCandidateRecommendations(
       targetDrawer: 'equipment',
       titleKey: 'advisor.bottleneck.emptyEquipmentSlots.title',
       descriptionKey: 'advisor.bottleneck.emptyEquipmentSlots.desc',
-      metricCurrent: 7 - input.emptyEquipmentSlotIds.length,
-      metricTarget: 7,
+      metricCurrent: Math.max(0, 6 - input.emptyEquipmentSlotIds.length),
+      metricTarget: 6,
       missingSlotIds: [...input.emptyEquipmentSlotIds],
     })
   }
@@ -136,7 +108,7 @@ function collectCandidateRecommendations(
       id: 'bn_body_refinement_ready',
       reason: 'body_refinement_ready',
       priority: 68,
-      targetDrawer: 'progression',
+      targetDrawer: 'body',
       titleKey: 'advisor.bottleneck.bodyRefinementReady.title',
       descriptionKey: 'advisor.bottleneck.bodyRefinementReady.desc',
       metricCurrent: Math.floor(input.insightCurrent),

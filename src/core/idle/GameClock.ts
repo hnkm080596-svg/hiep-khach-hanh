@@ -18,7 +18,8 @@ export interface ChuThienBreakdown {
 
 // Canonical UTC+0 day bucket used across daily resets, quests, and economic ledgers.
 export function utcDayBucket(ms: number): number {
-  return Math.floor(ms / UTC_DAY_MS)
+  if (!Number.isFinite(ms)) return 0
+  return Math.floor(Math.max(0, ms) / UTC_DAY_MS)
 }
 
 // Monday 00:00 UTC+0 week bucket (week zero starts on 1970-01-05).

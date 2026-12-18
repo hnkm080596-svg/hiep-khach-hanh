@@ -20,8 +20,6 @@ function makeBaseInput(
     professionExp: 0,
     staminaCurrent: 120,
     staminaMax: 480,
-    breakthroughEligible: false,
-    pendingBreakthroughTalentCount: 0,
     emptyEquipmentSlotIds: [],
     cheapestAffordableNodeCost: null,
     canUpgradeCombatBox: false,
@@ -31,15 +29,13 @@ function makeBaseInput(
 }
 
 describe('ProgressionBottleneckAdvisor (QI-D6 compliant)', () => {
-  it('enforces MAX_BOTTLENECK_RECOMMENDATIONS = 2 and avoids Combat Power scores or legacy equipment_hall', () => {
+  it('enforces MAX_BOTTLENECK_RECOMMENDATIONS = 2 and avoids Combat Power scores or legacy breakthrough prompts', () => {
     const out = evaluateProgressionBottlenecks(
       makeBaseInput({
         sectId: null,
         insightCurrent: 500,
         staminaCurrent: 450,
         staminaMax: 480,
-        breakthroughEligible: true,
-        pendingBreakthroughTalentCount: 1,
         emptyEquipmentSlotIds: ['weapon', 'mount'],
         cheapestAffordableNodeCost: 40,
         canUpgradeCombatBox: true,
@@ -47,8 +43,8 @@ describe('ProgressionBottleneckAdvisor (QI-D6 compliant)', () => {
     )
 
     expect(out).toHaveLength(MAX_BOTTLENECK_RECOMMENDATIONS)
-    expect(out[0]!.targetDrawer).toBe('progression')
-    expect(out[1]!.targetDrawer).toBe('progression')
+    expect(out[0]!.targetDrawer).toBe('dungeon_bestiary')
+    expect(out[1]!.targetDrawer).toBe('equipment')
     for (const item of out) {
       expect(JSON.stringify(item)).not.toContain('equipment_hall')
       expect(Object.prototype.hasOwnProperty.call(item, 'combatPower')).toBe(false)

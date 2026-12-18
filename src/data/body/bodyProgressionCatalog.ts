@@ -150,11 +150,11 @@ export const NINE_TURNS_MAX_STEPS = 36
 export const NINE_TURNS_INSIGHT_PER_STEP = 180
 
 export const FIVE_ORGANS_LIST: readonly FiveOrganDef[] = [
-  { organId: 'organ_heart', nameKey: 'body.organs.heart', statKey: 'firePower', flatPerGrade: 120 },
-  { organId: 'organ_liver', nameKey: 'body.organs.liver', statKey: 'woodPower', flatPerGrade: 120 },
-  { organId: 'organ_spleen', nameKey: 'body.organs.spleen', statKey: 'earthPower', flatPerGrade: 120 },
-  { organId: 'organ_lungs', nameKey: 'body.organs.lungs', statKey: 'metalPower', flatPerGrade: 120 },
-  { organId: 'organ_kidneys', nameKey: 'body.organs.kidneys', statKey: 'waterPower', flatPerGrade: 120 },
+  { organId: 'organ_heart', nameKey: 'body.organs.heart', statKey: 'maxHp', flatPerGrade: 180 },
+  { organId: 'organ_liver', nameKey: 'body.organs.liver', statKey: 'might', flatPerGrade: 18 },
+  { organId: 'organ_spleen', nameKey: 'body.organs.spleen', statKey: 'defense', flatPerGrade: 14 },
+  { organId: 'organ_lungs', nameKey: 'body.organs.lungs', statKey: 'armorRating', flatPerGrade: 45 },
+  { organId: 'organ_kidneys', nameKey: 'body.organs.kidneys', statKey: 'maxMp', flatPerGrade: 45 },
 ]
 
 export const FIVE_ORGANS_MAX_GRADE = 3

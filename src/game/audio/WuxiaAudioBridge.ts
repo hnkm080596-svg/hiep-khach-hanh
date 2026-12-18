@@ -7,24 +7,46 @@ import {
   type WuxiaAudioManifestM1,
 } from '@/core/contracts/audio'
 
+declare const __WS3D_ASSET_REV__: string | undefined
+
+export type AudioChannelId = 'bgm' | 'ambient' | 'sfx' | 'ui'
+
+export interface WuxiaAudioPreferences {
+  readonly enabled: boolean
+  readonly masterVolume: number
+  readonly musicVolume: number
+  readonly effectiveMusicVolume?: number
+  readonly ambientVolume: number
+  readonly sfxVolume: number
+  readonly uiVolume: number
+}
+
 export interface WuxiaAudioBridgeOptions {
   readonly baseUrl?: string
   readonly manifestPath?: string
   readonly fetchFn?: typeof fetch
   readonly createAudioContext?: () => AudioContext | null
+  readonly createHtmlAudio?: (src: string) => HTMLAudioElement | null
+  readonly preferStreamingBgm?: boolean
   readonly initialMuted?: boolean
   readonly initialMasterVolume?: number
+  readonly initialChannelVolumes?: Partial<Record<AudioChannelId, number>>
   readonly sfxCooldownMs?: number
 }
 
 export interface AudioBridgeStatus {
   readonly manifestLoaded: boolean
   readonly webAudioAvailable: boolean
+  readonly streamingBgmAvailable?: boolean
+  readonly audioRunning?: boolean
   readonly muted: boolean
   readonly masterVolume: number
+  readonly channelVolumes: Readonly<Record<AudioChannelId, number>>
   readonly entryCount: number
   readonly activeBgmId: string | null
   readonly activeAmbientId: string | null
+  readonly pendingBgmId?: string | null
+  readonly pendingAmbientId?: string | null
   readonly lastFallbackNote?: string
 }
 
@@ -34,19 +56,46 @@ interface PlayingLoopNode {
   readonly gain: GainNode
 }
 
+const SPECIAL_GIANG_SON_BGM_ID = 'giang_son_huu_mong'
+const SPECIAL_GIANG_SON_ENTRY: AudioManifestEntry = {
+  id: SPECIAL_GIANG_SON_BGM_ID, category: 'bgm', file: '/assets/music/giang-son-huu-mong.mp3',
+  format: 'mp3', bytes: 1, source: 'auth-scene-music', channels: 2, sampleRateHz: 44100, durationSec: 180,
+}
+
+function getBaseUrlPrefix(): string {
+  const trimmed = (typeof import.meta !== 'undefined' ? (import.meta.env?.BASE_URL ?? '/') : '/').trim()
+  if (!trimmed || trimmed === '/') return '/'
+  return trimmed.endsWith('/') ? trimmed : `${trimmed}/`
+}
+function resolveRootRelativeWithBase(rootPath: string): string {
+  const prefix = getBaseUrlPrefix()
+  return prefix === '/' || rootPath.startsWith(prefix) ? rootPath : `${prefix}${rootPath.replace(/^\/+/, '')}`
+}
+function normalizeBridgeBaseUrl(rawBaseUrl?: string): string {
+  return typeof rawBaseUrl === 'string' && rawBaseUrl.trim().length > 0
+    ? rawBaseUrl.trim().replace(/\/+$/, '')
+    : `${getBaseUrlPrefix()}assets/audio`
+}
+const isJsdomEnv = (): boolean => typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent ?? '')
+function defaultCreateHtmlAudio(src: string): HTMLAudioElement | null {
+  if (typeof Audio !== 'function') return null
+  try { return new Audio(src) } catch { return null }
+}
+function shouldUseStreamingBgm(options: WuxiaAudioBridgeOptions): boolean {
+  if (options.preferStreamingBgm === false) return false
+  if (typeof options.createHtmlAudio !== 'function' && typeof Audio !== 'function') return false
+  if (options.preferStreamingBgm === true) return true
+  return typeof options.createAudioContext !== 'function' && typeof options.fetchFn !== 'function' && !isJsdomEnv()
+}
+function clampVol(value: number | undefined, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : fallback
+}
 function defaultCreateAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null
-  const win = window as Window & {
-    AudioContext?: typeof AudioContext
-    webkitAudioContext?: typeof AudioContext
-  }
+  const win = window as Window & { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext }
   const Ctor = win.AudioContext ?? win.webkitAudioContext
   if (!Ctor) return null
-  try {
-    return new Ctor()
-  } catch {
-    return null
-  }
+  try { return new Ctor() } catch { return null }
 }
 
 export class WuxiaAudioBridge {
@@ -54,6 +103,8 @@ export class WuxiaAudioBridge {
   private readonly manifestUrl: string
   private readonly fetchFn: typeof fetch | undefined
   private readonly createAudioContextFn: () => AudioContext | null
+  private readonly createHtmlAudioFn: (src: string) => HTMLAudioElement | null
+  private readonly useStreamingBgm: boolean
   private readonly sfxCooldownMs: number
 
   private manifest: WuxiaAudioManifestM1 | null = null
@@ -61,25 +112,51 @@ export class WuxiaAudioBridge {
   private readonly bufferCache = new Map<string, AudioBuffer>()
   private readonly pendingLoads = new Map<string, Promise<AudioBuffer | null>>()
   private readonly lastPlayedAtById = new Map<string, number>()
+  private lastHitCritAtMs = -Infinity
+  private sfxPitchStep = 0
 
   private audioCtx: AudioContext | null = null
   private masterGain: GainNode | null = null
+  private readonly channelGains: Partial<Record<AudioChannelId, GainNode>> = {}
   private bgmLoop: PlayingLoopNode | null = null
   private ambientLoop: PlayingLoopNode | null = null
+  private streamingBgmAudio: HTMLAudioElement | null = null
+  private streamingBgmId: string | null = null
+  private streamingBgmPlaying = false
+  private streamingBgmPendingStart = false
+  private streamingPlayInFlight = false
+  private activeBgmBaseVolume = 1
+  private streamingPlaySeq = 0
+  private removeStreamingGestureListener: (() => void) | null = null
+  private desiredBgmId: string | null = null
+  private desiredAmbientId: string | null = null
+  private inFlightBgmId: string | null = null
+  private inFlightAmbientId: string | null = null
+  private readonly sfxPreloadQueue: AudioManifestEntry[] = []
+  private sfxPreloadTimer: ReturnType<typeof setTimeout> | null = null
   private muted: boolean
   private masterVolume: number
+  private readonly channelVolumes: Record<AudioChannelId, number>
   private lastFallbackNote: string | undefined
   private loadManifestPromise: Promise<boolean> | null = null
   private disposed = false
 
   constructor(options: WuxiaAudioBridgeOptions = {}) {
-    this.baseUrl = (options.baseUrl ?? 'assets/audio').replace(/\/+$/, '')
+    this.baseUrl = normalizeBridgeBaseUrl(options.baseUrl)
     this.manifestUrl = options.manifestPath ?? `${this.baseUrl}/audio-manifest.json`
     this.fetchFn =
       options.fetchFn ?? (typeof fetch === 'function' ? fetch.bind(globalThis) : undefined)
     this.createAudioContextFn = options.createAudioContext ?? defaultCreateAudioContext
+    this.createHtmlAudioFn = options.createHtmlAudio ?? defaultCreateHtmlAudio
+    this.useStreamingBgm = shouldUseStreamingBgm(options)
     this.muted = options.initialMuted ?? false
-    this.masterVolume = Math.max(0, Math.min(1, options.initialMasterVolume ?? 0.75))
+    this.masterVolume = clampVol(options.initialMasterVolume, 0.75)
+    this.channelVolumes = {
+      bgm: clampVol(options.initialChannelVolumes?.bgm, 0.6),
+      ambient: clampVol(options.initialChannelVolumes?.ambient, 0.65),
+      sfx: clampVol(options.initialChannelVolumes?.sfx, 0.75),
+      ui: clampVol(options.initialChannelVolumes?.ui, 0.75),
+    }
     this.sfxCooldownMs = Math.max(0, options.sfxCooldownMs ?? 60)
   }
 
@@ -94,111 +171,140 @@ export class WuxiaAudioBridge {
 
   public getStatus(): AudioBridgeStatus {
     return {
-      manifestLoaded: this.manifest !== null,
-      webAudioAvailable: this.audioCtx !== null,
-      muted: this.muted,
-      masterVolume: this.masterVolume,
+      manifestLoaded: this.manifest !== null, webAudioAvailable: this.audioCtx !== null,
+      streamingBgmAvailable: this.useStreamingBgm, audioRunning: this.audioCtx?.state === 'running',
+      muted: this.muted, masterVolume: this.masterVolume, channelVolumes: { ...this.channelVolumes },
       entryCount: this.entriesById.size,
-      activeBgmId: this.bgmLoop?.id ?? null,
+      activeBgmId: this.bgmLoop?.id ?? (this.streamingBgmPlaying ? this.streamingBgmId : null),
       activeAmbientId: this.ambientLoop?.id ?? null,
-      lastFallbackNote: this.lastFallbackNote,
+      pendingBgmId: this.inFlightBgmId ?? (this.streamingBgmPendingStart && !this.streamingBgmPlaying ? this.streamingBgmId : null),
+      pendingAmbientId: this.inFlightAmbientId, lastFallbackNote: this.lastFallbackNote,
     }
   }
-
-  public getEntry(id: string): AudioManifestEntry | undefined {
-    return this.entriesById.get(id)
-  }
-
+  public getEntry(id: string): AudioManifestEntry | undefined { return this.entriesById.get(id) }
   public setMuted(muted: boolean): void {
     this.muted = muted
     if (muted) {
-      this.stopLoop(this.bgmLoop)
-      this.bgmLoop = null
-      this.stopLoop(this.ambientLoop)
-      this.ambientLoop = null
+      this.desiredBgmId = null; this.desiredAmbientId = null; this.inFlightBgmId = null; this.inFlightAmbientId = null
+      this.clearSfxPreloadQueue()
+      this.stopLoop(this.bgmLoop); this.bgmLoop = null
+      this.stopLoop(this.ambientLoop); this.ambientLoop = null
+      this.stopStreamingBgm()
     }
-    if (this.masterGain && this.audioCtx) {
-      this.masterGain.gain.setValueAtTime(
-        muted ? 0 : this.masterVolume,
-        this.audioCtx.currentTime,
-      )
-    }
+    if (this.masterGain && this.audioCtx) this.masterGain.gain.setValueAtTime(muted ? 0 : this.masterVolume, this.audioCtx.currentTime)
+    this.syncStreamingBgmVolume()
   }
-
   public setMasterVolume(volume: number): void {
-    this.masterVolume = Number.isFinite(volume) ? Math.max(0, Math.min(1, volume)) : 0.75
-    if (this.masterGain && this.audioCtx && !this.muted) {
-      this.masterGain.gain.setValueAtTime(this.masterVolume, this.audioCtx.currentTime)
-    }
+    this.masterVolume = clampVol(volume, 0.75)
+    if (this.masterGain && this.audioCtx && !this.muted) this.masterGain.gain.setValueAtTime(this.masterVolume, this.audioCtx.currentTime)
+    this.syncStreamingBgmVolume()
   }
-
+  public setChannelVolume(channel: AudioChannelId, volume: number): void {
+    this.channelVolumes[channel] = clampVol(volume, 0.75)
+    const bus = this.channelGains[channel]
+    if (bus && this.audioCtx) bus.gain.setValueAtTime(this.channelVolumes[channel], this.audioCtx.currentTime)
+    if (channel === 'bgm') this.syncStreamingBgmVolume()
+  }
+  public applyAudioPreferences(prefs: WuxiaAudioPreferences): void {
+    const wasMuted = this.muted
+    this.setMuted(!prefs.enabled)
+    this.setMasterVolume(prefs.masterVolume)
+    this.setChannelVolume('bgm', prefs.effectiveMusicVolume ?? prefs.musicVolume)
+    this.setChannelVolume('ambient', prefs.ambientVolume)
+    this.setChannelVolume('sfx', prefs.sfxVolume)
+    this.setChannelVolume('ui', prefs.uiVolume)
+    this.syncStreamingBgmVolume()
+    if (wasMuted && prefs.enabled) void this.unlock().then(() => this.loadManifest())
+  }
   public async unlock(): Promise<boolean> {
     if (this.disposed || this.muted) return false
+    if (this.useStreamingBgm && this.streamingBgmAudio && (this.streamingBgmPendingStart || (this.computeStreamingBgmVolume() > 0 && this.streamingBgmAudio.paused))) {
+      this.attemptStreamingPlay(this.streamingBgmAudio, this.streamingPlaySeq)
+    }
     const ctx = this.ensureAudioContext()
-    if (!ctx) return false
+    if (!ctx) return this.useStreamingBgm
     if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
-      try {
-        await ctx.resume()
-      } catch {
-        this.lastFallbackNote = 'AudioContext resume deferred until user gesture'
-        return false
-      }
+      try { await ctx.resume() } catch { this.lastFallbackNote = 'AudioContext resume deferred until user gesture'; return false }
     }
     return ctx.state === 'running'
   }
 
   public consumeEvents(events: readonly AudioTriggerEvent[]): void {
+    const hasPriorityImpactInBatch = events.some(
+      (e) =>
+        e.action === 'play_sfx' &&
+        (e.id === 'sfx_hit_crit' || e.id.startsWith('sfx_climax_') || e.id.startsWith('sfx_boss_')),
+    )
     for (const evt of events) {
+      if (hasPriorityImpactInBatch && evt.action === 'play_sfx' && evt.id === 'sfx_hit_impact') continue
       this.trigger(evt)
+    }
+  }
+
+  private clearSfxPreloadQueue(): void {
+    if (this.sfxPreloadTimer !== null) { clearTimeout(this.sfxPreloadTimer); this.sfxPreloadTimer = null }
+    this.sfxPreloadQueue.length = 0
+  }
+
+  private drainSfxPreloadBatch(): void {
+    this.sfxPreloadTimer = null
+    if (this.disposed || this.muted || !this.manifest) { this.sfxPreloadQueue.length = 0; return }
+    const ctx = this.audioCtx
+    if (!ctx || ctx.state !== 'running') return
+    let started = 0
+    while (started < 2 && this.sfxPreloadQueue.length > 0) {
+      const entry = this.sfxPreloadQueue.shift()!
+      if (!this.bufferCache.has(entry.id) && !this.pendingLoads.has(entry.id)) {
+        void this.loadAudioBuffer(entry)
+        started += 1
+      }
+    }
+    if (this.sfxPreloadQueue.length > 0) {
+      this.sfxPreloadTimer = setTimeout(() => { this.drainSfxPreloadBatch() }, 80)
+    }
+  }
+
+  public preloadSfxIds(ids: readonly string[]): void {
+    if (this.disposed || this.muted || !this.manifest) return
+    const ctx = this.audioCtx
+    if (!ctx || ctx.state !== 'running') return
+    for (const id of ids) {
+      const entry = this.entriesById.get(id)
+      if (entry && !this.bufferCache.has(id) && !this.pendingLoads.has(id) && !this.sfxPreloadQueue.includes(entry)) {
+        this.sfxPreloadQueue.push(entry)
+      }
+    }
+    if (this.sfxPreloadTimer === null && this.sfxPreloadQueue.length > 0) {
+      this.drainSfxPreloadBatch()
     }
   }
 
   public trigger(event: AudioTriggerEvent): void {
     if (this.disposed || this.muted) return
-    if (event.action === 'stop_bgm') {
-      this.stopLoop(this.bgmLoop)
-      this.bgmLoop = null
-      return
-    }
-    if (event.action === 'stop_ambient') {
-      this.stopLoop(this.ambientLoop)
-      this.ambientLoop = null
-      return
-    }
-
-    const lastAt = this.lastPlayedAtById.get(event.id)
-    if (
-      event.action === 'play_sfx' &&
-      lastAt !== undefined &&
-      event.timestampMs - lastAt < this.sfxCooldownMs
-    ) {
-      return
-    }
+    if (this.handleStopAction(event.action)) return
+    if (this.shouldThrottleSfx(event)) return
     this.lastPlayedAtById.set(event.id, event.timestampMs)
 
-    const entry = this.entriesById.get(event.id)
+    const entry = this.resolveEntryForPlayback(event.id)
     if (!entry) return
 
-    const ctx = this.ensureAudioContext()
-    if (!ctx || ctx.state !== 'running') return
-
-    void this.playDecodedEntry(entry, event.action, event.volume ?? 1, event.loop)
+    if (event.action === 'play_bgm' && this.useStreamingBgm) {
+      this.startStreamingBgm(entry, event.volume ?? 1, event.loop ?? true)
+      return
+    }
+    this.triggerWebAudioEntry(entry, event)
   }
 
   public dispose(): void {
-    this.disposed = true
-    this.stopLoop(this.bgmLoop)
-    this.bgmLoop = null
-    this.stopLoop(this.ambientLoop)
-    this.ambientLoop = null
-    this.bufferCache.clear()
-    this.pendingLoads.clear()
-    this.entriesById.clear()
-    if (this.audioCtx && typeof this.audioCtx.close === 'function') {
-      void this.audioCtx.close().catch(() => undefined)
-    }
-    this.audioCtx = null
-    this.masterGain = null
+    this.disposed = true; this.desiredBgmId = null; this.desiredAmbientId = null; this.inFlightBgmId = null; this.inFlightAmbientId = null
+    this.clearSfxPreloadQueue()
+    this.stopLoop(this.bgmLoop); this.bgmLoop = null
+    this.stopLoop(this.ambientLoop); this.ambientLoop = null
+    this.stopStreamingBgm()
+    this.bufferCache.clear(); this.pendingLoads.clear(); this.entriesById.clear()
+    if (this.audioCtx && typeof this.audioCtx.close === 'function') void this.audioCtx.close().catch(() => undefined)
+    this.audioCtx = null; this.masterGain = null
+    delete this.channelGains.bgm; delete this.channelGains.ambient; delete this.channelGains.sfx; delete this.channelGains.ui
   }
 
   private async fetchAndValidateManifest(): Promise<boolean> {
@@ -242,8 +348,75 @@ export class WuxiaAudioBridge {
       this.masterGain = ctx.createGain()
       this.masterGain.gain.setValueAtTime(this.muted ? 0 : this.masterVolume, ctx.currentTime)
       this.masterGain.connect(ctx.destination)
+      let sfxDest: AudioNode = this.masterGain
+      if (typeof ctx.createDynamicsCompressor === 'function') {
+        const comp = ctx.createDynamicsCompressor()
+        comp.threshold.setValueAtTime(-10, ctx.currentTime)
+        comp.knee.setValueAtTime(12, ctx.currentTime)
+        comp.ratio.setValueAtTime(4, ctx.currentTime)
+        comp.attack.setValueAtTime(0.003, ctx.currentTime)
+        comp.release.setValueAtTime(0.08, ctx.currentTime)
+        comp.connect(this.masterGain)
+        sfxDest = comp
+      }
+      for (const ch of ['bgm', 'ambient', 'sfx', 'ui'] as const) {
+        const bus = ctx.createGain()
+        bus.gain.setValueAtTime(this.channelVolumes[ch], ctx.currentTime)
+        bus.connect(ch === 'sfx' ? sfxDest : this.masterGain)
+        this.channelGains[ch] = bus
+      }
     }
     return ctx
+  }
+
+  private resolveAudioChannel(
+    entry: AudioManifestEntry,
+    action: 'play_sfx' | 'play_bgm' | 'play_ambient',
+  ): AudioChannelId {
+    if (action === 'play_bgm') return 'bgm'
+    if (action === 'play_ambient') return 'ambient'
+    return entry.category === 'ui' ? 'ui' : 'sfx'
+  }
+
+  private isEntryPlaybackCurrent(
+    action: 'play_sfx' | 'play_bgm' | 'play_ambient',
+    entryId: string,
+  ): boolean {
+    if (action === 'play_bgm') return this.desiredBgmId === entryId && this.bgmLoop?.id !== entryId
+    if (action === 'play_ambient') {
+      return this.desiredAmbientId === entryId && this.ambientLoop?.id !== entryId
+    }
+    return true
+  }
+
+  private replaceActiveLoop(
+    action: 'play_sfx' | 'play_bgm' | 'play_ambient',
+    entryId: string,
+    source: AudioBufferSourceNode,
+    gain: GainNode,
+  ): void {
+    if (action === 'play_bgm') {
+      this.stopStreamingBgm()
+      const prevId = this.bgmLoop?.id
+      this.stopLoop(this.bgmLoop)
+      this.bgmLoop = { id: entryId, source, gain }
+      if (prevId && prevId !== entryId) this.bufferCache.delete(prevId)
+      return
+    }
+    if (action === 'play_ambient') {
+      const prevId = this.ambientLoop?.id
+      this.stopLoop(this.ambientLoop)
+      this.ambientLoop = { id: entryId, source, gain }
+      if (prevId && prevId !== entryId) this.bufferCache.delete(prevId)
+    }
+  }
+
+  private clearInFlightLoop(
+    action: 'play_sfx' | 'play_bgm' | 'play_ambient',
+    entryId: string,
+  ): void {
+    if (action === 'play_bgm' && this.inFlightBgmId === entryId) this.inFlightBgmId = null
+    if (action === 'play_ambient' && this.inFlightAmbientId === entryId) this.inFlightAmbientId = null
   }
 
   private async playDecodedEntry(
@@ -252,29 +425,30 @@ export class WuxiaAudioBridge {
     volume: number,
     explicitLoop?: boolean,
   ): Promise<void> {
-    if (this.disposed || this.muted) return
-    const buffer = await this.loadAudioBuffer(entry)
-    if (!buffer || this.disposed || this.muted || !this.audioCtx || !this.masterGain) return
+    try {
+      if (this.disposed || this.muted) return
+      const buffer = await this.loadAudioBuffer(entry)
+      if (!buffer || this.disposed || this.muted || !this.audioCtx || !this.masterGain) return
+      if (!this.isEntryPlaybackCurrent(action, entry.id)) return
 
-    const source = this.audioCtx.createBufferSource()
-    const gain = this.audioCtx.createGain()
-    source.buffer = buffer
-    source.loop = explicitLoop ?? action !== 'play_sfx'
-    gain.gain.setValueAtTime(Math.max(0, Math.min(1, volume)), this.audioCtx.currentTime)
-    source.connect(gain)
-    gain.connect(this.masterGain)
+      const source = this.audioCtx.createBufferSource()
+      const gain = this.audioCtx.createGain()
+      const channel = this.resolveAudioChannel(entry, action)
+      source.buffer = buffer
+      source.loop = explicitLoop ?? action !== 'play_sfx'
+      if (action === 'play_sfx' && (entry.category === 'combat' || entry.category === 'footstep') && source.playbackRate && typeof source.playbackRate.value === 'number') {
+        const offsets = [-0.04, 0.02, -0.02, 0.04, 0.0, -0.03, 0.03]
+        source.playbackRate.value = 1 + offsets[this.sfxPitchStep++ % offsets.length]!
+      }
+      gain.gain.setValueAtTime(Math.max(0, Math.min(1, volume)), this.audioCtx.currentTime)
+      source.connect(gain)
+      gain.connect(this.channelGains[channel] ?? this.masterGain)
 
-    if (action === 'play_bgm') {
-      if (this.bgmLoop?.id === entry.id) return
-      this.stopLoop(this.bgmLoop)
-      this.bgmLoop = { id: entry.id, source, gain }
-    } else if (action === 'play_ambient') {
-      if (this.ambientLoop?.id === entry.id) return
-      this.stopLoop(this.ambientLoop)
-      this.ambientLoop = { id: entry.id, source, gain }
+      this.replaceActiveLoop(action, entry.id, source, gain)
+      source.start(0)
+    } finally {
+      this.clearInFlightLoop(action, entry.id)
     }
-
-    source.start(0)
   }
 
   private loadAudioBuffer(entry: AudioManifestEntry): Promise<AudioBuffer | null> {
@@ -288,10 +462,191 @@ export class WuxiaAudioBridge {
     return task
   }
 
+  private resolveAudioFileUrl(file: string): string {
+    if (file.startsWith('/')) return resolveRootRelativeWithBase(file)
+    if (/^https?:\/\//i.test(file)) return file
+    const rev = typeof __WS3D_ASSET_REV__ === 'string' ? __WS3D_ASSET_REV__.trim() : ''
+    const base = `${this.baseUrl}/${file.replace(/^\/+/, '')}`
+    return rev.length > 0 && !file.includes('?') ? `${base}?v=${rev}` : base
+  }
+
+  private handleStopAction(action: AudioTriggerEvent['action']): boolean {
+    if (action === 'stop_bgm') {
+      this.desiredBgmId = null
+      this.inFlightBgmId = null
+      this.stopLoop(this.bgmLoop)
+      this.bgmLoop = null
+      this.stopStreamingBgm()
+      return true
+    }
+    if (action === 'stop_ambient') {
+      this.desiredAmbientId = null
+      this.inFlightAmbientId = null
+      this.stopLoop(this.ambientLoop)
+      this.ambientLoop = null
+      return true
+    }
+    return false
+  }
+
+  private shouldThrottleSfx(event: AudioTriggerEvent): boolean {
+    if (event.action !== 'play_sfx') return false
+    const lastAt = this.lastPlayedAtById.get(event.id)
+    if (lastAt !== undefined && event.timestampMs - lastAt < this.sfxCooldownMs) return true
+    if (event.id === 'sfx_hit_impact' && event.timestampMs - this.lastHitCritAtMs < 45) return true
+    if (event.id === 'sfx_hit_crit' || event.id.startsWith('sfx_climax_') || event.id.startsWith('sfx_boss_')) {
+      this.lastHitCritAtMs = event.timestampMs
+    }
+    return false
+  }
+
+  private resolveEntryForPlayback(id: string): AudioManifestEntry | undefined {
+    const manifestEntry = this.entriesById.get(id)
+    if (manifestEntry) return manifestEntry
+    return id === SPECIAL_GIANG_SON_BGM_ID ? SPECIAL_GIANG_SON_ENTRY : undefined
+  }
+
+  private triggerWebAudioEntry(entry: AudioManifestEntry, event: AudioTriggerEvent): void {
+    const ctx = this.ensureAudioContext()
+    if (!ctx || ctx.state !== 'running') return
+    if (event.action === 'play_bgm') {
+      if (this.bgmLoop?.id === entry.id || this.inFlightBgmId === entry.id) return
+      this.desiredBgmId = entry.id
+      this.inFlightBgmId = entry.id
+    } else if (event.action === 'play_ambient') {
+      if (this.ambientLoop?.id === entry.id || this.inFlightAmbientId === entry.id) return
+      this.desiredAmbientId = entry.id
+      this.inFlightAmbientId = entry.id
+    }
+    if (event.action === 'play_sfx' || event.action === 'play_bgm' || event.action === 'play_ambient') {
+      void this.playDecodedEntry(entry, event.action, event.volume ?? 1, event.loop)
+    }
+  }
+
+  private computeStreamingBgmVolume(): number {
+    if (this.muted) return 0
+    return Math.max(0, Math.min(1, this.masterVolume * this.channelVolumes.bgm * this.activeBgmBaseVolume))
+  }
+
+  private syncStreamingBgmVolume(): void {
+    const audio = this.streamingBgmAudio
+    if (!audio) return
+    const volume = this.computeStreamingBgmVolume()
+    audio.volume = volume
+    audio.muted = this.muted || volume <= 0
+    if (!audio.muted && volume > 0 && audio.paused && !this.streamingPlayInFlight && this.streamingBgmPlaying) {
+      this.attemptStreamingPlay(audio, this.streamingPlaySeq)
+    }
+  }
+
+  private clearStreamingGestureRetry(): void {
+    this.removeStreamingGestureListener?.()
+    this.removeStreamingGestureListener = null
+  }
+
+  private bindStreamingGestureRetry(audio: HTMLAudioElement, seq: number): void {
+    this.clearStreamingGestureRetry()
+    if (typeof window === 'undefined' || this.disposed) return
+    const events = ['pointerdown', 'keydown', 'touchstart'] as const
+    const onGesture = (): void => {
+      this.clearStreamingGestureRetry()
+      if (this.disposed || this.muted || seq !== this.streamingPlaySeq || this.streamingBgmAudio !== audio) return
+      this.syncStreamingBgmVolume()
+      this.attemptStreamingPlay(audio, seq)
+    }
+    for (const evt of events) window.addEventListener(evt, onGesture, { passive: true })
+    this.removeStreamingGestureListener = () => {
+      for (const evt of events) window.removeEventListener(evt, onGesture)
+    }
+  }
+
+  private deferStreamingGesture(audio: HTMLAudioElement, seq: number): void {
+    this.streamingBgmPlaying = false
+    this.streamingBgmPendingStart = true
+    this.lastFallbackNote = 'Streaming BGM autoplay deferred until user gesture'
+    this.bindStreamingGestureRetry(audio, seq)
+  }
+
+  private isStreamingTargetActive(audio: HTMLAudioElement, seq: number): boolean {
+    return !this.disposed && !this.muted && seq === this.streamingPlaySeq && this.streamingBgmAudio === audio
+  }
+
+  private finishStreamingPlay(audio: HTMLAudioElement, seq: number, ok: boolean): void {
+    if (seq !== this.streamingPlaySeq) return
+    this.streamingPlayInFlight = false
+    if (!this.isStreamingTargetActive(audio, seq)) return
+    if (ok) { this.streamingBgmPlaying = true; this.streamingBgmPendingStart = false; this.clearStreamingGestureRetry() }
+    else this.deferStreamingGesture(audio, seq)
+  }
+
+  private attemptStreamingPlay(audio: HTMLAudioElement, seq: number): void {
+    if (!this.isStreamingTargetActive(audio, seq) || this.streamingPlayInFlight) return
+    try {
+      this.streamingPlayInFlight = true
+      const result = audio.play()
+      if (result && typeof result.then === 'function') {
+        void result.then(() => this.finishStreamingPlay(audio, seq, true), () => this.finishStreamingPlay(audio, seq, false))
+        return
+      }
+      this.finishStreamingPlay(audio, seq, true)
+    } catch { this.finishStreamingPlay(audio, seq, false) }
+  }
+
+  private startStreamingBgm(entry: AudioManifestEntry, volume: number, loop: boolean): void {
+    this.activeBgmBaseVolume = clampVol(volume, 1)
+    if (this.streamingBgmId === entry.id && this.streamingBgmAudio && (this.streamingBgmPlaying || this.streamingBgmPendingStart)) {
+      this.desiredBgmId = entry.id
+      this.streamingBgmAudio.loop = loop
+      this.syncStreamingBgmVolume()
+      if (!this.streamingBgmPlaying && this.streamingBgmPendingStart) this.attemptStreamingPlay(this.streamingBgmAudio, this.streamingPlaySeq)
+      return
+    }
+    this.desiredBgmId = entry.id
+    this.inFlightBgmId = null
+    this.stopLoop(this.bgmLoop)
+    this.bgmLoop = null
+    this.stopStreamingBgm()
+
+    const audio = this.createHtmlAudioFn(this.resolveAudioFileUrl(entry.file))
+    if (!audio) {
+      this.lastFallbackNote = 'HTMLAudio unavailable for streaming BGM'
+      return
+    }
+    const seq = ++this.streamingPlaySeq
+    audio.loop = loop
+    audio.preload = 'auto'
+    this.streamingBgmAudio = audio
+    this.streamingBgmId = entry.id
+    this.streamingBgmPlaying = false
+    this.streamingBgmPendingStart = true
+    this.syncStreamingBgmVolume()
+    this.attemptStreamingPlay(audio, seq)
+  }
+
+  private stopStreamingBgm(): void {
+    this.streamingPlaySeq += 1
+    this.streamingPlayInFlight = false
+    this.clearStreamingGestureRetry()
+    this.streamingBgmId = null
+    this.streamingBgmPlaying = false
+    this.streamingBgmPendingStart = false
+    const audio = this.streamingBgmAudio
+    this.streamingBgmAudio = null
+    if (!audio) return
+    try {
+      audio.volume = 0
+      audio.muted = true
+      audio.pause()
+      audio.src = ''
+    } catch {
+      this.lastFallbackNote = 'Streaming BGM element already stopped'
+    }
+  }
+
   private async fetchAndDecodeAudio(entry: AudioManifestEntry): Promise<AudioBuffer | null> {
     if (!this.fetchFn || !this.audioCtx || this.muted) return null
     try {
-      const url = `${this.baseUrl}/${entry.file}`
+      const url = this.resolveAudioFileUrl(entry.file)
       const res = await this.fetchFn(url)
       if (!res.ok) {
         this.lastFallbackNote = `Audio file HTTP ${res.status}: ${entry.file}`

@@ -1,243 +1,320 @@
 <script setup lang="ts">
-// Three-slot Heart Method shell: Cultivation (immutable), Combat (delegated), Profession (weekly).
-import { computed, ref } from 'vue'
+// Pure 2-tab Heart Method (Tam Phap) container: Van Hanh (1+3 orbit) | Tam Phap (Skill Tree & Timed Study).
+import { computed, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-  HEART_METHOD_SLOT_KINDS,
-  type CombatHeartMethodDef,
-  type CultivationHeartMethodDef,
-  type HeartMethodSlotKind,
-  type ProfessionHeartMethodDef,
-  type ProgressionSlice,
-  type SharedPassiveDef,
-} from '@/core/contracts/progression'
+import { watchSystemNotification } from '@/composables/useSystemNotification'
+import { useTooltip } from '@/composables/useTooltip'
+import type { ProgressionSlice } from '@/core/contracts/progression'
+import type { V3KernelAction } from '@/core/contracts/v3Actions'
+import type { V3OwnerUiContractsBundle } from '@/core/contracts/v3UiContracts'
 import type { RealmId } from '@/core/foundation/realm'
-import HeartMethodCombatTab from './HeartMethodCombatTab.vue'
+import TamPhapSkillTreeTab from './TamPhapSkillTreeTab.vue'
+import TamPhapVanHanhTab from './TamPhapVanHanhTab.vue'
+import { buildChuThienEmblemTooltip, parseXinfaUiState } from './tamPhapViewModel'
 
 interface Props {
   progression: ProgressionSlice
-  equippedCombatKitId: string
   playerRealmId: RealmId
   playerSectId: string | null
-  insightPool: number
-  projectedCombatExp: number
-  professionExp: number
-  offlineMaxHours: number
-  cultivationDefs: readonly CultivationHeartMethodDef[]
-  combatDefs: readonly CombatHeartMethodDef[]
-  professionDefs: readonly ProfessionHeartMethodDef[]
-  passiveDefs: readonly SharedPassiveDef[]
-  professionCooldownDaysLeft: number
+  v3Contracts?: V3OwnerUiContractsBundle | null
+  v3ActionError?: string | null
+  v3ActionErrorSeq?: number
 }
 
 const props = defineProps<Props>()
 const emit = defineEmits<{
-  (e: 'equipCultivation', id: string): void
-  (e: 'equipCombat', id: string): void
-  (e: 'upgradeCombatLevel'): void
-  (e: 'upgradeNode', slotKind: 'combat' | 'profession', techniqueId: string, nodeId: string): void
-  (e: 'respecNodes', slotKind: 'combat' | 'profession', techniqueId: string): void
-  (e: 'togglePassive', passiveId: string): void
-  (e: 'equipProfession', id: string): void
-  (e: 'learnProfession', id: string): void
+  (e: 'v3Action', cmd: V3KernelAction): void
+  (e: 'toggleChuThien'): void
 }>()
 
-const { t } = useI18n()
-const activeTab = ref<HeartMethodSlotKind>('combat')
+const { t, te } = useI18n()
+const { showTooltip, hideTooltip } = useTooltip()
+const activeTab = ref<'van_hanh' | 'tam_phap'>('van_hanh')
+const liveOffsetMs = ref(0)
+let timerHandle: ReturnType<typeof setInterval> | null = null
 
-const equippedCultivation = computed(() =>
-  props.cultivationDefs.find((d) => d.id === props.progression.equippedHeartMethods.cultivationId),
+const ERROR_FALLBACKS: Readonly<Record<string, string>> = {
+  insufficient_skill_casts: 'Chưa đủ lượt thi triển chiêu thức trong giao tranh để lĩnh ngộ bậc kế tiếp.',
+  invalid_sub_slot_index: 'Vị trí ô Phụ Tâm Pháp không hợp lệ.',
+}
+
+function tr(key: string, params?: Record<string, string | number>): string {
+  return te(key) ? (params ? t(key, params) : t(key)) : key
+}
+
+const contracts = computed<V3OwnerUiContractsBundle | null>(() => props.v3Contracts ?? null)
+const xinfaUi = computed(() => (contracts.value ? parseXinfaUiState(contracts.value) : null))
+const effectiveNowMs = computed(() => (contracts.value?.generatedAtMs ?? 0) + liveOffsetMs.value)
+const isChuThienPaused = computed(
+  () => !xinfaUi.value || xinfaUi.value.missingMainScrollWarning || xinfaUi.value.chuThienInsightPerSec <= 0,
 )
-const equippedProfession = computed(() =>
-  props.progression.equippedHeartMethods.professionId
-    ? props.professionDefs.find((d) => d.id === props.progression.equippedHeartMethods.professionId)
-    : undefined,
+
+function onHoverChuThienEmblem(event: MouseEvent | FocusEvent): void {
+  if (!xinfaUi.value) return
+  showTooltip(
+    event.currentTarget as HTMLElement | null,
+    buildChuThienEmblemTooltip({ xinfaUi: xinfaUi.value, tr, te }),
+  )
+}
+
+watch(
+  () => props.v3Contracts?.generatedAtMs,
+  () => {
+    liveOffsetMs.value = 0
+  },
 )
-const professionRecord = computed(() => {
-  const id = props.progression.equippedHeartMethods.professionId
-  if (!id) return { level: 1, nodeLevels: {} }
-  return props.progression.professionTechniqueProgress[id] ?? { level: 1, nodeLevels: {} }
+
+watch(activeTab, () => {
+  hideTooltip()
 })
 
-function isSectLocked(sectExclusive: boolean, requiredSectId: string | null): boolean {
-  return sectExclusive && requiredSectId !== null && requiredSectId !== props.playerSectId
-}
+onMounted(() => {
+  timerHandle = setInterval(() => {
+    if (xinfaUi.value && xinfaUi.value.activeLearningJobs.length > 0) {
+      liveOffsetMs.value += 500
+    }
+  }, 500)
+})
 
-function getProfNodeLevel(nodeId: string): number {
-  return professionRecord.value.nodeLevels[nodeId] ?? 0
-}
+onDeactivated(hideTooltip)
+
+onBeforeUnmount(() => {
+  hideTooltip()
+  if (timerHandle !== null) clearInterval(timerHandle)
+})
+
+const errorBannerText = computed(() => {
+  if (!props.v3ActionError) return null
+  if (props.v3ActionError === 'insufficient_skill_casts' && te('v3.xinfa.ui.errors.insufficient_skill_casts_action')) {
+    return t('v3.xinfa.ui.errors.insufficient_skill_casts_action')
+  }
+  const exactKey = `v3.xinfa.ui.errors.${props.v3ActionError}`
+  if (te(exactKey) && !ERROR_FALLBACKS[props.v3ActionError]) return t(exactKey)
+  if (te(exactKey)) {
+    const candidate = t(exactKey)
+    if (!candidate.includes('{')) return candidate
+  }
+  return ERROR_FALLBACKS[props.v3ActionError] ?? tr('v3.xinfa.ui.errors.unknown_error')
+})
+watchSystemNotification(errorBannerText, 'error', () => props.v3ActionErrorSeq ?? 0)
 </script>
 
 <template>
-  <section class="hm-panel" data-testid="heart-method-panel">
-    <header class="hm-header">
-      <h2>{{ t('heartMethods.panelTitle') }}</h2>
-      <div class="hm-tabs" role="tablist">
+  <section class="tp-panel" data-testid="heart-method-panel">
+    <div class="tp-tabs-bar" role="tablist">
+      <div class="tp-mode-tabs">
         <button
-          v-for="tab in HEART_METHOD_SLOT_KINDS"
-          :key="tab"
           type="button"
-          class="hm-tab"
-          :class="{ 'is-active': activeTab === tab }"
-          :data-testid="`hm-tab-${tab}`"
-          @click="activeTab = tab"
+          class="tp-mode-tab"
+          :class="{ 'is-active': activeTab === 'van_hanh' }"
+          data-testid="tp-tab-van-hanh"
+          @click="activeTab = 'van_hanh'"
         >
-          {{ t(`heartMethods.${tab}Tab`) }}
+          {{ tr('v3.xinfa.ui.tabVanHanh') }}
+        </button>
+        <button
+          type="button"
+          class="tp-mode-tab"
+          :class="{ 'is-active': activeTab === 'tam_phap' }"
+          data-testid="tp-tab-tam-phap"
+          @click="activeTab = 'tam_phap'"
+        >
+          {{ tr('v3.xinfa.ui.tabTamPhap') }}
         </button>
       </div>
-    </header>
-
-    <div v-if="activeTab === 'cultivation'" class="hm-body">
-      <article v-if="equippedCultivation" class="hm-card">
-        <div class="row-between">
-          <strong>{{ t(equippedCultivation.nameKey) }}</strong>
-          <span class="badge">{{ t('heartMethods.immutableBadge') }}</span>
-        </div>
-        <p class="desc">{{ t(equippedCultivation.descriptionKey) }}</p>
-        <div class="stat-line">
-          <span>{{ t('heartMethods.insightRate', { rate: equippedCultivation.insightPerSecond.toFixed(2) }) }}</span>
-          <span>{{ t('heartMethods.offlinePreview', { hours: offlineMaxHours }) }}</span>
-        </div>
-        <span class="sub-title">{{ t('heartMethods.majorCycleBonus') }}</span>
-        <div class="pill-wrap">
-          <span class="pill">{{ t('stats.strength') }} +{{ equippedCultivation.nguCanBonusPerMajorChuThien.strength.toFixed(2) }}</span>
-          <span class="pill">{{ t('stats.dexterity') }} +{{ equippedCultivation.nguCanBonusPerMajorChuThien.dexterity.toFixed(2) }}</span>
-          <span class="pill">{{ t('stats.intelligence') }} +{{ equippedCultivation.nguCanBonusPerMajorChuThien.intelligence.toFixed(2) }}</span>
-          <span class="pill">{{ t('stats.attunement') }} +{{ equippedCultivation.nguCanBonusPerMajorChuThien.attunement.toFixed(2) }}</span>
-          <span class="pill">{{ t('stats.vitality') }} +{{ equippedCultivation.nguCanBonusPerMajorChuThien.vitality.toFixed(2) }}</span>
-        </div>
-      </article>
-
-      <div class="hm-list">
-        <article v-for="item in cultivationDefs" :key="item.id" class="hm-row">
-          <div>
-            <strong>{{ t(item.nameKey) }}</strong>
-            <span class="meta">{{ t(`heartMethods.rarities.${item.rarity}`) }}</span>
-          </div>
-          <button
-            type="button"
-            class="action-btn"
-            :disabled="
-              item.id === progression.equippedHeartMethods.cultivationId ||
-              isSectLocked(item.sectExclusive, item.requiredSectId)
-            "
-            @click="emit('equipCultivation', item.id)"
+      <button
+        v-if="xinfaUi"
+        type="button"
+        class="tp-permanent-chuthien"
+        :class="{ 'is-paused': isChuThienPaused }"
+        :aria-label="tr('v3.xinfa.ui.permanentChuThienHeader')"
+        data-testid="tp-permanent-chuthien"
+        @mouseenter="onHoverChuThienEmblem"
+        @focus="onHoverChuThienEmblem"
+        @mouseleave="hideTooltip"
+        @blur="hideTooltip"
+      >
+        <svg class="tp-ct-orbit-svg" viewBox="0 0 56 56">
+          <circle class="tp-ct-ring-outer" cx="28" cy="28" r="24.5" aria-hidden="true" />
+          <g class="tp-ct-orbit-spin" aria-hidden="true">
+            <circle class="tp-ct-orb" cx="28" cy="3.5" r="2.7" />
+          </g>
+          <text
+            class="tp-ct-rate"
+            x="28"
+            y="29"
+            text-anchor="middle"
+            dominant-baseline="central"
+            paint-order="stroke"
           >
-            {{
-              item.id === progression.equippedHeartMethods.cultivationId
-                ? t('heartMethods.equipped')
-                : isSectLocked(item.sectExclusive, item.requiredSectId)
-                  ? t('heartMethods.sectLocked')
-                  : t('heartMethods.equip')
-            }}
-          </button>
-        </article>
-      </div>
+            {{ isChuThienPaused ? '0' : xinfaUi.chuThienInsightPerSec.toFixed(2) }}
+          </text>
+        </svg>
+      </button>
     </div>
 
-    <HeartMethodCombatTab
-      v-else-if="activeTab === 'combat'"
-      :progression="progression"
-      :equipped-combat-kit-id="equippedCombatKitId"
-      :player-realm-id="playerRealmId"
-      :insight-pool="insightPool"
-      :projected-combat-exp="projectedCombatExp"
-      :combat-defs="combatDefs"
-      :passive-defs="passiveDefs"
-      @equip-combat="(id) => emit('equipCombat', id)"
-      @upgrade-combat-level="emit('upgradeCombatLevel')"
-      @upgrade-node="(techId, nodeId) => emit('upgradeNode', 'combat', techId, nodeId)"
-      @respec-nodes="(techId) => emit('respecNodes', 'combat', techId)"
-      @toggle-passive="(pid) => emit('togglePassive', pid)"
-    />
-
-    <div v-else class="hm-body">
-      <article v-if="equippedProfession" class="hm-card">
-        <div class="row-between">
-          <strong>{{ t(equippedProfession.nameKey) }}</strong>
-          <span class="meta">
-            {{
-              professionCooldownDaysLeft > 0
-                ? t('heartMethods.weeklyCooldown', { days: professionCooldownDaysLeft })
-                : t('heartMethods.readyToSwitch')
-            }}
-          </span>
-        </div>
-        <p class="desc">{{ t(equippedProfession.descriptionKey) }}</p>
-        <div class="stat-line">
-          <span>{{ t('heartMethods.levelLabel', { level: professionRecord.level, max: equippedProfession.maxLevel }) }}</span>
-          <span>{{ Math.floor(professionExp) }}</span>
-        </div>
-        <div class="node-list">
-          <div v-for="node in equippedProfession.nodes" :key="node.nodeId" class="node-card">
-            <div class="row-between">
-              <span>{{ t(node.nameKey) }}</span>
-              <button
-                type="button"
-                class="action-btn"
-                :disabled="getProfNodeLevel(node.nodeId) >= node.maxLevel"
-                @click="emit('upgradeNode', 'profession', equippedProfession.id, node.nodeId)"
-              >
-                {{ getProfNodeLevel(node.nodeId) }} / {{ node.maxLevel }}
-              </button>
-            </div>
-          </div>
-        </div>
-      </article>
-      <p v-else class="desc">{{ t('heartMethods.noProfession') }}</p>
-
-      <div class="hm-list">
-        <article v-for="prof in professionDefs" :key="prof.id" class="hm-row">
-          <span>{{ t(prof.nameKey) }} ({{ t(`elements.${prof.element}`) }})</span>
-          <button
-            v-if="!progression.ownedProfessionHeartMethodIds.includes(prof.id)"
-            type="button"
-            class="action-btn"
-            :data-testid="`btn-learn-profession-${prof.id}`"
-            @click="emit('learnProfession', prof.id)"
-          >
-            {{ t('heartMethods.learnProfession') }}
-          </button>
-          <button
-            v-else
-            type="button"
-            class="action-btn"
-            :data-testid="`btn-equip-profession-${prof.id}`"
-            :disabled="
-              prof.id === progression.equippedHeartMethods.professionId ||
-              (progression.equippedHeartMethods.professionId !== null &&
-                professionCooldownDaysLeft > 0)
-            "
-            @click="emit('equipProfession', prof.id)"
-          >
-            {{
-              prof.id === progression.equippedHeartMethods.professionId
-                ? t('heartMethods.equipped')
-                : t('heartMethods.equip')
-            }}
-          </button>
-        </article>
-      </div>
-    </div>
+    <template v-if="contracts">
+      <TamPhapVanHanhTab
+        v-if="activeTab === 'van_hanh'"
+        :v3-contracts="contracts"
+        :player-realm-id="playerRealmId"
+        :active-sect-id="playerSectId"
+        :now-ms="effectiveNowMs"
+        @v3-action="emit('v3Action', $event)"
+        @toggle-chu-thien="emit('toggleChuThien')"
+      />
+      <TamPhapSkillTreeTab
+        v-else
+        :v3-contracts="contracts"
+        :active-sect-id="playerSectId"
+        :now-ms="effectiveNowMs"
+        @v3-action="emit('v3Action', $event)"
+      />
+    </template>
   </section>
 </template>
 
 <style scoped>
-.hm-panel { color: #efe5cf; font-size: 12px; display: flex; flex-direction: column; gap: 10px; }
-.hm-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #39483e; padding-bottom: 8px; }
-.hm-header h2 { margin: 0; font-size: 15px; color: #f0d285; }
-.hm-tabs { display: flex; gap: 6px; }
-.hm-tab { padding: 4px 10px; border-radius: 4px; border: 1px solid #44574a; background: #1a231e; color: #d9d0bb; cursor: pointer; }
-.hm-tab.is-active { border-color: #d4b062; background: #352b17; color: #fae3a2; }
-.hm-body, .hm-list, .node-list { display: flex; flex-direction: column; gap: 8px; }
-.hm-card, .hm-row, .node-card { padding: 8px 10px; border-radius: 6px; border: 1px solid #35443a; background: #18201b; }
-.row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.stat-line { display: flex; justify-content: space-between; margin-top: 4px; color: #b7c4ba; }
-.pill-wrap { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
-.pill, .badge { padding: 2px 7px; border-radius: 4px; border: 1px solid #45594c; background: #202b24; color: #e9dec8; font-size: 11px; }
-.action-btn { padding: 3px 9px; border-radius: 4px; border: 1px solid #8a7342; background: #2b2416; color: #f6dd9c; cursor: pointer; }
-.action-btn:disabled { opacity: 0.45; cursor: default; }
-.desc { margin: 4px 0; color: #9eb0a3; font-size: 11px; }
-.sub-title { display: block; margin-top: 6px; font-weight: 600; color: #dfbe74; }
-.meta { color: #9cb0a1; font-size: 11px; }
+.tp-panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tp-tabs-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 52px;
+  padding: 2px 0;
+  flex-shrink: 0;
+}
+
+.tp-mode-tabs {
+  display: flex;
+  gap: 8px;
+}
+
+.tp-mode-tab {
+  padding: 6px 20px;
+  border: 1px solid rgba(178, 138, 67, 0.55);
+  border-radius: 4px;
+  background: rgba(23, 33, 27, 0.88);
+  color: #d8c69e;
+  font-family: var(--pc-font-body, 'PC Paper Serif', serif);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+
+.tp-mode-tab.is-active {
+  border-color: #eab94f;
+  background: rgba(47, 37, 20, 0.96);
+  color: #ffe399;
+  box-shadow: 0 2px 6px rgba(48, 37, 25, 0.25);
+}
+
+.tp-permanent-chuthien {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+  cursor: help;
+  flex-shrink: 0;
+  transition: transform 140ms ease, filter 160ms ease, opacity 160ms ease;
+}
+
+.tp-permanent-chuthien:hover,
+.tp-permanent-chuthien:focus-visible {
+  outline: none;
+  transform: scale(1.06);
+  filter: brightness(1.08);
+}
+
+.tp-permanent-chuthien.is-paused {
+  background: transparent;
+  box-shadow: none;
+  opacity: 0.56;
+}
+
+.tp-ct-orbit-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.tp-ct-ring-outer {
+  fill: none;
+  stroke: #8c5a12;
+  stroke-width: 1.7;
+  stroke-dasharray: 4 3;
+}
+
+.tp-ct-orbit-spin {
+  transform-origin: 28px 28px;
+  animation: tp-ct-orbit 6s linear infinite;
+}
+
+.tp-ct-orb {
+  fill: #e8b038;
+  stroke: #6e450a;
+  stroke-width: 0.85;
+  filter: drop-shadow(0 0 2px rgba(212, 152, 34, 0.7));
+}
+
+.tp-permanent-chuthien.is-paused .tp-ct-ring-outer {
+  stroke: rgba(138, 114, 72, 0.6);
+}
+
+.tp-permanent-chuthien.is-paused .tp-ct-orbit-spin {
+  animation-play-state: paused;
+}
+
+.tp-permanent-chuthien.is-paused .tp-ct-orb {
+  fill: #9b8c72;
+  stroke: #5e5340;
+  filter: none;
+}
+
+.tp-ct-rate {
+  font-family: var(--pc-font-title, 'UTM OngDoGia', 'PC Paper Serif', serif);
+  font-size: 17px;
+  font-weight: 400;
+  fill: #14100a;
+  stroke: #e7b546;
+  stroke-width: 2.8px;
+  stroke-linejoin: round;
+  letter-spacing: 0.01em;
+  pointer-events: none;
+}
+
+.tp-permanent-chuthien.is-paused .tp-ct-rate {
+  fill: #2a241c;
+  stroke: #c7a96a;
+}
+
+@keyframes tp-ct-orbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tp-ct-orbit-spin {
+    animation: none;
+  }
+}
 </style>

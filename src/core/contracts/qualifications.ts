@@ -3,7 +3,6 @@
 
 import { z } from 'zod'
 import { ELEMENTS, type ElementType } from '../foundation/element'
-import type { RealmId } from '../foundation/realm'
 
 export const WEAPON_QUALIFICATION_KEYS = [
   'fist',
@@ -22,14 +21,7 @@ export type ElementQualificationKey = ElementType
 
 const MAX_QUALIFICATION_VALUE = 5_000
 
-export const QUALIFICATION_CAP_BY_REALM: Readonly<Record<RealmId, number>> = {
-  postnatal: 50,
-  innate: 150,
-  grandmaster: 400,
-  great_grandmaster: 1_000,
-  martial_sovereign: 2_500,
-  martial_monarch: 5_000,
-}
+export const GLOBAL_QUALIFICATION_CAP = 1_000
 
 const qualificationValueSchema = z.number().finite().min(0).max(MAX_QUALIFICATION_VALUE)
 

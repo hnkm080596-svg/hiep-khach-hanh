@@ -5,6 +5,7 @@
 import { z } from 'zod'
 import type { SectCombatGaugeSnapshot } from '../../../contracts/sect'
 import {
+  resolveSectWeekBucket,
   tryConsumeDailyChantDayBucket,
   type MartialSectModule,
   type SectModuleDutyContext,
@@ -22,7 +23,6 @@ import {
   type NguDocBugType,
 } from './nguDocCatalog'
 
-const MS_PER_WEEK = 7 * 86_400_000
 const NATAL_BUG_FEED_DURATION_MS = 24 * 3_600_000
 
 export const nguDocPersistedStateSchema = z
@@ -48,11 +48,11 @@ export type NguDocPersistedState = z.infer<typeof nguDocPersistedStateSchema>
 
 function buildNguDocCombatGauge(
   state: NguDocPersistedState,
-  satKhi: number,
+  _satKhi: number,
 ): SectCombatGaugeSnapshot {
   const bugIndex = NGU_DOC_BUG_TYPES.indexOf(state.natalBugType)
-  const satKhiBonus = satKhi > 0 ? 15 : 0
-  const docChuong = state.antiVenomDesertionDebuffActive ? 90 : 35 + bugIndex * 5 + satKhiBonus
+  // Decision 1A: Sat Khi is dormant; Doc Chuong equilibrium is 100% PvE/Solo bug-driven (35..55).
+  const docChuong = state.antiVenomDesertionDebuffActive ? 90 : 35 + bugIndex * 5
   const isOverloaded = state.antiVenomDesertionDebuffActive || docChuong > 80
   const inSweetSpot = !isOverloaded && docChuong >= 30 && docChuong <= 75
 
@@ -69,7 +69,10 @@ function buildNguDocCombatGauge(
     critDamagePenaltyFraction: 0,
     skillHpDrainFraction: isOverloaded ? 0.025 : 0,
     blocksAlcoholConsumables: false,
+    blocksMeatConsumables: false,
     blocksConvoyPk: false,
+    // Decision 1A: Hung Co Khat Huyet triggers off Doc Chuong (30..75) in 100% PvE/Solo without needing Sat Khi.
+    pveSignatureActive: inSweetSpot,
   }
 }
 
@@ -98,10 +101,7 @@ function handleNguDocDuty(
   ctx: SectModuleDutyContext,
 ): SectModuleDutyResult {
   if (dutyId === 'weekly_chore') {
-    const weekBucket =
-      typeof params.utcWeekBucket === 'number'
-        ? Math.trunc(params.utcWeekBucket)
-        : Math.floor(Math.max(0, ctx.wallNowMs) / MS_PER_WEEK)
+    const weekBucket = resolveSectWeekBucket(params, ctx.wallNowMs)
     if (state.lastWeeklyChoreBucket >= weekBucket) return { ok: false, reason: 'weekly_chore_already_done' }
     state.lastWeeklyChoreBucket = weekBucket
     state.natalBugFedUntilMs = Math.max(state.natalBugFedUntilMs, ctx.wallNowMs) + NATAL_BUG_FEED_DURATION_MS
@@ -143,7 +143,9 @@ export const nguDocModule: MartialSectModule<NguDocPersistedState> = {
   identity: {
     sectId: NGU_DOC_SECT_ID,
     sectElement: 'wood',
+    sectNatures: ['du', 'yin'],
     alignment: 'unorthodox',
+    availability: 'locked_coming_soon',
     hubZoneId: 'sect_ngu_doc',
     keyNpcIds: [
       'npc_ngu_doc_lam_phuong_hoang',
@@ -157,6 +159,7 @@ export const nguDocModule: MartialSectModule<NguDocPersistedState> = {
   heartMethods: {
     cultivationHeartMethodIds: NGU_DOC_CULTIVATION_METHODS.map((m) => m.id),
     combatHeartMethodIds: NGU_DOC_COMBAT_BOXES.map((b) => b.id),
+    canonicalV3ScrollIds: ['ngu_doc_ngu_tien_doc_kinh'],
     sectExclusive: true,
   },
   betrayalPolicy: { rejoinCooldownDays: 7, hostilesOnEnter: true },

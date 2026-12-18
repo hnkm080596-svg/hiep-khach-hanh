@@ -13,6 +13,7 @@ const SKIP_DIRS = new Set([
   'playwright-report',
   'blob-report',
   '.vite',
+  '.firebase',
   '__pycache__',
 ])
 

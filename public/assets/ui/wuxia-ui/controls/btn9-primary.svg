@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="64" viewBox="0 0 240 64" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="2" x2="0" y2="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8c6222"/>
+      <stop offset="16%" stop-color="#b98b3c"/>
+      <stop offset="44%" stop-color="#c49746"/>
+      <stop offset="76%" stop-color="#a2742c"/>
+      <stop offset="100%" stop-color="#7e561c"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="1" x2="0" y2="63" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fff2c2"/>
+      <stop offset="28%" stop-color="#e5be69"/>
+      <stop offset="56%" stop-color="#a6762c"/>
+      <stop offset="84%" stop-color="#ddb35e"/>
+      <stop offset="100%" stop-color="#f4d489"/>
+    </linearGradient>
+    <linearGradient id="innerRim" x1="0" y1="5" x2="0" y2="59" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fff0bc" stop-opacity="0.92"/>
+      <stop offset="50%" stop-color="#d6aa55" stop-opacity="0.62"/>
+      <stop offset="100%" stop-color="#f2d082" stop-opacity="0.86"/>
+    </linearGradient>
+    <linearGradient id="topSheen" x1="0" y1="4" x2="0" y2="14" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fff5cf" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#fff5cf" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="botShade" x1="0" y1="50" x2="0" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3c2408" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#3c2408" stop-opacity="0.36"/>
+    </linearGradient>
+    <g id="cornerCloud" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M16.2 8.2 C18.5 8.2 19.8 9.5 19.5 11.0 C19.2 12.1 17.8 12.6 16.9 11.8 C16.2 11.2 16.5 10.1 17.4 10.0" stroke="#f7dfa0" stroke-width="1.05" stroke-opacity="0.9"/>
+      <path d="M13.4 11.1 C13.4 12.8 11.9 13.8 10.2 13.4" stroke="#f0cd7e" stroke-width="0.95" stroke-opacity="0.82"/>
+      <circle cx="8.6" cy="8.6" r="1.0" fill="#fff0be" fill-opacity="0.9"/>
+    </g>
+  </defs>
+  <path d="M9 2 H231 L238 9 V55 L231 62 H9 L2 55 V9 Z" fill="url(#bg)"/>
+  <path d="M9.6 3.5 H230.4 L236.5 9.6 V13.5 H3.5 V9.6 Z" fill="url(#topSheen)"/>
+  <path d="M3.5 50.5 H236.5 V54.4 L230.4 60.5 H9.6 L3.5 54.4 Z" fill="url(#botShade)"/>
+  <path d="M9 2 H231 L238 9 V55 L231 62 H9 L2 55 V9 Z" stroke="#3b250b" stroke-width="3.2" stroke-linejoin="miter"/>
+  <path d="M9 2 H231 L238 9 V55 L231 62 H9 L2 55 V9 Z" stroke="url(#rim)" stroke-width="1.65" stroke-linejoin="miter"/>
+  <path d="M14.5 5.8 H225.5 V8.2 H230 V10.8 H232.4 V13.5 H234.2 V50.5 H232.4 V53.2 H230 V55.8 H225.5 V58.2 H14.5 V55.8 H10 V53.2 H7.6 V50.5 H5.8 V13.5 H7.6 V10.8 H10 V8.2 H14.5 Z" stroke="url(#innerRim)" stroke-width="0.95" stroke-linejoin="miter"/>
+  <use href="#cornerCloud"/>
+  <use href="#cornerCloud" transform="translate(240 0) scale(-1 1)"/>
+  <use href="#cornerCloud" transform="translate(0 64) scale(1 -1)"/>
+  <use href="#cornerCloud" transform="translate(240 64) scale(-1 -1)"/>
+</svg>

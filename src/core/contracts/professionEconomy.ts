@@ -3,7 +3,7 @@
 
 import { z } from 'zod'
 import { ELEMENTS, type ElementType } from '../foundation/element'
-import type { RealmId } from '../foundation/realm'
+import type { SixArtKey } from '../stats/CompactRealmCaps'
 import { equipmentItemInstanceSchema, type EquipmentSlotId } from './equipment'
 import { statModifierSchema } from './stats'
 
@@ -20,22 +20,24 @@ export const SILVER_CREDIT_SOURCES = [
 ] as const
 export type SilverCreditSource = (typeof SILVER_CREDIT_SOURCES)[number]
 
-export const GENERAL_SILVER_DAILY_CAP_BY_REALM: Readonly<Record<RealmId, number>> = {
-  postnatal: 200,
-  innate: 500,
-  grandmaster: 1_000,
-  great_grandmaster: 2_500,
-  martial_sovereign: 5_000,
-  martial_monarch: 10_000,
+const MIN_DAILY_SILVER_CAP = 550
+const MAX_DAILY_SILVER_CAP = 6_000
+
+export function computeDailySilverCapFromLucCanSum(lucCanSum: number): number {
+  const safeSum = Number.isFinite(lucCanSum) ? Math.max(0, lucCanSum) : 0
+  const normalized = Math.max(0, Math.min(1, (safeSum - 15) / 585))
+  return Math.round(MIN_DAILY_SILVER_CAP + (MAX_DAILY_SILVER_CAP - MIN_DAILY_SILVER_CAP) * Math.pow(normalized, 1.35))
 }
+
+export const ISLAND_FISHING_DAILY_SILVER_SUBCAP_RATIO = 0.25
 
 export const DAILY_CONVOY_ORDER_CAP = 5
 export const CONSIGNMENT_TAX_RATE = 0.1
 export const CONSIGNMENT_DEPOSIT_RATE = 0.02
 export const CONSIGNMENT_LISTING_TTL_MS = 48 * 3_600_000
 export const MARKET_MAIL_TTL_MS = 7 * 86_400_000
-export const BASE_CONSIGNMENT_SLOTS = 10
-export const MAX_CONSIGNMENT_SLOTS = 15
+export const BASE_CONSIGNMENT_SLOTS = 3
+export const MAX_CONSIGNMENT_SLOTS = 8
 
 export const professionBatchJobSchema = z
   .object({
@@ -47,8 +49,6 @@ export const professionBatchJobSchema = z
     completesAtMs: z.number().finite().nonnegative(),
     status: z.enum(['in_progress', 'ready_to_claim', 'claimed']),
     quantity: z.number().int().positive().max(20),
-    assistGemId: z.string().min(1).optional(),
-    targetSetId: z.string().min(1).optional(),
   })
   .strict()
 
@@ -65,12 +65,23 @@ const activeConsumableBuffSchema = z
   })
   .strict()
 
+const silverEscrowBatchSchema = z
+  .object({
+    amount: z.number().int().positive(),
+    createdAtMs: z.number().finite().nonnegative(),
+  })
+  .strict()
+
 export const silverLedgerStateSchema = z
   .object({
     utcDayBucket: z.number().int().nonnegative(),
     dailyGeneralEarned: z.number().finite().nonnegative(),
+    dailyFishingEarned: z.number().finite().nonnegative().optional(),
     lifetimeMarketEarned: z.number().finite().nonnegative(),
     lifetimeGeneralEarned: z.number().finite().nonnegative(),
+    lifetimeMerchantSpent: z.number().finite().nonnegative().optional(),
+    pendingEscrowSilver: z.number().finite().nonnegative().optional(),
+    escrowBatches: z.array(silverEscrowBatchSchema).optional(),
   })
   .strict()
 
@@ -98,6 +109,7 @@ export type ConsignmentListing = z.infer<typeof consignmentListingSchema>
 export const marketMailItemSchema = z
   .object({
     mailId: z.string().min(1),
+    recipientId: z.string().min(1).optional(),
     kind: z.enum(['sale_proceeds', 'expired_return', 'purchased_item']),
     silverAmount: z.number().int().nonnegative(),
     refundDepositSilver: z.number().int().nonnegative(),
@@ -146,29 +158,38 @@ export const professionEconomySliceSchema = z
 
 export type ProfessionEconomySlice = z.infer<typeof professionEconomySliceSchema>
 
+export interface SharedResourceRareDropDef {
+  readonly materialId: string
+  readonly chance: number
+  readonly minQty: number
+  readonly maxQty: number
+}
+
 export interface SharedResourceNodeDef {
   readonly nodeId: string
   readonly zoneId: string
   readonly element: ProfessionElement
+  readonly sixArtKey?: SixArtKey
   readonly availability: 'unlimited' | 'contested'
   readonly nameKey: string
   readonly position: { readonly x: number; readonly y: number }
   readonly interactRadiusPx: number
   readonly cooldownSeconds: number
   readonly rewardMaterials: Readonly<Record<string, number>>
+  readonly rareDrops?: readonly SharedResourceRareDropDef[]
   readonly professionExpGain: number
 }
 
 export interface ProfessionCraftEquipmentSpec {
   readonly slotId: EquipmentSlotId
   readonly tierIndex: number
-  readonly setIdPool?: readonly string[]
-  readonly allowGemForgeAssist: boolean
+  readonly blueprintId: string
 }
 
 export interface ProfessionRecipeDef {
   readonly recipeId: string
   readonly element: ProfessionElement
+  readonly sixArtKey?: SixArtKey
   readonly nameKey: string
   readonly mode: 'timed_or_manual' | 'convoy'
   readonly durationSeconds: number
@@ -177,7 +198,6 @@ export interface ProfessionRecipeDef {
   readonly outputMaterials: Readonly<Record<string, number>>
   readonly craftEquipment?: ProfessionCraftEquipmentSpec
   readonly rewardSilver?: number
-  readonly rewardGemPool?: readonly string[]
   readonly professionExpGain: number
   readonly natalWeaponExpGain: number
 }

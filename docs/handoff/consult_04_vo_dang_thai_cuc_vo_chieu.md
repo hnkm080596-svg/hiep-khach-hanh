@@ -33,6 +33,19 @@
 | **`1A ★`** | `gl_skill_single_002` *(Khiêu Kiếm / Yến Hoàn Kiếm · 15 VFX)* | `3.25s` · **1 chuỗi liền 4 nhịp** vung kiếm mềm mại uốn lượn rồi kết đâm thẳng, sẵn sắc **vàng – trắng** (`daoguang_01_y`, `daoguang_01_w`). |
 | **`1B ★`** | **Chuỗi 3 clip rời: `099 → 014 → 098`** *(Chính tông `Sword` · 19 VFX)* | **`099` (Huy Kiếm vòng mềm `Âm`) → `014` (Thanh Phong uốn lượn `Âm`) → `098` (Tiền Thích đâm thẳng cực sắc `Dương`)** — tách rời từng nhịp siêu nhạy tay để cắt đòn/né ARPG. |
 
+### 1.1. Bổ Sung v3 — 8 Animation Đánh Thường `[1]` Gốc Cổ Long Nguyên Bản Mượt Mà (`0` Xoay 360°, `0` Cắt Ghép, `0` Slash VFX Trên Hero)
+
+| Mã | Clip Gốc `bundles/animation` | Thời Lượng | Đặc Trưng Chuyển Động Kiếm Pháp |
+|---|---|---|---|
+| **`SW-1 ★`** | `gl_skill_single_099` *(Huy Kiếm — 1 clip nguyên bản)* | `1.27s (31f)` | **Đâm thẳng `Z=+1.99m` (`f12`) → tự nhiên hất vút mũi kiếm lên `Y=+2.26m` (`f22`)** trong đúng 1 clip mocap liền mạch (`0` xoay 360°). |
+| **`SW-2 ★`** | `gl_skill_single_098 → gl_skill_single_099` *(2 clip nguyên bản)* | `2.25s (55f)` | Đòn 1 (`098` nguyên bản không khóa hông) đâm thẳng `Z=+1.92m` → Đòn 2 (`099` nguyên bản) lướt đâm & hất vút mũi kiếm lên `Y=+2.26m`. |
+| **`SW-3 ★`** | `gl_skill_single_066` *(Tẫn Kiếm / Phục Ma Kiếm)* | `1.67s (41f)` | Đứng tấn vững (`0` nhảy, `0` xoay), nâng kiếm dẫn khí mềm mại rồi bước đâm thẳng `Z=+2.00m` & xoay cổ tay thu kiếm mượt về thế thủ. |
+| **`SW-4 ★`** | `gl_skill_single_020a+b+c` *(Khoái Kiếm Đoạt Mệnh)* | `1.47s (36f)` | Lướt bộ đâm thẳng `Z=+2.05m` cực nhanh gọn rồi nhấc mũi kiếm lên `Y=+1.89m` thu thế (`yaw <= 84°`). |
+| **`SW-5 ★`** | `gl_skill_single_022` *(Lạc Anh Thức)* | `2.27s (55f)` | Hạ thấp mũi kiếm sát gối (`Y=+0.73m`) rồi **hất chéo từ dưới lên cao `Y=+1.93m` (`Z=+1.74m`)** thanh nhã, `0` xoay người. |
+| **`SW-6`** | `gl_skill_single_065` *(Lãng Hồi Vân Dũng Kiếm)* | `2.67s (65f)` | Chuỗi 3 nhịp Nhu Kiếm liên hoàn như mây trôi: quét thấp → gạt nâng → bước đâm vút lên `Y=+2.01m`. |
+| **`SW-7`** | `gl_skill_single_014` *(Liễu Nhứ Thái Cực Kiếm)* | `2.53s (62f)` | Uốn kiếm tròn trịa dẫn thế rồi bước tới đâm sâu `Z=+1.97m` & hất mũi kiếm lên `Y=+1.72m`. |
+| **`SW-8 ★`** | `gl_skill_single_066 → gl_skill_single_022` *(2 clip nguyên bản)* | `2.50s (60f)` | Đòn 1 (`066`) đâm thẳng `Z=+2.00m` → Đòn 2 (`022`) hạ thấp hất vút mũi kiếm từ dưới lên `Y=+1.93m`. |
+
 ---
 
 ## 2. Ô `[2]` Tuyệt Kỹ — **Vòng Tròn Thái Cực** *(Vẽ vòng Thái Cực đón đòn `1.0s` Tá Lực Đả Lực → phản kiếm khí)*
@@ -74,3 +87,13 @@
 |---|---|---|
 | **`PE-A ★`** | `gl_skill_single_020` *(Khoái Kiếm Đoạt Mệnh · 13 VFX)* | `1.57s` · Lướt bộ đâm ngang 1 nhát bùng tia kiếm khí trắng cực sắc. |
 | **`PE-B ★`** | `gl_skill_single_026` *(Khai Quang Phá Nguyên · 16 VFX)* | `2.07s` · Vẽ **vòng kép kiếm khí trắng–bạc tròn trịa như vòng Thái Cực** cắt vỡ không gian. |
+
+---
+
+## 6. Trạng Thái Chốt Chính Thức Ô `[1]` Auto (`Thái Cực Vô Chiêu`)
+
+- **Hoạt ảnh Ô `[1]` Auto:** **`ĐÃ CHỐT` — `SW-5` `colong/single/gl_skill_single_022` (*Lạc Anh Thức*)** (`0` slash VFX trên Hero).
+- **Nhịp diễn hoạt & tương tác Thái Cực:**
+  1. **Khi giơ kiếm lên:** Khai mở **1 đồ hình Thái Cực nằm ngang** ngay dưới chân mục tiêu (`0` thêm Thái Cực phụ bay ra).
+  2. **Nhát chém bổ xuống:** **Chém đôi vòng Thái Cực dưới chân mục tiêu** (tách đôi Âm – Dương theo mặt phẳng kiếm) đồng thời **gây sát thương**!
+- **Luật Điểm Yếu (`Sơ Hở` Ô `[4]`):** Đứng đúng góc hướng điểm yếu (`<= 38°`) mới kích nổ; đi xa quái (`> 240px`) mới xóa và đổi hướng điểm yếu khi áp sát lại.

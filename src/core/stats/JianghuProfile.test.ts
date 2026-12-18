@@ -90,25 +90,26 @@ describe('Tier 3: Jianghu Social & Progression Profile', () => {
     expect(red.merchantDiscountFraction).toBe(0)
   })
 
-  it('scales Reputation market slots 10->15 and deposit 2%->1% while hard-locking 10% market tax', () => {
+  it('scales Reputation market slots 3->8 while hard-locking invariant 2% deposit and 10% market tax', () => {
     const market = new LocalConsignmentMarket()
     const economy = createDefaultProfessionEconomySlice(1_000)
     const sellerEquip = createDefaultEquipmentSlice(10_000)
     const buyerEquip = createDefaultEquipmentSlice(10_000)
     sellerEquip.materials.iron_ore = 20
 
-    expect(market.getMaxSlots(economy, undefined, undefined, 0)).toBe(10)
-    expect(market.getMaxSlots(economy, undefined, undefined, 600)).toBe(13)
-    expect(market.getMaxSlots(economy, undefined, undefined, 5_000)).toBe(15)
+    expect(market.getMaxSlots(economy, undefined, undefined, 0)).toBe(3)
+    expect(market.getMaxSlots(economy, undefined, undefined, 600)).toBe(6)
+    expect(market.getMaxSlots(economy, undefined, undefined, 5_000)).toBe(8)
 
     const lowRep = computeReputationMarketBenefits(0)
     const highRep = computeReputationMarketBenefits(5_000)
     expect(lowRep.depositRate).toBe(0.02)
     expect(highRep.depositRate).toBe(MIN_CONSIGNMENT_DEPOSIT_RATE)
+    expect(highRep.depositRate).toBe(0.02)
     expect(lowRep.taxRate).toBe(INVARIANT_CONSIGNMENT_TAX_RATE)
     expect(highRep.taxRate).toBe(CONSIGNMENT_TAX_RATE)
 
-    // Create listing with max reputation -> deposit is 1% (10 silver on 1000), sale tax stays 10% (100 silver).
+    // Create listing with max reputation -> deposit stays invariant 2% (20 silver on 1000), sale tax stays 10% (100 silver).
     const listed = market.createListing({
       listingId: 'rep_list_1',
       sellerId: 'seller_a',
@@ -122,7 +123,7 @@ describe('Tier 3: Jianghu Social & Progression Profile', () => {
       reputation: 5_000,
     })
     expect(listed.ok).toBe(true)
-    expect(listed.listing?.depositSilver).toBe(10)
+    expect(listed.listing?.depositSilver).toBe(20)
 
     const sold = market.buyListing({
       listingId: 'rep_list_1',
@@ -133,7 +134,7 @@ describe('Tier 3: Jianghu Social & Progression Profile', () => {
     })
     expect(sold.ok).toBe(true)
     expect(sold.mail?.silverAmount).toBe(900) // 1000 - 10% invariant tax = 900
-    expect(sold.mail?.refundDepositSilver).toBe(10)
+    expect(sold.mail?.refundDepositSilver).toBe(20)
   })
 
   it('restricts Fortune strictly to PvE encounter pity and Profession yield with 0% Gacha/PvP effect', () => {

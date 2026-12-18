@@ -1,0 +1,4929 @@
+{
+  "schemaVersion": "1.0.0-gate2-manifest",
+  "mapId": "du_tien_dao",
+  "gate": "Gate 2 \u2014 100% Original 18C Textures + Modular Song-Ming GLBs",
+  "summary": {
+    "texture_count": 135,
+    "mesh_count": 202,
+    "total_tris": 105652,
+    "total_kb": 17202.78,
+    "texturesCount": 157,
+    "meshesCount": 216,
+    "totalTris": 114908,
+    "totalMeshKB": 15854.77,
+    "totalTextureKB": 2876.25,
+    "reusableMeshesCount": 216
+  },
+  "textures": [
+    {
+      "name": "arch_song_ming_trim.png",
+      "path": "textures/arch_song_ming_trim.png",
+      "dims_px": [
+        512,
+        512
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 242.04,
+      "reusable_12maps": true
+    },
+    {
+      "name": "arch_window_emissive.png",
+      "path": "textures/arch_window_emissive.png",
+      "dims_px": [
+        512,
+        512
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 4.67,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_archery_target.png",
+      "path": "textures/cl_archery_target.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 8.01,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_barrel.png",
+      "path": "textures/cl_barrel.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 5.88,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_brazier_banner.png",
+      "path": "textures/cl_brazier_banner.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 8.5,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_camp_banner_flag.png",
+      "path": "textures/cl_camp_banner_flag.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 7.7,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_camp_cage.png",
+      "path": "textures/cl_camp_cage.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 8.06,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_camp_clutter_atlas.png",
+      "path": "textures/cl_camp_clutter_atlas.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 4.34,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_camp_clutter_emissive.png",
+      "path": "textures/cl_camp_clutter_emissive.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGB",
+      "category": "emissive",
+      "file_kb": 0.41,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_camp_palisade_a.png",
+      "path": "textures/cl_camp_palisade_a.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 9.42,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_camp_palisade_b.png",
+      "path": "textures/cl_camp_palisade_b.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 9.07,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_camp_shed.png",
+      "path": "textures/cl_camp_shed.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 30.16,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_camp_shed_cloth.png",
+      "path": "textures/cl_camp_shed_cloth.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 14.9,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_camp_tent.png",
+      "path": "textures/cl_camp_tent.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 32.42,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_camp_torch.png",
+      "path": "textures/cl_camp_torch.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 7.27,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_camp_torch_emissive.png",
+      "path": "textures/cl_camp_torch_emissive.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGB",
+      "category": "emissive",
+      "file_kb": 0.29,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_campfire_logs.png",
+      "path": "textures/cl_campfire_logs.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 7.79,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_campfire_logs_emissive.png",
+      "path": "textures/cl_campfire_logs_emissive.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGB",
+      "category": "emissive",
+      "file_kb": 2.7,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_lamp_overhang.png",
+      "path": "textures/cl_lamp_overhang.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 8.12,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_lamp_overhang_emissive.png",
+      "path": "textures/cl_lamp_overhang_emissive.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGB",
+      "category": "emissive",
+      "file_kb": 2.24,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_lamp_road_s.png",
+      "path": "textures/cl_lamp_road_s.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 8.21,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_lamp_road_s_emissive.png",
+      "path": "textures/cl_lamp_road_s_emissive.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGB",
+      "category": "emissive",
+      "file_kb": 0.35,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_lamp_road_s_light.png",
+      "path": "textures/cl_lamp_road_s_light.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 0.53,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_lamp_stand_a.png",
+      "path": "textures/cl_lamp_stand_a.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 9.51,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_livestock_wood.png",
+      "path": "textures/cl_livestock_wood.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 7.7,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_logpile.png",
+      "path": "textures/cl_logpile.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 29.99,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_loot_cart.png",
+      "path": "textures/cl_loot_cart.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 8.54,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_relay_carriage.png",
+      "path": "textures/cl_relay_carriage.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 8.35,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_relay_carriage_box.png",
+      "path": "textures/cl_relay_carriage_box.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 6.68,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_relay_horse.png",
+      "path": "textures/cl_relay_horse.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 18.18,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_relay_tack.png",
+      "path": "textures/cl_relay_tack.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 6.37,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_road_signpost.png",
+      "path": "textures/cl_road_signpost.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 6.09,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_road_signpost_banner.png",
+      "path": "textures/cl_road_signpost_banner.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 6.34,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_roast_pig.png",
+      "path": "textures/cl_roast_pig.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 7.56,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_sacks.png",
+      "path": "textures/cl_sacks.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 8.24,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_stone_archway.png",
+      "path": "textures/cl_stone_archway.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 32.91,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_stone_bridge_post.png",
+      "path": "textures/cl_stone_bridge_post.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 30.57,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_stone_bridge_rail.png",
+      "path": "textures/cl_stone_bridge_rail.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 25.93,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_stone_bridge_wood.png",
+      "path": "textures/cl_stone_bridge_wood.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 33.71,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_weapon_blades_atlas.png",
+      "path": "textures/cl_weapon_blades_atlas.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 5.36,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_weapon_rack_wood.png",
+      "path": "textures/cl_weapon_rack_wood.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 7.63,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_weapon_wp4006.png",
+      "path": "textures/cl_weapon_wp4006.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 5.9,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_weapon_wp4007.png",
+      "path": "textures/cl_weapon_wp4007.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 6.21,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_wine_jars.png",
+      "path": "textures/cl_wine_jars.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 5.76,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cliff_limestone.png",
+      "path": "textures/cliff_limestone.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 57.92,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_camp_relay_cutouts.png",
+      "path": "textures/cm_camp_relay_cutouts.png",
+      "dims_px": [
+        256,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 1.51,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_camp_relay_emissive.png",
+      "path": "textures/cm_camp_relay_emissive.png",
+      "dims_px": [
+        256,
+        128
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 0.59,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_camp_relay_surface.png",
+      "path": "textures/cm_camp_relay_surface.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 1.3,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_cloud_bank_layer.png",
+      "path": "textures/cm_cloud_bank_layer.png",
+      "dims_px": [
+        512,
+        256
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 40.13,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dhk_banquet_hall_atlas.png",
+      "path": "textures/dhk_banquet_hall_atlas.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 5.92,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dhk_basalt_flagstone.png",
+      "path": "textures/dhk_basalt_flagstone.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 6.9,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dhk_black_sail_cloth.png",
+      "path": "textures/dhk_black_sail_cloth.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 9.13,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dhk_bronze_cauldron.png",
+      "path": "textures/dhk_bronze_cauldron.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 12.43,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dhk_envoy_banner_cloth.png",
+      "path": "textures/dhk_envoy_banner_cloth.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 3.76,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dhk_thai_huyen_wall_albedo.png",
+      "path": "textures/dhk_thai_huyen_wall_albedo.png",
+      "dims_px": [
+        512,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 34.85,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dhk_thai_huyen_wall_emissive.png",
+      "path": "textures/dhk_thai_huyen_wall_emissive.png",
+      "dims_px": [
+        512,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 33.38,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dhk_volcanic_basalt.png",
+      "path": "textures/dhk_volcanic_basalt.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 30.26,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_anvil_props.png",
+      "path": "textures/dtd_anvil_props.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 6.83,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_azalea_shrub.png",
+      "path": "textures/dtd_azalea_shrub.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "flora",
+      "file_kb": 2.58,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_blossom_canopy.png",
+      "path": "textures/dtd_blossom_canopy.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 6.21,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_cam_dai_guqin.png",
+      "path": "textures/dtd_cam_dai_guqin.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 2.09,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_clover_patch.png",
+      "path": "textures/dtd_clover_patch.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 2.2,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_coastal_rock.png",
+      "path": "textures/dtd_coastal_rock.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 10.15,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_deciduous_canopy.png",
+      "path": "textures/dtd_deciduous_canopy.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 5.81,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_doc_sach_desk.png",
+      "path": "textures/dtd_doc_sach_desk.png",
+      "dims_px": [
+        512,
+        512
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 38.44,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_doc_thuat_cauldron.png",
+      "path": "textures/dtd_doc_thuat_cauldron.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 3.1,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_fern_cluster.png",
+      "path": "textures/dtd_fern_cluster.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 0.74,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_grass_tuft.png",
+      "path": "textures/dtd_grass_tuft.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 1.1,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_ky_ban_table.png",
+      "path": "textures/dtd_ky_ban_table.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 2.53,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_limestone_cliff.png",
+      "path": "textures/dtd_limestone_cliff.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 24.39,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_martial_props.png",
+      "path": "textures/dtd_martial_props.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 3.02,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_meadow_earth.png",
+      "path": "textures/dtd_meadow_earth.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 5.68,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_meadow_grass.png",
+      "path": "textures/dtd_meadow_grass.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 6.19,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_moss_clearing.png",
+      "path": "textures/dtd_moss_clearing.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 5.8,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_moss_rock_sprite.png",
+      "path": "textures/dtd_moss_rock_sprite.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 1.88,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_nhan_nhi_cutout.png",
+      "path": "textures/dtd_nhan_nhi_cutout.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 17.07,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_nhan_nhi_frame.png",
+      "path": "textures/dtd_nhan_nhi_frame.png",
+      "dims_px": [
+        512,
+        512
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 69.95,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_noi_cong_dais.png",
+      "path": "textures/dtd_noi_cong_dais.png",
+      "dims_px": [
+        512,
+        512
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 59.86,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_ore_vein_rock.png",
+      "path": "textures/dtd_ore_vein_rock.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 4.91,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_petal_ground.png",
+      "path": "textures/dtd_petal_ground.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 1.52,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_plank_wood.png",
+      "path": "textures/dtd_plank_wood.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 10.54,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_rural_cottage_atlas.png",
+      "path": "textures/dtd_rural_cottage_atlas.png",
+      "dims_px": [
+        512,
+        512
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 40.36,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_shore_pebbles.png",
+      "path": "textures/dtd_shore_pebbles.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 2.19,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_shore_reeds.png",
+      "path": "textures/dtd_shore_reeds.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 1.93,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_spring_rapeseed_patch.png",
+      "path": "textures/dtd_spring_rapeseed_patch.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "flora",
+      "file_kb": 2.75,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_striking_post.png",
+      "path": "textures/dtd_striking_post.png",
+      "dims_px": [
+        512,
+        512
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 73.18,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_striking_post_cutout.png",
+      "path": "textures/dtd_striking_post_cutout.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 3.12,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_tall_grass_plume.png",
+      "path": "textures/dtd_tall_grass_plume.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "flora",
+      "file_kb": 1.31,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_weapon_rack.png",
+      "path": "textures/dtd_weapon_rack.png",
+      "dims_px": [
+        512,
+        512
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 63.65,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_weapon_rack_cutout.png",
+      "path": "textures/dtd_weapon_rack_cutout.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 22.31,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_wildflower_tuft.png",
+      "path": "textures/dtd_wildflower_tuft.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "flora",
+      "file_kb": 1.87,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_ws_grass_strips.png",
+      "path": "textures/dtd_ws_grass_strips.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "flora",
+      "file_kb": 3.26,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_y_thuat_lo_dan.png",
+      "path": "textures/dtd_y_thuat_lo_dan.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 2.91,
+      "reusable_12maps": true
+    },
+    {
+      "name": "flagstone_courtyard.png",
+      "path": "textures/flagstone_courtyard.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 58.69,
+      "reusable_12maps": true
+    },
+    {
+      "name": "flora_grass_tuft.png",
+      "path": "textures/flora_grass_tuft.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "flora",
+      "file_kb": 12.25,
+      "reusable_12maps": true
+    },
+    {
+      "name": "flora_lotus_bloom.png",
+      "path": "textures/flora_lotus_bloom.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "flora",
+      "file_kb": 9.7,
+      "reusable_12maps": true
+    },
+    {
+      "name": "flora_reed_fern.png",
+      "path": "textures/flora_reed_fern.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "flora",
+      "file_kb": 15.05,
+      "reusable_12maps": true
+    },
+    {
+      "name": "flora_wildflower.png",
+      "path": "textures/flora_wildflower.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "flora",
+      "file_kb": 0.95,
+      "reusable_12maps": true
+    },
+    {
+      "name": "foliage_bamboo.png",
+      "path": "textures/foliage_bamboo.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 36.5,
+      "reusable_12maps": true
+    },
+    {
+      "name": "foliage_mulberry.png",
+      "path": "textures/foliage_mulberry.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 49.29,
+      "reusable_12maps": true
+    },
+    {
+      "name": "foliage_pine_a.png",
+      "path": "textures/foliage_pine_a.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 39.86,
+      "reusable_12maps": true
+    },
+    {
+      "name": "foliage_pine_b.png",
+      "path": "textures/foliage_pine_b.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 42.66,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_bluestone_avenue.png",
+      "path": "textures/gh_bluestone_avenue.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 18.15,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_charcoal_tiles.png",
+      "path": "textures/gh_charcoal_tiles.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 22.17,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_coto_stall_goods.png",
+      "path": "textures/gh_coto_stall_goods.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 13.24,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_courtyard_slate.png",
+      "path": "textures/gh_courtyard_slate.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 22.94,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_market_props_atlas.png",
+      "path": "textures/gh_market_props_atlas.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 17.08,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_planter_bamboo_tree.png",
+      "path": "textures/gh_planter_bamboo_tree.png",
+      "dims_px": [
+        176,
+        256
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 9.74,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_planter_ginkgo_tree.png",
+      "path": "textures/gh_planter_ginkgo_tree.png",
+      "dims_px": [
+        196,
+        196
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 12.14,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_planter_peach_tree.png",
+      "path": "textures/gh_planter_peach_tree.png",
+      "dims_px": [
+        204,
+        178
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 7.57,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_planter_pine_tree.png",
+      "path": "textures/gh_planter_pine_tree.png",
+      "dims_px": [
+        308,
+        296
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 16.51,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_planter_soil.png",
+      "path": "textures/gh_planter_soil.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 5.94,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_planter_willow_tree.png",
+      "path": "textures/gh_planter_willow_tree.png",
+      "dims_px": [
+        254,
+        238
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 11.76,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_potted_bonsai.png",
+      "path": "textures/gh_potted_bonsai.png",
+      "dims_px": [
+        80,
+        64
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 1.62,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_props_emissive.png",
+      "path": "textures/gh_props_emissive.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 0.41,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_seawall_stone.png",
+      "path": "textures/gh_seawall_stone.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 23.08,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_walnut_timber_trim.png",
+      "path": "textures/gh_walnut_timber_trim.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 19.28,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_white_plaster_wall.png",
+      "path": "textures/gh_white_plaster_wall.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 3.38,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_window_emissive.png",
+      "path": "textures/gh_window_emissive.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 0.63,
+      "reusable_12maps": true
+    },
+    {
+      "name": "ld_peony_foliage.png",
+      "path": "textures/ld_peony_foliage.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "category": "foliage_cutout",
+      "file_kb": 13.54,
+      "reusable_12maps": true
+    },
+    {
+      "name": "prop_bamboo_fence_vines.png",
+      "path": "textures/prop_bamboo_fence_vines.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 48.78,
+      "reusable_12maps": true
+    },
+    {
+      "name": "prop_fishing_kit.png",
+      "path": "textures/prop_fishing_kit.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 53.28,
+      "reusable_12maps": true
+    },
+    {
+      "name": "prop_forge_tools_kit.png",
+      "path": "textures/prop_forge_tools_kit.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 32.69,
+      "reusable_12maps": true
+    },
+    {
+      "name": "prop_herb_drying_kit.png",
+      "path": "textures/prop_herb_drying_kit.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 29.18,
+      "reusable_12maps": true
+    },
+    {
+      "name": "props_atlas.png",
+      "path": "textures/props_atlas.png",
+      "dims_px": [
+        512,
+        512
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 87.16,
+      "reusable_12maps": true
+    },
+    {
+      "name": "terrain_olive_grass.png",
+      "path": "textures/terrain_olive_grass.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 148.35,
+      "reusable_12maps": true
+    },
+    {
+      "name": "tl_amber_glazed_tiles.png",
+      "path": "textures/tl_amber_glazed_tiles.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 27.62,
+      "reusable_12maps": true
+    },
+    {
+      "name": "tl_crimson_hall_atlas.png",
+      "path": "textures/tl_crimson_hall_atlas.png",
+      "dims_px": [
+        512,
+        512
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 49.84,
+      "reusable_12maps": true
+    },
+    {
+      "name": "tl_mountain_dirt_grass.png",
+      "path": "textures/tl_mountain_dirt_grass.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 28.78,
+      "reusable_12maps": true
+    },
+    {
+      "name": "tl_ochre_temple_wall.png",
+      "path": "textures/tl_ochre_temple_wall.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 12.28,
+      "reusable_12maps": true
+    },
+    {
+      "name": "tl_temple_flagstone.png",
+      "path": "textures/tl_temple_flagstone.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 24.1,
+      "reusable_12maps": true
+    },
+    {
+      "name": "tp_crop_bed.png",
+      "path": "textures/tp_crop_bed.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 25.89,
+      "reusable_12maps": true
+    },
+    {
+      "name": "tp_haystack.png",
+      "path": "textures/tp_haystack.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 8.11,
+      "reusable_12maps": true
+    },
+    {
+      "name": "tp_roof_hay.png",
+      "path": "textures/tp_roof_hay.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 9.51,
+      "reusable_12maps": true
+    },
+    {
+      "name": "tp_stone_well.png",
+      "path": "textures/tp_stone_well.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 28.13,
+      "reusable_12maps": true
+    },
+    {
+      "name": "tp_village_shed.png",
+      "path": "textures/tp_village_shed.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 8.5,
+      "reusable_12maps": true
+    },
+    {
+      "name": "tp_village_shed_roof.png",
+      "path": "textures/tp_village_shed_roof.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 4.85,
+      "reusable_12maps": true
+    },
+    {
+      "name": "tp_waterwheel.png",
+      "path": "textures/tp_waterwheel.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 28.58,
+      "reusable_12maps": true
+    },
+    {
+      "name": "tp_wood_fence_mat.png",
+      "path": "textures/tp_wood_fence_mat.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 8.63,
+      "reusable_12maps": true
+    },
+    {
+      "name": "tp_wood_planks.png",
+      "path": "textures/tp_wood_planks.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 8.4,
+      "reusable_12maps": true
+    },
+    {
+      "name": "tp_wood_wall.png",
+      "path": "textures/tp_wood_wall.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 8.3,
+      "reusable_12maps": true
+    },
+    {
+      "name": "tp_wood_wall_emissive.png",
+      "path": "textures/tp_wood_wall_emissive.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGB",
+      "category": "emissive",
+      "file_kb": 1.46,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vd_courtyard_stone.png",
+      "path": "textures/vd_courtyard_stone.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 18.36,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vd_emerald_glazed_tiles.png",
+      "path": "textures/vd_emerald_glazed_tiles.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 23.45,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vd_sanctuary_atlas.png",
+      "path": "textures/vd_sanctuary_atlas.png",
+      "dims_px": [
+        512,
+        512
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 54.8,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vd_taiji_medallion.png",
+      "path": "textures/vd_taiji_medallion.png",
+      "dims_px": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "category": "atlas",
+      "file_kb": 46.69,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vd_taoist_wall.png",
+      "path": "textures/vd_taoist_wall.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 13.57,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vls_bac_minh_floor.png",
+      "path": "textures/vls_bac_minh_floor.png",
+      "dims_px": [
+        512,
+        512
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 27.2,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vls_bac_minh_pillar.png",
+      "path": "textures/vls_bac_minh_pillar.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 5.24,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vls_bo_doan_silk.png",
+      "path": "textures/vls_bo_doan_silk.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 7.54,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vls_bookshelf_scrolls.png",
+      "path": "textures/vls_bookshelf_scrolls.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 3.01,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vls_cavern_jade_stone.png",
+      "path": "textures/vls_cavern_jade_stone.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 22.47,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vls_jade_cliff_albedo.png",
+      "path": "textures/vls_jade_cliff_albedo.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 17.36,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vls_jade_crystal_glow.png",
+      "path": "textures/vls_jade_crystal_glow.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 2.02,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vls_jade_maiden_marble.png",
+      "path": "textures/vls_jade_maiden_marble.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 4.75,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vls_lac_thu_stone.png",
+      "path": "textures/vls_lac_thu_stone.png",
+      "dims_px": [
+        256,
+        256
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 9.54,
+      "reusable_12maps": true
+    },
+    {
+      "name": "water_foam_cascade.png",
+      "path": "textures/water_foam_cascade.png",
+      "dims_px": [
+        128,
+        128
+      ],
+      "mode": "RGB",
+      "category": "atlas",
+      "file_kb": 3.58,
+      "reusable_12maps": true
+    }
+  ],
+  "meshes": [
+    {
+      "name": "cl_archery_target.glb",
+      "path": "meshes/cl_archery_target.glb",
+      "category": "prop_or_flora",
+      "tris": 680,
+      "dims_m": [
+        1.2,
+        1.996,
+        1.206
+      ],
+      "minY": 0,
+      "file_kb": 53.11,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_barrel.glb",
+      "path": "meshes/cl_barrel.glb",
+      "category": "prop_or_flora",
+      "tris": 379,
+      "dims_m": [
+        0.857,
+        1.03,
+        0.854
+      ],
+      "minY": 0,
+      "file_kb": 36.59,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_brazier_low.glb",
+      "path": "meshes/cl_brazier_low.glb",
+      "category": "prop_or_flora",
+      "tris": 720,
+      "dims_m": [
+        0.629,
+        0.885,
+        0.64
+      ],
+      "minY": 0,
+      "file_kb": 59.32,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_brazier_tall.glb",
+      "path": "meshes/cl_brazier_tall.glb",
+      "category": "prop_or_flora",
+      "tris": 820,
+      "dims_m": [
+        0.744,
+        2.256,
+        0.72
+      ],
+      "minY": 0,
+      "file_kb": 84.04,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_camp_banner.glb",
+      "path": "meshes/cl_camp_banner.glb",
+      "category": "prop_or_flora",
+      "tris": 488,
+      "dims_m": [
+        1.214,
+        2.831,
+        0.193
+      ],
+      "minY": 0,
+      "file_kb": 45.73,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_camp_cage.glb",
+      "path": "meshes/cl_camp_cage.glb",
+      "category": "prop_or_flora",
+      "tris": 820,
+      "dims_m": [
+        2.49,
+        3.6,
+        3.69
+      ],
+      "minY": 0,
+      "file_kb": 54.6,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_camp_log_barrier.glb",
+      "path": "meshes/cl_camp_log_barrier.glb",
+      "category": "wall_fence",
+      "tris": 520,
+      "dims_m": [
+        4.653,
+        0.944,
+        0.6
+      ],
+      "minY": 0,
+      "file_kb": 53.22,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_camp_palisade_a.glb",
+      "path": "meshes/cl_camp_palisade_a.glb",
+      "category": "wall_fence",
+      "tris": 420,
+      "dims_m": [
+        3.149,
+        1.859,
+        0.474
+      ],
+      "minY": 0,
+      "file_kb": 42.03,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_camp_palisade_b.glb",
+      "path": "meshes/cl_camp_palisade_b.glb",
+      "category": "wall_fence",
+      "tris": 419,
+      "dims_m": [
+        3.097,
+        1.848,
+        0.473
+      ],
+      "minY": 0,
+      "file_kb": 42.55,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_camp_shed.glb",
+      "path": "meshes/cl_camp_shed.glb",
+      "category": "building",
+      "tris": 466,
+      "dims_m": [
+        2.7,
+        2.883,
+        1.659
+      ],
+      "minY": 0,
+      "file_kb": 41.0,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_camp_tent_a.glb",
+      "path": "meshes/cl_camp_tent_a.glb",
+      "category": "building",
+      "tris": 720,
+      "dims_m": [
+        4.203,
+        2.531,
+        2.458
+      ],
+      "minY": 0,
+      "file_kb": 68.45,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_camp_tent_b.glb",
+      "path": "meshes/cl_camp_tent_b.glb",
+      "category": "building",
+      "tris": 720,
+      "dims_m": [
+        4.207,
+        2.543,
+        2.447
+      ],
+      "minY": 0,
+      "file_kb": 70.01,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_camp_tent_hq.glb",
+      "path": "meshes/cl_camp_tent_hq.glb",
+      "category": "building",
+      "tris": 859,
+      "dims_m": [
+        4.811,
+        2.747,
+        4.148
+      ],
+      "minY": 0,
+      "file_kb": 84.08,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_camp_torch.glb",
+      "path": "meshes/cl_camp_torch.glb",
+      "category": "prop_or_flora",
+      "tris": 136,
+      "dims_m": [
+        0.188,
+        1.731,
+        0.25
+      ],
+      "minY": 0,
+      "file_kb": 14.53,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_campfire_logs.glb",
+      "path": "meshes/cl_campfire_logs.glb",
+      "category": "prop_or_flora",
+      "tris": 584,
+      "dims_m": [
+        1.176,
+        0.616,
+        1.026
+      ],
+      "minY": 0,
+      "file_kb": 59.93,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_crate_cluster.glb",
+      "path": "meshes/cl_crate_cluster.glb",
+      "category": "prop_or_flora",
+      "tris": 455,
+      "dims_m": [
+        1.248,
+        0.638,
+        0.869
+      ],
+      "minY": 0,
+      "file_kb": 33.77,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_hitching_post.glb",
+      "path": "meshes/cl_hitching_post.glb",
+      "category": "prop_or_flora",
+      "tris": 140,
+      "dims_m": [
+        2.012,
+        0.895,
+        0.148
+      ],
+      "minY": 0,
+      "file_kb": 14.25,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_horse_trough.glb",
+      "path": "meshes/cl_horse_trough.glb",
+      "category": "prop_or_flora",
+      "tris": 419,
+      "dims_m": [
+        2.054,
+        0.598,
+        0.797
+      ],
+      "minY": 0,
+      "file_kb": 34.11,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_lamp_broken.glb",
+      "path": "meshes/cl_lamp_broken.glb",
+      "category": "prop_or_flora",
+      "tris": 316,
+      "dims_m": [
+        0.679,
+        0.544,
+        1.149
+      ],
+      "minY": 0,
+      "file_kb": 27.17,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_lamp_hanging.glb",
+      "path": "meshes/cl_lamp_hanging.glb",
+      "category": "prop_or_flora",
+      "tris": 332,
+      "dims_m": [
+        0.565,
+        0.93,
+        0.56
+      ],
+      "minY": 0,
+      "file_kb": 32.15,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_lamp_overhang.glb",
+      "path": "meshes/cl_lamp_overhang.glb",
+      "category": "prop_or_flora",
+      "tris": 570,
+      "dims_m": [
+        0.918,
+        2.899,
+        1.038
+      ],
+      "minY": 0,
+      "file_kb": 36.28,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_lamp_road_s.glb",
+      "path": "meshes/cl_lamp_road_s.glb",
+      "category": "prop_or_flora",
+      "tris": 559,
+      "dims_m": [
+        0.786,
+        1.105,
+        0.71
+      ],
+      "minY": 0,
+      "file_kb": 55.41,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_lamp_stand_a.glb",
+      "path": "meshes/cl_lamp_stand_a.glb",
+      "category": "prop_or_flora",
+      "tris": 679,
+      "dims_m": [
+        0.863,
+        1.798,
+        0.889
+      ],
+      "minY": 0,
+      "file_kb": 64.1,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_logpile.glb",
+      "path": "meshes/cl_logpile.glb",
+      "category": "prop_or_flora",
+      "tris": 448,
+      "dims_m": [
+        1.477,
+        0.67,
+        1.278
+      ],
+      "minY": 0,
+      "file_kb": 34.81,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_loot_cart.glb",
+      "path": "meshes/cl_loot_cart.glb",
+      "category": "prop_or_flora",
+      "tris": 960,
+      "dims_m": [
+        3.074,
+        0.997,
+        1.603
+      ],
+      "minY": 0,
+      "file_kb": 79.29,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_relay_carriage.glb",
+      "path": "meshes/cl_relay_carriage.glb",
+      "category": "prop_or_flora",
+      "tris": 1450,
+      "dims_m": [
+        4.145,
+        2.008,
+        1.87
+      ],
+      "minY": 0,
+      "file_kb": 109.61,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_relay_horse.glb",
+      "path": "meshes/cl_relay_horse.glb",
+      "category": "prop_or_flora",
+      "tris": 1550,
+      "dims_m": [
+        0.813,
+        1.867,
+        2.603
+      ],
+      "minY": 0,
+      "file_kb": 156.8,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_road_signpost.glb",
+      "path": "meshes/cl_road_signpost.glb",
+      "category": "prop_or_flora",
+      "tris": 819,
+      "dims_m": [
+        1.408,
+        4.306,
+        0.16
+      ],
+      "minY": 0,
+      "file_kb": 80.65,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_roast_pig_fire.glb",
+      "path": "meshes/cl_roast_pig_fire.glb",
+      "category": "prop_or_flora",
+      "tris": 759,
+      "dims_m": [
+        1.516,
+        0.92,
+        1.001
+      ],
+      "minY": 0,
+      "file_kb": 78.39,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_sacks.glb",
+      "path": "meshes/cl_sacks.glb",
+      "category": "prop_or_flora",
+      "tris": 519,
+      "dims_m": [
+        1.412,
+        0.654,
+        0.974
+      ],
+      "minY": 0,
+      "file_kb": 53.1,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_stone_archway.glb",
+      "path": "meshes/cl_stone_archway.glb",
+      "category": "building",
+      "tris": 920,
+      "dims_m": [
+        5.509,
+        5.194,
+        0.643
+      ],
+      "minY": 0,
+      "file_kb": 58.95,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_stone_bridge.glb",
+      "path": "meshes/cl_stone_bridge.glb",
+      "category": "building",
+      "tris": 1650,
+      "dims_m": [
+        13.692,
+        1.852,
+        3.619
+      ],
+      "minY": 0,
+      "file_kb": 167.91,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_weapon_rack_a.glb",
+      "path": "meshes/cl_weapon_rack_a.glb",
+      "category": "prop_or_flora",
+      "tris": 1964,
+      "dims_m": [
+        1.365,
+        2.284,
+        0.744
+      ],
+      "minY": 0,
+      "file_kb": 168.06,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_weapon_rack_b.glb",
+      "path": "meshes/cl_weapon_rack_b.glb",
+      "category": "prop_or_flora",
+      "tris": 1242,
+      "dims_m": [
+        1.35,
+        1.327,
+        0.879
+      ],
+      "minY": 0,
+      "file_kb": 101.74,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cl_wine_jars.glb",
+      "path": "meshes/cl_wine_jars.glb",
+      "category": "prop_or_flora",
+      "tris": 420,
+      "dims_m": [
+        1.133,
+        0.761,
+        0.78
+      ],
+      "minY": 0,
+      "file_kb": 38.57,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_apothecary_herb_tray.glb",
+      "path": "meshes/cm_apothecary_herb_tray.glb",
+      "category": "prop_or_flora",
+      "tris": 2,
+      "dims_m": [
+        1.38,
+        0.689,
+        0.146
+      ],
+      "minY": 0,
+      "file_kb": 30.86,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_arched_timber_bridge.glb",
+      "path": "meshes/cm_arched_timber_bridge.glb",
+      "category": "building",
+      "tris": 2000,
+      "dims_m": [
+        4.738,
+        1.872,
+        2.08
+      ],
+      "minY": 0,
+      "file_kb": 384.02,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_bamboo_fence_vines.glb",
+      "path": "meshes/cm_bamboo_fence_vines.glb",
+      "category": "prop_or_flora",
+      "tris": 2,
+      "dims_m": [
+        1.54,
+        1.45,
+        0.204
+      ],
+      "minY": 0,
+      "file_kb": 50.45,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_camp_campfire.glb",
+      "path": "meshes/cm_camp_campfire.glb",
+      "category": "prop_or_flora",
+      "tris": 160,
+      "dims_m": [
+        1.424,
+        1.12,
+        1.424
+      ],
+      "minY": 0,
+      "file_kb": 15.48,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_camp_palisade.glb",
+      "path": "meshes/cm_camp_palisade.glb",
+      "category": "wall_fence",
+      "tris": 408,
+      "dims_m": [
+        3.24,
+        1.92,
+        0.39
+      ],
+      "minY": 0,
+      "file_kb": 31.3,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_camp_tent.glb",
+      "path": "meshes/cm_camp_tent.glb",
+      "category": "building",
+      "tris": 175,
+      "dims_m": [
+        2.86,
+        2.26,
+        2.48
+      ],
+      "minY": 0,
+      "file_kb": 16.09,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_cliff_limestone_block_a.glb",
+      "path": "meshes/cm_cliff_limestone_block_a.glb",
+      "category": "terrain_modular",
+      "tris": 272,
+      "dims_m": [
+        4.546,
+        2.801,
+        3.894
+      ],
+      "minY": 0,
+      "file_kb": 235.67,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_cliff_limestone_block_b.glb",
+      "path": "meshes/cm_cliff_limestone_block_b.glb",
+      "category": "terrain_modular",
+      "tris": 236,
+      "dims_m": [
+        5.104,
+        3.019,
+        3.234
+      ],
+      "minY": 0,
+      "file_kb": 231.63,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_fishing_corner_kit.glb",
+      "path": "meshes/cm_fishing_corner_kit.glb",
+      "category": "prop_or_flora",
+      "tris": 2,
+      "dims_m": [
+        1.92,
+        1.665,
+        0.294
+      ],
+      "minY": 0,
+      "file_kb": 54.94,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_flagstone_courtyard.glb",
+      "path": "meshes/cm_flagstone_courtyard.glb",
+      "category": "terrain_modular",
+      "tris": 152,
+      "dims_m": [
+        2,
+        0.14,
+        2
+      ],
+      "minY": -0.0,
+      "file_kb": 129.46,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_flat_plank_bridge.glb",
+      "path": "meshes/cm_flat_plank_bridge.glb",
+      "category": "bridge",
+      "tris": 352,
+      "dims_m": [
+        6.8,
+        0.86,
+        3.28
+      ],
+      "minY": 0,
+      "file_kb": 27.27,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_flat_stone_bridge.glb",
+      "path": "meshes/cm_flat_stone_bridge.glb",
+      "category": "bridge",
+      "tris": 236,
+      "dims_m": [
+        6.8,
+        0.9,
+        3.3
+      ],
+      "minY": 0,
+      "file_kb": 18.43,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_foliage_bamboo_cluster.glb",
+      "path": "meshes/cm_foliage_bamboo_cluster.glb",
+      "category": "prop_or_flora",
+      "tris": 24,
+      "dims_m": [
+        4.7,
+        5.194,
+        4.24
+      ],
+      "minY": 0,
+      "file_kb": 39.16,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_foliage_mulberry_tree.glb",
+      "path": "meshes/cm_foliage_mulberry_tree.glb",
+      "category": "prop_or_flora",
+      "tris": 60,
+      "dims_m": [
+        3.752,
+        3.806,
+        0.817
+      ],
+      "minY": 0,
+      "file_kb": 38.52,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_foliage_pine_ancient_a.glb",
+      "path": "meshes/cm_foliage_pine_ancient_a.glb",
+      "category": "prop_or_flora",
+      "tris": 156,
+      "dims_m": [
+        6.1,
+        5.792,
+        4.029
+      ],
+      "minY": 0,
+      "file_kb": 46.15,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_foliage_pine_ancient_b.glb",
+      "path": "meshes/cm_foliage_pine_ancient_b.glb",
+      "category": "prop_or_flora",
+      "tris": 156,
+      "dims_m": [
+        5.5,
+        5.393,
+        2.354
+      ],
+      "minY": 0,
+      "file_kb": 48.95,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_forge_tools_kit.glb",
+      "path": "meshes/cm_forge_tools_kit.glb",
+      "category": "prop_or_flora",
+      "tris": 2,
+      "dims_m": [
+        1.44,
+        0.777,
+        0.165
+      ],
+      "minY": 0,
+      "file_kb": 34.35,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_grass_tuft_a.glb",
+      "path": "meshes/cm_grass_tuft_a.glb",
+      "category": "prop_or_flora",
+      "tris": 8,
+      "dims_m": [
+        0.683,
+        0.545,
+        0.642
+      ],
+      "minY": 0,
+      "file_kb": 14.34,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_ground_pebble_moss.glb",
+      "path": "meshes/cm_ground_pebble_moss.glb",
+      "category": "prop_or_flora",
+      "tris": 144,
+      "dims_m": [
+        1.416,
+        0.48,
+        0.897
+      ],
+      "minY": 0,
+      "file_kb": 218.8,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_hanging_cliff_vines.glb",
+      "path": "meshes/cm_hanging_cliff_vines.glb",
+      "category": "prop_or_flora",
+      "tris": 28,
+      "dims_m": [
+        1.853,
+        1.992,
+        0.533
+      ],
+      "minY": 0,
+      "file_kb": 17.93,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_herb_plot_bed.glb",
+      "path": "meshes/cm_herb_plot_bed.glb",
+      "category": "prop_or_flora",
+      "tris": 366,
+      "dims_m": [
+        2.45,
+        0.515,
+        1.95
+      ],
+      "minY": 0,
+      "file_kb": 356.75,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_hex_lakeside_pavilion.glb",
+      "path": "meshes/cm_hex_lakeside_pavilion.glb",
+      "category": "building",
+      "tris": 1750,
+      "dims_m": [
+        5.04,
+        5.3,
+        5.744
+      ],
+      "minY": 0,
+      "file_kb": 466.16,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_lotus_pad_and_bloom.glb",
+      "path": "meshes/cm_lotus_pad_and_bloom.glb",
+      "category": "prop_or_flora",
+      "tris": 16,
+      "dims_m": [
+        1.399,
+        0.287,
+        1.054
+      ],
+      "minY": 0,
+      "file_kb": 12.34,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_mai_hoa_thung_post.glb",
+      "path": "meshes/cm_mai_hoa_thung_post.glb",
+      "category": "prop_or_flora",
+      "tris": 416,
+      "dims_m": [
+        0.42,
+        1.08,
+        0.42
+      ],
+      "minY": -0.08,
+      "file_kb": 62.45,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_martial_training_props.glb",
+      "path": "meshes/cm_martial_training_props.glb",
+      "category": "prop_or_flora",
+      "tris": 876,
+      "dims_m": [
+        3.785,
+        2.22,
+        0.64
+      ],
+      "minY": 0,
+      "file_kb": 403.09,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_open_stone_forge.glb",
+      "path": "meshes/cm_open_stone_forge.glb",
+      "category": "building",
+      "tris": 1326,
+      "dims_m": [
+        4.756,
+        3.99,
+        4.079
+      ],
+      "minY": 0,
+      "file_kb": 433.54,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_relay_carriage.glb",
+      "path": "meshes/cm_relay_carriage.glb",
+      "category": "prop_or_flora",
+      "tris": 622,
+      "dims_m": [
+        1.745,
+        2.04,
+        3.01
+      ],
+      "minY": 0,
+      "file_kb": 45.75,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_relay_horse.glb",
+      "path": "meshes/cm_relay_horse.glb",
+      "category": "prop_or_flora",
+      "tris": 300,
+      "dims_m": [
+        0.81,
+        1.66,
+        2.052
+      ],
+      "minY": 0,
+      "file_kb": 23.5,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_relay_signpost.glb",
+      "path": "meshes/cm_relay_signpost.glb",
+      "category": "prop_or_flora",
+      "tris": 86,
+      "dims_m": [
+        1.21,
+        2.62,
+        0.62
+      ],
+      "minY": 0,
+      "file_kb": 10.08,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_relay_stone_stele.glb",
+      "path": "meshes/cm_relay_stone_stele.glb",
+      "category": "prop_or_flora",
+      "tris": 482,
+      "dims_m": [
+        1.4,
+        2.13,
+        0.923
+      ],
+      "minY": 0,
+      "file_kb": 365.08,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_sampan_boat.glb",
+      "path": "meshes/cm_sampan_boat.glb",
+      "category": "building",
+      "tris": 764,
+      "dims_m": [
+        4.849,
+        1.338,
+        1.519
+      ],
+      "minY": 0,
+      "file_kb": 384.97,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_sand_pebble_cove_patch.glb",
+      "path": "meshes/cm_sand_pebble_cove_patch.glb",
+      "category": "terrain_modular",
+      "tris": 352,
+      "dims_m": [
+        3.205,
+        0.447,
+        2.45
+      ],
+      "minY": 0,
+      "file_kb": 303.57,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_sea_stack_rock.glb",
+      "path": "meshes/cm_sea_stack_rock.glb",
+      "category": "terrain_modular",
+      "tris": 252,
+      "dims_m": [
+        3.48,
+        3.25,
+        2.629
+      ],
+      "minY": 0,
+      "file_kb": 85.52,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_song_main_hall.glb",
+      "path": "meshes/cm_song_main_hall.glb",
+      "category": "building",
+      "tris": 3104,
+      "dims_m": [
+        9.652,
+        6.54,
+        6.752
+      ],
+      "minY": 0,
+      "file_kb": 475.91,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_song_wing_hall.glb",
+      "path": "meshes/cm_song_wing_hall.glb",
+      "category": "building",
+      "tris": 1472,
+      "dims_m": [
+        6.656,
+        4.8,
+        5.354
+      ],
+      "minY": 0,
+      "file_kb": 357.71,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_stone_go_table_and_meditation.glb",
+      "path": "meshes/cm_stone_go_table_and_meditation.glb",
+      "category": "prop_or_flora",
+      "tris": 672,
+      "dims_m": [
+        2.96,
+        0.915,
+        1.78
+      ],
+      "minY": 0,
+      "file_kb": 388.15,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_stone_lantern_post.glb",
+      "path": "meshes/cm_stone_lantern_post.glb",
+      "category": "prop_or_flora",
+      "tris": 276,
+      "dims_m": [
+        0.68,
+        1.7,
+        0.589
+      ],
+      "minY": 0,
+      "file_kb": 359.94,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_stone_stair_steps.glb",
+      "path": "meshes/cm_stone_stair_steps.glb",
+      "category": "terrain_modular",
+      "tris": 728,
+      "dims_m": [
+        3.22,
+        1.93,
+        3.93
+      ],
+      "minY": -0.0,
+      "file_kb": 168.93,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_thatch_silkworm_shed.glb",
+      "path": "meshes/cm_thatch_silkworm_shed.glb",
+      "category": "building",
+      "tris": 2444,
+      "dims_m": [
+        6.614,
+        4.28,
+        5.192
+      ],
+      "minY": 0,
+      "file_kb": 521.22,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_wildflower_reed_a.glb",
+      "path": "meshes/cm_wildflower_reed_a.glb",
+      "category": "prop_or_flora",
+      "tris": 4,
+      "dims_m": [
+        1.2,
+        0.52,
+        0.014
+      ],
+      "minY": 0,
+      "file_kb": 2.78,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_wildflower_reed_b.glb",
+      "path": "meshes/cm_wildflower_reed_b.glb",
+      "category": "prop_or_flora",
+      "tris": 12,
+      "dims_m": [
+        1.1,
+        1.144,
+        1.037
+      ],
+      "minY": 0,
+      "file_kb": 17.41,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_wine_jars_and_herb_racks.glb",
+      "path": "meshes/cm_wine_jars_and_herb_racks.glb",
+      "category": "prop_or_flora",
+      "tris": 1046,
+      "dims_m": [
+        2.1,
+        1.815,
+        1.49
+      ],
+      "minY": 0,
+      "file_kb": 410.55,
+      "reusable_12maps": true
+    },
+    {
+      "name": "cm_wooden_boat_dock.glb",
+      "path": "meshes/cm_wooden_boat_dock.glb",
+      "category": "building",
+      "tris": 1452,
+      "dims_m": [
+        6.959,
+        1.6,
+        2.4
+      ],
+      "minY": 0,
+      "file_kb": 444.64,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dhk_banquet_hall_facade.glb",
+      "path": "meshes/dhk_banquet_hall_facade.glb",
+      "category": "prop_or_flora",
+      "tris": 300,
+      "dims_m": [
+        14.6,
+        8.86,
+        7.7
+      ],
+      "minY": 0,
+      "file_kb": 21.82,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dhk_black_sail_boat.glb",
+      "path": "meshes/dhk_black_sail_boat.glb",
+      "category": "prop_or_flora",
+      "tris": 320,
+      "dims_m": [
+        10.6,
+        7.6,
+        3.9
+      ],
+      "minY": 0,
+      "file_kb": 23.47,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dhk_envoy_banner.glb",
+      "path": "meshes/dhk_envoy_banner.glb",
+      "category": "prop_or_flora",
+      "tris": 100,
+      "dims_m": [
+        1.36,
+        5.05,
+        1.12
+      ],
+      "minY": 0,
+      "file_kb": 9.48,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dhk_laba_cauldron.glb",
+      "path": "meshes/dhk_laba_cauldron.glb",
+      "category": "prop_or_flora",
+      "tris": 378,
+      "dims_m": [
+        2.76,
+        2.595,
+        2.761
+      ],
+      "minY": 0,
+      "file_kb": 27.75,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dhk_thai_huyen_wall.glb",
+      "path": "meshes/dhk_thai_huyen_wall.glb",
+      "category": "prop_or_flora",
+      "tris": 122,
+      "dims_m": [
+        14.575,
+        8.625,
+        3.745
+      ],
+      "minY": 0,
+      "file_kb": 10.9,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_azalea_shrub.glb",
+      "path": "meshes/dtd_azalea_shrub.glb",
+      "category": "prop_or_flora",
+      "tris": 4,
+      "dims_m": [
+        1.32,
+        0.72,
+        0.018
+      ],
+      "minY": 0,
+      "file_kb": 4.34,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_cam_dai_guqin.glb",
+      "path": "meshes/dtd_cam_dai_guqin.glb",
+      "category": "prop_or_flora",
+      "tris": 388,
+      "dims_m": [
+        1.68,
+        0.94,
+        1.19
+      ],
+      "minY": 0,
+      "file_kb": 30.61,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_cliff_ledge_low.glb",
+      "path": "meshes/dtd_cliff_ledge_low.glb",
+      "category": "prop_or_flora",
+      "tris": 80,
+      "dims_m": [
+        3.762,
+        2.19,
+        2.028
+      ],
+      "minY": 0,
+      "file_kb": 33.26,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_cliff_wall_large.glb",
+      "path": "meshes/dtd_cliff_wall_large.glb",
+      "category": "prop_or_flora",
+      "tris": 350,
+      "dims_m": [
+        15.121,
+        11.564,
+        7.809
+      ],
+      "minY": 0,
+      "file_kb": 58.7,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_cliff_wall_mid.glb",
+      "path": "meshes/dtd_cliff_wall_mid.glb",
+      "category": "prop_or_flora",
+      "tris": 350,
+      "dims_m": [
+        11.03,
+        7.722,
+        6.455
+      ],
+      "minY": 0,
+      "file_kb": 58.69,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_clover_patch.glb",
+      "path": "meshes/dtd_clover_patch.glb",
+      "category": "prop_or_flora",
+      "tris": 2,
+      "dims_m": [
+        1.886,
+        0,
+        1.785
+      ],
+      "minY": 0,
+      "file_kb": 3.84,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_coastal_boulder_a.glb",
+      "path": "meshes/dtd_coastal_boulder_a.glb",
+      "category": "prop_or_flora",
+      "tris": 152,
+      "dims_m": [
+        5.353,
+        2.615,
+        3.073
+      ],
+      "minY": 0,
+      "file_kb": 25.69,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_coastal_boulder_b.glb",
+      "path": "meshes/dtd_coastal_boulder_b.glb",
+      "category": "prop_or_flora",
+      "tris": 152,
+      "dims_m": [
+        4.394,
+        1.88,
+        3.487
+      ],
+      "minY": 0,
+      "file_kb": 25.69,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_doc_sach_desk.glb",
+      "path": "meshes/dtd_doc_sach_desk.glb",
+      "category": "prop_or_flora",
+      "tris": 880,
+      "dims_m": [
+        1.464,
+        0.865,
+        1.112
+      ],
+      "minY": 0,
+      "file_kb": 91.74,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_doc_thuat_cauldron.glb",
+      "path": "meshes/dtd_doc_thuat_cauldron.glb",
+      "category": "prop_or_flora",
+      "tris": 738,
+      "dims_m": [
+        1.68,
+        0.88,
+        1.189
+      ],
+      "minY": 0,
+      "file_kb": 54.39,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_fern_cluster.glb",
+      "path": "meshes/dtd_fern_cluster.glb",
+      "category": "prop_or_flora",
+      "tris": 4,
+      "dims_m": [
+        1.13,
+        0.476,
+        1.118
+      ],
+      "minY": 0,
+      "file_kb": 2.64,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_fishing_ledge.glb",
+      "path": "meshes/dtd_fishing_ledge.glb",
+      "category": "prop_or_flora",
+      "tris": 268,
+      "dims_m": [
+        2.135,
+        2.97,
+        1.92
+      ],
+      "minY": -2.55,
+      "file_kb": 29.37,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_grass_tuft.glb",
+      "path": "meshes/dtd_grass_tuft.glb",
+      "category": "prop_or_flora",
+      "tris": 4,
+      "dims_m": [
+        1.38,
+        0.52,
+        0.014
+      ],
+      "minY": 0,
+      "file_kb": 2.88,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_ky_ban_table.glb",
+      "path": "meshes/dtd_ky_ban_table.glb",
+      "category": "prop_or_flora",
+      "tris": 340,
+      "dims_m": [
+        1.98,
+        0.78,
+        0.94
+      ],
+      "minY": 0,
+      "file_kb": 27.39,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_moss_rock_sprite.glb",
+      "path": "meshes/dtd_moss_rock_sprite.glb",
+      "category": "prop_or_flora",
+      "tris": 4,
+      "dims_m": [
+        2.208,
+        1.315,
+        2.139
+      ],
+      "minY": 0,
+      "file_kb": 3.79,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_nhan_nhi_frame.glb",
+      "path": "meshes/dtd_nhan_nhi_frame.glb",
+      "category": "prop_or_flora",
+      "tris": 930,
+      "dims_m": [
+        2.56,
+        2.738,
+        1.113
+      ],
+      "minY": 0,
+      "file_kb": 142.4,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_noi_cong_dais.glb",
+      "path": "meshes/dtd_noi_cong_dais.glb",
+      "category": "prop_or_flora",
+      "tris": 544,
+      "dims_m": [
+        1.774,
+        0.555,
+        1.774
+      ],
+      "minY": 0,
+      "file_kb": 87.19,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_ore_vein_outcrop.glb",
+      "path": "meshes/dtd_ore_vein_outcrop.glb",
+      "category": "prop_or_flora",
+      "tris": 866,
+      "dims_m": [
+        2.681,
+        1.855,
+        2.121
+      ],
+      "minY": -0.114,
+      "file_kb": 87.13,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_petal_ground.glb",
+      "path": "meshes/dtd_petal_ground.glb",
+      "category": "prop_or_flora",
+      "tris": 2,
+      "dims_m": [
+        2.15,
+        0,
+        2.08
+      ],
+      "minY": 0,
+      "file_kb": 3.17,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_plank_crossing.glb",
+      "path": "meshes/dtd_plank_crossing.glb",
+      "category": "prop_or_flora",
+      "tris": 264,
+      "dims_m": [
+        5.6,
+        0.28,
+        3.321
+      ],
+      "minY": 0,
+      "file_kb": 29.57,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_rural_cottage.glb",
+      "path": "meshes/dtd_rural_cottage.glb",
+      "category": "prop_or_flora",
+      "tris": 588,
+      "dims_m": [
+        7.48,
+        5,
+        5.528
+      ],
+      "minY": 0,
+      "file_kb": 82.1,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_shore_pebbles.glb",
+      "path": "meshes/dtd_shore_pebbles.glb",
+      "category": "prop_or_flora",
+      "tris": 2,
+      "dims_m": [
+        1.92,
+        0,
+        1.752
+      ],
+      "minY": 0,
+      "file_kb": 3.84,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_shore_reeds.glb",
+      "path": "meshes/dtd_shore_reeds.glb",
+      "category": "prop_or_flora",
+      "tris": 4,
+      "dims_m": [
+        2.175,
+        2.097,
+        2.112
+      ],
+      "minY": 0,
+      "file_kb": 3.8,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_small_anvil_hearth.glb",
+      "path": "meshes/dtd_small_anvil_hearth.glb",
+      "category": "prop_or_flora",
+      "tris": 350,
+      "dims_m": [
+        1.906,
+        1.138,
+        1.45
+      ],
+      "minY": 0,
+      "file_kb": 36.64,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_spring_rapeseed_patch.glb",
+      "path": "meshes/dtd_spring_rapeseed_patch.glb",
+      "category": "prop_or_flora",
+      "tris": 4,
+      "dims_m": [
+        1.32,
+        0.74,
+        0.018
+      ],
+      "minY": 0,
+      "file_kb": 4.51,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_striking_post.glb",
+      "path": "meshes/dtd_striking_post.glb",
+      "category": "prop_or_flora",
+      "tris": 690,
+      "dims_m": [
+        0.878,
+        1.78,
+        0.687
+      ],
+      "minY": 0,
+      "file_kb": 109.43,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_tall_grass_plume.glb",
+      "path": "meshes/dtd_tall_grass_plume.glb",
+      "category": "prop_or_flora",
+      "tris": 6,
+      "dims_m": [
+        1.179,
+        1.04,
+        1.213
+      ],
+      "minY": 0,
+      "file_kb": 3.24,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_tree_ginkgo.glb",
+      "path": "meshes/dtd_tree_ginkgo.glb",
+      "category": "prop_or_flora",
+      "tris": 76,
+      "dims_m": [
+        3.943,
+        4.343,
+        0.909
+      ],
+      "minY": 0,
+      "file_kb": 40.33,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_tree_maple.glb",
+      "path": "meshes/dtd_tree_maple.glb",
+      "category": "prop_or_flora",
+      "tris": 76,
+      "dims_m": [
+        4.099,
+        4.208,
+        0.928
+      ],
+      "minY": 0,
+      "file_kb": 40.67,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_tree_peach_blossom.glb",
+      "path": "meshes/dtd_tree_peach_blossom.glb",
+      "category": "prop_or_flora",
+      "tris": 76,
+      "dims_m": [
+        4.151,
+        4.059,
+        0.852
+      ],
+      "minY": 0,
+      "file_kb": 41.09,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_waterfall_cascade.glb",
+      "path": "meshes/dtd_waterfall_cascade.glb",
+      "category": "terrain_prop",
+      "tris": 224,
+      "dims_m": [
+        4.428,
+        8.83,
+        3.54
+      ],
+      "minY": 0,
+      "file_kb": 28.35,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_weapon_rack.glb",
+      "path": "meshes/dtd_weapon_rack.glb",
+      "category": "prop_or_flora",
+      "tris": 830,
+      "dims_m": [
+        1.514,
+        2.13,
+        0.58
+      ],
+      "minY": 0,
+      "file_kb": 140.49,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_wildflower_tuft.glb",
+      "path": "meshes/dtd_wildflower_tuft.glb",
+      "category": "prop_or_flora",
+      "tris": 4,
+      "dims_m": [
+        1.38,
+        0.5,
+        0.014
+      ],
+      "minY": 0,
+      "file_kb": 3.62,
+      "reusable_12maps": true
+    },
+    {
+      "name": "dtd_y_thuat_lo_dan.glb",
+      "path": "meshes/dtd_y_thuat_lo_dan.glb",
+      "category": "prop_or_flora",
+      "tris": 866,
+      "dims_m": [
+        1.62,
+        1.26,
+        1.216
+      ],
+      "minY": 0,
+      "file_kb": 63.0,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_artisan_workshop.glb",
+      "path": "meshes/gh_artisan_workshop.glb",
+      "category": "building",
+      "tris": 654,
+      "dims_m": [
+        9.56,
+        5.95,
+        6.33
+      ],
+      "minY": 0,
+      "file_kb": 52.52,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_barrel_jars_cluster.glb",
+      "path": "meshes/gh_barrel_jars_cluster.glb",
+      "category": "prop_or_flora",
+      "tris": 172,
+      "dims_m": [
+        1.19,
+        0.78,
+        0.98
+      ],
+      "minY": 0,
+      "file_kb": 14.12,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_beggar_alley_outpost.glb",
+      "path": "meshes/gh_beggar_alley_outpost.glb",
+      "category": "building",
+      "tris": 502,
+      "dims_m": [
+        8,
+        4.99,
+        5.82
+      ],
+      "minY": 0,
+      "file_kb": 41.8,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_breakthrough_pavilion.glb",
+      "path": "meshes/gh_breakthrough_pavilion.glb",
+      "category": "building",
+      "tris": 876,
+      "dims_m": [
+        5.2,
+        3.62,
+        5.2
+      ],
+      "minY": 0,
+      "file_kb": 65.36,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_city_gatehouse.glb",
+      "path": "meshes/gh_city_gatehouse.glb",
+      "category": "building",
+      "tris": 1484,
+      "dims_m": [
+        12,
+        8.61,
+        4.84
+      ],
+      "minY": 0,
+      "file_kb": 108.11,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_city_wall_segment.glb",
+      "path": "meshes/gh_city_wall_segment.glb",
+      "category": "wall_fence",
+      "tris": 192,
+      "dims_m": [
+        12,
+        4.2,
+        1.6
+      ],
+      "minY": 0,
+      "file_kb": 14.41,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_corral_fence.glb",
+      "path": "meshes/gh_corral_fence.glb",
+      "category": "wall_fence",
+      "tris": 108,
+      "dims_m": [
+        2,
+        1.05,
+        0.24
+      ],
+      "minY": 0,
+      "file_kb": 9.57,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_corral_post.glb",
+      "path": "meshes/gh_corral_post.glb",
+      "category": "wall_fence",
+      "tris": 36,
+      "dims_m": [
+        0.36,
+        1.15,
+        0.36
+      ],
+      "minY": 0,
+      "file_kb": 5.25,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_courtyard_house_1f.glb",
+      "path": "meshes/gh_courtyard_house_1f.glb",
+      "category": "building",
+      "tris": 754,
+      "dims_m": [
+        7.04,
+        4.51,
+        5.35
+      ],
+      "minY": 0,
+      "file_kb": 59.28,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_courtyard_wall.glb",
+      "path": "meshes/gh_courtyard_wall.glb",
+      "category": "wall_fence",
+      "tris": 144,
+      "dims_m": [
+        8,
+        2.5,
+        0.84
+      ],
+      "minY": 0,
+      "file_kb": 14.2,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_drying_rack.glb",
+      "path": "meshes/gh_drying_rack.glb",
+      "category": "prop_or_flora",
+      "tris": 100,
+      "dims_m": [
+        1.82,
+        1.66,
+        0.54
+      ],
+      "minY": 0,
+      "file_kb": 9.18,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_escort_banner_post.glb",
+      "path": "meshes/gh_escort_banner_post.glb",
+      "category": "prop_or_flora",
+      "tris": 38,
+      "dims_m": [
+        1.56,
+        4.18,
+        0.9
+      ],
+      "minY": 0,
+      "file_kb": 5.84,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_ferry_dock_pavilion.glb",
+      "path": "meshes/gh_ferry_dock_pavilion.glb",
+      "category": "prop_or_flora",
+      "tris": 852,
+      "dims_m": [
+        6.72,
+        4.75,
+        4.12
+      ],
+      "minY": 0,
+      "file_kb": 63.12,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_hitching_post.glb",
+      "path": "meshes/gh_hitching_post.glb",
+      "category": "prop_or_flora",
+      "tris": 72,
+      "dims_m": [
+        1.84,
+        1.04,
+        0.68
+      ],
+      "minY": 0,
+      "file_kb": 7.13,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_lakeside_teahouse.glb",
+      "path": "meshes/gh_lakeside_teahouse.glb",
+      "category": "building",
+      "tris": 1116,
+      "dims_m": [
+        11.36,
+        8.1,
+        6.83
+      ],
+      "minY": 0,
+      "file_kb": 84.09,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_lantern_pole.glb",
+      "path": "meshes/gh_lantern_pole.glb",
+      "category": "prop_or_flora",
+      "tris": 40,
+      "dims_m": [
+        1.0,
+        2.51,
+        0.68
+      ],
+      "minY": 0,
+      "file_kb": 6.3,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_market_stall_herbs.glb",
+      "path": "meshes/gh_market_stall_herbs.glb",
+      "category": "prop_or_flora",
+      "tris": 98,
+      "dims_m": [
+        2.38,
+        2.073,
+        1.03
+      ],
+      "minY": 0,
+      "file_kb": 10.0,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_market_stall_noodle.glb",
+      "path": "meshes/gh_market_stall_noodle.glb",
+      "category": "prop_or_flora",
+      "tris": 66,
+      "dims_m": [
+        2.53,
+        2.173,
+        1.325
+      ],
+      "minY": 0,
+      "file_kb": 8.76,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_market_stall_porcelain.glb",
+      "path": "meshes/gh_market_stall_porcelain.glb",
+      "category": "prop_or_flora",
+      "tris": 66,
+      "dims_m": [
+        2.63,
+        2.17,
+        1.325
+      ],
+      "minY": 0,
+      "file_kb": 7.85,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_market_stall_produce.glb",
+      "path": "meshes/gh_market_stall_produce.glb",
+      "category": "prop_or_flora",
+      "tris": 98,
+      "dims_m": [
+        2.38,
+        1.984,
+        1.04
+      ],
+      "minY": 0,
+      "file_kb": 10.03,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_market_stall_silk.glb",
+      "path": "meshes/gh_market_stall_silk.glb",
+      "category": "prop_or_flora",
+      "tris": 88,
+      "dims_m": [
+        2.63,
+        2.15,
+        1.325
+      ],
+      "minY": 0,
+      "file_kb": 8.38,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_market_stall_tea.glb",
+      "path": "meshes/gh_market_stall_tea.glb",
+      "category": "prop_or_flora",
+      "tris": 78,
+      "dims_m": [
+        2.63,
+        2.15,
+        1.325
+      ],
+      "minY": 0,
+      "file_kb": 7.7,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_merchant_guild_hall.glb",
+      "path": "meshes/gh_merchant_guild_hall.glb",
+      "category": "building",
+      "tris": 1410,
+      "dims_m": [
+        11.44,
+        8.57,
+        7.91
+      ],
+      "minY": 0,
+      "file_kb": 105.45,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_mooring_bollard.glb",
+      "path": "meshes/gh_mooring_bollard.glb",
+      "category": "prop_or_flora",
+      "tris": 36,
+      "dims_m": [
+        0.38,
+        0.92,
+        0.38
+      ],
+      "minY": 0,
+      "file_kb": 4.82,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_planter_bamboo.glb",
+      "path": "meshes/gh_planter_bamboo.glb",
+      "category": "prop_or_flora",
+      "tris": 176,
+      "dims_m": [
+        3.2,
+        4.734,
+        1.88
+      ],
+      "minY": 0,
+      "file_kb": 15.38,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_planter_ginkgo.glb",
+      "path": "meshes/gh_planter_ginkgo.glb",
+      "category": "prop_or_flora",
+      "tris": 176,
+      "dims_m": [
+        4.3,
+        4.4,
+        1.88
+      ],
+      "minY": 0,
+      "file_kb": 15.38,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_planter_peach.glb",
+      "path": "meshes/gh_planter_peach.glb",
+      "category": "prop_or_flora",
+      "tris": 176,
+      "dims_m": [
+        4.5,
+        4.027,
+        1.88
+      ],
+      "minY": 0,
+      "file_kb": 15.35,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_planter_pine.glb",
+      "path": "meshes/gh_planter_pine.glb",
+      "category": "prop_or_flora",
+      "tris": 176,
+      "dims_m": [
+        5.3,
+        5.194,
+        1.88
+      ],
+      "minY": 0,
+      "file_kb": 15.37,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_planter_willow.glb",
+      "path": "meshes/gh_planter_willow.glb",
+      "category": "prop_or_flora",
+      "tris": 176,
+      "dims_m": [
+        4.65,
+        4.457,
+        1.88
+      ],
+      "minY": 0,
+      "file_kb": 15.38,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_potted_greenery.glb",
+      "path": "meshes/gh_potted_greenery.glb",
+      "category": "prop_or_flora",
+      "tris": 81,
+      "dims_m": [
+        1.32,
+        1.496,
+        0.68
+      ],
+      "minY": 0,
+      "file_kb": 8.8,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_relay_horse_stable.glb",
+      "path": "meshes/gh_relay_horse_stable.glb",
+      "category": "building",
+      "tris": 822,
+      "dims_m": [
+        10.3,
+        5.45,
+        6.3
+      ],
+      "minY": 0,
+      "file_kb": 63.74,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_shaolin_pavilion.glb",
+      "path": "meshes/gh_shaolin_pavilion.glb",
+      "category": "building",
+      "tris": 642,
+      "dims_m": [
+        7.36,
+        4.99,
+        6.03
+      ],
+      "minY": 0,
+      "file_kb": 50.32,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_shop_banner_post.glb",
+      "path": "meshes/gh_shop_banner_post.glb",
+      "category": "prop_or_flora",
+      "tris": 38,
+      "dims_m": [
+        0.84,
+        3.23,
+        0.42
+      ],
+      "minY": 0,
+      "file_kb": 5.85,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_shophouse_1f.glb",
+      "path": "meshes/gh_shophouse_1f.glb",
+      "category": "building",
+      "tris": 414,
+      "dims_m": [
+        7.0,
+        4.51,
+        5.64
+      ],
+      "minY": 0,
+      "file_kb": 34.66,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_shophouse_1f_awning.glb",
+      "path": "meshes/gh_shophouse_1f_awning.glb",
+      "category": "building",
+      "tris": 684,
+      "dims_m": [
+        7.01,
+        4.51,
+        5.54
+      ],
+      "minY": 0,
+      "file_kb": 54.37,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_shophouse_2f.glb",
+      "path": "meshes/gh_shophouse_2f.glb",
+      "category": "building",
+      "tris": 900,
+      "dims_m": [
+        8,
+        6.57,
+        6.12
+      ],
+      "minY": 0,
+      "file_kb": 69.27,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_stone_balustrade.glb",
+      "path": "meshes/gh_stone_balustrade.glb",
+      "category": "wall_fence",
+      "tris": 156,
+      "dims_m": [
+        4,
+        0.96,
+        0.4
+      ],
+      "minY": 0,
+      "file_kb": 13.3,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_stone_bench.glb",
+      "path": "meshes/gh_stone_bench.glb",
+      "category": "prop_or_flora",
+      "tris": 36,
+      "dims_m": [
+        1.85,
+        0.48,
+        0.54
+      ],
+      "minY": 0,
+      "file_kb": 4.7,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_sword_stele.glb",
+      "path": "meshes/gh_sword_stele.glb",
+      "category": "prop_or_flora",
+      "tris": 172,
+      "dims_m": [
+        1.74,
+        3.9,
+        1.24
+      ],
+      "minY": 0,
+      "file_kb": 17.08,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_tea_table_set.glb",
+      "path": "meshes/gh_tea_table_set.glb",
+      "category": "prop_or_flora",
+      "tris": 196,
+      "dims_m": [
+        0.9,
+        0.93,
+        1.54
+      ],
+      "minY": 0,
+      "file_kb": 14.72,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_terrace_balustrade.glb",
+      "path": "meshes/gh_terrace_balustrade.glb",
+      "category": "wall_fence",
+      "tris": 336,
+      "dims_m": [
+        0.64,
+        2.22,
+        5.83
+      ],
+      "minY": 0,
+      "file_kb": 26.19,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_umbrella_canopy.glb",
+      "path": "meshes/gh_umbrella_canopy.glb",
+      "category": "prop_or_flora",
+      "tris": 100,
+      "dims_m": [
+        2.1,
+        2.68,
+        2.1
+      ],
+      "minY": 0,
+      "file_kb": 9.2,
+      "reusable_12maps": true
+    },
+    {
+      "name": "gh_wall_corner_pier.glb",
+      "path": "meshes/gh_wall_corner_pier.glb",
+      "category": "wall_fence",
+      "tris": 144,
+      "dims_m": [
+        0.84,
+        2.55,
+        0.84
+      ],
+      "minY": 0,
+      "file_kb": 14.35,
+      "reusable_12maps": true
+    },
+    {
+      "name": "ld_grand_paifang_arch.glb",
+      "path": "meshes/ld_grand_paifang_arch.glb",
+      "category": "building",
+      "tris": 398,
+      "dims_m": [
+        11.26,
+        7.34,
+        2.3
+      ],
+      "minY": 0,
+      "file_kb": 36.04,
+      "reusable_12maps": true
+    },
+    {
+      "name": "ld_imperial_yamen_hall.glb",
+      "path": "meshes/ld_imperial_yamen_hall.glb",
+      "category": "building",
+      "tris": 548,
+      "dims_m": [
+        14.2,
+        9.26,
+        10.07
+      ],
+      "minY": 0,
+      "file_kb": 47.22,
+      "reusable_12maps": true
+    },
+    {
+      "name": "ld_peony_planter.glb",
+      "path": "meshes/ld_peony_planter.glb",
+      "category": "prop_or_flora",
+      "tris": 144,
+      "dims_m": [
+        3.26,
+        1.44,
+        1.94
+      ],
+      "minY": 0,
+      "file_kb": 13.8,
+      "reusable_12maps": true
+    },
+    {
+      "name": "rd_imperial_milestone.glb",
+      "path": "meshes/rd_imperial_milestone.glb",
+      "category": "prop",
+      "tris": 118,
+      "dims_m": [
+        1.28,
+        2.48,
+        0.88
+      ],
+      "minY": 0,
+      "file_kb": 12.59,
+      "reusable_12maps": true
+    },
+    {
+      "name": "rd_roadside_tea_canopy.glb",
+      "path": "meshes/rd_roadside_tea_canopy.glb",
+      "category": "building",
+      "tris": 276,
+      "dims_m": [
+        4.84,
+        3.45,
+        3.36
+      ],
+      "minY": 0,
+      "file_kb": 24.66,
+      "reusable_12maps": true
+    },
+    {
+      "name": "tl_bell_drum_tower.glb",
+      "path": "meshes/tl_bell_drum_tower.glb",
+      "category": "building",
+      "tris": 1488,
+      "dims_m": [
+        6.16,
+        7.93,
+        6.16
+      ],
+      "minY": 0,
+      "file_kb": 111.55,
+      "reusable_12maps": true
+    },
+    {
+      "name": "tl_bep_trai_duong.glb",
+      "path": "meshes/tl_bep_trai_duong.glb",
+      "category": "building",
+      "tris": 1178,
+      "dims_m": [
+        9.32,
+        5.68,
+        6.75
+      ],
+      "minY": 0,
+      "file_kb": 93.33,
+      "reusable_12maps": true
+    },
+    {
+      "name": "tl_dai_hung_bao_dien.glb",
+      "path": "meshes/tl_dai_hung_bao_dien.glb",
+      "category": "building",
+      "tris": 2204,
+      "dims_m": [
+        14.44,
+        9.58,
+        9.66
+      ],
+      "minY": 0,
+      "file_kb": 158.77,
+      "reusable_12maps": true
+    },
+    {
+      "name": "tl_dat_ma_dong_arch.glb",
+      "path": "meshes/tl_dat_ma_dong_arch.glb",
+      "category": "building",
+      "tris": 784,
+      "dims_m": [
+        9.0,
+        6.5,
+        6.5
+      ],
+      "minY": 0,
+      "file_kb": 62.62,
+      "reusable_12maps": true
+    },
+    {
+      "name": "tl_duong_vien_hall.glb",
+      "path": "meshes/tl_duong_vien_hall.glb",
+      "category": "building",
+      "tris": 914,
+      "dims_m": [
+        10.04,
+        5.88,
+        6.93
+      ],
+      "minY": 0,
+      "file_kb": 70.19,
+      "reusable_12maps": true
+    },
+    {
+      "name": "tl_incense_burner.glb",
+      "path": "meshes/tl_incense_burner.glb",
+      "category": "prop_or_flora",
+      "tris": 418,
+      "dims_m": [
+        1.5,
+        1.8,
+        1.5
+      ],
+      "minY": 0,
+      "file_kb": 36.55,
+      "reusable_12maps": true
+    },
+    {
+      "name": "tl_moc_nhan_dummy.glb",
+      "path": "meshes/tl_moc_nhan_dummy.glb",
+      "category": "prop_or_flora",
+      "tris": 354,
+      "dims_m": [
+        0.9,
+        1.76,
+        0.911
+      ],
+      "minY": 0,
+      "file_kb": 30.24,
+      "reusable_12maps": true
+    },
+    {
+      "name": "tl_paifang_arch.glb",
+      "path": "meshes/tl_paifang_arch.glb",
+      "category": "building",
+      "tris": 756,
+      "dims_m": [
+        9.49,
+        6.54,
+        2.27
+      ],
+      "minY": 0,
+      "file_kb": 57.93,
+      "reusable_12maps": true
+    },
+    {
+      "name": "tl_son_mon_gate.glb",
+      "path": "meshes/tl_son_mon_gate.glb",
+      "category": "building",
+      "tris": 1068,
+      "dims_m": [
+        11.04,
+        6.49,
+        5.54
+      ],
+      "minY": 0,
+      "file_kb": 80.77,
+      "reusable_12maps": true
+    },
+    {
+      "name": "tl_tang_kinh_cac.glb",
+      "path": "meshes/tl_tang_kinh_cac.glb",
+      "category": "building",
+      "tris": 2662,
+      "dims_m": [
+        9.24,
+        11.79,
+        9.13
+      ],
+      "minY": 0,
+      "file_kb": 190.01,
+      "reusable_12maps": true
+    },
+    {
+      "name": "tl_tang_xa_wing.glb",
+      "path": "meshes/tl_tang_xa_wing.glb",
+      "category": "building",
+      "tris": 888,
+      "dims_m": [
+        12.88,
+        5.56,
+        6.08
+      ],
+      "minY": 0,
+      "file_kb": 66.78,
+      "reusable_12maps": true
+    },
+    {
+      "name": "tl_temple_corner_pillar.glb",
+      "path": "meshes/tl_temple_corner_pillar.glb",
+      "category": "wall_fence",
+      "tris": 156,
+      "dims_m": [
+        1.08,
+        3.51,
+        1.08
+      ],
+      "minY": 0,
+      "file_kb": 15.92,
+      "reusable_12maps": true
+    },
+    {
+      "name": "tl_temple_gate_arch.glb",
+      "path": "meshes/tl_temple_gate_arch.glb",
+      "category": "building",
+      "tris": 804,
+      "dims_m": [
+        6,
+        5.09,
+        2.51
+      ],
+      "minY": 0,
+      "file_kb": 61.64,
+      "reusable_12maps": true
+    },
+    {
+      "name": "tl_temple_wall_seg.glb",
+      "path": "meshes/tl_temple_wall_seg.glb",
+      "category": "wall_fence",
+      "tris": 138,
+      "dims_m": [
+        8,
+        3.25,
+        1.0
+      ],
+      "minY": 0,
+      "file_kb": 13.51,
+      "reusable_12maps": true
+    },
+    {
+      "name": "tl_temple_wall_short.glb",
+      "path": "meshes/tl_temple_wall_short.glb",
+      "category": "wall_fence",
+      "tris": 138,
+      "dims_m": [
+        4,
+        3.25,
+        1.0
+      ],
+      "minY": 0,
+      "file_kb": 13.51,
+      "reusable_12maps": true
+    },
+    {
+      "name": "tp_crop_bed.glb",
+      "path": "meshes/tp_crop_bed.glb",
+      "category": "prop_or_flora",
+      "tris": 264,
+      "dims_m": [
+        3.62,
+        0.36,
+        2.3
+      ],
+      "minY": 0,
+      "file_kb": 19.37,
+      "reusable_12maps": true
+    },
+    {
+      "name": "tp_haystack.glb",
+      "path": "meshes/tp_haystack.glb",
+      "category": "prop_or_flora",
+      "tris": 332,
+      "dims_m": [
+        2.028,
+        1.007,
+        1.007
+      ],
+      "minY": 0,
+      "file_kb": 27.73,
+      "reusable_12maps": true
+    },
+    {
+      "name": "tp_stone_well.glb",
+      "path": "meshes/tp_stone_well.glb",
+      "category": "prop_or_flora",
+      "tris": 1350,
+      "dims_m": [
+        3.069,
+        2.412,
+        1.442
+      ],
+      "minY": 0,
+      "file_kb": 123.9,
+      "reusable_12maps": true
+    },
+    {
+      "name": "tp_village_cottage_a.glb",
+      "path": "meshes/tp_village_cottage_a.glb",
+      "category": "building",
+      "tris": 1250,
+      "dims_m": [
+        6.81,
+        3.456,
+        5.409
+      ],
+      "minY": 0,
+      "file_kb": 115.36,
+      "reusable_12maps": true
+    },
+    {
+      "name": "tp_village_inn.glb",
+      "path": "meshes/tp_village_inn.glb",
+      "category": "building",
+      "tris": 482,
+      "dims_m": [
+        7.9,
+        5.99,
+        5.07
+      ],
+      "minY": 0,
+      "file_kb": 39.25,
+      "reusable_12maps": true
+    },
+    {
+      "name": "tp_village_shed.glb",
+      "path": "meshes/tp_village_shed.glb",
+      "category": "building",
+      "tris": 900,
+      "dims_m": [
+        3.676,
+        3.903,
+        3.516
+      ],
+      "minY": 0,
+      "file_kb": 88.34,
+      "reusable_12maps": true
+    },
+    {
+      "name": "tp_waterwheel.glb",
+      "path": "meshes/tp_waterwheel.glb",
+      "category": "prop_or_flora",
+      "tris": 732,
+      "dims_m": [
+        3.465,
+        3.48,
+        1.71
+      ],
+      "minY": 0,
+      "file_kb": 51.38,
+      "reusable_12maps": true
+    },
+    {
+      "name": "tp_wood_fence.glb",
+      "path": "meshes/tp_wood_fence.glb",
+      "category": "wall_fence",
+      "tris": 120,
+      "dims_m": [
+        2.36,
+        1,
+        0.2
+      ],
+      "minY": 0,
+      "file_kb": 9.52,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vd_bagua_censer.glb",
+      "path": "meshes/vd_bagua_censer.glb",
+      "category": "prop_or_flora",
+      "tris": 472,
+      "dims_m": [
+        1.441,
+        1.82,
+        1.441
+      ],
+      "minY": 0,
+      "file_kb": 41.24,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vd_chan_vo_dien.glb",
+      "path": "meshes/vd_chan_vo_dien.glb",
+      "category": "building",
+      "tris": 2088,
+      "dims_m": [
+        14.44,
+        9.7,
+        9.7
+      ],
+      "minY": 0,
+      "file_kb": 150.86,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vd_dao_corner_pillar.glb",
+      "path": "meshes/vd_dao_corner_pillar.glb",
+      "category": "wall_fence",
+      "tris": 156,
+      "dims_m": [
+        1.08,
+        3.51,
+        1.08
+      ],
+      "minY": 0,
+      "file_kb": 16.01,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vd_dao_gate_arch.glb",
+      "path": "meshes/vd_dao_gate_arch.glb",
+      "category": "building",
+      "tris": 900,
+      "dims_m": [
+        6,
+        5.36,
+        2.51
+      ],
+      "minY": 0,
+      "file_kb": 68.45,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vd_dao_tang_cac.glb",
+      "path": "meshes/vd_dao_tang_cac.glb",
+      "category": "building",
+      "tris": 1834,
+      "dims_m": [
+        9.2,
+        8.59,
+        6.96
+      ],
+      "minY": 0,
+      "file_kb": 132.15,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vd_dao_wall_seg.glb",
+      "path": "meshes/vd_dao_wall_seg.glb",
+      "category": "wall_fence",
+      "tris": 138,
+      "dims_m": [
+        8,
+        3.25,
+        1.0
+      ],
+      "minY": 0,
+      "file_kb": 13.67,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vd_dao_wall_short.glb",
+      "path": "meshes/vd_dao_wall_short.glb",
+      "category": "wall_fence",
+      "tris": 138,
+      "dims_m": [
+        4,
+        3.25,
+        1.0
+      ],
+      "minY": 0,
+      "file_kb": 13.68,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vd_duoc_lu_hall.glb",
+      "path": "meshes/vd_duoc_lu_hall.glb",
+      "category": "building",
+      "tris": 960,
+      "dims_m": [
+        8.62,
+        5.66,
+        6.28
+      ],
+      "minY": 0,
+      "file_kb": 72.52,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vd_hiep_nghia_duong.glb",
+      "path": "meshes/vd_hiep_nghia_duong.glb",
+      "category": "building",
+      "tris": 882,
+      "dims_m": [
+        9.64,
+        5.82,
+        6.48
+      ],
+      "minY": 0,
+      "file_kb": 66.72,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vd_kiem_dai_platform.glb",
+      "path": "meshes/vd_kiem_dai_platform.glb",
+      "category": "building",
+      "tris": 130,
+      "dims_m": [
+        14.58,
+        0.352,
+        14.58
+      ],
+      "minY": 0,
+      "file_kb": 12.66,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vd_marble_balustrade.glb",
+      "path": "meshes/vd_marble_balustrade.glb",
+      "category": "wall_fence",
+      "tris": 196,
+      "dims_m": [
+        4,
+        1.06,
+        0.42
+      ],
+      "minY": 0,
+      "file_kb": 14.7,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vd_nam_nham_gate.glb",
+      "path": "meshes/vd_nam_nham_gate.glb",
+      "category": "building",
+      "tris": 1220,
+      "dims_m": [
+        11.04,
+        6.8,
+        5.54
+      ],
+      "minY": 0,
+      "file_kb": 91.15,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vd_paifang_arch.glb",
+      "path": "meshes/vd_paifang_arch.glb",
+      "category": "building",
+      "tris": 932,
+      "dims_m": [
+        9.49,
+        6.84,
+        2.27
+      ],
+      "minY": 0,
+      "file_kb": 69.96,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vd_son_phong_wing.glb",
+      "path": "meshes/vd_son_phong_wing.glb",
+      "category": "building",
+      "tris": 868,
+      "dims_m": [
+        10.92,
+        5.48,
+        6.12
+      ],
+      "minY": 0,
+      "file_kb": 65.46,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vd_stair_balustrade.glb",
+      "path": "meshes/vd_stair_balustrade.glb",
+      "category": "wall_fence",
+      "tris": 312,
+      "dims_m": [
+        3.52,
+        2.04,
+        0.42
+      ],
+      "minY": 0,
+      "file_kb": 22.66,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vd_stair_balustrade_5.glb",
+      "path": "meshes/vd_stair_balustrade_5.glb",
+      "category": "wall_fence",
+      "tris": 276,
+      "dims_m": [
+        3.52,
+        2.04,
+        0.42
+      ],
+      "minY": 0,
+      "file_kb": 20.2,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vd_taiji_courtyard_decal.glb",
+      "path": "meshes/vd_taiji_courtyard_decal.glb",
+      "category": "prop_or_flora",
+      "tris": 34,
+      "dims_m": [
+        8.8,
+        0.028,
+        8.8
+      ],
+      "minY": 0,
+      "file_kb": 5.17,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vd_to_su_dien.glb",
+      "path": "meshes/vd_to_su_dien.glb",
+      "category": "building",
+      "tris": 1162,
+      "dims_m": [
+        11.84,
+        6.93,
+        8.23
+      ],
+      "minY": 0,
+      "file_kb": 85.81,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vd_vong_van_pavilion.glb",
+      "path": "meshes/vd_vong_van_pavilion.glb",
+      "category": "building",
+      "tris": 1072,
+      "dims_m": [
+        5.081,
+        6.02,
+        5.081
+      ],
+      "minY": 0,
+      "file_kb": 80.23,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vls_bac_minh_pillar.glb",
+      "path": "meshes/vls_bac_minh_pillar.glb",
+      "category": "prop_or_flora",
+      "tris": 280,
+      "dims_m": [
+        1.36,
+        4.56,
+        1.36
+      ],
+      "minY": 0,
+      "file_kb": 22.29,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vls_bac_minh_rune_floor.glb",
+      "path": "meshes/vls_bac_minh_rune_floor.glb",
+      "category": "prop_or_flora",
+      "tris": 572,
+      "dims_m": [
+        17.44,
+        0.1,
+        17.44
+      ],
+      "minY": 0,
+      "file_kb": 38.71,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vls_bo_doan_cushion.glb",
+      "path": "meshes/vls_bo_doan_cushion.glb",
+      "category": "prop_or_flora",
+      "tris": 248,
+      "dims_m": [
+        1.56,
+        0.17,
+        1.56
+      ],
+      "minY": 0,
+      "file_kb": 19.37,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vls_cavern_mouth_arch.glb",
+      "path": "meshes/vls_cavern_mouth_arch.glb",
+      "category": "prop_or_flora",
+      "tris": 96,
+      "dims_m": [
+        7.136,
+        6.1,
+        3.839
+      ],
+      "minY": 0,
+      "file_kb": 8.87,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vls_cavern_vault_walls.glb",
+      "path": "meshes/vls_cavern_vault_walls.glb",
+      "category": "prop_or_flora",
+      "tris": 172,
+      "dims_m": [
+        12.516,
+        7.6,
+        3.601
+      ],
+      "minY": 0,
+      "file_kb": 13.84,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vls_jade_cliff_wall.glb",
+      "path": "meshes/vls_jade_cliff_wall.glb",
+      "category": "prop_or_flora",
+      "tris": 72,
+      "dims_m": [
+        16.928,
+        14.678,
+        6.608
+      ],
+      "minY": 0,
+      "file_kb": 7.23,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vls_jade_maiden_statue.glb",
+      "path": "meshes/vls_jade_maiden_statue.glb",
+      "category": "prop_or_flora",
+      "tris": 3500,
+      "dims_m": [
+        3.3,
+        3.35,
+        3.3
+      ],
+      "minY": 0,
+      "file_kb": 258.78,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vls_lac_thu_altar.glb",
+      "path": "meshes/vls_lac_thu_altar.glb",
+      "category": "prop_or_flora",
+      "tris": 160,
+      "dims_m": [
+        2.7,
+        1.05,
+        2.7
+      ],
+      "minY": 0,
+      "file_kb": 13.31,
+      "reusable_12maps": true
+    },
+    {
+      "name": "vls_lang_hoan_bookshelf.glb",
+      "path": "meshes/vls_lang_hoan_bookshelf.glb",
+      "category": "prop_or_flora",
+      "tris": 840,
+      "dims_m": [
+        4.18,
+        3.4,
+        0.96
+      ],
+      "minY": 0,
+      "file_kb": 54.75,
+      "reusable_12maps": true
+    }
+  ]
+}

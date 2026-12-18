@@ -1,14 +1,23 @@
 // Playwright MS Edge E2E vertical slice for Milestone M7:
-// 11-button single-row toolbar fit at 1280x720, muted audio zero-.wav fetch guarantee,
-// Shard capacity (40-50 town vs 15-20 road), Wuxia Peer Inspect, World Chat,
-// 1v1 Non-Lethal Duel (1 HP floor) & 3-player Co-op (0 tickets, 24h ClaimResourcePool),
-// honest 3-tier Convoy & PK progression (Safe Zone guard -> Novice Road guard ->
-// Road Hiem Dia Tay Nam PvP +100 Sat Khi robbery & Level A capture -> Hac Thuy verify),
-// Save v1 / F5 parity, and compressed live screenshots.
+// 9-button L-Shape dock fit at 1280x720, muted audio zero-.wav fetch guarantee,
+// Launch-Scope Solo-Mode M7 lock ("feature_not_open_yet" + solo WorldChatLogCard tabs),
+// 100% PvE Convoy & Dormant PvP guard across interconnected Goi A routes
+// (Van Te Dao -> Thach Khe Thon -> Thuy Van Tran -> Truong Dinh Quan Dao -> Trung Chau Thanh -> That Ban Son Dao <-> O Nham Bien Tran),
+// Save v3 / F5 Law 4 home-spawn parity, and zero leaked asset/console errors.
 
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { enterWorldFromAuth } from './helpers/enterWorldFromAuth'
+import { reloadWithPendingGuestSave } from './helpers/guestSaveReload'
+import { saveProgressViaSettings, waitForWorldReady } from './helpers/hudDockHelper'
+import {
+  installMutedAudioInitScript,
+  toggleAutoCombatWithKeyG,
+  travelFromVanTeDaoToThachKhe,
+  walkWaypointsWithWasd,
+  walkWithWasdToPoint,
+} from './helpers/qcbhWorldActions'
 
-const SAVE_STORAGE_KEY = 'hiep_khach_hanh.save.v1'
+const SAVE_STORAGE_KEY = 'hiep_khach_hanh.save.v1.guest'
 const LEAKED_I18N_RE =
   /\b(?:m7|multiplayer|relay|portals|world|npc|sects|heartMethods|skills|passives|dungeon|dungeons|offers)\.[a-zA-Z0-9_]+/
 const BROKEN_VALUE_RE = /\b(?:undefined|NaN)\b/
@@ -35,6 +44,9 @@ interface SavedM7EnvelopeShape {
     sect?: {
       activeSectId: string | null
       satKhi: number
+    }
+    unitStatsV3?: {
+      realmId: string
     }
     dungeonReward?: {
       pendingOffers: { offerId: string; sourceKind: string; sourceId: string }[]
@@ -172,51 +184,13 @@ async function ensurePlayerAlive(page: Page): Promise<void> {
   if (await respawnBtn.isVisible()) {
     await respawnBtn.click()
     await expect(respawnBtn).toBeHidden()
+    await expect(page.getByTestId('hud-combat-vitals')).not.toContainText(/Khí Huyết\s+0\s*\//, {
+      timeout: 20_000,
+    })
+    await expect(page.getByTestId('world-zone-transition-curtain')).toHaveCount(0, {
+      timeout: 60_000,
+    })
   }
-}
-
-async function clickWorldPointOnCanvas(page: Page, worldX: number, worldY: number): Promise<void> {
-  await ensurePlayerAlive(page)
-  const canvas = page.locator('[data-testid="phaser-host"] canvas')
-  const box = await canvas.boundingBox()
-  expect(box).not.toBeNull()
-  const proj = await page.evaluate(
-    ([wx, wy]) => {
-      const win = window as Window & {
-        __hkhPhaserGame?: {
-          scene: {
-            getScene: (key: string) => {
-              projectCoreToCanvasFraction?: (x: number, y: number) => { nx: number; ny: number }
-            } | null
-          }
-        }
-      }
-      return win.__hkhPhaserGame?.scene.getScene('WorldScene')?.projectCoreToCanvasFraction?.(wx, wy) ?? null
-    },
-    [worldX, worldY] as const,
-  )
-  if (proj) {
-    await page.mouse.click(box!.x + proj.nx * box!.width, box!.y + proj.ny * box!.height)
-    return
-  }
-  const diag = await readWorldDiagnostics(page)
-  expect(diag.worldView).not.toBeNull()
-  const screenX = box!.x + ((worldX - diag.worldView!.x) / diag.worldView!.width) * box!.width
-  const screenY = box!.y + ((worldY - diag.worldView!.y) / diag.worldView!.height) * box!.height
-  await page.mouse.click(screenX, screenY)
-}
-
-async function walkToPoint(page: Page, wx: number, wy: number, stopRadius = 48): Promise<void> {
-  await clickWorldPointOnCanvas(page, wx, wy)
-  await expect
-    .poll(
-      async () => {
-        const p = (await readWorldDiagnostics(page)).playerPos
-        return p ? Math.hypot(p.x - wx, p.y - wy) : 9999
-      },
-      { timeout: 12_000 },
-    )
-    .toBeLessThan(stopRadius)
 }
 
 async function waitForLivingZoneLoaded(
@@ -233,9 +207,19 @@ async function waitForLivingZoneLoaded(
     .poll(
       async () => {
         const diag = await readWorldDiagnostics(page)
-        const protoNs = expectedZoneId === 'zone_starter_courtyard' ? 'proto_wutong' : expectedZoneId
+        const protoNs = expectedZoneId === 'zone_starter_courtyard' ? 'thanh_phong_thon' : expectedZoneId
+        const minProtoTextures =
+          expectedZoneId === 'town_gia_hung' ||
+          expectedZoneId === 'zone_starter_courtyard' ||
+          expectedZoneId === 'road_so_cap_giang_nam' ||
+          expectedZoneId === 'town_lac_duong'
+            ? 2
+            : 10
+        const zoneProtoTexCount = diag.textureKeys.filter((k) => k.startsWith(`ws3d:zone:${protoNs}:`)).length
+        const sharedProtoTexCount = diag.textureKeys.filter((k) => k.startsWith('ws3d:shared:proto_wutong:')).length
         const hasProtoTextures =
-          diag.textureKeys.filter((k) => k.startsWith(`ws3d:zone:${protoNs}:`)).length >= 10
+          zoneProtoTexCount >= minProtoTextures ||
+          (zoneProtoTexCount >= 1 && zoneProtoTexCount + sharedProtoTexCount >= minProtoTextures)
         const hasSkinTextures =
           diag.textureKeys.includes('ws3d:skin:jiangnan_starter:ground_flagstone.png') &&
           diag.textureKeys.includes('ws3d:skin:jiangnan_starter:arch_albedo.png') &&
@@ -251,9 +235,10 @@ async function waitForLivingZoneLoaded(
           diag.npcCount >= options.minNpcs
         )
       },
-      { timeout: 35_000 },
+      { timeout: 60_000 },
     )
     .toBe(true)
+  await expect(page.getByTestId('world-zone-transition-curtain')).toHaveCount(0, { timeout: 60_000 })
 }
 
 async function ensureMutedAtBootOrReload(page: Page): Promise<void> {
@@ -272,49 +257,69 @@ async function ensureMutedAtBootOrReload(page: Page): Promise<void> {
     .toBe('Bật Tiếng')
 }
 
-async function repositionSaveAnchorAndReload(
+interface HeadlessM7Snapshot {
+  readonly shards: readonly { readonly shardId: string; readonly maxPlayers: number }[]
+  readonly preferredShardId: string | null
+  readonly nearbyPeers: readonly Record<string, unknown>[]
+  readonly worldChatHistory: readonly { readonly messageId: string; readonly text: string }[]
+  readonly activeDuel: { readonly status: string; readonly playerHp: number; readonly opponentHp: number } | null
+  readonly activeCoop: { readonly dungeonId: string; readonly memberIds: readonly string[] } | null
+  readonly activeConvoy: { readonly routeZoneId: string; readonly pvpEnabled: boolean } | null
+  readonly fastTravelLockedByConvoy: boolean
+  readonly pvpEnabledInCurrentZone: boolean
+  readonly duelWins: number
+  readonly coopClears: number
+}
+
+async function runHeadlessM7<T = HeadlessM7Snapshot>(
   page: Page,
-  zoneId: string,
-  x: number,
-  y: number,
-): Promise<void> {
-  await page.getByTestId('btn-save-now').click()
-  await page.evaluate(
-    ({ key, nextZoneId, nx, ny }) => {
-      const raw = window.localStorage.getItem(key)
-      if (!raw) throw new Error('Missing Save v1 before anchor update')
-      const parsed = JSON.parse(raw) as SavedM7EnvelopeShape
-      parsed.slices.world.currentZoneId = nextZoneId
-      parsed.slices.world.position = { x: nx, y: ny }
-      window.localStorage.setItem(key, JSON.stringify(parsed))
+  fn: 'snapshot' | 'action' | 'advanceDuel',
+  cmd?: Record<string, unknown>,
+): Promise<{ readonly ok: boolean; readonly reason?: string; readonly snapshot: T }> {
+  return page.evaluate(
+    ({ mode, payload }) => {
+      const win = window as unknown as {
+        __hkhPhaserGame?: {
+          scene: {
+            getScene: (key: string) => {
+              initData?: {
+                coordinator?: {
+                  performM7Action: (c: unknown) => { ok: boolean; reason?: string }
+                  getM7Snapshot: () => unknown
+                  stepFrame: (dtMs: number) => void
+                  saveNow: () => void
+                }
+              }
+            } | null
+          }
+        }
+      }
+      const coord = win.__hkhPhaserGame?.scene.getScene('WorldScene')?.initData?.coordinator
+      if (!coord) throw new Error('Coordinator unavailable for M7 check')
+      if (mode === 'snapshot') {
+        return { ok: true, snapshot: coord.getM7Snapshot() }
+      }
+      if (mode === 'advanceDuel') {
+        for (let i = 0; i < 4; i += 1) coord.stepFrame(1_000)
+        return { ok: true, snapshot: coord.getM7Snapshot() }
+      }
+      const res = coord.performM7Action(payload)
+      if (res.ok) coord.saveNow()
+      return { ...res, snapshot: coord.getM7Snapshot() }
     },
-    { key: SAVE_STORAGE_KEY, nextZoneId: zoneId, nx: x, ny: y },
-  )
-  await page.reload()
-  await ensureMutedAtBootOrReload(page)
-  await expect(page.locator('.wuxia-status')).toHaveAttribute('data-ready', 'true', { timeout: 30_000 })
-  await expect(page.getByTestId('offline-report-modal')).toHaveCount(0)
+    { mode: fn, payload: cmd ?? null },
+  ) as Promise<{ readonly ok: boolean; readonly reason?: string; readonly snapshot: T }>
 }
 
 async function readShardMaxCapacities(page: Page): Promise<number[]> {
-  await expect(page.getByTestId('multiplayer-hub-panel')).toBeVisible()
-  await page.getByTestId('m7-tab-shard').click()
-  const buttons = page.locator('[data-testid^="btn-select-shard-"]')
-  await expect(buttons.first()).toBeVisible()
-  const count = await buttons.count()
-  const caps: number[] = []
-  for (let i = 0; i < count; i += 1) {
-    const label = await buttons.nth(i).innerText()
-    const match = /\(\d+\/(\d+)\)/.exec(label)
-    if (match) caps.push(Number(match[1]))
-  }
-  return caps
+  const { snapshot } = await runHeadlessM7(page, 'snapshot')
+  return snapshot.shards.map((s) => s.maxPlayers)
 }
 
-test('M7 vertical slice: 11-btn toolbar, muted 0-.wav, Shards/Peers/Chat, 1HP Duel, 3p Co-op, Convoy Lock & Live PvP Robbery', async ({
+test('M7 vertical slice: 9-btn dock, muted 0-.wav, solo M7 lock, 100% PvE Convoy Lock & Goi A world chain', async ({
   page,
 }) => {
-  test.setTimeout(240_000)
+  test.setTimeout(540_000)
 
   const errors: string[] = []
   const failedAssetRequests: string[] = []
@@ -327,7 +332,7 @@ test('M7 vertical slice: 11-btn toolbar, muted 0-.wav, Shards/Peers/Chat, 1HP Du
   })
   page.on('request', (req) => {
     const url = req.url()
-    if (url.toLowerCase().includes('.wav')) {
+    if (/\.(wav|mp3|ogg)(\?|$)/i.test(url)) {
       if (audioMutedGuardActive || url.includes('/assets/audio/')) {
         wavRequestsWhileMuted.push(url)
       }
@@ -345,47 +350,66 @@ test('M7 vertical slice: 11-btn toolbar, muted 0-.wav, Shards/Peers/Chat, 1HP Du
     }
   })
 
-  // 1. Fresh boot, mute audio BEFORE any canvas gesture, verify 11-button single-row toolbar fit at 1280x720.
+  // 1. Fresh boot, mute audio BEFORE any canvas gesture, verify 9-button L-Shape dock fit at 1280x720.
+  await installMutedAudioInitScript(page)
   await page.goto('/')
+  await enterWorldFromAuth(page)
   await ensureMutedAtBootOrReload(page)
   audioMutedGuardActive = true
-  await expect(page.locator('.wuxia-status')).toHaveAttribute('data-ready', 'true', { timeout: 30_000 })
+  await waitForWorldReady(page, 45_000)
   expect(wavRequestsWhileMuted).toEqual([])
 
   const tickBefore = await readSimTickCount(page)
   await expect.poll(async () => readSimTickCount(page), { timeout: 10_000 }).toBeGreaterThan(tickBefore + 2)
 
+  const toggle = page.getByTestId('home-dock-master-toggle')
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  await page.waitForTimeout(360)
+
   const toolbarBounds = await page.evaluate(() => {
     const toolbar = document.querySelector('[data-testid="hud-m2-toolbar"]') as HTMLElement | null
-    const vitals = document.querySelector('[data-testid="hud-combat-vitals"]') as HTMLElement | null
-    if (!toolbar || !vitals) return null
-    const rects = Array.from(toolbar.querySelectorAll('button')).map((b) => b.getBoundingClientRect())
-    const rowTops = new Set(rects.map((r) => Math.round(r.top)))
-    const tr = toolbar.getBoundingClientRect()
-    const vr = vitals.getBoundingClientRect()
+    const rib = document.querySelector('[data-testid="world-currency-ribbon"]') as HTMLElement | null
+    const leftDock = document.querySelector('[data-testid="world-top-left-dock"]') as HTMLElement | null
+    const chat = document.querySelector('[data-testid="world-chat-card"]') as HTMLElement | null
+    const combat = document.querySelector('[data-testid="world-combat-bottom-cluster"]') as HTMLElement | null
+    if (!toolbar || !rib || !leftDock || !chat || !combat) return null
+    const rects = Array.from(toolbar.querySelectorAll('.wuxia-dock-btn')).map((b) => b.getBoundingClientRect())
+    const hArm = Array.from(toolbar.querySelectorAll('[data-testid="home-dock-row-bottom"] .wuxia-dock-btn')).length
+    const vArm = Array.from(toolbar.querySelectorAll('[data-testid="home-dock-row-top"] .wuxia-dock-btn')).length
     return {
       buttonCount: rects.length,
-      rowCount: rowTops.size,
-      scrollWidth: toolbar.scrollWidth,
-      clientWidth: toolbar.clientWidth,
-      toolbarLeft: tr.left,
-      vitalsRight: vr.right,
+      hArm,
+      vArm,
+      topRibbonClear: (() => {
+        const rr = rib.getBoundingClientRect()
+        const lr = leftDock.getBoundingClientRect()
+        return rr.right <= lr.left || rr.left >= lr.right || rr.bottom <= lr.top || rr.top >= lr.bottom
+      })(),
+      bottomCombatClear: combat.getBoundingClientRect().left >= chat.getBoundingClientRect().right,
       allInsideViewport: rects.every((r) => r.left >= 0 && r.right <= 1280 && r.top >= 0 && r.bottom <= 720),
     }
   })
   expect(toolbarBounds).not.toBeNull()
-  expect(toolbarBounds!.buttonCount).toBe(11)
-  expect(toolbarBounds!.rowCount).toBe(1)
-  expect(toolbarBounds!.scrollWidth).toBeLessThanOrEqual(toolbarBounds!.clientWidth)
+  expect(toolbarBounds!.buttonCount).toBe(9)
+  expect(toolbarBounds!.hArm).toBe(6)
+  expect(toolbarBounds!.vArm).toBe(3)
+  expect(toolbarBounds!.topRibbonClear).toBe(true)
+  expect(toolbarBounds!.bottomCombatClear).toBe(true)
   expect(toolbarBounds!.allInsideViewport).toBe(true)
-  expect(toolbarBounds!.toolbarLeft).toBeGreaterThanOrEqual(toolbarBounds!.vitalsRight)
+  await expect(page.getByTestId('btn-drawer-multiplayer_hub')).toHaveCount(0)
+  await expect(page.getByTestId('btn-drawer-profession_market')).toHaveCount(0)
+  await expect(page.getByTestId('btn-drawer-merchant')).toHaveCount(0)
 
-  // 2. Town Shard Capacity (40-50), Wuxia Peer Inspect, and World Chat.
-  await page.getByTestId('btn-drawer-multiplayer_hub').click()
-  const m7Panel = page.getByTestId('multiplayer-hub-panel')
-  await expect(m7Panel).toBeVisible()
-  await expect(page.getByTestId('badge-transport-mode')).toBeVisible()
+  // Verify WorldChatLogCard renders solo-mode tabs cleanly without online Jianghu chat/input.
+  await expect(page.getByTestId('chat-tab-all')).toBeVisible()
+  await expect(page.getByTestId('chat-tab-loot')).toBeVisible()
+  await expect(page.getByTestId('chat-tab-system')).toBeVisible()
+  await expect(page.getByTestId('chat-tab-jianghu')).toHaveCount(0)
+  await expect(page.getByTestId('world-chat-input')).toHaveCount(0)
 
+  // 2. Town Shard Capacity (40-50), Wuxia Peer contract, and Wave 1 Solo-Mode M7 lock (feature_not_open_yet).
   const townCaps = await readShardMaxCapacities(page)
   expect(townCaps.length).toBeGreaterThan(0)
   for (const cap of townCaps) {
@@ -393,146 +417,179 @@ test('M7 vertical slice: 11-btn toolbar, muted 0-.wav, Shards/Peers/Chat, 1HP Du
     expect(cap).toBeLessThanOrEqual(50)
   }
 
-  const shardBtns = page.locator('[data-testid^="btn-select-shard-"]')
-  await shardBtns.first().click()
-  await expect(shardBtns.first()).toHaveClass(/is-active/)
-
-  const peerBtns = page.locator('[data-testid^="btn-inspect-peer-"]')
-  expect(await peerBtns.count()).toBeGreaterThanOrEqual(2)
-  await peerBtns.nth(1).click()
-  const peerCard = page.getByTestId('peer-inspect-card')
-  await expect(peerCard).toBeVisible()
-  await assertCleanVietnamesePanel(peerCard)
+  const initialM7 = (await runHeadlessM7(page, 'snapshot')).snapshot
+  expect(initialM7.nearbyPeers.length).toBeGreaterThanOrEqual(2)
+  const firstShardId = initialM7.shards[0]!.shardId
+  const joinRes = await runHeadlessM7(page, 'action', { kind: 'join_shard', shardId: firstShardId })
+  expect(joinRes.ok).toBe(false)
+  expect(joinRes.reason).toBe('feature_not_open_yet')
 
   const worldDiag = await readWorldDiagnostics(page)
   expect(worldDiag.peerKeys).not.toContain(LEGACY_KEY_NAME)
 
-  await page.getByTestId('input-world-chat').fill('Hao kiet tu hoi tai Giang Nam')
-  await page.getByTestId('btn-send-world-chat').click()
-  await expect(page.getByTestId('world-chat-list')).toContainText('Hao kiet tu hoi tai Giang Nam')
-  await assertCleanVietnamesePanel(m7Panel)
+  const chatRes = await runHeadlessM7(page, 'action', {
+    kind: 'post_chat',
+    senderName: 'Hiệp Khách',
+    channel: 'world',
+    text: 'Hao kiet tu hoi tai Giang Nam',
+  })
+  expect(chatRes.ok).toBe(false)
+  expect(chatRes.reason).toBe('feature_not_open_yet')
 
-  if (process.env.CAPTURE_M7_SCREENSHOT === '1') {
-    await page.getByTestId('m7-tab-shard').scrollIntoViewIfNeeded()
-    await page.screenshot({ path: 'test-results/m7-shard-peer-inspect-raw.png' })
-  }
+  // 3. Verify Duel & Co-op actions cleanly fail closed under FIRST_SERVER_M7_ONLINE_LOCKED.
+  const peer1 = initialM7.nearbyPeers[1] as { peerId: string; displayName: string }
+  const duelInviteRes = await runHeadlessM7(page, 'action', {
+    kind: 'duel_invite',
+    opponentId: peer1.peerId,
+    opponentName: peer1.displayName,
+  })
+  expect(duelInviteRes).toMatchObject({ ok: false, reason: 'feature_not_open_yet' })
+  expect(await runHeadlessM7(page, 'action', { kind: 'coop_create', dungeonId: 'dungeon_co_lo_ren' })).toMatchObject({
+    ok: false,
+    reason: 'feature_not_open_yet',
+  })
 
-  // 3. 1v1 Non-Lethal Duel (1 HP floor, 60s cooldown) & 3-Player Co-op (0 tickets, 24h ClaimResourcePool).
-  await page.getByTestId('m7-tab-duel-coop').click()
-  await expect(page.getByTestId('badge-duel-non-lethal')).toBeVisible()
-  await expect(page.getByTestId('badge-coop-claim-pool')).toBeVisible()
+  // Advance realm to Tier 2 grandmaster (baseHp 2,800) so crossing Tier 2/3 That Ban Son Dao choke does not 1-shot starter 633 HP.
+  await saveProgressViaSettings(page)
+  const seededGrandmasterSave = await page.evaluate((key) => {
+    const raw = window.localStorage.getItem(key)
+    if (!raw) throw new Error('Missing guest save before M7 grandmaster realm seed')
+    const parsed = JSON.parse(raw) as SavedM7EnvelopeShape
+    parsed.slices.player.realmId = 'grandmaster'
+    if (parsed.slices.unitStatsV3) {
+      parsed.slices.unitStatsV3.realmId = 'grandmaster'
+    }
+    return JSON.stringify(parsed)
+  }, SAVE_STORAGE_KEY)
+  await reloadWithPendingGuestSave(page, seededGrandmasterSave)
+  await enterWorldFromAuth(page)
+  await ensureMutedAtBootOrReload(page)
+  await waitForWorldReady(page, 45_000)
 
-  await page.getByTestId('btn-duel-start').click()
-  const duelBox = page.getByTestId('active-duel-box')
-  await expect(duelBox).toBeVisible()
-  await expect(duelBox).toContainText('Đang Giao Đấu', { timeout: 10_000 })
-  await page.getByTestId('btn-duel-resolve-win').click()
-  await expect(duelBox).toContainText('Đã Phân Thắng Bại')
-  await expect(duelBox).toContainText(/\bvs\s+1\b/)
+  // 4. Ferry to Thach Khe Thon, unlock local relay, verify 100% PvE Escort contract & Convoy Fast-Travel Lock.
+  await travelFromVanTeDaoToThachKhe(page)
+  await walkWithWasdToPoint(page, 2107, 1589, { stopRadius: 42 })
 
-  const staminaBeforeCoop = (await readSavedM7Envelope(page)).slices.player.staminaCurrent
-  await page.getByTestId('btn-coop-create').click()
-  await expect(page.getByTestId('active-coop-box')).toContainText('3/3')
-  await page.getByTestId('btn-coop-clear').click()
+  const dormantPvpGuard = await page.evaluate(() => {
+    const win = window as Window & {
+      __hkhPhaserGame?: {
+        scene: {
+          getScene: (key: string) => {
+            initData?: {
+              coordinator?: {
+                performM7Action?: (cmd: { kind: string; bountyGoldCost?: number }) => unknown
+              }
+            }
+          } | null
+        }
+      }
+    }
+    const coord = win.__hkhPhaserGame?.scene.getScene('WorldScene')?.initData?.coordinator
+    return {
+      rob: coord?.performM7Action?.({ kind: 'convoy_pk_robbery' }),
+      capture: coord?.performM7Action?.({ kind: 'wanted_capture_level_a', bountyGoldCost: 10 }),
+    }
+  })
+  expect(dormantPvpGuard.rob).toEqual({ ok: false, reason: 'pvp_convoy_dormant' })
+  expect(dormantPvpGuard.capture).toEqual({ ok: false, reason: 'pvp_convoy_dormant' })
 
-  const afterCoopSave = await readSavedM7Envelope(page)
-  const coopDungeonId = afterCoopSave.slices.multiplayer?.activeCoop?.dungeonId
-  expect(coopDungeonId).toBeTruthy()
-  expect(afterCoopSave.slices.multiplayer?.duelWins ?? 0).toBeGreaterThanOrEqual(1)
-  expect(afterCoopSave.slices.multiplayer?.duelCooldownUntilMs ?? 0).toBeGreaterThan(0)
-  expect(afterCoopSave.slices.multiplayer?.coopClears ?? 0).toBeGreaterThanOrEqual(1)
-  expect(afterCoopSave.slices.player.staminaCurrent).toBeGreaterThanOrEqual(staminaBeforeCoop)
-  expect(
-    afterCoopSave.slices.dungeonReward?.pendingOffers.some(
-      (o) => o.sourceKind === 'dungeon' && o.sourceId === coopDungeonId,
-    ),
-  ).toBe(true)
-
-  if (process.env.CAPTURE_M7_SCREENSHOT === '1') {
-    await page.getByTestId('m7-tab-duel-coop').scrollIntoViewIfNeeded()
-    await page.screenshot({ path: 'test-results/m7-duel-coop-raw.png' })
-  }
-
-  // Verify Co-op PendingBattleRewardOffer is queued inside Bi Canh -> Hom Thuong.
-  await page.getByTestId('btn-close-m2-drawer').click()
-  await page.getByTestId('btn-drawer-dungeon_bestiary').click()
-  await page.getByTestId('m6-tab-offers').click()
-  await expect(page.getByTestId('dungeon-bestiary-panel')).toContainText(/1\s*\/\s*20/)
-  await page.getByTestId('btn-close-m2-drawer').click()
-
-  // 4. Unlock local relay on foot for lock test, verify Safe Zone PK guard & Convoy Fast-Travel Lock.
-  await walkToPoint(page, 1932, 1170, 24)
-  await walkToPoint(page, 1928, 1235, 24)
-  await walkToPoint(page, 1920, 1300, 24)
-  await walkToPoint(page, 1912, 1365, 24)
-  await walkToPoint(page, 1867, 1378, 28)
-  await page.getByTestId('btn-drawer-multiplayer_hub').click()
-  await page.getByTestId('m7-tab-convoy-pvp').click()
-
-  await page.getByTestId('btn-convoy-rob-pvp').click()
-  await expect(page.getByTestId('m7-status-banner')).toContainText('Khu An Toàn nghiêm cấm PK cướp tiêu.')
-  await expect(page.getByTestId('bounty-sat-khi-pill')).toContainText('0')
-
-  await page.getByTestId('btn-convoy-start-safe').click()
-  await expect(page.getByTestId('convoy-fast-travel-lock')).toBeVisible()
-  await page.getByTestId('btn-close-m2-drawer').click()
+  const safeConvoyStart = await runHeadlessM7(page, 'action', {
+    kind: 'convoy_start',
+    routeZoneId: 'road_so_cap_giang_nam',
+    depositSilver: 0,
+    cargoValueSilver: 120,
+  })
+  expect(safeConvoyStart.ok).toBe(true)
+  expect(safeConvoyStart.snapshot.fastTravelLockedByConvoy).toBe(true)
 
   // Attempt fast-travel during active convoy -> blocked cleanly with toast & no teleport.
   await page.getByTestId('btn-open-relays').click()
   await expect(page.getByTestId('relay-convoy-lock-banner')).toBeVisible()
-  await page.getByTestId('btn-travel-relay-relay_thanh_phong_nam_mon').click()
-  await expect(page.getByTestId('m3-travel-toast')).toContainText('Đang Áp Tiêu thủ công')
-  await expect(page.getByTestId('hud-zone')).toHaveText('Thanh Phong Thôn')
+  await expect(page.getByTestId('btn-travel-relay-relay_thanh_phong_nam_mon')).toBeDisabled()
+  await expect(page.getByTestId('hud-zone')).toHaveText('Thạch Khê Thôn')
   await page.getByTestId('btn-close-relay-modal').click()
 
-  // Deliver safe convoy to fund +120 silver (covers the 40-silver PvP convoy deposit).
-  await page.getByTestId('btn-drawer-multiplayer_hub').click()
-  await page.getByTestId('m7-tab-convoy-pvp').click()
-  await page.getByTestId('btn-convoy-deliver').click()
-  await expect(page.getByTestId('convoy-fast-travel-lock')).toHaveCount(0)
+  // Deliver safe convoy to fund +120 silver (covers the 40-silver That Ban Son Dao PvE convoy deposit).
+  expect((await runHeadlessM7(page, 'action', { kind: 'convoy_advance', deltaProgress01: 1 })).ok).toBe(true)
+  const safeDeliver = await runHeadlessM7(page, 'action', { kind: 'convoy_deliver' })
+  expect(safeDeliver.ok).toBe(true)
+  expect(safeDeliver.snapshot.fastTravelLockedByConvoy).toBe(false)
   const afterSafeConvoySave = await readSavedM7Envelope(page)
   expect(afterSafeConvoySave.slices.equipment?.silver ?? 0).toBeGreaterThanOrEqual(120)
-  await page.getByTestId('btn-close-m2-drawer').click()
 
-  // 5. Travel real portals Thanh Phong -> Gia Hung -> Quan Dao So Cap (0-PvP guard + 15-20 shard cap).
+  // 5. Travel real portals Thach Khe -> Thuy Van -> Truong Dinh Quan Dao via WASD (0-PvP guard + 15-20 shard cap).
   await ensurePlayerAlive(page)
+  await toggleAutoCombatWithKeyG(page, false)
   const beforePortalDiag = await readWorldDiagnostics(page)
   const starterPortal = beforePortalDiag.portals.find((p) => p.targetZoneId === 'town_gia_hung')
   expect(starterPortal).toBeDefined()
-  await walkToPoint(page, 1910, 1475, 42)
-  await clickWorldPointOnCanvas(page, starterPortal!.x, 1535)
-  await expect(page.getByTestId('hud-zone')).toHaveText('Gia Hưng Trấn', { timeout: 25_000 })
+  await walkWithWasdToPoint(page, starterPortal!.x, starterPortal!.y, {
+    stopRadius: 34,
+    abortOnZoneChange: true,
+  })
+  await expect(page.getByTestId('hud-zone')).toHaveText('Thủy Vân Trấn', { timeout: 60_000 })
+  await expect(page.getByTestId('world-zone-transition-curtain')).toHaveCount(0, { timeout: 60_000 })
 
-  await repositionSaveAnchorAndReload(page, 'town_gia_hung', 4205, 1211)
   const portalToRoadSoCap = (await readWorldDiagnostics(page)).portals.find(
     (p) => p.targetZoneId === 'road_so_cap_giang_nam',
   )
   expect(portalToRoadSoCap).toBeDefined()
-  await clickWorldPointOnCanvas(page, portalToRoadSoCap!.x, portalToRoadSoCap!.y)
-  await expect(page.getByTestId('hud-zone')).toHaveText('Quan Đạo Sơ Cấp', { timeout: 20_000 })
+  await walkWaypointsWithWasd(
+    page,
+    [
+      { x: 2200, y: 1204, stopRadius: 48, timeoutMs: 22_000 },
+      { x: portalToRoadSoCap!.x, y: portalToRoadSoCap!.y, stopRadius: 34, timeoutMs: 25_000 },
+    ],
+    { abortOnZoneChange: true },
+  )
+  await expect(page.getByTestId('hud-zone')).toHaveText('Trường Đình Quan Đạo', { timeout: 60_000 })
+  await expect(page.getByTestId('world-zone-transition-curtain')).toHaveCount(0, { timeout: 60_000 })
 
-  await page.getByTestId('btn-drawer-multiplayer_hub').click()
   const roadSoCapCaps = await readShardMaxCapacities(page)
   expect(roadSoCapCaps.length).toBeGreaterThan(0)
   for (const cap of roadSoCapCaps) {
     expect(cap).toBeGreaterThanOrEqual(15)
     expect(cap).toBeLessThanOrEqual(20)
   }
-  await page.getByTestId('m7-tab-convoy-pvp').click()
-  await page.getByTestId('btn-convoy-rob-pvp').click()
-  await expect(page.getByTestId('m7-status-banner')).toContainText('Quan Đạo Sơ Cấp bảo hộ 0 PvP.')
-  await expect(page.getByTestId('bounty-sat-khi-pill')).toContainText('0')
-  await page.getByTestId('btn-close-m2-drawer').click()
+  expect((await runHeadlessM7(page, 'snapshot')).snapshot.pvpEnabledInCurrentZone).toBe(false)
 
-  // 6. Travel via Lac Duong -> Quan Dao Hiem Dia Tay Nam & visit Hac Thuy Bien Tran cleanly.
-  await repositionSaveAnchorAndReload(page, 'town_lac_duong', 4367, 1162)
+  // 6. Walk Truong Dinh -> Trung Chau Thanh -> That Ban Son Dao <-> O Nham Bien Tran via real portals cleanly.
+  const portalToLacDuong = (await readWorldDiagnostics(page)).portals.find(
+    (p) => p.targetZoneId === 'town_lac_duong',
+  )
+  expect(portalToLacDuong).toBeDefined()
+  await walkWaypointsWithWasd(
+    page,
+    [
+      { x: 2400, y: 1083, stopRadius: 48, timeoutMs: 22_000 },
+      { x: 4195, y: 1083, stopRadius: 42, timeoutMs: 20_000 },
+      { x: portalToLacDuong!.x, y: portalToLacDuong!.y, stopRadius: 34, timeoutMs: 18_000 },
+    ],
+    { abortOnZoneChange: true },
+  )
+  await expect(page.getByTestId('hud-zone')).toHaveText('Trung Châu Thành', { timeout: 60_000 })
+  await waitForLivingZoneLoaded(page, 'town_lac_duong', {
+    expectWater: false,
+    expectGlow: true,
+    minDepthLayers: 50,
+    minNpcs: 10,
+  })
+
   const portalToRoadHiemDia = (await readWorldDiagnostics(page)).portals.find(
     (p) => p.targetZoneId === 'road_hiem_dia_tay_nam',
   )
   expect(portalToRoadHiemDia).toBeDefined()
-  await clickWorldPointOnCanvas(page, portalToRoadHiemDia!.x, portalToRoadHiemDia!.y)
+  await walkWaypointsWithWasd(
+    page,
+    [
+      { x: 2392, y: 1220, stopRadius: 56, timeoutMs: 22_000 },
+      { x: 4186, y: 1198, stopRadius: 42, timeoutMs: 22_000 },
+      { x: portalToRoadHiemDia!.x, y: portalToRoadHiemDia!.y, stopRadius: 34, timeoutMs: 18_000 },
+    ],
+    { abortOnZoneChange: true },
+  )
 
-  await expect(page.getByTestId('hud-zone')).toHaveText('Quan Đạo Hiểm Địa Tây Nam', { timeout: 20_000 })
+  await expect(page.getByTestId('hud-zone')).toHaveText('Thất Bàn Sơn Đạo', { timeout: 60_000 })
   await waitForLivingZoneLoaded(page, 'road_hiem_dia_tay_nam', {
     expectWater: true,
     expectGlow: true,
@@ -540,27 +597,46 @@ test('M7 vertical slice: 11-btn toolbar, muted 0-.wav, Shards/Peers/Chat, 1HP Du
     minNpcs: 3,
   })
 
-  // Quick connected portal visit into Hac Thuy Bien Tran -> verify 3D multi-tier scene + return cleanly.
-  await repositionSaveAnchorAndReload(page, 'road_hiem_dia_tay_nam', 4550, 1459)
+  // Visit O Nham Bien Tran -> verify 3D multi-tier scene + return cleanly to That Ban Son Dao.
   const portalToHacThuy = (await readWorldDiagnostics(page)).portals.find(
     (p) => p.targetZoneId === 'town_hac_thuy',
   )
   expect(portalToHacThuy).toBeDefined()
-  await clickWorldPointOnCanvas(page, portalToHacThuy!.x, portalToHacThuy!.y)
-  await expect(page.getByTestId('hud-zone')).toHaveText('Hắc Thủy Biên Trấn', { timeout: 20_000 })
+  await walkWaypointsWithWasd(
+    page,
+    [
+      { x: 1308, y: 1671, stopRadius: 48, timeoutMs: 20_000 },
+      { x: 1845, y: 1680, stopRadius: 32, timeoutMs: 14_000 },
+      { x: 2250, y: 1605, stopRadius: 16, timeoutMs: 14_000 },
+      { x: 2325, y: 1545, stopRadius: 16, timeoutMs: 12_000 },
+      { x: 2565, y: 1440, stopRadius: 24, timeoutMs: 14_000 },
+      { x: 3250, y: 1365, stopRadius: 14, timeoutMs: 18_000 },
+      { x: 3440, y: 1365, stopRadius: 14, timeoutMs: 10_000 },
+      { x: 3485, y: 1410, stopRadius: 12, timeoutMs: 10_000 },
+      { x: 3535, y: 1410, stopRadius: 12, timeoutMs: 10_000 },
+      { x: 3535, y: 1495, stopRadius: 12, timeoutMs: 10_000 },
+      { x: 3560, y: 1498, stopRadius: 14, timeoutMs: 10_000 },
+      { x: 4620, y: 1500, stopRadius: 30, timeoutMs: 18_000 },
+      { x: portalToHacThuy!.x, y: portalToHacThuy!.y, stopRadius: 34, timeoutMs: 16_000 },
+    ],
+    { abortOnZoneChange: true },
+  )
+  await expect(page.getByTestId('hud-zone')).toHaveText('Ô Nham Biên Trấn', { timeout: 60_000 })
   await waitForLivingZoneLoaded(page, 'town_hac_thuy', {
     expectWater: false,
     expectGlow: true,
     minDepthLayers: 50,
     minNpcs: 9,
   })
-  await repositionSaveAnchorAndReload(page, 'town_hac_thuy', 276, 1215)
   const portalBackToHiemDia = (await readWorldDiagnostics(page)).portals.find(
     (p) => p.targetZoneId === 'road_hiem_dia_tay_nam',
   )
   expect(portalBackToHiemDia).toBeDefined()
-  await clickWorldPointOnCanvas(page, portalBackToHiemDia!.x, portalBackToHiemDia!.y)
-  await expect(page.getByTestId('hud-zone')).toHaveText('Quan Đạo Hiểm Địa Tây Nam', { timeout: 25_000 })
+  await walkWithWasdToPoint(page, portalBackToHiemDia!.x, portalBackToHiemDia!.y, {
+    stopRadius: 34,
+    abortOnZoneChange: true,
+  })
+  await expect(page.getByTestId('hud-zone')).toHaveText('Thất Bàn Sơn Đạo', { timeout: 60_000 })
   await waitForLivingZoneLoaded(page, 'road_hiem_dia_tay_nam', {
     expectWater: true,
     expectGlow: true,
@@ -568,8 +644,7 @@ test('M7 vertical slice: 11-btn toolbar, muted 0-.wav, Shards/Peers/Chat, 1HP Du
     minNpcs: 3,
   })
 
-  // 7. Live PvP Convoy, Robbery (+100 Sat Khi), and Level A Capture (100% confiscation + 300s prison debuff) inside Road Hiem Dia.
-  await page.getByTestId('btn-drawer-multiplayer_hub').click()
+  // 7. 100% PvE High-Risk That Ban Son Dao Escort (0 PvP / 0 Sat Khi) inside Road Hiem Dia.
   const pvpCaps = await readShardMaxCapacities(page)
   expect(pvpCaps.length).toBeGreaterThan(0)
   for (const cap of pvpCaps) {
@@ -577,60 +652,49 @@ test('M7 vertical slice: 11-btn toolbar, muted 0-.wav, Shards/Peers/Chat, 1HP Du
     expect(cap).toBeLessThanOrEqual(20)
   }
 
-  await page.getByTestId('m7-tab-convoy-pvp').click()
-  await page.getByTestId('btn-convoy-start-pvp').click()
-  const activeConvoyBox = page.getByTestId('active-convoy-box')
-  await expect(activeConvoyBox).toHaveAttribute('data-route-zone-id', 'road_hiem_dia_tay_nam')
-  await expect(page.getByTestId('active-convoy-route-label')).toHaveText('Quan Đạo Hiểm Địa Tây Nam')
+  const beforeHiemDiaSilver = (await readSavedM7Envelope(page)).slices.equipment?.silver ?? 0
+  const hiemStart = await runHeadlessM7(page, 'action', {
+    kind: 'convoy_start',
+    routeZoneId: 'road_hiem_dia_tay_nam',
+    depositSilver: 40,
+    cargoValueSilver: 260,
+  })
+  expect(hiemStart.ok).toBe(true)
+  expect(hiemStart.snapshot.activeConvoy?.routeZoneId).toBe('road_hiem_dia_tay_nam')
+  expect(hiemStart.snapshot.activeConvoy?.pvpEnabled).toBe(false)
 
-  await page.getByTestId('btn-convoy-rob-pvp').click()
-  await expect(page.getByTestId('bounty-sat-khi-pill')).toContainText('100')
-  const afterRobSave = await readSavedM7Envelope(page)
-  expect(afterRobSave.slices.sect?.satKhi).toBe(100)
-  expect(afterRobSave.slices.multiplayer?.stolenContrabandSilver ?? 0).toBeGreaterThan(0)
-  expect(afterRobSave.slices.multiplayer?.wantedBountySilver ?? 0).toBeGreaterThan(0)
+  expect((await runHeadlessM7(page, 'action', { kind: 'convoy_advance', deltaProgress01: 1 })).ok).toBe(true)
+  const hiemDeliver = await runHeadlessM7(page, 'action', { kind: 'convoy_deliver' })
+  expect(hiemDeliver.ok).toBe(true)
+  expect(hiemDeliver.snapshot.fastTravelLockedByConvoy).toBe(false)
+  const afterDeliverSave = await readSavedM7Envelope(page)
+  expect(afterDeliverSave.slices.equipment?.silver ?? 0).toBeGreaterThan(beforeHiemDiaSilver)
+  expect(afterDeliverSave.slices.sect?.satKhi ?? 0).toBe(0)
+  await expect(page.getByTestId('hud-zone')).toHaveText('Thất Bàn Sơn Đạo')
 
-  await page.getByTestId('btn-bounty-capture-level-a').click()
-  const afterCaptureSave = await readSavedM7Envelope(page)
-  expect(afterCaptureSave.slices.multiplayer?.stolenContrabandSilver).toBe(0)
-  expect(afterCaptureSave.slices.multiplayer?.wantedBountySilver).toBe(0)
-  expect(afterCaptureSave.slices.sect?.satKhi).toBe(0)
-  expect(afterCaptureSave.slices.multiplayer?.prisonDebuffUntilMs ?? 0).toBeGreaterThan(Date.now() - 10_000)
-  await expect(page.getByTestId('btn-convoy-start-pvp')).toBeDisabled()
-  await expect(page.getByTestId('hud-zone')).toHaveText('Quan Đạo Hiểm Địa Tây Nam')
-  await assertCleanVietnamesePanel(m7Panel)
-
-  if (process.env.CAPTURE_M7_SCREENSHOT === '1') {
-    await page.getByTestId('m7-tab-convoy-pvp').scrollIntoViewIfNeeded()
-    await page.screenshot({ path: 'test-results/m7-convoy-bounty-raw.png' })
-  }
-  await page.getByTestId('btn-close-m2-drawer').click()
-
-  // 8. Final Save v1 & F5 reload parity verification across world, chat, duel, co-op, and prison debuff.
-  await page.getByTestId('btn-save-now').click()
-  await expect(page.getByTestId('btn-save-now')).toHaveText('Đã Lưu')
+  // 8. Final Save v3 & F5 reload Law 4 home-spawn parity verification across convoy & silver.
+  await saveProgressViaSettings(page)
   const beforeReloadSave = await readSavedM7Envelope(page)
 
   await page.reload()
+  await enterWorldFromAuth(page)
   await ensureMutedAtBootOrReload(page)
-  await expect(page.locator('.wuxia-status')).toHaveAttribute('data-ready', 'true', { timeout: 30_000 })
+  await waitForWorldReady(page, 45_000)
   await expect(page.getByTestId('offline-report-modal')).toHaveCount(0)
-  await expect(page.getByTestId('hud-zone')).toHaveText('Quan Đạo Hiểm Địa Tây Nam')
+  await expect(page.getByTestId('hud-zone')).toHaveText('Vân Tê Đảo')
 
-  await page.getByTestId('btn-drawer-multiplayer_hub').click()
-  await expect(page.getByTestId('world-chat-list')).toContainText('Hao kiet tu hoi tai Giang Nam')
-  await assertCleanVietnamesePanel(m7Panel)
-
+  await saveProgressViaSettings(page)
   const afterReloadSave = await readSavedM7Envelope(page)
-  expect(afterReloadSave.slices.world.currentZoneId).toBe('road_hiem_dia_tay_nam')
+  expect(afterReloadSave.slices.world.currentZoneId).toBe('tieu_vien_gia_vien')
+  expect(afterReloadSave.slices.equipment?.silver).toBe(beforeReloadSave.slices.equipment?.silver)
   expect(afterReloadSave.slices.multiplayer?.duelWins).toBe(beforeReloadSave.slices.multiplayer?.duelWins)
   expect(afterReloadSave.slices.multiplayer?.coopClears).toBe(beforeReloadSave.slices.multiplayer?.coopClears)
-  expect(afterReloadSave.slices.multiplayer?.prisonDebuffUntilMs).toBe(
-    beforeReloadSave.slices.multiplayer?.prisonDebuffUntilMs,
-  )
-  expect(afterReloadSave.slices.multiplayer?.worldChatHistory).toHaveLength(
-    beforeReloadSave.slices.multiplayer?.worldChatHistory.length ?? 0,
-  )
+
+  const endToggle = page.getByTestId('home-dock-master-toggle')
+  await endToggle.click()
+  await expect(endToggle).toHaveAttribute('aria-expanded', 'true')
+  await assertCleanVietnamesePanel(page.getByTestId('hud-m2-toolbar'))
+  await endToggle.click()
 
   expect(wavRequestsWhileMuted).toEqual([])
   expect(errors).toEqual([])

@@ -25,18 +25,27 @@ export const FIXED_WEAPON_AUTO_CADENCE_SEC: Readonly<Record<WeaponQualificationK
   spear_staff: 0.85,
 }
 
+export function clampAttackSpeedScale(attackSpeed: number | undefined): number {
+  if (typeof attackSpeed !== 'number' || !Number.isFinite(attackSpeed)) return 1
+  return Math.max(0.6, Math.min(2.0, attackSpeed))
+}
+
 export function resolvePlayerAutoCadenceSec(
   skill: Pick<CombatSkillDef, 'fixedCadenceSec'>,
   weaponKey: WeaponQualificationKey,
   stage?: Pick<SkillStageDeliverySpec, 'stageCadenceSec'>,
+  attackSpeed = 1,
 ): number {
+  const scale = clampAttackSpeedScale(attackSpeed)
+  let baseSec: number
   if (stage?.stageCadenceSec !== undefined && Number.isFinite(stage.stageCadenceSec) && stage.stageCadenceSec > 0) {
-    return Math.max(MIN_EXPLICIT_STAGE_CADENCE_SEC, stage.stageCadenceSec)
+    baseSec = stage.stageCadenceSec
+  } else if (skill.fixedCadenceSec !== undefined && Number.isFinite(skill.fixedCadenceSec) && skill.fixedCadenceSec > 0) {
+    baseSec = skill.fixedCadenceSec
+  } else {
+    baseSec = FIXED_WEAPON_AUTO_CADENCE_SEC[weaponKey]
   }
-  if (skill.fixedCadenceSec !== undefined && Number.isFinite(skill.fixedCadenceSec) && skill.fixedCadenceSec > 0) {
-    return Math.max(MIN_EXPLICIT_STAGE_CADENCE_SEC, skill.fixedCadenceSec)
-  }
-  return FIXED_WEAPON_AUTO_CADENCE_SEC[weaponKey]
+  return Number(Math.max(MIN_EXPLICIT_STAGE_CADENCE_SEC, baseSec / scale).toFixed(4))
 }
 
 export interface DerivedSkillStageTiming {
@@ -75,9 +84,11 @@ export function resolveEffectiveCooldownSec(
 
 export function deriveSkillStageTiming(
   spec: SkillStageDeliverySpec,
+  animTimeScale = 1,
 ): DerivedSkillStageTiming {
-  const safeAnimFps = Math.max(1, spec.animFps)
-  const safeVfxFps = Math.max(1, spec.vfx.vfxFps)
+  const safeScale = clampAttackSpeedScale(animTimeScale)
+  const safeAnimFps = Math.max(1, spec.animFps) * safeScale
+  const safeVfxFps = Math.max(1, spec.vfx.vfxFps) * safeScale
   const animDurationMs = Math.round((spec.animFrames / safeAnimFps) * 1000)
   const contactDelayMs = Math.round((spec.contactFrame / safeAnimFps) * 1000)
   const activePeakSpan = Math.max(0, spec.vfx.vfxPeakFrame - spec.vfx.vfxStartFrame)

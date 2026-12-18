@@ -7,6 +7,11 @@ import {
   WUXIA_DUNGEONS_CATALOG,
 } from '../../data/dungeons/wuxiaDungeonsCatalog'
 import {
+  ASSASSIN_TIER_LOCATORS,
+  GOLDEN_WORLD_BOSS_LOCATORS,
+  type AssassinTierSpawnLocator,
+} from '../../data/enemies/wave6WildernessSpawns'
+import {
   ASSASSIN_CONTRACT_DAILY_CAP,
   MOB_TIER_KINDS,
   type DungeonDef,
@@ -17,7 +22,17 @@ import {
   type RewardClaimTier,
 } from '../contracts/dungeonReward'
 import type { SaveV1SlicesBundle } from '../contracts/saveSlices'
+import { RESOURCE_POOLS_MODULE_ID } from '../economy/ResourcePoolsModule'
 import {
+  getResourcePoolMax,
+  spendResourcePool,
+  type ResourcePoolsV3State,
+} from '../economy/ResourcePoolsV3'
+import type { GameKernel } from '../kernel/GameKernel'
+import { assembleKernelUnitStats } from '../kernel/registerV3CoreModules'
+import { resolveSessionSelfCultivatedStats } from './SessionM2Actions'
+import {
+  abandonDungeonRun,
   acceptAssassinContract,
   completeAssassinContract,
   completeDungeonRun,
@@ -30,21 +45,24 @@ import {
   claimPendingRewardOffer,
   dismissPendingRewardOffer,
   refillClaimPool,
+  type CombatStaminaPoolPort,
 } from '../reward/ClaimResourcePool'
 import type { MartialSectRegistry } from '../sect/MartialSectRegistry'
 import { ensureM2SlicesPresent } from './SessionM2Actions'
 import { ensureSectSlicePresent } from './SessionM3Actions'
 import { ensureM4SlicesPresent } from './SessionM4Actions'
 import { ensureM5SlicePresent } from './SessionM5Actions'
+import { syncEquipmentSilverToKernel } from './SessionSilverSync'
 
 export type M6ActionCommand =
   | { readonly kind: 'dungeon_enter'; readonly dungeonId: string }
   | { readonly kind: 'dungeon_complete'; readonly dungeonId: string; readonly damageDealt?: number }
+  | { readonly kind: 'dungeon_abandon' }
   | { readonly kind: 'reward_claim'; readonly offerId: string; readonly tier: RewardClaimTier }
   | { readonly kind: 'reward_dismiss'; readonly offerId: string }
   | { readonly kind: 'assassin_accept'; readonly zoneTierIndex?: number }
   | { readonly kind: 'assassin_complete' }
-  | { readonly kind: 'golden_boss_contribute'; readonly bossId: string; readonly damageDealt: number }
+  | { readonly kind: 'golden_boss_contribute'; readonly bossId: string; readonly damageDealt: number; readonly skipWeeklyDamageIncrement?: boolean }
   | { readonly kind: 'pool_refill' }
 
 export interface M6UiSnapshot {
@@ -66,6 +84,11 @@ export interface M6ActionResult {
   readonly details?: Record<string, unknown>
 }
 
+export function resolveAssassinTierLocator(zoneTierIndex: number): AssassinTierSpawnLocator {
+  const safeIdx = Math.max(0, Math.min(ASSASSIN_TIER_LOCATORS.length - 1, Math.trunc(zoneTierIndex)))
+  return ASSASSIN_TIER_LOCATORS[safeIdx] ?? ASSASSIN_TIER_LOCATORS[0]!
+}
+
 export function ensureM6SlicePresent(slices: SaveV1SlicesBundle, nowMs = 0): DungeonRewardSlice {
   if (!slices.dungeonReward) slices.dungeonReward = createDefaultDungeonRewardSlice(nowMs)
   return slices.dungeonReward
@@ -83,14 +106,49 @@ function evaluateCanAccessBeggarIntel(
   return Boolean(hook(sect.sectStateById[sect.activeSectId] ?? {}))
 }
 
+function buildPoolPort(slices: SaveV1SlicesBundle, kernel?: GameKernel): CombatStaminaPoolPort | undefined {
+  const maxStamina = getResourcePoolMax('combatStamina', resolveSessionSelfCultivatedStats(slices, kernel).genGu)
+  if (kernel?.hasModule(RESOURCE_POOLS_MODULE_ID)) {
+    const pools = kernel.getDetachedSlice<ResourcePoolsV3State>(RESOURCE_POOLS_MODULE_ID)
+    if (!pools) return undefined
+    return {
+      combatStamina: pools.combatStamina,
+      combatStaminaMax: maxStamina,
+      lastRefillAtMs: pools.lastRefillAtMs,
+      spend: (amount: number) =>
+        kernel.dispatchCommand({
+          moduleId: RESOURCE_POOLS_MODULE_ID,
+          action: 'spend_pool',
+          payload: { poolKey: 'combatStamina', amount },
+        }).ok,
+    }
+  }
+  const rp = slices.resourcePools
+  if (!rp) return undefined
+  return {
+    combatStamina: rp.combatStamina,
+    combatStaminaMax: maxStamina,
+    lastRefillAtMs: rp.lastRefillAtMs,
+    spend: (amount: number) => spendResourcePool(rp, 'combatStamina', amount).ok,
+  }
+}
+
 export function execGetM6Snapshot(
   slices: SaveV1SlicesBundle,
   sectRegistry: MartialSectRegistry,
   nowMs: number,
+  kernel?: GameKernel,
 ): M6UiSnapshot {
   const dungeonSlice = ensureM6SlicePresent(slices, nowMs)
   syncDungeonSchedule(dungeonSlice, nowMs)
-  refillClaimPool(slices.player, nowMs)
+  const poolPort = buildPoolPort(slices, kernel)
+  if (poolPort) {
+    slices.player.staminaMax = poolPort.combatStaminaMax
+    slices.player.staminaCurrent = Number(Math.max(0, poolPort.combatStamina).toFixed(4))
+    slices.player.staminaLastRefillMs = poolPort.lastRefillAtMs
+  } else {
+    refillClaimPool(slices.player, nowMs)
+  }
 
   return structuredClone({
     staminaCurrent: slices.player.staminaCurrent,
@@ -102,8 +160,47 @@ export function execGetM6Snapshot(
     dungeons: WUXIA_DUNGEONS_CATALOG,
     jx1Auras: JX1_AURAS_CATALOG,
     mobTiers: MOB_TIER_KINDS,
-    goldenWorldBosses: GOLDEN_WORLD_BOSSES,
+    goldenWorldBosses: GOLDEN_WORLD_BOSSES.map((boss) => ({
+      ...boss,
+      zoneId: GOLDEN_WORLD_BOSS_LOCATORS[boss.bossId]?.zoneId ?? boss.zoneId,
+    })),
   })
+}
+
+function resolveDefaultDungeonDamage(kernel?: GameKernel): number | undefined {
+  if (!kernel) return undefined
+  const s = assembleKernelUnitStats(kernel)
+  const basePower = s.tiLi * 12 + s.neiLi * 12 + s.weaponWeiLi + s.externalDamageFlat
+  return Math.max(1_000, Math.round(basePower * (1 + s.allDamageBonusPct)))
+}
+
+function execDungeonAction(input: {
+  readonly cmd: Extract<M6ActionCommand, { readonly kind: 'dungeon_enter' | 'dungeon_abandon' | 'dungeon_complete' }>
+  readonly slices: SaveV1SlicesBundle
+  readonly dungeonSlice: DungeonRewardSlice
+  readonly nowMs: number
+  readonly kernel?: GameKernel
+  readonly rng?: () => number
+}): M6ActionResult {
+  const { cmd, slices, dungeonSlice, nowMs, kernel, rng } = input
+  if (cmd.kind === 'dungeon_enter') {
+    return enterDungeon({ dungeonId: cmd.dungeonId, playerSlice: slices.player, dungeonSlice, nowMs })
+  }
+  if (cmd.kind === 'dungeon_abandon') {
+    const res = abandonDungeonRun({ dungeonSlice })
+    return {
+      ok: res.ok,
+      reason: res.reason,
+      details: res.abandonedDungeonId ? { abandonedDungeonId: res.abandonedDungeonId } : undefined,
+    }
+  }
+  const damageDealt = typeof cmd.damageDealt === 'number' ? cmd.damageDealt : resolveDefaultDungeonDamage(kernel)
+  const res = completeDungeonRun({ dungeonId: cmd.dungeonId, damageDealt, dungeonSlice, nowMs, ...(rng ? { rng } : {}) })
+  return {
+    ok: res.ok,
+    reason: res.reason,
+    details: res.offer ? { offerId: res.offer.offerId } : undefined,
+  }
 }
 
 export function execPerformM6Action(input: {
@@ -111,34 +208,40 @@ export function execPerformM6Action(input: {
   readonly cmd: M6ActionCommand
   readonly sectRegistry: MartialSectRegistry
   readonly nowMs: number
+  readonly kernel?: GameKernel
+  readonly rng?: () => number
 }): M6ActionResult {
-  const { slices, cmd, nowMs } = input
+  const { slices, cmd, nowMs, kernel, rng } = input
   const { equipment } = ensureM2SlicesPresent(slices)
   const { professionEconomy } = ensureM4SlicesPresent(slices, nowMs)
   const wuxiaSlice = ensureM5SlicePresent(slices, nowMs)
   const dungeonSlice = ensureM6SlicePresent(slices, nowMs)
 
   if (cmd.kind === 'pool_refill') {
+    if (kernel?.hasModule(RESOURCE_POOLS_MODULE_ID)) {
+      kernel.dispatchCommand({ moduleId: RESOURCE_POOLS_MODULE_ID, action: 'sync_claim_refill' })
+      const refreshed = kernel.getDetachedSlice<ResourcePoolsV3State>(RESOURCE_POOLS_MODULE_ID)
+      if (refreshed) {
+        slices.player.staminaMax = getResourcePoolMax(
+          'combatStamina',
+          resolveSessionSelfCultivatedStats(slices, kernel).genGu,
+        )
+        slices.player.staminaCurrent = Number(
+          Math.max(0, Math.min(slices.player.staminaMax, refreshed.combatStamina)).toFixed(4),
+        )
+        slices.player.staminaLastRefillMs = refreshed.lastRefillAtMs
+        return { ok: true, details: { staminaCurrent: slices.player.staminaCurrent, gained: 0 } }
+      }
+    }
     const res = refillClaimPool(slices.player, nowMs)
     return { ok: true, details: { ...res } }
   }
-  if (cmd.kind === 'dungeon_enter') {
-    return enterDungeon({ dungeonId: cmd.dungeonId, playerSlice: slices.player, dungeonSlice, nowMs })
-  }
-  if (cmd.kind === 'dungeon_complete') {
-    const res = completeDungeonRun({
-      dungeonId: cmd.dungeonId,
-      damageDealt: cmd.damageDealt,
-      dungeonSlice,
-      nowMs,
-    })
-    return {
-      ok: res.ok,
-      reason: res.reason,
-      details: res.offer ? { offerId: res.offer.offerId } : undefined,
-    }
+  if (cmd.kind === 'dungeon_enter' || cmd.kind === 'dungeon_abandon' || cmd.kind === 'dungeon_complete') {
+    return execDungeonAction({ cmd, slices, dungeonSlice, nowMs, kernel, rng })
   }
   if (cmd.kind === 'reward_claim') {
+    const poolPort = buildPoolPort(slices, kernel)
+    const fortuneYieldBonusRate = kernel ? assembleKernelUnitStats(kernel).fortuneYieldBonusRate : 0
     const res = claimPendingRewardOffer({
       offerId: cmd.offerId,
       tier: cmd.tier,
@@ -148,7 +251,12 @@ export function execPerformM6Action(input: {
       economySlice: professionEconomy,
       dungeonSlice,
       wuxiaSlice,
+      poolPort,
+      fortuneYieldBonusRate,
     })
+    if (res.ok && kernel) {
+      syncEquipmentSilverToKernel(kernel, slices)
+    }
     return {
       ok: res.ok,
       reason: res.reason,
@@ -178,6 +286,8 @@ export function execPerformM6Action(input: {
     damageDealt: cmd.damageDealt,
     dungeonSlice,
     nowMs,
+    skipWeeklyDamageIncrement: cmd.skipWeeklyDamageIncrement,
+    ...(rng ? { rng } : {}),
   })
   return {
     ok: res.ok,

@@ -27,6 +27,7 @@ import {
 } from '../contracts/multiplayer'
 import { TimeAuthority } from '../idle/TimeAuthority'
 import { SessionCoordinator } from '../orchestration/SessionCoordinator'
+import { createDefaultDungeonRewardSlice } from '../dungeon/DungeonSystem'
 import { parseAndValidateRestoreBundle } from '../orchestration/SessionRestoreHelper'
 import { claimPendingRewardOffer } from '../reward/ClaimResourcePool'
 import { createDefaultMartialSectRegistry } from '../sect/defaultSectRegistry'
@@ -136,7 +137,7 @@ describe('M7 Core: Multiplayer Shards, Duel, Co-op, Convoy PK & Level A Bounty',
     expect(history[history.length - 1]?.text).toBe('Tin nhan thu 35')
   })
 
-  it('builds Wuxia-only peer inspect cards with canonical stances, vo_mon_* packs, and zero pathwayId', () => {
+  it('builds Wuxia-only peer inspect cards with hero_mortal_auth local hero, vo_mon_* peers, canonical stances, and zero pathwayId', () => {
     expect(REMOTE_PLAYER_STANCES).toEqual(['walk', 'mount', 'peaceful', 'combat'])
     const clock = createClockControl(2_000_000)
     const session = new SessionCoordinator({ timeAuthority: clock.timeAuthority })
@@ -146,14 +147,18 @@ describe('M7 Core: Multiplayer Shards, Duel, Co-op, Convoy PK & Level A Bounty',
     expect(snap.nearbyPeers.length).toBeGreaterThanOrEqual(2)
     for (const card of snap.nearbyPeers) {
       expect(card.zoneId).toBe(STARTER_ZONE_DEF.id)
-      expect(card.spritePackId).toMatch(/^vo_mon_/)
+      if (card.peerId.startsWith('local@')) {
+        expect(card.spritePackId).toBe('hero_mortal_auth')
+      } else {
+        expect(card.spritePackId).toMatch(/^vo_mon_/)
+      }
       expect(card.equippedCombatKitId).toBe(VO_MON_BASIC_KIT_ID)
       expect(REMOTE_PLAYER_STANCES).toContain(card.stance)
       expect(Object.keys(card)).not.toContain('pathwayId')
     }
   })
 
-  it('runs 1v1 Non-Lethal Duel with DUEL_HP_FLOOR = 1, vitals restore, +1 win, and 60s cooldown', () => {
+  it('gates M7 duel behind launch lock and preserves 1v1 Non-Lethal Duel engine (DUEL_HP_FLOOR = 1, vitals restore, +1 win, 60s cooldown)', () => {
     const clock = createClockControl(3_000_000)
     const session = new SessionCoordinator({ timeAuthority: clock.timeAuthority })
     session.bootOrRestore()
@@ -161,46 +166,63 @@ describe('M7 Core: Multiplayer Shards, Duel, Co-op, Convoy PK & Level A Bounty',
     const preSlices = session.getDetachedSlices()
     expect(preSlices.combat.lastHpRatio).toBe(1)
 
-    const invite = session.performM7Action({
-      kind: 'duel_invite',
+    // Wave 1 Launch Scope Lock gates M7 duel actions in SessionCoordinator.
+    expect(
+      session.performM7Action({
+        kind: 'duel_invite',
+        opponentId: 'peer_vo_mon_1',
+        opponentName: 'Tieu Su Muoi',
+        challengerMaxHp: 600,
+        opponentMaxHp: 500,
+      }),
+    ).toEqual({ ok: false, reason: 'feature_not_open_yet' })
+
+    // Underlying LocalAuthoritativeShardHub + DuelSessionStateMachine still honors DUEL_HP_FLOOR = 1 & 60s cooldown.
+    const hub = new LocalAuthoritativeShardHub()
+    const mSlice = createDefaultMultiplayerSlice()
+    const combatState = structuredClone(preSlices.combat)
+
+    const invite = hub.sendDuelInvite({
+      multiplayer: mSlice,
+      combat: combatState,
+      challengerId: 'hero_mortal_auth',
+      challengerMaxHp: 600,
       opponentId: 'peer_vo_mon_1',
       opponentName: 'Tieu Su Muoi',
-      challengerMaxHp: 600,
       opponentMaxHp: 500,
+      nowMs: clock.getNow(),
     })
     expect(invite.ok).toBe(true)
-    expect(session.getM7Snapshot().activeDuel?.status).toBe('invite')
+    expect(mSlice.activeDuel?.status).toBe('invite')
 
-    const accept = session.performM7Action({ kind: 'duel_accept' })
+    const accept = hub.acceptDuelInvite({ multiplayer: mSlice, nowMs: clock.getNow() })
     expect(accept.ok).toBe(true)
-    expect(session.getM7Snapshot().activeDuel?.status).toBe('countdown')
+    expect(mSlice.activeDuel?.status).toBe('countdown')
 
-    clock.advanceMs(3_200)
-    session.stepFrame(3_200)
-    expect(session.getM7Snapshot().activeDuel?.status).toBe('active')
+    hub.stepDuelSession({ multiplayer: mSlice, combat: combatState, dtSeconds: 3.2, nowMs: clock.getNow() + 3_200 })
+    expect(mSlice.activeDuel?.status).toBe('active')
 
     // Overkill strike must clamp strictly to DUEL_HP_FLOOR = 1 and finish cleanly.
-    const strike = session.performM7Action({
-      kind: 'duel_strike',
+    const strike = applyDuelStrike({
+      multiplayer: mSlice,
+      combat: combatState,
       target: 'opponent',
       rawDamage: 99_999,
+      nowMs: clock.getNow() + 3_500,
     })
-    expect(strike.ok).toBe(true)
-    const afterDuel = session.getM7Snapshot()
-    expect(afterDuel.activeDuel?.status).toBe('finished')
-    expect(afterDuel.activeDuel?.opponentHp).toBe(DUEL_HP_FLOOR)
-    expect(afterDuel.duelWins).toBe(1)
-    expect(afterDuel.duelCooldownUntilMs).toBe(clock.getNow() + DUEL_COOLDOWN_MS)
-    expect(afterDuel.satKhi).toBe(0)
-
-    const slicesAfter = session.getDetachedSlices()
-    expect(slicesAfter.combat.lastHpRatio).toBe(1)
-    expect(slicesAfter.combat.lastMpRatio).toBe(1)
+    expect(strike.completed).toBe(true)
+    expect(mSlice.activeDuel?.status).toBe('finished')
+    expect(mSlice.activeDuel?.opponentHp).toBe(DUEL_HP_FLOOR)
+    expect(mSlice.duelWins).toBe(1)
+    expect(mSlice.duelCooldownUntilMs).toBe(clock.getNow() + 3_500 + DUEL_COOLDOWN_MS)
+    expect(session.getM7Snapshot().satKhi).toBe(0)
+    expect(combatState.lastHpRatio).toBe(1)
+    expect(combatState.lastMpRatio).toBe(1)
 
     // Verify applyDuelStrike floor directly on challenger as well.
     const directSlice = createDefaultMultiplayerSlice()
     const directHub = new LocalAuthoritativeShardHub()
-    const combatClone = structuredClone(slicesAfter.combat)
+    const combatClone = structuredClone(combatState)
     combatClone.lastHpRatio = 0.72
     combatClone.lastMpRatio = 0.45
     directHub.sendDuelInvite({
@@ -229,85 +251,115 @@ describe('M7 Core: Multiplayer Shards, Duel, Co-op, Convoy PK & Level A Bounty',
     expect(combatClone.lastMpRatio).toBe(0.45)
 
     // Cooldown rejects immediate re-invite until 60s expires.
-    const blocked = session.performM7Action({
-      kind: 'duel_invite',
+    const blocked = hub.sendDuelInvite({
+      multiplayer: mSlice,
+      combat: combatState,
+      challengerId: 'hero_mortal_auth',
+      challengerMaxHp: 600,
       opponentId: 'peer_vo_mon_2',
       opponentName: 'Luu Lang Tieu Su',
+      opponentMaxHp: 500,
+      nowMs: clock.getNow() + 3_600,
     })
     expect(blocked).toEqual({ ok: false, reason: 'duel_on_cooldown' })
   })
 
-  it('manages 3-player Co-op lifecycle (forming -> starting -> active -> cleared) with 0 tickets and 24h ClaimResourcePool', () => {
+  it('gates M7 co-op behind launch lock and preserves 3-player Co-op lifecycle (forming -> starting -> active -> cleared) with 24h ClaimResourcePool', () => {
     const clock = createClockControl(4_000_000)
     const session = new SessionCoordinator({ timeAuthority: clock.timeAuthority })
     session.bootOrRestore()
 
-    // Starter solo dungeon must reject co-op.
     expect(
       session.performM7Action({ kind: 'coop_create', dungeonId: 'dungeon_tang_kinh_cac' }),
+    ).toEqual({ ok: false, reason: 'feature_not_open_yet' })
+
+    // Underlying LocalAuthoritativeShardHub + CoopArenaSessionContract still runs 3-player Co-op cleanly.
+    const hub = new LocalAuthoritativeShardHub()
+    const mSlice = createDefaultMultiplayerSlice()
+    const clonedSlices = structuredClone(session.getDetachedSlices())
+    const dungeonReward = createDefaultDungeonRewardSlice(clock.getNow())
+    const playerSlice = clonedSlices.player
+    const equipmentSlice = clonedSlices.equipment!
+    const economySlice = clonedSlices.professionEconomy!
+    const wuxiaSlice = clonedSlices.wuxiaContent
+
+    expect(
+      hub.createCoopSession({
+        multiplayer: mSlice,
+        leaderId: 'hero_mortal_auth',
+        dungeonId: 'dungeon_tang_kinh_cac',
+      }),
     ).toEqual({ ok: false, reason: 'coop_not_supported_for_dungeon' })
 
     expect(
-      session.performM7Action({ kind: 'coop_create', dungeonId: 'dungeon_co_lo_ren' }).ok,
+      hub.createCoopSession({
+        multiplayer: mSlice,
+        leaderId: 'hero_mortal_auth',
+        dungeonId: 'dungeon_co_lo_ren',
+      }).ok,
     ).toBe(true)
-    expect(session.performM7Action({ kind: 'coop_join', memberId: 'ally_2' }).ok).toBe(true)
-    expect(session.performM7Action({ kind: 'coop_join', memberId: 'ally_3' }).ok).toBe(true)
-    expect(session.performM7Action({ kind: 'coop_join', memberId: 'ally_4' })).toEqual({
+    expect(hub.joinCoopMember({ multiplayer: mSlice, memberId: 'ally_2' }).ok).toBe(true)
+    expect(hub.joinCoopMember({ multiplayer: mSlice, memberId: 'ally_3' }).ok).toBe(true)
+    expect(hub.joinCoopMember({ multiplayer: mSlice, memberId: 'ally_4' })).toEqual({
       ok: false,
       reason: 'coop_party_full',
     })
 
-    const formingSnap = session.getM7Snapshot()
-    expect(formingSnap.activeCoop?.memberIds).toHaveLength(MAX_COOP_PARTY_SIZE)
-    expect(formingSnap.activeCoop?.status).toBe('forming')
+    expect(mSlice.activeCoop?.memberIds).toHaveLength(MAX_COOP_PARTY_SIZE)
+    expect(mSlice.activeCoop?.status).toBe('forming')
 
-    // Entry does NOT consume stamina and has zero tickets; complete before active fails.
-    expect(session.performM7Action({ kind: 'coop_complete' })).toEqual({
-      ok: false,
-      reason: 'coop_not_active',
+    expect(
+      hub.completeCoopSession({
+        multiplayer: mSlice,
+        rewardSlice: dungeonReward,
+        nowMs: clock.getNow(),
+      }),
+    ).toEqual({ ok: false, reason: 'coop_not_active' })
+    expect(playerSlice.staminaCurrent).toBe(480)
+
+    const startRes = hub.beginCoopStarting({
+      multiplayer: mSlice,
+      baseBossHp: 4_000,
     })
-    expect(session.getM6Snapshot().staminaCurrent).toBe(480)
-
-    const startRes = session.performM7Action({ kind: 'coop_begin_starting', baseBossHp: 4_000 })
     expect(startRes.ok).toBe(true)
-    const startingSnap = session.getM7Snapshot()
-    expect(startingSnap.activeCoop?.status).toBe('starting')
-    expect(startingSnap.activeCoop?.lockedBossMaxHp).toBeGreaterThan(4_000)
+    expect(mSlice.activeCoop?.status).toBe('starting')
+    expect(mSlice.activeCoop?.lockedBossMaxHp).toBeGreaterThan(4_000)
 
-    expect(session.performM7Action({ kind: 'coop_activate' }).ok).toBe(true)
-    const sliceRef = session.getDetachedSlices().multiplayer!
-    markCoopMemberDisconnected({ multiplayer: sliceRef, memberId: 'ally_2', nowMs: clock.getNow() })
+    expect(hub.activateCoopArena({ multiplayer: mSlice }).ok).toBe(true)
+    markCoopMemberDisconnected({ multiplayer: mSlice, memberId: 'ally_2', nowMs: clock.getNow() })
     expect(
       reconnectCoopMember({
-        multiplayer: sliceRef,
+        multiplayer: mSlice,
         memberId: 'ally_2',
         nowMs: clock.getNow() + COOP_RECONNECT_GRACE_MS + 1,
       }),
     ).toEqual({ ok: false, reason: 'reconnect_grace_expired' })
 
-    const cleared = session.performM7Action({ kind: 'coop_complete' })
+    const cleared = hub.completeCoopSession({
+      multiplayer: mSlice,
+      rewardSlice: dungeonReward,
+      nowMs: clock.getNow(),
+    })
     expect(cleared.ok).toBe(true)
-    expect(session.getM6Snapshot().staminaCurrent).toBe(480)
-    expect(session.getM7Snapshot().coopClears).toBe(1)
+    expect(playerSlice.staminaCurrent).toBe(480)
+    expect(mSlice.coopClears).toBe(1)
 
-    const offers = session.getM6Snapshot().dungeonReward.pendingOffers
+    const offers = dungeonReward.pendingOffers
     expect(offers).toHaveLength(1)
     expect(offers[0]?.sourceId).toBe('dungeon_co_lo_ren')
 
-    // Claiming uses ClaimResourcePool (24h stamina) cleanly ONLY after clear.
-    const postClearSlices = session.getDetachedSlices()
     const claimRes = claimPendingRewardOffer({
       offerId: offers[0]!.offerId,
       tier: 1,
       nowMs: clock.getNow(),
-      playerSlice: postClearSlices.player,
-      equipmentSlice: postClearSlices.equipment!,
-      economySlice: postClearSlices.professionEconomy!,
-      dungeonSlice: postClearSlices.dungeonReward!,
-      wuxiaSlice: postClearSlices.wuxiaContent,
+      playerSlice,
+      equipmentSlice,
+      economySlice,
+      dungeonSlice: dungeonReward,
+      wuxiaSlice,
     })
     expect(claimRes.ok).toBe(true)
-    expect(postClearSlices.player.staminaCurrent).toBe(480 - 60)
+    expect(playerSlice.staminaCurrent).toBe(480 - 60)
   })
 
   it('locks Fast Travel during manual convoy, isolates 0-PvP starter road, enforces 3s PK warmup & Rule A13 Vo Dang shatter', () => {
@@ -320,7 +372,7 @@ describe('M7 Core: Multiplayer Shards, Duel, Co-op, Convoy PK & Level A Bounty',
     seeded.equipment!.silver = 1_000
     seeded.world.unlockedRelayStationIds = ['relay_thanh_phong_nam_mon', 'relay_town_gia_hung']
     seeded.world.unlockedZoneIds.push(GIA_HUNG_TOWN_DEF.id, ROAD_SO_CAP_ZONE_DEF.id)
-    const settled = session.restoreAndSettle({ version: 1, savedAtMs: clock.getNow(), slices: seeded })
+    const settled = session.restoreAndSettle({ version: 3, savedAtMs: clock.getNow(), slices: seeded })
     expect(settled.restored).toBe(true)
 
     const startedStarterRoad = session.performM7Action({
@@ -337,13 +389,15 @@ describe('M7 Core: Multiplayer Shards, Duel, Co-op, Convoy PK & Level A Bounty',
       reason: 'convoy_blocks_fast_travel',
     })
 
+    expect(session.performM7Action({ kind: 'convoy_deliver' })).toEqual({ ok: false, reason: 'convoy_incomplete' })
+    expect(session.performM7Action({ kind: 'convoy_advance', deltaProgress01: 1 }).ok).toBe(true)
     const delivered = session.performM7Action({ kind: 'convoy_deliver' })
     expect(delivered.ok).toBe(true)
     expect(delivered.details?.depositRefunded).toBe(100)
-    // Postnatal UTC+0 SilverLedger cap is 200/day, capping 300 -> 200 cleanly.
-    expect(delivered.details?.creditedRewardSilver).toBe(200)
+    // Postnatal UTC+0 SilverLedger cap is 550/day, crediting all 300 cleanly.
+    expect(delivered.details?.creditedRewardSilver).toBe(300)
     expect(session.getM7Snapshot().activeConvoy).toBeNull()
-    expect(session.getDetachedSlices().equipment?.silver).toBe(1_200)
+    expect(session.getDetachedSlices().equipment?.silver).toBe(1_300)
 
     // Test PK constraints across Safe Zone, 0-PvP road, Shaolin vow, and Vo Dang Rule A13 robbery.
     const hub = new LocalAuthoritativeShardHub()
@@ -452,7 +506,7 @@ describe('M7 Core: Multiplayer Shards, Duel, Co-op, Convoy PK & Level A Bounty',
     pvpSeed.equipment!.silver = 800
     pvpSeed.world.currentZoneId = HIEM_DIA_CONVOY_ROAD_ZONE_ID
     pvpSeed.world.position = { ...ROAD_HIEM_DIA_ZONE_DEF.safeSpawn }
-    expect(livePvpSession.restoreAndSettle({ version: 1, savedAtMs: clock.getNow(), slices: pvpSeed }).restored).toBe(true)
+    expect(livePvpSession.restoreAndSettle({ version: 3, savedAtMs: clock.getNow(), slices: pvpSeed }).restored).toBe(true)
 
     const liveConvoy = livePvpSession.performM7Action({
       kind: 'convoy_start',
@@ -461,27 +515,24 @@ describe('M7 Core: Multiplayer Shards, Duel, Co-op, Convoy PK & Level A Bounty',
       cargoValueSilver: 1_000,
     })
     expect(liveConvoy.ok).toBe(true)
-    expect(livePvpSession.getM7Snapshot().activeConvoy?.pvpEnabled).toBe(true)
-    expect(livePvpSession.getM7Snapshot().pvpEnabledInCurrentZone).toBe(true)
-    expect(livePvpSession.performM7Action({ kind: 'convoy_pk_telegraph' }).ok).toBe(true)
-
-    const liveRobbery = livePvpSession.performM7Action({
-      kind: 'convoy_pk_robbery',
-      targetConvoyCargoSilver: 1_000,
-      elapsedTelegraphSec: PK_WARMUP_TELEGRAPH_SEC,
+    expect(livePvpSession.getM7Snapshot().activeConvoy?.pvpEnabled).toBe(false)
+    expect(livePvpSession.getM7Snapshot().pvpEnabledInCurrentZone).toBe(false)
+    expect(livePvpSession.performM7Action({ kind: 'convoy_pk_telegraph' })).toEqual({
+      ok: false,
+      reason: 'pvp_convoy_dormant',
     })
-    expect(liveRobbery.ok).toBe(true)
-    expect(livePvpSession.getM7Snapshot().satKhi).toBe(100)
-    expect(livePvpSession.getM7Snapshot().stolenContrabandSilver).toBeGreaterThan(0)
-
-    const liveCapture = livePvpSession.performM7Action({
-      kind: 'wanted_capture_level_a',
-      fineSilver: 200,
-    })
-    expect(liveCapture.ok).toBe(true)
-    expect(livePvpSession.getM7Snapshot().stolenContrabandSilver).toBe(0)
+    expect(
+      livePvpSession.performM7Action({
+        kind: 'convoy_pk_robbery',
+        targetConvoyCargoSilver: 1_000,
+        elapsedTelegraphSec: PK_WARMUP_TELEGRAPH_SEC,
+      }),
+    ).toEqual({ ok: false, reason: 'pvp_convoy_dormant' })
     expect(livePvpSession.getM7Snapshot().satKhi).toBe(0)
-    expect(livePvpSession.getM7Snapshot().prisonDebuffUntilMs).toBe(clock.getNow() + PRISON_DEBUFF_DURATION_MS)
+    expect(livePvpSession.performM7Action({ kind: 'wanted_capture_level_a', fineSilver: 200 })).toEqual({
+      ok: false,
+      reason: 'pvp_convoy_dormant',
+    })
 
     const wildSlices = livePvpSession.getDetachedSlices()
     expect(
@@ -550,7 +601,7 @@ describe('M7 Core: Multiplayer Shards, Duel, Co-op, Convoy PK & Level A Bounty',
     safeSeed.multiplayer!.satKhiDecayAccumSec = 590
     safeSeed.multiplayer!.duelWins = 4
     safeSeed.multiplayer!.coopClears = 2
-    session.restoreAndSettle({ version: 1, savedAtMs: clock.getNow(), slices: safeSeed })
+    session.restoreAndSettle({ version: 3, savedAtMs: clock.getNow(), slices: safeSeed })
     clock.advanceMs(30_000)
     session.stepFrame(30_000)
     expect(session.getM7Snapshot().satKhi).toBe(50)
@@ -561,7 +612,7 @@ describe('M7 Core: Multiplayer Shards, Duel, Co-op, Convoy PK & Level A Bounty',
     roadSeed.world.position = { ...ROAD_SO_CAP_ZONE_DEF.safeSpawn }
     clock.advanceMs(8 * 3_600_000)
     session.restoreAndSettle({
-      version: 1,
+      version: 3,
       savedAtMs: clock.getNow() - 8 * 3_600_000,
       slices: roadSeed,
     })

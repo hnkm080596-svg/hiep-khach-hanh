@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import type { Ws3dAssetCache } from './ws3dAssets'
 import type { Ws3dElevationField } from './ws3dElevation'
 import type { Ws3dOccluderGroup } from './ws3dOcclusion'
+import { freezeWs3dStaticSubtree } from './ws3dMaterialPolicy'
 import type { Ws3dFoliage2dDef } from './ws3dSchema'
 import { applyWsArchShader, type Ws3dShaderUniforms } from './ws3dShaders'
 
@@ -93,7 +94,8 @@ export async function buildWs3dFoliage2dLayer(
 
   const uniqueSprites = [...new Set(items.map((it) => it.sprite))]
   const spriteTextures = new Map<string, THREE.Texture>()
-  const depthMaterials = new Map<string, THREE.MeshDepthMaterial>()
+  const meshDepthMaterials = new Map<string, THREE.MeshDepthMaterial>()
+  const instDepthMaterials = new Map<string, THREE.MeshDepthMaterial>()
   await Promise.all(
     uniqueSprites.map(async (file) => {
       const tex = await assetCache.loadSkinTexture(skinTheme, file, {
@@ -102,9 +104,11 @@ export async function buildWs3dFoliage2dLayer(
         fallbackColorHex: 0x456b34,
       })
       spriteTextures.set(file, tex)
-      const depthMat = createFoliageDepthMaterial(tex)
-      depthMaterials.set(file, depthMat)
-      disposables.push(depthMat)
+      const meshDepthMat = createFoliageDepthMaterial(tex)
+      const instDepthMat = createFoliageDepthMaterial(tex)
+      meshDepthMaterials.set(file, meshDepthMat)
+      instDepthMaterials.set(file, instDepthMat)
+      disposables.push(meshDepthMat, instDepthMat)
     }),
   )
 
@@ -137,7 +141,7 @@ export async function buildWs3dFoliage2dLayer(
       mesh.castShadow = item.castShadow
       mesh.receiveShadow = true
       mesh.userData.occluderGroupId = group.id
-      if (item.castShadow) mesh.customDepthMaterial = depthMaterials.get(item.sprite)
+      if (item.castShadow) mesh.customDepthMaterial = meshDepthMaterials.get(item.sprite)
       disposables.push(mat)
       root.add(mesh)
       group.meshes.push(mesh)
@@ -167,7 +171,7 @@ export async function buildWs3dFoliage2dLayer(
     inst.castShadow = batch.castShadow
     inst.receiveShadow = true
     inst.raycast = NOOP_RAYCAST
-    if (batch.castShadow) inst.customDepthMaterial = depthMaterials.get(batch.sprite)
+    if (batch.castShadow) inst.customDepthMaterial = instDepthMaterials.get(batch.sprite)
     for (let i = 0; i < batch.matrices.length; i += 1) {
       inst.setMatrixAt(i, batch.matrices[i]!)
     }
@@ -176,6 +180,7 @@ export async function buildWs3dFoliage2dLayer(
     root.add(inst)
   }
 
+  freezeWs3dStaticSubtree(root)
   return {
     root,
     occluderMeshes,

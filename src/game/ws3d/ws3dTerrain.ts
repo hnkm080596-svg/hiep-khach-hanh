@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import type { Ws3dAssetCache } from './ws3dAssets'
 import type { Ws3dDayNightState } from './ws3dDayNight'
 import type { Ws3dCliffSegment, Ws3dElevationField } from './ws3dElevation'
+import { freezeWs3dStaticSubtree } from './ws3dMaterialPolicy'
 import type { Ws3dSceneManifest, Ws3dStairDef } from './ws3dSchema'
 import { applyWsArchShader, applyWsTerrainShader, type Ws3dShaderUniforms } from './ws3dShaders'
 
@@ -95,6 +96,7 @@ void main() {
 }`,
   })
   const sky = new THREE.Mesh(skyGeo, skyMat)
+  sky.renderOrder = -20
   sky.position.set(worldW * 0.5, 0, worldD * 0.5)
   disposables.push(skyGeo, skyMat)
   zoneGroup.add(sky)
@@ -185,6 +187,7 @@ function buildCliffRetainingWalls(
     wallGroup.add(cap)
   }
   zoneGroup.add(wallGroup)
+  freezeWs3dStaticSubtree(wallGroup)
 }
 
 function orientStairGroup(stair: Ws3dStairDef, group: THREE.Group): void {
@@ -291,6 +294,7 @@ export function buildMultiTierTerrain(
   const groundMesh = new THREE.Mesh(geo, mat)
   groundMesh.position.set(worldW * 0.5, 0, worldD * 0.5)
   groundMesh.receiveShadow = true
+  freezeWs3dStaticSubtree(groundMesh)
   disposables.push(gTex, geo, mat)
   zoneGroup.add(groundMesh)
   terrainMeshes.push(groundMesh)
@@ -306,6 +310,7 @@ export function buildMultiTierTerrain(
     disposables.push(stairMat)
     for (const stair of stairs) {
       const built = buildSingleStaircase(stair, stairMat, disposables)
+      freezeWs3dStaticSubtree(built.group)
       zoneGroup.add(built.group)
       terrainMeshes.push(...built.hitMeshes)
     }
@@ -375,6 +380,7 @@ transformed.z += sway * tip * tip * uWindDir.y;
   }
   instanced.instanceMatrix.needsUpdate = true
   if (instanced.instanceColor) instanced.instanceColor.needsUpdate = true
+  freezeWs3dStaticSubtree(instanced)
   disposables.push(geo, mat)
   zoneGroup.add(instanced)
   return instanced

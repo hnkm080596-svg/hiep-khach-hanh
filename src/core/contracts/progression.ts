@@ -5,7 +5,12 @@
 import { z } from 'zod'
 import { ELEMENTS } from '../foundation/element'
 import { REALM_IDS } from '../foundation/realm'
-import { combatSkillDefSchema, skillSlotIdSchema, type CombatSkillDef } from './combat'
+import {
+  combatSkillDefSchema,
+  heroStanceVisualModeSchema,
+  skillSlotIdSchema,
+  type CombatSkillDef,
+} from './combat'
 import { qualificationProfileSchema, weaponQualificationKeySchema } from './qualifications'
 import { statModifierSchema, type StatModifier } from './stats'
 
@@ -155,11 +160,13 @@ export const combatHeartMethodDefSchema = z
     rarity: z.enum(HEART_METHOD_RARITIES),
     archetype: z.enum(COMBAT_BOX_ARCHETYPES),
     weaponQualification: weaponQualificationKeySchema,
+    stanceVisualMode: heroStanceVisualModeSchema.optional(),
     sectExclusive: z.boolean(),
     requiredSectId: z.string().min(1).nullable(),
     maxLevel: z.number().int().min(1).max(30),
     lockedSlots: z.array(skillSlotIdSchema).optional(),
-    skills: z.array(combatSkillDefSchema).length(4),
+    skills: z.array(combatSkillDefSchema).min(3).max(4),
+    parryCounterSkills: z.array(combatSkillDefSchema).optional(),
     empoweredSkills: z.array(combatSkillDefSchema).optional(),
     nodes: z.array(heartMethodNodeDefSchema),
   })
@@ -224,8 +231,8 @@ export const bodyChaptersProgressSchema = z
     unlockedMeridianIds: z.array(z.string().min(1)).max(8),
     nineTurnsSteps: z.number().int().min(0).max(36),
     fiveOrgansProgress: z.record(z.string().min(1), z.number().int().min(0).max(3)),
-    quanTheEnabled: z.boolean(),
-    quanTheProgress: z.number().finite().nonnegative(),
+    quanTheEnabled: z.boolean().optional().default(false),
+    quanTheProgress: z.number().finite().nonnegative().optional().default(0),
     hiddenExtremeProgress: z.partialRecord(z.enum(REALM_IDS), z.number().int().nonnegative()),
   })
   .strict()
@@ -267,21 +274,21 @@ export const progressionSliceSchema = z
     ownedProfessionHeartMethodIds: z.array(z.string().min(1)),
     combatTechniqueProgress: z.record(z.string().min(1), TECHNIQUE_PROGRESS_RECORD_SCHEMA),
     professionTechniqueProgress: z.record(z.string().min(1), TECHNIQUE_PROGRESS_RECORD_SCHEMA),
-    unlockedPassiveIds: z.array(z.string().min(1)),
-    equippedPassiveIds: z.array(z.string().min(1)).max(10),
+    unlockedPassiveIds: z.array(z.string().min(1)).default([]),
+    equippedPassiveIds: z.array(z.string().min(1)).max(10).default([]),
     lastProfessionSwitchWeekBucket: z.number().int().min(-1),
     completedHiddenBodyRealms: z.array(z.enum(REALM_IDS)).max(6),
     bodyChapters: bodyChaptersProgressSchema,
     nguCanTrainingDaily: nguCanTrainingDailySchema,
-    selectedTalentIds: z.array(z.string().min(1)).max(MAX_EQUIPPED_TALENTS),
-    pendingBreakthroughTalentChoices: z.array(z.string().min(1)).max(3),
-    ordinaryAptitudeStarterSeedRolled: z.boolean(),
+    selectedTalentIds: z.array(z.string().min(1)).max(MAX_EQUIPPED_TALENTS).default([]),
+    pendingBreakthroughTalentChoices: z.array(z.string().min(1)).max(3).default([]),
+    ordinaryAptitudeStarterSeedRolled: z.boolean().default(false),
     breakthroughHistory: z.partialRecord(
       z.enum(REALM_IDS),
       z
         .object({
           quality: z.enum(['pham', 'huyen', 'dia', 'thien', 'vo_song']),
-          equipmentSuppressedCleared: z.boolean(),
+          equipmentSuppressedCleared: z.boolean().optional().default(true),
         })
         .strict(),
     ),

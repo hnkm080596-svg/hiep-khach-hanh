@@ -1,8 +1,8 @@
-// Save schema v1 contract, Zod boundary envelope parser, and restore-before-offline phases.
+// Save schema v3 contract (v3.1.1 clean cutover), Zod boundary envelope parser, and restore-before-offline phases.
 
 import { z } from 'zod'
 
-export const SAVE_SCHEMA_VERSION = 1 as const
+export const SAVE_SCHEMA_VERSION = 3 as const
 
 // Mandatory load sequence: restore all domain slices first, reset transient runtime,
 // and only then run OfflineProgressSystem settlement.

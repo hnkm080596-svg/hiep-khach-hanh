@@ -6,6 +6,7 @@ import { createDefaultProgressionSlice } from '../../../heart-method/HeartMethod
 import { LocalConsignmentMarket } from '../../../market/LocalConsignmentMarket'
 import { createDefaultProfessionEconomySlice } from '../../../profession/WuXingProfessionSystem'
 import { createDefaultMartialSectRegistry } from '../../defaultSectRegistry'
+import { MartialSectRegistry } from '../../MartialSectRegistry'
 import {
   advanceSectEntryTrial,
   betraySect,
@@ -18,9 +19,18 @@ import {
 } from '../../MartialSectSystem'
 import { caiBangModule, caiBangPersistedStateSchema } from './caiBangModule'
 
+
+function createUnlockedTestRegistry(): MartialSectRegistry {
+  const reg = new MartialSectRegistry()
+  reg.register({ ...caiBangModule, identity: { ...caiBangModule.identity, availability: 'live' } })
+  return reg
+}
+
 describe('Sect #5: Cai Bang (Rule A13 isolated module & Market Intel Hook)', () => {
   it('enforces -2/+2 Consignment Market slots by branch, bound_* rejection, and pouch intel gating', () => {
-    const registry = createDefaultMartialSectRegistry()
+    const defaultRegistry = createDefaultMartialSectRegistry()
+    expect(defaultRegistry.get('cai_bang')?.identity.availability).toBe('locked_coming_soon')
+    const registry = createUnlockedTestRegistry()
     const player = createDefaultPlayerSlice()
     const progression = createDefaultProgressionSlice()
     const combat = createDefaultCombatSlice()
@@ -53,13 +63,13 @@ describe('Sect #5: Cai Bang (Rule A13 isolated module & Market Intel Hook)', () 
         combatSlice: combat,
         sectSlice: sect,
         registry,
-        sectId: 'cai_bang',
+        sectId: 'cai_bang', currentZoneId: 'sect_cai_bang',
         nowMs: 1_000,
         branch: 'o_y',
       }).ok,
     ).toBe(true)
 
-    expect(market.getMaxSlots(economy, sect, registry)).toBe(8)
+    expect(market.getMaxSlots(economy, sect, registry)).toBe(3)
     const mod = registry.get('cai_bang')!
     expect(mod.ports.marketIntelHook?.canAccessShardIntelFeed?.(sect.sectStateById.cai_bang!)).toBe(true)
 
@@ -122,7 +132,7 @@ describe('Sect #5: Cai Bang (Rule A13 isolated module & Market Intel Hook)', () 
       }).ok,
     ).toBe(true)
     expect(sect.rankId).toBe('cb_ty_4_tui')
-    expect(market.getMaxSlots(economy, sect, registry)).toBe(12)
+    expect(market.getMaxSlots(economy, sect, registry)).toBe(5)
     expect(
       performActiveSectDuty({
         dutyId: 'switch_branch_weekly',
@@ -141,7 +151,7 @@ describe('Sect #5: Cai Bang (Rule A13 isolated module & Market Intel Hook)', () 
   })
 
   it('supports promote_pouch up to 9, lawful exit, and betrayal asset locking', () => {
-    const registry = createDefaultMartialSectRegistry()
+    const registry = createUnlockedTestRegistry()
     const player = createDefaultPlayerSlice()
     const progression = createDefaultProgressionSlice()
     const combat = createDefaultCombatSlice()
@@ -155,7 +165,7 @@ describe('Sect #5: Cai Bang (Rule A13 isolated module & Market Intel Hook)', () 
         combatSlice: combat,
         sectSlice: sect,
         registry,
-        sectId: 'cai_bang',
+        sectId: 'cai_bang', currentZoneId: 'sect_cai_bang',
         nowMs: 1_000,
         branch: 'tinh_y',
       }).ok,
@@ -213,14 +223,14 @@ describe('Sect #5: Cai Bang (Rule A13 isolated module & Market Intel Hook)', () 
   })
 
   it('caps daily chant duty to once per UTC day and unlocks cleanly next UTC day', () => {
-    const registry = createDefaultMartialSectRegistry()
+    const registry = createUnlockedTestRegistry()
     const player = createDefaultPlayerSlice()
     const progression = createDefaultProgressionSlice()
     const combat = createDefaultCombatSlice()
     const sect = createDefaultSectSlice()
 
     advanceSectEntryTrial(sect, registry, 'cai_bang', 3, 'tinh_y')
-    enrollIntoSect({ playerSlice: player, progressionSlice: progression, combatSlice: combat, sectSlice: sect, registry, sectId: 'cai_bang', nowMs: 1_000, branch: 'tinh_y' })
+    enrollIntoSect({ playerSlice: player, progressionSlice: progression, combatSlice: combat, sectSlice: sect, registry, sectId: 'cai_bang', currentZoneId: 'sect_cai_bang', nowMs: 1_000, branch: 'tinh_y' })
 
     expect(performActiveSectDuty({ dutyId: 'chant', params: {}, playerSlice: player, progressionSlice: progression, sectSlice: sect, registry, wallNowMs: 86_400_000 + 1_000 }).ok).toBe(true)
     expect(performActiveSectDuty({ dutyId: 'chant', params: {}, playerSlice: player, progressionSlice: progression, sectSlice: sect, registry, wallNowMs: 86_400_000 + 5_000 })).toEqual({ ok: false, reason: 'daily_chant_already_done' })

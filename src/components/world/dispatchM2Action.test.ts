@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createDefaultProgressionSlice } from '@/core/heart-method/HeartMethodSystem'
+import { utcWeekBucket } from '@/core/idle/GameClock'
 import { TimeAuthority } from '@/core/idle/TimeAuthority'
 import { SessionCoordinator } from '@/core/orchestration/SessionCoordinator'
 import {
@@ -22,13 +23,9 @@ describe('dispatchM2Action', () => {
     const coordinator = new SessionCoordinator({ timeAuthority, random: () => 0.5 })
     coordinator.bootOrRestore()
 
-    expect(executeM2PanelAction(coordinator, { kind: 'roll_starter_talent' }, 1)).toBe(true)
-    expect(coordinator.getDetachedSlices().progression?.selectedTalentIds.length).toBe(1)
-
-    expect(executeM2PanelAction(coordinator, { kind: 'toggle_quan_the', enabled: true }, 2)).toBe(
-      true,
-    )
-    expect(coordinator.getDetachedSlices().progression?.bodyChapters.quanTheEnabled).toBe(true)
+    // Breakthrough starter talent rolling is purged in v3.2.
+    expect(executeM2PanelAction(coordinator, { kind: 'roll_starter_talent' }, 1)).toBe(false)
+    expect(coordinator.getDetachedSlices().progression?.selectedTalentIds).toEqual([])
 
     const starterEntry = STARTER_MERCHANT_CATALOG.find((e) => e.minRealmId === 'postnatal')
     expect(starterEntry).toBeDefined()
@@ -50,21 +47,26 @@ describe('dispatchM2Action', () => {
     expect(passives.length).toBeGreaterThan(0)
   })
 
-  it('computes Monday-UTC profession switch cooldown days left consistently', () => {
-    const nowMs = 1_760_000_000_000
-    const currentBucket = Math.floor((Math.floor(nowMs / 86_400_000) + 3) / 7)
+  it('computes Monday-UTC profession switch cooldown days left consistently across full 1..7 week span', () => {
     const prof = PROFESSION_HEART_METHODS[0]
     expect(prof).toBeDefined()
     if (prof) {
       const baseProg = createDefaultProgressionSlice()
+      // Monday 2026-11-30 00:00:00 UTC -> exactly 7 days until next Monday 2026-12-07 00:00:00 UTC.
+      const mondayStartMs = Date.UTC(2026, 10, 30, 0, 0, 0)
+      const mondayBucket = utcWeekBucket(mondayStartMs)
       const lockedProg = {
         ...baseProg,
         equippedHeartMethods: { ...baseProg.equippedHeartMethods, professionId: prof.id },
-        lastProfessionSwitchWeekBucket: currentBucket,
+        lastProfessionSwitchWeekBucket: mondayBucket,
       }
-      const daysLeft = computeProfessionCooldownDaysLeft(lockedProg, nowMs)
-      expect(daysLeft).toBeGreaterThanOrEqual(1)
-      expect(daysLeft).toBeLessThanOrEqual(7)
+      expect(computeProfessionCooldownDaysLeft(lockedProg, mondayStartMs)).toBe(7)
+      // Wednesday 2026-12-02 12:00:00 UTC -> 4.5 days -> ceil = 5 days left.
+      expect(computeProfessionCooldownDaysLeft(lockedProg, Date.UTC(2026, 11, 2, 12, 0, 0))).toBe(5)
+      // Sunday 2026-12-06 12:00:00 UTC -> 0.5 days -> ceil = 1 day left.
+      expect(computeProfessionCooldownDaysLeft(lockedProg, Date.UTC(2026, 11, 6, 12, 0, 0))).toBe(1)
+      // Next Monday 2026-12-07 00:00:00 UTC -> new week bucket -> 0 days left.
+      expect(computeProfessionCooldownDaysLeft(lockedProg, Date.UTC(2026, 11, 7, 0, 0, 0))).toBe(0)
     }
   })
 })

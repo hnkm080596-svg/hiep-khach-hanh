@@ -17,9 +17,20 @@ function makeLoopLine(
   coordMapper: Ws3dCoordMapper,
 ): THREE.LineLoop {
   const verts: number[] = []
-  for (const pt of points) {
-    const p = coordMapper.coreToWorldXZ(pt[0], pt[1])
-    verts.push(p.wx, getGroundHeight(p.wx, p.wz) + yOffset, p.wz)
+  const count = points.length
+  for (let i = 0; i < count; i += 1) {
+    const a = points[i]!
+    const b = points[(i + 1) % count]!
+    const p0 = coordMapper.coreToWorldXZ(a[0], a[1])
+    const p1 = coordMapper.coreToWorldXZ(b[0], b[1])
+    const distM = Math.hypot(p1.wx - p0.wx, p1.wz - p0.wz)
+    const steps = Math.max(1, Math.ceil(distM / 1.5))
+    for (let s = 0; s < steps; s += 1) {
+      const t = s / steps
+      const wx = p0.wx + (p1.wx - p0.wx) * t
+      const wz = p0.wz + (p1.wz - p0.wz) * t
+      verts.push(wx, getGroundHeight(wx, wz) + yOffset, wz)
+    }
   }
   const geo = new THREE.BufferGeometry()
   geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3))

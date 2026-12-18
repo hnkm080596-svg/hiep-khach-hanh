@@ -42,4 +42,17 @@ describe('architecture: i18n key parity and UI localization', () => {
     }
     expect(violations).toEqual([])
   })
+
+  it('forbids raw vue-i18n pluralization pipe delimiters (|) in locale strings', () => {
+    const violations: string[] = []
+    for (const file of ['src/locales/vi.json', 'src/locales/en.json']) {
+      const map = flattenKeys(JSON.parse(readRepoFile(file)) as Record<string, unknown>)
+      for (const [key, val] of map) {
+        if (val.includes('|')) {
+          violations.push(`${file}:${key}`)
+        }
+      }
+    }
+    expect(violations).toEqual([])
+  })
 })

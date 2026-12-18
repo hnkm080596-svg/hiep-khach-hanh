@@ -1,0 +1,85 @@
+/*
+ * Wuxia Huyen Kim Son Thuy semantic tokens - 1:1 mirror of src/ui/wuxiaTokens.ts.
+ * Never edit one without mirroring the other (verified by wuxiaUiFoundation.test.ts).
+ */
+
+:root {
+  --hk-surface-base: #0B0F0D;
+  --hk-surface-raised: #131B17;
+  --hk-surface-overlay: #1B2621;
+
+  --hk-border-muted: #2A352F;
+  --hk-border-active: #7A6234;
+  --hk-border-ceremony: #E8C35A;
+
+  --hk-text-primary: #EDE6D6;
+  --hk-text-secondary: #B8AE97;
+  --hk-text-muted: #7A7260;
+
+  --hk-jade: #3FA68B;
+  --hk-jade-soft: #67C4AB;
+  --hk-jade-deep: #1F6B58;
+
+  --hk-gold-muted: #7A6234;
+  --hk-gold: #C99A4A;
+  --hk-gold-bright: #E8C35A;
+  --hk-gold-radiant: #F4D98B;
+
+  --hk-cinnabar: #B54432;
+  --hk-cinnabar-bright: #D4654F;
+  --hk-cinnabar-deep: #7E2E21;
+
+  --hk-ink: #5B6266;
+  --hk-ivory: #EDE6D6;
+
+  --hk-shadow-low: rgba(0, 0, 0, 0.40);
+  --hk-shadow-high: rgba(0, 0, 0, 0.55);
+  --hk-glow-jade: rgba(63, 166, 139, 0.35);
+  --hk-glow-gold: rgba(232, 195, 90, 0.35);
+
+  --hk-space-1: 2px;
+  --hk-space-2: 4px;
+  --hk-space-3: 8px;
+  --hk-space-4: 12px;
+  --hk-space-5: 16px;
+  --hk-space-6: 24px;
+  --hk-space-7: 32px;
+  --hk-space-8: 48px;
+
+  --hk-radius-sm: 4px;
+  --hk-radius-md: 8px;
+  --hk-radius-lg: 12px;
+  --hk-radius-pill: 999px;
+
+  --hk-motion-micro: 150ms;
+  --hk-motion-panel: 280ms;
+  --hk-motion-scene: 450ms;
+  --hk-motion-breath: 2400ms;
+  --hk-ease-standard: cubic-bezier(0.22, 0.61, 0.21, 1);
+
+  --hk-density-compact-pad-y: 6px;
+  --hk-density-compact-pad-x: 10px;
+  --hk-density-compact-height: 28px;
+  --hk-density-standard-pad-y: 8px;
+  --hk-density-standard-pad-x: 14px;
+  --hk-density-standard-height: 36px;
+  --hk-density-ceremonial-pad-y: 14px;
+  --hk-density-ceremonial-pad-x: 22px;
+  --hk-density-ceremonial-height: 48px;
+
+  --hk-font-display: 'PC Paper Serif', serif;
+  --hk-font-ui: 'PC Paper Serif', serif;
+  --hk-font-mono: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace;
+}
+
+.hk-state-available { color: var(--hk-gold); }
+.hk-state-active { color: var(--hk-jade); }
+.hk-state-complete { color: var(--hk-jade); border-color: var(--hk-border-active); }
+.hk-state-danger { color: var(--hk-cinnabar); }
+.hk-state-locked { color: var(--hk-ink); }
+.hk-state-milestone { color: var(--hk-gold-radiant); }
+
+@keyframes hk-breath {
+  0%, 100% { opacity: 0.86; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.03); }
+}

@@ -5,6 +5,7 @@
 import { z } from 'zod'
 import type { SectCombatGaugeSnapshot } from '../../../contracts/sect'
 import {
+  resolveSectWeekBucket,
   tryConsumeDailyChantDayBucket,
   type MartialSectModule,
   type SectModuleDutyContext,
@@ -19,8 +20,6 @@ import {
   CAI_BANG_SECT_ID,
   CAI_BANG_TRIAL_QUEST_IDS,
 } from './caiBangCatalog'
-
-const MS_PER_WEEK = 7 * 86_400_000
 
 export type CaiBangBranch = 'o_y' | 'tinh_y'
 
@@ -66,7 +65,9 @@ function buildCaiBangCombatGauge(
     critDamagePenaltyFraction: 0,
     skillHpDrainFraction: 0,
     blocksAlcoholConsumables: false,
+    blocksMeatConsumables: false,
     blocksConvoyPk: false,
+    kietKhiActive: !penalized && state.pouchCount >= 3,
   }
 }
 
@@ -94,10 +95,7 @@ function handleCaiBangDuty(
   state: CaiBangPersistedState,
   ctx: SectModuleDutyContext,
 ): SectModuleDutyResult {
-  const weekBucket =
-    typeof params.utcWeekBucket === 'number'
-      ? Math.trunc(params.utcWeekBucket)
-      : Math.floor(Math.max(0, ctx.wallNowMs) / MS_PER_WEEK)
+  const weekBucket = resolveSectWeekBucket(params, ctx.wallNowMs)
 
   if (dutyId === 'weekly_chore') {
     if (state.lastWeeklyChoreBucket >= weekBucket) return { ok: false, reason: 'weekly_chore_already_done' }
@@ -142,7 +140,9 @@ export const caiBangModule: MartialSectModule<CaiBangPersistedState> = {
   identity: {
     sectId: CAI_BANG_SECT_ID,
     sectElement: 'fire',
+    sectNatures: ['gang', 'yang', 'rou'],
     alignment: 'orthodox',
+    availability: 'locked_coming_soon',
     hubZoneId: 'sect_cai_bang',
     keyNpcIds: [
       'npc_cai_bang_kieu_phong',
@@ -157,6 +157,7 @@ export const caiBangModule: MartialSectModule<CaiBangPersistedState> = {
   heartMethods: {
     cultivationHeartMethodIds: CAI_BANG_CULTIVATION_METHODS.map((m) => m.id),
     combatHeartMethodIds: CAI_BANG_COMBAT_BOXES.map((b) => b.id),
+    canonicalV3ScrollIds: ['cai_bang_da_cau_tam_quyet'],
     sectExclusive: true,
   },
   betrayalPolicy: { rejoinCooldownDays: 7, hostilesOnEnter: true },

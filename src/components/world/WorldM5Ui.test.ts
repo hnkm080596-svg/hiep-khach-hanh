@@ -6,15 +6,15 @@ import { describe, expect, it, vi } from 'vitest'
 import { TimeAuthority } from '@/core/idle/TimeAuthority'
 import { SessionCoordinator } from '@/core/orchestration/SessionCoordinator'
 import type { M5ActionCommand } from '@/core/orchestration/SessionM5Actions'
-import { PROFESSION_RECIPES } from '@/data/professions/wuXingProfessionCatalog'
 import en from '@/locales/en.json'
 import viLocale from '@/locales/vi.json'
 import { useWorldHudStore } from '@/stores/worldHudStore'
+import CongTuongForgePanel from '@/components/equipment/CongTuongForgePanel.vue'
 import JiangHuChroniclePanel from '@/components/jianghu/JiangHuChroniclePanel.vue'
 import ConsignmentMarketTab from '@/components/profession/ConsignmentMarketTab.vue'
-import ProfessionActiveJobsBox from '@/components/profession/ProfessionActiveJobsBox.vue'
-import ProfessionCraftTab from '@/components/profession/ProfessionCraftTab.vue'
+import ConsignmentPostForm from '@/components/profession/ConsignmentPostForm.vue'
 import WorldHudHeader from './WorldHudHeader.vue'
+import WorldZoneMinimap from './WorldZoneMinimap.vue'
 import { createWorldM5Controller } from './useWorldM5Controller'
 
 function createTestI18n() {
@@ -76,6 +76,7 @@ describe('M5 JiangHu Chronicle UI, Titles, Gacha Swap, Wave 2 HUD & M4 UI Polish
       marketSlotBonus: 0,
       nowMs: wallMs,
       statusKey: hudStore.m5StatusKey,
+      wardrobeUnlocked: false,
       onAction: (cmd: M5ActionCommand) => {
         m5Controller.handleM5Action(cmd)
         mounted.state.m5Snapshot = hudStore.m5Snapshot
@@ -83,49 +84,115 @@ describe('M5 JiangHu Chronicle UI, Titles, Gacha Swap, Wave 2 HUD & M4 UI Polish
       },
     })
 
-    // Quest tab checks: 0 complete-gear roll badge, WQ-01 accept/claim, branching UQ-01, encounter trigger/claim.
-    expect(mounted.host.querySelector('[data-testid="badge-zero-equipment-rolls"]')).not.toBeNull()
-    ;(mounted.host.querySelector('[data-testid="btn-quest-accept-WQ-01"]') as HTMLButtonElement).click()
-    await nextTick()
-    ;(mounted.host.querySelector('[data-testid="btn-quest-claim-WQ-01"]') as HTMLButtonElement).click()
-    await nextTick()
-    expect(hudStore.m5Snapshot?.wuxiaContent.unlockedTitleIds).toContain('title_tan_thu_giang_ho')
+    // Quest tab checks: Daily Nhan Du board, 4 canonical categories, ZERO rumor echo boxes or "Nhan Ky Ngo" claim UI (#6 + B2).
+    expect(mounted.host.querySelector('[data-testid="daily-nhan-du-board"]')).not.toBeNull()
+    expect(mounted.host.querySelector('[data-testid="badge-zero-equipment-rolls"]')).toBeNull()
+    expect(mounted.host.querySelector('[data-testid="server-encounter-box"]')).toBeNull()
+    expect(mounted.host.querySelector('[data-testid="active-encounter-box"]')).toBeNull()
+    expect(mounted.host.querySelector('[data-testid="btn-server-encounter-claim"]')).toBeNull()
+    expect(mounted.host.querySelector('[data-testid="btn-encounter-claim"]')).toBeNull()
+    expect(mounted.host.querySelector('[data-testid="btn-encounter-dismiss"]')).toBeNull()
+    expect(mounted.host.querySelector('[data-testid="quest-filter-main_story"]')).toBeNull()
+    expect(mounted.host.querySelector('[data-testid="btn-trigger-encounter"]')).toBeNull()
 
-    ;(mounted.host.querySelector('[data-testid="btn-quest-branch-UQ-01-duel_honor"]') as HTMLButtonElement).click()
-    ;(mounted.host.querySelector('[data-testid="btn-quest-accept-UQ-01"]') as HTMLButtonElement).click()
+    // Undiscovered RQ-* encounters remain hidden inside quest-filter-random until discovered in 3D.
+    ;(mounted.host.querySelector('[data-testid="quest-filter-random"]') as HTMLButtonElement).click()
     await nextTick()
-    ;(mounted.host.querySelector('[data-testid="btn-quest-claim-UQ-01"]') as HTMLButtonElement).click()
+    expect(mounted.host.querySelector('[data-testid="quest-random-empty-archive"]')).not.toBeNull()
+    expect(mounted.host.querySelector('.quest-empty-cap')?.textContent).toContain('0 / 2')
+    expect(mounted.host.querySelector('.quest-empty-cap')?.textContent).not.toContain('0 / 5')
+    expect(mounted.host.querySelector('[data-testid="quest-card-RQ-COM-01"]')).toBeNull()
+    expect(mounted.host.querySelector('[data-testid="quest-card-RQ-LEG-01"]')).toBeNull()
+    ;(mounted.host.querySelector('[data-testid="quest-filter-recurring_daily"]') as HTMLButtonElement).click()
+    await nextTick()
+
+    // Core branching UQ-01 works cleanly via M5 actions while live UI stays on the 4 canonical groups.
+    expect(m5Controller.handleM5Action({ kind: 'quest_accept', questId: 'UQ-01' }).ok).toBe(true)
+    expect(m5Controller.handleM5Action({ kind: 'quest_claim', questId: 'UQ-01', branchId: 'duel_honor' }).ok).toBe(true)
+    mounted.state.m5Snapshot = hudStore.m5Snapshot
     await nextTick()
     expect(hudStore.m5Snapshot?.wuxiaContent.unlockedTitleIds).toContain('title_doc_hanh_hiep')
 
-    ;(mounted.host.querySelector('[data-testid="btn-trigger-encounter"]') as HTMLButtonElement).click()
-    await nextTick()
-    expect(mounted.host.querySelector('[data-testid="active-encounter-box"]')).not.toBeNull()
-    ;(mounted.host.querySelector('[data-testid="btn-encounter-claim"]') as HTMLButtonElement).click()
-    await nextTick()
-    expect(hudStore.m5Snapshot?.wuxiaContent.randomEncounters.commonClaimedToday).toBe(1)
+    // Online random encounter roll + claim using deterministic common roll resolves cleanly and reveals discovered legendary cards in archive.
+    const encCoord = new SessionCoordinator({
+      timeAuthority: coordinator.timeAuthority,
+      random: () => 0.15,
+    })
+    encCoord.bootOrRestore()
+    expect(encCoord.performM5Action({ kind: 'encounter_trigger_online', activitySource: 'zone_transition' }).ok).toBe(true)
+    expect(encCoord.performM5Action({ kind: 'encounter_resolve', action: 'claim' }).ok).toBe(true)
+    expect(encCoord.getM5Snapshot().wuxiaContent.randomEncounters.commonClaimedToday).toBe(1)
 
-    // Achievements & Titles tab: claim relay pioneer (+20 silk), check slot badge, equip title onto HUD header.
+    const legMounted = mountReactiveComp(JiangHuChroniclePanel, {
+      m5Snapshot: {
+        ...encCoord.getM5Snapshot(),
+        wuxiaContent: {
+          ...encCoord.getM5Snapshot().wuxiaContent,
+          questReceipts: {
+            ...encCoord.getM5Snapshot().wuxiaContent.questReceipts,
+            'RQ-LEG-01': { questId: 'RQ-LEG-01', claimedAtMs: wallMs },
+          },
+        },
+      },
+      currentZoneId: 'zone_starter_courtyard',
+      playerRealmId: 'postnatal',
+      playerSectId: null,
+      marketSlotBonus: 0,
+      nowMs: wallMs,
+      wardrobeUnlocked: false,
+      onAction: () => {},
+    })
+    ;(legMounted.host.querySelector('[data-testid="quest-filter-random"]') as HTMLButtonElement).click()
+    await nextTick()
+    expect(legMounted.host.querySelector('[data-testid="quest-card-RQ-LEG-01"]')).not.toBeNull()
+    expect(legMounted.host.querySelector('[data-testid="quest-card-RQ-LEG-02"]')).toBeNull()
+    legMounted.unmount()
+
+    // Achievements tab: 3x3 paginated grid (9 per page), summary bar removed, claim action works, and Titles live in dedicated m5-tab-titles.
     ;(mounted.host.querySelector('[data-testid="m5-tab-achievements"]') as HTMLButtonElement).click()
     await nextTick()
-    expect(mounted.host.querySelector('[data-testid="badge-consignment-slot-bonus"]')?.textContent).toContain('10')
+    expect(mounted.host.querySelector('[data-testid="badge-consignment-slot-bonus"]')).toBeNull()
+    expect(mounted.host.querySelector('[data-testid="achievements-summary-line"]')).toBeNull()
+    expect(mounted.host.querySelectorAll('[data-testid^="achievement-card-"]')).toHaveLength(9)
+    expect(mounted.host.querySelector('[data-testid="ach-page-label"]')?.textContent?.trim()).toBe('1/2')
+    const insightBeforeAch = liveCoord.getDetachedSlices().player.insightCurrent
     ;(mounted.host.querySelector('[data-testid="btn-achievement-claim-ach_relay_pioneer"]') as HTMLButtonElement).click()
     await nextTick()
-    expect(hudStore.m5Snapshot?.wuxiaContent.cosmeticGacha.cosmeticSilk).toBe(20)
+    expect(hudStore.m5Snapshot?.wuxiaContent.cosmeticGacha.cosmeticSilk).toBe(0)
+    expect(hudStore.m5Snapshot?.wuxiaContent.cosmeticGacha.outfitTokens).toBe(0)
+    expect(liveCoord.getDetachedSlices().player.insightCurrent).toBeGreaterThanOrEqual(insightBeforeAch + 80)
 
-    ;(mounted.host.querySelector('[data-testid="btn-equip-title-title_tan_thu_giang_ho"]') as HTMLButtonElement).click()
+    // Dedicated Titles tab: equip unlocked title & unequip toggle cleanly.
+    ;(mounted.host.querySelector('[data-testid="m5-tab-titles"]') as HTMLButtonElement).click()
     await nextTick()
-    expect(hudStore.m5Snapshot?.wuxiaContent.equippedTitleId).toBe('title_tan_thu_giang_ho')
+    ;(mounted.host.querySelector('[data-testid="btn-equip-title-title_doc_hanh_hiep"]') as HTMLButtonElement).click()
+    await nextTick()
+    expect(hudStore.m5Snapshot?.wuxiaContent.equippedTitleId).toBe('title_doc_hanh_hiep')
+    expect(mounted.host.querySelector('[data-testid="btn-unequip-title"]')).not.toBeNull()
 
-    // Wardrobe tab: 0 P2W badge, pull x1, exchange 20 silk for female starter outfit & live full model swap.
+    // Wardrobe tab is cleanly locked ("Chua Mo") by default under v3.2 #8; unlocked preview still passes 0-P2W + full model swap.
     ;(mounted.host.querySelector('[data-testid="m5-tab-wardrobe"]') as HTMLButtonElement).click()
+    await nextTick()
+    expect(mounted.host.querySelector('[data-testid="wardrobe-locked-placeholder"]')).not.toBeNull()
+    expect(mounted.host.querySelector('[data-testid="btn-gacha-pull-1"]')).toBeNull()
+
+    // First-Launch Wardrobe/Gacha lock: even if preview UI buttons render, backend SessionM5Actions rejects gacha_pull, gacha_exchange_silk, and outfit_equip cleanly!
+    const wardrobeSeed = liveCoord.getDetachedSlices()
+    wardrobeSeed.wuxiaContent!.cosmeticGacha.outfitTokens = 3
+    wardrobeSeed.wuxiaContent!.cosmeticGacha.cosmeticSilk = 40
+    liveCoord.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices: wardrobeSeed }, wallMs)
+    m5Controller.syncM5Projection()
+    mounted.state.m5Snapshot = hudStore.m5Snapshot
+    mounted.state.wardrobeUnlocked = true
     await nextTick()
     expect(mounted.host.querySelector('[data-testid="badge-zero-p2w"]')).not.toBeNull()
     const tokensBefore = hudStore.m5Snapshot?.wuxiaContent.cosmeticGacha.outfitTokens ?? 0
+    const initialOutfitId = liveCoord.getDetachedSlices().player.outfitId
+    const initialSpritePackId = liveCoord.getSnapshot().player.spritePackId
     ;(mounted.host.querySelector('[data-testid="btn-gacha-pull-1"]') as HTMLButtonElement).click()
     await nextTick()
-    expect(hudStore.m5Snapshot?.wuxiaContent.cosmeticGacha.outfitTokens).toBe(tokensBefore - 1)
-    expect(mounted.host.querySelector('[data-testid="gacha-recent-pulls"]')).not.toBeNull()
+    expect(hudStore.m5Snapshot?.wuxiaContent.cosmeticGacha.outfitTokens).toBe(tokensBefore)
+    expect(mounted.host.querySelector('[data-testid="gacha-recent-pulls"]')).toBeNull()
 
     const exchangeNuBtn = mounted.host.querySelector(
       '[data-testid="btn-exchange-silk-outfit_vo_mon_nu_default"]',
@@ -134,45 +201,47 @@ describe('M5 JiangHu Chronicle UI, Titles, Gacha Swap, Wave 2 HUD & M4 UI Polish
       exchangeNuBtn.click()
       await nextTick()
     }
-    ;(mounted.host.querySelector('[data-testid="btn-equip-outfit-outfit_vo_mon_nu_default"]') as HTMLButtonElement).click()
-    await nextTick()
-    expect(liveCoord.getSnapshot().player.spritePackId).toBe('vo_mon_nu_dd001')
-
-    ;(mounted.host.querySelector('[data-testid="btn-equip-outfit-outfit_vo_mon_nam_default"]') as HTMLButtonElement).click()
-    await nextTick()
-    expect(liveCoord.getSnapshot().player.spritePackId).toBe('vo_mon_nam_ba026')
+    expect(hudStore.m5Snapshot?.wuxiaContent.cosmeticGacha.cosmeticSilk).toBe(40)
+    expect(mounted.host.querySelector('[data-testid="btn-equip-outfit-outfit_vo_mon_nu_default"]')).toBeNull()
+    expect(m5Controller.handleM5Action({ kind: 'outfit_equip', outfitId: 'outfit_vo_mon_nu_default' })).toEqual({
+      ok: false,
+      reason: 'wardrobe_gacha_locked',
+    })
+    expect(liveCoord.getSnapshot().player.spritePackId).toBe(initialSpritePackId)
+    expect(liveCoord.getDetachedSlices().player.outfitId).toBe(initialOutfitId)
     mounted.unmount()
 
-    // HUD Header: equipped title pill + Wave 2 zones + Vo Dang Sect label.
+    // HUD Header: Concept B omits Top-Right Realm/Sect/Title pill cleanly while preserving clock & currencies.
     const header = mountReactiveComp(WorldHudHeader, {
       activeRealmId: 'innate',
       activeSectId: 'vo_dang',
-      currentZoneId: 'town_lac_duong',
       equippedTitleId: hudStore.m5Snapshot?.wuxiaContent.equippedTitleId,
-      simTickCount: 42,
-      simElapsedSeconds: 2.5,
-      phaserReady: true,
     })
-    expect(header.host.querySelector('[data-testid="hud-player-title"]')?.textContent?.trim()).toBe(
-      viLocale.titles.title_tan_thu_giang_ho.name,
-    )
-    expect(header.host.querySelector('[data-testid="hud-sect"]')?.textContent?.trim()).toBe(
-      viLocale.sects.vo_dang.name,
-    )
-    expect(header.host.querySelector('[data-testid="hud-zone"]')?.textContent?.trim()).toBe(
+    expect(header.host.querySelector('[data-testid="hud-identity-seal"]')).toBeNull()
+    expect(header.host.querySelector('[data-testid="hud-player-title"]')).toBeNull()
+    expect(header.host.querySelector('[data-testid="hud-sect"]')).toBeNull()
+    expect(header.host.querySelector('[data-testid="hud-world-clock"]')).not.toBeNull()
+    header.unmount()
+
+    const zoneDef = (await import('@/core/world/WorldZoneRegistry')).getWorldZone
+    const minimap = mountReactiveComp(WorldZoneMinimap, {
+      zone: zoneDef('town_lac_duong')!,
+      playerPos: { x: 100, y: 100 },
+    })
+    expect(minimap.host.querySelector('[data-testid="hud-zone"]')?.textContent?.trim()).toBe(
       viLocale.world.lacDuongTown,
     )
-    header.state.currentZoneId = 'road_so_cap_giang_nam'
+    minimap.state.zone = zoneDef('road_so_cap_giang_nam')!
     await nextTick()
-    expect(header.host.querySelector('[data-testid="hud-zone"]')?.textContent?.trim()).toBe(
+    expect(minimap.host.querySelector('[data-testid="hud-zone"]')?.textContent?.trim()).toBe(
       viLocale.world.roadSoCap,
     )
-    header.state.currentZoneId = 'sect_vo_dang'
+    minimap.state.zone = zoneDef('sect_vo_dang')!
     await nextTick()
-    expect(header.host.querySelector('[data-testid="hud-zone"]')?.textContent?.trim()).toBe(
+    expect(minimap.host.querySelector('[data-testid="hud-zone"]')?.textContent?.trim()).toBe(
       viLocale.world.voDangSect,
     )
-    header.unmount()
+    minimap.unmount()
 
     const intlifyWarns = warnSpy.mock.calls.filter((args) =>
       String(args[0] ?? '').includes('[intlify]'),
@@ -181,51 +250,147 @@ describe('M5 JiangHu Chronicle UI, Titles, Gacha Swap, Wave 2 HUD & M4 UI Polish
     warnSpy.mockRestore()
   })
 
-  it('verifies M4 UI polish fixes: non-blank gem assist select, active job spacing, localized seed sellers', () => {
+  it('locks ConsignmentMarketTab in Guest mode with zero fake seeded local listings', () => {
     const coord = new SessionCoordinator()
     coord.bootOrRestore()
-    coord.performM4Action({ kind: 'market_seed_offers' })
     const m4Snap = coord.getM4Snapshot()
     const slices = coord.getDetachedSlices()
-
-    const craftHost = mountReactiveComp(ProfessionCraftTab, {
-      m4Snapshot: m4Snap,
-      equipment: slices.equipment,
-      m4NowMs: coord.timeAuthority.now(),
-    })
-    const gemSelect = craftHost.host.querySelector('[data-testid^="select-assist-gem-"]') as HTMLSelectElement | null
-    expect(gemSelect).not.toBeNull()
-    expect(gemSelect?.value).toBe('')
-    expect(gemSelect?.selectedOptions[0]?.textContent?.trim().length).toBeGreaterThan(0)
-    craftHost.unmount()
-
-    const jobEconomy = structuredClone(m4Snap.professionEconomy)
-    const firstRecipe = PROFESSION_RECIPES[0]!
-    jobEconomy.activeJobs.push({
-      jobId: 'job_test_1',
-      recipeId: firstRecipe.recipeId,
-      professionElement: firstRecipe.element,
-      quantity: 2,
-      startedAtMs: 0,
-      durationMs: 10_000,
-      completesAtMs: 10_000,
-      status: 'in_progress',
-    })
-    const jobsHost = mountReactiveComp(ProfessionActiveJobsBox, {
-      economy: jobEconomy,
-      m4NowMs: 2_000,
-    })
-    expect(jobsHost.host.textContent).toContain('x2')
-    expect(jobsHost.host.textContent).toContain('|')
-    jobsHost.unmount()
+    expect(m4Snap.activeMarketListings.length).toBe(0)
 
     const marketHost = mountReactiveComp(ConsignmentMarketTab, {
       m4Snapshot: m4Snap,
       equipment: slices.equipment,
       m4NowMs: coord.timeAuthority.now(),
+      onlineSessionActive: false,
     })
-    expect(marketHost.host.textContent).toContain(viLocale.market.seedSellers.npc_seed_merchant_kim)
-    expect(marketHost.host.textContent).not.toContain('npc_seed_merchant_kim')
+    expect(marketHost.host.querySelector('[data-testid="consignment-guest-lock-card"]')).not.toBeNull()
     marketHost.unmount()
+  })
+
+  it('supports V3 Six Arts PQ-* acceptance/progress via Real Forging, clamps ConsignmentPostForm qty, and renders expired equipment mail names', async () => {
+    const coord = new SessionCoordinator()
+    coord.bootOrRestore()
+    const slices = coord.getDetachedSlices()
+    slices.equipment!.silver = 2_000
+    slices.equipment!.materials.quang_sat = 20
+    slices.equipment!.materials.than_cui = 20
+    slices.equipment!.materials.bp_basic_weapon_postnatal = 3
+    slices.equipment!.bag.push({
+      instanceId: 'eq_mail_return_1',
+      templateId: 'iron_dao_t0',
+      nameKey: 'equipment.templates.iron_dao_t0.name',
+      slotId: 'weapon',
+      weaponType: 'saber',
+      tierIndex: 0,
+      rarity: 'common',
+      baseModifiers: [],
+      subAffixes: [],
+      origin: 'merchant',
+    })
+    const env = { ...coord.saveNow(), slices }
+    const liveCoord = new SessionCoordinator({
+      storage: { loadRaw: () => env, saveRaw: () => {} },
+    })
+    liveCoord.bootOrRestore()
+
+    // 1. All 5 PQ-* Six Arts quests accept cleanly and progress via Real Forging (zero fake practice button!).
+    for (const qId of ['PQ-KIM', 'PQ-MOC', 'PQ-THUY', 'PQ-HOA', 'PQ-THO'] as const) {
+      expect(liveCoord.performM5Action({ kind: 'quest_accept', questId: qId })).toEqual({ ok: true })
+    }
+    let forgeSeq = 0
+    const forgeTownHost = mountReactiveComp(CongTuongForgePanel, {
+      equipment: liveCoord.getDetachedSlices().equipment,
+      currentZoneId: 'town_gia_hung',
+      v3Contracts: liveCoord.exportV3UiContracts('solo'),
+      onForgeEquipment: (payload: { blueprintId: string; slotId?: 'weapon' | 'helmet' | 'armor' | 'boots' | 'ring' | 'necklace'; weaponType?: 'fist' | 'sword' | 'saber' | 'spear_staff' | 'dual_dagger' | 'hidden_flute'; mineralId?: string }) => {
+        forgeSeq += 1
+        expect(liveCoord.forgeEquipment({ ...payload, instanceId: `m5_real_forge_${forgeSeq}` }).ok).toBe(true)
+        forgeTownHost.state.equipment = liveCoord.getDetachedSlices().equipment
+        forgeTownHost.state.v3Contracts = liveCoord.exportV3UiContracts('solo')
+      },
+    })
+    // Fake practice button is completely purged.
+    expect(forgeTownHost.host.querySelector('[data-testid="btn-forge-practice-cong-tuong"]')).toBeNull()
+    ;(forgeTownHost.host.querySelector('[data-testid="forge-mode-craft"]') as HTMLButtonElement).click()
+    await nextTick()
+    const craftBtn = forgeTownHost.host.querySelector<HTMLButtonElement>('[data-testid="btn-forge-craft-equipment"]')!
+    expect(craftBtn).not.toBeNull()
+    let fakeNow = 2_000
+    const queue: FrameRequestCallback[] = []
+    const perfSpy = vi.spyOn(performance, 'now').mockImplementation(() => fakeNow)
+    const rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => { queue.push(cb); return queue.length })
+    const cancelSpy = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {})
+    for (let i = 0; i < 3; i += 1) {
+      craftBtn.click()
+      await nextTick()
+      ;(forgeTownHost.host.querySelector('[data-testid="btn-craft-start"]') as HTMLButtonElement).click()
+      await nextTick()
+      for (let tick = 0; tick < 80 && forgeTownHost.host.querySelector('[data-testid="craft-countdown-overlay"]'); tick += 1) {
+        fakeNow += 50
+        queue.shift()?.(fakeNow)
+        await nextTick()
+      }
+      for (let s = 0; s < 6; s += 1) {
+        for (let tick = 0; tick < 30; tick += 1) {
+          fakeNow += 40
+          queue.shift()?.(fakeNow)
+          await nextTick()
+          const ind = Number(forgeTownHost.host.querySelector('[data-testid="forge-minigame-indicator"]')?.getAttribute('data-indicator') ?? 0)
+          if (ind >= 0.35 && ind <= 0.65) break
+        }
+        forgeTownHost.host.querySelector<HTMLButtonElement>('[data-testid="btn-forge-minigame-action"]')?.click()
+        await nextTick()
+      }
+      forgeTownHost.host.querySelector<HTMLButtonElement>('[data-testid="btn-forge-minigame-claim"]')?.click()
+      await nextTick()
+    }
+    perfSpy.mockRestore()
+    rafSpy.mockRestore()
+    cancelSpy.mockRestore()
+    forgeTownHost.unmount()
+
+    const pqKim = liveCoord.getM5Snapshot().wuxiaContent.activeQuests.find((q) => q.questId === 'PQ-KIM')
+    expect(pqKim?.progressCount).toBe(3)
+    expect(pqKim?.readyToClaim).toBe(true)
+    expect(liveCoord.performM5Action({ kind: 'quest_claim', questId: 'PQ-KIM' }).ok).toBe(true)
+
+    // 2. Wave 1 Launch Lock gates ConsignmentMarketTab cleanly, while ConsignmentPostForm clamps over-stock qty and resets to 1 on equipment switch.
+    const m4Snap = liveCoord.getM4Snapshot()
+    m4Snap.professionEconomy.marketMail.push({
+      mailId: 'mail_expired_eq_1',
+      kind: 'expired_return',
+      silverAmount: 0,
+      refundDepositSilver: 0,
+      quantity: 1,
+      equipmentItem: liveCoord.getDetachedSlices().equipment!.bag[0],
+      createdAtMs: 1_000,
+      expiresAtMs: 100_000_000,
+      claimed: false,
+    })
+    const remainingIron = liveCoord.getDetachedSlices().equipment!.materials.quang_sat ?? 0
+    const marketHost = mountReactiveComp(ConsignmentMarketTab, {
+      m4Snapshot: m4Snap,
+      equipment: liveCoord.getDetachedSlices().equipment,
+      m4NowMs: 2_000,
+      mailPopoverOpen: true,
+      onlineSessionActive: true,
+    })
+    expect(marketHost.host.querySelector('[data-testid="consignment-guest-lock-card"]')).not.toBeNull()
+    marketHost.unmount()
+
+    const postFormHost = mountReactiveComp(ConsignmentPostForm, {
+      equipment: liveCoord.getDetachedSlices().equipment!,
+      m4NowMs: 2_000,
+    })
+    const qtyInput = postFormHost.host.querySelector<HTMLInputElement>('[data-testid="input-listing-qty"]')!
+    qtyInput.value = '99'
+    qtyInput.dispatchEvent(new Event('input'))
+    await nextTick()
+    expect(Number(qtyInput.value)).toBe(remainingIron)
+
+    ;(postFormHost.host.querySelector('[data-testid="btn-listing-kind-equipment"]') as HTMLButtonElement).click()
+    await nextTick()
+    expect(Number(qtyInput.value)).toBe(1)
+    postFormHost.unmount()
   })
 })

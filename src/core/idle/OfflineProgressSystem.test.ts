@@ -4,9 +4,8 @@
 import { describe, expect, it } from 'vitest'
 import type { ClockSlice, PlayerSlice } from '../contracts/saveSlices'
 import { DEFAULT_FIVE_BASE_STATS } from '../contracts/stats'
-import { DEFAULT_MAX_OFFLINE_SECONDS, EXTENDED_MAX_OFFLINE_SECONDS } from '../foundation/clock'
+import { DEFAULT_MAX_OFFLINE_SECONDS } from '../foundation/clock'
 import { createDefaultProgressionSlice } from '../heart-method/HeartMethodSystem'
-import { QUAN_THE_REQUIRED_INSIGHT, setQuanTheEnabled } from '../body/QuanTheDiversion'
 import { OfflineProgressSystem } from './OfflineProgressSystem'
 
 function makeClock(savedMs: number): ClockSlice {
@@ -52,7 +51,7 @@ describe('OfflineProgressSystem', () => {
     expect(report.chuThienRemainderSeconds).toBe(0)
     expect(report.staminaRecovered).toBeCloseTo(240, 3)
     expect(player.staminaCurrent).toBeCloseTo(240, 3)
-    expect(player.baseStats.strength).toBeCloseTo(10.8, 4)
+    expect(player.baseStats.strength).toBe(10)
 
     // Calling settle again at same or earlier wall timestamp must be an exact no-op.
     const dup = sys.settle(clock, player, nowMs)
@@ -76,7 +75,7 @@ describe('OfflineProgressSystem', () => {
     expect(r2.chuThienRemainderSeconds).toBe(15)
   })
 
-  it('applies CultivationHeartMethod rates, StatCap, QuanThe 40% diversion, and offline Talents', () => {
+  it('applies CultivationHeartMethod rates, 100% direct Insight, and strict 8h cap regardless of purged legacy breakthrough talents', () => {
     const sys = new OfflineProgressSystem()
     const savedAt = 1_000_000
     const clock = makeClock(savedAt)
@@ -87,33 +86,59 @@ describe('OfflineProgressSystem', () => {
     progression.equippedHeartMethods.cultivationId = 'cultivation_thai_cuc_noi_tuc'
     progression.ownedCultivationHeartMethodIds.push('cultivation_thai_cuc_noi_tuc')
     progression.selectedTalentIds = ['dai_tri_nhuoc_ngu']
-    progression.bodyChapters.quanTheProgress = QUAN_THE_REQUIRED_INSIGHT - 1_000
-    setQuanTheEnabled(progression, true)
 
-    // 8h capped @ 1.25 * 1.25 = 1.5625/s => 45,000 raw insight -> diverts 1,000 to finish Quan The!
+    // 8h capped @ 1.25/s (purged dai_tri_nhuoc_ngu adds 0%) => 36,000 raw insight -> 100% direct to insightCurrent & totalInsightGained.
     const report = sys.settle(clock, player, savedAt + DEFAULT_MAX_OFFLINE_SECONDS * 1000, progression)
-    expect(report.insightGained).toBe(44_000)
-    expect(progression.completedHiddenBodyRealms).toContain('innate')
-    expect(progression.bodyChapters.quanTheEnabled).toBe(false)
-    // Postnatal cap is 20 base * (1 + 0.1 * 1 hidden body) = 22 -> stops cleanly at 20.88!
-    expect(player.baseStats.intelligence).toBeCloseTo(20.88, 2)
+    expect(report.insightGained).toBe(36_000)
+    expect(player.insightCurrent).toBe(36_000)
+    expect(player.totalInsightGained).toBe(36_000)
+    // Offline Chu Thien no longer auto-increments base Ngu Can stats (Duong Thanh Layer-0 owns training).
+    expect(player.baseStats.intelligence).toBe(19.6)
 
-    // Without hidden body, ordinary postnatal base stat caps strictly at 20.
+    // Without hidden body, ordinary postnatal base stat does not exceed cap on offline settle.
     const capClock = makeClock(savedAt)
     const capPlayer = makePlayer(savedAt)
     capPlayer.baseStats.strength = 19.9
     const plainProg = createDefaultProgressionSlice()
     sys.settle(capClock, capPlayer, savedAt + 8 * 3600 * 1000, plainProg)
-    expect(capPlayer.baseStats.strength).toBe(20)
+    expect(capPlayer.baseStats.strength).toBe(19.9)
 
-    // Hai Nap Bach Xuyen extends offline cap cleanly from 8h (28,800s) to 10h (36,000s).
+    // Purged hai_nap_bach_xuyen no longer extends offline cap beyond clean 8h (28,800s).
     const extClock = makeClock(savedAt)
     const extPlayer = makePlayer(savedAt)
     const extProg = createDefaultProgressionSlice()
     extProg.selectedTalentIds = ['hai_nap_bach_xuyen']
     const extReport = sys.settle(extClock, extPlayer, savedAt + 12 * 3600 * 1000, extProg)
-    expect(extReport.clampedElapsedSeconds).toBe(EXTENDED_MAX_OFFLINE_SECONDS)
+    expect(extReport.clampedElapsedSeconds).toBe(DEFAULT_MAX_OFFLINE_SECONDS)
     expect(extReport.wasCapped).toBe(true)
-    expect(extReport.insightGained).toBe(EXTENDED_MAX_OFFLINE_SECONDS)
+    expect(extReport.insightGained).toBe(DEFAULT_MAX_OFFLINE_SECONDS)
+  })
+
+  it('skips insight and preserves chuThienRemainderSeconds when cultivationActive=false while still refilling stamina, and wraps remainderModSeconds=1440 when active', () => {
+    const sys = new OfflineProgressSystem()
+    const savedAt = 2_000_000
+    const clockOff = makeClock(savedAt)
+    const playerOff = makePlayer(savedAt)
+    playerOff.chuThienRemainderSeconds = 500
+    const offRes = sys.settle(clockOff, playerOff, savedAt + 4 * 3600 * 1000, undefined, {
+      cultivationActive: false,
+      remainderModSeconds: 1440,
+    })
+    expect(offRes.insightGained).toBe(0)
+    expect(offRes.chuThienRemainderSeconds).toBe(500)
+    expect(playerOff.chuThienRemainderSeconds).toBe(500)
+    expect(playerOff.staminaCurrent).toBeGreaterThan(0)
+    expect(clockOff.lastSettledAtMs).toBe(savedAt + 4 * 3600 * 1000)
+
+    const clockOn = makeClock(savedAt)
+    const playerOn = makePlayer(savedAt)
+    playerOn.chuThienRemainderSeconds = 1000
+    const onRes = sys.settle(clockOn, playerOn, savedAt + 500 * 1000, undefined, {
+      cultivationActive: true,
+      remainderModSeconds: 1440,
+    })
+    expect(onRes.insightGained).toBe(500 * 2)
+    expect(onRes.chuThienRemainderSeconds).toBe(60)
+    expect(playerOn.chuThienRemainderSeconds).toBe(60)
   })
 })

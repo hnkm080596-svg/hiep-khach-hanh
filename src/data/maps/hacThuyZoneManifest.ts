@@ -11,7 +11,7 @@ const adaptedHacThuyBundle = adaptMcsCompiledBundle(hacThuyBundle)
 
 export const HAC_THUY_TOWN_DEF: WorldZoneDef = {
   id: HAC_THUY_TOWN_ID,
-  name: 'Hac Thuy Bien Tran',
+  name: 'O Nham Bien Tran',
   subtitle: 'Bien Cuong Tu Do - Mien Thue Ta Phai',
   description:
     'Lawless Miao frontier black-market haven exempting red-name wanderers and unorthodox sects from orthodox town surcharges.',
@@ -20,6 +20,7 @@ export const HAC_THUY_TOWN_DEF: WorldZoneDef = {
   mapCoordinates: { x: 180, y: 460 },
   width: adaptedHacThuyBundle.zoneWidth,
   height: adaptedHacThuyBundle.zoneHeight,
+  pxPerMeter: 33.4719,
   safeSpawn: adaptedHacThuyBundle.safeSpawn,
   defaultUnlocked: false,
   regionCategory: 'town',
@@ -48,6 +49,7 @@ export const HAC_THUY_TOWN_DEF: WorldZoneDef = {
       targetZoneId: 'sect_ngu_doc',
       targetSpawn: { x: 2182, y: 1954 },
       arrowDirection: 'east',
+      requiredStoryFlag: 'wave2_sect_ngu_doc_open',
       portalVisualStyle: 'pathway',
     },
   ],
@@ -134,6 +136,14 @@ export const HAC_THUY_TOWN_DEF: WorldZoneDef = {
       position: { x: 1892, y: 1555 },
       interactRadiusPx: 110,
       dialogKey: 'npc.hac_thuy_beggar_intel.dialog',
+    },
+    {
+      npcId: 'npc_ma_phu',
+      nameKey: 'npc.dialogue.profiles.mount_merchant.name',
+      role: 'relay_station',
+      position: { x: 455, y: 1680 },
+      interactRadiusPx: 110,
+      dialogKey: 'npc.dialogue.profiles.mount_merchant.nodes.root',
     },
   ],
 }

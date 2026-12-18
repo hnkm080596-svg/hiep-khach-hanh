@@ -1,10 +1,59 @@
 // Starter & Town NPC Merchant gear catalog (Silver only, zero mob equipment drops).
-// Covers all 7 Equipment slots including Mount (#7) across early realms.
+// Strictly 6 combat slots (Mount upgrades live exclusively at Ma Phu linear service).
 
 import { merchantCatalogEntrySchema, type MerchantCatalogEntry } from '../../core/contracts/equipment'
+import { BASIC_BLUEPRINT_CATALOG } from '../equipment/blueprintsAndMineralsCatalog'
 import { buildSlotBaseModifiers } from '../equipment/gemsAndItemsCatalog'
+import { STARTER_T1_HERB_DEFS } from '../professions/realHerbsCatalog'
+import { FARM_CROPS_CATALOG } from '../professions/wineFishSilkCatalog'
 
-const RAW_STARTER_MERCHANT_ENTRIES: readonly MerchantCatalogEntry[] = [
+const STARTER_HERB_SEED_ENTRIES: readonly MerchantCatalogEntry[] = STARTER_T1_HERB_DEFS.map((herb) => ({
+  entryId: `shop_${herb.id}`,
+  entryKind: 'material',
+  templateId: herb.id,
+  nameKey: herb.nameKey,
+  materialId: herb.id,
+  materialQty: 1,
+  iconPath: herb.iconPath,
+  tierIndex: 0,
+  rarity: herb.rarity,
+  silverPrice: herb.starterMerchantPrice ?? 35,
+  minRealmId: 'postnatal',
+  baseModifiers: [],
+}))
+
+const STARTER_FARM_ENTRIES: readonly MerchantCatalogEntry[] = [
+  ...FARM_CROPS_CATALOG.map((crop): MerchantCatalogEntry => ({
+    entryId: `shop_${crop.id}`,
+    entryKind: 'material',
+    templateId: crop.id,
+    nameKey: crop.nameKey,
+    materialId: crop.id,
+    materialQty: 1,
+    iconPath: crop.iconPath,
+    tierIndex: 0,
+    rarity: crop.rarity,
+    silverPrice: crop.starterMerchantPrice,
+    minRealmId: 'postnatal',
+    baseModifiers: [],
+  })),
+  {
+    entryId: 'shop_to_tam',
+    entryKind: 'material',
+    templateId: 'to_tam',
+    nameKey: 'materials.to_tam',
+    materialId: 'to_tam',
+    materialQty: 1,
+    iconPath: '/assets/ui/wuxia-ui/controls/icon-to-tam-v1.png',
+    tierIndex: 0,
+    rarity: 'uncommon',
+    silverPrice: 35,
+    minRealmId: 'postnatal',
+    baseModifiers: [],
+  },
+]
+
+const RAW_STARTER_MERCHANT_ENTRIES: readonly Omit<MerchantCatalogEntry, 'entryKind'>[] = [
   {
     entryId: 'shop_postnatal_weapon_iron_blade',
     templateId: 'iron_dao_t0',
@@ -15,7 +64,7 @@ const RAW_STARTER_MERCHANT_ENTRIES: readonly MerchantCatalogEntry[] = [
     rarity: 'common',
     silverPrice: 120,
     minRealmId: 'postnatal',
-    baseModifiers: buildSlotBaseModifiers('iron_dao_t0', 'weapon', 0, 'common'),
+    baseModifiers: buildSlotBaseModifiers('iron_dao_t0', 'weapon', 0, 'common', { tierOrigin: 'merchant' }),
   },
   {
     entryId: 'shop_postnatal_weapon_cuu_hoan_saber',
@@ -27,7 +76,7 @@ const RAW_STARTER_MERCHANT_ENTRIES: readonly MerchantCatalogEntry[] = [
     rarity: 'common',
     silverPrice: 120,
     minRealmId: 'postnatal',
-    baseModifiers: buildSlotBaseModifiers('cuu_hoan_gioi_dao_t0', 'weapon', 0, 'common'),
+    baseModifiers: buildSlotBaseModifiers('cuu_hoan_gioi_dao_t0', 'weapon', 0, 'common', { tierOrigin: 'merchant' }),
   },
   {
     entryId: 'shop_postnatal_weapon_thien_co_staff',
@@ -39,7 +88,55 @@ const RAW_STARTER_MERCHANT_ENTRIES: readonly MerchantCatalogEntry[] = [
     rarity: 'common',
     silverPrice: 120,
     minRealmId: 'postnatal',
-    baseModifiers: buildSlotBaseModifiers('thien_co_kim_bong_t0', 'weapon', 0, 'common'),
+    baseModifiers: buildSlotBaseModifiers('thien_co_kim_bong_t0', 'weapon', 0, 'common', { tierOrigin: 'merchant' }),
+  },
+  {
+    entryId: 'shop_postnatal_weapon_chan_vo_sword',
+    templateId: 'chan_vo_co_kiem_t0',
+    nameKey: 'equipment.templates.chan_vo_co_kiem_t0.name',
+    slotId: 'weapon',
+    weaponType: 'sword',
+    tierIndex: 0,
+    rarity: 'common',
+    silverPrice: 120,
+    minRealmId: 'postnatal',
+    baseModifiers: buildSlotBaseModifiers('chan_vo_co_kiem_t0', 'weapon', 0, 'common', { tierOrigin: 'merchant' }),
+  },
+  {
+    entryId: 'shop_postnatal_weapon_starter_fist',
+    templateId: 'starter_fist_t0',
+    nameKey: 'equipment.templates.starter_fist_t0.name',
+    slotId: 'weapon',
+    weaponType: 'fist',
+    tierIndex: 0,
+    rarity: 'common',
+    silverPrice: 120,
+    minRealmId: 'postnatal',
+    baseModifiers: buildSlotBaseModifiers('starter_fist_t0', 'weapon', 0, 'common', { tierOrigin: 'merchant' }),
+  },
+  {
+    entryId: 'shop_postnatal_weapon_starter_dual_dagger',
+    templateId: 'starter_dual_dagger_t0',
+    nameKey: 'equipment.templates.starter_dual_dagger_t0.name',
+    slotId: 'weapon',
+    weaponType: 'dual_dagger',
+    tierIndex: 0,
+    rarity: 'common',
+    silverPrice: 120,
+    minRealmId: 'postnatal',
+    baseModifiers: buildSlotBaseModifiers('starter_dual_dagger_t0', 'weapon', 0, 'common', { tierOrigin: 'merchant' }),
+  },
+  {
+    entryId: 'shop_postnatal_weapon_starter_hidden_flute',
+    templateId: 'starter_hidden_flute_t0',
+    nameKey: 'equipment.templates.starter_hidden_flute_t0.name',
+    slotId: 'weapon',
+    weaponType: 'hidden_flute',
+    tierIndex: 0,
+    rarity: 'common',
+    silverPrice: 120,
+    minRealmId: 'postnatal',
+    baseModifiers: buildSlotBaseModifiers('starter_hidden_flute_t0', 'weapon', 0, 'common', { tierOrigin: 'merchant' }),
   },
   {
     entryId: 'shop_postnatal_helmet_cloth_cap',
@@ -50,7 +147,7 @@ const RAW_STARTER_MERCHANT_ENTRIES: readonly MerchantCatalogEntry[] = [
     rarity: 'common',
     silverPrice: 90,
     minRealmId: 'postnatal',
-    baseModifiers: buildSlotBaseModifiers('cloth_cap_t0', 'helmet', 0, 'common'),
+    baseModifiers: buildSlotBaseModifiers('cloth_cap_t0', 'helmet', 0, 'common', { tierOrigin: 'merchant' }),
   },
   {
     entryId: 'shop_postnatal_armor_leather_vest',
@@ -61,7 +158,7 @@ const RAW_STARTER_MERCHANT_ENTRIES: readonly MerchantCatalogEntry[] = [
     rarity: 'common',
     silverPrice: 140,
     minRealmId: 'postnatal',
-    baseModifiers: buildSlotBaseModifiers('leather_vest_t0', 'armor', 0, 'common'),
+    baseModifiers: buildSlotBaseModifiers('leather_vest_t0', 'armor', 0, 'common', { tierOrigin: 'merchant' }),
   },
   {
     entryId: 'shop_postnatal_boots_traveler',
@@ -72,7 +169,7 @@ const RAW_STARTER_MERCHANT_ENTRIES: readonly MerchantCatalogEntry[] = [
     rarity: 'common',
     silverPrice: 95,
     minRealmId: 'postnatal',
-    baseModifiers: buildSlotBaseModifiers('traveler_boots_t0', 'boots', 0, 'common'),
+    baseModifiers: buildSlotBaseModifiers('traveler_boots_t0', 'boots', 0, 'common', { tierOrigin: 'merchant' }),
   },
   {
     entryId: 'shop_postnatal_ring_copper',
@@ -80,10 +177,10 @@ const RAW_STARTER_MERCHANT_ENTRIES: readonly MerchantCatalogEntry[] = [
     nameKey: 'equipment.templates.copper_ring_t0.name',
     slotId: 'ring',
     tierIndex: 0,
-    rarity: 'uncommon',
+    rarity: 'common',
     silverPrice: 160,
     minRealmId: 'postnatal',
-    baseModifiers: buildSlotBaseModifiers('copper_ring_t0', 'ring', 0, 'uncommon'),
+    baseModifiers: buildSlotBaseModifiers('copper_ring_t0', 'ring', 0, 'common', { tierOrigin: 'merchant' }),
   },
   {
     entryId: 'shop_postnatal_necklace_jade',
@@ -91,21 +188,10 @@ const RAW_STARTER_MERCHANT_ENTRIES: readonly MerchantCatalogEntry[] = [
     nameKey: 'equipment.templates.jade_pendant_t0.name',
     slotId: 'necklace',
     tierIndex: 0,
-    rarity: 'uncommon',
+    rarity: 'common',
     silverPrice: 160,
     minRealmId: 'postnatal',
-    baseModifiers: buildSlotBaseModifiers('jade_pendant_t0', 'necklace', 0, 'uncommon'),
-  },
-  {
-    entryId: 'shop_postnatal_mount_courier_steed',
-    templateId: 'courier_steed_t0',
-    nameKey: 'equipment.templates.courier_steed_t0.name',
-    slotId: 'mount',
-    tierIndex: 0,
-    rarity: 'uncommon',
-    silverPrice: 350,
-    minRealmId: 'postnatal',
-    baseModifiers: buildSlotBaseModifiers('courier_steed_t0', 'mount', 0, 'uncommon'),
+    baseModifiers: buildSlotBaseModifiers('jade_pendant_t0', 'necklace', 0, 'common', { tierOrigin: 'merchant' }),
   },
   {
     entryId: 'shop_innate_weapon_fine_jian',
@@ -114,15 +200,125 @@ const RAW_STARTER_MERCHANT_ENTRIES: readonly MerchantCatalogEntry[] = [
     slotId: 'weapon',
     weaponType: 'sword',
     tierIndex: 1,
-    rarity: 'rare',
+    rarity: 'common',
     silverPrice: 1_200,
     minRealmId: 'innate',
-    baseModifiers: buildSlotBaseModifiers('fine_jian_t1', 'weapon', 1, 'rare'),
+    baseModifiers: buildSlotBaseModifiers('fine_jian_t1', 'weapon', 1, 'common', { tierOrigin: 'merchant' }),
   },
 ]
 
-export const STARTER_MERCHANT_CATALOG: readonly MerchantCatalogEntry[] =
-  RAW_STARTER_MERCHANT_ENTRIES.map((entry) => merchantCatalogEntrySchema.parse(entry))
+const STARTER_XINFA_SCROLL_MANUAL_ENTRIES: readonly MerchantCatalogEntry[] = [
+  {
+    entryId: 'shop_scroll_giang_ho_ngu_phong_kiem_quyet',
+    entryKind: 'material',
+    category: 'manuals',
+    templateId: 'scroll_manual_giang_ho_ngu_phong_kiem_quyet',
+    nameKey: 'xinfa.scrolls.giang_ho_ngu_phong_kiem_quyet',
+    materialId: 'scroll_manual_giang_ho_ngu_phong_kiem_quyet',
+    materialQty: 1,
+    iconPath: '/assets/ui/wuxia-ui/xinfa/books/giang_ho_ngu_phong_kiem_quyet.png',
+    tierIndex: 0,
+    rarity: 'uncommon',
+    silverPrice: 280,
+    minRealmId: 'postnatal',
+    baseModifiers: [],
+  },
+  {
+    entryId: 'shop_scroll_giang_ho_cuong_phong_dao_phap',
+    entryKind: 'material',
+    category: 'manuals',
+    templateId: 'scroll_manual_giang_ho_cuong_phong_dao_phap',
+    nameKey: 'xinfa.scrolls.giang_ho_cuong_phong_dao_phap',
+    materialId: 'scroll_manual_giang_ho_cuong_phong_dao_phap',
+    materialQty: 1,
+    iconPath: '/assets/ui/wuxia-ui/xinfa/books/giang_ho_cuong_phong_dao_phap.png',
+    tierIndex: 0,
+    rarity: 'uncommon',
+    silverPrice: 320,
+    minRealmId: 'postnatal',
+    baseModifiers: [],
+  },
+  {
+    entryId: 'shop_scroll_giang_ho_huyen_am_tieu_phap',
+    entryKind: 'material',
+    category: 'manuals',
+    templateId: 'scroll_manual_giang_ho_huyen_am_tieu_phap',
+    nameKey: 'xinfa.scrolls.giang_ho_huyen_am_tieu_phap',
+    materialId: 'scroll_manual_giang_ho_huyen_am_tieu_phap',
+    materialQty: 1,
+    iconPath: '/assets/ui/wuxia-ui/xinfa/books/giang_ho_huyen_am_tieu_phap.png',
+    tierIndex: 0,
+    rarity: 'uncommon',
+    silverPrice: 320,
+    minRealmId: 'postnatal',
+    baseModifiers: [],
+  },
+  {
+    entryId: 'shop_scroll_giang_ho_truy_hon_doc_tieu',
+    entryKind: 'material',
+    category: 'manuals',
+    templateId: 'scroll_manual_giang_ho_truy_hon_doc_tieu',
+    nameKey: 'xinfa.scrolls.giang_ho_truy_hon_doc_tieu',
+    materialId: 'scroll_manual_giang_ho_truy_hon_doc_tieu',
+    materialQty: 1,
+    iconPath: '/assets/ui/wuxia-ui/xinfa/books/giang_ho_truy_hon_doc_tieu.png',
+    tierIndex: 0,
+    rarity: 'uncommon',
+    silverPrice: 280,
+    minRealmId: 'postnatal',
+    baseModifiers: [],
+  },
+  {
+    entryId: 'shop_scroll_giang_ho_kim_nhan_cong',
+    entryKind: 'material',
+    category: 'manuals',
+    templateId: 'scroll_manual_giang_ho_kim_nhan_cong',
+    nameKey: 'xinfa.scrolls.giang_ho_kim_nhan_cong',
+    materialId: 'scroll_manual_giang_ho_kim_nhan_cong',
+    materialQty: 1,
+    iconPath: '/assets/ui/wuxia-ui/xinfa/books/giang_ho_kim_nhan_cong.png',
+    tierIndex: 0,
+    rarity: 'uncommon',
+    silverPrice: 240,
+    minRealmId: 'postnatal',
+    baseModifiers: [],
+  },
+]
+
+const STARTER_MERCHANT_SCROLL_MANUALS: Readonly<Record<string, string>> = {
+  shop_scroll_giang_ho_ngu_phong_kiem_quyet: 'giang_ho_ngu_phong_kiem_quyet',
+  shop_scroll_giang_ho_cuong_phong_dao_phap: 'giang_ho_cuong_phong_dao_phap',
+  shop_scroll_giang_ho_huyen_am_tieu_phap: 'giang_ho_huyen_am_tieu_phap',
+  shop_scroll_giang_ho_truy_hon_doc_tieu: 'giang_ho_truy_hon_doc_tieu',
+  shop_scroll_giang_ho_kim_nhan_cong: 'giang_ho_kim_nhan_cong',
+}
+
+export function resolveMerchantScrollId(entryId: string): string | null {
+  return STARTER_MERCHANT_SCROLL_MANUALS[entryId] ?? null
+}
+
+const STARTER_BASIC_BLUEPRINT_ENTRIES: readonly MerchantCatalogEntry[] = BASIC_BLUEPRINT_CATALOG.map((bp) => ({
+  entryId: `shop_${bp.blueprintId}`,
+  entryKind: 'material',
+  category: 'blueprints',
+  templateId: bp.blueprintId,
+  nameKey: bp.nameKey,
+  materialId: bp.blueprintId,
+  materialQty: 1,
+  tierIndex: bp.tierIndex,
+  rarity: 'uncommon',
+  silverPrice: bp.merchantSilverPrice ?? 80,
+  minRealmId: bp.realmId,
+  baseModifiers: [],
+}))
+
+export const STARTER_MERCHANT_CATALOG: readonly MerchantCatalogEntry[] = [
+  ...RAW_STARTER_MERCHANT_ENTRIES.map((entry) => merchantCatalogEntrySchema.parse({ ...entry, entryKind: 'equipment' })),
+  ...STARTER_BASIC_BLUEPRINT_ENTRIES.map((entry) => merchantCatalogEntrySchema.parse(entry)),
+  ...STARTER_XINFA_SCROLL_MANUAL_ENTRIES.map((entry) => merchantCatalogEntrySchema.parse(entry)),
+  ...STARTER_HERB_SEED_ENTRIES.map((entry) => merchantCatalogEntrySchema.parse(entry)),
+  ...STARTER_FARM_ENTRIES.map((entry) => merchantCatalogEntrySchema.parse(entry)),
+]
 
 export const STARTER_MERCHANT_BY_ID: ReadonlyMap<string, MerchantCatalogEntry> = new Map(
   STARTER_MERCHANT_CATALOG.map((entry) => [entry.entryId, entry]),

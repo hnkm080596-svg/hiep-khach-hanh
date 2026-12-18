@@ -1,0 +1,136 @@
+{
+  "heartMethodId": "wudang_chan_vo_that_tiet",
+  "heartMethodNameVn": "Chân Võ Thất Tiệt",
+  "sectId": "vo_dang",
+  "sectElement": "earth",
+  "executor": "PhapTuExecutor",
+  "weaponFamily": "sword",
+  "lockedInOtherKits": {
+    "voDang1ThaiCuc": {
+      "weapon": "wp2001a",
+      "stance": "fight_single_idle01",
+      "auto": "gl_skill_single_002",
+      "agile": "gl_skill_single_092"
+    },
+    "thieuLam3NhienMoc": [
+      "fight_single_idle04",
+      "gl_skill_single_054",
+      "gl_skill_single_100",
+      "gl_skill_single_101",
+      "gl_skill_single_015",
+      "gl_skill_single_012",
+      "gl_skill_single_093",
+      "gl_skill_single_094",
+      "gl_skill_single_088",
+      "gl_skill_single_090",
+      "gl_skill_single_078",
+      "skill_MA0303_c01"
+    ]
+  },
+  "recommendedSwordCandidates": [
+    {
+      "id": "wp2016a",
+      "nameVn": "Thương Lãng Linh Kiếm (Có Kiếm Tuệ Đạo Gia)",
+      "lengthM": 1.32,
+      "rawTris": 20400,
+      "packNote": "Decimate to <= 2,400 tris / <= 500 KB GLB while preserving twin silk Daoist sword tassels"
+    },
+    {
+      "id": "wp2003a",
+      "nameVn": "Thanh Quang Nhu Kiếm",
+      "lengthM": 1.19,
+      "rawTris": 1872,
+      "packNote": "Ready <= 500 KB; celadon-jade Daoist guard + bronze-earth blade"
+    },
+    {
+      "id": "wp2005a",
+      "nameVn": "Bắc Đẩu Hàn Ngọc Kiếm",
+      "lengthM": 1.18,
+      "rawTris": 692,
+      "packNote": "Ready <= 500 KB; hollow talisman guard + luminous cyan-jade spiritual Qi blade"
+    },
+    {
+      "id": "wp2007a",
+      "nameVn": "Thuần Dương Thanh Ngọc Kiếm",
+      "lengthM": 1.16,
+      "rawTris": 536,
+      "packNote": "Ready <= 500 KB; lotus bronze guard + jade-cyan core & bronze-gold edge"
+    },
+    {
+      "id": "wp2026a",
+      "nameVn": "Tam Hoàn Bạch Ngọc Kiếm",
+      "lengthM": 1.70,
+      "rawTris": 3134,
+      "packNote": "Ready <= 500 KB; white-jade & gold ceremonial grand sword"
+    },
+    {
+      "id": "wp2011a",
+      "nameVn": "Thuần Dương Kiếm",
+      "lengthM": 1.18,
+      "rawTris": 2420,
+      "packNote": "Ready <= 500 KB; slender bronze-lotus Daoist straight sword"
+    }
+  ],
+  "stances": {
+    "0A": "fight_single_idle10",
+    "0C": "fight_single_idle19_huyen_khong_ngu_kiem",
+    "0D_alt": "fight_single_idle14",
+    "parryBlock": "fight_single_block01"
+  },
+  "baguaPerTrigramContract": {
+    "sourceTexture": "assets/effects/effect_obj/0_textures/bagua.tga",
+    "arrangement": "Pre-Heaven Fu Xi Eight Trigrams (45 deg sectors, borderMaxAlpha == 0, NormalBlending)",
+    "trigrams": [
+      { "index": 0, "id": "can_thien", "symbol": "☰", "nameVn": "Càn (Thiên)", "angleDeg": 0, "polarity": "duong", "elementHint": "metal_sky" },
+      { "index": 1, "id": "ton_phong", "symbol": "☴", "nameVn": "Tốn (Phong)", "angleDeg": 45, "polarity": "am", "elementHint": "wood_wind" },
+      { "index": 2, "id": "kham_thuy", "symbol": "☵", "nameVn": "Khảm (Thủy)", "angleDeg": 90, "polarity": "am", "elementHint": "water" },
+      { "index": 3, "id": "can_son", "symbol": "☶", "nameVn": "Cấn (Sơn)", "angleDeg": 135, "polarity": "duong", "elementHint": "earth_mountain" },
+      { "index": 4, "id": "khon_dia", "symbol": "☷", "nameVn": "Khôn (Địa)", "angleDeg": 180, "polarity": "am", "elementHint": "earth_receptive" },
+      { "index": 5, "id": "chan_loi", "symbol": "☳", "nameVn": "Chấn (Lôi)", "angleDeg": -135, "polarity": "duong", "elementHint": "wood_thunder" },
+      { "index": 6, "id": "ly_hoa", "symbol": "☲", "nameVn": "Ly (Hỏa)", "angleDeg": -90, "polarity": "duong", "elementHint": "fire" },
+      { "index": 7, "id": "doai_trach", "symbol": "☱", "nameVn": "Đoài (Trạch)", "angleDeg": -45, "polarity": "am", "elementHint": "metal" }
+    ]
+  },
+  "peaks": {
+    "wd_auto_1b_099_014_098": 67,
+    "gl_skill_single_096": 34,
+    "1C_auto_phikiem_066": 27,
+    "2A_bagua_8trigrams": 38,
+    "gl_skill_single_076": 24,
+    "gl_skill_single_054": 25,
+    "gl_skill_single_056": 28,
+    "0C_stance_ngukiem": 8,
+    "gl_skill_single_068": 38,
+    "gl_skill_single_031": 34,
+    "gl_skill_single_028": 72,
+    "gl_skill_single_070": 39,
+    "gl_skill_single_072": 41,
+    "gl_skill_single_065": 34,
+    "gl_skill_single_097": 53,
+    "4D_bac_dau_that_tinh": 35,
+    "gl_skill_single_035": 69,
+    "gl_skill_single_020": 17,
+    "gl_skill_single_026": 14
+  },
+  "optionMapping": {
+    "0A": "fight_single_idle10",
+    "0C": "fight_single_idle19 + 3 hovering spiritual swords (wp2005a/wp2003a/wp2007a)",
+    "1A": ["gl_skill_single_099", "gl_skill_single_014", "gl_skill_single_098"],
+    "1B": "gl_skill_single_096",
+    "1C": "gl_skill_single_066 (vfx_et_wp2001a_02 alternating Yin Thủy/Kim <-> Yang Hỏa/Thổ flying swords)",
+    "2A": "bagua_8trigrams_independent + ET_wp2001a/wp2005a sword seals (anim gl_skill_single_022 / 066)",
+    "2B": "gl_skill_single_076",
+    "2C": "gl_skill_single_054 (WARNING: roar anim locked by Thieu Lam #3 R)",
+    "2D": "gl_skill_single_056 (anim gl_skill_single_008a+b+c)",
+    "3A": "gl_skill_single_068 (peakY=3.71m, retreatZ=-1.51m + VFX_flying_sword)",
+    "3B": "gl_skill_single_031 (peakY=3.71m, retreatZ=-1.51m + Yin Moonlight Ice-Cyan seal)",
+    "3C": "gl_skill_single_028 (peakY=4.96m, retreatZ=-0.65m + crane wind vortex)",
+    "3D": "gl_skill_single_070 (peakY=1.68m, forwardZ=+1.28m, endZ=-0.02m)",
+    "4A": "gl_skill_single_072 (Giant 3D Sword Pillar VFX_ET_wp2001a_03 + 7-8 sword rain, anim 029 unclaimed)",
+    "4B": "gl_skill_single_065 (6-beat 3D Flying Sword Squadron VFX_ET_electric_wp2001a, anim 065 unclaimed)",
+    "4C": "gl_skill_single_097 (VFX_flying_sword_02_y Golden Wheel — WARNING: body anim 012 shared with Thieu Lam #3)",
+    "4D": "bac_dau_that_tinh_7star_array (7 Big Dipper Star Sword Pillars ET_wp2001a + 8-Trigram Full Resonance + Co-op 3P link, anim 029/065/035)",
+    "PE-A": "gl_skill_single_020",
+    "PE-B": "gl_skill_single_026"
+  }
+}

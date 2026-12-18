@@ -17,7 +17,11 @@ import {
   settleOfflineSectHooks,
 } from '../../MartialSectSystem'
 import { VO_DANG_COMBAT_BOXES, VO_DANG_CULTIVATION_METHODS, VO_DANG_PASSIVES } from './voDangCatalog'
-import { voDangModule, type VoDangPersistedState } from './voDangModule'
+import {
+  voDangModule,
+  voDangPersistedStateSchema,
+  type VoDangPersistedState,
+} from './voDangModule'
 
 describe('Vo Dang Phai (Sect #2, Earth, Orthodox)', () => {
   it('enrolls without branches, leaves alcohol/convoy unlocked, and isolates 2 cultivation, 3 boxes, 6 passives', () => {
@@ -193,5 +197,145 @@ describe('Vo Dang Phai (Sect #2, Earth, Orthodox)', () => {
     expect(performActiveSectDuty({ dutyId: 'chant', params: {}, playerSlice, progressionSlice, sectSlice, registry, wallNowMs: 86_400_000 + 1_000 }).ok).toBe(true)
     expect(performActiveSectDuty({ dutyId: 'chant', params: {}, playerSlice, progressionSlice, sectSlice, registry, wallNowMs: 86_400_000 + 5_000 })).toEqual({ ok: false, reason: 'daily_chant_already_done' })
     expect(performActiveSectDuty({ dutyId: 'chant', params: {}, playerSlice, progressionSlice, sectSlice, registry, wallNowMs: 86_400_000 * 2 + 1_000 }).ok).toBe(true)
+  })
+
+  it('wires all 3 handcrafted Vo Dang Combat Boxes with Earth element, weapon qualifications, and floating_back_swords stance mode', () => {
+    const [box1, box2, box3] = VO_DANG_COMBAT_BOXES
+    expect(box1?.id).toBe('wudang_thai_cuc_vo_chieu')
+    expect(box1?.archetype).toBe('sword')
+    expect(box1?.weaponQualification).toBe('sword')
+    expect(box1?.skills.map((s) => s.skillId)).toEqual([
+      'nhieu_chi_nhu_kiem',
+      'luu_van_ho_than_khi',
+      'luu_van_kiem_bo',
+      'pha_chieu_vo_nga',
+    ])
+
+    expect(box2?.id).toBe('wudang_luong_nghi_hoa_kinh')
+    expect(box2?.archetype).toBe('body')
+    expect(box2?.weaponQualification).toBe('fist')
+    expect(box2?.skills.map((s) => s.skillId)).toEqual([
+      'di_hoa_khieu_khich',
+      'am_duong_dong_hien',
+      'bat_quai_luc_thap_tu_chuong',
+    ])
+    expect(box2?.parryCounterSkills?.map((s) => s.skillId)).toEqual(['thai_cuc_hoa_kinh'])
+
+    expect(box3?.id).toBe('wudang_chan_vo_that_tiet')
+    expect(box3?.archetype).toBe('sword')
+    expect(box3?.weaponQualification).toBe('sword')
+    expect(box3?.stanceVisualMode).toBe('floating_back_swords')
+    expect(box3?.skills.map((s) => s.skillId)).toEqual([
+      'lang_khong_luc_kiem_chi',
+      'chan_vo_thien_kiem_lac',
+      'dap_hac_trich_tinh',
+      'chan_vo_bat_quai_tuong',
+    ])
+
+    for (const box of VO_DANG_COMBAT_BOXES) {
+      for (const sk of box.skills) {
+        expect(sk.element).toBe('earth')
+      }
+    }
+  })
+
+  it('supports Vo Dang sutra_chant_mood (15 Hoat Luc, +20 Mood, 3/UTC day cap, +4 hiepNghiaTam) and backward-compatible Save v3 schema', () => {
+    const legacyState = voDangModule.createDefaultState({ starterBoxId: 'wudang_thai_cuc_vo_chieu' }) as Record<
+      string,
+      unknown
+    >
+    delete legacyState.lastSutraChantMoodDayBucket
+    delete legacyState.sutraChantMoodCountToday
+    const validatedLegacy = voDangPersistedStateSchema.safeParse(legacyState)
+    expect(validatedLegacy.success).toBe(true)
+    if (validatedLegacy.success) {
+      expect(validatedLegacy.data.lastSutraChantMoodDayBucket).toBe(-1)
+      expect(validatedLegacy.data.sutraChantMoodCountToday).toBe(0)
+    }
+
+    const registry = createDefaultMartialSectRegistry()
+    const playerSlice = createDefaultPlayerSlice(0)
+    const progressionSlice = createDefaultProgressionSlice()
+    const combatSlice = createDefaultCombatSlice()
+    const sectSlice = createDefaultSectSlice()
+
+    advanceSectEntryTrial(sectSlice, registry, 'vo_dang', 3)
+    enrollIntoSect({
+      playerSlice,
+      progressionSlice,
+      combatSlice,
+      sectSlice,
+      registry,
+      sectId: 'vo_dang',
+      nowMs: 1_000,
+    })
+
+    const day1 = 86_400_000 * 3 + 10_000
+    expect(
+      performActiveSectDuty({
+        dutyId: 'sutra_chant_mood',
+        params: { availableActivityEnergy: 14 },
+        playerSlice,
+        progressionSlice,
+        sectSlice,
+        registry,
+        wallNowMs: day1,
+      }),
+    ).toEqual({ ok: false, reason: 'insufficient_activity_energy' })
+
+    const contribBefore = sectSlice.contribution
+    for (let i = 0; i < 3; i += 1) {
+      const res = performActiveSectDuty({
+        dutyId: 'sutra_chant_mood',
+        params: {},
+        availableActivityEnergy: 60,
+        playerSlice,
+        progressionSlice,
+        sectSlice,
+        registry,
+        wallNowMs: day1 + i * 1_000,
+      })
+      expect(res.ok).toBe(true)
+      expect(res.activityEnergyCost).toBe(15)
+      expect(res.moodRecoveryDelta).toBe(20)
+      expect(res.contribution).toBe(contribBefore)
+      expect(res.gauge?.sutraChantMood).toEqual({
+        dailyUsed: i + 1,
+        dailyCap: 3,
+        hoatLucCost: 15,
+        moodGain: 20,
+      })
+    }
+
+    const stateAfter = sectSlice.sectStateById.vo_dang as VoDangPersistedState
+    expect(stateAfter.hiepNghiaTam).toBe(12)
+
+    expect(
+      performActiveSectDuty({
+        dutyId: 'sutra_chant_mood',
+        params: {},
+        availableActivityEnergy: 60,
+        playerSlice,
+        progressionSlice,
+        sectSlice,
+        registry,
+        wallNowMs: day1 + 5_000,
+      }),
+    ).toEqual({ ok: false, reason: 'daily_sutra_chant_mood_cap_reached' })
+
+    const day2 = day1 + 86_400_000
+    expect(evaluateActiveSectCombatGauge(sectSlice, progressionSlice, registry, undefined, day2).sutraChantMood?.dailyUsed).toBe(0)
+    const nextDayRes = performActiveSectDuty({
+      dutyId: 'sutra_chant_mood',
+      params: {},
+      availableActivityEnergy: 30,
+      playerSlice,
+      progressionSlice,
+      sectSlice,
+      registry,
+      wallNowMs: day2,
+    })
+    expect(nextDayRes.ok).toBe(true)
+    expect(nextDayRes.gauge?.sutraChantMood?.dailyUsed).toBe(1)
   })
 })

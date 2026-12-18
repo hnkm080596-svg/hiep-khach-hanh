@@ -5,11 +5,14 @@
 import { z } from 'zod'
 import type { SectCombatGaugeSnapshot } from '../../../contracts/sect'
 import {
+  resolveSectWeekBucket,
   tryConsumeDailyChantDayBucket,
   type MartialSectModule,
   type SectModuleDutyContext,
   type SectModuleDutyResult,
+  type SectV3ScrollCodexEntry,
 } from '../../MartialSectKit'
+import { utcDayBucket } from '../../../idle/GameClock'
 import {
   VO_DANG_COMBAT_BOXES,
   VO_DANG_CULTIVATION_METHODS,
@@ -18,7 +21,6 @@ import {
   VO_DANG_PURITY_CAP_BY_REALM,
   VO_DANG_RANKS,
   VO_DANG_SECT_ID,
-  VO_DANG_TRIAL_QUEST_IDS,
 } from './voDangCatalog'
 
 export const voDangPersistedStateSchema = z
@@ -36,8 +38,12 @@ export const voDangPersistedStateSchema = z
     taoHeartShattered: z.boolean(),
     satKhiOffenseCount: z.number().int().min(0),
     lawfulExitCleared: z.boolean(),
+    taijiIntentStacks: z.number().int().min(0).max(5).default(0),
     lastWeeklyChoreBucket: z.number().int().min(-1).default(-1),
     lastDailyChantDayBucket: z.number().int().min(-1).default(-1),
+    lastDailyPatrolDayBucket: z.number().int().min(-1).default(-1),
+    lastSutraChantMoodDayBucket: z.number().int().min(-1).default(-1),
+    sutraChantMoodCountToday: z.number().int().min(0).max(10).default(0),
   })
   .strict()
   .superRefine((s, ctx) => {
@@ -55,7 +61,19 @@ export type VoDangPersistedState = z.infer<typeof voDangPersistedStateSchema>
 function buildVoDangCombatGauge(
   state: VoDangPersistedState,
   satKhi: number,
+  wallNowMs?: number,
 ): SectCombatGaugeSnapshot {
+  const todayBucket = wallNowMs !== undefined ? utcDayBucket(wallNowMs) : state.lastSutraChantMoodDayBucket
+  const sutraMoodUsed =
+    state.lastSutraChantMoodDayBucket >= 0 && state.lastSutraChantMoodDayBucket === todayBucket
+      ? Math.min(3, Math.max(0, state.sutraChantMoodCountToday ?? 0))
+      : 0
+  const sutraChantMood = {
+    dailyUsed: sutraMoodUsed,
+    dailyCap: 3,
+    hoatLucCost: 15,
+    moodGain: 20,
+  }
   const shattered = state.taoHeartShattered || satKhi > 0
   if (shattered) {
     return {
@@ -72,6 +90,7 @@ function buildVoDangCombatGauge(
       skillHpDrainFraction: 0,
       blocksAlcoholConsumables: false,
       blocksConvoyPk: false,
+      sutraChantMood,
     }
   }
 
@@ -93,7 +112,10 @@ function buildVoDangCombatGauge(
     critDamagePenaltyFraction: 0,
     skillHpDrainFraction: 0,
     blocksAlcoholConsumables: false,
+    blocksMeatConsumables: false,
     blocksConvoyPk: false,
+    grantsExchangePianxiang: highHarmony || state.taijiIntentStacks >= 3,
+    sutraChantMood,
   }
 }
 
@@ -115,29 +137,117 @@ function unlockVoDangItem(params: Record<string, unknown>, state: VoDangPersiste
   return { ok: false, reason: 'unknown_sect_item' }
 }
 
+const VO_DANG_V3_CODEX_SCROLLS: readonly SectV3ScrollCodexEntry[] = [
+  // 4 Vo Dang Heart Methods (Tam Phap Noi Cong)
+  { scrollId: 'vo_dang_noi_dan_tam_phap', requiredRankIndex: 0, contributionCost: 0 },
+  { scrollId: 'vo_dang_cuu_duong_cong', requiredRankIndex: 1, contributionCost: 320 },
+  { scrollId: 'vo_dang_thai_cuc_than_cong', requiredRankIndex: 2, contributionCost: 780 },
+  { scrollId: 'vo_dang_thuan_duong_vo_cuc', requiredRankIndex: 3, contributionCost: 1400 },
+  // 7 Vo Dang Bi Kip Vo Hoc (Kiem 3, Quyen 3, Than Phap 1)
+  { scrollId: 'bk_vd_than_mon_thap_tam_kiem', requiredRankIndex: 0, contributionCost: 80 },
+  { scrollId: 'bk_vd_chan_vo_that_tiet_kiem', requiredRankIndex: 1, contributionCost: 300 },
+  { scrollId: 'bk_vd_thai_cuc_kiem', requiredRankIndex: 3, contributionCost: 1150 },
+  { scrollId: 'bk_vd_mien_chuong', requiredRankIndex: 0, contributionCost: 80 },
+  { scrollId: 'bk_vd_bat_quai_du_than_chuong', requiredRankIndex: 1, contributionCost: 280 },
+  { scrollId: 'bk_vd_thai_cuc_quyen', requiredRankIndex: 3, contributionCost: 1150 },
+  { scrollId: 'bk_vd_the_van_tung', requiredRankIndex: 1, contributionCost: 220 },
+]
+
+const VO_DANG_PURE_HEART_METHOD_IDS: ReadonlySet<string> = new Set([
+  'wudang_thuan_duong_vo_cuc',
+  'vo_dang_noi_dan_tam_phap',
+  'vo_dang_cuu_duong_cong',
+  'vo_dang_thuan_duong_vo_cuc',
+  'vo_dang_thai_cuc_than_cong',
+])
+
+function unlockVoDangV3Scroll(
+  params: Record<string, unknown>,
+  state: VoDangPersistedState,
+  ctx: SectModuleDutyContext,
+): SectModuleDutyResult {
+  if (state.taoHeartShattered) return { ok: false, reason: 'tao_heart_shattered' }
+  const scrollId = typeof params.scrollId === 'string' ? params.scrollId : ''
+  const entry = VO_DANG_V3_CODEX_SCROLLS.find((s) => s.scrollId === scrollId)
+  if (!entry) return { ok: false, reason: 'unknown_sect_item' }
+  if (ctx.ownedV3ScrollIds?.includes(entry.scrollId)) {
+    return { ok: false, reason: 'already_unlocked' }
+  }
+  if ((ctx.currentRankIndex ?? 0) < entry.requiredRankIndex) {
+    return { ok: false, reason: 'insufficient_sect_rank' }
+  }
+  if ((ctx.contribution ?? 0) < entry.contributionCost) {
+    return { ok: false, reason: 'insufficient_contribution' }
+  }
+  return {
+    ok: true,
+    unlockedV3ScrollId: entry.scrollId,
+    contributionSpent: entry.contributionCost,
+  }
+}
+
+function handleVoDangSutraChantMood(
+  params: Record<string, unknown>,
+  state: VoDangPersistedState,
+  ctx: SectModuleDutyContext,
+): SectModuleDutyResult {
+  const dayBucket = utcDayBucket(ctx.wallNowMs)
+  const currentUsed = state.lastSutraChantMoodDayBucket === dayBucket ? state.sutraChantMoodCountToday : 0
+  if (currentUsed >= 3) {
+    return { ok: false, reason: 'daily_sutra_chant_mood_cap_reached' }
+  }
+  const energy = Number(ctx.availableActivityEnergy ?? params.availableActivityEnergy ?? 0)
+  if (!Number.isFinite(energy) || energy + 1e-6 < 15) {
+    return { ok: false, reason: 'insufficient_activity_energy' }
+  }
+  state.lastSutraChantMoodDayBucket = dayBucket
+  state.sutraChantMoodCountToday = currentUsed + 1
+  state.hiepNghiaTam += 4
+  return {
+    ok: true,
+    activityEnergyCost: 15,
+    moodRecoveryDelta: 20,
+  }
+}
+
 function handleVoDangDuty(
   dutyId: string,
   params: Record<string, unknown>,
   state: VoDangPersistedState,
-  _ctx: SectModuleDutyContext,
+  ctx: SectModuleDutyContext,
 ): SectModuleDutyResult {
   if (dutyId === 'weekly_chore') {
-    const weekBucket = typeof params.utcWeekBucket === 'number' ? Math.trunc(params.utcWeekBucket) : 0
+    const weekBucket = resolveSectWeekBucket(params, ctx.wallNowMs)
     if (state.lastWeeklyChoreBucket >= weekBucket) return { ok: false, reason: 'weekly_chore_already_done' }
     state.lastWeeklyChoreBucket = weekBucket
     state.hiepNghiaTam += 25
     return { ok: true, contributionDelta: 120 }
   }
   if (dutyId === 'chant') {
-    if (!tryConsumeDailyChantDayBucket(params, state, _ctx.wallNowMs)) {
+    if (!tryConsumeDailyChantDayBucket(params, state, ctx.wallNowMs)) {
       return { ok: false, reason: 'daily_chant_already_done' }
     }
     state.hiepNghiaTam += 10
     return { ok: true, contributionDelta: 25 }
   }
+  if (dutyId === 'sutra_chant_mood') {
+    return handleVoDangSutraChantMood(params, state, ctx)
+  }
   if (dutyId === 'patrol_mountain' || dutyId === 'bounty_escort_oath') {
+    const dayBucket = utcDayBucket(ctx.wallNowMs)
+    if (state.lastDailyPatrolDayBucket >= dayBucket) {
+      return { ok: false, reason: 'daily_patrol_already_done' }
+    }
+    const energy = Number(
+      ctx.availableActivityEnergy ??
+        (typeof params.availableActivityEnergy === 'number' ? params.availableActivityEnergy : 240),
+    )
+    if (!Number.isFinite(energy) || energy + 1e-6 < 15) {
+      return { ok: false, reason: 'insufficient_activity_energy' }
+    }
+    state.lastDailyPatrolDayBucket = dayBucket
     state.hiepNghiaTam += 10
-    return { ok: true, contributionDelta: 25 }
+    return { ok: true, contributionDelta: 25, activityEnergyCost: 15 }
   }
   if (dutyId === 'penance') {
     state.taoHeartShattered = false
@@ -146,6 +256,9 @@ function handleVoDangDuty(
   if (dutyId === 'clear_lawful_exit' || dutyId === 'clear_that_tiet_lawful_exit') {
     state.lawfulExitCleared = true
     return { ok: true }
+  }
+  if (dutyId === 'unlock_v3_scroll') {
+    return unlockVoDangV3Scroll(params, state, ctx)
   }
   if (dutyId === 'unlock_sect_item') {
     return unlockVoDangItem(params, state)
@@ -157,7 +270,9 @@ export const voDangModule: MartialSectModule<VoDangPersistedState> = {
   identity: {
     sectId: VO_DANG_SECT_ID,
     sectElement: 'earth',
+    sectNatures: ['rou', 'yang'],
     alignment: 'orthodox',
+    availability: 'live',
     hubZoneId: 'sect_vo_dang',
     keyNpcIds: [
       'npc_vo_dang_truong_mon',
@@ -166,11 +281,13 @@ export const voDangModule: MartialSectModule<VoDangPersistedState> = {
       'npc_vo_dang_truong_tung_khe',
     ],
   },
-  entryTrial: { minRealmId: 'postnatal', trialQuestIds: VO_DANG_TRIAL_QUEST_IDS },
+  entryTrial: { minRealmId: 'postnatal', trialQuestIds: [] },
   ranksAndDuties: VO_DANG_RANKS,
   heartMethods: {
     cultivationHeartMethodIds: VO_DANG_CULTIVATION_METHODS.map((m) => m.id),
     combatHeartMethodIds: VO_DANG_COMBAT_BOXES.map((b) => b.id),
+    canonicalV3ScrollIds: VO_DANG_V3_CODEX_SCROLLS.map((s) => s.scrollId),
+    v3CodexScrolls: VO_DANG_V3_CODEX_SCROLLS,
     sectExclusive: true,
   },
   betrayalPolicy: { rejoinCooldownDays: 7, hostilesOnEnter: true },
@@ -194,8 +311,12 @@ export const voDangModule: MartialSectModule<VoDangPersistedState> = {
       taoHeartShattered: false,
       satKhiOffenseCount: 0,
       lawfulExitCleared: false,
+      taijiIntentStacks: 0,
       lastWeeklyChoreBucket: -1,
       lastDailyChantDayBucket: -1,
+      lastDailyPatrolDayBucket: -1,
+      lastSutraChantMoodDayBucket: -1,
+      sutraChantMoodCountToday: 0,
     }
   },
   validatePersistedState(raw: unknown) {
@@ -208,12 +329,17 @@ export const voDangModule: MartialSectModule<VoDangPersistedState> = {
   handleModuleDuty: handleVoDangDuty,
   ports: {
     combatGaugeHook: {
+      onAutoDutyClaimed(period, state) {
+        const s = state as unknown as VoDangPersistedState
+        const gain = period === 'weekly' ? 25 : 10
+        s.hiepNghiaTam = Math.max(0, (s.hiepNghiaTam ?? 0) + gain)
+      },
       evaluateCombatGauge(state, ctx) {
         const parsed = voDangPersistedStateSchema.safeParse(state)
         if (!parsed.success) {
-          return buildVoDangCombatGauge(voDangModule.createDefaultState(), ctx.satKhi)
+          return buildVoDangCombatGauge(voDangModule.createDefaultState(), ctx.satKhi, ctx.wallNowMs)
         }
-        return buildVoDangCombatGauge(parsed.data, ctx.satKhi)
+        return buildVoDangCombatGauge(parsed.data, ctx.satKhi, ctx.wallNowMs)
       },
     },
     merchantPriceHook: {
@@ -239,7 +365,11 @@ export const voDangModule: MartialSectModule<VoDangPersistedState> = {
     },
     offlineSettlementHook: {
       onOfflineChuThienSettled(offlineSeconds, state, ctx) {
-        if (!ctx || ctx.cultivationId !== 'wudang_thuan_duong_vo_cuc' || ctx.satKhi > 0) return
+        if (!ctx || ctx.satKhi > 0) return
+        const isPureMain =
+          (typeof ctx.mainHeartMethodId === 'string' && VO_DANG_PURE_HEART_METHOD_IDS.has(ctx.mainHeartMethodId)) ||
+          VO_DANG_PURE_HEART_METHOD_IDS.has(ctx.cultivationId)
+        if (!isPureMain) return
         const s = state as unknown as VoDangPersistedState
         if (s.taoHeartShattered) return
         const cycles = Math.floor(Math.max(0, offlineSeconds) / 28_800)

@@ -5,7 +5,7 @@
 import type { CombatBoxArchetype } from '../contracts/progression'
 import {
   ELEMENT_QUALIFICATION_KEYS,
-  QUALIFICATION_CAP_BY_REALM,
+  GLOBAL_QUALIFICATION_CAP,
   WEAPON_QUALIFICATION_KEYS,
   resolveQualificationProfile,
   type ElementQualificationKey,
@@ -13,7 +13,6 @@ import {
   type QualificationRequirement,
   type WeaponQualificationKey,
 } from '../contracts/qualifications'
-import type { RealmId } from '../foundation/realm'
 import { computeHyperbolicRate } from './HyperbolicRating'
 
 export const QUALIFICATION_SPECIALIZATION_CAP = 0.2
@@ -46,8 +45,8 @@ function clampNonNegativeFinite(value: number | undefined): number {
   return value
 }
 
-export function getQualificationCapForRealm(realmId: RealmId): number {
-  return QUALIFICATION_CAP_BY_REALM[realmId]
+export function getGlobalQualificationCap(): number {
+  return GLOBAL_QUALIFICATION_CAP
 }
 
 function getQualificationScaleK(zoneTierIndex = 0): number {
@@ -64,12 +63,17 @@ export function resolveArchetypeWeaponQualification(
   return explicit ?? ARCHETYPE_TO_WEAPON_QUALIFICATION[archetype]
 }
 
-export function isMeleeWeaponQualification(weaponKey: WeaponQualificationKey): boolean {
-  return weaponKey !== 'hidden_flute'
-}
-
 export function inferWeaponQualificationFromTemplateId(templateId: string): WeaponQualificationKey {
   const lower = templateId.toLowerCase()
+  if (
+    lower.includes('fist') ||
+    lower.includes('quyen') ||
+    lower.includes('ho_uyen') ||
+    lower.includes('thu_sao') ||
+    lower.includes('trien_thu')
+  ) {
+    return 'fist'
+  }
   if (lower.includes('dao') || lower.includes('blade') || lower.includes('saber')) return 'saber'
   if (lower.includes('jian') || lower.includes('kiem') || lower.includes('sword')) return 'sword'
   if (
@@ -80,10 +84,18 @@ export function inferWeaponQualificationFromTemplateId(templateId: string): Weap
   ) {
     return 'spear_staff'
   }
-  if (lower.includes('chuy') || lower.includes('trao') || lower.includes('dagger')) return 'dual_dagger'
+  if (
+    lower.includes('chuy') ||
+    lower.includes('trao') ||
+    lower.includes('doan') ||
+    lower.includes('dagger')
+  ) {
+    return 'dual_dagger'
+  }
   if (
     lower.includes('tieu') ||
     lower.includes('cham') ||
+    lower.includes('dich') ||
     lower.includes('flute') ||
     lower.includes('dart')
   ) {
@@ -92,21 +104,13 @@ export function inferWeaponQualificationFromTemplateId(templateId: string): Weap
   return 'sword'
 }
 
-export function isWeaponCompatibleWithSkill(
-  equippedWeapon: WeaponQualificationKey,
-  requiredWeapon: WeaponQualificationKey,
-): boolean {
-  return equippedWeapon === requiredWeapon
-}
-
 export function applyQualificationGains(input: {
   readonly profile?: QualificationProfile
-  readonly realmId: RealmId
   readonly weaponDeltas?: Partial<Readonly<Record<WeaponQualificationKey, number>>>
   readonly elementDeltas?: Partial<Readonly<Record<ElementQualificationKey, number>>>
 }): QualificationProfile {
   const next = resolveQualificationProfile(input.profile)
-  const cap = getQualificationCapForRealm(input.realmId)
+  const cap = GLOBAL_QUALIFICATION_CAP
 
   if (input.weaponDeltas) {
     for (const key of WEAPON_QUALIFICATION_KEYS) {

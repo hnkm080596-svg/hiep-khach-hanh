@@ -2,11 +2,22 @@
 // and idempotent 8h-capped offline cultivation settlement reports.
 
 import { z } from 'zod'
+import { ORIGIN_IDS } from '../../data/character/originsCatalog'
+import { preprocessOptionalCharacterNameNfc } from '../foundation/characterName'
 import { EXTENDED_MAX_OFFLINE_SECONDS } from '../foundation/clock'
 import { REALM_IDS } from '../foundation/realm'
 import { COMPASS_DIRECTIONS } from '../foundation/spatial25d'
+import { bodyChaptersV3StateSchema } from '../body/BodyMeridiansV3'
+import { duongThanhStateSchema } from '../duong-thanh/DuongThanhSystem'
+import { resourcePoolsV3StateSchema } from '../economy/ResourcePoolsV3'
+import { equipmentV3StateSchema } from '../equipment/EquipmentV3Module'
+import { sixArtsHomesteadStateSchema } from '../homestead/HomesteadSystem'
+import { mingJiPersistedStateSchema } from '../mingji/MingJiSystem'
+import { unitStatsLayer0StateSchema } from '../stats/UnitStatsModule'
+import { xinfaPersistedStateSchema } from '../xinfa/XinfaContracts'
 import { overworldAnchorSchema } from './breakthrough'
 import { SAFE_ASSET_PACK_ID_RE, worldPointSchema } from './combat'
+import { weaponQualificationKeySchema } from './qualifications'
 import { dungeonRewardSliceSchema } from './dungeonReward'
 import { equipmentSliceSchema } from './equipment'
 import { jianghuProfileSchema } from './jianghu'
@@ -26,6 +37,10 @@ export const clockSliceSchema = z
     lastSavedWallMs: z.number().finite().nonnegative(),
     lastSettledAtMs: z.number().finite().nonnegative(),
     totalPlaySeconds: z.number().finite().nonnegative(),
+    worldTimeOfDay01: z.number().finite().min(0).lt(1).optional(),
+    worldDayCount: z.number().int().min(1).optional(),
+    playedDayCount: z.number().int().min(1).optional(),
+    lastPlayedDayKey: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   })
   .strict()
 
@@ -40,12 +55,26 @@ export const playerSliceSchema = z
     totalInsightGained: z.number().finite().nonnegative(),
     combatExp: z.number().finite().nonnegative(),
     professionExp: z.number().finite().nonnegative(),
-    chuThienRemainderSeconds: z.number().finite().min(0).lt(60),
+    chuThienRemainderSeconds: z.number().finite().min(0).lt(1440),
+    isCultivatingChuThien: z.boolean().optional(),
+    onlineChuThienUtcDay: z.number().int().nonnegative().optional(),
+    onlineChuThienSecToday: z.number().finite().nonnegative().optional(),
     insightPerSecondBase: z.number().finite().nonnegative(),
     staminaCurrent: z.number().finite().nonnegative(),
     staminaMax: z.number().finite().positive(),
     staminaLastRefillMs: z.number().finite().nonnegative(),
-    spritePackId: z.string().regex(SAFE_ASSET_PACK_ID_RE),
+    spritePackId: z
+      .string()
+      .regex(SAFE_ASSET_PACK_ID_RE)
+      .transform((): string => 'hero_mortal_auth'),
+    characterName: z.preprocess(preprocessOptionalCharacterNameNfc, z.string().min(1).max(24).optional()),
+    gender: z.enum(['male', 'female']).optional(),
+    hairId: z.string().min(1).max(64).optional(),
+    outfitId: z.string().min(1).max(64).optional(),
+    originId: z.enum(ORIGIN_IDS).optional(),
+    starterWeaponType: weaponQualificationKeySchema.optional(),
+    characterCreated: z.boolean().optional(),
+    realmRecalibratedV35: z.boolean().optional(),
     jianghu: jianghuProfileSchema.optional(),
   })
   .strict()
@@ -89,6 +118,7 @@ export const combatSliceSchema = z
     equippedCombatKitId: z.string().min(1),
     skillLevels: z.record(z.string().min(1), z.number().int().min(1).max(10)),
     autoCombatEnabled: z.boolean(),
+    autoCombatModeV2: z.boolean().optional(),
     autoCastBySlot: z
       .object({
         auto: z.boolean(),
@@ -129,7 +159,7 @@ export const offlineSettlementReportSchema = z
     chuThienMinorGained: z.number().int().nonnegative(),
     chuThienMajorGained: z.number().int().nonnegative(),
     chuThienPerfectGained: z.number().int().nonnegative(),
-    chuThienRemainderSeconds: z.number().finite().min(0).lt(60),
+    chuThienRemainderSeconds: z.number().finite().min(0).lt(1440),
     nguCanDelta: nguCanDeltaSchema,
   })
   .strict()
@@ -150,6 +180,14 @@ export const saveV1SlicesBundleSchema = z
     wuxiaContent: wuxiaContentSliceSchema.optional(),
     dungeonReward: dungeonRewardSliceSchema.optional(),
     multiplayer: multiplayerSliceSchema.optional(),
+    unitStatsV3: unitStatsLayer0StateSchema.optional(),
+    resourcePools: resourcePoolsV3StateSchema.optional(),
+    bodyChaptersV3: bodyChaptersV3StateSchema.optional(),
+    equipmentV3: equipmentV3StateSchema.optional(),
+    xinfaV3: xinfaPersistedStateSchema.optional(),
+    duongThanh: duongThanhStateSchema.optional(),
+    sixArtsHomestead: sixArtsHomesteadStateSchema.optional(),
+    mingJi: mingJiPersistedStateSchema.optional(),
   })
   .strict()
 
