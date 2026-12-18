@@ -16,7 +16,7 @@ import type { SessionCoordinator } from '@/core/orchestration/SessionCoordinator
 import { resolveWorldClockState } from '@/core/world/WorldClock'
 import type { MountedPhaserHost } from '@/game/PhaserHost'
 import { resolveActivityPreloadPacksFor } from '@/game/ws3d/ws3dActivityPreload'
-import { defaultSupabaseKyNgoService } from '@/services/supabase/SupabaseKyNgoService'
+import { defaultKyNgoService } from '@/services/ky-ngo/KyNgoServiceFactory'
 import type { useWorldHudStore } from '@/stores/worldHudStore'
 import type { LacThuPuzzleCompletionPayload } from './ky-ngo/LacThu9PuzzleModal.vue'
 import {
@@ -111,7 +111,7 @@ export function createWorldKyNgoController(deps: {
       for (const z of zones) {
         if (z.unlockStoryFlag) unlockFlagById[z.id] = z.unlockStoryFlag
       }
-      const res = await defaultSupabaseKyNgoService.rollOrFetchSpawn({
+      const res = await defaultKyNgoService.rollOrFetchSpawn({
         worldMode: kyNgoSnap.worldMode,
         slice: kyNgoSnap.slice,
         userId: deps.hudStore.onlineUserId || 'guest',
@@ -187,7 +187,7 @@ export function createWorldKyNgoController(deps: {
       return coord.resolveKyNgoChoice(choiceId, opts).outcome
     }
     const slices = coord.getDetachedSlices()
-    const remoteOutcome = await defaultSupabaseKyNgoService.resolveAttempt({
+    const remoteOutcome = await defaultKyNgoService.resolveAttempt({
       worldMode: kyNgoSnap.worldMode,
       slice: kyNgoSnap.slice,
       choiceId,
@@ -476,7 +476,7 @@ export function createWorldKyNgoController(deps: {
         if (snap.worldMode === 'solo') {
           coord.consumeActiveKyNgoSpawn(reason)
         } else {
-          const res = await defaultSupabaseKyNgoService.consumeOnAbort({
+          const res = await defaultKyNgoService.consumeOnAbort({
             worldMode: snap.worldMode,
             slice: snap.slice,
             nowMs: coord.timeAuthority.now(),

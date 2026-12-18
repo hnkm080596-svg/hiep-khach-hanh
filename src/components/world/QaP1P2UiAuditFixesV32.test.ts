@@ -21,7 +21,7 @@ import { thieuLamModule } from '@/core/sect/modules/thieu_lam/thieuLamModule'
 import { createEquipmentItemInstance } from '@/data/equipment/gemsAndItemsCatalog'
 import en from '@/locales/en.json'
 import viLocale from '@/locales/vi.json'
-import type { SupabaseConsignmentService } from '@/services/supabase/SupabaseConsignmentService'
+import type { OnlineConsignmentServicePort } from '@/services/market/ConsignmentServiceFactory'
 import { useWorldHudStore } from '@/stores/worldHudStore'
 
 function mountReactive(
@@ -127,7 +127,7 @@ describe('Deep QA P1 & P2 UI & Controller Audit Fixes (v3.2)', () => {
           creditedSilver: 320,
           itemPayload: { materialId: 'quang_sat', quantity: 99 },
         }),
-    } as unknown as SupabaseConsignmentService
+    } as unknown as OnlineConsignmentServicePort
 
     const m4 = createWorldM4Controller({
       hudStore,

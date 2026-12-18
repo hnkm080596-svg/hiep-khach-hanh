@@ -1,8 +1,13 @@
-// Detects whether a stored auth session or local Save v3 exists for one-click Continue.
+// Detects whether a stored auth session or local Save v3 exists for one-click Continue across Backend 1A ('local' | 'firebase').
 
 import type { AuthSession } from '@/services/auth/AuthService'
-import { isCloudOnlySaveMode } from '@/services/firebase/FirebaseConfig'
-import { clearFirebaseSession } from '@/services/firebase/FirebaseSession'
+import { clearLocalAuthSession, readLocalAuthSession } from '@/services/auth/MockAuthService'
+import { resolveBackendMode } from '@/services/backend/BackendMode'
+import {
+  isCloudOnlySaveMode,
+  type FirebaseEnv,
+} from '@/services/firebase/FirebaseConfig'
+import { clearFirebaseSession, readFirebaseSession } from '@/services/firebase/FirebaseSession'
 import {
   clearSharedCloudMemoryStorage,
   LocalSaveRepository,
@@ -10,7 +15,6 @@ import {
   resolveLocalSaveKey,
 } from '@/services/save/LocalSaveRepository'
 import { SaveCoordinator } from '@/services/save/SaveCoordinator'
-import { clearSupabaseSession, readSupabaseSession } from '@/services/supabase/SupabaseSession'
 
 export interface LocalCharacterSaveStatus {
   readonly completed: boolean
@@ -33,6 +37,25 @@ export function inspectLocalCharacterSave(
   }
 }
 
+export function readStoredBackendAuthSession(env?: FirebaseEnv): AuthSession | null {
+  const mode = resolveBackendMode(env)
+  if (mode === 'firebase') {
+    const fb = readFirebaseSession()
+    if (!fb || !fb.uid.trim()) return null
+    return {
+      sessionId: `firebase_${fb.uid.trim()}`,
+      mode: 'login',
+      userId: fb.uid.trim(),
+      loginId: fb.loginId,
+    }
+  }
+  return readLocalAuthSession()
+}
+
+export function hasValidStoredBackendSession(env?: FirebaseEnv): boolean {
+  return readStoredBackendAuthSession(env) !== null
+}
+
 export interface ResumeCandidate {
   readonly session: AuthSession
   readonly name: string
@@ -42,13 +65,13 @@ export interface ResumeCandidate {
 
 const RESET_NOTICE_KEY = 'hiep_khach_hanh.reset_notice.v1'
 
-export function readResumeCandidate(): ResumeCandidate | null {
-  if (isCloudOnlySaveMode()) {
+export function readResumeCandidate(env?: FirebaseEnv): ResumeCandidate | null {
+  if (isCloudOnlySaveMode(env)) {
     return null
   }
-  const stored = readSupabaseSession()
+  const stored = readStoredBackendAuthSession(env)
   const saveResult = new LocalSaveRepository(
-    resolveActiveSaveStorage(),
+    resolveActiveSaveStorage(env),
     resolveLocalSaveKey(stored?.userId, stored?.mode),
   ).loadEnvelope()
   const hasLocalSave = saveResult.ok && saveResult.raw !== null
@@ -60,9 +83,9 @@ export function readResumeCandidate(): ResumeCandidate | null {
   const session: AuthSession = stored
     ? {
         sessionId: stored.sessionId,
-        mode: stored.mode ?? 'guest',
+        mode: stored.mode,
         userId: stored.userId,
-        loginId: stored.loginId ?? stored.pendingUpgrade?.loginId,
+        loginId: stored.loginId,
       }
     : {
         sessionId: crypto.randomUUID(),
@@ -73,23 +96,28 @@ export function readResumeCandidate(): ResumeCandidate | null {
     session,
     name: stored?.loginId ?? '',
     stored: Boolean(stored),
-    pendingUpgradeLoginId: stored?.pendingUpgrade?.loginId,
   }
 }
 
-export function clearSavedJourneyForReset(userId?: string | null, authMode?: string | null): void {
-  if (isCloudOnlySaveMode()) {
+export function clearSavedJourneyForReset(
+  userId?: string | null,
+  authMode?: string | null,
+  env?: FirebaseEnv,
+): void {
+  if (isCloudOnlySaveMode(env)) {
     clearSharedCloudMemoryStorage()
     clearFirebaseSession()
-    clearSupabaseSession()
+    clearLocalAuthSession()
     return
   }
-  const stored = readSupabaseSession()
+  const stored = readStoredBackendAuthSession(env)
   const resolvedMode = authMode ?? stored?.mode
   const resolvedUserId = userId ?? stored?.userId
-  new LocalSaveRepository(resolveActiveSaveStorage(), resolveLocalSaveKey(resolvedUserId, resolvedMode)).clear()
-  if (stored?.mode === 'guest') {
-    clearSupabaseSession()
+  new LocalSaveRepository(resolveActiveSaveStorage(env), resolveLocalSaveKey(resolvedUserId, resolvedMode)).clear()
+  if (resolveBackendMode(env) === 'firebase') {
+    clearFirebaseSession()
+  } else {
+    clearLocalAuthSession()
   }
 }
 

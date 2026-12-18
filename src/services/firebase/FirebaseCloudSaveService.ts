@@ -4,7 +4,7 @@ import type {
   CloudSaveCheckpointInput,
   CloudSaveCheckpointResult,
   CloudSaveLoadResult,
-} from '@/services/supabase/SupabaseCloudSaveService'
+} from '@/services/save/CloudSaveContracts'
 import {
   ensureFreshFirebaseIdToken,
   forceRefreshFirebaseIdToken,

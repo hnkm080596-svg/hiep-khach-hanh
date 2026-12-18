@@ -11,97 +11,164 @@
       "pattern": "src/core/foundation/**",
       "layer": "foundation",
       "risk": "high",
-      "lenses": ["ownership", "save-integrity", "extensibility-intake", "boundary-security"]
+      "lenses": [
+        "ownership",
+        "save-integrity",
+        "extensibility-intake",
+        "boundary-security"
+      ]
     },
     {
       "pattern": "src/core/contracts/**",
       "layer": "foundation",
       "risk": "high",
-      "lenses": ["ownership", "save-integrity", "extensibility-intake", "boundary-security"]
+      "lenses": [
+        "ownership",
+        "save-integrity",
+        "extensibility-intake",
+        "boundary-security"
+      ]
     },
     {
       "pattern": "src/core/kernel/**",
       "layer": "foundation",
       "risk": "high",
-      "lenses": ["runtime-wiring", "ownership", "lifecycle-time", "save-integrity", "extensibility-intake"]
+      "lenses": [
+        "runtime-wiring",
+        "ownership",
+        "lifecycle-time",
+        "save-integrity",
+        "extensibility-intake"
+      ]
     },
     {
       "pattern": "src/core/pianxiang/**",
       "layer": "domain",
       "risk": "high",
-      "lenses": ["ownership", "domain-economy", "extensibility-intake"]
+      "lenses": [
+        "ownership",
+        "domain-economy",
+        "extensibility-intake"
+      ]
     },
     {
       "pattern": "src/core/xinfa/**",
       "layer": "domain",
       "risk": "high",
-      "lenses": ["ownership", "save-integrity", "domain-economy", "extensibility-intake"]
+      "lenses": [
+        "ownership",
+        "save-integrity",
+        "domain-economy",
+        "extensibility-intake"
+      ]
     },
     {
       "pattern": "src/core/ky-ngo/**",
       "layer": "domain",
       "risk": "high",
-      "lenses": ["ownership", "lifecycle-time", "save-integrity", "domain-economy", "online-authority"]
+      "lenses": [
+        "ownership",
+        "lifecycle-time",
+        "save-integrity",
+        "domain-economy",
+        "online-authority"
+      ]
     },
     {
       "pattern": "src/data/character/**",
       "layer": "data",
       "risk": "medium",
-      "lenses": ["domain-economy", "extensibility-intake", "boundary-security"]
+      "lenses": [
+        "domain-economy",
+        "extensibility-intake",
+        "boundary-security"
+      ]
     },
     {
       "pattern": "src/data/xinfa/**",
       "layer": "data",
       "risk": "medium",
-      "lenses": ["domain-economy", "extensibility-intake", "boundary-security"]
+      "lenses": [
+        "domain-economy",
+        "extensibility-intake",
+        "boundary-security"
+      ]
     },
     {
       "pattern": "src/core/mingji/**",
       "layer": "domain",
       "risk": "high",
-      "lenses": ["runtime-wiring", "ownership", "save-integrity", "domain-economy"]
+      "lenses": [
+        "runtime-wiring",
+        "ownership",
+        "save-integrity",
+        "domain-economy"
+      ]
     },
     {
       "pattern": "src/core/duong-thanh/**",
       "layer": "domain",
       "risk": "high",
-      "lenses": ["ownership", "lifecycle-time", "save-integrity", "domain-economy"]
+      "lenses": [
+        "ownership",
+        "lifecycle-time",
+        "save-integrity",
+        "domain-economy"
+      ]
     },
     {
       "pattern": "src/core/homestead/**",
       "layer": "domain",
       "risk": "high",
-      "lenses": ["runtime-wiring", "ownership", "lifecycle-time", "save-integrity", "domain-economy"]
+      "lenses": [
+        "runtime-wiring",
+        "ownership",
+        "lifecycle-time",
+        "save-integrity",
+        "domain-economy"
+      ]
     },
     {
       "pattern": "src/core/six-arts/**",
       "layer": "domain",
       "risk": "high",
-      "lenses": ["ownership", "lifecycle-time", "save-integrity", "domain-economy"]
+      "lenses": [
+        "ownership",
+        "lifecycle-time",
+        "save-integrity",
+        "domain-economy"
+      ]
     },
     {
       "pattern": "src/services/firebase/**",
       "layer": "orchestration",
       "risk": "high",
-      "lenses": ["ownership", "save-integrity", "boundary-security", "online-authority"]
-    },
-    {
-      "pattern": "src/services/supabase/**",
-      "layer": "orchestration",
-      "risk": "high",
-      "lenses": ["ownership", "save-integrity", "boundary-security", "online-authority"]
+      "lenses": [
+        "ownership",
+        "save-integrity",
+        "boundary-security",
+        "online-authority"
+      ]
     },
     {
       "pattern": "src/services/auth/**",
       "layer": "orchestration",
       "risk": "high",
-      "lenses": ["ownership", "save-integrity", "boundary-security"]
+      "lenses": [
+        "ownership",
+        "save-integrity",
+        "boundary-security"
+      ]
     },
     {
       "pattern": "src/composables/**",
       "layer": "presentation",
       "risk": "medium",
-      "lenses": ["runtime-wiring", "lifecycle-time", "presentation-boundary"]
+      "lenses": [
+        "runtime-wiring",
+        "lifecycle-time",
+        "presentation-boundary"
+      ]
     },
     {
       "pattern": "legacy/**",
@@ -113,511 +180,862 @@
       "pattern": "src/core/idle/**",
       "layer": "domain",
       "risk": "high",
-      "lenses": ["runtime-wiring", "ownership", "lifecycle-time", "save-integrity", "domain-economy"]
+      "lenses": [
+        "runtime-wiring",
+        "ownership",
+        "lifecycle-time",
+        "save-integrity",
+        "domain-economy"
+      ]
     },
     {
       "pattern": "src/core/stats/**",
       "layer": "domain",
       "risk": "high",
-      "lenses": ["ownership", "domain-economy", "extensibility-intake"]
+      "lenses": [
+        "ownership",
+        "domain-economy",
+        "extensibility-intake"
+      ]
     },
     {
       "pattern": "src/core/combat/**",
       "layer": "domain",
       "risk": "high",
-      "lenses": ["ownership", "domain-economy", "extensibility-intake"]
+      "lenses": [
+        "ownership",
+        "domain-economy",
+        "extensibility-intake"
+      ]
     },
     {
       "pattern": "src/core/sect/modules/**",
       "layer": "domain",
       "risk": "high",
-      "lenses": ["ownership", "domain-economy", "extensibility-intake", "save-integrity"]
+      "lenses": [
+        "ownership",
+        "domain-economy",
+        "extensibility-intake",
+        "save-integrity"
+      ]
     },
     {
       "pattern": "src/core/sect/*",
       "layer": "domain",
       "risk": "high",
-      "lenses": ["ownership", "extensibility-intake", "save-integrity"]
+      "lenses": [
+        "ownership",
+        "extensibility-intake",
+        "save-integrity"
+      ]
     },
     {
       "pattern": "src/core/cultivation/**",
       "layer": "domain",
       "risk": "high",
-      "lenses": ["runtime-wiring", "ownership", "lifecycle-time", "save-integrity", "domain-economy", "extensibility-intake"]
+      "lenses": [
+        "runtime-wiring",
+        "ownership",
+        "lifecycle-time",
+        "save-integrity",
+        "domain-economy",
+        "extensibility-intake"
+      ]
     },
     {
       "pattern": "src/core/heart-method/**",
       "layer": "domain",
       "risk": "high",
-      "lenses": ["ownership", "save-integrity", "domain-economy", "extensibility-intake"]
+      "lenses": [
+        "ownership",
+        "save-integrity",
+        "domain-economy",
+        "extensibility-intake"
+      ]
     },
     {
       "pattern": "src/core/nodes/**",
       "layer": "domain",
       "risk": "high",
-      "lenses": ["ownership", "save-integrity", "domain-economy", "extensibility-intake"]
+      "lenses": [
+        "ownership",
+        "save-integrity",
+        "domain-economy",
+        "extensibility-intake"
+      ]
     },
     {
       "pattern": "src/core/body/**",
       "layer": "domain",
       "risk": "high",
-      "lenses": ["ownership", "lifecycle-time", "save-integrity", "domain-economy", "extensibility-intake"]
+      "lenses": [
+        "ownership",
+        "lifecycle-time",
+        "save-integrity",
+        "domain-economy",
+        "extensibility-intake"
+      ]
     },
     {
       "pattern": "src/core/breakthrough/**",
       "layer": "systems",
       "risk": "high",
-      "lenses": ["runtime-wiring", "ownership", "lifecycle-time", "save-integrity", "domain-economy", "extensibility-intake"]
+      "lenses": [
+        "runtime-wiring",
+        "ownership",
+        "lifecycle-time",
+        "save-integrity",
+        "domain-economy",
+        "extensibility-intake"
+      ]
     },
     {
       "pattern": "src/core/character/**",
       "layer": "domain",
       "risk": "medium",
-      "lenses": ["ownership", "save-integrity", "extensibility-intake"]
+      "lenses": [
+        "ownership",
+        "save-integrity",
+        "extensibility-intake"
+      ]
     },
     {
       "pattern": "src/core/talent/**",
       "layer": "domain",
       "risk": "high",
-      "lenses": ["ownership", "save-integrity", "domain-economy", "extensibility-intake"]
+      "lenses": [
+        "ownership",
+        "save-integrity",
+        "domain-economy",
+        "extensibility-intake"
+      ]
     },
     {
       "pattern": "src/core/equipment/**",
       "layer": "domain",
       "risk": "high",
-      "lenses": ["ownership", "save-integrity", "domain-economy", "extensibility-intake"]
+      "lenses": [
+        "ownership",
+        "save-integrity",
+        "domain-economy",
+        "extensibility-intake"
+      ]
     },
     {
       "pattern": "src/core/natal-weapon/**",
       "layer": "domain",
       "risk": "high",
-      "lenses": ["runtime-wiring", "ownership", "save-integrity", "domain-economy", "extensibility-intake"]
+      "lenses": [
+        "runtime-wiring",
+        "ownership",
+        "save-integrity",
+        "domain-economy",
+        "extensibility-intake"
+      ]
     },
     {
       "pattern": "src/core/profession/**",
       "layer": "domain",
       "risk": "high",
-      "lenses": ["runtime-wiring", "ownership", "lifecycle-time", "save-integrity", "domain-economy"]
+      "lenses": [
+        "runtime-wiring",
+        "ownership",
+        "lifecycle-time",
+        "save-integrity",
+        "domain-economy"
+      ]
     },
     {
       "pattern": "src/core/economy/**",
       "layer": "domain",
       "risk": "high",
-      "lenses": ["ownership", "lifecycle-time", "save-integrity", "domain-economy", "boundary-security"]
+      "lenses": [
+        "ownership",
+        "lifecycle-time",
+        "save-integrity",
+        "domain-economy",
+        "boundary-security"
+      ]
     },
     {
       "pattern": "src/core/market/**",
       "layer": "systems",
       "risk": "high",
-      "lenses": ["ownership", "lifecycle-time", "save-integrity", "domain-economy", "boundary-security"]
+      "lenses": [
+        "ownership",
+        "lifecycle-time",
+        "save-integrity",
+        "domain-economy",
+        "boundary-security"
+      ]
     },
     {
       "pattern": "src/core/world/**",
       "layer": "systems",
       "risk": "high",
-      "lenses": ["runtime-wiring", "ownership", "lifecycle-time", "presentation-boundary", "extensibility-intake"]
+      "lenses": [
+        "runtime-wiring",
+        "ownership",
+        "lifecycle-time",
+        "presentation-boundary",
+        "extensibility-intake"
+      ]
     },
     {
       "pattern": "src/core/npc/**",
       "layer": "systems",
       "risk": "high",
-      "lenses": ["runtime-wiring", "ownership", "domain-economy", "boundary-security"]
+      "lenses": [
+        "runtime-wiring",
+        "ownership",
+        "domain-economy",
+        "boundary-security"
+      ]
     },
     {
       "pattern": "src/core/quest/**",
       "layer": "systems",
       "risk": "high",
-      "lenses": ["runtime-wiring", "ownership", "lifecycle-time", "domain-economy", "boundary-security"]
+      "lenses": [
+        "runtime-wiring",
+        "ownership",
+        "lifecycle-time",
+        "domain-economy",
+        "boundary-security"
+      ]
     },
     {
       "pattern": "src/core/achievement/**",
       "layer": "domain",
       "risk": "medium",
-      "lenses": ["ownership", "domain-economy", "boundary-security"]
+      "lenses": [
+        "ownership",
+        "domain-economy",
+        "boundary-security"
+      ]
     },
     {
       "pattern": "src/core/cosmetic/**",
       "layer": "domain",
       "risk": "high",
-      "lenses": ["ownership", "domain-economy", "boundary-security"]
+      "lenses": [
+        "ownership",
+        "domain-economy",
+        "boundary-security"
+      ]
     },
     {
       "pattern": "src/core/reward/**",
       "layer": "domain",
       "risk": "high",
-      "lenses": ["runtime-wiring", "ownership", "lifecycle-time", "save-integrity", "domain-economy"]
+      "lenses": [
+        "runtime-wiring",
+        "ownership",
+        "lifecycle-time",
+        "save-integrity",
+        "domain-economy"
+      ]
     },
     {
       "pattern": "src/core/dungeon/**",
       "layer": "systems",
       "risk": "high",
-      "lenses": ["runtime-wiring", "ownership", "lifecycle-time", "save-integrity", "domain-economy"]
+      "lenses": [
+        "runtime-wiring",
+        "ownership",
+        "lifecycle-time",
+        "save-integrity",
+        "domain-economy"
+      ]
     },
     {
       "pattern": "src/core/convoy/**",
       "layer": "systems",
       "risk": "high",
-      "lenses": ["runtime-wiring", "ownership", "lifecycle-time", "save-integrity", "domain-economy"]
+      "lenses": [
+        "runtime-wiring",
+        "ownership",
+        "lifecycle-time",
+        "save-integrity",
+        "domain-economy"
+      ]
     },
     {
       "pattern": "src/core/multiplayer/**",
       "layer": "systems",
       "risk": "high",
-      "lenses": ["runtime-wiring", "ownership", "lifecycle-time", "save-integrity", "domain-economy", "boundary-security"]
+      "lenses": [
+        "runtime-wiring",
+        "ownership",
+        "lifecycle-time",
+        "save-integrity",
+        "domain-economy",
+        "boundary-security"
+      ]
     },
     {
       "pattern": "src/core/world-combat/**",
       "layer": "systems",
       "risk": "high",
-      "lenses": ["runtime-wiring", "ownership", "lifecycle-time", "domain-economy", "extensibility-intake"]
+      "lenses": [
+        "runtime-wiring",
+        "ownership",
+        "lifecycle-time",
+        "domain-economy",
+        "extensibility-intake"
+      ]
     },
     {
       "pattern": "src/core/orchestration/**",
       "layer": "orchestration",
       "risk": "high",
-      "lenses": ["runtime-wiring", "ownership", "lifecycle-time", "save-integrity"]
+      "lenses": [
+        "runtime-wiring",
+        "ownership",
+        "lifecycle-time",
+        "save-integrity"
+      ]
     },
     {
       "pattern": "src/services/save/**",
       "layer": "orchestration",
       "risk": "high",
-      "lenses": ["ownership", "lifecycle-time", "save-integrity", "boundary-security"]
+      "lenses": [
+        "ownership",
+        "lifecycle-time",
+        "save-integrity",
+        "boundary-security"
+      ]
     },
     {
       "pattern": "src/services/multiplayer/**",
       "layer": "orchestration",
       "risk": "high",
-      "lenses": ["runtime-wiring", "ownership", "lifecycle-time", "boundary-security"]
+      "lenses": [
+        "runtime-wiring",
+        "ownership",
+        "lifecycle-time",
+        "boundary-security"
+      ]
     },
     {
       "pattern": "src/data/maps/**",
       "layer": "data",
       "risk": "medium",
-      "lenses": ["extensibility-intake", "boundary-security"]
+      "lenses": [
+        "extensibility-intake",
+        "boundary-security"
+      ]
     },
     {
       "pattern": "src/data/martial-arts/**",
       "layer": "data",
       "risk": "medium",
-      "lenses": ["domain-economy", "extensibility-intake", "boundary-security"]
+      "lenses": [
+        "domain-economy",
+        "extensibility-intake",
+        "boundary-security"
+      ]
     },
     {
       "pattern": "src/data/enemies/**",
       "layer": "data",
       "risk": "medium",
-      "lenses": ["domain-economy", "extensibility-intake", "boundary-security"]
+      "lenses": [
+        "domain-economy",
+        "extensibility-intake",
+        "boundary-security"
+      ]
     },
     {
       "pattern": "src/data/heart-methods/**",
       "layer": "data",
       "risk": "medium",
-      "lenses": ["domain-economy", "extensibility-intake", "boundary-security"]
+      "lenses": [
+        "domain-economy",
+        "extensibility-intake",
+        "boundary-security"
+      ]
     },
     {
       "pattern": "src/data/talents/**",
       "layer": "data",
       "risk": "medium",
-      "lenses": ["domain-economy", "extensibility-intake", "boundary-security"]
+      "lenses": [
+        "domain-economy",
+        "extensibility-intake",
+        "boundary-security"
+      ]
     },
     {
       "pattern": "src/data/equipment/**",
       "layer": "data",
       "risk": "medium",
-      "lenses": ["domain-economy", "extensibility-intake", "boundary-security"]
+      "lenses": [
+        "domain-economy",
+        "extensibility-intake",
+        "boundary-security"
+      ]
     },
     {
       "pattern": "src/data/natal-weapon/**",
       "layer": "data",
       "risk": "medium",
-      "lenses": ["domain-economy", "extensibility-intake", "boundary-security"]
+      "lenses": [
+        "domain-economy",
+        "extensibility-intake",
+        "boundary-security"
+      ]
     },
     {
       "pattern": "src/data/professions/**",
       "layer": "data",
       "risk": "medium",
-      "lenses": ["domain-economy", "extensibility-intake", "boundary-security"]
+      "lenses": [
+        "domain-economy",
+        "extensibility-intake",
+        "boundary-security"
+      ]
     },
     {
       "pattern": "src/data/body/**",
       "layer": "data",
       "risk": "medium",
-      "lenses": ["domain-economy", "extensibility-intake", "boundary-security"]
+      "lenses": [
+        "domain-economy",
+        "extensibility-intake",
+        "boundary-security"
+      ]
     },
     {
       "pattern": "src/data/shops/**",
       "layer": "data",
       "risk": "medium",
-      "lenses": ["domain-economy", "extensibility-intake", "boundary-security"]
+      "lenses": [
+        "domain-economy",
+        "extensibility-intake",
+        "boundary-security"
+      ]
     },
     {
       "pattern": "src/data/quests/**",
       "layer": "data",
       "risk": "medium",
-      "lenses": ["domain-economy", "extensibility-intake", "boundary-security"]
+      "lenses": [
+        "domain-economy",
+        "extensibility-intake",
+        "boundary-security"
+      ]
     },
     {
       "pattern": "src/data/cosmetics/**",
       "layer": "data",
       "risk": "medium",
-      "lenses": ["domain-economy", "extensibility-intake", "boundary-security"]
+      "lenses": [
+        "domain-economy",
+        "extensibility-intake",
+        "boundary-security"
+      ]
     },
     {
       "pattern": "src/data/dungeons/**",
       "layer": "data",
       "risk": "medium",
-      "lenses": ["domain-economy", "extensibility-intake", "boundary-security"]
+      "lenses": [
+        "domain-economy",
+        "extensibility-intake",
+        "boundary-security"
+      ]
     },
     {
       "pattern": "src/data/world/**",
       "layer": "data",
       "risk": "medium",
-      "lenses": ["extensibility-intake", "boundary-security"]
+      "lenses": [
+        "extensibility-intake",
+        "boundary-security"
+      ]
     },
     {
       "pattern": "src/data/npcs/**",
       "layer": "data",
       "risk": "medium",
-      "lenses": ["domain-economy", "extensibility-intake", "boundary-security"]
+      "lenses": [
+        "domain-economy",
+        "extensibility-intake",
+        "boundary-security"
+      ]
     },
     {
       "pattern": "src/locales/**",
       "layer": "data",
       "risk": "low",
-      "lenses": ["presentation-boundary"]
+      "lenses": [
+        "presentation-boundary"
+      ]
     },
     {
       "pattern": "src/stores/**",
       "layer": "orchestration",
       "risk": "high",
-      "lenses": ["runtime-wiring", "ownership", "lifecycle-time", "presentation-boundary"]
+      "lenses": [
+        "runtime-wiring",
+        "ownership",
+        "lifecycle-time",
+        "presentation-boundary"
+      ]
     },
     {
       "pattern": "src/game/**",
       "layer": "presentation",
       "risk": "high",
-      "lenses": ["runtime-wiring", "lifecycle-time", "presentation-boundary", "extensibility-intake"]
+      "lenses": [
+        "runtime-wiring",
+        "lifecycle-time",
+        "presentation-boundary",
+        "extensibility-intake"
+      ]
     },
     {
       "pattern": "src/components/progression/**",
       "layer": "presentation",
       "risk": "medium",
-      "lenses": ["runtime-wiring", "presentation-boundary"]
+      "lenses": [
+        "runtime-wiring",
+        "presentation-boundary"
+      ]
     },
     {
       "pattern": "src/components/sect/**",
       "layer": "presentation",
       "risk": "medium",
-      "lenses": ["runtime-wiring", "presentation-boundary", "extensibility-intake"]
+      "lenses": [
+        "runtime-wiring",
+        "presentation-boundary",
+        "extensibility-intake"
+      ]
     },
     {
       "pattern": "src/components/equipment/**",
       "layer": "presentation",
       "risk": "medium",
-      "lenses": ["runtime-wiring", "presentation-boundary"]
+      "lenses": [
+        "runtime-wiring",
+        "presentation-boundary"
+      ]
     },
     {
       "pattern": "src/components/profession/**",
       "layer": "presentation",
       "risk": "medium",
-      "lenses": ["runtime-wiring", "presentation-boundary"]
+      "lenses": [
+        "runtime-wiring",
+        "presentation-boundary"
+      ]
     },
     {
       "pattern": "src/components/jianghu/**",
       "layer": "presentation",
       "risk": "medium",
-      "lenses": ["runtime-wiring", "presentation-boundary"]
+      "lenses": [
+        "runtime-wiring",
+        "presentation-boundary"
+      ]
     },
     {
       "pattern": "src/components/dungeon/**",
       "layer": "presentation",
       "risk": "medium",
-      "lenses": ["runtime-wiring", "presentation-boundary"]
+      "lenses": [
+        "runtime-wiring",
+        "presentation-boundary"
+      ]
     },
     {
       "pattern": "src/components/convoy/**",
       "layer": "presentation",
       "risk": "medium",
-      "lenses": ["runtime-wiring", "presentation-boundary"]
+      "lenses": [
+        "runtime-wiring",
+        "presentation-boundary"
+      ]
     },
     {
       "pattern": "src/components/fx/**",
       "layer": "presentation",
       "risk": "medium",
-      "lenses": ["runtime-wiring", "lifecycle-time", "presentation-boundary"]
+      "lenses": [
+        "runtime-wiring",
+        "lifecycle-time",
+        "presentation-boundary"
+      ]
     },
     {
       "pattern": "src/components/multiplayer/**",
       "layer": "presentation",
       "risk": "medium",
-      "lenses": ["runtime-wiring", "presentation-boundary"]
+      "lenses": [
+        "runtime-wiring",
+        "presentation-boundary"
+      ]
     },
     {
       "pattern": "src/components/breakthrough/**",
       "layer": "presentation",
       "risk": "high",
-      "lenses": ["runtime-wiring", "lifecycle-time", "presentation-boundary"]
+      "lenses": [
+        "runtime-wiring",
+        "lifecycle-time",
+        "presentation-boundary"
+      ]
     },
     {
       "pattern": "src/components/homestead/**",
       "layer": "presentation",
       "risk": "medium",
-      "lenses": ["runtime-wiring", "presentation-boundary"]
+      "lenses": [
+        "runtime-wiring",
+        "presentation-boundary"
+      ]
     },
     {
       "pattern": "src/ui/**",
       "layer": "presentation",
       "risk": "medium",
-      "lenses": ["presentation-boundary", "extensibility-intake"]
+      "lenses": [
+        "presentation-boundary",
+        "extensibility-intake"
+      ]
     },
     {
       "pattern": "src/assets/**",
       "layer": "presentation",
       "risk": "low",
-      "lenses": ["presentation-boundary", "extensibility-intake"]
+      "lenses": [
+        "presentation-boundary",
+        "extensibility-intake"
+      ]
     },
     {
       "pattern": "src/components/common/**",
       "layer": "presentation",
       "risk": "medium",
-      "lenses": ["runtime-wiring", "presentation-boundary", "extensibility-intake"]
+      "lenses": [
+        "runtime-wiring",
+        "presentation-boundary",
+        "extensibility-intake"
+      ]
     },
     {
       "pattern": "src/components/shell/**",
       "layer": "presentation",
       "risk": "high",
-      "lenses": ["runtime-wiring", "lifecycle-time", "presentation-boundary"]
+      "lenses": [
+        "runtime-wiring",
+        "lifecycle-time",
+        "presentation-boundary"
+      ]
     },
     {
       "pattern": "src/components/world/**",
       "layer": "presentation",
       "risk": "high",
-      "lenses": ["runtime-wiring", "lifecycle-time", "presentation-boundary"]
+      "lenses": [
+        "runtime-wiring",
+        "lifecycle-time",
+        "presentation-boundary"
+      ]
     },
     {
       "pattern": "src/components/onboarding/**",
       "layer": "presentation",
       "risk": "medium",
-      "lenses": ["runtime-wiring", "presentation-boundary"]
+      "lenses": [
+        "runtime-wiring",
+        "presentation-boundary"
+      ]
     },
     {
       "pattern": "src/components/scenes/login/**",
       "layer": "presentation",
       "risk": "medium",
-      "lenses": ["runtime-wiring", "presentation-boundary"]
+      "lenses": [
+        "runtime-wiring",
+        "presentation-boundary"
+      ]
     },
     {
       "pattern": "src/components/**",
       "layer": "presentation",
       "risk": "medium",
-      "lenses": ["runtime-wiring", "presentation-boundary"]
+      "lenses": [
+        "runtime-wiring",
+        "presentation-boundary"
+      ]
     },
     {
       "pattern": "src/presentation/**",
       "layer": "presentation",
       "risk": "medium",
-      "lenses": ["presentation-boundary", "boundary-security", "extensibility-intake"]
+      "lenses": [
+        "presentation-boundary",
+        "boundary-security",
+        "extensibility-intake"
+      ]
     },
     {
       "pattern": "src/App.vue",
       "layer": "orchestration",
       "risk": "high",
-      "lenses": ["runtime-wiring", "lifecycle-time", "presentation-boundary"]
+      "lenses": [
+        "runtime-wiring",
+        "lifecycle-time",
+        "presentation-boundary"
+      ]
     },
     {
       "pattern": "src/main.ts",
       "layer": "orchestration",
       "risk": "high",
-      "lenses": ["runtime-wiring", "lifecycle-time", "presentation-boundary"]
+      "lenses": [
+        "runtime-wiring",
+        "lifecycle-time",
+        "presentation-boundary"
+      ]
     },
     {
       "pattern": "public/assets/**",
       "layer": "assets",
       "risk": "low",
-      "lenses": ["presentation-boundary", "boundary-security"]
+      "lenses": [
+        "presentation-boundary",
+        "boundary-security"
+      ]
     },
     {
       "pattern": "tools/map-creation-studio/**",
       "layer": "tooling",
       "risk": "medium",
-      "lenses": ["boundary-security", "presentation-boundary", "extensibility-intake"]
+      "lenses": [
+        "boundary-security",
+        "presentation-boundary",
+        "extensibility-intake"
+      ]
     },
     {
       "pattern": "tools/wuxia-sprite-pipeline/**",
       "layer": "tooling",
       "risk": "low",
-      "lenses": ["boundary-security", "extensibility-intake"]
+      "lenses": [
+        "boundary-security",
+        "extensibility-intake"
+      ]
     },
     {
       "pattern": "tools/ws3d-pipeline/**",
       "layer": "tooling",
       "risk": "low",
-      "lenses": ["boundary-security", "extensibility-intake"]
+      "lenses": [
+        "boundary-security",
+        "extensibility-intake"
+      ]
     },
     {
       "pattern": "tools/colong-unity-bakers/**",
       "layer": "tooling",
       "risk": "low",
-      "lenses": ["boundary-security", "extensibility-intake"]
+      "lenses": [
+        "boundary-security",
+        "extensibility-intake"
+      ]
     },
     {
       "pattern": "scripts/qa/**",
       "layer": "qa",
       "risk": "medium",
-      "lenses": ["runtime-wiring", "extensibility-intake"]
+      "lenses": [
+        "runtime-wiring",
+        "extensibility-intake"
+      ]
     },
     {
       "pattern": "scripts/proto/**",
       "layer": "tooling",
       "risk": "low",
-      "lenses": ["boundary-security", "extensibility-intake"]
+      "lenses": [
+        "boundary-security",
+        "extensibility-intake"
+      ]
     },
     {
       "pattern": "scripts/audio/**",
       "layer": "tooling",
       "risk": "low",
-      "lenses": ["boundary-security", "extensibility-intake"]
+      "lenses": [
+        "boundary-security",
+        "extensibility-intake"
+      ]
     },
     {
       "pattern": "scripts/ui/**",
       "layer": "tooling",
       "risk": "low",
-      "lenses": ["boundary-security", "extensibility-intake"]
+      "lenses": [
+        "boundary-security",
+        "extensibility-intake"
+      ]
     },
     {
       "pattern": "scripts/data/**",
       "layer": "tooling",
       "risk": "low",
-      "lenses": ["domain-economy", "extensibility-intake"]
+      "lenses": [
+        "domain-economy",
+        "extensibility-intake"
+      ]
     },
     {
       "pattern": "scripts/*",
       "layer": "tooling",
       "risk": "low",
-      "lenses": ["runtime-wiring", "boundary-security"]
+      "lenses": [
+        "runtime-wiring",
+        "boundary-security"
+      ]
     },
     {
       "pattern": "qa/**",
       "layer": "qa",
       "risk": "medium",
-      "lenses": ["runtime-wiring", "extensibility-intake"]
+      "lenses": [
+        "runtime-wiring",
+        "extensibility-intake"
+      ]
     },
     {
       "pattern": ".github/**",
       "layer": "config",
       "risk": "medium",
-      "lenses": ["runtime-wiring", "boundary-security"]
+      "lenses": [
+        "runtime-wiring",
+        "boundary-security"
+      ]
     },
     {
       "pattern": ".githooks/**",
       "layer": "qa",
       "risk": "low",
-      "lenses": ["runtime-wiring"]
+      "lenses": [
+        "runtime-wiring"
+      ]
     },
     {
       "pattern": "tests/**",
       "layer": "tests",
       "risk": "low",
-      "lenses": ["runtime-wiring"]
+      "lenses": [
+        "runtime-wiring"
+      ]
     },
     {
       "pattern": "docs/**",
@@ -641,43 +1059,62 @@
       "pattern": "AGENTS.md",
       "layer": "config",
       "risk": "low",
-      "lenses": ["extensibility-intake"]
+      "lenses": [
+        "extensibility-intake"
+      ]
     },
     {
       "pattern": "package.json",
       "layer": "config",
       "risk": "medium",
-      "lenses": ["runtime-wiring", "boundary-security"]
+      "lenses": [
+        "runtime-wiring",
+        "boundary-security"
+      ]
     },
     {
       "pattern": "package-lock.json",
       "layer": "config",
       "risk": "low",
-      "lenses": ["boundary-security"]
+      "lenses": [
+        "boundary-security"
+      ]
     },
     {
       "pattern": "vite.config.ts",
       "layer": "config",
       "risk": "medium",
-      "lenses": ["runtime-wiring", "boundary-security", "extensibility-intake"]
+      "lenses": [
+        "runtime-wiring",
+        "boundary-security",
+        "extensibility-intake"
+      ]
     },
     {
       "pattern": "playwright.config.ts",
       "layer": "config",
       "risk": "low",
-      "lenses": ["runtime-wiring", "boundary-security"]
+      "lenses": [
+        "runtime-wiring",
+        "boundary-security"
+      ]
     },
     {
       "pattern": ".env.example",
       "layer": "config",
       "risk": "low",
-      "lenses": ["boundary-security"]
+      "lenses": [
+        "boundary-security"
+      ]
     },
     {
       "pattern": "index.html",
       "layer": "config",
       "risk": "low",
-      "lenses": ["runtime-wiring", "boundary-security"]
+      "lenses": [
+        "runtime-wiring",
+        "boundary-security"
+      ]
     },
     {
       "pattern": "env.d.ts",
@@ -689,19 +1126,27 @@
       "pattern": "eslint.config.js",
       "layer": "config",
       "risk": "medium",
-      "lenses": ["runtime-wiring", "extensibility-intake"]
+      "lenses": [
+        "runtime-wiring",
+        "extensibility-intake"
+      ]
     },
     {
       "pattern": "knip.json",
       "layer": "config",
       "risk": "low",
-      "lenses": ["runtime-wiring"]
+      "lenses": [
+        "runtime-wiring"
+      ]
     },
     {
       "pattern": ".dependency-cruiser.cjs",
       "layer": "config",
       "risk": "medium",
-      "lenses": ["ownership", "extensibility-intake"]
+      "lenses": [
+        "ownership",
+        "extensibility-intake"
+      ]
     },
     {
       "pattern": ".prettierrc.json",
@@ -713,7 +1158,9 @@
       "pattern": ".gitignore",
       "layer": "config",
       "risk": "low",
-      "lenses": ["boundary-security"]
+      "lenses": [
+        "boundary-security"
+      ]
     },
     {
       "pattern": ".gitattributes",
@@ -725,43 +1172,109 @@
       "pattern": "tsconfig*.json",
       "layer": "config",
       "risk": "low",
-      "lenses": ["runtime-wiring"]
+      "lenses": [
+        "runtime-wiring"
+      ]
     },
     {
       "pattern": "firebase.json",
       "layer": "config",
       "risk": "low",
-      "lenses": ["runtime-wiring", "boundary-security"]
+      "lenses": [
+        "runtime-wiring",
+        "boundary-security"
+      ]
     },
     {
       "pattern": "firestore.rules",
       "layer": "config",
       "risk": "high",
-      "lenses": ["save-integrity", "boundary-security", "online-authority"]
+      "lenses": [
+        "save-integrity",
+        "boundary-security",
+        "online-authority"
+      ]
     },
     {
       "pattern": "firestore.indexes.json",
       "layer": "config",
       "risk": "low",
-      "lenses": ["runtime-wiring", "boundary-security"]
+      "lenses": [
+        "runtime-wiring",
+        "boundary-security"
+      ]
     },
     {
       "pattern": ".firebaserc",
       "layer": "config",
       "risk": "low",
-      "lenses": ["runtime-wiring", "boundary-security"]
-    },
-    {
-      "pattern": "supabase/**",
-      "layer": "config",
-      "risk": "high",
-      "lenses": ["save-integrity", "domain-economy", "boundary-security"]
+      "lenses": [
+        "runtime-wiring",
+        "boundary-security"
+      ]
     },
     {
       "pattern": "infra/cloud/**",
       "layer": "infra",
       "risk": "low",
-      "lenses": ["boundary-security", "extensibility-intake"]
+      "lenses": [
+        "boundary-security",
+        "extensibility-intake"
+      ]
+    },
+    {
+      "pattern": "src/services/backend/**",
+      "layer": "orchestration",
+      "risk": "high",
+      "lenses": [
+        "ownership",
+        "save-integrity",
+        "boundary-security"
+      ]
+    },
+    {
+      "pattern": "src/services/market/**",
+      "layer": "orchestration",
+      "risk": "high",
+      "lenses": [
+        "ownership",
+        "save-integrity",
+        "domain-economy",
+        "boundary-security"
+      ]
+    },
+    {
+      "pattern": "src/services/ky-ngo/**",
+      "layer": "orchestration",
+      "risk": "high",
+      "lenses": [
+        "ownership",
+        "lifecycle-time",
+        "save-integrity",
+        "boundary-security"
+      ]
+    },
+    {
+      "pattern": "src/services/cloud/**",
+      "layer": "orchestration",
+      "risk": "high",
+      "lenses": [
+        "ownership",
+        "save-integrity",
+        "boundary-security",
+        "online-authority"
+      ]
+    },
+    {
+      "pattern": "src/core/cloud/**",
+      "layer": "systems",
+      "risk": "high",
+      "lenses": [
+        "ownership",
+        "save-integrity",
+        "boundary-security",
+        "online-authority"
+      ]
     }
   ]
 }

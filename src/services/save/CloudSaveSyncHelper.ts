@@ -2,7 +2,8 @@
 
 import type { SaveEnvelopeV1 } from '@/core/foundation/saveContracts'
 import type { AuthenticationMode, AuthSession } from '@/services/auth/AuthService'
-import { isCloudOnlySaveMode, resolveBackendMode } from '@/services/firebase/FirebaseConfig'
+import { resolveBackendMode } from '@/services/backend/BackendMode'
+import { isCloudOnlySaveMode } from '@/services/firebase/FirebaseConfig'
 import { isFirebaseSessionSupersededByOtherTab } from '@/services/firebase/FirebaseSession'
 import {
   getSharedCloudMemoryStorage,
@@ -14,8 +15,7 @@ import {
   createCloudSaveService,
   type CloudSaveServiceLike,
 } from '@/services/save/CloudSaveServiceFactory'
-import type { CloudSaveLoadResult } from '@/services/supabase/SupabaseCloudSaveService'
-import { isSupabaseSessionSupersededByOtherTab } from '@/services/supabase/SupabaseSession'
+import type { CloudSaveLoadResult } from '@/services/save/CloudSaveContracts'
 
 export type { CloudSaveServiceLike }
 
@@ -245,8 +245,7 @@ export async function checkpointSessionToCloudWithCasRetry(
 
   const mode = resolveBackendMode()
   if (
-    (mode === 'supabase' && isSupabaseSessionSupersededByOtherTab()) ||
-    (mode === 'firebase' && isFirebaseSessionSupersededByOtherTab())
+    mode === 'firebase' && isFirebaseSessionSupersededByOtherTab()
   ) {
     input.onCasConflictQuarantine?.(undefined)
     return { ok: false, reason: 'superseded_by_another_tab' }

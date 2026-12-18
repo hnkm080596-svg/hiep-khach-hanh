@@ -1,7 +1,7 @@
 // Pure serialization, clock-normalized hashing, and timeout helpers for Firebase Firestore Save v3.
 
 import type { SaveEnvelopeV1 } from '@/core/foundation/saveContracts'
-import { computeSavePayloadHash } from '@/services/supabase/SupabaseCloudSaveService'
+import { computeSavePayloadHash } from '@/services/save/CloudSaveContracts'
 
 const FIRESTORE_API_BASE = 'https://firestore.googleapis.com/v1'
 export const FIRESTORE_REQUEST_TIMEOUT_MS = 10_000

@@ -495,9 +495,9 @@ export class SessionCoordinator {
   canFastTravelRelay(destinationZoneId: ZoneId): M3.PortalTravelOutcome { return M3.execCanFastTravelRelay(this.slices, destinationZoneId, this.sectRegistry, this.isInCombat()) }
   canTeleportViaBoat(destinationZoneId: ZoneId): M3.PortalTravelOutcome { return M3.execCanTeleportViaBoat(this.slices, destinationZoneId, this.sectRegistry, this.isInCombat()) }
   canTeleportToZone(targetZoneId: ZoneId): M3.PortalTravelOutcome { return M3.execCanTeleportToZone(this.slices, targetZoneId, this.sectRegistry, this.isInCombat()) }
-  resetSpawnToHomeIsland(nowMsOverride?: number): void { const from = this.slices.world.currentZoneId; execResetRestoredSessionToHomeIsland(this.slices, this.defaultZone); this.syncZoneRuntimeAfterTravel(nowMsOverride ?? this.timeAuthority.now(), from) }
+  resetSpawnToHomeIsland(nowMsOverride?: number): void { const nowMs = nowMsOverride ?? this.timeAuthority.now(); const from = this.slices.world.currentZoneId; execResetRestoredSessionToHomeIsland(this.slices, this.defaultZone, { kernel: this.kernel, combatRuntime: this.combatRuntime, nowMs, rng: this.random, syncZoneRuntime: () => this.syncZoneRuntimeAfterTravel(nowMs, from), syncKernelToSlices: () => this.syncKernelToSlices(), syncM2Context: () => this.syncM2Context() }) }
   private commitTravelOutcome(r: M3.PortalTravelOutcome, fromZoneId?: ZoneId): M3.PortalTravelOutcome {
-    if (r.ok) { this.syncM2Context(); this.syncZoneRuntimeAfterTravel(this.timeAuthority.now(), fromZoneId); recordRealGameplayAction({ slices: this.slices, kernel: this.kernel, event: 'zone_transition', nowMs: this.timeAuthority.now(), rng: this.random }) }
+    if (r.ok) { this.slices.player.isCultivatingChuThien = false; this.syncM2Context(); this.syncZoneRuntimeAfterTravel(this.timeAuthority.now(), fromZoneId); recordRealGameplayAction({ slices: this.slices, kernel: this.kernel, event: 'zone_transition', nowMs: this.timeAuthority.now(), rng: this.random }) }
     return r
   }
   private runZoneTravel(exec: () => M3.PortalTravelOutcome): M3.PortalTravelOutcome {

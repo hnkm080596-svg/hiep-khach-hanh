@@ -4,8 +4,10 @@ declare const __WS3D_ASSET_REV__: string | undefined
 
 interface ImportMetaEnv {
   readonly VITE_BACKEND_MODE?: string
-  readonly VITE_SUPABASE_URL?: string
-  readonly VITE_SUPABASE_ANON_KEY?: string
+  readonly VITE_CLOUD_ONLY_SAVE?: string
+  readonly VITE_ALLOW_SELF_SIGNUP?: string
+  readonly VITE_FIREBASE_API_KEY?: string
+  readonly VITE_FIREBASE_PROJECT_ID?: string
   readonly VITE_VPS_WS_URL?: string
 }
 

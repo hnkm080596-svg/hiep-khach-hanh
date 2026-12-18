@@ -1,22 +1,47 @@
-// Unit tests for Wuxia AuthService contracts, MockAuthService, SupabaseConfig,
-// SupabaseAuthService (GoTrue login/register/guest/resume/logout), and AuthServiceFactory.
+// Unit tests for Backend 1A AuthService contracts, MockAuthService save isolation,
+// resumeSession backend-aware helpers, and local/firebase factory routing.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getSupabaseConfig, isForbiddenSupabaseServerKey } from '../supabase/SupabaseConfig'
-import { clearSupabaseSession, readSupabaseSession } from '../supabase/SupabaseSession'
+import {
+  clearSavedJourneyForReset,
+  hasValidStoredBackendSession,
+  readResumeCandidate,
+  readStoredBackendAuthSession,
+} from '@/composables/resumeSession'
+import { resolveBackendMode, type BackendMode } from '@/services/backend/BackendMode'
+import { createOutfitGachaPort, createWuxiaCloudPort } from '@/services/cloud/WuxiaCloudPortFactory'
+import { clearFirebaseSession, writeFirebaseSession } from '@/services/firebase/FirebaseSession'
+import {
+  createLocalConsignmentMarketPort,
+  createOnlineConsignmentService,
+} from '@/services/market/ConsignmentServiceFactory'
+import {
+  createCloudSaveService,
+  defaultNoopLocalCloudSaveService,
+  NoopLocalCloudSaveAdapter,
+} from '@/services/save/CloudSaveServiceFactory'
+import {
+  createInMemorySaveStorage,
+  LocalSaveRepository,
+  resolveLocalSaveKey,
+} from '@/services/save/LocalSaveRepository'
+import { createDefaultM2SaveV1Slices, SaveCoordinator } from '@/services/save/SaveCoordinator'
 import { isValidLoginId, isValidPassword } from './AuthService'
 import { createAuthService } from './AuthServiceFactory'
-import { MockAuthService } from './MockAuthService'
-import { SupabaseAuthService } from './SupabaseAuthService'
+import { clearLocalAuthSession, MockAuthService, readLocalAuthSession } from './MockAuthService'
 
-describe('Wuxia Auth Services (Solo Mock & Supabase GoTrue)', () => {
+describe('Backend 1A Auth Services (Local MockAuthService & Firebase Session Resume)', () => {
   beforeEach(() => {
-    clearSupabaseSession()
+    clearLocalAuthSession()
+    clearFirebaseSession()
+    if (typeof localStorage !== 'undefined') localStorage.clear()
+    if (typeof sessionStorage !== 'undefined') sessionStorage.clear()
   })
 
   afterEach(() => {
     vi.restoreAllMocks()
-    clearSupabaseSession()
+    clearLocalAuthSession()
+    clearFirebaseSession()
   })
 
   it('validates loginId (4-20 alphanumeric/underscore) and password (>= 6 chars)', () => {
@@ -27,136 +52,121 @@ describe('Wuxia Auth Services (Solo Mock & Supabase GoTrue)', () => {
     expect(isValidPassword('12345')).toBe(false)
   })
 
-  it('rejects Supabase server-only keys (sb_secret_, sbp_, service_role JWT) and defaults factory to solo MockAuthService', () => {
-    const fakeServiceRoleJwt = `eyJhbGciOiJIUzI1NiJ9.${btoa(JSON.stringify({ role: 'service_role' }))}.sig`
-    expect(isForbiddenSupabaseServerKey('sb_secret_abc123')).toBe(true)
-    expect(isForbiddenSupabaseServerKey('sbp_token')).toBe(true)
-    expect(isForbiddenSupabaseServerKey(fakeServiceRoleJwt)).toBe(true)
-    expect(isForbiddenSupabaseServerKey('sb_publishable_safe')).toBe(false)
+  it('restricts BackendMode strictly to local | firebase and falls back unknown values safely to local', async () => {
+    const defaultMode: BackendMode = resolveBackendMode({})
+    expect(defaultMode).toBe('local')
+    expect(resolveBackendMode({ VITE_BACKEND_MODE: 'firebase' })).toBe('firebase')
+    expect(resolveBackendMode({ VITE_BACKEND_MODE: ' FIREBASE ' })).toBe('firebase')
+    expect(resolveBackendMode({ VITE_BACKEND_MODE: 'supabase' })).toBe('local')
+    expect(resolveBackendMode({ VITE_BACKEND_MODE: 'unexpected_mode' })).toBe('local')
 
-    expect(
-      getSupabaseConfig({
-        VITE_SUPABASE_URL: 'https://demo.supabase.co/',
-        VITE_SUPABASE_ANON_KEY: fakeServiceRoleJwt,
-      }),
-    ).toBeNull()
+    expect(createAuthService({ VITE_BACKEND_MODE: 'local' })).toBeInstanceOf(MockAuthService)
+    expect(createAuthService({ VITE_BACKEND_MODE: 'supabase' })).toBeInstanceOf(MockAuthService)
 
-    const localSvc = createAuthService({ VITE_BACKEND_MODE: 'local' })
-    expect(localSvc).toBeInstanceOf(MockAuthService)
+    const localCloudSave = createCloudSaveService({ VITE_BACKEND_MODE: 'local' })
+    expect(localCloudSave).toBe(defaultNoopLocalCloudSaveService)
+    expect(localCloudSave).toBeInstanceOf(NoopLocalCloudSaveAdapter)
+    expect(await localCloudSave.loadCharacterSaveV3()).toEqual({ ok: true, found: false, revision: 0 })
 
-    const onlineSvc = createAuthService({
-      VITE_BACKEND_MODE: 'supabase',
-      VITE_SUPABASE_URL: 'https://demo.supabase.co/',
-      VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_client_key',
-    })
-    expect(onlineSvc).toBeInstanceOf(SupabaseAuthService)
+    expect(createLocalConsignmentMarketPort().getMaxSlots).toBeTypeOf('function')
+    expect(createOnlineConsignmentService().listActiveListings).toBeTypeOf('function')
+    expect(createWuxiaCloudPort().checkpointSaveCas).toBeTypeOf('function')
+    expect(createOutfitGachaPort().pullOutfits).toBeTypeOf('function')
   })
 
-  it('authenticates guest, login, and register cleanly in solo MockAuthService', async () => {
+  it('isolates local saves between Guest and multiple distinct MockAuthService accounts', async () => {
     const mock = new MockAuthService(0)
-    const guest = await mock.authenticate('guest')
-    expect(guest.ok).toBe(true)
-    if (guest.ok) expect(guest.session.mode).toBe('guest')
+    const storage = createInMemorySaveStorage()
 
-    const badId = await mock.authenticate('login', { loginId: 'x', password: 'password1' })
-    expect(badId.ok).toBe(false)
-    if (!badId.ok) expect(badId.code).toBe('invalid_id')
+    const guestRes = await mock.authenticate('guest')
+    expect(guestRes.ok).toBe(true)
+    if (!guestRes.ok) return
+    expect(guestRes.session.mode).toBe('guest')
+    expect(guestRes.session.userId).toBeUndefined()
 
-    const badPw = await mock.authenticate('register', { loginId: 'kieu_phong', password: '123' })
-    expect(badPw.ok).toBe(false)
-    if (!badPw.ok) expect(badPw.code).toBe('weak_password')
+    const accARes = await mock.authenticate('register', {
+      loginId: '  Kieu_Phong  ',
+      password: 'secret123',
+    })
+    expect(accARes.ok).toBe(true)
+    if (!accARes.ok) return
+    expect(accARes.session.loginId).toBe('kieu_phong')
+    expect(accARes.session.userId).toBe('local_kieu_phong')
 
-    const okLogin = await mock.authenticate('login', { loginId: 'Kieu_Phong', password: 'secret123' })
-    expect(okLogin.ok).toBe(true)
-    if (okLogin.ok) {
-      expect(okLogin.session.loginId).toBe('kieu_phong')
-      expect(okLogin.session.mode).toBe('login')
+    const accBRes = await mock.authenticate('login', {
+      loginId: 'Doan_Du',
+      password: 'secret456',
+    })
+    expect(accBRes.ok).toBe(true)
+    if (!accBRes.ok) return
+    expect(accBRes.session.loginId).toBe('doan_du')
+    expect(accBRes.session.userId).toBe('local_doan_du')
+
+    const guestKey = resolveLocalSaveKey(guestRes.session.userId, guestRes.session.mode)
+    const keyA = resolveLocalSaveKey(accARes.session.userId, accARes.session.mode)
+    const keyB = resolveLocalSaveKey(accBRes.session.userId, accBRes.session.mode)
+
+    expect(guestKey).toBe('hiep_khach_hanh.save.v1.guest')
+    expect(keyA).toBe('hiep_khach_hanh.save.v1.local_kieu_phong')
+    expect(keyB).toBe('hiep_khach_hanh.save.v1.local_doan_du')
+    expect(new Set([guestKey, keyA, keyB]).size).toBe(3)
+
+    const repoGuest = new LocalSaveRepository(storage, guestKey)
+    const repoA = new LocalSaveRepository(storage, keyA)
+    const repoB = new LocalSaveRepository(storage, keyB)
+
+    const makeSave = (name: string) => {
+      const coord = new SaveCoordinator(repoGuest)
+      const slices = createDefaultM2SaveV1Slices(1000)
+      slices.player.characterCreated = true
+      slices.player.characterName = name
+      return coord.serializeEnvelope(slices, 1000)
     }
+
+    repoGuest.saveRaw(makeSave('KhachGiangHo'))
+    repoA.saveRaw(makeSave('KieuPhongHero'))
+    repoB.saveRaw(makeSave('DoanDuHero'))
+
+    expect(new SaveCoordinator(repoGuest).loadFromRepository().slices?.player.characterName).toBe('KhachGiangHo')
+    expect(new SaveCoordinator(repoA).loadFromRepository().slices?.player.characterName).toBe('KieuPhongHero')
+    expect(new SaveCoordinator(repoB).loadFromRepository().slices?.player.characterName).toBe('DoanDuHero')
+
+    expect(readLocalAuthSession()?.userId).toBe('local_doan_du')
+    const resumed = await mock.resumeStoredSession()
+    expect(resumed).toMatchObject({
+      ok: true,
+      session: { mode: 'login', loginId: 'doan_du', userId: 'local_doan_du' },
+    })
+
+    await mock.logout()
+    expect(readLocalAuthSession()).toBeNull()
   })
 
-  it('uses @accounts.hiep-khach-hanh.invalid on SupabaseAuthService and stores/clears session cleanly', async () => {
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
-      const target = String(url)
-      if (target.includes('/auth/v1/signup')) {
-        return new Response(
-          JSON.stringify({
-            access_token: 'tok_reg_1',
-            refresh_token: 'tok_reg_refresh_1',
-            expires_in: 3600,
-            user: { id: 'uid-reg-1' },
-          }),
-          { status: 200, headers: { 'Content-Type': 'application/json' } },
-        )
-      }
-      if (target.includes('/auth/v1/token?grant_type=password')) {
-        const body = JSON.parse(String(init?.body ?? '{}')) as { email?: string }
-        expect(body.email).toBe('doc_co_cau_bai@accounts.hiep-khach-hanh.invalid')
-        return new Response(
-          JSON.stringify({
-            access_token: 'tok_access_1',
-            refresh_token: 'tok_refresh_1',
-            expires_in: 3600,
-            user: { id: 'uid-wuxia-1' },
-          }),
-          { status: 200, headers: { 'Content-Type': 'application/json' } },
-        )
-      }
-      if (target.includes('/auth/v1/logout')) {
-        return new Response(null, { status: 204 })
-      }
-      return new Response(JSON.stringify({ error: 'unexpected' }), { status: 500 })
+  it('unifies resumeSession detection across local and firebase BackendModes', () => {
+    const localEnv = { VITE_BACKEND_MODE: 'local', VITE_CLOUD_ONLY_SAVE: 'false' }
+    const firebaseCacheEnv = { VITE_BACKEND_MODE: 'firebase', VITE_CLOUD_ONLY_SAVE: 'false' }
+
+    expect(hasValidStoredBackendSession(localEnv)).toBe(false)
+    expect(hasValidStoredBackendSession({ VITE_BACKEND_MODE: 'firebase' })).toBe(false)
+
+    writeFirebaseSession({
+      uid: 'fb_uid_88',
+      loginId: 'lenh_ho_xung',
+      idToken: 'id_tok',
+      refreshToken: 'ref_tok',
+      expiresAtMs: Date.now() + 3600_000,
     })
-
-    const svc = new SupabaseAuthService({
-      url: 'https://demo.supabase.co',
-      anonKey: 'sb_publishable_client_key',
+    expect(hasValidStoredBackendSession({ VITE_BACKEND_MODE: 'firebase' })).toBe(true)
+    expect(readStoredBackendAuthSession({ VITE_BACKEND_MODE: 'firebase' })).toMatchObject({
+      mode: 'login',
+      userId: 'fb_uid_88',
+      loginId: 'lenh_ho_xung',
     })
+    expect(readResumeCandidate({ VITE_BACKEND_MODE: 'firebase' })).toBeNull()
+    expect(readStoredBackendAuthSession(localEnv)).toBeNull()
+    expect(firebaseCacheEnv.VITE_BACKEND_MODE).toBe('firebase')
 
-    const res = await svc.authenticate('login', {
-      loginId: 'Doc_Co_Cau_Bai',
-      password: 'password123',
-    })
-    expect(res.ok).toBe(true)
-    expect(readSupabaseSession()?.userId).toBe('uid-wuxia-1')
-
-    const resumed = await svc.resumeStoredSession()
-    expect(resumed.ok).toBe(true)
-
-    const out = await svc.logout()
-    expect(out.signout).toBe('confirmed')
-    expect(readSupabaseSession()).toBeNull()
-
-    // Register -> reload resumeStoredSession must promote mode to 'login' so reloads reconcile cloud save cleanly.
-    const reg = await svc.authenticate('register', {
-      loginId: 'Reg_Hero_01',
-      password: 'password123',
-    })
-    expect(reg.ok).toBe(true)
-    if (reg.ok) expect(reg.session.mode).toBe('register')
-    const resumedReg = await svc.resumeStoredSession()
-    expect(resumedReg.ok).toBe(true)
-    if (resumedReg.ok) expect(resumedReg.session.mode).toBe('login')
-    expect(readSupabaseSession()?.mode).toBe('login')
-    await svc.logout()
-    expect(fetchSpy).toHaveBeenCalled()
-  })
-
-  it('maps HTTP 422 in guest mode (e.g. anonymous provider disabled) to server_unavailable instead of id_taken', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({ code: 422, error_code: 'anonymous_provider_disabled', msg: 'Anonymous sign-ins are disabled' }),
-        { status: 422, headers: { 'Content-Type': 'application/json' } },
-      ),
-    )
-    const svc = new SupabaseAuthService({
-      url: 'https://demo.supabase.co',
-      anonKey: 'sb_publishable_client_key',
-    })
-    const res = await svc.authenticate('guest')
-    expect(res.ok).toBe(false)
-    if (!res.ok) {
-      expect(res.code).toBe('server_unavailable')
-      expect(res.message).not.toContain('ID này đã được sử dụng')
-    }
+    clearSavedJourneyForReset('fb_uid_88', 'login', { VITE_BACKEND_MODE: 'firebase' })
+    expect(hasValidStoredBackendSession({ VITE_BACKEND_MODE: 'firebase' })).toBe(false)
   })
 })

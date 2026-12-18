@@ -25,8 +25,8 @@ import { isPositionInSafeRegion } from '../../data/world/safeZoneBounds'
 import { WorldMovementSystem } from '../world/WorldMovementSystem'
 import { createDefaultWuxiaContentSlice } from '../quest/WuxiaQuestSystem'
 import { wuxiaContentSliceValidator } from '../../services/save/slices/wuxiaContentSlice'
-import { computeSavePayloadHash } from '../../services/supabase/SupabaseCloudSaveService'
-import { SupabaseKyNgoService } from '../../services/supabase/SupabaseKyNgoService'
+import { computeSavePayloadHash } from '../../services/save/CloudSaveContracts'
+import { createKyNgoService } from '../../services/ky-ngo/KyNgoServiceFactory'
 import {
   consumeKyNgoSpawnOnAbort,
   createDefaultKyNgoPlayerSlice,
@@ -478,7 +478,7 @@ describe('Wave 6A: Per-Player Async Ky Ngo Engine & Foundations', () => {
     expect(computeSavePayloadHash({ a: 1 })).toBe(computeSavePayloadHash({ a: 1 }))
     expect(computeSavePayloadHash({ a: 1 })).not.toBe(computeSavePayloadHash({ a: 2 }))
 
-    const svc = new SupabaseKyNgoService({ config: null })
+    const svc = createKyNgoService()
     const soloBaseNow = 1_750_000_000_000
     const soloSlice = createDefaultKyNgoPlayerSlice(soloBaseNow)
     expect(soloSlice.nextRollEligibleAtMs).toBeGreaterThanOrEqual(soloBaseNow + 2 * 60 * 60_000)

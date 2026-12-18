@@ -49,7 +49,7 @@ describe('architecture: save v3 contract, kernel sync, and supabase RLS hardenin
   })
 
   it('Supabase v3 migration enforces RLS, REVOKE from PUBLIC/anon/authenticated, SELECT policies, and hardened RPCs', () => {
-    const sql = readRepoFile('supabase/migrations/202611280001_wuxia_save_v3_wallets_wwm.sql')
+    const sql = readRepoFile('legacy/supabase-online/supabase/migrations/202611280001_wuxia_save_v3_wallets_wwm.sql')
     for (const table of V3_SUPABASE_TABLES) {
       expect(sql).toContain(`REVOKE ALL ON TABLE public.${table} FROM PUBLIC, anon, authenticated;`)
       expect(sql).toContain(`ALTER TABLE public.${table} ENABLE ROW LEVEL SECURITY;`)
@@ -63,7 +63,7 @@ describe('architecture: save v3 contract, kernel sync, and supabase RLS hardenin
   })
 
   it('Supabase security fix migration 202612010001 locks wallet RPC to service_role, caps save payload/version, adds atomic purchase & server gacha RNG', () => {
-    const fixSql = readRepoFile('supabase/migrations/202612010001_wuxia_base_security_fixes.sql')
+    const fixSql = readRepoFile('legacy/supabase-online/supabase/migrations/202612010001_wuxia_base_security_fixes.sql')
     expect(fixSql).toContain(
       'REVOKE ALL ON FUNCTION public.mutate_player_wallet_v3(BIGINT, BIGINT, TEXT) FROM PUBLIC, anon, authenticated;',
     )

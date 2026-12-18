@@ -13,7 +13,7 @@ import { createInitialSessionSlices } from '@/core/orchestration/SessionRestoreH
 import { STARTER_ZONE_DEF } from '@/data/maps/starterZoneManifest'
 import en from '@/locales/en.json'
 import viLocale from '@/locales/vi.json'
-import { LocalWuxiaCloudStub } from '@/services/supabase/WuxiaCloudPortV3'
+import { LocalWuxiaCloudStub } from '@/core/cloud/WuxiaCloudPortV3'
 import CharacterCreationScreen from './CharacterCreationScreen.vue'
 
 describe('Vietnamese character name NFC pipeline across all stages', () => {

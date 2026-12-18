@@ -1,15 +1,16 @@
-// Environment configuration and backend mode resolution for Firebase cloud-only playtest.
+// Environment configuration and cloud-only mode resolution for Firebase Spark playtest.
 
-export type BackendMode = 'local' | 'firebase' | 'supabase'
+import {
+  resolveBackendMode,
+  type BackendModeEnv,
+} from '@/services/backend/BackendMode'
 
 export interface FirebaseConfig {
   readonly apiKey: string
   readonly projectId: string
 }
 
-export interface FirebaseEnv {
-  readonly [key: string]: unknown
-  readonly VITE_BACKEND_MODE?: string
+export interface FirebaseEnv extends BackendModeEnv {
   readonly VITE_FIREBASE_API_KEY?: string
   readonly VITE_FIREBASE_PROJECT_ID?: string
   readonly VITE_CLOUD_ONLY_SAVE?: string
@@ -17,14 +18,6 @@ export interface FirebaseEnv {
 
 export function readDefaultFirebaseEnv(): FirebaseEnv {
   return import.meta.env
-}
-
-export function resolveBackendMode(env?: FirebaseEnv): BackendMode {
-  const resolved = env ?? readDefaultFirebaseEnv()
-  const raw = typeof resolved.VITE_BACKEND_MODE === 'string' ? resolved.VITE_BACKEND_MODE.trim().toLowerCase() : 'local'
-  if (raw === 'firebase') return 'firebase'
-  if (raw === 'supabase') return 'supabase'
-  return 'local'
 }
 
 export function getFirebaseConfig(env?: FirebaseEnv): FirebaseConfig | null {

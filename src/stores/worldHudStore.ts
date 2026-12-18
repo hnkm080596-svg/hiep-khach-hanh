@@ -11,7 +11,8 @@ import type { ProgressionSlice } from '@/core/contracts/progression'
 import type { OfflineSettlementReport, SaveV1SlicesBundle } from '@/core/contracts/saveSlices'
 import type { V3OwnerUiContractsBundle } from '@/core/contracts/v3UiContracts'
 import type { FiveBaseStats } from '@/core/contracts/stats'
-import { LocalWuxiaCloudStub, type WuxiaCloudPortV3 } from '@/services/supabase/WuxiaCloudPortV3'
+import type { WuxiaCloudPortV3 } from '@/core/cloud/WuxiaCloudPortV3'
+import { createWuxiaCloudPort } from '@/services/cloud/WuxiaCloudPortFactory'
 import type {
   WorldActorVisualState,
   WorldCombatStateSnapshot,
@@ -680,4 +681,4 @@ export const useWorldHudStore = defineStore('worldHud', {
   },
 })
 
-export const defaultWuxiaCloudPortV3: WuxiaCloudPortV3 = new LocalWuxiaCloudStub()
+export const defaultWuxiaCloudPortV3: WuxiaCloudPortV3 = createWuxiaCloudPort()

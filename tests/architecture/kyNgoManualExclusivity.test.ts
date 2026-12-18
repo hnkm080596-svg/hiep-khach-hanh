@@ -101,7 +101,7 @@ describe('Wave 6A Architectural Guard: Ky Ngo 9-Manual Exclusivity', () => {
   })
 
   it('validates balanced $$ delimiters, valid JSONB literals, and 1:1 kn_01/kn_02 SQL catalog parity', () => {
-    const sql = readRepoFile('supabase/migrations/202612150001_wuxia_ky_ngo_async_director.sql')
+    const sql = readRepoFile('legacy/supabase-online/supabase/migrations/202612150001_wuxia_ky_ngo_async_director.sql')
     const dollarMatches = sql.match(/\$\$/g) ?? []
     expect(dollarMatches.length).toBeGreaterThan(0)
     expect(dollarMatches.length % 2).toBe(0)

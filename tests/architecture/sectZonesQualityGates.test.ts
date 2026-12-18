@@ -288,7 +288,7 @@ describe('architecture: Stage 5 sect & mountain-foot quality gates', () => {
     expect(isAmbientWindSuppressedZone('dao_hiep_khach')).toBe(false)
 
     // Wave 6E/6G SQL migration parity check for vo_luong_son / dong_phu_vo_luong_son / dao_hiep_khach and kn_07..kn_09.
-    const sqlPath = path.join(PROJECT_ROOT, 'supabase', 'migrations', '202612150001_wuxia_ky_ngo_async_director.sql')
+    const sqlPath = path.join(PROJECT_ROOT, 'legacy', 'supabase-online', 'supabase', 'migrations', '202612150001_wuxia_ky_ngo_async_director.sql')
     const sql = fs.readFileSync(sqlPath, 'utf8')
     expect(sql).toContain("WHEN 'vo_luong_son' THEN 'unlocked_vo_luong_son'")
     expect(sql).toContain("WHEN 'dong_phu_vo_luong_son' THEN 'unlocked_vo_luong_son'")
@@ -315,7 +315,7 @@ describe('architecture: Stage 5 sect & mountain-foot quality gates', () => {
     expect(sql).toContain("ARRAY['unlocked_dao_hiep_khach']")
 
     // Phuong An 2 SQL migration parity: smooth HP/MP curves + organic step predicates replacing min_realm gates.
-    const sqlPa2Path = path.join(PROJECT_ROOT, 'supabase', 'migrations', '202612200001_wuxia_phuong_an_2_organic_growth.sql')
+    const sqlPa2Path = path.join(PROJECT_ROOT, 'legacy', 'supabase-online', 'supabase', 'migrations', '202612200001_wuxia_phuong_an_2_organic_growth.sql')
     const sqlPa2 = fs.readFileSync(sqlPa2Path, 'utf8')
     expect(sqlPa2).toContain('_ky_ngo_smooth_base_hp')
     expect(sqlPa2).toContain('0.057')

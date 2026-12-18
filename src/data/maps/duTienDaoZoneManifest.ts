@@ -6,6 +6,7 @@ import duTienDaoBundle from './tieu_vien_gia_vien.bundle.json'
 
 export const DU_TIEN_DAO_ZONE_ID = 'tieu_vien_gia_vien'
 export const DU_TIEN_DAO_BOAT_DOCK_POSITION = { x: 757, y: 1787 } as const
+export const DU_TIEN_DAO_PAVILION_MEDITATION_POS = { x: 2295, y: 1623 } as const
 
 const adaptedDuTienDaoBundle = adaptMcsCompiledBundle(duTienDaoBundle)
 
@@ -37,7 +38,7 @@ export const DU_TIEN_DAO_ZONE_DEF: WorldZoneDef = {
   npcPlacements: [],
   islandSpots: [
     { spotId: 'drill_nganh_cong', kind: 'duong_thanh', position: { x: 2461, y: 1312 }, interactRadiusPx: 100 },
-    { spotId: 'drill_noi_cong_rest', kind: 'duong_thanh', position: { x: 2295, y: 1623 }, interactRadiusPx: 100 },
+    { spotId: 'drill_noi_cong_rest', kind: 'duong_thanh', position: { ...DU_TIEN_DAO_PAVILION_MEDITATION_POS }, interactRadiusPx: 100 },
     { spotId: 'art_cau_ca', kind: 'luc_nghe', position: { x: 1768, y: 1811 }, interactRadiusPx: 100 },
     { spotId: 'art_trong_duoc', kind: 'luc_nghe', position: { x: 3083, y: 1435 }, interactRadiusPx: 100 },
     { spotId: 'drill_doc_sach', kind: 'duong_thanh', position: { x: 2308, y: 992 }, interactRadiusPx: 100 },

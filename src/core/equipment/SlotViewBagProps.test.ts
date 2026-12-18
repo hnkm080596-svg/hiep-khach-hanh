@@ -12,7 +12,7 @@ import type { ConsignmentListing } from '@/core/contracts/professionEconomy'
 import { TimeAuthority } from '@/core/idle/TimeAuthority'
 import { SessionCoordinator } from '@/core/orchestration/SessionCoordinator'
 import { createEquipmentItemInstance } from '@/data/equipment/gemsAndItemsCatalog'
-import type { SupabaseConsignmentService } from '@/services/supabase/SupabaseConsignmentService'
+import type { OnlineConsignmentServicePort } from '@/services/market/ConsignmentServiceFactory'
 import { useWorldHudStore } from '@/stores/worldHudStore'
 
 function mountNode(component: Component, rootProps?: Record<string, unknown>) {
@@ -164,7 +164,7 @@ describe('SlotView extended props (Item 21/22) & useWorldM4Controller bag capaci
         itemPayload: { equipmentItem: makeGear('bought_page2') },
         walletSilver: 1800,
       })),
-    } as unknown as SupabaseConsignmentService
+    } as unknown as OnlineConsignmentServicePort
 
     const m4 = createWorldM4Controller({
       hudStore,

@@ -1,30 +1,22 @@
-// Composition root selecting MockAuthService (solo/local), FirebaseAuthService, or SupabaseAuthService.
+// Composition root selecting MockAuthService ('local') or FirebaseAuthService ('firebase').
 
+import { resolveBackendMode } from '@/services/backend/BackendMode'
+import { FirebaseAuthService } from '@/services/firebase/FirebaseAuthService'
 import {
   getFirebaseConfig,
   readDefaultFirebaseEnv,
-  resolveBackendMode,
   type FirebaseEnv,
-} from '../firebase/FirebaseConfig'
-import { FirebaseAuthService } from '../firebase/FirebaseAuthService'
-import { getSupabaseConfig, type SupabaseEnv } from '../supabase/SupabaseConfig'
+} from '@/services/firebase/FirebaseConfig'
 import type { AuthService } from './AuthService'
 import { MockAuthService } from './MockAuthService'
-import { SupabaseAuthService } from './SupabaseAuthService'
 
-export function createAuthService(env?: FirebaseEnv & SupabaseEnv): AuthService {
-  const resolvedEnv = env ?? (readDefaultFirebaseEnv() as FirebaseEnv & SupabaseEnv)
+export function createAuthService(env?: FirebaseEnv): AuthService {
+  const resolvedEnv = env ?? readDefaultFirebaseEnv()
   const mode = resolveBackendMode(resolvedEnv)
   if (mode === 'firebase') {
     const config = getFirebaseConfig(resolvedEnv)
     if (config) {
       return new FirebaseAuthService(config)
-    }
-  }
-  if (mode === 'supabase') {
-    const config = getSupabaseConfig(resolvedEnv)
-    if (config) {
-      return new SupabaseAuthService(config)
     }
   }
   return new MockAuthService()

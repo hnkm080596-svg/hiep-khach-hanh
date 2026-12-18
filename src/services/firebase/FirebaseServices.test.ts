@@ -12,7 +12,6 @@ import type { SaveEnvelopeV1 } from '@/core/foundation/saveContracts'
 import { inspectLocalCharacterSave, readResumeCandidate } from '@/composables/resumeSession'
 import { createAuthService } from '@/services/auth/AuthServiceFactory'
 import { MockAuthService } from '@/services/auth/MockAuthService'
-import { SupabaseAuthService } from '@/services/auth/SupabaseAuthService'
 import { createCloudSaveService } from '@/services/save/CloudSaveServiceFactory'
 import {
   checkpointSessionToCloudWithCasRetry,
@@ -28,7 +27,8 @@ import {
 } from '@/services/save/LocalSaveRepository'
 import { SessionCoordinator } from '@/core/orchestration/SessionCoordinator'
 import { createDefaultM2SaveV1Slices, SaveCoordinator } from '@/services/save/SaveCoordinator'
-import { defaultSupabaseCloudSaveService } from '@/services/supabase/SupabaseCloudSaveService'
+import { resolveBackendMode } from '@/services/backend/BackendMode'
+import { defaultNoopLocalCloudSaveService } from '@/services/save/CloudSaveServiceFactory'
 import {
   FirebaseAuthService,
   ensureFreshFirebaseIdToken,
@@ -36,7 +36,7 @@ import {
 } from './FirebaseAuthService'
 import { computeFirebaseContentHash } from './FirebaseCloudSaveHelpers'
 import { FirebaseCloudSaveService, defaultFirebaseCloudSaveService } from './FirebaseCloudSaveService'
-import { getFirebaseConfig, isCloudOnlySaveMode, resolveBackendMode } from './FirebaseConfig'
+import { getFirebaseConfig, isCloudOnlySaveMode } from './FirebaseConfig'
 import {
   claimFirebaseTabSession,
   clearAllFirebaseSessions,
@@ -105,7 +105,7 @@ describe('Firebase Cloud-Only Auth, Firestore Save v3 & Storage Isolation', () =
   it('resolves backend mode, Firebase config, and cloud-only flag cleanly', () => {
     expect(resolveBackendMode({})).toBe('local')
     expect(resolveBackendMode({ VITE_BACKEND_MODE: ' Firebase ' })).toBe('firebase')
-    expect(resolveBackendMode({ VITE_BACKEND_MODE: 'SUPABASE' })).toBe('supabase')
+    expect(resolveBackendMode({ VITE_BACKEND_MODE: 'SUPABASE' })).toBe('local')
     expect(resolveBackendMode({ VITE_BACKEND_MODE: 'unknown' })).toBe('local')
 
     expect(getFirebaseConfig({ VITE_FIREBASE_API_KEY: ' ', VITE_FIREBASE_PROJECT_ID: 'proj' })).toBeNull()
@@ -117,7 +117,7 @@ describe('Firebase Cloud-Only Auth, Firestore Save v3 & Storage Isolation', () =
     expect(isCloudOnlySaveMode({ VITE_BACKEND_MODE: 'local' })).toBe(false)
     expect(isCloudOnlySaveMode({ VITE_BACKEND_MODE: 'firebase' })).toBe(true)
     expect(isCloudOnlySaveMode({ VITE_BACKEND_MODE: 'local', VITE_CLOUD_ONLY_SAVE: 'true' })).toBe(true)
-    expect(isCloudOnlySaveMode({ VITE_BACKEND_MODE: 'supabase', VITE_CLOUD_ONLY_SAVE: 'false' })).toBe(false)
+    expect(isCloudOnlySaveMode({ VITE_BACKEND_MODE: 'local', VITE_CLOUD_ONLY_SAVE: 'false' })).toBe(false)
   })
 
   it('persists FirebaseSession strictly in sessionStorage (never localStorage) with safe error fallback', () => {
@@ -362,15 +362,9 @@ describe('Firebase Cloud-Only Auth, Firestore Save v3 & Storage Isolation', () =
         VITE_FIREBASE_PROJECT_ID: 'proj',
       }),
     ).toBeInstanceOf(FirebaseAuthService)
-    expect(
-      createAuthService({
-        VITE_BACKEND_MODE: 'supabase',
-        VITE_SUPABASE_URL: 'https://demo.supabase.co',
-        VITE_SUPABASE_ANON_KEY: 'sb_publishable_123',
-      }),
-    ).toBeInstanceOf(SupabaseAuthService)
+    expect(createAuthService({ VITE_BACKEND_MODE: 'supabase' })).toBeInstanceOf(MockAuthService)
 
-    expect(createCloudSaveService({ VITE_BACKEND_MODE: 'local' })).toBe(defaultSupabaseCloudSaveService)
+    expect(createCloudSaveService({ VITE_BACKEND_MODE: 'local' })).toBe(defaultNoopLocalCloudSaveService)
     expect(
       createCloudSaveService({
         VITE_BACKEND_MODE: 'firebase',
@@ -876,23 +870,7 @@ describe('Firebase Cloud-Only Auth, Firestore Save v3 & Storage Isolation', () =
     expect(guestBtn?.disabled).toBe(true)
     mounted.unmount()
 
-    vi.stubEnv('VITE_CLOUD_ONLY_SAVE', 'true')
-    const { storeSupabaseSession, readSupabaseSession, clearSupabaseSession } = await import(
-      '@/services/supabase/SupabaseSession'
-    )
-    storeSupabaseSession({
-      accessToken: 'guest-tok',
-      refreshToken: 'guest-ref',
-      sessionId: 'sess-guest-1',
-      userId: 'uid-guest-1',
-      mode: 'guest',
-      expiresAtMs: Date.now() + 3600_000,
-    })
-    const supa = new SupabaseAuthService({ url: 'https://demo.supabase.co', anonKey: 'sb_publishable_123' })
-    const resumed = await supa.resumeStoredSession()
-    expect(resumed).toMatchObject({ ok: false, code: 'server_unavailable' })
-    expect(readSupabaseSession()).toBeNull()
-    clearSupabaseSession()
+    expect(isCloudOnlySaveMode({ VITE_BACKEND_MODE: 'firebase' })).toBe(true)
   })
 
   it('never throws Illegal invocation when globalThis.fetch requires a Window receiver', async () => {

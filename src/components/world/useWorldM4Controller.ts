@@ -16,11 +16,12 @@ import type { M4ActionCommand, M4ActionResult } from '@/core/orchestration/Sessi
 import type { ReconcileOnlineMarketDeliveryPayload } from '@/core/orchestration/SessionMarketMountActions'
 import {
   computeOnlineConsignmentDeposit,
+  createOnlineConsignmentService,
   hasActiveOnlineSession,
   resolveOnlineConsignmentMaxSlots,
-  SupabaseConsignmentService,
+  type OnlineConsignmentServicePort,
   type OnlinePurchaseListingResult,
-} from '@/services/supabase/SupabaseConsignmentService'
+} from '@/services/market/ConsignmentServiceFactory'
 import { useUiNotificationStore } from '@/stores/uiNotificationStore'
 import type { useWorldHudStore } from '@/stores/worldHudStore'
 
@@ -210,9 +211,9 @@ export function createWorldM4Controller(deps: {
   readonly getCoordinator: () => SessionCoordinator | null
   readonly dispatchWorldCommand?: (cmd: CombatCommand) => void
   readonly onAfterMutation: () => void
-  readonly consignmentService?: SupabaseConsignmentService
+  readonly consignmentService?: OnlineConsignmentServicePort
 }) {
-  const consignmentService = deps.consignmentService ?? new SupabaseConsignmentService()
+  const consignmentService = deps.consignmentService ?? createOnlineConsignmentService()
   let onlineOpSeq = 0
   let onlineMarketBusy = false
   let onlineRefreshInFlight = false

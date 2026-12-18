@@ -349,7 +349,7 @@ function parseAllSaveSlices(
     autoCastBySlot: {
       auto: prevCastBySlot?.auto !== false,
       special: prevCastBySlot?.special !== false,
-      agile: false,
+      agile: prevCastBySlot?.agile === true,
       ultimate: prevCastBySlot?.ultimate !== false,
     },
   }

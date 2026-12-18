@@ -11,7 +11,7 @@ import type { EquipmentRarity, EquipmentSlice } from '@/core/contracts/equipment
 import { FIRST_SERVER_CONSIGNMENT_LOCKED } from '@/core/contracts/launchScope'
 import type { ConsignmentListing } from '@/core/contracts/professionEconomy'
 import type { M4ActionCommand, M4UiSnapshot } from '@/core/orchestration/SessionM4Actions'
-import { resolveOnlineConsignmentMaxSlots } from '@/services/supabase/SupabaseConsignmentService'
+import { resolveOnlineConsignmentMaxSlots } from '@/services/market/ConsignmentServiceFactory'
 import { resolveMaterialSlotVisual, resolveWeaponSlotArtUrl } from '@/ui/wuxiaRewardSlots'
 import ConsignmentPostForm from './ConsignmentPostForm.vue'
 

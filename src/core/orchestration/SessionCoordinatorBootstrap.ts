@@ -1,3 +1,5 @@
+import { execUnifiedRestCommand } from './SessionRestHelper'
+import { DU_TIEN_DAO_PAVILION_MEDITATION_POS } from '../../data/maps/duTienDaoZoneManifest'
 // Pure bootstrap, runtime wiring, save, merchant, sect, and respawn orchestration helpers
 // extracted from SessionCoordinator and SessionCoordinatorHelpers to keep both < 650 LOC cleanly.
 
@@ -364,13 +366,24 @@ export function execSessionPerformSectAction(input: {
   return r
 }
 
+export interface ResetRestoredSessionRuntimeContext {
+  readonly kernel: GameKernel
+  readonly combatRuntime: WorldCombatRuntime
+  readonly nowMs: number
+  readonly rng: () => number
+  readonly syncZoneRuntime: () => void
+  readonly syncKernelToSlices: () => void
+  readonly syncM2Context: () => void
+}
+
 export function execResetRestoredSessionToHomeIsland(
   slices: SaveV1SlicesBundle,
   defaultZone: WorldZoneDef,
+  runtimeCtx?: ResetRestoredSessionRuntimeContext,
 ): void {
   const homeZone = getWorldZoneOrM3Catalog(DU_TIEN_DAO_ZONE_ID) ?? defaultZone
-  slices.world.currentZoneId = homeZone.id
-  slices.world.position = { x: homeZone.safeSpawn.x, y: homeZone.safeSpawn.y }
+  slices.world.currentZoneId = DU_TIEN_DAO_ZONE_ID
+  slices.world.position = { ...DU_TIEN_DAO_PAVILION_MEDITATION_POS }
   if (!slices.world.unlockedZoneIds.includes(homeZone.id)) {
     slices.world.unlockedZoneIds.push(homeZone.id)
   }
@@ -380,6 +393,20 @@ export function execResetRestoredSessionToHomeIsland(
     }
   }
   slices.player.isCultivatingChuThien = false
+  if (runtimeCtx) {
+    runtimeCtx.syncZoneRuntime()
+    execUnifiedRestCommand({
+      cmd: { kind: 'toggle_rest', active: true },
+      slices,
+      kernel: runtimeCtx.kernel,
+      combatRuntime: runtimeCtx.combatRuntime,
+      inCombat: false,
+      nowMs: runtimeCtx.nowMs,
+      rng: runtimeCtx.rng,
+      syncKernelToSlices: runtimeCtx.syncKernelToSlices,
+      syncM2Context: runtimeCtx.syncM2Context,
+    })
+  }
 }
 
 function resolveDungeonRespawnContext(

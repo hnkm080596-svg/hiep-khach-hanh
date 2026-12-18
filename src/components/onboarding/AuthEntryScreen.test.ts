@@ -8,9 +8,8 @@ import { createI18n } from 'vue-i18n'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import viLocale from '@/locales/vi.json'
 import enLocale from '@/locales/en.json'
-import { MockAuthService } from '@/services/auth/MockAuthService'
+import { clearLocalAuthSession, MockAuthService } from '@/services/auth/MockAuthService'
 import type { AuthSession } from '@/services/auth/AuthService'
-import { clearSupabaseSession } from '@/services/supabase/SupabaseSession'
 import AuthEntryScreen from './AuthEntryScreen.vue'
 
 function flush(): Promise<void> {
@@ -54,7 +53,7 @@ describe('AuthEntryScreen (Scene 01 - Hiep Khach Hanh)', () => {
   beforeEach(() => {
     localStorage.clear()
     sessionStorage.clear()
-    clearSupabaseSession()
+    clearLocalAuthSession()
   })
 
   afterEach(() => {

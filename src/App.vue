@@ -7,7 +7,7 @@ import Tooltip from '@/components/common/Tooltip.vue'
 import AuthEntryScreen from '@/components/onboarding/AuthEntryScreen.vue'
 import ErrorBoundary from '@/components/shell/ErrorBoundary.vue'
 import LoadingScreen from '@/components/shell/LoadingScreen.vue'
-import { inspectLocalCharacterSave } from '@/composables/resumeSession'
+import { hasValidStoredBackendSession, inspectLocalCharacterSave } from '@/composables/resumeSession'
 import type { CharacterCreationDraft } from '@/core/character/CharacterCreationSystem'
 import {
   getLoadedCharacterCreationScreen,
@@ -17,7 +17,6 @@ import {
 import type { AuthSession } from '@/services/auth/AuthService'
 import { authService } from '@/services/auth/AuthServiceFactory'
 import { isCloudOnlySaveMode } from '@/services/firebase/FirebaseConfig'
-import { readFirebaseSession } from '@/services/firebase/FirebaseSession'
 import { reconcileAuthenticatedCloudSave } from '@/services/save/CloudSaveSyncHelper'
 import { clearSharedCloudMemoryStorage } from '@/services/save/LocalSaveRepository'
 import { useAuthSettingsStore } from '@/stores/authSettingsStore'
@@ -152,7 +151,7 @@ function reloadBrowserPage(): void {
 }
 
 onMounted(async () => {
-  if (!isCloudOnlySaveMode() || activeSession.value || !readFirebaseSession()) return
+  if (!isCloudOnlySaveMode() || activeSession.value || !hasValidStoredBackendSession()) return
   hasCompletedAuthEntryOnce.value = true
   cloudReconciling.value = true
   try {

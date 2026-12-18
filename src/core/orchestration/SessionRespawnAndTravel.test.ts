@@ -4,7 +4,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { SaveV1SlicesBundle } from '../contracts/saveSlices'
 import { createDefaultMultiplayerSlice } from '../contracts/multiplayer'
-import { DU_TIEN_DAO_ZONE_DEF, DU_TIEN_DAO_ZONE_ID } from '../../data/maps/duTienDaoZoneManifest'
+import { DU_TIEN_DAO_PAVILION_MEDITATION_POS, DU_TIEN_DAO_ZONE_DEF, DU_TIEN_DAO_ZONE_ID } from '../../data/maps/duTienDaoZoneManifest'
 import { GIA_HUNG_TOWN_DEF, GIA_HUNG_TOWN_ID } from '../../data/maps/giaHungZoneManifest'
 import { ROAD_HIEM_DIA_ZONE_ID } from '../../data/maps/roadHiemDiaZoneManifest'
 import { VO_DANG_ZONE_DEF, VO_DANG_ZONE_ID } from '../../data/maps/voDangZoneManifest'
@@ -236,6 +236,9 @@ describe('SessionCoordinator dry-run travel validators & respawnPlayer(targetZon
     const res = booted.bootOrRestore(20_000)
     expect(res.restored).toBe(true)
     expect(booted.getSnapshot().zoneId).toBe(DU_TIEN_DAO_ZONE_ID)
+    expect(booted.getSnapshot().player.x).toBe(DU_TIEN_DAO_PAVILION_MEDITATION_POS.x)
+    expect(booted.getSnapshot().player.y).toBe(DU_TIEN_DAO_PAVILION_MEDITATION_POS.y)
+    expect(booted.getSnapshot().isResting).toBe(true)
     expect(booted.getDetachedSlices().world.unlockedZoneIds).toContain(ROAD_HIEM_DIA_ZONE_ID)
     expect(booted.getDetachedSlices().world.unlockedRelayStationIds).toContain('relay_town_gia_hung')
     expect(booted.getDetachedSlices().world.storyFlags.wave1_checked).toBe(true)
@@ -344,5 +347,36 @@ describe('SessionCoordinator dry-run travel validators & respawnPlayer(targetZon
     const afterRespawn = coord.getDetachedSlices()
     expect(afterRespawn.multiplayer?.activeConvoy).toBeNull()
     expect(afterRespawn.sixArtsHomestead?.activePveConvoyState).toBeNull()
+  })
+
+  it('settles offline Chu Thien from Lac Duong before spawning at Du Tien Dao Pavilion in meditation pose, and preserves autoCastBySlot.agile', () => {
+    const { storage } = createMemoryStorage()
+    const beforeReload = new SessionCoordinator({ storage })
+    beforeReload.bootOrRestore(1_000_000)
+    const env = beforeReload.saveNow()
+    const s = env.slices as unknown as SaveV1SlicesBundle
+    s.world.currentZoneId = 'town_lac_duong'
+    s.world.position = { x: 1400, y: 1200 }
+    s.combat.autoCastBySlot = { auto: true, special: true, agile: true, ultimate: true }
+    s.clock.lastSavedWallMs = 1_000_000
+    s.clock.lastSettledAtMs = 1_000_000
+    env.savedAtMs = 1_000_000
+    storage.saveRaw(env)
+
+    // Reload (F5) after 30 minutes offline while previously in Lac Duong.
+    const reloaded = new SessionCoordinator({ storage })
+    const res = reloaded.bootOrRestore(1_000_000 + 30 * 60_000)
+    expect(res.restored).toBe(true)
+    expect(res.offlineReport?.clampedElapsedSeconds).toBe(1800)
+    expect(res.offlineReport?.insightGained).toBeGreaterThan(0)
+
+    const snap = reloaded.getSnapshot()
+    expect(snap.zoneId).toBe(DU_TIEN_DAO_ZONE_ID)
+    expect(snap.player.x).toBe(2295)
+    expect(snap.player.y).toBe(1623)
+    expect(snap.isResting).toBe(true)
+    expect(snap.player.isResting).toBe(true)
+    expect(reloaded.getDetachedSlices().player.isCultivatingChuThien).toBe(true)
+    expect(reloaded.getDetachedSlices().combat.autoCastBySlot?.agile).toBe(true)
   })
 })
