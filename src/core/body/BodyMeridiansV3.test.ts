@@ -6,8 +6,14 @@
 import { describe, expect, it } from 'vitest'
 import { GameKernel } from '../kernel/GameKernel'
 import { createInitialLayer0BaseStats, createInitialWeaponMasteries } from '../stats/CompactRealmCaps'
+import { evaluateAutomaticRealmProgress } from '../stats/SelfCultivatedStats'
 import { assembleUnitStats } from '../stats/UnitStatAssembler'
-import { createUnitStatsFeatureModule, UNIT_STATS_MODULE_ID } from '../stats/UnitStatsModule'
+import {
+  createInitialUnitStatsLayer0State,
+  createUnitStatsFeatureModule,
+  UNIT_STATS_MODULE_ID,
+  type UnitStatsLayer0State,
+} from '../stats/UnitStatsModule'
 import {
   BODY_RANK_REWARD_SCALES,
   buildBodyLayer1Contribution,
@@ -317,6 +323,35 @@ describe('BodyMeridiansV3 (Sequential 5-Chapter v3.6)', () => {
     expect(bodyUi.chapterLocks.ngu_tang.unlocked).toBe(true)
     expect(bodyUi.meridianResonanceTier).toBe(4)
     expect(bodyUi.activeOrganId).toBe('tam')
+
+    // Reject explicit invalid organId and out-of-order organId without deducting currency or mutating state.
+    const statsBeforeInvalid = k.getDetachedSlice<UnitStatsLayer0State>(UNIT_STATS_MODULE_ID)!
+    expect(
+      k.dispatchCommand({
+        moduleId: BODY_MERIDIANS_MODULE_ID,
+        action: 'advance_chapter',
+        payload: { chapter: 'ngu_tang', organId: 'bogus_organ' },
+      }),
+    ).toEqual({ ok: false, reason: 'invalid_organ_id' })
+    expect(
+      k.dispatchCommand({
+        moduleId: BODY_MERIDIANS_MODULE_ID,
+        action: 'advance_chapter',
+        payload: { chapter: 'ngu_tang', organId: 'can' },
+      }),
+    ).toEqual({ ok: false, reason: 'organ_out_of_order' })
+    const statsAfterInvalid = k.getDetachedSlice<UnitStatsLayer0State>(UNIT_STATS_MODULE_ID)!
+    expect(statsAfterInvalid.insightCurrent).toBe(statsBeforeInvalid.insightCurrent)
+    expect(statsAfterInvalid.combatExp).toBe(statsBeforeInvalid.combatExp)
+    expect(k.getDetachedSlice<{ nguTangStep: number }>(BODY_MERIDIANS_MODULE_ID)?.nguTangStep).toBe(0)
+
+    // Unnormalized legacy toiCotLevel (> 24) and cuuChuyenStep (> 36) must not inflate auto-realm depth score.
+    const baseUnit = createInitialUnitStatsLayer0State()
+    const cappedBody = { ...createInitialBodyChaptersV3State(), toiCotLevel: MAX_TOI_COT_LEVEL, cuuChuyenStep: MAX_CUU_CHUYEN_STEPS }
+    const unnormalizedBody = { ...createInitialBodyChaptersV3State(), toiCotLevel: 66, cuuChuyenStep: 99 }
+    expect(evaluateAutomaticRealmProgress(baseUnit, unnormalizedBody).attainmentScore).toBe(
+      evaluateAutomaticRealmProgress(baseUnit, cappedBody).attainmentScore,
+    )
 
     // Dual-currency affordability guard.
     const step1Insight = computeBodyChapterStepCost('toi_cot', 1)

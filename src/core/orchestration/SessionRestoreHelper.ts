@@ -6,7 +6,11 @@ import { DU_TIEN_DAO_ZONE_DEF, DU_TIEN_DAO_ZONE_ID } from '../../data/maps/duTie
 import { VO_MON_BASE_INSIGHT_PER_SECOND, VO_MON_BASIC_KIT_ID } from '../../data/martial-arts/voMonBasicKit'
 import { XINFA_SCROLLS_BY_ID } from '../../data/xinfa/xinfaCatalogV3'
 import { DEFAULT_HERO_SPRITE_PACK_ID } from '../character/CharacterCreationSystem'
-import { createInitialBodyChaptersV3State, bodyChaptersV3StateSchema } from '../body/BodyMeridiansV3'
+import {
+  bodyChaptersV3StateSchema,
+  createInitialBodyChaptersV3State,
+  normalizeBodyChaptersV3State,
+} from '../body/BodyMeridiansV3'
 import { createInitialDuongThanhState, duongThanhStateSchema } from '../duong-thanh/DuongThanhSystem'
 import { createInitialResourcePoolsState, resourcePoolsV3StateSchema } from '../economy/ResourcePoolsV3'
 import { createInitialEquipmentV3State, equipmentV3StateSchema } from '../equipment/EquipmentV3Module'
@@ -273,12 +277,14 @@ function parseAllSaveSlices(
     errors,
     createInitialUnitStatsLayer0State,
   )
-  const bodyChaptersV3 = parseOptionalSlice(
-    raw,
-    'bodyChaptersV3',
-    bodyChaptersV3StateSchema,
-    errors,
-    createInitialBodyChaptersV3State,
+  const bodyChaptersV3 = normalizeBodyChaptersV3State(
+    parseOptionalSlice(
+      raw,
+      'bodyChaptersV3',
+      bodyChaptersV3StateSchema,
+      errors,
+      createInitialBodyChaptersV3State,
+    ),
   )
   const equipmentV3 = parseCleanBreakEquipmentV3(raw.equipmentV3, equipmentResetToDefault)
   const originBasicSkillId = equipment.equipped.weapon

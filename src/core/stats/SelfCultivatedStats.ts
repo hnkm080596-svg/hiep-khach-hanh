@@ -3,7 +3,17 @@
 
 import { SHARED_PASSIVES_BY_ID_V3, type SharedPassiveModifierDef } from '../../data/xinfa/sharedPassivesV3'
 import { XINFA_SCROLLS_BY_ID } from '../../data/xinfa/xinfaCatalogV3'
-import { buildBodyLayer1Contribution, MERIDIAN_IDS, resolveOrganRanks, type BodyChaptersV3State } from '../body/BodyMeridiansV3'
+import {
+  buildBodyLayer1Contribution,
+  MAX_CUU_CHUYEN_STEPS,
+  MAX_HON_NGUYEN_STEPS,
+  MAX_MERIDIAN_RANK,
+  MAX_ORGAN_RANK,
+  MAX_TOI_COT_LEVEL,
+  MERIDIAN_IDS,
+  resolveOrganRanks,
+  type BodyChaptersV3State,
+} from '../body/BodyMeridiansV3'
 import type { EquipmentSlotId, EquipmentTierOrigin } from '../contracts/equipment'
 import type { WeaponQualificationKey } from '../contracts/qualifications'
 import { getRealmTierIndex, LIVE_REALM_IDS, type RealmId } from '../foundation/realm'
@@ -326,26 +336,39 @@ function scoreBodyStepSequence(steps: number, bounds: readonly number[], weights
   return total
 }
 
+function clampBodyStep(raw: number | undefined, max: number): number {
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) return 0
+  return Math.min(max, Math.max(0, Math.trunc(raw)))
+}
+
 function computeBodyDepthScore(bodyState?: BodyChaptersV3State | null): number {
   if (!bodyState) return 0
-  const toiCotScore = scoreBodyStepSequence(bodyState.toiCotLevel, [6, 12, 18, 24], [2.2, 4.8, 8.5, 13.5])
+  const toiCotScore = scoreBodyStepSequence(
+    clampBodyStep(bodyState.toiCotLevel, MAX_TOI_COT_LEVEL),
+    [6, 12, 18, 24],
+    [2.2, 4.8, 8.5, 13.5],
+  )
   let meridianScore = 0
   for (const id of MERIDIAN_IDS) {
-    const rank = Math.min(4, Math.max(0, Math.trunc(bodyState.meridianRanks?.[id] ?? 0)))
+    const rank = clampBodyStep(bodyState.meridianRanks?.[id], MAX_MERIDIAN_RANK)
     meridianScore += MERIDIAN_RANK_DEPTH_SCORES[rank] ?? 0
-    const sub = Math.min(4, Math.max(0, Math.trunc(bodyState.meridianSubNodes?.[id] ?? 0)))
+    const sub = clampBodyStep(bodyState.meridianSubNodes?.[id], 4)
     if (sub > 0 && rank < 4) {
       meridianScore += sub * 0.45 * (rank + 1)
     }
   }
-  const cuuChuyenScore = scoreBodyStepSequence(bodyState.cuuChuyenStep, [9, 18, 27, 36], [1.5, 3.5, 6.8, 11.5])
+  const cuuChuyenScore = scoreBodyStepSequence(
+    clampBodyStep(bodyState.cuuChuyenStep, MAX_CUU_CHUYEN_STEPS),
+    [9, 18, 27, 36],
+    [1.5, 3.5, 6.8, 11.5],
+  )
   const organs = resolveOrganRanks(bodyState)
   let organScore = 0
   for (const rawRank of Object.values(organs)) {
-    const rank = Math.min(9, Math.max(0, Math.trunc(rawRank)))
+    const rank = clampBodyStep(rawRank, MAX_ORGAN_RANK)
     organScore += ORGAN_RANK_DEPTH_SCORES[rank] ?? 0
   }
-  const honNguyenScore = Math.min(54, Math.max(0, Math.trunc(bodyState.kimCangLevel))) * 4.5
+  const honNguyenScore = clampBodyStep(bodyState.kimCangLevel, MAX_HON_NGUYEN_STEPS) * 4.5
   return (toiCotScore + meridianScore + cuuChuyenScore + organScore + honNguyenScore) * 0.8
 }
 

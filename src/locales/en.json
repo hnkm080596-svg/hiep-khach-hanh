@@ -1918,6 +1918,7 @@
       "meridian_not_unlocked": "This meridian has not been opened yet.",
       "chapter_capped_or_invalid": "This chapter or target has already reached its maximum rank.",
       "invalid_meridian_id": "Invalid meridian target.",
+      "invalid_organ_id": "Invalid organ target.",
       "coordinator_unavailable": "Body Tempering system is temporarily unavailable.",
       "unknown_error": "Unable to complete Body Tempering action.",
       "unknown_action": "Unsupported Body Tempering action."

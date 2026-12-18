@@ -131,7 +131,7 @@ test('M2 vertical slice: Heart Methods, Body/Training, Merchant/Equipment, and V
   await page.getByTestId('tp-tab-van-hanh').click()
   await closeHudDrawer(page)
 
-  // 2. Separated Hiep Tich & Luyen The drawers: Wave 36 Xuat Than (vo_gia) + co_ban_noi_cong Main root stats, zero starter talent roll, 4 chapters, zero Quan The.
+  // 2. Separated Hiep Tich & Luyen The drawers: Wave 36 Xuat Than (vo_gia) + co_ban_noi_cong Main root stats, zero starter talent roll, 5 chapters, zero Quan The.
   await openHudDrawer(page, 'progression')
   const progPanel = page.getByTestId('character-progression-panel')
   await expect(progPanel).toBeVisible()
@@ -160,6 +160,12 @@ test('M2 vertical slice: Heart Methods, Body/Training, Merchant/Equipment, and V
   await expect(page.getByTestId('btn-body-chapter-meridian')).toBeVisible()
   await expect(page.getByTestId('btn-body-chapter-cycle')).toBeVisible()
   await expect(page.getByTestId('btn-body-chapter-core')).toBeVisible()
+  await expect(page.getByTestId('btn-body-chapter-kim_cang')).toBeVisible()
+  await expect(page.getByTestId('btn-body-chapter-meridian')).toHaveAttribute('data-locked', 'true')
+  await page.getByTestId('btn-body-chapter-kim_cang').click()
+  await expect(page.getByTestId('body-kim-cang-figure')).toBeVisible()
+  await expect(page.getByTestId('btn-body-invest')).toBeDisabled()
+  await expect(page.getByTestId('body-gate-hint')).toContainText('0/45')
   await expect(bodyPanel).not.toContainText('Quán Thể')
   await closeHudDrawer(page)
 

@@ -1918,6 +1918,7 @@
       "meridian_not_unlocked": "Kinh mạch này chưa khai mở.",
       "chapter_capped_or_invalid": "Chương hoặc mục tiêu này đã đạt cảnh giới tối đa.",
       "invalid_meridian_id": "Kinh mạch không hợp lệ.",
+      "invalid_organ_id": "Tạng phủ không hợp lệ.",
       "coordinator_unavailable": "Hệ thống tạm thời chưa sẵn sàng.",
       "unknown_error": "Không thể thực hiện thao tác Luyện Thể.",
       "unknown_action": "Thao tác Luyện Thể không hợp lệ."

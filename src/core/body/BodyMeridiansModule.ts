@@ -144,10 +144,10 @@ function advanceNguTang(
   ctx: KernelModuleContext,
   requestedOrganId?: string,
 ): KernelCommandResult {
-  const validatedOrganId =
-    requestedOrganId && (ORGAN_IDS as readonly string[]).includes(requestedOrganId)
-      ? (requestedOrganId as OrganId)
-      : undefined
+  if (requestedOrganId !== undefined && !(ORGAN_IDS as readonly string[]).includes(requestedOrganId)) {
+    return { ok: false, reason: 'invalid_organ_id' }
+  }
+  const validatedOrganId = requestedOrganId as OrganId | undefined
   const preview = upgradeOrganRank({ state: structuredClone(state), organId: validatedOrganId })
   if (!preview.ok || !preview.organId || !preview.newRank) return { ok: false, reason: preview.reason }
   const cost = computeOrganUpgradeCost(preview.newRank)
