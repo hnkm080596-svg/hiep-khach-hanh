@@ -1,6 +1,11 @@
 // Non-interactive living wildlife system: procedural instanced firefly motes, animated pixelfx critters, and ground animals.
 
 import * as THREE from 'three'
+import {
+  evaluateWildlifeKindSchedule,
+  resolveEffectiveScheduleState,
+  type EffectiveScheduleState,
+} from '@/core/world/WorldScheduleSystem'
 import { Ws3dAssetCache } from './ws3dAssets'
 import type { Ws3dWorldBounds } from './ws3dAtmosphere'
 import type { Ws3dDayNightState } from './ws3dDayNight'
@@ -38,6 +43,7 @@ interface CritterRuntime {
 }
 
 interface AnimalRuntime {
+  readonly kind: string
   readonly mesh: THREE.Mesh
   readonly shadow: THREE.Mesh
   readonly homeX: number
@@ -136,6 +142,7 @@ export class Ws3dWildlifeController {
     elevation: Ws3dWildlifeElevation | null = null,
   ) {
     this.root.name = 'WS3D_NonInteractiveWildlife'
+    this.root.userData.ws3dHideInReflection = true
     markNonInteractive(this.root)
     this.assetCache = assetCache
     this.bounds = bounds
@@ -220,6 +227,7 @@ export class Ws3dWildlifeController {
         depthWrite: false,
         blending: THREE.NormalBlending,
         side: THREE.DoubleSide,
+        forceSinglePass: true,
       })
       const mesh = new THREE.Mesh(geo, mat)
       mesh.renderOrder = 6
@@ -276,25 +284,37 @@ export class Ws3dWildlifeController {
       markNonInteractive(shadow)
       this.root.add(mesh, shadow)
       this.animals.push({
+        kind,
         mesh, shadow, homeX, homeZ, heightM, phase: rng() * Math.PI * 2, posX: homeX, posZ: homeZ,
         targetX: homeX + (rng() - 0.5) * 3.5, targetZ: homeZ + (rng() - 0.5) * 3.0, pauseTimer: rng() * 2.5, facingLeft: rng() > 0.5,
       })
     }
   }
 
-  public update(deltaSec: number, elapsedSec: number, dayNight: Ws3dDayNightState, camAwayXZ: THREE.Vector3): void {
+  public update(
+    deltaSec: number,
+    elapsedSec: number,
+    dayNight: Ws3dDayNightState,
+    camAwayXZ: THREE.Vector3,
+    scheduleState?: EffectiveScheduleState,
+  ): void {
     if (this.disposed) return
+    const effective = scheduleState ?? resolveEffectiveScheduleState({ worldTimeOfDay01: dayNight.cycleProgress01 })
     const yawAngle = Math.atan2(-camAwayXZ.x, -camAwayXZ.z)
-    this.stepCritters(elapsedSec, dayNight, yawAngle)
-    stepProceduralFireflyPool(this.fireflyPool, this.fireflyDummy, elapsedSec, dayNight.nightFactor)
-    this.stepAnimals(deltaSec, elapsedSec, yawAngle)
+    this.stepCritters(elapsedSec, effective, yawAngle)
+    const fireflyVisible = evaluateWildlifeKindSchedule('fireflies', effective)
+    const fireflyNightFactor = fireflyVisible ? Math.max(dayNight.nightFactor, 0.72) : 0
+    stepProceduralFireflyPool(this.fireflyPool, this.fireflyDummy, elapsedSec, fireflyNightFactor)
+    this.stepAnimals(deltaSec, elapsedSec, effective, yawAngle)
   }
 
-  private stepCritters(elapsedSec: number, dayNight: Ws3dDayNightState, yawAngle: number): void {
-    const batAwake = this.nocturnalBiome || dayNight.nightFactor > 0.3
-
+  private stepCritters(elapsedSec: number, scheduleState: EffectiveScheduleState, yawAngle: number): void {
+    const forceDaylight = scheduleState.overrideMode === 'noon' || scheduleState.overrideMode === 'dawn'
     for (const c of this.critters) {
-      if (c.kind === 'bat') { c.mesh.visible = batAwake; if (!batAwake) continue }
+      const scheduledActive = evaluateWildlifeKindSchedule(c.kind, scheduleState)
+      const isActive = c.kind === 'bat' ? (scheduledActive || (this.nocturnalBiome && !forceDaylight)) : scheduledActive
+      c.mesh.visible = isActive
+      if (!isActive) continue
       const prevX = c.mesh.position.x
       const traj = CRITTER_TRAJECTORY[c.kind] ?? CRITTER_TRAJECTORY.butterfly!
       const [px, py, pz] = traj(c.homeX, c.homeZ, elapsedSec * c.speed + c.phase)
@@ -321,8 +341,17 @@ export class Ws3dWildlifeController {
     }
   }
 
-  private stepAnimals(deltaSec: number, elapsedSec: number, yawAngle: number): void {
+  private stepAnimals(
+    deltaSec: number,
+    elapsedSec: number,
+    scheduleState: EffectiveScheduleState,
+    yawAngle: number,
+  ): void {
     for (const a of this.animals) {
+      const isActive = evaluateWildlifeKindSchedule(a.kind, scheduleState)
+      a.mesh.visible = isActive
+      a.shadow.visible = isActive
+      if (!isActive) continue
       const curY = this.elevation?.getGroundHeight(a.posX, a.posZ) ?? 0
       if (a.pauseTimer > 0) {
         a.pauseTimer -= deltaSec

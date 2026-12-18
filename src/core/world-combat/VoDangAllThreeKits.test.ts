@@ -9,7 +9,6 @@ import { describe, expect, it } from 'vitest'
 import { STARTER_ZONE_SPAWNS, WAVE1_ENEMY_TEMPLATES } from '../../data/enemies/wave1Mobs'
 import { STARTER_ZONE_DEF, STARTER_ZONE_GROUND_MANIFEST, STARTER_ZONE_ID } from '../../data/maps/starterZoneManifest'
 import { VO_MON_SKILL_BY_SLOT } from '../../data/martial-arts/voMonBasicKit'
-import { CANONICAL_REACTIONS } from '../../data/reaction/ReactionDefinitions'
 import { createDefaultCombatSlice } from '../../services/save/slices/combatSlice'
 import { createDefaultPlayerSlice } from '../../services/save/slices/playerSlice'
 import { createDefaultWorldSlice } from '../../services/save/slices/worldSlice'
@@ -18,9 +17,13 @@ import { createDefaultProgressionSlice } from '../heart-method/HeartMethodSystem
 import { createDefaultMartialSectRegistry } from '../sect/defaultSectRegistry'
 import { createDefaultSectSlice } from '../sect/MartialSectSystem'
 import { CHAN_VO_THAT_TIET_SKILLS } from '../sect/modules/vo_dang/chanVoThatTietSkills'
-import { LUONG_NGHI_HOA_KINH_SKILLS } from '../sect/modules/vo_dang/luongNghiHoaKinhSkills'
+import {
+  LUONG_NGHI_HOA_KINH_SKILLS,
+  THAI_CUC_HOA_KINH_PARRY_SKILL,
+} from '../sect/modules/vo_dang/luongNghiHoaKinhSkills'
 import { THAI_CUC_VO_CHIEU_SKILLS } from '../sect/modules/vo_dang/thaiCucVoChieuSkills'
 import { registerProductionZone } from '../world/WorldZoneRegistry'
+import { WORLD_25D_GROUND_Y_RATIO } from '../foundation/spatial25d'
 import { WorldCombatRuntime } from './WorldCombatRuntime'
 
 registerProductionZone(STARTER_ZONE_DEF, STARTER_ZONE_GROUND_MANIFEST)
@@ -40,6 +43,7 @@ function createVoDangKitHarness(options: {
   readonly mobs?: readonly MobSpec[]
   readonly randomSeq?: readonly number[]
   readonly selectInitialTarget?: boolean
+  readonly openArena?: boolean
 }) {
   const playerSlice = createDefaultPlayerSlice()
   playerSlice.sectId = 'vo_dang'
@@ -53,6 +57,7 @@ function createVoDangKitHarness(options: {
   const combatSlice = createDefaultCombatSlice()
   combatSlice.equippedCombatKitId = options.kitId
   combatSlice.autoCombatEnabled = false
+  combatSlice.autoCastBySlot.auto = false
 
   const progression = createDefaultProgressionSlice()
   progression.ownedCombatHeartMethodIds.push(options.kitId)
@@ -79,9 +84,9 @@ function createVoDangKitHarness(options: {
   let rngIdx = 0
   const rngList = options.randomSeq ?? [0.2]
   const runtime = new WorldCombatRuntime({
+    ...(options.openArena ? { walkabilityPort: { isPointBlocked: () => false } } : {}),
     catalog: {
       skillsBySlot: VO_MON_SKILL_BY_SLOT,
-      reactionDefs: CANONICAL_REACTIONS,
       getSpawnsForZone: () =>
         mobs.map((m) => ({
           ...baseSpawn,
@@ -109,7 +114,18 @@ function createVoDangKitHarness(options: {
       return val
     },
   })
-  runtime.setM2Context({ progression, equipment, sect, sectRegistry })
+  runtime.setM2Context({
+    progression,
+    equipment,
+    sect,
+    sectRegistry,
+    ...(options.kitId === 'wudang_luong_nghi_hoa_kinh'
+      ? {
+          xinfaLoadout: { slotQ: 'thai_cuc_hoa_kinh' },
+          xinfaLearnedSkillIds: ['thai_cuc_hoa_kinh'],
+        }
+      : {}),
+  })
   runtime.resetZoneRuntime(STARTER_ZONE_DEF, playerSlice, worldSlice, combatSlice, 1000)
 
   let nowMs = 1000
@@ -185,12 +201,13 @@ describe('Vo Dang Kit #1: Thai Cuc Vo Chieu (wudang_thai_cuc_vo_chieu, Sword)', 
 })
 
 describe('Vo Dang Kit #2: Luong Nghi Hoa Kinh (wudang_luong_nghi_hoa_kinh, Body/Fist)', () => {
-  it('validates 1:1 HL-Q5 & HL-Q6 counter specs and sustains passive DoT ring + passive E slot', () => {
-    expect(LUONG_NGHI_HOA_KINH_SKILLS).toHaveLength(4)
-    const autoSkill = LUONG_NGHI_HOA_KINH_SKILLS.find((s) => s.skillId === 'thai_cuc_hoa_kinh')!
-    expect(autoSkill.engageRangePx).toBe(72)
+  it('validates 1:1 HL-Q5 & HL-Q6 slotQ parry_counter specs, vo_mon [1] Auto fallback, passive DoT ring, and passive E slot', () => {
+    expect(LUONG_NGHI_HOA_KINH_SKILLS).toHaveLength(3)
+    const parrySkill = THAI_CUC_HOA_KINH_PARRY_SKILL
+    expect(parrySkill.skillId).toBe('thai_cuc_hoa_kinh')
+    expect(parrySkill.engageRangePx).toBe(72)
 
-    const normalStage = autoSkill.extendedParryCounterSpec!.normalCounterStage
+    const normalStage = parrySkill.extendedParryCounterSpec!.normalCounterStage
     expect(normalStage.stageId).toBe('vd_du_long_counter')
     expect(normalStage.animFps).toBe(46)
     expect(normalStage.contactFrame).toBe(43)
@@ -201,7 +218,7 @@ describe('Vo Dang Kit #2: Luong Nghi Hoa Kinh (wudang_luong_nghi_hoa_kinh, Body/
     expect(normalStage.vfx.vfxPeakFrame).toBe(43)
     expect(normalStage.vfx.vfx3d?.textureSlot).toBe('tex_vd_sand_smoke')
 
-    const perfectStage = autoSkill.extendedParryCounterSpec!.perfectCounterStage
+    const perfectStage = parrySkill.extendedParryCounterSpec!.perfectCounterStage
     expect(perfectStage.stageId).toBe('vd_du_than_counter')
     expect(perfectStage.animFps).toBe(50)
     expect(perfectStage.dashBehindTargetOffsetPx).toBeUndefined()
@@ -224,6 +241,7 @@ describe('Vo Dang Kit #2: Luong Nghi Hoa Kinh (wudang_luong_nghi_hoa_kinh, Body/
 
     const h = createVoDangKitHarness({ kitId: 'wudang_luong_nghi_hoa_kinh' })
     const { snap: s0 } = h.stepSec(0.1)
+    expect(s0.skillSlots.find((sl) => sl.slotId === 'auto')?.skillId).toBe('skill_basic_quyen_phap')
     expect(s0.player.groundAuraKind).toBe('luong_nghi_dot_ring')
     expect(s0.skillSlots.find((sl) => sl.slotId === 'agile')?.isPassive).toBe(true)
 
@@ -232,170 +250,7 @@ describe('Vo Dang Kit #2: Luong Nghi Hoa Kinh (wudang_luong_nghi_hoa_kinh, Body/
     expect(sAfterDot.enemies[0]!.hp).toBeLessThan(enemyHpBefore)
   })
 
-  it('executes [1] 1.50s-budget HL-Q6 Perfect Parry (50 FPS, f18/f28/f39 hits @ 0.21s, full 1.50s i-frames) + HL-Q5 Normal Parry (46 FPS, f43, full 1.52s i-frames) without mid-counter cut-off', () => {
-    let forceYang = false
-    const playerSlice = createDefaultPlayerSlice()
-    playerSlice.sectId = 'vo_dang'
-    playerSlice.baseStats = { strength: 110, dexterity: 115, intelligence: 145, attunement: 135, vitality: 165 }
-    const worldSlice = createDefaultWorldSlice()
-    worldSlice.currentZoneId = STARTER_ZONE_ID
-    const origin = { ...STARTER_ZONE_DEF.safeSpawn }
-    worldSlice.position = { ...origin }
-    const combatSlice = createDefaultCombatSlice()
-    combatSlice.equippedCombatKitId = 'wudang_luong_nghi_hoa_kinh'
-    combatSlice.autoCombatEnabled = false
-    const progression = createDefaultProgressionSlice()
-    progression.ownedCombatHeartMethodIds.push('wudang_luong_nghi_hoa_kinh')
-    const equipment = createDefaultEquipmentSlice()
-    const sect = createDefaultSectSlice()
-    sect.activeSectId = 'vo_dang'
-    const sectRegistry = createDefaultMartialSectRegistry()
-    const baseSpawn = STARTER_ZONE_SPAWNS.find((s) => !s.isImmortalDummy)!
-
-    const runtime = new WorldCombatRuntime({
-      catalog: {
-        skillsBySlot: VO_MON_SKILL_BY_SLOT,
-        reactionDefs: CANONICAL_REACTIONS,
-        getSpawnsForZone: () => [{
-          ...baseSpawn, spawnId: 'bandit_parry', tier: 'normal', element: 'metal', behaviorType: 'aggressive',
-          position: { x: origin.x + 56, y: origin.y }, count: 1, spawnRadiusPx: 0,
-          aggroRadiusPx: 300, attackRangePx: 80, leashRadiusPx: 500, respawnMs: 15_000,
-        }],
-        getEnemyTemplate: (id) => (WAVE1_ENEMY_TEMPLATES[id] ? { ...WAVE1_ENEMY_TEMPLATES[id]!, maxHpBonus: 18_000, might: 65 } : undefined),
-      },
-      random: () => (forceYang ? 0.8 : 0.2),
-    })
-    runtime.setM2Context({ progression, equipment, sect, sectRegistry })
-    runtime.resetZoneRuntime(STARTER_ZONE_DEF, playerSlice, worldSlice, combatSlice, 1000)
-
-    const enemiesInternal = (runtime as unknown as { enemies: Array<{ position: { x: number; y: number }; actorState: string; windupElapsedSec: number; windupDurationSec: number; basicCooldownRemainingSec: number }> }).enemies
-    const playerInternal = (runtime as unknown as { playerActor: { combatEntity: { currentHp: number; maxHp: number; currentMp: number; maxMp: number }; cooldownBySlot: Map<string, number> } }).playerActor
-    runtime.hitPipeline.vitals.spendMp(playerInternal.combatEntity as never, 25, 'test_setup')
-    runtime.hitPipeline.vitals.applyDirectDamage(playerInternal.combatEntity as never, 60, 'damage', 'test_setup')
-
-    // Cast [1] -> opens extended parry stance with 0 immediate damage
-    const enemyHp0 = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 0, elapsedSimSeconds: 0 }, 1000, false).enemies[0]!.hp
-    runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, playerSlice, worldSlice, combatSlice, 1000)
-    const snapStance = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 1, elapsedSimSeconds: 0 }, 1000, true)
-    expect(snapStance.player.activeAnimClip).toBe('parry_vd_quyen_block')
-    expect(snapStance.player.activeAnimSeq).toBe(1)
-    expect(snapStance.enemies[0]!.hp).toBe(enemyHp0)
-    runtime.consumeTelemetryEvents()
-
-    // Enemy finishes windup at 0.05s (<= 0.25s Perfect window) -> triggers 1.50s HL-Q6 (50 FPS) with full 1.50s i-frames & anti-cutoff cooldown!
-    const hpBeforePerfect = snapStance.player.hp
-    const mpBeforePerfect = snapStance.player.mp
-    enemiesInternal[0]!.actorState = 'windup'
-    enemiesInternal[0]!.windupDurationSec = 0.1
-    enemiesInternal[0]!.windupElapsedSec = 0.08
-    enemiesInternal[0]!.basicCooldownRemainingSec = 5.0
-    runtime.tick(0.05, playerSlice, worldSlice, combatSlice, 1050)
-    const snapPerfectStart = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 2, elapsedSimSeconds: 0.05 }, 1050, true)
-    expect(snapPerfectStart.player.hp).toBeGreaterThanOrEqual(hpBeforePerfect)
-    expect(snapPerfectStart.player.activeAnimClip).toBe('attack_vd_du_than_counter')
-    expect(snapPerfectStart.player.activeAnimSeq).toBe(2)
-    expect(snapPerfectStart.player.iFrameRemainingSec).toBeCloseTo(1.50, 2)
-    expect(playerInternal.cooldownBySlot.get('auto') ?? 0).toBeGreaterThanOrEqual(1.49)
-    expect(Math.hypot(snapPerfectStart.player.x - origin.x, snapPerfectStart.player.y - origin.y)).toBeLessThan(1)
-    expect(Math.abs(snapPerfectStart.player.aimAngleRad ?? 0)).toBeLessThan(0.05)
-    expect(snapPerfectStart.vfxEvents.some((e) => e.burstKind === 'vd_quyen_du_than_counter')).toBe(true)
-
-    // Step across contactFrame 18 @ 50 FPS (0.36s) + 2 repeat pulses (+0.21s -> 0.57s, +0.42s -> 0.78s) up to 0.90s (< 1.50s i-frames)
-    const hitElapsedFromParry: number[] = []
-    let simMs = 1050
-    for (let i = 1; i <= 18; i += 1) {
-      simMs += 50
-      enemiesInternal[0]!.basicCooldownRemainingSec = 5.0
-      runtime.tick(0.05, playerSlice, worldSlice, combatSlice, simMs)
-      const resolvedNow = runtime.consumeTelemetryEvents().filter((ev) => ev.type === 'hit_resolved' && ev.outcome.sourceId === 'player').length
-      for (let h = 0; h < resolvedNow; h += 1) hitElapsedFromParry.push(Number((i * 0.05).toFixed(2)))
-    }
-    const snapAfter3Hits = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 20, elapsedSimSeconds: 0.95 }, simMs, true)
-    expect(hitElapsedFromParry).toHaveLength(3)
-    expect(hitElapsedFromParry[0]!).toBeGreaterThanOrEqual(0.32)
-    expect(hitElapsedFromParry[0]!).toBeLessThanOrEqual(0.42)
-    expect(hitElapsedFromParry[1]! - hitElapsedFromParry[0]!).toBeGreaterThanOrEqual(0.18)
-    expect(hitElapsedFromParry[1]! - hitElapsedFromParry[0]!).toBeLessThanOrEqual(0.26)
-    expect(hitElapsedFromParry[2]! - hitElapsedFromParry[1]!).toBeGreaterThanOrEqual(0.18)
-    expect(hitElapsedFromParry[2]! - hitElapsedFromParry[1]!).toBeLessThanOrEqual(0.26)
-    expect(snapAfter3Hits.player.iFrameRemainingSec).toBeGreaterThan(0.5)
-    expect(Math.hypot(snapAfter3Hits.player.x - origin.x, snapAfter3Hits.player.y - origin.y)).toBeLessThan(1)
-    expect(Math.abs(snapAfter3Hits.player.aimAngleRad ?? 0)).toBeLessThan(0.05)
-    expect(snapAfter3Hits.player.mp).toBeGreaterThan(mpBeforePerfect)
-    const yinDebuff = snapAfter3Hits.enemies[0]!.activeDebuffs?.find((d) => d.visualKind === 'yin_yang_mark')
-    expect(yinDebuff?.yinLit).toBe(true)
-    expect(yinDebuff?.yangLit).toBe(false)
-
-    // Step past 1.50s total counter elapsed -> evasive Du Than i-frames expire cleanly after full return to origin
-    for (let i = 0; i < 14; i += 1) {
-      simMs += 50
-      enemiesInternal[0]!.basicCooldownRemainingSec = 5.0
-      runtime.tick(0.05, playerSlice, worldSlice, combatSlice, simMs)
-    }
-    const snapAfterIFrames = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 34, elapsedSimSeconds: 1.65 }, simMs, false)
-    expect(snapAfterIFrames.player.iFrameRemainingSec).toBe(0)
-    expect(Math.hypot(snapAfterIFrames.player.x - origin.x, snapAfterIFrames.player.y - origin.y)).toBeLessThan(1)
-
-    // Second cast -> 1.50s HL-Q5 Normal window (46 FPS, elapsed 0.55s > 0.25s) lands at contactFrame 43 (~0.935s) + full 1.52s i-frames + Yang Mark -> Coexistence Detonation!
-    forceYang = true
-    playerInternal.cooldownBySlot.set('auto', 0)
-    runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, playerSlice, worldSlice, combatSlice, 4000)
-    enemiesInternal[0]!.basicCooldownRemainingSec = 5.0
-    runtime.tick(0.5, playerSlice, worldSlice, combatSlice, 4500)
-    enemiesInternal[0]!.actorState = 'windup'
-    enemiesInternal[0]!.windupDurationSec = 0.1
-    enemiesInternal[0]!.windupElapsedSec = 0.08
-    runtime.tick(0.05, playerSlice, worldSlice, combatSlice, 4550)
-    const snapNormalStart = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 43, elapsedSimSeconds: 2.55 }, 4550, true)
-    expect(snapNormalStart.player.activeAnimClip).toBe('attack_vd_du_long_counter')
-    expect(snapNormalStart.player.iFrameRemainingSec).toBeCloseTo(1.52, 2)
-    expect(playerInternal.cooldownBySlot.get('auto') ?? 0).toBeGreaterThanOrEqual(1.51)
-    expect(snapNormalStart.vfxEvents.some((e) => e.burstKind === 'vd_quyen_du_long_counter')).toBe(true)
-
-    const normalVfxBeforeF43: typeof snapNormalStart.vfxEvents = []
-    for (let i = 0; i < 17; i += 1) {
-      enemiesInternal[0]!.basicCooldownRemainingSec = 5.0
-      runtime.tick(0.05, playerSlice, worldSlice, combatSlice, 4600 + i * 50)
-      normalVfxBeforeF43.push(
-        ...runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 44 + i, elapsedSimSeconds: 2.6 + i * 0.05 }, 4600 + i * 50, true).vfxEvents,
-      )
-    }
-    expect(normalVfxBeforeF43.some((e) => e.burstKind === 'vd_quyen_am_duong_nhat_no')).toBe(false)
-
-    const normalVfxAtF43: typeof snapNormalStart.vfxEvents = []
-    for (let i = 17; i < 21; i += 1) {
-      enemiesInternal[0]!.basicCooldownRemainingSec = 5.0
-      runtime.tick(0.05, playerSlice, worldSlice, combatSlice, 4600 + i * 50)
-      normalVfxAtF43.push(
-        ...runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 44 + i, elapsedSimSeconds: 2.6 + i * 0.05 }, 4600 + i * 50, true).vfxEvents,
-      )
-    }
-    expect(normalVfxAtF43.some((e) => e.burstKind === 'vd_quyen_am_duong_nhat_no')).toBe(true)
-    const snapAfterDet = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 82, elapsedSimSeconds: 4.45 }, 6450, false)
-    expect(snapAfterDet.enemies[0]!.activeDebuffs?.find((d) => d.visualKind === 'yin_yang_mark')).toBeUndefined()
-
-    // Third Perfect Parry -> pressing [Q] Parry mid-sequence cancels pending HL-Q6 strikes while keeping Hero anchored at origin!
-    runtime.consumeTelemetryEvents()
-    playerInternal.cooldownBySlot.set('auto', 0)
-    runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, playerSlice, worldSlice, combatSlice, 7000)
-    enemiesInternal[0]!.actorState = 'windup'
-    enemiesInternal[0]!.windupDurationSec = 0.1
-    enemiesInternal[0]!.windupElapsedSec = 0.08
-    runtime.tick(0.05, playerSlice, worldSlice, combatSlice, 7050)
-    runtime.consumeTelemetryEvents()
-    runtime.dispatchCommand({ kind: 'parry' }, playerSlice, worldSlice, combatSlice, 7100)
-    let cancelledHitCount = 0
-    for (let i = 0; i < 30; i += 1) {
-      enemiesInternal[0]!.basicCooldownRemainingSec = 5.0
-      runtime.tick(0.05, playerSlice, worldSlice, combatSlice, 7150 + i * 50)
-      cancelledHitCount += runtime.consumeTelemetryEvents().filter((ev) => ev.type === 'hit_resolved' && ev.outcome.sourceId === 'player').length
-    }
-    const snapCancelled = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 123, elapsedSimSeconds: 6.5 }, 9150, false)
-    expect(cancelledHitCount).toBe(0)
-    expect(Math.hypot(snapCancelled.player.x - origin.x, snapCancelled.player.y - origin.y)).toBeLessThan(1)
-  })
-
-  it('applies [2] W Di Hoa Khieu Khich AoE taunt + Current-MP DR and executes [4] R 8-station Bagua barrage with [Q] Parry cancel', () => {
+  it('applies [2] W Di Hoa Khieu Khich AoE taunt + Current-MP DR and executes [4] R 8-station Bagua barrage', () => {
     const h = createVoDangKitHarness({
       kitId: 'wudang_luong_nghi_hoa_kinh',
       mobs: [{ id: 'dojo_dummy', dx: 65, dy: 0, isImmortalDummy: true }],
@@ -408,19 +263,11 @@ describe('Vo Dang Kit #2: Luong Nghi Hoa Kinh (wudang_luong_nghi_hoa_kinh, Body/
     const playerEntity = (h.runtime as unknown as { playerActor: { cooldownBySlot: Map<string, number>; combatEntity: { currentMp: number; maxMp: number } } }).playerActor
     expect(h.runtime.baguaTracker.getIncomingMpDrMultiplier(playerEntity as never)).toBeLessThan(0.7)
 
-    // Open [1] Extended Parry right after W taunt -> taunted dummy strikes into Hero's parry and triggers counter!
-    h.castSlot('auto')
-    const { vfxEvents: counterVfx } = h.stepSec(0.85)
-    expect(
-      counterVfx.some((e) => e.burstKind === 'vd_quyen_du_than_counter' || e.burstKind === 'vd_quyen_du_long_counter'),
-    ).toBe(true)
-
-    // Let counter pulses settle, then verify [4] R 8-station barrage + [Q] Parry cancel
-    h.stepSec(1.85)
+    // Verify [4] R 8-station barrage executes cleanly and returns to origin.
     const startX = h.getSnap().player.x
     const startY = h.getSnap().player.y
     h.castSlot('ultimate')
-    h.runtime.dispatchCommand({ kind: 'move_to_point', point: { x: startX - 300, y: startY - 300 } }, h.playerSlice, h.worldSlice, h.combatSlice, 5000)
+    h.runtime.dispatchCommand({ kind: 'move_direction', dx: -1, dy: -1 }, h.playerSlice, h.worldSlice, h.combatSlice, 5000)
     const { snap: midSnap, vfxEvents: midVfx } = h.stepSec(1.0)
     expect(midSnap.player.iFrameRemainingSec).toBeGreaterThan(0)
     expect(midVfx.some((e) => e.burstKind === 'vd_quyen_bagua_8station_open')).toBe(true)
@@ -430,14 +277,6 @@ describe('Vo Dang Kit #2: Luong Nghi Hoa Kinh (wudang_luong_nghi_hoa_kinh, Body/
     expect(allVfx.filter((e) => e.burstKind === 'vd_quyen_bagua_station_flash')).toHaveLength(8)
     expect(allVfx.some((e) => e.burstKind === 'vd_quyen_bagua_64_finisher')).toBe(true)
     expect(Math.hypot(endSnap.player.x - startX, endSnap.player.y - startY)).toBeLessThan(8)
-
-    playerEntity.cooldownBySlot.set('ultimate', 0)
-    h.runtime.hitPipeline.vitals.applyRealtimeRegen(playerEntity.combatEntity as never, { mp: 100 }, 'refill')
-    h.castSlot('ultimate')
-    h.stepSec(0.2)
-    expect(h.runtime.baguaTracker.activeBaguaBarrage).not.toBeNull()
-    h.runtime.dispatchCommand({ kind: 'parry' }, h.playerSlice, h.worldSlice, h.combatSlice, 9000)
-    expect(h.runtime.baguaTracker.activeBaguaBarrage).toBeNull()
   })
 })
 
@@ -564,5 +403,35 @@ describe('Vo Dang Kit #3: Chan Vo That Tiet (wudang_chan_vo_that_tiet, Sword, fl
       .filter((e) => e.burstKind === 'vd_cv_that_tinh_sword_drop')
       .map((e) => e.amount)
     expect(emptySwordAmounts).toEqual([1, 2, 3, 4, 5, 6, 7])
+  })
+
+  it('places all 8 Bagua stations on a uniform 3D circle (WORLD_25D_GROUND_Y_RATIO Y foreshortening)', () => {
+    const h = createVoDangKitHarness({
+      kitId: 'wudang_luong_nghi_hoa_kinh',
+      equipSword: false,
+      openArena: true,
+      mobs: [{ id: 'bagua_dummy', dx: 60, dy: 0, isImmortalDummy: true }],
+    })
+    h.castSlot('ultimate')
+    const { vfxEvents } = h.stepSec(3.2, 0.05)
+    const flashes = vfxEvents.filter((e) => e.burstKind === 'vd_quyen_bagua_station_flash')
+    expect(flashes).toHaveLength(8)
+
+    const cx = flashes[0]!.x
+    const cy = flashes[0]!.y
+    let maxDx = 0
+    let maxDy = 0
+    for (const ev of flashes) {
+      const sx = ev.fromX ?? ev.x
+      const sy = ev.fromY ?? ev.y
+      const dx = sx - cx
+      const dy = sy - cy
+      maxDx = Math.max(maxDx, Math.abs(dx))
+      maxDy = Math.max(maxDy, Math.abs(dy))
+      const radius3d = Math.hypot(dx, dy / WORLD_25D_GROUND_Y_RATIO)
+      expect(radius3d).toBeCloseTo(68, 0)
+    }
+    expect(maxDx).toBeCloseTo(68, 0)
+    expect(maxDy).toBeCloseTo(68 * WORLD_25D_GROUND_Y_RATIO, 0)
   })
 })

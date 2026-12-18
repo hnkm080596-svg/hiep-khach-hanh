@@ -2,10 +2,10 @@
 // Zero legacy starter references; strictly zero complete-gear reward rolls.
 
 import type { WuxiaQuestDef } from '../../core/contracts/wuxiaContent'
-import { WUXIA_STORY_QUESTS } from './wuxiaStoryQuests'
+import { WUXIA_UNIQUE_SIDE_QUESTS } from './wuxiaStoryQuests'
 
 export const WUXIA_QUEST_CATALOG: readonly WuxiaQuestDef[] = [
-  ...WUXIA_STORY_QUESTS,
+  ...WUXIA_UNIQUE_SIDE_QUESTS,
 
   // Tier 3A: Random Common Encounters (RQ-COM-01..RQ-COM-05, capped 2/UTC day)
   {
@@ -16,7 +16,7 @@ export const WUXIA_QUEST_CATALOG: readonly WuxiaQuestDef[] = [
     descriptionKey: 'quests.RQ-COM-01.desc',
     targetCount: 1,
     autoCompleteOnAccept: true,
-    rewards: { combatExp: 90, insightCurrent: 80, materials: { my_tuu_ngo_dao: 1 } },
+    rewards: { combatExp: 90, insightCurrent: 80, materials: { ruou_nu_nhi_hong: 1 } },
   },
   {
     questId: 'RQ-COM-02',
@@ -26,7 +26,7 @@ export const WUXIA_QUEST_CATALOG: readonly WuxiaQuestDef[] = [
     descriptionKey: 'quests.RQ-COM-02.desc',
     targetCount: 1,
     autoCompleteOnAccept: true,
-    rewards: { silver: 85, materials: { luong_kho_chien_tieu: 2 }, professionExpElement: 'earth', professionExp: 40 },
+    rewards: { silver: 85, materials: { kim_sang_duoc: 2 }, sixArtExpKey: 'ky_nghe', sixArtExp: 40 },
   },
   {
     questId: 'RQ-COM-03',
@@ -46,7 +46,7 @@ export const WUXIA_QUEST_CATALOG: readonly WuxiaQuestDef[] = [
     descriptionKey: 'quests.RQ-COM-04.desc',
     targetCount: 1,
     autoCompleteOnAccept: true,
-    rewards: { insightCurrent: 130, cosmeticSilk: 15 },
+    rewards: { silver: 75, insightCurrent: 160 },
   },
   {
     questId: 'RQ-COM-05',
@@ -56,10 +56,11 @@ export const WUXIA_QUEST_CATALOG: readonly WuxiaQuestDef[] = [
     descriptionKey: 'quests.RQ-COM-05.desc',
     targetCount: 1,
     autoCompleteOnAccept: true,
-    rewards: { materials: { thao_moc_nen: 4, co_duoc_lieu: 2 }, professionExpElement: 'water', professionExp: 45 },
+    rewards: { materials: { cam_thao: 4, tam_that: 2 }, sixArtExpKey: 'y_thuat', sixArtExp: 45 },
   },
 
-  // Tier 3B: Random Legendary Encounters (RQ-LEG-01..RQ-LEG-05, 1/life permanent receipt)
+  // Tier 3B: Jianghu Rumor & Chronicle Legends (RQ-LEG-01..RQ-LEG-06, 1/life permanent receipt)
+  // Exclusive 9 legendary manuals are strictly sealed inside the async Ky Ngo engine (Wave 6A).
   {
     questId: 'RQ-LEG-01',
     tier: 'random_legendary',
@@ -68,7 +69,7 @@ export const WUXIA_QUEST_CATALOG: readonly WuxiaQuestDef[] = [
     descriptionKey: 'quests.RQ-LEG-01.desc',
     targetCount: 1,
     autoCompleteOnAccept: true,
-    rewards: { insightCurrent: 350, titleId: 'title_dai_tri_nhuoc_ngu', outfitTokens: 2 },
+    rewards: { silver: 180, insightCurrent: 420, titleId: 'title_dai_tri_nhuoc_ngu' },
   },
   {
     questId: 'RQ-LEG-02',
@@ -78,7 +79,7 @@ export const WUXIA_QUEST_CATALOG: readonly WuxiaQuestDef[] = [
     descriptionKey: 'quests.RQ-LEG-02.desc',
     targetCount: 1,
     autoCompleteOnAccept: true,
-    rewards: { combatExp: 400, passiveId: 'passive_wuxing_harmony', cosmeticSilk: 40 },
+    rewards: { silver: 160, combatExp: 480, insightCurrent: 220 },
   },
   {
     questId: 'RQ-LEG-03',
@@ -88,7 +89,7 @@ export const WUXIA_QUEST_CATALOG: readonly WuxiaQuestDef[] = [
     descriptionKey: 'quests.RQ-LEG-03.desc',
     targetCount: 1,
     autoCompleteOnAccept: true,
-    rewards: { insightCurrent: 300, passiveId: 'passive_elemental_flux', outfitTokens: 1 },
+    rewards: { silver: 180, insightCurrent: 360 },
   },
   {
     questId: 'RQ-LEG-04',
@@ -108,7 +109,17 @@ export const WUXIA_QUEST_CATALOG: readonly WuxiaQuestDef[] = [
     descriptionKey: 'quests.RQ-LEG-05.desc',
     targetCount: 1,
     autoCompleteOnAccept: true,
-    rewards: { insightCurrent: 450, outfitTokens: 2 },
+    rewards: { silver: 220, insightCurrent: 520 },
+  },
+  {
+    questId: 'RQ-LEG-06',
+    tier: 'random_legendary',
+    act: 2,
+    nameKey: 'quests.RQ-LEG-06.name',
+    descriptionKey: 'quests.RQ-LEG-06.desc',
+    targetCount: 1,
+    autoCompleteOnAccept: true,
+    rewards: { silver: 240, insightCurrent: 560 },
   },
 
   // Tier 4: Sect Story & 5 Profession Mastery
@@ -139,8 +150,8 @@ export const WUXIA_QUEST_CATALOG: readonly WuxiaQuestDef[] = [
     nameKey: 'quests.PQ-KIM.name',
     descriptionKey: 'quests.PQ-KIM.desc',
     targetCount: 3,
-    requiredProfessionElement: 'metal',
-    rewards: { silver: 100, professionExpElement: 'metal', professionExp: 80, materials: { doan_bao_thach: 3 } },
+    requiredSixArtKey: 'cong_tuong',
+    rewards: { silver: 100, sixArtExpKey: 'cong_tuong', sixArtExp: 120, materials: { doan_bao_thach: 3 } },
   },
   {
     questId: 'PQ-MOC',
@@ -149,8 +160,8 @@ export const WUXIA_QUEST_CATALOG: readonly WuxiaQuestDef[] = [
     nameKey: 'quests.PQ-MOC.name',
     descriptionKey: 'quests.PQ-MOC.desc',
     targetCount: 3,
-    requiredProfessionElement: 'wood',
-    rewards: { silver: 100, professionExpElement: 'wood', professionExp: 80, materials: { co_duoc_lieu: 3 } },
+    requiredSixArtKey: 'y_thuat',
+    rewards: { silver: 100, sixArtExpKey: 'y_thuat', sixArtExp: 120, materials: { tam_that: 3 } },
   },
   {
     questId: 'PQ-THUY',
@@ -159,8 +170,8 @@ export const WUXIA_QUEST_CATALOG: readonly WuxiaQuestDef[] = [
     nameKey: 'quests.PQ-THUY.name',
     descriptionKey: 'quests.PQ-THUY.desc',
     targetCount: 3,
-    requiredProfessionElement: 'water',
-    rewards: { silver: 100, professionExpElement: 'water', professionExp: 80, materials: { duoc_thuy: 4 } },
+    requiredSixArtKey: 'doc_thuat',
+    rewards: { silver: 100, sixArtExpKey: 'doc_thuat', sixArtExp: 120, materials: { phu_tu: 4 } },
   },
   {
     questId: 'PQ-HOA',
@@ -169,8 +180,8 @@ export const WUXIA_QUEST_CATALOG: readonly WuxiaQuestDef[] = [
     nameKey: 'quests.PQ-HOA.name',
     descriptionKey: 'quests.PQ-HOA.desc',
     targetCount: 3,
-    requiredProfessionElement: 'fire',
-    rewards: { silver: 100, professionExpElement: 'fire', professionExp: 80, materials: { thanh_tam_tra: 3 } },
+    requiredSixArtKey: 'tuu_nghe',
+    rewards: { silver: 100, sixArtExpKey: 'tuu_nghe', sixArtExp: 120, materials: { ruou_truc_diep_thanh: 2 } },
   },
   {
     questId: 'PQ-THO',
@@ -179,11 +190,11 @@ export const WUXIA_QUEST_CATALOG: readonly WuxiaQuestDef[] = [
     nameKey: 'quests.PQ-THO.name',
     descriptionKey: 'quests.PQ-THO.desc',
     targetCount: 3,
-    requiredProfessionElement: 'earth',
-    rewards: { silver: 140, professionExpElement: 'earth', professionExp: 95, cosmeticSilk: 20 },
+    requiredSixArtKey: 'cam_nghe',
+    rewards: { silver: 160, insightCurrent: 100, sixArtExpKey: 'cam_nghe', sixArtExp: 120 },
   },
 
-  // Tier 5: Recurring Daily (UTC+0) & Weekly (Monday UTC+0)
+  // Category 1: Recurring Daily (5 x 25 = 125 Nhan Du/day so 25/50/75/100 chests are all reachable)
   {
     questId: 'DQ-01',
     tier: 'recurring_daily',
@@ -199,8 +210,8 @@ export const WUXIA_QUEST_CATALOG: readonly WuxiaQuestDef[] = [
     act: 1,
     nameKey: 'quests.DQ-02.name',
     descriptionKey: 'quests.DQ-02.desc',
-    targetCount: 3,
-    rewards: { silver: 80, materials: { quang_sat: 4, thao_moc_nen: 4 }, cosmeticSilk: 10 },
+    targetCount: 2,
+    rewards: { silver: 100, insightCurrent: 60, materials: { quang_sat: 4, cam_thao: 4 } },
   },
   {
     questId: 'DQ-03',
@@ -209,8 +220,27 @@ export const WUXIA_QUEST_CATALOG: readonly WuxiaQuestDef[] = [
     nameKey: 'quests.DQ-03.name',
     descriptionKey: 'quests.DQ-03.desc',
     targetCount: 1,
-    rewards: { silver: 110, outfitTokens: 1 },
+    rewards: { silver: 110, insightCurrent: 90, materials: { duong_quy: 3 } },
   },
+  {
+    questId: 'DQ-04',
+    tier: 'recurring_daily',
+    act: 1,
+    nameKey: 'quests.DQ-04.name',
+    descriptionKey: 'quests.DQ-04.desc',
+    targetCount: 1,
+    rewards: { silver: 85, insightCurrent: 80 },
+  },
+  {
+    questId: 'DQ-05',
+    tier: 'recurring_daily',
+    act: 1,
+    nameKey: 'quests.DQ-05.name',
+    descriptionKey: 'quests.DQ-05.desc',
+    targetCount: 1,
+    rewards: { silver: 100, insightCurrent: 100, materials: { tam_that: 2 } },
+  },
+  // Category 2: Recurring Weekly (4 real gameplay milestones)
   {
     questId: 'WK-01',
     tier: 'recurring_weekly',
@@ -218,7 +248,7 @@ export const WUXIA_QUEST_CATALOG: readonly WuxiaQuestDef[] = [
     nameKey: 'quests.WK-01.name',
     descriptionKey: 'quests.WK-01.desc',
     targetCount: 15,
-    rewards: { silver: 240, insightCurrent: 260, outfitTokens: 2, materials: { doan_bao_thach: 8 } },
+    rewards: { silver: 300, insightCurrent: 320, combatExp: 200, materials: { doan_bao_thach: 8 } },
   },
   {
     questId: 'WK-02',
@@ -227,9 +257,37 @@ export const WUXIA_QUEST_CATALOG: readonly WuxiaQuestDef[] = [
     nameKey: 'quests.WK-02.name',
     descriptionKey: 'quests.WK-02.desc',
     targetCount: 5,
-    rewards: { silver: 220, cosmeticSilk: 50, materials: { tinh_luyen_thiet: 10 } },
+    rewards: { silver: 280, insightCurrent: 220, materials: { tinh_luyen_thiet: 10 } },
+  },
+  {
+    questId: 'WK-03',
+    tier: 'recurring_weekly',
+    act: 1,
+    nameKey: 'quests.WK-03.name',
+    descriptionKey: 'quests.WK-03.desc',
+    targetCount: 2,
+    rewards: { silver: 280, insightCurrent: 300, materials: { phuc_linh: 4, dan_sam: 3 } },
+  },
+  {
+    questId: 'WK-04',
+    tier: 'recurring_weekly',
+    act: 1,
+    nameKey: 'quests.WK-04.name',
+    descriptionKey: 'quests.WK-04.desc',
+    targetCount: 3,
+    rewards: { silver: 250, insightCurrent: 240, materials: { kim_ngan_hoa: 4 } },
   },
 ]
+
+// Canonical live v3.2 quest catalog shown in JiangHuChronicle (3 quest tabs + Achievements tab = 4 groups).
+// Parked NPC narrative story quests remain outside live UI for the future NPC phase.
+export const WUXIA_LIVE_QUEST_CATALOG: readonly WuxiaQuestDef[] = WUXIA_QUEST_CATALOG.filter(
+  (q) =>
+    q.tier === 'recurring_daily' ||
+    q.tier === 'recurring_weekly' ||
+    q.tier === 'random_common' ||
+    q.tier === 'random_legendary',
+)
 
 export const WUXIA_QUESTS_BY_ID: ReadonlyMap<string, WuxiaQuestDef> = new Map(
   WUXIA_QUEST_CATALOG.map((q) => [q.questId, q]),

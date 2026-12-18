@@ -4,6 +4,7 @@ import type { WorldCombatStateSnapshot } from '@/core/contracts/worldRuntime'
 import {
   WORLD_ZONE_AUDIO_PROFILES,
   WorldAmbientAudioController,
+  resolveSeasonalFootstepId,
   resolveStarterAmbientAccentId,
   resolveStarterTerrainFootstepId,
   resolveZoneAudioProfile,
@@ -106,15 +107,30 @@ describe('WorldAmbientAudioController', () => {
     expect(resolveStarterAmbientAccentId(989, 691, 3)).toBe('wind01')
   })
 
-  it('maps all 11 core Wuxia zones strictly to distinct verified audio-manifest IDs and switches cleanly', () => {
+  it('maps all 14 core Wuxia zones strictly to distinct verified audio-manifest IDs and switches cleanly', () => {
     const manifestIds = new Set(audioManifest.entries.map((e) => e.id))
-    expect(manifestIds.size).toBe(72)
+    expect(manifestIds.size).toBe(audioManifest.totalFiles)
+    expect(manifestIds.size).toBe(99)
+    for (const combatSfx of [
+      'sfx_boss_telegraph_amber',
+      'sfx_boss_telegraph_crimson',
+      'sfx_boss_phase2_baokhi',
+      'sfx_boss_heavy_impact',
+      'sfx_boss_break_stagger',
+      'sfx_boss_defeat_gong',
+      'sfx_climax_phuc_ma_con',
+    ]) {
+      expect(manifestIds.has(combatSfx)).toBe(true)
+    }
 
     const liveZones = [
+      'tieu_vien_gia_vien',
       'zone_starter_courtyard',
       'town_gia_hung',
       'road_so_cap_giang_nam',
+      'foot_thieu_lam',
       'sect_tung_son_thieu_lam',
+      'foot_vo_dang',
       'sect_vo_dang',
       'sect_cai_bang',
       'town_lac_duong',
@@ -122,9 +138,12 @@ describe('WorldAmbientAudioController', () => {
       'sect_dao_hoa_dao',
       'town_hac_thuy',
       'sect_ngu_doc',
+      'vo_luong_son',
+      'dong_phu_vo_luong_son',
+      'dao_hiep_khach',
     ] as const
 
-    expect(Object.keys(WORLD_ZONE_AUDIO_PROFILES)).toHaveLength(11)
+    expect(Object.keys(WORLD_ZONE_AUDIO_PROFILES)).toHaveLength(17)
     for (const zoneId of liveZones) {
       expect(WORLD_ZONE_AUDIO_PROFILES[zoneId]).toBeDefined()
       const profile = resolveZoneAudioProfile(zoneId)
@@ -215,5 +234,129 @@ describe('WorldAmbientAudioController', () => {
     expect(triggerSpy).not.toHaveBeenCalled()
     expect(fetchSpy).not.toHaveBeenCalled()
     bridge.dispose()
+  })
+
+  it('suppresses outdoor snow and autumn leaf footsteps inside interior cavern dong_phu_vo_luong_son', () => {
+    expect(resolveSeasonalFootstepId('dong_phu_vo_luong_son', 0, 0, 'ST00', 'winter')).toBe('ST00')
+    expect(resolveSeasonalFootstepId('dong_phu_vo_luong_son', 0, 0, 'ST00', 'autumn')).toBe('ST00')
+    expect(
+      resolveSeasonalFootstepId('dong_phu_vo_luong_son', 0, 0, 'ST00', 'winter', { leaf01: 0.9, snow01: 0.9 }),
+    ).toBe('ST00')
+    expect(resolveSeasonalFootstepId('vo_luong_son', 0, 0, 'ST00', 'winter')).toBe('Snow00')
+  })
+
+  it('switches to bgm012 override during Sat Tran and cleanly restores dong_phu_vo_luong_son bgm007 even without prior loop start and across reset()', () => {
+    const bgmEvents: string[] = []
+    const fakeBridge = {
+      getStatus: () => ({
+        manifestLoaded: true,
+        webAudioAvailable: true,
+        audioRunning: true,
+        muted: false,
+        masterVolume: 0.75,
+        entryCount: 99,
+        activeBgmId: null,
+        activeAmbientId: null,
+      }),
+      trigger: vi.fn((ev: { id: string; action: string }) => {
+        if (ev.action === 'play_bgm') bgmEvents.push(ev.id)
+      }),
+    } as unknown as WuxiaAudioBridge
+
+    const ctrl = new WorldAmbientAudioController(fakeBridge)
+    // Simulate entering dong_phu_vo_luong_son and toggling bgm012 before loopsStartedForZone is set.
+    ctrl.setBgmOverride('bgm012', 1000, 'dong_phu_vo_luong_son')
+    ctrl.setBgmOverride(null, 2000, 'dong_phu_vo_luong_son')
+    expect(bgmEvents).toEqual(['bgm012', 'bgm007'])
+
+    // Verify reset() clears bgmOverrideId so subsequent zone playback never stays stuck on bgm012.
+    bgmEvents.length = 0
+    ctrl.setBgmOverride('bgm012', 3000, 'dong_phu_vo_luong_son')
+    ctrl.reset()
+    ctrl.onAudioUnlocked('dong_phu_vo_luong_son', 4000)
+    expect(bgmEvents).toEqual(['bgm012', 'bgm007'])
+  })
+
+  it('plays BGM at 0.56 volume, allows streaming-only BGM override, tracks getEffectiveBgmTrackId, and starts ambient once WebAudio unlocks', () => {
+    const events: Array<{ id: string; action: string; volume?: number }> = []
+    let audioRunning = false
+    let activeBgmId: string | null = null
+    const fakeBridge = {
+      getStatus: () => ({
+        manifestLoaded: true,
+        webAudioAvailable: audioRunning,
+        streamingBgmAvailable: true,
+        audioRunning,
+        muted: false,
+        masterVolume: 0.8,
+        entryCount: 99,
+        activeBgmId,
+        activeAmbientId: null,
+      }),
+      trigger: vi.fn((ev: { id: string; action: string; volume?: number }) => {
+        events.push({ id: ev.id, action: ev.action, volume: ev.volume })
+        if (ev.action === 'play_bgm') activeBgmId = ev.id
+      }),
+    } as unknown as WuxiaAudioBridge
+
+    const ctrl = new WorldAmbientAudioController(fakeBridge)
+    expect(ctrl.getEffectiveBgmTrackId('zone_starter_courtyard')).toBe('bgm001')
+
+    // Even before WebAudio is running, streaming BGM starts at 0.56 volume without losing future ambient unlock.
+    ctrl.update(makeSnapshot({ zoneId: 'zone_starter_courtyard', isMoving: false }), 16, 1000)
+    expect(events).toEqual([{ id: 'bgm001', action: 'play_bgm', volume: 0.56 }])
+
+    // Once WebAudio resumes, ambient loop starts without redundantly restarting BGM.
+    audioRunning = true
+    ctrl.onAudioUnlocked('zone_starter_courtyard', 1100)
+    expect(events).toEqual([
+      { id: 'bgm001', action: 'play_bgm', volume: 0.56 },
+      { id: 'Bamboo01', action: 'play_ambient', volume: 0.2 },
+    ])
+
+    ctrl.setBgmOverride('giang_son_huu_mong', 1200, 'zone_starter_courtyard')
+    expect(ctrl.getEffectiveBgmTrackId('zone_starter_courtyard')).toBe('giang_son_huu_mong')
+    expect(events.at(-1)).toEqual({ id: 'giang_son_huu_mong', action: 'play_bgm', volume: 0.56 })
+
+    ctrl.setBgmOverride(null, 1300, 'zone_starter_courtyard')
+    expect(ctrl.getEffectiveBgmTrackId('zone_starter_courtyard')).toBe('bgm001')
+  })
+
+  it('switches cleanly from pre-manifest giang_son_huu_mong back to zone BGM once manifest loads after deferred setBgmOverride(null)', () => {
+    let manifestLoaded = false
+    let activeBgmId: string | null = null
+    const events: string[] = []
+    const fakeBridge = {
+      getStatus: () => ({
+        manifestLoaded,
+        webAudioAvailable: false,
+        streamingBgmAvailable: true,
+        audioRunning: false,
+        muted: false,
+        masterVolume: 0.8,
+        entryCount: manifestLoaded ? 99 : 0,
+        activeBgmId,
+        activeAmbientId: null,
+      }),
+      trigger: vi.fn((ev: { id: string; action: string }) => {
+        if (ev.action === 'play_bgm') {
+          activeBgmId = ev.id
+          events.push(ev.id)
+        }
+      }),
+    } as unknown as WuxiaAudioBridge
+
+    const ctrl = new WorldAmbientAudioController(fakeBridge)
+    ctrl.setBgmOverride('giang_son_huu_mong', 1000, 'zone_starter_courtyard')
+    expect(activeBgmId).toBe('giang_son_huu_mong')
+
+    // Clearing override before manifest loads defers cleanly; once manifest loads, onAudioUnlocked switches to bgm001.
+    ctrl.setBgmOverride(null, 1100, 'zone_starter_courtyard')
+    expect(activeBgmId).toBe('giang_son_huu_mong')
+
+    manifestLoaded = true
+    ctrl.onAudioUnlocked('zone_starter_courtyard', 1200)
+    expect(activeBgmId).toBe('bgm001')
+    expect(events).toEqual(['giang_son_huu_mong', 'bgm001'])
   })
 })

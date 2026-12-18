@@ -114,7 +114,7 @@ describe('MartialSectSystem lifecycle, Rule A13 isolation & Betrayal', () => {
     expect(sect.activeSectId).toBeNull()
     expect(player.sectId).toBeNull()
 
-    // Cannot enroll before completing entry trial.
+    // Cannot enroll when physically away from the sect mountain gate.
     expect(
       enrollIntoSect({
         playerSlice: player,
@@ -124,8 +124,9 @@ describe('MartialSectSystem lifecycle, Rule A13 isolation & Betrayal', () => {
         registry,
         sectId: 'mock_orthodox',
         nowMs: 1000,
+        currentZoneId: 'town_gia_hung',
       }),
-    ).toEqual({ ok: false, reason: 'entry_trial_incomplete' })
+    ).toEqual({ ok: false, reason: 'must_visit_sect_mountain_gate' })
 
     expect(advanceSectEntryTrial(sect, registry, 'mock_orthodox', 1).ok).toBe(true)
     expect(sect.trialProgressBySect.mock_orthodox?.completed).toBe(false)
@@ -142,6 +143,7 @@ describe('MartialSectSystem lifecycle, Rule A13 isolation & Betrayal', () => {
         registry,
         sectId: 'mock_orthodox',
         nowMs: 1000,
+        currentZoneId: 'zone_mock_hub',
       }),
     ).toEqual({ ok: false, reason: 'sat_khi_must_be_zero' })
 
@@ -154,6 +156,7 @@ describe('MartialSectSystem lifecycle, Rule A13 isolation & Betrayal', () => {
       registry,
       sectId: 'mock_orthodox',
       nowMs: 1000,
+      currentZoneId: 'zone_mock_hub',
     })
     expect(enrolled.ok).toBe(true)
     expect(sect.activeSectId).toBe('mock_orthodox')
@@ -225,7 +228,6 @@ describe('MartialSectSystem lifecycle, Rule A13 isolation & Betrayal', () => {
     expect(sect.activeSectId).toBeNull()
     expect(player.sectId).toBeNull()
     expect(combat.equippedCombatKitId).toBe('vo_mon_tan_tu_quyen')
-    expect(progression.daCauQuyen?.tatteredPageForfeited).toBe(true)
     expect(progression.ownedCombatHeartMethodIds).not.toContain('vo_mon_basic_kit')
     expect(progression.equippedHeartMethods.cultivationId).toBe('cultivation_vo_mon_basic')
     expect(sect.lockedSectHeartMethodIds).toContain('mock_box_1')

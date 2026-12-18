@@ -30,11 +30,92 @@ const VALID_DIRECTIONS = new Set<WorldDirection>([
 const MAX_WALL_SLIDE_STEP_PX = 42
 const DEFAULT_COLLISION_PADDING_PX = 14
 
-function isPointInPolygon(
+const polygonBoundsCache = new WeakMap<WalkablePolygonDef, readonly [number, number, number, number]>()
+const SPATIAL_CELL_PX = 128
+const SPATIAL_GRID_THRESHOLD = 8
+const SPATIAL_MAX_CELL_SPAN = 64
+const SPATIAL_COORD_BIAS = 32768
+const SPATIAL_KEY_STRIDE = 65536
+
+interface PolygonSpatialGrid {
+  readonly boundsList: readonly (readonly [number, number, number, number])[]
+  readonly unindexed: boolean
+  readonly cells: Map<number, number[]>
+  readonly globalIndices: number[]
+}
+
+const polygonGridCache = new WeakMap<readonly WalkablePolygonDef[], PolygonSpatialGrid>()
+
+function getPolygonBounds(poly: WalkablePolygonDef): readonly [number, number, number, number] {
+  let bounds = polygonBoundsCache.get(poly)
+  if (bounds) return bounds
+  let minX = Number.POSITIVE_INFINITY
+  let minY = Number.POSITIVE_INFINITY
+  let maxX = Number.NEGATIVE_INFINITY
+  let maxY = Number.NEGATIVE_INFINITY
+  for (const pt of poly.points) {
+    if (pt[0] < minX) minX = pt[0]
+    if (pt[0] > maxX) maxX = pt[0]
+    if (pt[1] < minY) minY = pt[1]
+    if (pt[1] > maxY) maxY = pt[1]
+  }
+  bounds = [minX, minY, maxX, maxY]
+  polygonBoundsCache.set(poly, bounds)
+  return bounds
+}
+
+function insertPolygonIntoGridCells(
+  cells: Map<number, number[]>,
+  globalIndices: number[],
+  index: number,
+  bounds: readonly [number, number, number, number],
+): void {
+  const [minX, minY, maxX, maxY] = bounds
+  if (maxX < minX || maxY < minY) return
+  const cMinX = Math.floor(minX / SPATIAL_CELL_PX); const cMaxX = Math.floor(maxX / SPATIAL_CELL_PX)
+  const cMinY = Math.floor(minY / SPATIAL_CELL_PX); const cMaxY = Math.floor(maxY / SPATIAL_CELL_PX)
+  const inRange = cMinX >= -SPATIAL_COORD_BIAS && cMaxX < SPATIAL_COORD_BIAS && cMinY >= -SPATIAL_COORD_BIAS && cMaxY < SPATIAL_COORD_BIAS
+  const span = (cMaxX - cMinX + 1) * (cMaxY - cMinY + 1)
+  if (!inRange || !Number.isFinite(span) || span > SPATIAL_MAX_CELL_SPAN) {
+    globalIndices.push(index)
+    return
+  }
+  for (let cx = cMinX; cx <= cMaxX; cx += 1) {
+    const xBase = (cx + SPATIAL_COORD_BIAS) * SPATIAL_KEY_STRIDE
+    for (let cy = cMinY; cy <= cMaxY; cy += 1) {
+      const key = xBase + cy + SPATIAL_COORD_BIAS
+      const list = cells.get(key)
+      if (list) list.push(index)
+      else cells.set(key, [index])
+    }
+  }
+}
+
+function getPolygonSpatialGrid(polygons: readonly WalkablePolygonDef[]): PolygonSpatialGrid {
+  const cached = polygonGridCache.get(polygons)
+  if (cached) return cached
+  const boundsList = polygons.map((p) => getPolygonBounds(p))
+  const cells = new Map<number, number[]>()
+  const globalIndices: number[] = []
+  const unindexed = polygons.length <= SPATIAL_GRID_THRESHOLD
+  if (!unindexed) {
+    for (let i = 0; i < boundsList.length; i += 1) {
+      insertPolygonIntoGridCells(cells, globalIndices, i, boundsList[i]!)
+    }
+  }
+  const grid: PolygonSpatialGrid = { boundsList, unindexed, cells, globalIndices }
+  polygonGridCache.set(polygons, grid)
+  return grid
+}
+
+function isPointInPolygonWithBounds(
   x: number,
   y: number,
-  points: readonly (readonly [number, number])[],
+  poly: WalkablePolygonDef,
+  bounds: readonly [number, number, number, number],
 ): boolean {
+  if (x < bounds[0] || x > bounds[2] || y < bounds[1] || y > bounds[3]) return false
+  const points = poly.points
   let inside = false
   for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
     const pi = points[i]
@@ -51,23 +132,46 @@ function isPointInPolygon(
   return inside
 }
 
-function isPointWalkableInPolygons(
+function anyPolygonContainsPoint(
+  x: number,
+  y: number,
+  polygons: readonly WalkablePolygonDef[],
+): boolean {
+  if (polygons.length === 0 || !Number.isFinite(x) || !Number.isFinite(y)) return false
+  const grid = getPolygonSpatialGrid(polygons)
+  if (grid.unindexed) {
+    for (let i = 0; i < polygons.length; i += 1) {
+      if (isPointInPolygonWithBounds(x, y, polygons[i]!, grid.boundsList[i]!)) return true
+    }
+    return false
+  }
+  for (const idx of grid.globalIndices) {
+    if (isPointInPolygonWithBounds(x, y, polygons[idx]!, grid.boundsList[idx]!)) return true
+  }
+  const cx = Math.floor(x / SPATIAL_CELL_PX); const cy = Math.floor(y / SPATIAL_CELL_PX)
+  if (cx < -SPATIAL_COORD_BIAS || cx >= SPATIAL_COORD_BIAS || cy < -SPATIAL_COORD_BIAS || cy >= SPATIAL_COORD_BIAS) {
+    for (let i = 0; i < polygons.length; i += 1) {
+      if (isPointInPolygonWithBounds(x, y, polygons[i]!, grid.boundsList[i]!)) return true
+    }
+    return false
+  }
+  const bucket = grid.cells.get((cx + SPATIAL_COORD_BIAS) * SPATIAL_KEY_STRIDE + cy + SPATIAL_COORD_BIAS)
+  if (bucket) {
+    for (const idx of bucket) {
+      if (isPointInPolygonWithBounds(x, y, polygons[idx]!, grid.boundsList[idx]!)) return true
+    }
+  }
+  return false
+}
+
+export function isPointWalkableInPolygons(
   u: number,
   v: number,
   surfaces: readonly WalkablePolygonDef[],
   obstacles: readonly WalkablePolygonDef[],
 ): boolean {
-  for (const obs of obstacles) {
-    if (isPointInPolygon(u, v, obs.points)) {
-      return false
-    }
-  }
-  for (const surf of surfaces) {
-    if (isPointInPolygon(u, v, surf.points)) {
-      return true
-    }
-  }
-  return false
+  if (anyPolygonContainsPoint(u, v, obstacles)) return false
+  return anyPolygonContainsPoint(u, v, surfaces)
 }
 
 function resolveSlidePosition(
@@ -184,7 +288,7 @@ export function isZonePointBlocked(
       y,
       zone.width,
       zone.height,
-      padding >= 16,
+      false,
     )
   }
 
@@ -287,10 +391,10 @@ export class WorldMovementSystem implements ZoneWalkabilityPort {
     if (!zone) {
       return false
     }
-    if (zone.defaultUnlocked || worldState.unlockedZoneIds.includes(zoneId)) {
-      return true
+    if (zone.unlockStoryFlag) {
+      return worldState.storyFlags[zone.unlockStoryFlag] === true
     }
-    if (zone.unlockStoryFlag && worldState.storyFlags[zone.unlockStoryFlag]) {
+    if (zone.defaultUnlocked || worldState.unlockedZoneIds.includes(zoneId)) {
       return true
     }
     return false

@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0-ws3d-slot-registry",
   "quarantineNotice": "Local prototype reference assets only; swap individual GLB/PNG slots 1-by-1 with original art before release.",
   "meshCount": 1113,
-  "textureCount": 100,
+  "textureCount": 127,
   "meshes": {
     "SM_XYNJiangnan001": {
       "glb": "meshes/SM_XYNJiangnan001.glb",
@@ -12264,26 +12264,30 @@
     "landscape_albedo": {
       "file": "textures/landscape_albedo.png",
       "category": "landscape",
+      "width": 64,
+      "height": 64,
+      "hasAlpha": false,
+      "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/Maps/JiangNan/Common/Texture/T_Cao_JN/T_Cao_JN",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_Cao_JN": {
       "file": "textures/T_Cao_JN.png",
-      "width": 128,
-      "height": 128,
+      "width": 64,
+      "height": 64,
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/Maps/JiangNan/Common/Texture/T_Cao_JN/T_Cao_JN",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_Lu_JN": {
       "file": "textures/T_Lu_JN.png",
-      "width": 128,
-      "height": 128,
+      "width": 64,
+      "height": 64,
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/Maps/JiangNan/Common/Texture/T_Lu_JN/T_Lu_JN",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_Cliff_Base_D": {
       "file": "textures/T_Cliff_Base_D.png",
@@ -12292,7 +12296,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/JHLevel/Cliff/Textures/T_Cliff_Base_D/T_Cliff_Base_D",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_Cliff_Base_M": {
       "file": "textures/T_Cliff_Base_M.png",
@@ -12301,16 +12305,16 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/JHLevel/Cliff/Textures/T_Cliff_Base_M/T_Cliff_Base_M",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_Ground_1_M": {
       "file": "textures/T_Ground_1_M.png",
-      "width": 128,
-      "height": 128,
+      "width": 64,
+      "height": 64,
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/JHLevel/Grounds/Textures/T_Ground_1_M/T_Ground_1_M",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_Cliff_Side_JN": {
       "file": "textures/T_Cliff_Side_JN.png",
@@ -12319,16 +12323,16 @@
       "hasAlpha": false,
       "pixelFormat": "COMPOSITE_RGB",
       "ueSourcePath": "/Game/JH/Maps/JiangNan/Common/Material/MI_Cliff_Base_JangNang",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_Road_Masked_JN": {
       "file": "textures/T_Road_Masked_JN.png",
-      "width": 128,
-      "height": 128,
+      "width": 64,
+      "height": 64,
       "hasAlpha": true,
       "pixelFormat": "COMPOSITE_RGBA",
       "ueSourcePath": "/Game/JH/Maps/JiangNan/Common/Material/MI_Ground_JiangNan",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_XuanyaNew001": {
       "file": "textures/T_XuanyaNew001.png",
@@ -12337,7 +12341,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/NewCliff/Textures/T_XuanyaNew001/T_XuanyaNew001",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_Item_ALL001": {
       "file": "textures/T_Item_ALL001.png",
@@ -12346,7 +12350,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/HouseS/Textures/T_Item_ALL001/T_Item_ALL001",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_jiangnan001": {
       "file": "textures/T_jiangnan001.png",
@@ -12355,7 +12359,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/HouseS/Textures/T_jiangnan001/T_jiangnan001",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_Xuanya_jiangnan001": {
       "file": "textures/T_Xuanya_jiangnan001.png",
@@ -12364,7 +12368,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/NewCliff/Textures/T_Xuanya_jiangnan001/T_Xuanya_jiangnan001",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_XuanyaNew002": {
       "file": "textures/T_XuanyaNew002.png",
@@ -12373,7 +12377,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/NewCliff/Textures/T_XuanyaNew002/T_XuanyaNew002",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_Bjb1": {
       "file": "textures/T_Bjb1.png",
@@ -12382,7 +12386,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_B8G8R8A8",
       "ueSourcePath": "/Game/JH/MapEditor/Environment/sky/Textures/T_Bjb1/T_Bjb1",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_Bjb2": {
       "file": "textures/T_Bjb2.png",
@@ -12391,16 +12395,16 @@
       "hasAlpha": false,
       "pixelFormat": "PF_B8G8R8A8",
       "ueSourcePath": "/Game/JH/MapEditor/Environment/sky/Textures/T_Bjb2/T_Bjb2",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_Cliff_Grass_D": {
       "file": "textures/T_Cliff_Grass_D.png",
-      "width": 128,
-      "height": 128,
+      "width": 64,
+      "height": 64,
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/JHLevel/Cliff/Textures/T_Cliff_Grass_D/T_Cliff_Grass_D",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_Ground_Base_D": {
       "file": "textures/T_Ground_Base_D.png",
@@ -12409,7 +12413,7 @@
       "hasAlpha": true,
       "pixelFormat": "PF_DXT5",
       "ueSourcePath": "/JHLevel/Grounds/Textures/T_Ground_Base_D/T_Ground_Base_D",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_luohansong": {
       "file": "textures/T_luohansong.png",
@@ -12418,7 +12422,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_luohansong/T_luohansong",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_HC512": {
       "file": "textures/T_HC512.png",
@@ -12427,7 +12431,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_HC512/T_HC512",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_JN_TaoHua003": {
       "file": "textures/T_JN_TaoHua003.png",
@@ -12436,7 +12440,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_JN_TaoHua003/T_JN_TaoHua003",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_JN_Famushanshu001": {
       "file": "textures/T_JN_Famushanshu001.png",
@@ -12445,7 +12449,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_JN_Famushanshu001/T_JN_Famushanshu001",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_sz_kushu1": {
       "file": "textures/T_sz_kushu1.png",
@@ -12454,7 +12458,7 @@
       "hasAlpha": true,
       "pixelFormat": "PF_DXT5",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_sz_kushu1/T_sz_kushu1",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_ShangShu2": {
       "file": "textures/T_ShangShu2.png",
@@ -12463,7 +12467,7 @@
       "hasAlpha": true,
       "pixelFormat": "PF_DXT5",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_ShangShu2/T_ShangShu2",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_NJ_Yvlingzhiwu005": {
       "file": "textures/T_NJ_Yvlingzhiwu005.png",
@@ -12472,7 +12476,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_NJ_Yvlingzhiwu005/T_NJ_Yvlingzhiwu005",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_jn_zhuzi001": {
       "file": "textures/T_jn_zhuzi001.png",
@@ -12481,7 +12485,7 @@
       "hasAlpha": true,
       "pixelFormat": "PF_DXT5",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_jn_zhuzi001/T_jn_zhuzi001",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_JN_Xiaoyinxin": {
       "file": "textures/T_JN_Xiaoyinxin.png",
@@ -12490,7 +12494,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_JN_Xiaoyinxin/T_JN_Xiaoyinxin",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_jn_liushu001": {
       "file": "textures/T_jn_liushu001.png",
@@ -12499,7 +12503,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_jn_liushu001/T_jn_liushu001",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_NJ_Huacao001": {
       "file": "textures/T_NJ_Huacao001.png",
@@ -12508,7 +12512,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_NJ_Huacao001/T_NJ_Huacao001",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_taoshu111": {
       "file": "textures/T_taoshu111.png",
@@ -12517,7 +12521,7 @@
       "hasAlpha": true,
       "pixelFormat": "PF_DXT5",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_taoshu111/T_taoshu111",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_dmzb": {
       "file": "textures/T_dmzb.png",
@@ -12526,7 +12530,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_dmzb/T_dmzb",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_jn_liushu003": {
       "file": "textures/T_jn_liushu003.png",
@@ -12535,7 +12539,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_jn_liushu003/T_jn_liushu003",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_jn_zhuzi005": {
       "file": "textures/T_jn_zhuzi005.png",
@@ -12544,7 +12548,7 @@
       "hasAlpha": true,
       "pixelFormat": "PF_DXT5",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_jn_zhuzi005/T_jn_zhuzi005",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_dashu333": {
       "file": "textures/T_dashu333.png",
@@ -12553,7 +12557,7 @@
       "hasAlpha": true,
       "pixelFormat": "PF_DXT5",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_dashu333/T_dashu333",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_dashu222": {
       "file": "textures/T_dashu222.png",
@@ -12562,7 +12566,7 @@
       "hasAlpha": true,
       "pixelFormat": "PF_DXT5",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_dashu222/T_dashu222",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_Cliff_Base_D1": {
       "file": "textures/T_Cliff_Base_D1.png",
@@ -12571,7 +12575,7 @@
       "hasAlpha": true,
       "pixelFormat": "PF_DXT5",
       "ueSourcePath": "/Game/JH/Maps/WuDang/Texture/T_Cliff_Base_D1/T_Cliff_Base_D1",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_Cliff_Side_Cao4_NJ": {
       "file": "textures/T_Cliff_Side_Cao4_NJ.png",
@@ -12580,7 +12584,7 @@
       "hasAlpha": false,
       "pixelFormat": "COMPOSITE_RGB",
       "ueSourcePath": "/Game/JH/Maps/NangJiang/Common/Material/MI_Cao2_NJ/MI_Cao2_NJ",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_Cliff_Side_Cao_JN2": {
       "file": "textures/T_Cliff_Side_Cao_JN2.png",
@@ -12589,7 +12593,7 @@
       "hasAlpha": false,
       "pixelFormat": "COMPOSITE_RGB",
       "ueSourcePath": "/Game/JH/Maps/WuDang/Materails/M_Cliff_Base_WuDang_Inst/M_Cliff_Base_WuDang_Inst",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_DM_Yingxing001": {
       "file": "textures/T_DM_Yingxing001.png",
@@ -12598,7 +12602,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_DM_Yingxing001/T_DM_Yingxing001",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_Dataoshu001": {
       "file": "textures/T_Dataoshu001.png",
@@ -12607,34 +12611,34 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_Dataoshu001/T_Dataoshu001",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_DiBiao_JN": {
       "file": "textures/T_DiBiao_JN.png",
-      "width": 128,
-      "height": 128,
+      "width": 64,
+      "height": 64,
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/cilff/Textures/T_DiBiao_JN/T_DiBiao_JN",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_DiBiao_JN2": {
       "file": "textures/T_DiBiao_JN2.png",
-      "width": 128,
-      "height": 128,
+      "width": 64,
+      "height": 64,
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/cilff/Textures/T_DiBiao_JN2/T_DiBiao_JN2",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_DiBiao_NJ1": {
       "file": "textures/T_DiBiao_NJ1.png",
-      "width": 128,
-      "height": 128,
+      "width": 64,
+      "height": 64,
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/cilff/Textures/T_DiBiao_NJ1/T_DiBiao_NJ1",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_Fengshu001": {
       "file": "textures/T_Fengshu001.png",
@@ -12643,7 +12647,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_Fengshu001/T_Fengshu001",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_JNHC": {
       "file": "textures/T_JNHC.png",
@@ -12652,7 +12656,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_JNHC/T_JNHC",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_JN_Famushanshu003": {
       "file": "textures/T_JN_Famushanshu003.png",
@@ -12661,7 +12665,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_JN_Famushanshu003/T_JN_Famushanshu003",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_JN_Guyingxin": {
       "file": "textures/T_JN_Guyingxin.png",
@@ -12670,7 +12674,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_JN_Guyingxin/T_JN_Guyingxin",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_JN_Lameihong": {
       "file": "textures/T_JN_Lameihong.png",
@@ -12679,7 +12683,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_JN_Lameihong/T_JN_Lameihong",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_JN_TaoHua001": {
       "file": "textures/T_JN_TaoHua001.png",
@@ -12688,7 +12692,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_JN_TaoHua001/T_JN_TaoHua001",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_JN_TaoHua002": {
       "file": "textures/T_JN_TaoHua002.png",
@@ -12697,7 +12701,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_JN_TaoHua002/T_JN_TaoHua002",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_JN_Xiaofengshu": {
       "file": "textures/T_JN_Xiaofengshu.png",
@@ -12706,25 +12710,25 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_JN_Xiaofengshu/T_JN_Xiaofengshu",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_Jzc_ground001": {
       "file": "textures/T_Jzc_ground001.png",
-      "width": 128,
-      "height": 128,
+      "width": 64,
+      "height": 64,
       "hasAlpha": true,
       "pixelFormat": "PF_DXT5",
       "ueSourcePath": "/Game/JH/Maps/JiangNan/Common/Texture/T_Jzc_ground001/T_Jzc_ground001",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_Jzc_ground003": {
       "file": "textures/T_Jzc_ground003.png",
-      "width": 128,
-      "height": 128,
+      "width": 64,
+      "height": 64,
       "hasAlpha": true,
       "pixelFormat": "PF_DXT5",
       "ueSourcePath": "/Game/JH/Maps/JiangNan/Common/Texture/T_Jzc_ground003/T_Jzc_ground003",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_Jzc_ground004": {
       "file": "textures/T_Jzc_ground004.png",
@@ -12733,7 +12737,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/Maps/JiangNan/Common/Texture/T_Jzc_ground004/T_Jzc_ground004",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_NJ_Bajiao001": {
       "file": "textures/T_NJ_Bajiao001.png",
@@ -12742,7 +12746,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_NJ_Bajiao001/T_NJ_Bajiao001",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_NJ_Bajiao002": {
       "file": "textures/T_NJ_Bajiao002.png",
@@ -12751,7 +12755,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_NJ_Bajiao002/T_NJ_Bajiao002",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_NJ_Guibeizhu001": {
       "file": "textures/T_NJ_Guibeizhu001.png",
@@ -12760,7 +12764,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_NJ_Guibeizhu001/T_NJ_Guibeizhu001",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_NJ_Gurongshu001": {
       "file": "textures/T_NJ_Gurongshu001.png",
@@ -12769,7 +12773,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_NJ_Gurongshu001/T_NJ_Gurongshu001",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_NJ_HuaiHuashu001": {
       "file": "textures/T_NJ_HuaiHuashu001.png",
@@ -12778,7 +12782,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_NJ_HuaiHuashu001/T_NJ_HuaiHuashu001",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_NJ_SanweiKui001": {
       "file": "textures/T_NJ_SanweiKui001.png",
@@ -12787,7 +12791,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_NJ_SanweiKui001/T_NJ_SanweiKui001",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_NJ_SanweiKui002": {
       "file": "textures/T_NJ_SanweiKui002.png",
@@ -12796,7 +12800,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_NJ_SanweiKui002/T_NJ_SanweiKui002",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_NJ_Yvlingzhiwu001": {
       "file": "textures/T_NJ_Yvlingzhiwu001.png",
@@ -12805,7 +12809,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_NJ_Yvlingzhiwu001/T_NJ_Yvlingzhiwu001",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_NJ_Zhoulv001": {
       "file": "textures/T_NJ_Zhoulv001.png",
@@ -12814,16 +12818,16 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_NJ_Zhoulv001/T_NJ_Zhoulv001",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_NJ_cao001": {
       "file": "textures/T_NJ_cao001.png",
-      "width": 128,
-      "height": 128,
+      "width": 64,
+      "height": 64,
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/Maps/NangJiang/Common/Texture/T_NJ_cao001/T_NJ_cao001",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_NJ_ground001": {
       "file": "textures/T_NJ_ground001.png",
@@ -12832,7 +12836,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/Maps/NangJiang/Common/Texture/T_NJ_ground001/T_NJ_ground001",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_NJ_ground004": {
       "file": "textures/T_NJ_ground004.png",
@@ -12841,88 +12845,88 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/Maps/NangJiang/Common/Texture/T_NJ_ground004/T_NJ_ground004",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_NJ_lu001": {
       "file": "textures/T_NJ_lu001.png",
-      "width": 128,
-      "height": 128,
+      "width": 64,
+      "height": 64,
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/Maps/NangJiang/Common/Texture/T_NJ_lu001/T_NJ_lu001",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_NJ_shan001": {
       "file": "textures/T_NJ_shan001.png",
-      "width": 128,
-      "height": 128,
+      "width": 64,
+      "height": 64,
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/Maps/NangJiang/Common/Texture/T_NJ_shan001/T_NJ_shan001",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_Road_Masked_Lu1_NJ": {
       "file": "textures/T_Road_Masked_Lu1_NJ.png",
-      "width": 128,
-      "height": 128,
+      "width": 64,
+      "height": 64,
       "hasAlpha": true,
       "pixelFormat": "COMPOSITE_RGBA",
       "ueSourcePath": "/Game/JH/Maps/NangJiang/Common/Material/MI_Lu1_NJ/MI_Lu1_NJ",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_Road_Masked_Lu_SZ": {
       "file": "textures/T_Road_Masked_Lu_SZ.png",
-      "width": 128,
-      "height": 128,
+      "width": 64,
+      "height": 64,
       "hasAlpha": true,
       "pixelFormat": "COMPOSITE_RGBA",
       "ueSourcePath": "/Game/JH/Maps/ShuZhong/Common/MI_Ground_sz/MI_Ground_sz",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_Road_Masked_Lu_SZ1": {
       "file": "textures/T_Road_Masked_Lu_SZ1.png",
-      "width": 128,
-      "height": 128,
+      "width": 64,
+      "height": 64,
       "hasAlpha": true,
       "pixelFormat": "COMPOSITE_RGBA",
       "ueSourcePath": "/Game/JH/Maps/ShuZhong/Common/MI_Ground_sz1/MI_Ground_sz1",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_Road_Masked_Wall_Ground": {
       "file": "textures/T_Road_Masked_Wall_Ground.png",
-      "width": 128,
-      "height": 128,
+      "width": 64,
+      "height": 64,
       "hasAlpha": true,
       "pixelFormat": "COMPOSITE_RGBA",
       "ueSourcePath": "/Game/JH/Maps/JiangNan/Common/Material/MI_Wall_Ground_JN/MI_Wall_Ground_JN",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_Road_Masked_Wall_Ground2": {
       "file": "textures/T_Road_Masked_Wall_Ground2.png",
-      "width": 128,
-      "height": 128,
+      "width": 64,
+      "height": 64,
       "hasAlpha": true,
       "pixelFormat": "COMPOSITE_RGBA",
       "ueSourcePath": "/Game/JH/Maps/JiangNan/Common/Material/MI_Wall_Ground_JN2/MI_Wall_Ground_JN2",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_Tsc_ground001": {
       "file": "textures/T_Tsc_ground001.png",
-      "width": 128,
-      "height": 128,
+      "width": 64,
+      "height": 64,
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/cilff/Textures/T_Tsc_ground001/T_Tsc_ground001",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_Tsc_ground002": {
       "file": "textures/T_Tsc_ground002.png",
-      "width": 128,
-      "height": 128,
+      "width": 64,
+      "height": 64,
       "hasAlpha": true,
       "pixelFormat": "PF_DXT5",
       "ueSourcePath": "/Game/JH/MapEditor/cilff/Textures/T_Tsc_ground002/T_Tsc_ground002",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_Tsc_ground003": {
       "file": "textures/T_Tsc_ground003.png",
@@ -12931,7 +12935,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/cilff/Textures/T_Tsc_ground003/T_Tsc_ground003",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_Water_D": {
       "file": "textures/T_Water_D.png",
@@ -12940,7 +12944,7 @@
       "hasAlpha": true,
       "pixelFormat": "PF_DXT5",
       "ueSourcePath": "/Game/JH/MapEditor/Environment/Ocean/Textures/T_Water_D/T_Water_D",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_XuanyaNew005_nanjiang": {
       "file": "textures/T_XuanyaNew005_nanjiang.png",
@@ -12949,7 +12953,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/NewCliff/Textures/T_XuanyaNew005_nanjiang/T_XuanyaNew005_nanjiang",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_XuanyaNew006_nanjiang": {
       "file": "textures/T_XuanyaNew006_nanjiang.png",
@@ -12958,7 +12962,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/NewCliff/Textures/T_XuanyaNew006_nanjiang/T_XuanyaNew006_nanjiang",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_Xuanya_nanjiang001": {
       "file": "textures/T_Xuanya_nanjiang001.png",
@@ -12967,7 +12971,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/NewCliff/Textures/T_Xuanya_nanjiang001/T_Xuanya_nanjiang001",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_damoshuzhong001": {
       "file": "textures/T_damoshuzhong001.png",
@@ -12976,7 +12980,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/HouseS/Textures/T_damoshuzhong001/T_damoshuzhong001",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_dashu": {
       "file": "textures/T_dashu.png",
@@ -12985,7 +12989,7 @@
       "hasAlpha": true,
       "pixelFormat": "PF_DXT5",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_dashu/T_dashu",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_dayerong": {
       "file": "textures/T_dayerong.png",
@@ -12994,7 +12998,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_dayerong/T_dayerong",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_gaibang001": {
       "file": "textures/T_gaibang001.png",
@@ -13003,7 +13007,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/HouseS/SM_GaiBang/Texture/T_gaibang001/T_gaibang001",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_hongyechun": {
       "file": "textures/T_hongyechun.png",
@@ -13012,7 +13016,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_hongyechun/T_hongyechun",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_jn_liushu002": {
       "file": "textures/T_jn_liushu002.png",
@@ -13021,7 +13025,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_jn_liushu002/T_jn_liushu002",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_jn_zhuzi003": {
       "file": "textures/T_jn_zhuzi003.png",
@@ -13030,7 +13034,7 @@
       "hasAlpha": true,
       "pixelFormat": "PF_DXT5",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_jn_zhuzi003/T_jn_zhuzi003",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_minjian_001": {
       "file": "textures/T_minjian_001.png",
@@ -13039,7 +13043,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/HouseS/SM_MinJianShanzhuang/Texture/T_minjian_001/T_minjian_001",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_nanjiang001": {
       "file": "textures/T_nanjiang001.png",
@@ -13048,7 +13052,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/HouseS/Textures/T_nanjiang001/T_nanjiang001",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_qiushu": {
       "file": "textures/T_qiushu.png",
@@ -13057,7 +13061,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_qiushu/T_qiushu",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_shaolin001": {
       "file": "textures/T_shaolin001.png",
@@ -13066,7 +13070,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/HouseS/SM_ShaoLinSi/Texture/T_shaolin001/T_shaolin001",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_songbaiA001": {
       "file": "textures/T_songbaiA001.png",
@@ -13075,7 +13079,7 @@
       "hasAlpha": true,
       "pixelFormat": "PF_DXT5",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_songbaiA001/T_songbaiA001",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_songbaiB001": {
       "file": "textures/T_songbaiB001.png",
@@ -13084,7 +13088,7 @@
       "hasAlpha": true,
       "pixelFormat": "PF_DXT5",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_songbaiB001/T_songbaiB001",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_songbaiC001": {
       "file": "textures/T_songbaiC001.png",
@@ -13093,7 +13097,7 @@
       "hasAlpha": true,
       "pixelFormat": "PF_DXT5",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_songbaiC001/T_songbaiC001",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_sz_fengguncao1": {
       "file": "textures/T_sz_fengguncao1.png",
@@ -13102,7 +13106,7 @@
       "hasAlpha": true,
       "pixelFormat": "PF_DXT5",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_sz_fengguncao1/T_sz_fengguncao1",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_sz_kushu2": {
       "file": "textures/T_sz_kushu2.png",
@@ -13111,7 +13115,7 @@
       "hasAlpha": true,
       "pixelFormat": "PF_DXT5",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_sz_kushu2/T_sz_kushu2",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_sz_kushu3": {
       "file": "textures/T_sz_kushu3.png",
@@ -13120,7 +13124,7 @@
       "hasAlpha": true,
       "pixelFormat": "PF_DXT5",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_sz_kushu3/T_sz_kushu3",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_wuxianjiao001": {
       "file": "textures/T_wuxianjiao001.png",
@@ -13129,7 +13133,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/HouseS/SM_WuXianJiao/Texture/T_wuxianjiao001/T_wuxianjiao001",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_xuanyashu001": {
       "file": "textures/T_xuanyashu001.png",
@@ -13138,7 +13142,7 @@
       "hasAlpha": true,
       "pixelFormat": "PF_DXT5",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_xuanyashu001/T_xuanyashu001",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_yuanbai001": {
       "file": "textures/T_yuanbai001.png",
@@ -13147,7 +13151,7 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_yuanbai001/T_yuanbai001",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
     },
     "T_yuanbai002": {
       "file": "textures/T_yuanbai002.png",
@@ -13156,7 +13160,250 @@
       "hasAlpha": false,
       "pixelFormat": "PF_DXT1",
       "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_yuanbai002/T_yuanbai002",
-      "replaceStatus": "original_reskin_v1"
+      "replaceStatus": "proto_ws_reference"
+    },
+    "T_HD_DSYezi001": {
+      "file": "textures/T_HD_DSYezi001.png",
+      "width": 512,
+      "height": 512,
+      "hasAlpha": false,
+      "pixelFormat": "PF_DXT1",
+      "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_HD_DSYezi001/T_HD_DSYezi001",
+      "replaceStatus": "proto_ws_reference"
+    },
+    "T_HD_DSYezi002": {
+      "file": "textures/T_HD_DSYezi002.png",
+      "width": 512,
+      "height": 512,
+      "hasAlpha": false,
+      "pixelFormat": "PF_DXT1",
+      "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_HD_DSYezi002/T_HD_DSYezi002",
+      "replaceStatus": "proto_ws_reference"
+    },
+    "T_HD_DSYezi003": {
+      "file": "textures/T_HD_DSYezi003.png",
+      "width": 512,
+      "height": 512,
+      "hasAlpha": false,
+      "pixelFormat": "PF_DXT1",
+      "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_HD_DSYezi003/T_HD_DSYezi003",
+      "replaceStatus": "proto_ws_reference"
+    },
+    "T_HD_Daojv001_BaseColor": {
+      "file": "textures/T_HD_Daojv001_BaseColor.png",
+      "width": 2048,
+      "height": 2048,
+      "hasAlpha": false,
+      "pixelFormat": "PF_DXT1",
+      "ueSourcePath": "/Game/JH/MapEditor/HouseS/Textures/Youxiandao/T_HD_Daojv001_BaseColor/T_HD_Daojv001_BaseColor",
+      "replaceStatus": "proto_ws_reference"
+    },
+    "T_HD_Huacao001": {
+      "file": "textures/T_HD_Huacao001.png",
+      "width": 512,
+      "height": 512,
+      "hasAlpha": false,
+      "pixelFormat": "PF_DXT1",
+      "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_HD_Huacao001/T_HD_Huacao001",
+      "replaceStatus": "proto_ws_reference"
+    },
+    "T_HD_Huacao002": {
+      "file": "textures/T_HD_Huacao002.png",
+      "width": 512,
+      "height": 512,
+      "hasAlpha": false,
+      "pixelFormat": "PF_DXT1",
+      "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_HD_Huacao002/T_HD_Huacao002",
+      "replaceStatus": "proto_ws_reference"
+    },
+    "T_HD_Huacao003": {
+      "file": "textures/T_HD_Huacao003.png",
+      "width": 512,
+      "height": 512,
+      "hasAlpha": false,
+      "pixelFormat": "PF_DXT1",
+      "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_HD_Huacao003/T_HD_Huacao003",
+      "replaceStatus": "proto_ws_reference"
+    },
+    "T_HD_Shibei001_BasColor": {
+      "file": "textures/T_HD_Shibei001_BasColor.png",
+      "width": 2048,
+      "height": 2048,
+      "hasAlpha": false,
+      "pixelFormat": "PF_DXT1",
+      "ueSourcePath": "/Game/JH/MapEditor/HouseS/Textures/Youxiandao/T_HD_Shibei001_BasColor/T_HD_Shibei001_BasColor",
+      "replaceStatus": "proto_ws_reference"
+    },
+    "T_HD_Yeshu001": {
+      "file": "textures/T_HD_Yeshu001.png",
+      "width": 256,
+      "height": 256,
+      "hasAlpha": false,
+      "pixelFormat": "PF_DXT1",
+      "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_HD_Yeshu001/T_HD_Yeshu001",
+      "replaceStatus": "proto_ws_reference"
+    },
+    "T_HD_Yeshu002": {
+      "file": "textures/T_HD_Yeshu002.png",
+      "width": 256,
+      "height": 256,
+      "hasAlpha": false,
+      "pixelFormat": "PF_DXT1",
+      "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_HD_Yeshu002/T_HD_Yeshu002",
+      "replaceStatus": "proto_ws_reference"
+    },
+    "T_HD_Yeshu003": {
+      "file": "textures/T_HD_Yeshu003.png",
+      "width": 256,
+      "height": 256,
+      "hasAlpha": false,
+      "pixelFormat": "PF_DXT1",
+      "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_HD_Yeshu003/T_HD_Yeshu003",
+      "replaceStatus": "proto_ws_reference"
+    },
+    "T_HD_Yeshu004": {
+      "file": "textures/T_HD_Yeshu004.png",
+      "width": 256,
+      "height": 256,
+      "hasAlpha": false,
+      "pixelFormat": "PF_DXT1",
+      "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_HD_Yeshu004/T_HD_Yeshu004",
+      "replaceStatus": "proto_ws_reference"
+    },
+    "T_HD_Yeshu005": {
+      "file": "textures/T_HD_Yeshu005.png",
+      "width": 256,
+      "height": 256,
+      "hasAlpha": false,
+      "pixelFormat": "PF_DXT1",
+      "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_HD_Yeshu005/T_HD_Yeshu005",
+      "replaceStatus": "proto_ws_reference"
+    },
+    "T_HD_Yeshu006": {
+      "file": "textures/T_HD_Yeshu006.png",
+      "width": 512,
+      "height": 512,
+      "hasAlpha": true,
+      "pixelFormat": "PF_DXT5",
+      "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_HD_Yeshu006/T_HD_Yeshu006",
+      "replaceStatus": "proto_ws_reference"
+    },
+    "T_HD_Yeshu007": {
+      "file": "textures/T_HD_Yeshu007.png",
+      "width": 512,
+      "height": 512,
+      "hasAlpha": true,
+      "pixelFormat": "PF_DXT5",
+      "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_HD_Yeshu007/T_HD_Yeshu007",
+      "replaceStatus": "proto_ws_reference"
+    },
+    "T_HD_Zhuzi001_BaseColor": {
+      "file": "textures/T_HD_Zhuzi001_BaseColor.png",
+      "width": 2048,
+      "height": 2048,
+      "hasAlpha": false,
+      "pixelFormat": "PF_DXT1",
+      "ueSourcePath": "/Game/JH/MapEditor/HouseS/Textures/Youxiandao/T_HD_Zhuzi001_BaseColor/T_HD_Zhuzi001_BaseColor",
+      "replaceStatus": "proto_ws_reference"
+    },
+    "T_HD_Zonglv001": {
+      "file": "textures/T_HD_Zonglv001.png",
+      "width": 256,
+      "height": 256,
+      "hasAlpha": false,
+      "pixelFormat": "PF_DXT1",
+      "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_HD_Zonglv001/T_HD_Zonglv001",
+      "replaceStatus": "proto_ws_reference"
+    },
+    "T_HD_Zonglv002": {
+      "file": "textures/T_HD_Zonglv002.png",
+      "width": 256,
+      "height": 256,
+      "hasAlpha": false,
+      "pixelFormat": "PF_DXT1",
+      "ueSourcePath": "/Game/JH/MapEditor/Tree/Textures/T_HD_Zonglv002/T_HD_Zonglv002",
+      "replaceStatus": "proto_ws_reference"
+    },
+    "T_Item_ALL005": {
+      "file": "textures/T_Item_ALL005.png",
+      "width": 2048,
+      "height": 2048,
+      "hasAlpha": false,
+      "pixelFormat": "PF_DXT1",
+      "ueSourcePath": "/Game/JH/MapEditor/HouseS/Textures/T_Item_ALL005/T_Item_ALL005",
+      "replaceStatus": "proto_ws_reference"
+    },
+    "T_Item_ALL006": {
+      "file": "textures/T_Item_ALL006.png",
+      "width": 2048,
+      "height": 2048,
+      "hasAlpha": false,
+      "pixelFormat": "PF_DXT1",
+      "ueSourcePath": "/Game/JH/MapEditor/HouseS/Textures/T_Item_ALL006/T_Item_ALL006",
+      "replaceStatus": "proto_ws_reference"
+    },
+    "T_Wujian_BaseColor": {
+      "file": "textures/T_Wujian_BaseColor.png",
+      "width": 2048,
+      "height": 2048,
+      "hasAlpha": false,
+      "pixelFormat": "PF_DXT1",
+      "ueSourcePath": "/Game/JH/MapEditor/HouseS/Textures/XinWujian/T_Wujian_BaseColor/T_Wujian_BaseColor",
+      "replaceStatus": "proto_ws_reference"
+    },
+    "T_XuanyaNew003": {
+      "file": "textures/T_XuanyaNew003.png",
+      "width": 2048,
+      "height": 2048,
+      "hasAlpha": false,
+      "pixelFormat": "PF_DXT1",
+      "ueSourcePath": "/Game/JH/MapEditor/NewCliff/Textures/T_XuanyaNew003/T_XuanyaNew003",
+      "replaceStatus": "proto_ws_reference"
+    },
+    "T_XuanyaNew004": {
+      "file": "textures/T_XuanyaNew004.png",
+      "width": 2048,
+      "height": 2048,
+      "hasAlpha": false,
+      "pixelFormat": "PF_DXT1",
+      "ueSourcePath": "/Game/JH/MapEditor/NewCliff/Textures/T_XuanyaNew004/T_XuanyaNew004",
+      "replaceStatus": "proto_ws_reference"
+    },
+    "T_XuanyaNew005": {
+      "file": "textures/T_XuanyaNew005.png",
+      "width": 2048,
+      "height": 2048,
+      "hasAlpha": false,
+      "pixelFormat": "PF_DXT1",
+      "ueSourcePath": "/Game/JH/MapEditor/NewCliff/Textures/T_XuanyaNew005/T_XuanyaNew005",
+      "replaceStatus": "proto_ws_reference"
+    },
+    "T_XuanyaNew006": {
+      "file": "textures/T_XuanyaNew006.png",
+      "width": 2048,
+      "height": 2048,
+      "hasAlpha": false,
+      "pixelFormat": "PF_DXT1",
+      "ueSourcePath": "/Game/JH/MapEditor/NewCliff/Textures/T_XuanyaNew006/T_XuanyaNew006",
+      "replaceStatus": "proto_ws_reference"
+    },
+    "T_Xuanya_jiangnan002": {
+      "file": "textures/T_Xuanya_jiangnan002.png",
+      "width": 2048,
+      "height": 2048,
+      "hasAlpha": false,
+      "pixelFormat": "PF_DXT1",
+      "ueSourcePath": "/Game/JH/MapEditor/NewCliff/Textures/T_Xuanya_jiangnan002/T_Xuanya_jiangnan002",
+      "replaceStatus": "proto_ws_reference"
+    },
+    "T_jiangnan003": {
+      "file": "textures/T_jiangnan003.png",
+      "width": 2048,
+      "height": 2048,
+      "hasAlpha": false,
+      "pixelFormat": "PF_DXT1",
+      "ueSourcePath": "/Game/JH/MapEditor/HouseS/Textures/T_jiangnan003/T_jiangnan003",
+      "replaceStatus": "proto_ws_reference"
     }
   }
 }

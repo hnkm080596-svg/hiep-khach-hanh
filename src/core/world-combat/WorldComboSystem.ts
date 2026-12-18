@@ -7,6 +7,7 @@
 //          skill.comboCycleCooldownSec before the next fresh combo cycle can begin.
 
 import {
+  clampAttackSpeedScale,
   deriveSkillStageTiming,
   resolveEffectiveCooldownSec,
   resolvePlayerAutoCadenceSec,
@@ -41,18 +42,24 @@ export interface ComboCastResolution {
   readonly animStartOffsetSec: number
   readonly attackPoseDurationSec: number
   readonly cooldownSec: number
+  readonly animTimeScale: number
   readonly isFinisher: boolean
 }
 
-function resolveNaturalDurationSec(stage: SkillStageDeliverySpec): number {
-  return Math.max(0.25, deriveSkillStageTiming(stage).animDurationMs / 1000)
+function resolveNaturalDurationSec(stage: SkillStageDeliverySpec, animTimeScale = 1): number {
+  return Math.max(0.22, deriveSkillStageTiming(stage, animTimeScale).animDurationMs / 1000)
 }
 
-function resolveFollowThroughSec(stage: SkillStageDeliverySpec, animStartOffsetSec: number): number {
-  const fps = Math.max(1, stage.animFps)
+function resolveFollowThroughSec(
+  stage: SkillStageDeliverySpec,
+  animStartOffsetSec: number,
+  animTimeScale = 1,
+): number {
+  const safeScale = clampAttackSpeedScale(animTimeScale)
+  const fps = Math.max(1, stage.animFps) * safeScale
   const rawFrame = stage.chainFollowThroughFrame ?? Math.min(stage.animFrames, stage.contactFrame + 3)
   const fullFollowSec = rawFrame / fps
-  return Math.max(0.18, fullFollowSec - animStartOffsetSec)
+  return Math.max(0.18, fullFollowSec - animStartOffsetSec / safeScale)
 }
 
 function resolveBaseStageCadenceSec(
@@ -61,9 +68,10 @@ function resolveBaseStageCadenceSec(
   weaponKey: WeaponQualificationKey,
   stage: SkillStageDeliverySpec,
   cooldownReductionPercent: number,
+  attackSpeed = 1,
 ): number {
   return slotId === 'auto' && skill.cooldownSec === 0
-    ? resolvePlayerAutoCadenceSec(skill, weaponKey, stage)
+    ? resolvePlayerAutoCadenceSec(skill, weaponKey, stage, attackSpeed)
     : resolveEffectiveCooldownSec(skill.cooldownSec, cooldownReductionPercent)
 }
 
@@ -83,6 +91,7 @@ function buildFinisherResolution(
   animStartOffsetSec: number,
   remainingAnimSec: number,
   baseCadenceSec: number,
+  animTimeScale: number,
 ): ComboCastResolution {
   const isRapidFlurryFinisher =
     stage.chainFollowThroughFrame === undefined &&
@@ -97,7 +106,8 @@ function buildFinisherResolution(
     comboEntryMode,
     animStartOffsetSec,
     attackPoseDurationSec: remainingAnimSec,
-    cooldownSec: Number((finisherBase + (skill.comboCycleCooldownSec ?? 0)).toFixed(4)),
+    cooldownSec: Number(Math.max(0.22, finisherBase + (skill.comboCycleCooldownSec ?? 0) / animTimeScale).toFixed(4)),
+    animTimeScale,
     isFinisher: true,
   }
 }
@@ -205,11 +215,14 @@ export class WorldComboSystem {
     readonly slotId: SkillSlotId
     readonly weaponKey: WeaponQualificationKey
     readonly cooldownReductionPercent: number
+    readonly attackSpeed?: number
     readonly targetId: string | null
     readonly random?: () => number
   }): ComboCastResolution {
     const { skill, slotId, weaponKey, cooldownReductionPercent, targetId } = input
     const rand = input.random ?? Math.random
+    // Scale playback & cadence strictly for [Auto] skills; keep [Than Phap], [Q], and non-auto at 1.0x.
+    const animTimeScale = slotId === 'auto' ? clampAttackSpeedScale(input.attackSpeed) : 1
     const isMultiHit = skill.comboExecutionMode === 'multi_hit_sequence' && skill.stages.length > 1
     const supportsSingleStageChain = skill.stages[0]?.chainStartFrame !== undefined
     if (isMultiHit || (skill.stages.length <= 1 && !supportsSingleStageChain)) {
@@ -219,8 +232,9 @@ export class WorldComboSystem {
         stage,
         comboEntryMode: 'from_stance',
         animStartOffsetSec: 0,
-        attackPoseDurationSec: resolveNaturalDurationSec(stage),
-        cooldownSec: resolveBaseStageCadenceSec(skill, slotId, weaponKey, stage, cooldownReductionPercent),
+        attackPoseDurationSec: resolveNaturalDurationSec(stage, animTimeScale),
+        cooldownSec: resolveBaseStageCadenceSec(skill, slotId, weaponKey, stage, cooldownReductionPercent, animTimeScale),
+        animTimeScale,
         isFinisher: false,
       }
     }
@@ -238,8 +252,8 @@ export class WorldComboSystem {
 
     const comboEntryMode: ComboEntryMode = canDirectChain ? 'chained' : 'from_stance'
     const animStartOffsetSec = resolveChainedStartOffsetSec(stage, canDirectChain)
-    const remainingAnimSec = Math.max(0.25, resolveNaturalDurationSec(stage) - animStartOffsetSec)
-    const baseCadenceSec = resolveBaseStageCadenceSec(skill, slotId, weaponKey, stage, cooldownReductionPercent)
+    const remainingAnimSec = Math.max(0.22, resolveNaturalDurationSec(stage, animTimeScale) - animStartOffsetSec / animTimeScale)
+    const baseCadenceSec = resolveBaseStageCadenceSec(skill, slotId, weaponKey, stage, cooldownReductionPercent, animTimeScale)
     const isFinisherStage =
       stageIndex >= skill.stages.length - 1 &&
       (stage.chainFollowThroughFrame === undefined || (skill.comboCycleCooldownSec ?? 0) > 0)
@@ -247,12 +261,12 @@ export class WorldComboSystem {
     if (isFinisherStage) {
       this.tracks.delete(skill.skillId)
       return buildFinisherResolution(
-        skill, stage, stageIndex, comboEntryMode, animStartOffsetSec, remainingAnimSec, baseCadenceSec,
+        skill, stage, stageIndex, comboEntryMode, animStartOffsetSec, remainingAnimSec, baseCadenceSec, animTimeScale,
       )
     }
 
-    const followThroughSec = resolveFollowThroughSec(stage, animStartOffsetSec)
-    const minAutoStepSec = stage.stageCadenceSec !== undefined ? Math.min(0.35, Math.max(0.22, stage.stageCadenceSec)) : 0.35
+    const followThroughSec = resolveFollowThroughSec(stage, animStartOffsetSec, animTimeScale)
+    const minAutoStepSec = 0.22
     const autoStepFloor = stage.chainFollowThroughFrame !== undefined ? followThroughSec : baseCadenceSec
     const stepCooldownSec = slotId === 'auto' && skill.cooldownSec === 0 ? Math.max(minAutoStepSec, autoStepFloor) : baseCadenceSec
     const comboWindowSec = Math.max(stepCooldownSec + 0.5, skill.comboResetTimeoutSec ?? DEFAULT_COMBO_WINDOW_SEC)
@@ -273,6 +287,7 @@ export class WorldComboSystem {
       animStartOffsetSec,
       attackPoseDurationSec: remainingAnimSec,
       cooldownSec: Number(stepCooldownSec.toFixed(4)),
+      animTimeScale,
       isFinisher: false,
     }
   }

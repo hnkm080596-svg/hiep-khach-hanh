@@ -231,8 +231,97 @@ describe('Thieu Lam Sect Module (17B)', () => {
     advanceSectEntryTrial(sect, registry, 'thieu_lam', 3, 'xuat_gia')
     enrollIntoSect({ playerSlice: player, progressionSlice: progression, combatSlice: combat, sectSlice: sect, registry, sectId: 'thieu_lam', nowMs: 1_000 })
 
-    expect(performActiveSectDuty({ dutyId: 'chant', params: {}, playerSlice: player, progressionSlice: progression, sectSlice: sect, registry, wallNowMs: 86_400_000 + 1_000 }).ok).toBe(true)
+    const chantRes = performActiveSectDuty({ dutyId: 'chant', params: {}, playerSlice: player, progressionSlice: progression, sectSlice: sect, registry, wallNowMs: 86_400_000 + 1_000 })
+    expect(chantRes.ok).toBe(true)
+    expect(chantRes.moodRecoveryDelta).toBe(20)
     expect(performActiveSectDuty({ dutyId: 'chant', params: {}, playerSlice: player, progressionSlice: progression, sectSlice: sect, registry, wallNowMs: 86_400_000 + 5_000 })).toEqual({ ok: false, reason: 'daily_chant_already_done' })
     expect(performActiveSectDuty({ dutyId: 'chant', params: {}, playerSlice: player, progressionSlice: progression, sectSlice: sect, registry, wallNowMs: 86_400_000 * 2 + 1_000 }).ok).toBe(true)
+  })
+
+  it('supports Shaolin sutra_chant_mood (15 Hoat Luc, +22/+16 Mood, 3/UTC day cap, +2 Dharma) and backward-compatible Save v3 schema', () => {
+    const legacyState = thieuLamModule.createDefaultState({ branch: 'xuat_gia' }) as Record<string, unknown>
+    delete legacyState.lastSutraChantMoodDayBucket
+    delete legacyState.sutraChantMoodCountToday
+    const validatedLegacy = shaolinPersistedStateSchema.safeParse(legacyState)
+    expect(validatedLegacy.success).toBe(true)
+    if (validatedLegacy.success) {
+      expect(validatedLegacy.data.lastSutraChantMoodDayBucket).toBe(-1)
+      expect(validatedLegacy.data.sutraChantMoodCountToday).toBe(0)
+    }
+
+    const registry = createDefaultMartialSectRegistry()
+    const player = createDefaultPlayerSlice(0)
+    const progression = createDefaultProgressionSlice()
+    const combat = createDefaultCombatSlice()
+    const sect = createDefaultSectSlice()
+
+    advanceSectEntryTrial(sect, registry, 'thieu_lam', 3, 'xuat_gia')
+    enrollIntoSect({ playerSlice: player, progressionSlice: progression, combatSlice: combat, sectSlice: sect, registry, sectId: 'thieu_lam', nowMs: 1_000 })
+
+    const day1 = 86_400_000 * 3 + 10_000
+    expect(
+      performActiveSectDuty({
+        dutyId: 'sutra_chant_mood',
+        params: { availableActivityEnergy: 14 },
+        playerSlice: player,
+        progressionSlice: progression,
+        sectSlice: sect,
+        registry,
+        wallNowMs: day1,
+      }),
+    ).toEqual({ ok: false, reason: 'insufficient_activity_energy' })
+
+    const contribBefore = sect.contribution
+    for (let i = 0; i < 3; i += 1) {
+      const res = performActiveSectDuty({
+        dutyId: 'sutra_chant_mood',
+        params: {},
+        availableActivityEnergy: 60,
+        playerSlice: player,
+        progressionSlice: progression,
+        sectSlice: sect,
+        registry,
+        wallNowMs: day1 + i * 1_000,
+      })
+      expect(res.ok).toBe(true)
+      expect(res.activityEnergyCost).toBe(15)
+      expect(res.moodRecoveryDelta).toBe(22)
+      expect(res.contribution).toBe(contribBefore)
+      expect(res.gauge?.sutraChantMood).toEqual({
+        dailyUsed: i + 1,
+        dailyCap: 3,
+        hoatLucCost: 15,
+        moodGain: 22,
+      })
+    }
+
+    expect(
+      performActiveSectDuty({
+        dutyId: 'sutra_chant_mood',
+        params: {},
+        availableActivityEnergy: 60,
+        playerSlice: player,
+        progressionSlice: progression,
+        sectSlice: sect,
+        registry,
+        wallNowMs: day1 + 5_000,
+      }),
+    ).toEqual({ ok: false, reason: 'daily_sutra_chant_mood_cap_reached' })
+
+    // Next UTC day resets counter cleanly to 0/3 in both gauge snapshot and duty execution.
+    const day2 = day1 + 86_400_000
+    expect(evaluateActiveSectCombatGauge(sect, progression, registry, undefined, day2).sutraChantMood?.dailyUsed).toBe(0)
+    const nextDayRes = performActiveSectDuty({
+      dutyId: 'sutra_chant_mood',
+      params: {},
+      availableActivityEnergy: 30,
+      playerSlice: player,
+      progressionSlice: progression,
+      sectSlice: sect,
+      registry,
+      wallNowMs: day2,
+    })
+    expect(nextDayRes.ok).toBe(true)
+    expect(nextDayRes.gauge?.sutraChantMood?.dailyUsed).toBe(1)
   })
 })

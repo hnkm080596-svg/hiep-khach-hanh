@@ -1,9 +1,10 @@
-// Bundle code-split verification script:
+// Bundle code-split verification script (v3.1.1 Three.js WS3D, zero Phaser):
 //   node scripts/check-bundle-split.mjs [--dist <dir>]
 // Asserts:
 // (1) Entry chunk index-*.js exists and stays under 900KB.
-// (2) Phaser is isolated into its own separate chunk (>= 900KB).
-// (3) Total JS output chunks > 2.
+// (2) Three.js is isolated into its own separate chunk (three-*.js).
+// (3) Zero Phaser chunk exists in the production bundle.
+// (4) Total JS output chunks > 2.
 
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, rmSync, statSync } from 'node:fs'
@@ -59,9 +60,16 @@ function main() {
       return
     }
 
-    const phaser = chunks.find((c) => c.kb >= 900 && !c.file.startsWith('index-'))
-    if (!phaser) {
-      console.error(`FAIL: phaser chunk >= 900KB must split separately - chunks: ${JSON.stringify(chunks)}`)
+    const phaser = chunks.find((c) => c.file.startsWith('phaser-'))
+    if (phaser) {
+      console.error(`FAIL: Phaser must be removed from production build - found ${phaser.file} (${phaser.kb}KB)`)
+      process.exitCode = 1
+      return
+    }
+
+    const three = chunks.find((c) => c.file.startsWith('three-'))
+    if (!three) {
+      console.error(`FAIL: three-*.js chunk must split separately - chunks: ${JSON.stringify(chunks)}`)
       process.exitCode = 1
       return
     }
@@ -79,7 +87,7 @@ function main() {
     }
 
     console.log(
-      `bundle-split OK: entry ${entry.kb}KB (<900), phaser ${phaser.kb}KB split, total ${chunks.length} chunks`,
+      `bundle-split OK: entry ${entry.kb}KB (<900), three ${three.kb}KB split, 0 phaser, total ${chunks.length} chunks`,
     )
   } finally {
     if (!reuseDist) {

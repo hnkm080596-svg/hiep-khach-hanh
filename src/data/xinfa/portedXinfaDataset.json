@@ -1,0 +1,6420 @@
+{
+  "schemaVersion": "3.4.0-xinfa-port",
+  "generatedFrom": [
+    "XiaYiZhanJiangHu1 (resources.assets/db.txt: 111 player xinfas, 130 talent_graph pages, 254 skills, 199 passives)",
+    "HiepKhachHanh Wuxia v3.4 Unified 42-Manual Split (15 Heart Methods + 27 Bi Kip Vo Hoc)",
+    "Kim Dung Canonical Martial Arts"
+  ],
+  "v34Rules": {
+    "twoActiveSkillSlotsPlusIntrinsicQ": false,
+    "hardMpGateOnAllAutoSkills": true,
+    "attackSpeedAndMultiHitIcdRestored": true,
+    "zeroExchangePianxiang": true,
+    "heartMethodsCount": 15,
+    "martialSkillManualsCount": 27,
+    "intrinsicParrySkillIds": []
+  },
+  "heartMethods": [
+    {
+      "id": "co_ban_noi_cong",
+      "manualCategory": "heart_method",
+      "nameVi": "Cơ Bản Nội Công",
+      "nameEn": "Basic Inner Art",
+      "sourceGame": "HiepKhachHanh Canonical Starter v3.4",
+      "sectId": null,
+      "tier": 1,
+      "primaryPianxiang": "yang",
+      "chuThienPerSec": 0.07,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "cbnc_root",
+          "nameVi": "Khởi Mạch Điều Tức",
+          "nameEn": "Meridian Awakening",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "tiLi": 1,
+            "shenFa": 1,
+            "genGu": 1,
+            "neiLi": 1,
+            "zhiJue": 1,
+            "jingJue": 1,
+            "maxHp": 30,
+            "maxMp": 20,
+            "flatHpRegenPerTick": 4,
+            "flatMpRegenPerTick": 3
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "yang": 1,
+            "yin": 1
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 40
+        },
+        {
+          "id": "cbnc_luyen_hinh",
+          "nameVi": "Luyện Hình Cố Cốt",
+          "nameEn": "Forge Frame and Bone",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "cbnc_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 40,
+          "flatStats": {
+            "tiLi": 2,
+            "genGu": 2,
+            "maxHp": 25
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 110,
+          "y": 150
+        },
+        {
+          "id": "cbnc_dieu_khi",
+          "nameVi": "Điều Khí Quy Đan",
+          "nameEn": "Circulate Qi to Dantian",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "cbnc_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 40,
+          "flatStats": {
+            "neiLi": 2,
+            "jingJue": 2,
+            "maxMp": 18
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 150
+        },
+        {
+          "id": "cbnc_khinh_than",
+          "nameVi": "Khinh Thân Minh Mục",
+          "nameEn": "Light Body Clear Sight",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "cbnc_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 40,
+          "flatStats": {
+            "shenFa": 2,
+            "zhiJue": 2,
+            "maxHp": 15,
+            "maxMp": 12
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 410,
+          "y": 150
+        },
+        {
+          "id": "cbnc_duong_huyet",
+          "nameVi": "Dưỡng Huyết Tráng Cân",
+          "nameEn": "Nourish Blood and Sinew",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "cbnc_luyen_hinh"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 65,
+          "flatStats": {
+            "tiLi": 2,
+            "genGu": 2,
+            "maxHp": 35
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 110,
+          "y": 270
+        },
+        {
+          "id": "cbnc_tinh_than",
+          "nameVi": "Tĩnh Thần Thủ Nhất",
+          "nameEn": "Still Mind Guard Unity",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "cbnc_dieu_khi"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 65,
+          "flatStats": {
+            "neiLi": 2,
+            "jingJue": 2,
+            "maxMp": 22
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 270
+        },
+        {
+          "id": "cbnc_linh_giac",
+          "nameVi": "Linh Giác Thông Mạch",
+          "nameEn": "Keen Sense Open Meridians",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "cbnc_khinh_than"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 65,
+          "flatStats": {
+            "shenFa": 2,
+            "zhiJue": 2,
+            "maxHp": 20,
+            "maxMp": 15
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 410,
+          "y": 270
+        },
+        {
+          "id": "cbnc_psv_co_ban",
+          "nameVi": "Cố Bản Thổ Nạp",
+          "nameEn": "Consolidate Foundation Breath",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "cbnc_duong_huyet",
+            "cbnc_linh_giac"
+          ],
+          "maxLevel": 1,
+          "insightCostPerLevel": 90,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": "psv_co_ban",
+          "x": 175,
+          "y": 390
+        },
+        {
+          "id": "cbnc_psv_boi_nguyen",
+          "nameVi": "Bồi Nguyên Đạo Dẫn",
+          "nameEn": "Nourish Origin Qi Guidance",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "cbnc_tinh_than",
+            "cbnc_linh_giac"
+          ],
+          "maxLevel": 1,
+          "insightCostPerLevel": 90,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": "psv_boi_nguyen",
+          "x": 345,
+          "y": 390
+        }
+      ],
+      "skills": [],
+      "passives": [
+        {
+          "id": "psv_co_ban",
+          "nameVi": "Cố Bản Thổ Nạp",
+          "nameEn": "Consolidate Foundation Breath",
+          "descVi": "Mỗi nhịp chiến đấu 2 giây hồi 10 + 1% Khí Huyết tối đa; ngoài giao chiến gấp đôi tốc độ hồi Khí Huyết tự nhiên.",
+          "descEn": "Every 2s in combat restores 10 + 1% Max HP; doubles natural out-of-combat HP recovery.",
+          "autoActivateOnEquip": true,
+          "mainOnly": false,
+          "flatStats": {
+            "flatHpRegenPerTick": 10
+          },
+          "pctStats": {
+            "regenHpTurnPct": 0.01
+          },
+          "pianxiang": {},
+          "specialEffectTags": [
+            "co_ban_tho_nap",
+            "ooc_regen_x2"
+          ]
+        },
+        {
+          "id": "psv_boi_nguyen",
+          "nameVi": "Bồi Nguyên Đạo Dẫn",
+          "nameEn": "Nourish Origin Qi Guidance",
+          "descVi": "Mỗi nhịp chiến đấu 2 giây hồi 6 + 1.5% Nội Lực tối đa; giảm 10% hao Nội Lực cho 6 chiêu cơ bản Xuất Thân.",
+          "descEn": "Every 2s in combat restores 6 + 1.5% Max MP; reduces MP cost of the 6 Origin Basic Auto skills by 10%.",
+          "autoActivateOnEquip": true,
+          "mainOnly": false,
+          "flatStats": {
+            "flatMpRegenPerTick": 6
+          },
+          "pctStats": {
+            "regenMpTurnPct": 0.015
+          },
+          "pianxiang": {},
+          "specialEffectTags": [
+            "boi_nguyen_dao_dan",
+            "origin_basic_mp_discount_10pct"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "thieu_lam_thien_tong_van_thu",
+      "manualCategory": "heart_method",
+      "nameVi": "Thiền Tông Văn Thư",
+      "nameEn": "Chan Scripture Heart Method",
+      "sourceGame": "XiaYiZhanJiangHu1 Shaolin T2 Port v3.4",
+      "sectId": "sect_thieu_lam",
+      "tier": 2,
+      "primaryPianxiang": "gang",
+      "chuThienPerSec": 0.1,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "tltt_root",
+          "nameVi": "Thiền Tông Khởi Đề",
+          "nameEn": "Chan Foundation",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "genGu": 2,
+            "tiLi": 2,
+            "maxHp": 55,
+            "maxMp": 20,
+            "flatHpRegenPerTick": 8,
+            "flatMpRegenPerTick": 4
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "gang": 4
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 40
+        },
+        {
+          "id": "tltt_can_cot",
+          "nameVi": "Thiền Cốt Dưỡng Khí",
+          "nameEn": "Chan Bone Qi",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "tltt_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 75,
+          "flatStats": {
+            "genGu": 3,
+            "maxHp": 50
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "gang": 3
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 140,
+          "y": 155
+        },
+        {
+          "id": "tltt_dinh_luc",
+          "nameVi": "La Hán Tĩnh Tâm",
+          "nameEn": "Arhat Serenity",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "tltt_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 75,
+          "flatStats": {
+            "tiLi": 3,
+            "neiLi": 2,
+            "maxMp": 25
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "gang": 3
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 380,
+          "y": 155
+        },
+        {
+          "id": "tltt_tinh_tien",
+          "nameVi": "Thiền Định Quán Thông",
+          "nameEn": "Meditative Penetration",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "tltt_can_cot",
+            "tltt_dinh_luc"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 110,
+          "flatStats": {
+            "genGu": 3,
+            "tiLi": 3,
+            "maxHp": 65
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "gang": 4
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 260
+        },
+        {
+          "id": "tltt_psv_khi_lieu",
+          "nameVi": "Thiền Tâm Khí Liệu",
+          "nameEn": "Chan Heart Qi Mending",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "tltt_can_cot",
+            "tltt_tinh_tien"
+          ],
+          "maxLevel": 1,
+          "insightCostPerLevel": 150,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": "passive_tl_thien_tam_khi_lieu",
+          "x": 165,
+          "y": 380
+        },
+        {
+          "id": "tltt_psv_dinh_than",
+          "nameVi": "La Hán Định Thân",
+          "nameEn": "Arhat Steadfast Stance",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "tltt_dinh_luc",
+            "tltt_tinh_tien"
+          ],
+          "maxLevel": 1,
+          "insightCostPerLevel": 150,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": "passive_tl_la_han_dinh_than",
+          "x": 355,
+          "y": 380
+        }
+      ],
+      "skills": [],
+      "passives": [
+        {
+          "id": "passive_tl_thien_tam_khi_lieu",
+          "nameVi": "Thiền Tâm Khí Liệu",
+          "nameEn": "Chan Heart Qi Mending",
+          "descVi": "Mỗi nhịp 2 giây hồi 1.5% Khí Huyết đã mất; đòn Võ Kỹ trúng địch hồi 1.5% Khí Huyết tối đa và 2% Nội Lực tối đa (hồi 1.2 giây).",
+          "descEn": "Every 2s restores 1.5% Missing HP; Auto hits restore 1.5% Max HP and 2% Max MP (1.2s ICD).",
+          "autoActivateOnEquip": true,
+          "mainOnly": false,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "specialEffectTags": [
+            "thien_tam_khi_lieu",
+            "chan_sustain"
+          ]
+        },
+        {
+          "id": "passive_tl_la_han_dinh_than",
+          "nameVi": "La Hán Định Thân",
+          "nameEn": "Arhat Steadfast Stance",
+          "descVi": "Đòn Võ Kỹ trúng đích tích tầng Thiền Định trong 4 giây (tối đa 5 tầng), mỗi tầng tăng 2% Tốc Độ Đánh và giảm 2% sát thương nhận vào.",
+          "descEn": "Auto hits stack Chan Focus for 4s (max 5): +2% Attack Speed and -2% damage taken per stack.",
+          "autoActivateOnEquip": true,
+          "mainOnly": false,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "specialEffectTags": [
+            "la_han_dinh_than"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "thieu_lam_kim_chung_trao",
+      "manualCategory": "heart_method",
+      "nameVi": "Kim Chung Tráo",
+      "nameEn": "Golden Bell Cover",
+      "sourceGame": "XiaYiZhanJiangHu1 Shaolin T3 Port v3.4",
+      "sectId": "sect_thieu_lam",
+      "tier": 3,
+      "primaryPianxiang": "gang",
+      "chuThienPerSec": 0.14,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "tlkc_root",
+          "nameVi": "Kim Chung Khai Tráo",
+          "nameEn": "Golden Bell Mantra",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "genGu": 3,
+            "blockRating": 8,
+            "maxHp": 85,
+            "flatHpRegenPerTick": 12,
+            "flatMpRegenPerTick": 5
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "gang": 6
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 40
+        },
+        {
+          "id": "tlkc_hoanh_luyen",
+          "nameVi": "Hoành Luyện Ngoại Công",
+          "nameEn": "Iron Body Conditioning",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "tlkc_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 110,
+          "flatStats": {
+            "genGu": 4,
+            "tiLi": 3,
+            "maxHp": 75
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "gang": 4
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 140,
+          "y": 155
+        },
+        {
+          "id": "tlkc_kim_cang",
+          "nameVi": "Kim Cang Thiết Bích",
+          "nameEn": "Vajra Rampart",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "tlkc_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 110,
+          "flatStats": {
+            "blockRating": 10,
+            "jingJue": 3,
+            "maxHp": 70
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "gang": 4
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 380,
+          "y": 155
+        },
+        {
+          "id": "tlkc_chan_dong",
+          "nameVi": "Chung Minh Chấn Nhạc",
+          "nameEn": "Bell Resonance",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "tlkc_hoanh_luyen",
+            "tlkc_kim_cang"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 155,
+          "flatStats": {
+            "genGu": 4,
+            "tiLi": 4,
+            "maxHp": 95
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "gang": 6
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 260
+        },
+        {
+          "id": "tlkc_psv_hoanh_luyen",
+          "nameVi": "Hoành Luyện Kim Chung",
+          "nameEn": "Golden Bell Ward",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "tlkc_hoanh_luyen",
+            "tlkc_chan_dong"
+          ],
+          "maxLevel": 1,
+          "insightCostPerLevel": 210,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": "passive_tl_hoanh_luyen_kim_chung",
+          "x": 165,
+          "y": 380
+        },
+        {
+          "id": "tlkc_psv_no_muc",
+          "nameVi": "Kim Cang Nộ Mục",
+          "nameEn": "Vajra Wrath Glare",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "tlkc_kim_cang",
+            "tlkc_chan_dong"
+          ],
+          "maxLevel": 1,
+          "insightCostPerLevel": 210,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": "passive_tl_kim_cang_no_muc",
+          "x": 355,
+          "y": 380
+        }
+      ],
+      "skills": [],
+      "passives": [
+        {
+          "id": "passive_tl_hoanh_luyen_kim_chung",
+          "nameVi": "Hoành Luyện Kim Chung",
+          "nameEn": "Golden Bell Ward",
+          "descVi": "Vào chiến đấu nhận Hộ Thuẫn 15% Khí Huyết tối đa, tự tái tạo sau 10 giây không trúng đòn (hồi 14 giây); khi còn Hộ Thuẫn tăng 12% sát thương Ngoại Công.",
+          "descEn": "Enter combat with a 15% Max HP Ward that reforms after 10s unhit (14s CD); while Ward > 0, gain +12% External Damage.",
+          "autoActivateOnEquip": true,
+          "mainOnly": false,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "specialEffectTags": [
+            "hoanh_luyen_kim_chung",
+            "start_hudun"
+          ]
+        },
+        {
+          "id": "passive_tl_kim_cang_no_muc",
+          "nameVi": "Kim Cang Nộ Mục",
+          "nameEn": "Vajra Wrath Glare",
+          "descVi": "Phản 15% sát thương trực tiếp lên kẻ đánh; khi Hộ Thuẫn vỡ phát sóng chấn Ngoại Công phạm vi 135px gây max(35, 30 + 4.5 × Căn Cốt) sát thương kèm khựng 0.6 giây (hồi 6 giây).",
+          "descEn": "Reflects 15% direct hit damage to attacker; on Ward break unleashes a 135px External AoE shockwave dealing max(35, 30 + 4.5 × Gen Gu) damage plus 0.6s stagger (6s ICD).",
+          "autoActivateOnEquip": true,
+          "mainOnly": false,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "specialEffectTags": [
+            "kim_cang_no_muc",
+            "thorns_reflect_15pct"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "thieu_lam_cuu_duong_cong",
+      "manualCategory": "heart_method",
+      "nameVi": "Thiếu Lâm Cửu Dương",
+      "nameEn": "Shaolin Nine Yang Art",
+      "sourceGame": "XiaYiZhanJiangHu1 Shaolin T4 Port v3.4",
+      "sectId": "sect_thieu_lam",
+      "tier": 4,
+      "primaryPianxiang": "yang",
+      "chuThienPerSec": 0.2,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "tlcd_root",
+          "nameVi": "Lăng Già Khai Quyển",
+          "nameEn": "Lankavatara Verse",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "genGu": 4,
+            "neiLi": 4,
+            "maxHp": 115,
+            "maxMp": 45,
+            "flatHpRegenPerTick": 16,
+            "flatMpRegenPerTick": 9
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "yang": 8
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 40
+        },
+        {
+          "id": "tlcd_chan_duong",
+          "nameVi": "Thuần Dương Quán Mạch",
+          "nameEn": "Yang Meridian Surge",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "tlcd_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 160,
+          "flatStats": {
+            "neiLi": 5,
+            "tiLi": 4,
+            "maxMp": 50
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "yang": 6
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 140,
+          "y": 155
+        },
+        {
+          "id": "tlcd_phat_son",
+          "nameVi": "Thanh Phong Hộ Thể",
+          "nameEn": "Breeze Over Mountain",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "tlcd_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 160,
+          "flatStats": {
+            "genGu": 5,
+            "jingJue": 4,
+            "maxHp": 100
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "yang": 6
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 380,
+          "y": 155
+        },
+        {
+          "id": "tlcd_tu_sinh",
+          "nameVi": "Cửu Dương Tự Sinh",
+          "nameEn": "Nine Yang Self-Renewal",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "tlcd_chan_duong",
+            "tlcd_phat_son"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 220,
+          "flatStats": {
+            "genGu": 5,
+            "neiLi": 5,
+            "maxHp": 120,
+            "maxMp": 55
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "yang": 8
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 260
+        },
+        {
+          "id": "tlcd_psv_thanh_phong",
+          "nameVi": "Thanh Phong Phất Sơn",
+          "nameEn": "Soft Breeze Brushing Peak",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "tlcd_phat_son",
+            "tlcd_tu_sinh"
+          ],
+          "maxLevel": 1,
+          "insightCostPerLevel": 290,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": "passive_tl_thanh_phong_phat_son",
+          "x": 165,
+          "y": 380
+        },
+        {
+          "id": "tlcd_psv_lang_gia",
+          "nameVi": "Lăng Già Cửu Dương",
+          "nameEn": "Lankavatara Nine Yang",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "tlcd_chan_duong",
+            "tlcd_tu_sinh"
+          ],
+          "maxLevel": 1,
+          "insightCostPerLevel": 290,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": "passive_tl_lang_gia_cuu_duong",
+          "x": 355,
+          "y": 380
+        }
+      ],
+      "skills": [],
+      "passives": [
+        {
+          "id": "passive_tl_thanh_phong_phat_son",
+          "nameVi": "Thanh Phong Phất Sơn",
+          "nameEn": "Soft Breeze Brushing Peak",
+          "descVi": "Giảm 18% sát thương Âm và Độc (gồm cả Độc Vụ và vùng độc) cùng 8% mọi sát thương nhận vào; khi bị đánh hồi 4% Nội Lực tối đa (hồi 1.2 giây).",
+          "descEn": "-18% Yin/Poison damage taken (including poison mist/ground zones) and -8% all damage taken; on hit restores 4% Max MP (1.2s ICD).",
+          "autoActivateOnEquip": true,
+          "mainOnly": false,
+          "flatStats": {},
+          "pctStats": {
+            "damageTakenReductionPct": 0.08
+          },
+          "pianxiang": {},
+          "specialEffectTags": [
+            "thanh_phong_phat_son",
+            "anti_yin_poison_18"
+          ]
+        },
+        {
+          "id": "passive_tl_lang_gia_cuu_duong",
+          "nameVi": "Lăng Già Cửu Dương",
+          "nameEn": "Lankavatara Nine Yang",
+          "descVi": "Khi Nội Lực từ 50% trở lên, Võ Kỹ tăng 14% sát thương Dương và Cương cùng 10% Tốc Độ Đánh; khi Khí Huyết dưới 35% hồi 18% Khí Huyết tối đa và giải chậm, giải độc (hồi 22 giây).",
+          "descEn": "While MP >= 50%, Auto deals +14% Yang/Gang damage and gains +10% Attack Speed; below 35% HP heals 18% Max HP and cleanses slow/poison (22s CD).",
+          "autoActivateOnEquip": true,
+          "mainOnly": false,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "specialEffectTags": [
+            "lang_gia_cuu_duong"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "thieu_lam_dich_can_kinh",
+      "manualCategory": "heart_method",
+      "nameVi": "Dịch Cân Kinh",
+      "nameEn": "Tendon Changing Classic",
+      "sourceGame": "XiaYiZhanJiangHu1 Shaolin T5 Port v3.4",
+      "sectId": "sect_thieu_lam",
+      "tier": 5,
+      "primaryPianxiang": "gang",
+      "chuThienPerSec": 0.28,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "tldc_root",
+          "nameVi": "Dịch Cân Tổng Cương",
+          "nameEn": "Tendon Classic Root",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "genGu": 5,
+            "tiLi": 5,
+            "neiLi": 5,
+            "maxHp": 150,
+            "maxMp": 65,
+            "flatHpRegenPerTick": 22,
+            "flatMpRegenPerTick": 12
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "gang": 10
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 40
+        },
+        {
+          "id": "tldc_thoai_cot",
+          "nameVi": "Thoát Thai Hoán Cốt",
+          "nameEn": "Marrow Renewal",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "tldc_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 230,
+          "flatStats": {
+            "genGu": 6,
+            "maxHp": 140
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "gang": 8
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 115,
+          "y": 155
+        },
+        {
+          "id": "tldc_phat_quang",
+          "nameVi": "Phật Quang Phổ Chiếu",
+          "nameEn": "Buddha Light Radiance",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "tldc_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 230,
+          "flatStats": {
+            "tiLi": 6,
+            "zhiJue": 5,
+            "maxMp": 65
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "gang": 8
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 155
+        },
+        {
+          "id": "tldc_kim_than",
+          "nameVi": "Bất Hoại Kim Thân",
+          "nameEn": "Indestructible Vajra",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "tldc_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 230,
+          "flatStats": {
+            "neiLi": 6,
+            "jingJue": 5,
+            "maxHp": 120
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "gang": 8
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 405,
+          "y": 155
+        },
+        {
+          "id": "tldc_psv_tay_tuy",
+          "nameVi": "Dịch Cân Tẩy Tủy",
+          "nameEn": "Tendon and Marrow Cleansing",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "tldc_thoai_cot"
+          ],
+          "maxLevel": 1,
+          "insightCostPerLevel": 340,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": "passive_tl_dich_can_tay_tuy",
+          "x": 115,
+          "y": 315
+        },
+        {
+          "id": "tldc_psv_ban_nhuoc",
+          "nameVi": "Bàn Nhược Phá Chướng",
+          "nameEn": "Prajna Barrier Breaker",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "tldc_phat_quang"
+          ],
+          "maxLevel": 1,
+          "insightCostPerLevel": 340,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": "passive_tl_ban_nhuoc_pha_chuong",
+          "x": 260,
+          "y": 315
+        },
+        {
+          "id": "tldc_psv_bat_hoai",
+          "nameVi": "Tẩy Tủy Bất Hoại",
+          "nameEn": "Indestructible Marrow (Main)",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "tldc_thoai_cot",
+            "tldc_phat_quang",
+            "tldc_kim_than"
+          ],
+          "maxLevel": 1,
+          "insightCostPerLevel": 420,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": "passive_tl_tay_tuy_bat_hoai",
+          "x": 405,
+          "y": 315
+        }
+      ],
+      "skills": [],
+      "passives": [
+        {
+          "id": "passive_tl_dich_can_tay_tuy",
+          "nameVi": "Dịch Cân Tẩy Tủy",
+          "nameEn": "Tendon and Marrow Cleansing",
+          "descVi": "Mỗi nhịp 2 giây hồi 3% Khí Huyết tối đa và 3% Nội Lực tối đa; giảm 20% hao Nội Lực chiêu thức; miễn nhiễm hoàn toàn giảm Tốc Độ Đánh, làm chậm, phá giáp và trúng độc.",
+          "descEn": "Every 2s restores 3% Max HP & 3% Max MP; -20% Skill MP cost; full immunity to AS slow, move slow, armor shred, and poison.",
+          "autoActivateOnEquip": true,
+          "mainOnly": false,
+          "flatStats": {},
+          "pctStats": {
+            "regenHpTurnPct": 0.03,
+            "regenMpTurnPct": 0.03,
+            "mpCostReductionRate": 0.2
+          },
+          "pianxiang": {},
+          "specialEffectTags": [
+            "dich_can_tay_tuy",
+            "DEBUFF_IMMUNE",
+            "debuff_immune_all"
+          ]
+        },
+        {
+          "id": "passive_tl_ban_nhuoc_pha_chuong",
+          "nameVi": "Bàn Nhược Phá Chướng",
+          "nameEn": "Prajna Barrier Breaker",
+          "descVi": "Võ Kỹ gây -4% phòng ngự lên địch trong 6 giây (tối đa 3 tầng); tăng 8% sát thương với mỗi loại bất lợi đang có trên mục tiêu (tối đa 24%) và tăng 12% Xuyên Giáp.",
+          "descEn": "Auto applies -4% defense for 6s (max 3 stacks); +8% damage per distinct active debuff type on target (max +24%) plus +12% Armor Penetration.",
+          "autoActivateOnEquip": true,
+          "mainOnly": false,
+          "flatStats": {},
+          "pctStats": {
+            "armorPenRate": 0.12
+          },
+          "pianxiang": {},
+          "specialEffectTags": [
+            "ban_nhuoc_pha_chuong"
+          ]
+        },
+        {
+          "id": "passive_tl_tay_tuy_bat_hoai",
+          "nameVi": "Tẩy Tủy Bất Hoại",
+          "nameEn": "Indestructible Marrow",
+          "descVi": "Chỉ kích hoạt khi vận hành làm Chủ Tâm Pháp: mọi đòn Võ Kỹ trúng đích phát sóng chấn Phật Quang phạm vi 115px gây 30% sát thương lan tỏa và tăng 12% Nội Phòng.",
+          "descEn": "Main Heart Method only: every Auto hit radiates a 115px Buddha Light AoE shockwave for 30% splash damage and grants +12% Internal Defense.",
+          "autoActivateOnEquip": true,
+          "mainOnly": true,
+          "flatStats": {},
+          "pctStats": {
+            "neiDefenceAddRate": 0.12
+          },
+          "pianxiang": {},
+          "specialEffectTags": [
+            "tay_tuy_bat_hoai"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vo_dang_noi_dan_tam_phap",
+      "manualCategory": "heart_method",
+      "nameVi": "Thiếu Dương Nội Đan",
+      "nameEn": "Wudang Inner Elixir",
+      "sourceGame": "XiaYiZhanJiangHu1 Wudang T2 Port v3.4",
+      "sectId": "sect_vo_dang",
+      "tier": 2,
+      "primaryPianxiang": "rou",
+      "chuThienPerSec": 0.1,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "vdnd_root",
+          "nameVi": "Nội Đan Khởi Tức",
+          "nameEn": "Inner Elixir Breath",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "neiLi": 2,
+            "shenFa": 2,
+            "maxHp": 40,
+            "maxMp": 35,
+            "flatHpRegenPerTick": 5,
+            "flatMpRegenPerTick": 7
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "rou": 4
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 40
+        },
+        {
+          "id": "vdnd_dieu_tuc",
+          "nameVi": "Điều Tức Quy Nguyên",
+          "nameEn": "Breath Regulation",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "vdnd_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 75,
+          "flatStats": {
+            "neiLi": 3,
+            "maxMp": 40
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "rou": 3
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 140,
+          "y": 155
+        },
+        {
+          "id": "vdnd_linh_bo",
+          "nameVi": "Thanh Hư Bộ Pháp",
+          "nameEn": "Clear Void Footwork",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "vdnd_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 75,
+          "flatStats": {
+            "shenFa": 3,
+            "jingJue": 2,
+            "maxHp": 35
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "rou": 3
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 380,
+          "y": 155
+        },
+        {
+          "id": "vdnd_tu_khi",
+          "nameVi": "Đan Điền Tụ Khí",
+          "nameEn": "Dantian Gathering",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "vdnd_dieu_tuc",
+            "vdnd_linh_bo"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 110,
+          "flatStats": {
+            "neiLi": 3,
+            "shenFa": 3,
+            "maxMp": 45
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "rou": 4
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 260
+        },
+        {
+          "id": "vdnd_psv_noi_dan",
+          "nameVi": "Nội Đan Điều Tức",
+          "nameEn": "Inner Elixir Circulation",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "vdnd_dieu_tuc",
+            "vdnd_tu_khi"
+          ],
+          "maxLevel": 1,
+          "insightCostPerLevel": 150,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": "passive_vd_noi_dan_dieu_tuc",
+          "x": 165,
+          "y": 380
+        },
+        {
+          "id": "vdnd_psv_thanh_hu",
+          "nameVi": "Thanh Hư Linh Bộ",
+          "nameEn": "Pure Void Nimble Step",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "vdnd_linh_bo",
+            "vdnd_tu_khi"
+          ],
+          "maxLevel": 1,
+          "insightCostPerLevel": 150,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": "passive_vd_thanh_hu_linh_bo",
+          "x": 355,
+          "y": 380
+        }
+      ],
+      "skills": [],
+      "passives": [
+        {
+          "id": "passive_vd_noi_dan_dieu_tuc",
+          "nameVi": "Nội Đan Điều Tức",
+          "nameEn": "Inner Elixir Circulation",
+          "descVi": "Giảm 15% hao Nội Lực chiêu thức; mỗi nhịp 2 giây hồi 2.5% Nội Lực tối đa và 1.5% Khí Huyết tối đa.",
+          "descEn": "-15% Skill MP cost; every 2s restores 2.5% Max MP and 1.5% Max HP.",
+          "autoActivateOnEquip": true,
+          "mainOnly": false,
+          "flatStats": {},
+          "pctStats": {
+            "mpCostReductionRate": 0.15,
+            "regenMpTurnPct": 0.025,
+            "regenHpTurnPct": 0.015
+          },
+          "pianxiang": {},
+          "specialEffectTags": [
+            "noi_dan_dieu_tuc"
+          ]
+        },
+        {
+          "id": "passive_vd_thanh_hu_linh_bo",
+          "nameVi": "Thanh Hư Linh Bộ",
+          "nameEn": "Pure Void Nimble Step",
+          "descVi": "Khi thi triển Thân Pháp hoặc Né Tránh thành công, trong 4 giây tăng 15% Tốc Độ Đánh, 12% Tốc Độ Di Chuyển và hồi ngay 5% Nội Lực tối đa (hồi 4 giây).",
+          "descEn": "Casting Agile Step or Dodging grants +15% Attack Speed and +12% Move Speed for 4s, plus instant +5% Max MP (4s ICD).",
+          "autoActivateOnEquip": true,
+          "mainOnly": false,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "specialEffectTags": [
+            "thanh_hu_linh_bo"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vo_dang_cuu_duong_cong",
+      "manualCategory": "heart_method",
+      "nameVi": "Võ Đang Cửu Dương",
+      "nameEn": "Wudang Nine Yang Art",
+      "sourceGame": "XiaYiZhanJiangHu1 Wudang T3 Port v3.4",
+      "sectId": "sect_vo_dang",
+      "tier": 3,
+      "primaryPianxiang": "yang",
+      "chuThienPerSec": 0.14,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "vdcd_root",
+          "nameVi": "Sơ Dương Khởi Mạch",
+          "nameEn": "Early Yang Meridian",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "neiLi": 3,
+            "zhiJue": 3,
+            "maxHp": 60,
+            "maxMp": 50,
+            "flatHpRegenPerTick": 8,
+            "flatMpRegenPerTick": 10
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "yang": 6
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 40
+        },
+        {
+          "id": "vdcd_tang_cham",
+          "nameVi": "Miên Lý Tàng Kình",
+          "nameEn": "Needle Within Cotton",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "vdcd_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 110,
+          "flatStats": {
+            "zhiJue": 4,
+            "neiLi": 3,
+            "maxMp": 45
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "yang": 4
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 140,
+          "y": 155
+        },
+        {
+          "id": "vdcd_ho_khi",
+          "nameVi": "Chân Dương Hộ Mạch",
+          "nameEn": "True Yang Guard",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "vdcd_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 110,
+          "flatStats": {
+            "genGu": 4,
+            "jingJue": 3,
+            "maxHp": 70
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "yang": 4
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 380,
+          "y": 155
+        },
+        {
+          "id": "vdcd_duong_tam",
+          "nameVi": "Cửu Dương Hợp Nhất",
+          "nameEn": "Nine Yang Unity",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "vdcd_tang_cham",
+            "vdcd_ho_khi"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 155,
+          "flatStats": {
+            "neiLi": 4,
+            "zhiJue": 4,
+            "maxMp": 60
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "yang": 6
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 260
+        },
+        {
+          "id": "vdcd_psv_mien_ly",
+          "nameVi": "Miên Lý Tàng Châm",
+          "nameEn": "Needle in Cotton",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "vdcd_tang_cham",
+            "vdcd_duong_tam"
+          ],
+          "maxLevel": 1,
+          "insightCostPerLevel": 210,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": "passive_vd_mien_ly_tang_cham",
+          "x": 165,
+          "y": 380
+        },
+        {
+          "id": "vdcd_psv_so_duong",
+          "nameVi": "Sơ Dương Hộ Khí",
+          "nameEn": "First Yang Qi Ward",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "vdcd_ho_khi",
+            "vdcd_duong_tam"
+          ],
+          "maxLevel": 1,
+          "insightCostPerLevel": 210,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": "passive_vd_so_duong_ho_khi",
+          "x": 355,
+          "y": 380
+        }
+      ],
+      "skills": [],
+      "passives": [
+        {
+          "id": "passive_vd_mien_ly_tang_cham",
+          "nameVi": "Miên Lý Tàng Châm",
+          "nameEn": "Needle in Cotton",
+          "descVi": "Võ Kỹ bỏ qua 10% phòng ngự địch và tăng tối đa 15% sát thương tỷ lệ thuận theo phần trăm Nội Lực hiện tại.",
+          "descEn": "Auto ignores 10% defense and gains up to +15% damage scaled by current MP/Max MP ratio.",
+          "autoActivateOnEquip": true,
+          "mainOnly": false,
+          "flatStats": {},
+          "pctStats": {
+            "armorPenRate": 0.1
+          },
+          "pianxiang": {},
+          "specialEffectTags": [
+            "mien_ly_tang_cham"
+          ]
+        },
+        {
+          "id": "passive_vd_so_duong_ho_khi",
+          "nameVi": "Sơ Dương Hộ Khí",
+          "nameEn": "First Yang Qi Ward",
+          "descVi": "Khi bị đánh trúng hồi 3.5% Nội Lực tối đa (hồi 1.5 giây) và tạo Hộ Thuẫn 8% Khí Huyết tối đa trong 4 giây (hồi 6 giây).",
+          "descEn": "On hit taken restores 3.5% Max MP (1.5s ICD) and grants an 8% Max HP Ward for 4s (6s ICD).",
+          "autoActivateOnEquip": true,
+          "mainOnly": false,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "specialEffectTags": [
+            "so_duong_ho_khi"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vo_dang_thai_cuc_than_cong",
+      "manualCategory": "heart_method",
+      "nameVi": "Thái Cực Thần Công",
+      "nameEn": "Taiji Divine Art",
+      "sourceGame": "XiaYiZhanJiangHu1 Wudang T4 Port v3.4",
+      "sectId": "sect_vo_dang",
+      "tier": 4,
+      "primaryPianxiang": "rou",
+      "chuThienPerSec": 0.2,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "vdtc_root",
+          "nameVi": "Thái Cực Viên Chuyển",
+          "nameEn": "Taiji Revolving Qi",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "shenFa": 4,
+            "neiLi": 4,
+            "jingJue": 4,
+            "maxHp": 100,
+            "maxMp": 65,
+            "flatHpRegenPerTick": 11,
+            "flatMpRegenPerTick": 15
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "rou": 8
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 40
+        },
+        {
+          "id": "vdtc_suc_the",
+          "nameVi": "Dĩ Tĩnh Chế Động",
+          "nameEn": "Stillness Over Motion",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "vdtc_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 165,
+          "flatStats": {
+            "shenFa": 5,
+            "jingJue": 4,
+            "maxHp": 95
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "rou": 6
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 140,
+          "y": 155
+        },
+        {
+          "id": "vdtc_hu_thuc",
+          "nameVi": "Hư Thực Tương Sinh",
+          "nameEn": "Void and Solid Cycle",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "vdtc_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 165,
+          "flatStats": {
+            "neiLi": 5,
+            "zhiJue": 4,
+            "maxMp": 75
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "rou": 6
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 380,
+          "y": 155
+        },
+        {
+          "id": "vdtc_ta_luc",
+          "nameVi": "Tứ Lượng Bạt Thiên Cân",
+          "nameEn": "Four Ounces Deflect a Thousand",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "vdtc_suc_the",
+            "vdtc_hu_thuc"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 230,
+          "flatStats": {
+            "shenFa": 5,
+            "neiLi": 5,
+            "blockRating": 12
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "rou": 8
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 260
+        },
+        {
+          "id": "vdtc_psv_suc_the",
+          "nameVi": "Thái Cực Súc Thế",
+          "nameEn": "Taiji Gathering Momentum",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "vdtc_suc_the",
+            "vdtc_ta_luc"
+          ],
+          "maxLevel": 1,
+          "insightCostPerLevel": 300,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": "passive_vd_thai_cuc_suc_the",
+          "x": 165,
+          "y": 380
+        },
+        {
+          "id": "vdtc_psv_tinh_cong",
+          "nameVi": "Tĩnh Công Hư Thực",
+          "nameEn": "Stillness Reflection Mastery",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "vdtc_hu_thuc",
+            "vdtc_ta_luc"
+          ],
+          "maxLevel": 1,
+          "insightCostPerLevel": 300,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": "passive_vd_tinh_cong_hu_thuc",
+          "x": 355,
+          "y": 380
+        }
+      ],
+      "skills": [],
+      "passives": [
+        {
+          "id": "passive_vd_thai_cuc_suc_the",
+          "nameVi": "Thái Cực Súc Thế",
+          "nameEn": "Taiji Gathering Momentum",
+          "descVi": "Trong chiến đấu mỗi 1.5 giây không xuất chiêu tích 1 tầng (tối đa 3 tầng); Né Tránh lập tức đủ 3 tầng. Đòn Võ Kỹ trúng kế tiếp tăng 18% sát thương mỗi tầng trên toàn bộ mục tiêu của lần đánh, đánh trượt không tiêu hao.",
+          "descEn": "Every 1.5s in combat without attacking grants +1 stack (max 3); Dodge instantly grants 3 stacks. Next landed Auto deals +18% damage per stack across all targets of that cast; misses do not consume.",
+          "autoActivateOnEquip": true,
+          "mainOnly": false,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "specialEffectTags": [
+            "thai_cuc_suc_the",
+            "suc_the_3_stacks"
+          ]
+        },
+        {
+          "id": "passive_vd_tinh_cong_hu_thuc",
+          "nameVi": "Tĩnh Công Hư Thực",
+          "nameEn": "Stillness Reflection Mastery",
+          "descVi": "Phản 18% sát thương trực tiếp lên kẻ ra đòn và hồi 5% Nội Lực tối đa khi bị đánh trúng (hồi 1.5 giây, không kích khi địch trượt).",
+          "descEn": "Reflects 18% direct hit damage to the attacker and restores 5% Max MP on hit taken (1.5s ICD, never on enemy miss).",
+          "autoActivateOnEquip": true,
+          "mainOnly": false,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "specialEffectTags": [
+            "tinh_cong_hu_thuc",
+            "tinh_cong_reflect_18pct"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vo_dang_thuan_duong_vo_cuc",
+      "manualCategory": "heart_method",
+      "nameVi": "Thuần Dương Vô Cực",
+      "nameEn": "Pure Yang Limitless Art",
+      "sourceGame": "XiaYiZhanJiangHu1 Wudang T5 Port v3.4",
+      "sectId": "sect_vo_dang",
+      "tier": 5,
+      "primaryPianxiang": "yang",
+      "chuThienPerSec": 0.28,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "vdtd_root",
+          "nameVi": "Thuần Dương Tổng Quyết",
+          "nameEn": "Pure Yang Foundation",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "neiLi": 6,
+            "genGu": 5,
+            "zhiJue": 5,
+            "maxHp": 135,
+            "maxMp": 85,
+            "flatHpRegenPerTick": 14,
+            "flatMpRegenPerTick": 20
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "yang": 10
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 40
+        },
+        {
+          "id": "vdtd_chan_khi",
+          "nameVi": "Tiên Thiên Thuần Dương",
+          "nameEn": "Innate Pure Yang",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "vdtd_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 230,
+          "flatStats": {
+            "neiLi": 6,
+            "maxMp": 85
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "yang": 8
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 115,
+          "y": 155
+        },
+        {
+          "id": "vdtd_tu_tieu",
+          "nameVi": "Tử Tiêu Kiếm Khí",
+          "nameEn": "Purple Empyrean Aura",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "vdtd_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 230,
+          "flatStats": {
+            "zhiJue": 6,
+            "jingJue": 5,
+            "maxHp": 100
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "yang": 8
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 155
+        },
+        {
+          "id": "vdtd_vo_cuc",
+          "nameVi": "Vô Cực Quy Chân",
+          "nameEn": "Limitless Truth",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "vdtd_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 230,
+          "flatStats": {
+            "genGu": 6,
+            "shenFa": 5,
+            "maxMp": 75
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "yang": 8
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 405,
+          "y": 155
+        },
+        {
+          "id": "vdtd_psv_chan_khi",
+          "nameVi": "Thuần Dương Chân Khí",
+          "nameEn": "Pure Yang True Qi",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "vdtd_chan_khi"
+          ],
+          "maxLevel": 1,
+          "insightCostPerLevel": 340,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": "passive_vd_thuan_duong_chan_khi",
+          "x": 115,
+          "y": 315
+        },
+        {
+          "id": "vdtd_psv_tu_tieu",
+          "nameVi": "Tử Tiêu Tiễn Xạ",
+          "nameEn": "Purple Empyrean Splash",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "vdtd_tu_tieu"
+          ],
+          "maxLevel": 1,
+          "insightCostPerLevel": 340,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": "passive_vd_tu_tieu_tien_xa",
+          "x": 260,
+          "y": 315
+        },
+        {
+          "id": "vdtd_psv_hau_ky",
+          "nameVi": "Hậu Kỳ Vô Cực",
+          "nameEn": "Limitless Culmination (Main)",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "vdtd_chan_khi",
+            "vdtd_tu_tieu",
+            "vdtd_vo_cuc"
+          ],
+          "maxLevel": 1,
+          "insightCostPerLevel": 420,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": "passive_vd_hau_ky_vo_cuc",
+          "x": 405,
+          "y": 315
+        }
+      ],
+      "skills": [],
+      "passives": [
+        {
+          "id": "passive_vd_thuan_duong_chan_khi",
+          "nameVi": "Thuần Dương Chân Khí",
+          "nameEn": "Pure Yang True Qi",
+          "descVi": "Mỗi nhịp 2 giây hồi 3% Khí Huyết tối đa và 3.5% Nội Lực tối đa; tăng 16% sát thương Dương và Nhu; giảm 20% sát thương Âm và Độc; miễn nhiễm giảm Tốc Độ Đánh do Hàn và Độc.",
+          "descEn": "Every 2s restores 3% Max HP & 3.5% Max MP; +16% Yang/Rou damage; -20% Yin/Poison damage taken; immune to Cold/Poison Attack Speed slow.",
+          "autoActivateOnEquip": true,
+          "mainOnly": false,
+          "flatStats": {},
+          "pctStats": {
+            "regenHpTurnPct": 0.03,
+            "regenMpTurnPct": 0.035
+          },
+          "pianxiang": {},
+          "specialEffectTags": [
+            "thuan_duong_chan_khi",
+            "cold_poison_slow_immune"
+          ]
+        },
+        {
+          "id": "passive_vd_tu_tieu_tien_xa",
+          "nameVi": "Tử Tiêu Tiễn Xạ",
+          "nameEn": "Purple Empyrean Splash",
+          "descVi": "Mọi đòn Võ Kỹ trúng đích lan tỏa 35% Chân Khí Thuần Dương trong phạm vi 95px quanh mục tiêu và tăng 10% Xuyên Giáp.",
+          "descEn": "Every landed Auto splashes 35% Pure Yang Qi within 95px of target and grants +10% Armor Penetration.",
+          "autoActivateOnEquip": true,
+          "mainOnly": false,
+          "flatStats": {},
+          "pctStats": {
+            "armorPenRate": 0.1
+          },
+          "pianxiang": {},
+          "specialEffectTags": [
+            "tu_tieu_tien_xa"
+          ]
+        },
+        {
+          "id": "passive_vd_hau_ky_vo_cuc",
+          "nameVi": "Hậu Kỳ Vô Cực",
+          "nameEn": "Limitless Culmination",
+          "descVi": "Chỉ kích hoạt khi vận hành làm Chủ Tâm Pháp: phản 20% sát thương trực tiếp và tăng dần tuyến tính theo số vòng Chu Thiên thuần khiết tích từ tông môn (tối đa 90 vòng) tới +18% Tốc Độ Đánh cùng -20% hao Nội Lực Võ Kỹ.",
+          "descEn": "Main Heart Method only: reflects 20% direct hit damage and scales linearly with clean Perfect Chu Thien cycles earned from sect cultivation (up to 90 cycles) for up to +18% Attack Speed and -20% Auto MP cost.",
+          "autoActivateOnEquip": true,
+          "mainOnly": true,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "specialEffectTags": [
+            "hau_ky_vo_cuc",
+            "thorns_reflect_20pct",
+            "pure_chu_thien_scaling"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "giang_ho_thai_huyen_than_cong",
+      "manualCategory": "heart_method",
+      "nameVi": "Thái Huyền Kinh",
+      "nameEn": "Taixuan Sutra",
+      "sourceGame": "HiepKhachHanh T5 Tran Giang Ho v3.4",
+      "sectId": null,
+      "tier": 5,
+      "primaryPianxiang": "gang",
+      "chuThienPerSec": 0.28,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "ghth_root",
+          "nameVi": "Hiệp Khách Thạch Bích",
+          "nameEn": "Hero Island Stele",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "tiLi": 6,
+            "shenFa": 5,
+            "neiLi": 6,
+            "maxHp": 150,
+            "maxMp": 85,
+            "flatHpRegenPerTick": 18,
+            "flatMpRegenPerTick": 18
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "gang": 10
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 40
+        },
+        {
+          "id": "ghth_thap_bo",
+          "nameVi": "Thập Bộ Lưu Hành",
+          "nameEn": "Ten Paces Stride",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghth_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 235,
+          "flatStats": {
+            "shenFa": 6,
+            "tiLi": 5,
+            "maxMp": 70
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "gang": 8
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 115,
+          "y": 155
+        },
+        {
+          "id": "ghth_ngo_cau",
+          "nameVi": "Ngô Câu Tích Tuyết",
+          "nameEn": "Wu Hook Frost Edge",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghth_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 235,
+          "flatStats": {
+            "tiLi": 6,
+            "zhiJue": 5,
+            "maxHp": 130
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "gang": 8
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 155
+        },
+        {
+          "id": "ghth_bach_thu",
+          "nameVi": "Bạch Thủ Vô Quái",
+          "nameEn": "White-Haired Mastery",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghth_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 235,
+          "flatStats": {
+            "genGu": 6,
+            "neiLi": 6,
+            "maxHp": 120,
+            "maxMp": 80
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "gang": 8
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 405,
+          "y": 155
+        },
+        {
+          "id": "ghth_psv_thap_bo",
+          "nameVi": "Thập Bộ Nhất Sát",
+          "nameEn": "Ten Paces One Strike",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghth_thap_bo"
+          ],
+          "maxLevel": 1,
+          "insightCostPerLevel": 350,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": "passive_gh_thap_bo_nhat_sat",
+          "x": 115,
+          "y": 315
+        },
+        {
+          "id": "ghth_psv_ngo_cau",
+          "nameVi": "Ngô Câu Sương Tuyết",
+          "nameEn": "Wu Hook Frost Snow",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghth_ngo_cau"
+          ],
+          "maxLevel": 1,
+          "insightCostPerLevel": 350,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": "passive_gh_ngo_cau_suong_tuyet",
+          "x": 260,
+          "y": 315
+        },
+        {
+          "id": "ghth_psv_bach_thu",
+          "nameVi": "Bạch Thủ Thái Huyền",
+          "nameEn": "White-Haired Taixuan (Main)",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghth_thap_bo",
+            "ghth_ngo_cau",
+            "ghth_bach_thu"
+          ],
+          "maxLevel": 1,
+          "insightCostPerLevel": 430,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": "passive_gh_bach_thu_thai_huyen",
+          "x": 405,
+          "y": 315
+        }
+      ],
+      "skills": [],
+      "passives": [
+        {
+          "id": "passive_gh_thap_bo_nhat_sat",
+          "nameVi": "Thập Bộ Nhất Sát",
+          "nameEn": "Ten Paces One Strike",
+          "descVi": "Tăng 15% Tốc Độ Đánh và giảm 20% hao Nội Lực chiêu thức; khi hạ địch hoặc tự kích hoạt mỗi 10 giây trong chiến đấu lập tức hồi Thân Pháp, hồi 20% Nội Lực tối đa cùng 10% Khí Huyết tối đa và tăng 20% Tốc Độ Đánh trong 5 giây.",
+          "descEn": "+15% Attack Speed and -20% Skill MP cost; on kill or automatically every 10s in combat resets Agile Step CD, restores 20% Max MP + 10% Max HP, and grants +20% Attack Speed for 5s.",
+          "autoActivateOnEquip": true,
+          "mainOnly": false,
+          "flatStats": {},
+          "pctStats": {
+            "attackSpeedPct": 0.15,
+            "mpCostReductionRate": 0.2
+          },
+          "pianxiang": {},
+          "specialEffectTags": [
+            "thap_bo_nhat_sat"
+          ]
+        },
+        {
+          "id": "passive_gh_ngo_cau_suong_tuyet",
+          "nameVi": "Ngô Câu Sương Tuyết",
+          "nameEn": "Wu Hook Frost Snow",
+          "descVi": "Võ Kỹ tăng 16% tổng sát thương, tăng 15% Xuyên Giáp và mỗi đòn trúng đích bùng nổ 28% khí kình Thái Huyền diện rộng 110px.",
+          "descEn": "Auto gains +16% total damage, +15% Armor Penetration, and emits a 28% AoE Taixuan Qi burst within 110px on hit.",
+          "autoActivateOnEquip": true,
+          "mainOnly": false,
+          "flatStats": {},
+          "pctStats": {
+            "allDamageBonusPct": 0.16,
+            "armorPenRate": 0.15
+          },
+          "pianxiang": {},
+          "specialEffectTags": [
+            "ngo_cau_suong_tuyet"
+          ]
+        },
+        {
+          "id": "passive_gh_bach_thu_thai_huyen",
+          "nameVi": "Bạch Thủ Thái Huyền",
+          "nameEn": "White-Haired Taixuan",
+          "descVi": "Chỉ kích hoạt khi vận hành làm Chủ Tâm Pháp: mỗi nhịp 2 giây hồi 3.5% Nội Lực tối đa và 2.5% Khí Huyết tối đa; giảm 18% sát thương nhận vào; mở trần Tốc Độ Đánh tới 200%; tăng 15% Liên Kích và giảm hồi Liên Kích còn 0.75 giây; tay không hoặc Quyền nhận Uy Lực thần binh cùng cảnh giới, cầm binh khí tăng 20% Sát Thương Bạo Kích.",
+          "descEn": "Main Heart Method only: every 2s restores 3.5% Max MP & 2.5% Max HP; -18% damage taken; raises max AS cap to 200%; +15% Multi-Hit rate and halves Multi-Hit ICD to 0.75s; unarmed/fist gains same-realm divine Weapon Wei Li while armed weapons gain +20% Crit Damage.",
+          "autoActivateOnEquip": true,
+          "mainOnly": true,
+          "flatStats": {},
+          "pctStats": {
+            "regenMpTurnPct": 0.035,
+            "regenHpTurnPct": 0.025,
+            "damageTakenReductionPct": 0.18,
+            "multiHitRate": 0.15
+          },
+          "pianxiang": {},
+          "specialEffectTags": [
+            "bach_thu_thai_huyen",
+            "attack_speed_cap_200",
+            "multihit_icd_half"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "giang_ho_bac_minh_than_cong",
+      "manualCategory": "heart_method",
+      "nameVi": "Bắc Minh Thần Công",
+      "nameEn": "Beiming Divine Art",
+      "sourceGame": "HiepKhachHanh T5 Tran Giang Ho v3.4 (GHT1 10690)",
+      "sectId": null,
+      "tier": 5,
+      "primaryPianxiang": "yin",
+      "chuThienPerSec": 0.28,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "ghbm_root",
+          "nameVi": "Bắc Minh Hữu Ngư",
+          "nameEn": "Northern Abyss Leviathan",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "neiLi": 8,
+            "zhiJue": 5,
+            "genGu": 4,
+            "maxHp": 120,
+            "maxMp": 115,
+            "flatHpRegenPerTick": 12,
+            "flatMpRegenPerTick": 24
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "yin": 10
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 40
+        },
+        {
+          "id": "ghbm_hap_khi",
+          "nameVi": "Hấp Khí Quy Nguyên",
+          "nameEn": "Qi Absorption Meridian",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghbm_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 235,
+          "flatStats": {
+            "neiLi": 7,
+            "shenFa": 5,
+            "maxMp": 95
+          },
+          "pctStats": {
+            "regenMpTurnPct": 0.008
+          },
+          "pianxiang": {
+            "yin": 8
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 115,
+          "y": 155
+        },
+        {
+          "id": "ghbm_di_than",
+          "nameVi": "Di Thần Hoán Cốt",
+          "nameEn": "Spirit Shift Resonance",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghbm_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 235,
+          "flatStats": {
+            "neiLi": 7,
+            "tiLi": 5,
+            "zhiJue": 5,
+            "maxMp": 85
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "yin": 8
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 155
+        },
+        {
+          "id": "ghbm_bach_xuyen",
+          "nameVi": "Bách Xuyên Nạp Hải",
+          "nameEn": "Hundred Rivers Reservoir",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghbm_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 235,
+          "flatStats": {
+            "genGu": 6,
+            "neiLi": 6,
+            "maxHp": 130,
+            "maxMp": 110
+          },
+          "pctStats": {
+            "regenMpTurnPct": 0.008
+          },
+          "pianxiang": {
+            "yin": 8
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 405,
+          "y": 155
+        },
+        {
+          "id": "ghbm_psv_hap_khi",
+          "nameVi": "Bắc Minh Hấp Khí",
+          "nameEn": "Beiming Qi Absorption",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghbm_hap_khi"
+          ],
+          "maxLevel": 1,
+          "insightCostPerLevel": 350,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": "passive_gh_bac_minh_hap_khi",
+          "x": 115,
+          "y": 315
+        },
+        {
+          "id": "ghbm_psv_di_than",
+          "nameVi": "Di Thần Quy Hải",
+          "nameEn": "Spirit Shift to the Sea",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghbm_di_than"
+          ],
+          "maxLevel": 1,
+          "insightCostPerLevel": 350,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": "passive_gh_di_than_quy_hai",
+          "x": 260,
+          "y": 315
+        },
+        {
+          "id": "ghbm_psv_bach_xuyen",
+          "nameVi": "Bách Xuyên Hội Hải",
+          "nameEn": "Hundred Rivers Converge (Main)",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghbm_hap_khi",
+            "ghbm_di_than",
+            "ghbm_bach_xuyen"
+          ],
+          "maxLevel": 1,
+          "insightCostPerLevel": 430,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": "passive_gh_bac_minh_bach_xuyen",
+          "x": 405,
+          "y": 315
+        }
+      ],
+      "skills": [],
+      "passives": [
+        {
+          "id": "passive_gh_bac_minh_hap_khi",
+          "nameVi": "Bắc Minh Hấp Khí",
+          "nameEn": "Beiming Qi Absorption",
+          "descVi": "Mỗi đòn võ kỹ trúng đích (hồi 0.8 giây) hút nguyên khí hồi 3.5% Nội Lực tối đa (5% khi làm Chủ Tâm Pháp) và bùng phát xung chấn Âm Kình cộng thêm 10% sát thương chiêu thức.",
+          "descEn": "On skill hit (0.8s ICD), absorbs qi restoring 3.5% Max MP (5% when Main Heart Method) and unleashes a bonus Yin inner resonance pulse for +10% of skill damage.",
+          "autoActivateOnEquip": true,
+          "mainOnly": false,
+          "flatStats": {},
+          "pctStats": {
+            "regenMpTurnPct": 0.015
+          },
+          "pianxiang": {},
+          "specialEffectTags": [
+            "bac_minh_hap_khi"
+          ]
+        },
+        {
+          "id": "passive_gh_di_than_quy_hai",
+          "nameVi": "Di Thần Quy Hải",
+          "nameEn": "Spirit Shift to the Sea",
+          "descVi": "Nội lực càng sung mãn uy lực càng sâu: tăng tuyến tính sát thương Ngoại Công và Nội Công theo tỷ lệ Nội Lực hiện tại, tối đa +10% ở Ô Phụ hoặc +14% khi vận hành làm Chủ Tâm Pháp.",
+          "descEn": "Higher qi deepens strike potency: scales outgoing External and Internal damage linearly with current MP ratio, up to +10% in Sub slot or +14% when Main Heart Method.",
+          "autoActivateOnEquip": true,
+          "mainOnly": false,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "specialEffectTags": [
+            "di_than_quy_hai"
+          ]
+        },
+        {
+          "id": "passive_gh_bac_minh_bach_xuyen",
+          "nameVi": "Bách Xuyên Hội Hải",
+          "nameEn": "Hundred Rivers Converge",
+          "descVi": "Chỉ kích hoạt khi vận hành làm Chủ Tâm Pháp: khi Nội Lực còn từ 25% trở lên, hóa giải 18% sát thương nhận vào thành tiêu hao Nội Lực (tối đa 6% Nội Lực tối đa mỗi đòn, hồi 0.6 giây); khi chịu trọng kích tự sinh Hộ Thuẫn Bắc Minh bằng 8% Khí Huyết tối đa (hồi 8 giây).",
+          "descEn": "Main Heart Method only: while MP is at least 25%, absorbs 18% of incoming damage as MP cost (capped at 6% Max MP per hit, 0.6s ICD), and raises an 8% Max HP Beiming Ward on heavy hits (8s ICD).",
+          "autoActivateOnEquip": true,
+          "mainOnly": true,
+          "flatStats": {},
+          "pctStats": {
+            "regenMpTurnPct": 0.02
+          },
+          "pianxiang": {},
+          "specialEffectTags": [
+            "bac_minh_bach_xuyen"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "giang_ho_van_doc_chan_kinh",
+      "manualCategory": "heart_method",
+      "nameVi": "Vạn Độc Chân Kinh",
+      "nameEn": "Myriad Venom True Classic",
+      "sourceGame": "XiaYiZhanJiangHu1 Giang Ho T3 Port v3.4",
+      "sectId": null,
+      "tier": 3,
+      "primaryPianxiang": "du",
+      "chuThienPerSec": 0.14,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "ghvd_root",
+          "nameVi": "Vạn Độc Khởi Nguyên",
+          "nameEn": "Venom Origin",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "zhiJue": 3,
+            "neiLi": 3,
+            "maxHp": 65,
+            "maxMp": 45,
+            "flatHpRegenPerTick": 9,
+            "flatMpRegenPerTick": 8
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "du": 6
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 40
+        },
+        {
+          "id": "ghvd_thuc_cot",
+          "nameVi": "Thực Cốt Dẫn Độc",
+          "nameEn": "Bone-Corroding Toxin",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghvd_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 110,
+          "flatStats": {
+            "zhiJue": 4,
+            "shenFa": 3,
+            "maxMp": 45
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "du": 4
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 140,
+          "y": 155
+        },
+        {
+          "id": "ghvd_bat_xam",
+          "nameVi": "Dĩ Độc Công Độc",
+          "nameEn": "Venom Immunity",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghvd_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 110,
+          "flatStats": {
+            "genGu": 4,
+            "jingJue": 3,
+            "maxHp": 75
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "du": 4
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 380,
+          "y": 155
+        },
+        {
+          "id": "ghvd_doc_mach",
+          "nameVi": "Độc Mạch Lưu Chuyển",
+          "nameEn": "Venom Meridian Flow",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghvd_thuc_cot",
+            "ghvd_bat_xam"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 155,
+          "flatStats": {
+            "zhiJue": 4,
+            "neiLi": 4,
+            "maxMp": 55
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "du": 6
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 260
+        },
+        {
+          "id": "ghvd_psv_thuc_cot",
+          "nameVi": "Vạn Độc Thực Cốt",
+          "nameEn": "Myriad Venom Bone Rot",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghvd_thuc_cot",
+            "ghvd_doc_mach"
+          ],
+          "maxLevel": 1,
+          "insightCostPerLevel": 210,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": "passive_gh_van_doc_thuc_cot",
+          "x": 165,
+          "y": 380
+        },
+        {
+          "id": "ghvd_psv_bach_doc",
+          "nameVi": "Bách Độc Bất Xâm",
+          "nameEn": "Impervious to All Venoms",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghvd_bat_xam",
+            "ghvd_doc_mach"
+          ],
+          "maxLevel": 1,
+          "insightCostPerLevel": 210,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": "passive_gh_bach_doc_bat_xam",
+          "x": 355,
+          "y": 380
+        }
+      ],
+      "skills": [],
+      "passives": [
+        {
+          "id": "passive_gh_van_doc_thuc_cot",
+          "nameVi": "Vạn Độc Thực Cốt",
+          "nameEn": "Myriad Venom Bone Rot",
+          "descVi": "Võ Kỹ tích 1 tầng Độc trong 5 giây (tối đa 6 tầng): mỗi giây gây max(12, 14% Nội Công) × tầng sát thương Độc, giảm 3% Tốc Độ Đánh địch mỗi tầng (tối đa 18%) và tăng 4% sát thương địch nhận từ người chơi mỗi tầng (tối đa 24%).",
+          "descEn": "Auto applies 1 Poison stack for 5s (max 6): deals max(12, 14% Internal Power) × stacks Poison DoT per sec, -3% target Attack Speed per stack (-18% max), and +4% damage taken from player per stack (+24% max).",
+          "autoActivateOnEquip": true,
+          "mainOnly": false,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "specialEffectTags": [
+            "van_doc_thuc_cot"
+          ]
+        },
+        {
+          "id": "passive_gh_bach_doc_bat_xam",
+          "nameVi": "Bách Độc Bất Xâm",
+          "nameEn": "Impervious to All Venoms",
+          "descVi": "Giảm 30% sát thương Độc nhận vào (gồm cả Độc Vụ và vùng độc); đánh trúng mục tiêu có từ 3 tầng Độc Vạn Độc (Vạn Độc Thực Cốt) trở lên hồi 2% Nội Lực tối đa và 1.5% Khí Huyết tối đa (hồi 1 giây).",
+          "descEn": "-30% Poison damage taken (including poison mist/zones); hitting a target with >= 3 Van Doc Poison stacks restores 2% Max MP and 1.5% Max HP (1.0s ICD).",
+          "autoActivateOnEquip": true,
+          "mainOnly": false,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "specialEffectTags": [
+            "bach_doc_bat_xam"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "giang_ho_huyen_am_tam_phap",
+      "manualCategory": "heart_method",
+      "nameVi": "Huyền Âm Tâm Pháp",
+      "nameEn": "Profound Yin Heart Method",
+      "sourceGame": "HiepKhachHanh Giang Ho T3 Yin v3.4",
+      "sectId": null,
+      "tier": 3,
+      "primaryPianxiang": "yin",
+      "chuThienPerSec": 0.14,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "ghha_root",
+          "nameVi": "Huyền Âm Khởi Mạch",
+          "nameEn": "Profound Yin Root",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "neiLi": 4,
+            "jingJue": 3,
+            "maxMp": 55,
+            "maxHp": 55,
+            "flatHpRegenPerTick": 6,
+            "flatMpRegenPerTick": 11
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "yin": 6
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 40
+        },
+        {
+          "id": "ghha_han_bang",
+          "nameVi": "Huyền Băng Ngưng Khí",
+          "nameEn": "Mystic Ice Condense",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghha_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 110,
+          "flatStats": {
+            "jingJue": 4,
+            "shenFa": 3,
+            "maxMp": 45
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "yin": 4
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 140,
+          "y": 155
+        },
+        {
+          "id": "ghha_nhiep_khi",
+          "nameVi": "Âm Mạch Nhiếp Khí",
+          "nameEn": "Yin Qi Siphon",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghha_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 110,
+          "flatStats": {
+            "neiLi": 4,
+            "zhiJue": 3,
+            "maxMp": 55
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "yin": 4
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 380,
+          "y": 155
+        },
+        {
+          "id": "ghha_han_tuy",
+          "nameVi": "Hàn Tủy Thông Tâm",
+          "nameEn": "Frost Marrow Focus",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghha_han_bang",
+            "ghha_nhiep_khi"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 155,
+          "flatStats": {
+            "neiLi": 4,
+            "jingJue": 4,
+            "maxMp": 65
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "yin": 6
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 260
+        },
+        {
+          "id": "ghha_psv_huyen_bang",
+          "nameVi": "Huyền Băng Hàn Khí",
+          "nameEn": "Profound Ice Chill",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghha_han_bang",
+            "ghha_han_tuy"
+          ],
+          "maxLevel": 1,
+          "insightCostPerLevel": 210,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": "passive_gh_huyen_bang_han_khi",
+          "x": 165,
+          "y": 380
+        },
+        {
+          "id": "ghha_psv_nhiep_khi",
+          "nameVi": "Huyền Âm Nhiếp Khí",
+          "nameEn": "Profound Yin Absorption",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghha_nhiep_khi",
+            "ghha_han_tuy"
+          ],
+          "maxLevel": 1,
+          "insightCostPerLevel": 210,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": "passive_gh_huyen_am_nhiep_khi",
+          "x": 355,
+          "y": 380
+        }
+      ],
+      "skills": [],
+      "passives": [
+        {
+          "id": "passive_gh_huyen_bang_han_khi",
+          "nameVi": "Huyền Băng Hàn Khí",
+          "nameEn": "Profound Ice Chill",
+          "descVi": "Võ Kỹ gây hiệu ứng Hàn 3 giây làm giảm 22% Tốc Độ Di Chuyển và 12% Tốc Độ Đánh của mục tiêu; đánh trúng mục tiêu bị làm chậm tăng 12% Tỷ Lệ Bạo Kích.",
+          "descEn": "Auto applies Chill for 3s (-22% Move Speed and -12% Attack Speed); hitting slowed targets grants +12% Crit Rate.",
+          "autoActivateOnEquip": true,
+          "mainOnly": false,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "specialEffectTags": [
+            "huyen_bang_han_khi"
+          ]
+        },
+        {
+          "id": "passive_gh_huyen_am_nhiep_khi",
+          "nameVi": "Huyền Âm Nhiếp Khí",
+          "nameEn": "Profound Yin Absorption",
+          "descVi": "Giảm 18% hao Nội Lực chiêu thức; Võ Kỹ tích tối đa 4 tầng trong 5 giây tăng 4% Nội Công mỗi tầng; khi Bạo Kích hồi 2.5% Nội Lực tối đa (hồi 1.2 giây).",
+          "descEn": "-18% Skill MP cost; Auto stacks up to 4x for 5s (+4% Internal Power per stack); Crits restore 2.5% Max MP (1.2s ICD).",
+          "autoActivateOnEquip": true,
+          "mainOnly": false,
+          "flatStats": {},
+          "pctStats": {
+            "mpCostReductionRate": 0.18
+          },
+          "pianxiang": {},
+          "specialEffectTags": [
+            "huyen_am_nhiep_khi"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "giang_ho_thien_nhan_quyet",
+      "manualCategory": "heart_method",
+      "nameVi": "Thiên Nhận Quyết",
+      "nameEn": "Thousand Blades Formula",
+      "sourceGame": "HiepKhachHanh Giang Ho T3 Rou v3.4",
+      "sectId": null,
+      "tier": 3,
+      "primaryPianxiang": "rou",
+      "chuThienPerSec": 0.14,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "ghtn_root",
+          "nameVi": "Thiên Nhận Khởi Thế",
+          "nameEn": "Thousand Blades Stance",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "shenFa": 4,
+            "zhiJue": 3,
+            "maxHp": 60,
+            "maxMp": 45,
+            "flatHpRegenPerTick": 9,
+            "flatMpRegenPerTick": 7
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "rou": 6
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 40
+        },
+        {
+          "id": "ghtn_lien_phong",
+          "nameVi": "Liên Phong Truy Ảnh",
+          "nameEn": "Chained Edge Pursuit",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghtn_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 110,
+          "flatStats": {
+            "shenFa": 4,
+            "tiLi": 3,
+            "maxHp": 55
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "rou": 4
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 140,
+          "y": 155
+        },
+        {
+          "id": "ghtn_luu_anh",
+          "nameVi": "Tật Ảnh Như Phong",
+          "nameEn": "Gale Shadow Step",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghtn_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 110,
+          "flatStats": {
+            "shenFa": 4,
+            "jingJue": 3,
+            "maxMp": 45
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "rou": 4
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 380,
+          "y": 155
+        },
+        {
+          "id": "ghtn_thien_phong",
+          "nameVi": "Nhận Khí Liên Hoàn",
+          "nameEn": "Blade Momentum Cycle",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghtn_lien_phong",
+            "ghtn_luu_anh"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 155,
+          "flatStats": {
+            "shenFa": 5,
+            "zhiJue": 4,
+            "maxMp": 50
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "rou": 6
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 260
+        },
+        {
+          "id": "ghtn_psv_lien_phong",
+          "nameVi": "Thiên Nhận Liên Phong",
+          "nameEn": "Thousand Blades Combo",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghtn_lien_phong",
+            "ghtn_thien_phong"
+          ],
+          "maxLevel": 1,
+          "insightCostPerLevel": 210,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": "passive_gh_thien_nhan_lien_phong",
+          "x": 165,
+          "y": 380
+        },
+        {
+          "id": "ghtn_psv_tat_phong",
+          "nameVi": "Tật Phong Lưu Ảnh",
+          "nameEn": "Gale Afterimage",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghtn_luu_anh",
+            "ghtn_thien_phong"
+          ],
+          "maxLevel": 1,
+          "insightCostPerLevel": 210,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": "passive_gh_tat_phong_luu_anh",
+          "x": 355,
+          "y": 380
+        }
+      ],
+      "skills": [],
+      "passives": [
+        {
+          "id": "passive_gh_thien_nhan_lien_phong",
+          "nameVi": "Thiên Nhận Liên Phong",
+          "nameEn": "Thousand Blades Combo",
+          "descVi": "Tăng 10% Tốc Độ Đánh; mỗi đòn Võ Kỹ trúng thứ 3 chắc chắn kích Liên Kích gấp 1.5 lần (theo hồi chiêu Liên Kích) và hồi 2% Nội Lực tối đa.",
+          "descEn": "+10% Attack Speed; every 3rd landed Auto guarantees a 1.5x Multi-Hit (subject to Multi-Hit CD) and restores 2% Max MP.",
+          "autoActivateOnEquip": true,
+          "mainOnly": false,
+          "flatStats": {},
+          "pctStats": {
+            "attackSpeedPct": 0.1
+          },
+          "pianxiang": {},
+          "specialEffectTags": [
+            "thien_nhan_lien_phong"
+          ]
+        },
+        {
+          "id": "passive_gh_tat_phong_luu_anh",
+          "nameVi": "Tật Phong Lưu Ảnh",
+          "nameEn": "Gale Afterimage",
+          "descVi": "Tăng 8% Né Tránh và 8% Tốc Độ Di Chuyển; khi Né Tránh hoặc thi triển Thân Pháp giảm 25% hao Nội Lực Võ Kỹ trong 4 giây.",
+          "descEn": "+8% Dodge and +8% Move Speed; Dodging or casting Agile Step grants -25% Auto MP cost for 4s.",
+          "autoActivateOnEquip": true,
+          "mainOnly": false,
+          "flatStats": {},
+          "pctStats": {
+            "dodgeRate": 0.08,
+            "moveSpeedBonusPct": 0.08
+          },
+          "pianxiang": {},
+          "specialEffectTags": [
+            "tat_phong_luu_anh"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "giang_ho_than_chieu_cong",
+      "manualCategory": "heart_method",
+      "nameVi": "Quy Tức · Thần Chiếu Kinh",
+      "nameEn": "Turtle Breath Divine Illumination",
+      "sourceGame": "HiepKhachHanh Giang Ho T4 Yang v3.4",
+      "sectId": null,
+      "tier": 4,
+      "primaryPianxiang": "yang",
+      "chuThienPerSec": 0.2,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "ghtc_root",
+          "nameVi": "Quy Tức Tĩnh Khí",
+          "nameEn": "Turtle Breath Foundation",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "genGu": 4,
+            "neiLi": 5,
+            "maxHp": 105,
+            "maxMp": 65,
+            "flatHpRegenPerTick": 15,
+            "flatMpRegenPerTick": 10
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "yang": 8
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 40
+        },
+        {
+          "id": "ghtc_ho_the",
+          "nameVi": "Thần Quang Hộ Mạch",
+          "nameEn": "Divine Qi Guard",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghtc_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 160,
+          "flatStats": {
+            "neiLi": 5,
+            "genGu": 4,
+            "maxMp": 65
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "yang": 6
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 140,
+          "y": 155
+        },
+        {
+          "id": "ghtc_quy_tuc",
+          "nameVi": "Quy Tức Dưỡng Mệnh",
+          "nameEn": "Suspended Breath Vitality",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghtc_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 160,
+          "flatStats": {
+            "genGu": 5,
+            "jingJue": 4,
+            "maxHp": 115
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "yang": 6
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 380,
+          "y": 155
+        },
+        {
+          "id": "ghtc_than_chieu",
+          "nameVi": "Thần Chiếu Phản Sinh",
+          "nameEn": "Divine Illumination Revival",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghtc_ho_the",
+            "ghtc_quy_tuc"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 225,
+          "flatStats": {
+            "genGu": 5,
+            "neiLi": 5,
+            "maxHp": 120,
+            "maxMp": 70
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "yang": 8
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 260
+        },
+        {
+          "id": "ghtc_psv_ho_the",
+          "nameVi": "Thần Chiếu Hộ Thể",
+          "nameEn": "Divine Illumination Shield",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghtc_ho_the",
+            "ghtc_than_chieu"
+          ],
+          "maxLevel": 1,
+          "insightCostPerLevel": 295,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": "passive_gh_than_chieu_ho_the",
+          "x": 165,
+          "y": 380
+        },
+        {
+          "id": "ghtc_psv_quy_tuc",
+          "nameVi": "Quy Tức Phục Sinh",
+          "nameEn": "Turtle Breath Resurrection",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghtc_quy_tuc",
+            "ghtc_than_chieu"
+          ],
+          "maxLevel": 1,
+          "insightCostPerLevel": 295,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": "passive_gh_quy_tuc_phuc_sinh",
+          "x": 355,
+          "y": 380
+        }
+      ],
+      "skills": [],
+      "passives": [
+        {
+          "id": "passive_gh_than_chieu_ho_the",
+          "nameVi": "Thần Chiếu Hộ Thể",
+          "nameEn": "Divine Illumination Shield",
+          "descVi": "Khi Nội Lực từ 35% trở lên chuyển 20% sát thương nhận vào sang trừ Nội Lực, đồng thời tăng 15% hiệu quả hồi Khí Huyết và hồi Nội Lực.",
+          "descEn": "While MP >= 35%, redirects 20% incoming damage to MP and increases HP/MP recovery effectiveness by +15%.",
+          "autoActivateOnEquip": true,
+          "mainOnly": false,
+          "flatStats": {},
+          "pctStats": {
+            "healingEffectiveness": 0.15
+          },
+          "pianxiang": {},
+          "specialEffectTags": [
+            "than_chieu_ho_the"
+          ]
+        },
+        {
+          "id": "passive_gh_quy_tuc_phuc_sinh",
+          "nameVi": "Quy Tức Phục Sinh",
+          "nameEn": "Turtle Breath Resurrection",
+          "descVi": "Khi chịu đòn chí tử giữ lại 1 Khí Huyết, bất tử 1.5 giây, phát sóng chấn phạm vi 145px đẩy lùi kẻ địch 65px và hồi ngay 30% Khí Huyết tối đa cùng 35% Nội Lực tối đa (hồi 90 giây).",
+          "descEn": "On lethal hit clamps HP to 1, grants 1.5s invulnerability, unleashes a 145px shockwave knocking enemies back 65px, and restores 30% Max HP + 35% Max MP (90s CD).",
+          "autoActivateOnEquip": true,
+          "mainOnly": false,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "specialEffectTags": [
+            "quy_tuc_phuc_sinh"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bk_tl_phuc_ma_dao",
+      "manualCategory": "martial_skill",
+      "nameVi": "Phục Ma Đao Pháp",
+      "nameEn": "Demon Subduing Saber",
+      "sourceGame": "HiepKhachHanh Bi Kip Vo Hoc v3.4",
+      "sectId": "sect_thieu_lam",
+      "tier": 2,
+      "primaryPianxiang": "gang",
+      "chuThienPerSec": 0,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "bktlpmd_root",
+          "nameVi": "Phục Ma Đao Pháp · Nhập Môn",
+          "nameEn": "Demon Subduing Saber Entry",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "dao": 2,
+            "tiLi": 1
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 45
+        },
+        {
+          "id": "bktlpmd_skill",
+          "nameVi": "Phục Ma Đao Pháp · Chiêu Thức",
+          "nameEn": "Demon Subduing Saber Form",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bktlpmd_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 75,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": "tl_phuc_ma_dao",
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 185
+        },
+        {
+          "id": "bktlpmd_tinh_luyen",
+          "nameVi": "Phục Ma Đao Pháp · Tinh Luyện",
+          "nameEn": "Demon Subduing Saber Refinement",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bktlpmd_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 60,
+          "flatStats": {
+            "dao": 3,
+            "tiLi": 2
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 125,
+          "y": 315
+        },
+        {
+          "id": "bktlpmd_van_kinh",
+          "nameVi": "Phục Ma Đao Pháp · Vận Kình",
+          "nameEn": "Demon Subduing Saber Force Control",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bktlpmd_skill"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 67,
+          "flatStats": {
+            "genGu": 2,
+            "maxMp": 15
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 395,
+          "y": 315
+        }
+      ],
+      "skills": [
+        {
+          "id": "tl_phuc_ma_dao",
+          "nameVi": "Phục Ma Đao Pháp",
+          "nameEn": "Demon Subduing Saber",
+          "descVi": "Quét kim đao rộng 145°, xuyên 10% giáp và gây Hàng Ma Thương giảm 25% hồi máu địch trong 4.0 giây.",
+          "descEn": "Sweeps a 145-deg golden saber arc with 10% Armor Pierce and inflicts -25% enemy healing for 4.0s.",
+          "slotType": "basic",
+          "skillTier": "vo",
+          "isParrySkill": false,
+          "hasIntrinsicParry": false,
+          "parryMpCost": 0,
+          "weaponType": "dao",
+          "requiredWeaponTypes": [
+            "dao"
+          ],
+          "pianxiang": "gang",
+          "weiLi": 96,
+          "mpCost": 7,
+          "cooldownSec": 0,
+          "damageMultiplier": 1.42,
+          "armorPierceFraction": 0.1,
+          "tags": [
+            "external",
+            "melee",
+            "arc",
+            "shaolin",
+            "tier_vo"
+          ]
+        }
+      ],
+      "passives": []
+    },
+    {
+      "id": "bk_tl_thien_truc_tuyet_dao",
+      "manualCategory": "martial_skill",
+      "nameVi": "Thiên Trúc Tuyệt Đao",
+      "nameEn": "Tianzhu Peerless Saber",
+      "sourceGame": "HiepKhachHanh Bi Kip Vo Hoc v3.4",
+      "sectId": "sect_thieu_lam",
+      "tier": 3,
+      "primaryPianxiang": "yang",
+      "chuThienPerSec": 0,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "bktlttd_root",
+          "nameVi": "Thiên Trúc Tuyệt Đao · Nhập Môn",
+          "nameEn": "Tianzhu Peerless Saber Entry",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "dao": 2,
+            "tiLi": 1
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 45
+        },
+        {
+          "id": "bktlttd_skill",
+          "nameVi": "Thiên Trúc Tuyệt Đao · Chiêu Thức",
+          "nameEn": "Tianzhu Peerless Saber Form",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bktlttd_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 115,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": "tl_thien_truc_tuyet_dao",
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 185
+        },
+        {
+          "id": "bktlttd_tinh_luyen",
+          "nameVi": "Thiên Trúc Tuyệt Đao · Tinh Luyện",
+          "nameEn": "Tianzhu Peerless Saber Refinement",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bktlttd_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 92,
+          "flatStats": {
+            "dao": 3,
+            "tiLi": 2
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 125,
+          "y": 315
+        },
+        {
+          "id": "bktlttd_van_kinh",
+          "nameVi": "Thiên Trúc Tuyệt Đao · Vận Kình",
+          "nameEn": "Tianzhu Peerless Saber Force Control",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bktlttd_skill"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 103,
+          "flatStats": {
+            "zhiJue": 2,
+            "maxMp": 15
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 395,
+          "y": 315
+        }
+      ],
+      "skills": [
+        {
+          "id": "tl_thien_truc_tuyet_dao",
+          "nameVi": "Thiên Trúc Tuyệt Đao",
+          "nameEn": "Tianzhu Peerless Saber",
+          "descVi": "Chém cận chiến 75% kèm sóng đao lưỡi liềm vàng 35% xuyên thấu 3 mục tiêu xa tới 320px.",
+          "descEn": "Delivers a 75% melee cleave paired with a synchronous 35% Golden Crescent Wave piercing 3 targets up to 320px.",
+          "slotType": "basic",
+          "skillTier": "tuyet",
+          "isParrySkill": false,
+          "hasIntrinsicParry": false,
+          "parryMpCost": 0,
+          "weaponType": "dao",
+          "requiredWeaponTypes": [
+            "dao"
+          ],
+          "pianxiang": "yang",
+          "weiLi": 148,
+          "mpCost": 13,
+          "cooldownSec": 0,
+          "damageMultiplier": 1.86,
+          "armorPierceFraction": 0.14,
+          "tags": [
+            "external",
+            "fire",
+            "melee",
+            "arc",
+            "projectile",
+            "shaolin",
+            "tier_tuyet"
+          ]
+        }
+      ],
+      "passives": []
+    },
+    {
+      "id": "bk_tl_tam_gioi_quy_thien",
+      "manualCategory": "martial_skill",
+      "nameVi": "Tam Giới Quy Thiền",
+      "nameEn": "Three Realms Return to Chan",
+      "sourceGame": "HiepKhachHanh Bi Kip Vo Hoc v3.4",
+      "sectId": "sect_thieu_lam",
+      "tier": 5,
+      "primaryPianxiang": "yang",
+      "chuThienPerSec": 0,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "bktltgqt_root",
+          "nameVi": "Tam Giới Quy Thiền · Nhập Môn",
+          "nameEn": "Three Realms Return to Chan Entry",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "dao": 2,
+            "tiLi": 1
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 45
+        },
+        {
+          "id": "bktltgqt_skill",
+          "nameVi": "Tam Giới Quy Thiền · Chiêu Thức",
+          "nameEn": "Three Realms Return to Chan Form",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bktltgqt_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 225,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": "tl_tam_gioi_quy_thien",
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 185
+        },
+        {
+          "id": "bktltgqt_tinh_luyen",
+          "nameVi": "Tam Giới Quy Thiền · Tinh Luyện",
+          "nameEn": "Three Realms Return to Chan Refinement",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bktltgqt_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 180,
+          "flatStats": {
+            "dao": 3,
+            "tiLi": 2
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 125,
+          "y": 315
+        },
+        {
+          "id": "bktltgqt_van_kinh",
+          "nameVi": "Tam Giới Quy Thiền · Vận Kình",
+          "nameEn": "Three Realms Return to Chan Force Control",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bktltgqt_skill"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 202,
+          "flatStats": {
+            "neiLi": 2,
+            "maxMp": 15
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 395,
+          "y": 315
+        }
+      ],
+      "skills": [
+        {
+          "id": "tl_tam_gioi_quy_thien",
+          "nameVi": "Tam Giới Quy Thiền",
+          "nameEn": "Three Realms Return to Chan",
+          "descVi": "Trảm Phật hỏa xuyên 18% giáp kèm quạt 3 luồng đao hỏa 40°; mỗi 3 tầng Tam Giới Tịnh Viêm bùng nổ hỏa diện rộng và giải 1 buff địch.",
+          "descEn": "Ignites a Chan-flame cleave (18% Armor Pierce) and a 3-wave 40-deg flame fan; every 3rd stack detonates AoE fire and dispels 1 enemy buff.",
+          "slotType": "basic",
+          "skillTier": "tran",
+          "isParrySkill": false,
+          "hasIntrinsicParry": false,
+          "parryMpCost": 0,
+          "weaponType": "dao",
+          "requiredWeaponTypes": [
+            "dao"
+          ],
+          "pianxiang": "yang",
+          "weiLi": 226,
+          "mpCost": 22,
+          "cooldownSec": 0,
+          "damageMultiplier": 2.38,
+          "armorPierceFraction": 0.18,
+          "tags": [
+            "external",
+            "fire",
+            "melee",
+            "arc",
+            "projectile",
+            "shaolin",
+            "tier_tran"
+          ]
+        }
+      ],
+      "passives": []
+    },
+    {
+      "id": "bk_tl_la_han_quyen",
+      "manualCategory": "martial_skill",
+      "nameVi": "La Hán Phục Hổ Quyền",
+      "nameEn": "Arhat Tiger-Taming Fist",
+      "sourceGame": "HiepKhachHanh Bi Kip Vo Hoc v3.4",
+      "sectId": "sect_thieu_lam",
+      "tier": 2,
+      "primaryPianxiang": "gang",
+      "chuThienPerSec": 0,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "bktllhq_root",
+          "nameVi": "La Hán Phục Hổ Quyền · Nhập Môn",
+          "nameEn": "Arhat Tiger-Taming Fist Entry",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "quyen": 2,
+            "tiLi": 1
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 45
+        },
+        {
+          "id": "bktllhq_skill",
+          "nameVi": "La Hán Phục Hổ Quyền · Chiêu Thức",
+          "nameEn": "Arhat Tiger-Taming Fist Form",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bktllhq_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 75,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": "la_han_phuc_ho_quyen",
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 185
+        },
+        {
+          "id": "bktllhq_tinh_luyen",
+          "nameVi": "La Hán Phục Hổ Quyền · Tinh Luyện",
+          "nameEn": "Arhat Tiger-Taming Fist Refinement",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bktllhq_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 60,
+          "flatStats": {
+            "quyen": 3,
+            "tiLi": 2
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 125,
+          "y": 315
+        },
+        {
+          "id": "bktllhq_van_kinh",
+          "nameVi": "La Hán Phục Hổ Quyền · Vận Kình",
+          "nameEn": "Arhat Tiger-Taming Fist Force Control",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bktllhq_skill"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 67,
+          "flatStats": {
+            "genGu": 2,
+            "maxMp": 15
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 395,
+          "y": 315
+        }
+      ],
+      "skills": [
+        {
+          "id": "la_han_phuc_ho_quyen",
+          "nameVi": "La Hán Phục Hổ Quyền",
+          "nameEn": "Arhat Tiger-Taming Fist",
+          "descVi": "Liên quyền nhanh mạnh tăng +35% Phá Thế và tích Phục Hổ trong 3.0 giây (tối đa 3 tầng, mỗi tầng +3% tỷ lệ Liên Kích).",
+          "descEn": "Rapid fists dealing +35% Break Damage while stacking Tiger-Taming for 3.0s (max 3 stacks, +3% Multi-Hit rate each).",
+          "slotType": "basic",
+          "skillTier": "vo",
+          "isParrySkill": false,
+          "hasIntrinsicParry": false,
+          "parryMpCost": 0,
+          "weaponType": "quyen",
+          "requiredWeaponTypes": [
+            "quyen"
+          ],
+          "pianxiang": "gang",
+          "weiLi": 92,
+          "mpCost": 6,
+          "cooldownSec": 0,
+          "damageMultiplier": 1.38,
+          "armorPierceFraction": 0.06,
+          "tags": [
+            "external",
+            "melee",
+            "combo_3_hit",
+            "shaolin",
+            "tier_vo"
+          ]
+        }
+      ],
+      "passives": []
+    },
+    {
+      "id": "bk_tl_dai_luc_kim_cang_chuong",
+      "manualCategory": "martial_skill",
+      "nameVi": "Đại Lực Kim Cang Chưởng",
+      "nameEn": "Great Strength Vajra Palm",
+      "sourceGame": "HiepKhachHanh Bi Kip Vo Hoc v3.4",
+      "sectId": "sect_thieu_lam",
+      "tier": 3,
+      "primaryPianxiang": "gang",
+      "chuThienPerSec": 0,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "bktldlkc_root",
+          "nameVi": "Đại Lực Kim Cang Chưởng · Nhập Môn",
+          "nameEn": "Great Strength Vajra Palm Entry",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "quyen": 2,
+            "tiLi": 1
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 45
+        },
+        {
+          "id": "bktldlkc_skill",
+          "nameVi": "Đại Lực Kim Cang Chưởng · Chiêu Thức",
+          "nameEn": "Great Strength Vajra Palm Form",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bktldlkc_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 115,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": "dai_luc_kim_cang_chuong",
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 185
+        },
+        {
+          "id": "bktldlkc_tinh_luyen",
+          "nameVi": "Đại Lực Kim Cang Chưởng · Tinh Luyện",
+          "nameEn": "Great Strength Vajra Palm Refinement",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bktldlkc_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 92,
+          "flatStats": {
+            "quyen": 3,
+            "tiLi": 2
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 125,
+          "y": 315
+        },
+        {
+          "id": "bktldlkc_van_kinh",
+          "nameVi": "Đại Lực Kim Cang Chưởng · Vận Kình",
+          "nameEn": "Great Strength Vajra Palm Force Control",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bktldlkc_skill"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 103,
+          "flatStats": {
+            "genGu": 2,
+            "maxMp": 15
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 395,
+          "y": 315
+        }
+      ],
+      "skills": [
+        {
+          "id": "dai_luc_kim_cang_chuong",
+          "nameVi": "Đại Lực Kim Cang Chưởng",
+          "nameEn": "Great Strength Vajra Palm",
+          "descVi": "Chưởng kình kim cang hình nón 160px xuyên 14% giáp, giảm 15% tốc đánh địch 2.5 giây và tạo 2.5% HP tối đa hộ thuẫn mỗi chiêu trúng (tối đa 12%).",
+          "descEn": "160px Vajra palm cone (14% Armor Pierce) inflicting -15% enemy Attack Speed for 2.5s and granting 2.5% MaxHP Ward per landed cast (up to 12%).",
+          "slotType": "basic",
+          "skillTier": "tuyet",
+          "isParrySkill": false,
+          "hasIntrinsicParry": false,
+          "parryMpCost": 0,
+          "weaponType": "quyen",
+          "requiredWeaponTypes": [
+            "quyen"
+          ],
+          "pianxiang": "gang",
+          "weiLi": 146,
+          "mpCost": 14,
+          "cooldownSec": 0,
+          "damageMultiplier": 1.84,
+          "armorPierceFraction": 0.14,
+          "tags": [
+            "external",
+            "melee",
+            "arc",
+            "shaolin",
+            "tier_tuyet"
+          ]
+        }
+      ],
+      "passives": []
+    },
+    {
+      "id": "bk_tl_ban_nhuoc_chuong",
+      "manualCategory": "martial_skill",
+      "nameVi": "La Hán Bàn Nhược Chưởng",
+      "nameEn": "Arhat Prajna Palm",
+      "sourceGame": "HiepKhachHanh Bi Kip Vo Hoc v3.4",
+      "sectId": "sect_thieu_lam",
+      "tier": 5,
+      "primaryPianxiang": "yang",
+      "chuThienPerSec": 0,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "bktlbnc_root",
+          "nameVi": "La Hán Bàn Nhược Chưởng · Nhập Môn",
+          "nameEn": "Arhat Prajna Palm Entry",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "quyen": 2,
+            "neiLi": 1
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 45
+        },
+        {
+          "id": "bktlbnc_skill",
+          "nameVi": "La Hán Bàn Nhược Chưởng · Chiêu Thức",
+          "nameEn": "Arhat Prajna Palm Form",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bktlbnc_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 225,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": "thieu_lam_ban_nhuoc_chuong",
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 185
+        },
+        {
+          "id": "bktlbnc_tinh_luyen",
+          "nameVi": "La Hán Bàn Nhược Chưởng · Tinh Luyện",
+          "nameEn": "Arhat Prajna Palm Refinement",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bktlbnc_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 180,
+          "flatStats": {
+            "quyen": 3,
+            "neiLi": 2
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 125,
+          "y": 315
+        },
+        {
+          "id": "bktlbnc_van_kinh",
+          "nameVi": "La Hán Bàn Nhược Chưởng · Vận Kình",
+          "nameEn": "Arhat Prajna Palm Force Control",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bktlbnc_skill"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 202,
+          "flatStats": {
+            "tiLi": 2,
+            "maxMp": 15
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 395,
+          "y": 315
+        }
+      ],
+      "skills": [
+        {
+          "id": "thieu_lam_ban_nhuoc_chuong",
+          "nameVi": "La Hán Bàn Nhược Chưởng",
+          "nameEn": "Arhat Prajna Palm",
+          "descVi": "Giáng Phật chưởng từ thiên không tầm 190px diện rộng 115px xuyên 20% giáp; khi chỉ đánh trúng duy nhất 1 mục tiêu tăng +20% sát thương cuối.",
+          "descEn": "Drops a Sky Buddha Palm at target (190px range, 115px AoE, 20% Armor Pierce); deals +20% focused final damage when hitting only 1 target.",
+          "slotType": "basic",
+          "skillTier": "tran",
+          "isParrySkill": false,
+          "hasIntrinsicParry": false,
+          "parryMpCost": 0,
+          "weaponType": "quyen",
+          "requiredWeaponTypes": [
+            "quyen"
+          ],
+          "pianxiang": "yang",
+          "weiLi": 232,
+          "mpCost": 24,
+          "cooldownSec": 0,
+          "damageMultiplier": 2.42,
+          "armorPierceFraction": 0.2,
+          "tags": [
+            "internal",
+            "ground_aoe",
+            "armor_break",
+            "shaolin",
+            "tier_tran"
+          ]
+        }
+      ],
+      "passives": []
+    },
+    {
+      "id": "bk_tl_vi_da_con",
+      "manualCategory": "martial_skill",
+      "nameVi": "Vi Đà Tảo Đường Côn",
+      "nameEn": "Weituo Hall-Sweeping Staff",
+      "sourceGame": "HiepKhachHanh Bi Kip Vo Hoc v3.4",
+      "sectId": "sect_thieu_lam",
+      "tier": 2,
+      "primaryPianxiang": "gang",
+      "chuThienPerSec": 0,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "bktlvdc_root",
+          "nameVi": "Vi Đà Tảo Đường Côn · Nhập Môn",
+          "nameEn": "Weituo Hall-Sweeping Staff Entry",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "con": 2,
+            "tiLi": 1
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 45
+        },
+        {
+          "id": "bktlvdc_skill",
+          "nameVi": "Vi Đà Tảo Đường Côn · Chiêu Thức",
+          "nameEn": "Weituo Hall-Sweeping Staff Form",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bktlvdc_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 75,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": "vi_da_tao_duong",
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 185
+        },
+        {
+          "id": "bktlvdc_tinh_luyen",
+          "nameVi": "Vi Đà Tảo Đường Côn · Tinh Luyện",
+          "nameEn": "Weituo Hall-Sweeping Staff Refinement",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bktlvdc_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 60,
+          "flatStats": {
+            "con": 3,
+            "tiLi": 2
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 125,
+          "y": 315
+        },
+        {
+          "id": "bktlvdc_van_kinh",
+          "nameVi": "Vi Đà Tảo Đường Côn · Vận Kình",
+          "nameEn": "Weituo Hall-Sweeping Staff Force Control",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bktlvdc_skill"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 67,
+          "flatStats": {
+            "genGu": 2,
+            "maxMp": 15
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 395,
+          "y": 315
+        }
+      ],
+      "skills": [
+        {
+          "id": "vi_da_tao_duong",
+          "nameVi": "Vi Đà Tảo Đường Côn",
+          "nameEn": "Weituo Hall-Sweeping Staff",
+          "descVi": "Côn quét rộng 145° tầm 124px xuyên 12% giáp, tích Phá Giáp giảm 4% phòng thủ địch trong 4.0 giây (tối đa 4 tầng).",
+          "descEn": "145-deg bronze-gold staff sweep (124px reach, 12% Armor Pierce) stacking Armor Break (-4% enemy defense for 4.0s, max 4).",
+          "slotType": "basic",
+          "skillTier": "vo",
+          "isParrySkill": false,
+          "hasIntrinsicParry": false,
+          "parryMpCost": 0,
+          "weaponType": "con",
+          "requiredWeaponTypes": [
+            "con"
+          ],
+          "pianxiang": "gang",
+          "weiLi": 98,
+          "mpCost": 7,
+          "cooldownSec": 0,
+          "damageMultiplier": 1.42,
+          "armorPierceFraction": 0.12,
+          "tags": [
+            "external",
+            "melee",
+            "arc",
+            "shaolin",
+            "tier_vo"
+          ]
+        }
+      ],
+      "passives": []
+    },
+    {
+      "id": "bk_tl_phong_ma_truong",
+      "manualCategory": "martial_skill",
+      "nameVi": "Phong Ma Toàn Trượng",
+      "nameEn": "Frenzied Demon Whirling Staff",
+      "sourceGame": "HiepKhachHanh Bi Kip Vo Hoc v3.4",
+      "sectId": "sect_thieu_lam",
+      "tier": 3,
+      "primaryPianxiang": "gang",
+      "chuThienPerSec": 0,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "bktlpmt_root",
+          "nameVi": "Phong Ma Toàn Trượng · Nhập Môn",
+          "nameEn": "Frenzied Demon Whirling Staff Entry",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "con": 2,
+            "tiLi": 1
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 45
+        },
+        {
+          "id": "bktlpmt_skill",
+          "nameVi": "Phong Ma Toàn Trượng · Chiêu Thức",
+          "nameEn": "Frenzied Demon Whirling Staff Form",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bktlpmt_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 115,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": "phong_ma_toan_truong",
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 185
+        },
+        {
+          "id": "bktlpmt_tinh_luyen",
+          "nameVi": "Phong Ma Toàn Trượng · Tinh Luyện",
+          "nameEn": "Frenzied Demon Whirling Staff Refinement",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bktlpmt_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 92,
+          "flatStats": {
+            "con": 3,
+            "tiLi": 2
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 125,
+          "y": 315
+        },
+        {
+          "id": "bktlpmt_van_kinh",
+          "nameVi": "Phong Ma Toàn Trượng · Vận Kình",
+          "nameEn": "Frenzied Demon Whirling Staff Force Control",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bktlpmt_skill"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 103,
+          "flatStats": {
+            "zhiJue": 2,
+            "maxMp": 15
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 395,
+          "y": 315
+        }
+      ],
+      "skills": [
+        {
+          "id": "phong_ma_toan_truong",
+          "nameVi": "Phong Ma Toàn Trượng",
+          "nameEn": "Frenzied Demon Whirling Staff",
+          "descVi": "Xoay trượng 360° bán kính 126px quanh thân, đẩy lùi nhẹ 20px quái thường và giảm 15% sát thương địch gây ra trong 2.5 giây.",
+          "descEn": "360-deg cyclone staff sweep (126px) applying 20px light knockback on normal mobs and -15% enemy outgoing damage for 2.5s.",
+          "slotType": "basic",
+          "skillTier": "tuyet",
+          "isParrySkill": false,
+          "hasIntrinsicParry": false,
+          "parryMpCost": 0,
+          "weaponType": "con",
+          "requiredWeaponTypes": [
+            "con"
+          ],
+          "pianxiang": "gang",
+          "weiLi": 150,
+          "mpCost": 14,
+          "cooldownSec": 0,
+          "damageMultiplier": 1.88,
+          "armorPierceFraction": 0.14,
+          "tags": [
+            "external",
+            "melee",
+            "spin_aoe",
+            "armor_break",
+            "shaolin",
+            "tier_tuyet"
+          ]
+        }
+      ],
+      "passives": []
+    },
+    {
+      "id": "bk_tl_phuc_ma_thap_bat_con",
+      "manualCategory": "martial_skill",
+      "nameVi": "Phục Ma Thập Bát Côn",
+      "nameEn": "Eighteen Demon-Subduing Staves",
+      "sourceGame": "HiepKhachHanh Bi Kip Vo Hoc v3.4",
+      "sectId": "sect_thieu_lam",
+      "tier": 5,
+      "primaryPianxiang": "gang",
+      "chuThienPerSec": 0,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "bktlpm18_root",
+          "nameVi": "Phục Ma Thập Bát Côn · Nhập Môn",
+          "nameEn": "Eighteen Demon-Subduing Staves Entry",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "con": 2,
+            "tiLi": 1
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 45
+        },
+        {
+          "id": "bktlpm18_skill",
+          "nameVi": "Phục Ma Thập Bát Côn · Chiêu Thức",
+          "nameEn": "Eighteen Demon-Subduing Staves Form",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bktlpm18_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 225,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": "thieu_lam_phuc_ma_thap_bat_con",
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 185
+        },
+        {
+          "id": "bktlpm18_tinh_luyen",
+          "nameVi": "Phục Ma Thập Bát Côn · Tinh Luyện",
+          "nameEn": "Eighteen Demon-Subduing Staves Refinement",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bktlpm18_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 180,
+          "flatStats": {
+            "con": 3,
+            "tiLi": 2
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 125,
+          "y": 315
+        },
+        {
+          "id": "bktlpm18_van_kinh",
+          "nameVi": "Phục Ma Thập Bát Côn · Vận Kình",
+          "nameEn": "Eighteen Demon-Subduing Staves Force Control",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bktlpm18_skill"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 202,
+          "flatStats": {
+            "genGu": 2,
+            "maxMp": 15
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 395,
+          "y": 315
+        }
+      ],
+      "skills": [
+        {
+          "id": "thieu_lam_phuc_ma_thap_bat_con",
+          "nameVi": "Phục Ma Thập Bát Côn",
+          "nameEn": "Eighteen Demon-Subduing Staves",
+          "descVi": "Xoáy côn liên hoàn kèm đập mạnh xuyên 20% giáp và phá thế nặng, đồng thời hủy đạn địch phía trước trong 0.35 giây xuất chiêu.",
+          "descEn": "Rapid multi-hit staff vortex and slam (20% Armor Pierce, heavy Break Damage) that destroys hostile projectiles ahead during its 0.35s swing.",
+          "slotType": "basic",
+          "skillTier": "tran",
+          "isParrySkill": false,
+          "hasIntrinsicParry": false,
+          "parryMpCost": 0,
+          "weaponType": "con",
+          "requiredWeaponTypes": [
+            "con"
+          ],
+          "pianxiang": "gang",
+          "weiLi": 228,
+          "mpCost": 23,
+          "cooldownSec": 0,
+          "damageMultiplier": 2.4,
+          "armorPierceFraction": 0.2,
+          "tags": [
+            "external",
+            "self_aoe",
+            "armor_break",
+            "shaolin",
+            "tier_tran"
+          ]
+        }
+      ],
+      "passives": []
+    },
+    {
+      "id": "bk_tl_nhat_vi_do_giang",
+      "manualCategory": "martial_skill",
+      "nameVi": "Nhất Vĩ Độ Giang",
+      "nameEn": "Crossing River on a Reed",
+      "sourceGame": "HiepKhachHanh Bi Kip Vo Hoc v3.4",
+      "sectId": "sect_thieu_lam",
+      "tier": 3,
+      "primaryPianxiang": "gang",
+      "chuThienPerSec": 0,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "bktlnvdg_root",
+          "nameVi": "Nhất Vĩ Độ Giang · Nhập Môn",
+          "nameEn": "Crossing River on a Reed Entry",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "shenFa": 2,
+            "genGu": 1
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 45
+        },
+        {
+          "id": "bktlnvdg_skill",
+          "nameVi": "Nhất Vĩ Độ Giang · Chiêu Thức",
+          "nameEn": "Crossing River on a Reed Form",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bktlnvdg_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 115,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": "tl_nhat_vi_do_giang",
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 185
+        },
+        {
+          "id": "bktlnvdg_tinh_luyen",
+          "nameVi": "Nhất Vĩ Độ Giang · Tinh Luyện",
+          "nameEn": "Crossing River on a Reed Refinement",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bktlnvdg_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 92,
+          "flatStats": {
+            "shenFa": 3,
+            "maxHp": 25
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 125,
+          "y": 315
+        },
+        {
+          "id": "bktlnvdg_van_kinh",
+          "nameVi": "Nhất Vĩ Độ Giang · Vận Kình",
+          "nameEn": "Crossing River on a Reed Force Control",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bktlnvdg_skill"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 103,
+          "flatStats": {
+            "genGu": 2,
+            "maxMp": 15
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 395,
+          "y": 315
+        }
+      ],
+      "skills": [
+        {
+          "id": "tl_nhat_vi_do_giang",
+          "nameVi": "Nhất Vĩ Độ Giang",
+          "nameEn": "Crossing River on a Reed",
+          "descVi": "Lướt xuyên theo hướng WASD kèm 0.28 giây vô địch; khi đáp đất chấn ngoại công 96px gây khựng 0.25 giây và tạo 8% HP tối đa hộ thuẫn trong 3.0 giây.",
+          "descEn": "Pass-through leap with 0.28s i-frames; landing slams a 96px External AoE with 0.25s stagger and grants an 8% MaxHP External Ward for 3.0s.",
+          "slotType": "agile",
+          "skillTier": "than",
+          "isParrySkill": false,
+          "hasIntrinsicParry": false,
+          "parryMpCost": 0,
+          "weaponType": "any",
+          "requiredWeaponTypes": [
+            "any"
+          ],
+          "pianxiang": "gang",
+          "weiLi": 118,
+          "mpCost": 14,
+          "cooldownSec": 6,
+          "damageMultiplier": 1.36,
+          "armorPierceFraction": 0.05,
+          "tags": [
+            "external",
+            "dash",
+            "iframe",
+            "shaolin",
+            "tier_than"
+          ]
+        }
+      ],
+      "passives": []
+    },
+    {
+      "id": "bk_vd_than_mon_thap_tam_kiem",
+      "manualCategory": "martial_skill",
+      "nameVi": "Nhiễu Nhu Chỉ Kiếm",
+      "nameEn": "Winding Soft-Finger Sword",
+      "sourceGame": "HiepKhachHanh Bi Kip Vo Hoc v3.4",
+      "sectId": "sect_vo_dang",
+      "tier": 2,
+      "primaryPianxiang": "rou",
+      "chuThienPerSec": 0,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "bkvdsm13_root",
+          "nameVi": "Nhiễu Nhu Chỉ Kiếm · Nhập Môn",
+          "nameEn": "Winding Soft-Finger Sword Entry",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "kiem": 2,
+            "zhiJue": 1
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 45
+        },
+        {
+          "id": "bkvdsm13_skill",
+          "nameVi": "Nhiễu Nhu Chỉ Kiếm · Chiêu Thức",
+          "nameEn": "Winding Soft-Finger Sword Form",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bkvdsm13_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 75,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": "than_mon_thap_tam_kiem",
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 185
+        },
+        {
+          "id": "bkvdsm13_tinh_luyen",
+          "nameVi": "Nhiễu Nhu Chỉ Kiếm · Tinh Luyện",
+          "nameEn": "Winding Soft-Finger Sword Refinement",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bkvdsm13_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 60,
+          "flatStats": {
+            "kiem": 3,
+            "zhiJue": 2
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 125,
+          "y": 315
+        },
+        {
+          "id": "bkvdsm13_van_kinh",
+          "nameVi": "Nhiễu Nhu Chỉ Kiếm · Vận Kình",
+          "nameEn": "Winding Soft-Finger Sword Force Control",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bkvdsm13_skill"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 67,
+          "flatStats": {
+            "shenFa": 2,
+            "maxMp": 15
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 395,
+          "y": 315
+        }
+      ],
+      "skills": [
+        {
+          "id": "than_mon_thap_tam_kiem",
+          "nameVi": "Nhiễu Nhu Chỉ Kiếm",
+          "nameEn": "Winding Soft-Finger Sword",
+          "descVi": "Kiếm khí nhu nhuyễn uốn lượn như dải lụa rồi bật thẳng sắc bén tăng +8% tỷ lệ Bạo Kích, giảm 12% tốc đánh và 10% sát thương địch gây ra trong 3.0 giây.",
+          "descEn": "Flexible silk-steel sword wave that snaps razor-straight for +8% bonus Crit Rate while applying -12% enemy Attack Speed and -10% outgoing damage for 3.0s.",
+          "slotType": "basic",
+          "skillTier": "vo",
+          "isParrySkill": false,
+          "hasIntrinsicParry": false,
+          "parryMpCost": 0,
+          "weaponType": "kiem",
+          "requiredWeaponTypes": [
+            "kiem"
+          ],
+          "pianxiang": "rou",
+          "weiLi": 96,
+          "mpCost": 7,
+          "cooldownSec": 0,
+          "damageMultiplier": 1.4,
+          "armorPierceFraction": 0.08,
+          "tags": [
+            "internal",
+            "external",
+            "melee",
+            "arc",
+            "wudang",
+            "tier_vo"
+          ]
+        }
+      ],
+      "passives": []
+    },
+    {
+      "id": "bk_vd_chan_vo_that_tiet_kiem",
+      "manualCategory": "martial_skill",
+      "nameVi": "Chân Võ Thất Tiệt Kiếm",
+      "nameEn": "Zhenwu Seven-Sever Sword",
+      "sourceGame": "HiepKhachHanh Bi Kip Vo Hoc v3.4",
+      "sectId": "sect_vo_dang",
+      "tier": 4,
+      "primaryPianxiang": "yang",
+      "chuThienPerSec": 0,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "bkvdcv7t_root",
+          "nameVi": "Chân Võ Thất Tiệt Kiếm · Nhập Môn",
+          "nameEn": "Zhenwu Seven-Sever Sword Entry",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "kiem": 2,
+            "neiLi": 1
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 45
+        },
+        {
+          "id": "bkvdcv7t_skill",
+          "nameVi": "Chân Võ Thất Tiệt Kiếm · Chiêu Thức",
+          "nameEn": "Zhenwu Seven-Sever Sword Form",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bkvdcv7t_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 165,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": "vd_chan_vo_that_tiet_kiem",
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 185
+        },
+        {
+          "id": "bkvdcv7t_tinh_luyen",
+          "nameVi": "Chân Võ Thất Tiệt Kiếm · Tinh Luyện",
+          "nameEn": "Zhenwu Seven-Sever Sword Refinement",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bkvdcv7t_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 132,
+          "flatStats": {
+            "kiem": 3,
+            "neiLi": 2
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 125,
+          "y": 315
+        },
+        {
+          "id": "bkvdcv7t_van_kinh",
+          "nameVi": "Chân Võ Thất Tiệt Kiếm · Vận Kình",
+          "nameEn": "Zhenwu Seven-Sever Sword Force Control",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bkvdcv7t_skill"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 148,
+          "flatStats": {
+            "zhiJue": 2,
+            "maxMp": 15
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 395,
+          "y": 315
+        }
+      ],
+      "skills": [
+        {
+          "id": "vd_chan_vo_that_tiet_kiem",
+          "nameVi": "Chân Võ Thất Tiệt Kiếm",
+          "nameEn": "Zhenwu Seven-Sever Sword",
+          "descVi": "Triệu hồi 1 đến 7 Thiên Kiếm giáng từ không trung theo thế Bắc Đẩu Thất Tinh Đồ tỷ lệ với Nội Lực hiện tại (xuyên 12% giáp); đủ 7 kiếm kích hoạt Thất Tinh Liên Châu nổ cộng hưởng diện rộng.",
+          "descEn": "Summons 1 to 7 falling Sky Swords in the Big Dipper constellation scaled by current MP ratio (12% Armor Pierce); all 7 swords detonate a Seven-Star Resonance AoE burst.",
+          "slotType": "basic",
+          "skillTier": "tuyet",
+          "isParrySkill": false,
+          "hasIntrinsicParry": false,
+          "parryMpCost": 0,
+          "weaponType": "kiem",
+          "requiredWeaponTypes": [
+            "kiem"
+          ],
+          "pianxiang": "yang",
+          "weiLi": 158,
+          "mpCost": 14,
+          "cooldownSec": 0,
+          "damageMultiplier": 1.92,
+          "armorPierceFraction": 0.12,
+          "tags": [
+            "internal",
+            "ranged",
+            "projectile",
+            "wudang",
+            "tier_tuyet"
+          ]
+        }
+      ],
+      "passives": []
+    },
+    {
+      "id": "bk_vd_thai_cuc_kiem",
+      "manualCategory": "martial_skill",
+      "nameVi": "Thái Cực Kiếm Pháp",
+      "nameEn": "Taiji Swordplay",
+      "sourceGame": "HiepKhachHanh Bi Kip Vo Hoc v3.4",
+      "sectId": "sect_vo_dang",
+      "tier": 5,
+      "primaryPianxiang": "rou",
+      "chuThienPerSec": 0,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "bkvdtck_root",
+          "nameVi": "Thái Cực Kiếm Pháp · Nhập Môn",
+          "nameEn": "Taiji Swordplay Entry",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "kiem": 2,
+            "neiLi": 1
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 45
+        },
+        {
+          "id": "bkvdtck_skill",
+          "nameVi": "Thái Cực Kiếm Pháp · Chiêu Thức",
+          "nameEn": "Taiji Swordplay Form",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bkvdtck_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 225,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": "vo_dang_thai_cuc_kiem",
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 185
+        },
+        {
+          "id": "bkvdtck_tinh_luyen",
+          "nameVi": "Thái Cực Kiếm Pháp · Tinh Luyện",
+          "nameEn": "Taiji Swordplay Refinement",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bkvdtck_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 180,
+          "flatStats": {
+            "kiem": 3,
+            "neiLi": 2
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 125,
+          "y": 315
+        },
+        {
+          "id": "bkvdtck_van_kinh",
+          "nameVi": "Thái Cực Kiếm Pháp · Vận Kình",
+          "nameEn": "Taiji Swordplay Force Control",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bkvdtck_skill"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 202,
+          "flatStats": {
+            "shenFa": 2,
+            "maxMp": 15
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 395,
+          "y": 315
+        }
+      ],
+      "skills": [
+        {
+          "id": "vo_dang_thai_cuc_kiem",
+          "nameVi": "Thái Cực Kiếm Pháp",
+          "nameEn": "Taiji Swordplay",
+          "descVi": "Phóng vòng Bát Quái Thái Cực lướt sát đất xoay tròn và khuếch trương xuyên quét toàn bộ kẻ địch, tăng +20% sát thương trước địch hệ Cương hoặc Tinh Anh/Thủ Lĩnh, dệt 3% HP tối đa Vân Thuẫn mỗi chiêu trúng (tối đa 15%); mỗi 3 chiêu khai Đồ Hình Thái Cực mở rộng hơn nữa.",
+          "descEn": "Launches a spinning ground-hugging Bagua Taiji ring that expands into a piercing cone wave dealing +20% damage vs Gang or Elite/Boss foes and weaving 3% MaxHP Cloud Ward per landed cast (cap 15%); every 3rd cast widens the Taiji Diagram wave further.",
+          "slotType": "basic",
+          "skillTier": "tran",
+          "isParrySkill": false,
+          "hasIntrinsicParry": false,
+          "parryMpCost": 0,
+          "weaponType": "kiem",
+          "requiredWeaponTypes": [
+            "kiem"
+          ],
+          "pianxiang": "rou",
+          "weiLi": 228,
+          "mpCost": 22,
+          "cooldownSec": 0,
+          "damageMultiplier": 2.36,
+          "armorPierceFraction": 0.18,
+          "tags": [
+            "internal",
+            "melee",
+            "arc",
+            "wudang",
+            "tier_tran"
+          ]
+        }
+      ],
+      "passives": []
+    },
+    {
+      "id": "bk_vd_mien_chuong",
+      "manualCategory": "martial_skill",
+      "nameVi": "Võ Đang Miên Chưởng",
+      "nameEn": "Wudang Cotton Palm",
+      "sourceGame": "HiepKhachHanh Bi Kip Vo Hoc v3.4",
+      "sectId": "sect_vo_dang",
+      "tier": 2,
+      "primaryPianxiang": "rou",
+      "chuThienPerSec": 0,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "bkvdmc_root",
+          "nameVi": "Võ Đang Miên Chưởng · Nhập Môn",
+          "nameEn": "Wudang Cotton Palm Entry",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "quyen": 2,
+            "neiLi": 1
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 45
+        },
+        {
+          "id": "bkvdmc_skill",
+          "nameVi": "Võ Đang Miên Chưởng · Chiêu Thức",
+          "nameEn": "Wudang Cotton Palm Form",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bkvdmc_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 75,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": "vo_dang_mien_chuong",
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 185
+        },
+        {
+          "id": "bkvdmc_tinh_luyen",
+          "nameVi": "Võ Đang Miên Chưởng · Tinh Luyện",
+          "nameEn": "Wudang Cotton Palm Refinement",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bkvdmc_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 60,
+          "flatStats": {
+            "quyen": 3,
+            "neiLi": 2
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 125,
+          "y": 315
+        },
+        {
+          "id": "bkvdmc_van_kinh",
+          "nameVi": "Võ Đang Miên Chưởng · Vận Kình",
+          "nameEn": "Wudang Cotton Palm Force Control",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bkvdmc_skill"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 67,
+          "flatStats": {
+            "genGu": 2,
+            "maxMp": 15
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 395,
+          "y": 315
+        }
+      ],
+      "skills": [
+        {
+          "id": "vo_dang_mien_chuong",
+          "nameVi": "Võ Đang Miên Chưởng",
+          "nameEn": "Wudang Cotton Palm",
+          "descVi": "Chưởng kình nhu hòa nội công xuyên 10% giáp và hồi 1.5% nội lực tối đa mỗi đòn trúng mục tiêu.",
+          "descEn": "Soft Internal palm cone with 10% Armor Pierce that restores 1.5% MaxMP on each landed hit.",
+          "slotType": "basic",
+          "skillTier": "vo",
+          "isParrySkill": false,
+          "hasIntrinsicParry": false,
+          "parryMpCost": 0,
+          "weaponType": "quyen",
+          "requiredWeaponTypes": [
+            "quyen"
+          ],
+          "pianxiang": "rou",
+          "weiLi": 92,
+          "mpCost": 6,
+          "cooldownSec": 0,
+          "damageMultiplier": 1.38,
+          "armorPierceFraction": 0.1,
+          "tags": [
+            "internal",
+            "melee",
+            "arc",
+            "wudang",
+            "tier_vo"
+          ]
+        }
+      ],
+      "passives": []
+    },
+    {
+      "id": "bk_vd_bat_quai_du_than_chuong",
+      "manualCategory": "martial_skill",
+      "nameVi": "Bát Quái Du Thân Chưởng",
+      "nameEn": "Bagua Wandering Body Palm",
+      "sourceGame": "HiepKhachHanh Bi Kip Vo Hoc v3.4",
+      "sectId": "sect_vo_dang",
+      "tier": 3,
+      "primaryPianxiang": "yang",
+      "chuThienPerSec": 0,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "bkvdbqdt_root",
+          "nameVi": "Bát Quái Du Thân Chưởng · Nhập Môn",
+          "nameEn": "Bagua Wandering Body Palm Entry",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "quyen": 2,
+            "shenFa": 1
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 45
+        },
+        {
+          "id": "bkvdbqdt_skill",
+          "nameVi": "Bát Quái Du Thân Chưởng · Chiêu Thức",
+          "nameEn": "Bagua Wandering Body Palm Form",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bkvdbqdt_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 115,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": "vd_bat_quai_du_than_chuong",
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 185
+        },
+        {
+          "id": "bkvdbqdt_tinh_luyen",
+          "nameVi": "Bát Quái Du Thân Chưởng · Tinh Luyện",
+          "nameEn": "Bagua Wandering Body Palm Refinement",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bkvdbqdt_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 92,
+          "flatStats": {
+            "quyen": 3,
+            "shenFa": 2
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 125,
+          "y": 315
+        },
+        {
+          "id": "bkvdbqdt_van_kinh",
+          "nameVi": "Bát Quái Du Thân Chưởng · Vận Kình",
+          "nameEn": "Bagua Wandering Body Palm Force Control",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bkvdbqdt_skill"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 103,
+          "flatStats": {
+            "neiLi": 2,
+            "maxMp": 15
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 395,
+          "y": 315
+        }
+      ],
+      "skills": [
+        {
+          "id": "vd_bat_quai_du_than_chuong",
+          "nameVi": "Bát Quái Du Thân Chưởng",
+          "nameEn": "Bagua Wandering Body Palm",
+          "descVi": "Chưởng Bát Quái luân chuyển ấn Âm và Dương; cứ đòn trúng thứ 2 dung hợp bùng nổ Lưỡng Nghi Chấn (+45% lan tỏa) và hồi 2% HP tối đa.",
+          "descEn": "Alternates Yin and Yang marks; every 2nd landed hit fuses into a Liangyi AoE burst (+45% splash) and heals 2% MaxHP.",
+          "slotType": "basic",
+          "skillTier": "tuyet",
+          "isParrySkill": false,
+          "hasIntrinsicParry": false,
+          "parryMpCost": 0,
+          "weaponType": "quyen",
+          "requiredWeaponTypes": [
+            "quyen"
+          ],
+          "pianxiang": "yang",
+          "weiLi": 146,
+          "mpCost": 13,
+          "cooldownSec": 0,
+          "damageMultiplier": 1.84,
+          "armorPierceFraction": 0.12,
+          "tags": [
+            "internal",
+            "melee",
+            "arc",
+            "wudang",
+            "tier_tuyet"
+          ]
+        }
+      ],
+      "passives": []
+    },
+    {
+      "id": "bk_vd_thai_cuc_quyen",
+      "manualCategory": "martial_skill",
+      "nameVi": "Thái Cực Quyền",
+      "nameEn": "Taiji Fist",
+      "sourceGame": "HiepKhachHanh Bi Kip Vo Hoc v3.4",
+      "sectId": "sect_vo_dang",
+      "tier": 5,
+      "primaryPianxiang": "rou",
+      "chuThienPerSec": 0,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "bkvdtcq_root",
+          "nameVi": "Thái Cực Quyền · Nhập Môn",
+          "nameEn": "Taiji Fist Entry",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "quyen": 2,
+            "neiLi": 1
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 45
+        },
+        {
+          "id": "bkvdtcq_skill",
+          "nameVi": "Thái Cực Quyền · Chiêu Thức",
+          "nameEn": "Taiji Fist Form",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bkvdtcq_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 225,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": "vo_dang_thai_cuc_quyen",
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 185
+        },
+        {
+          "id": "bkvdtcq_tinh_luyen",
+          "nameVi": "Thái Cực Quyền · Tinh Luyện",
+          "nameEn": "Taiji Fist Refinement",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bkvdtcq_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 180,
+          "flatStats": {
+            "quyen": 3,
+            "neiLi": 2
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 125,
+          "y": 315
+        },
+        {
+          "id": "bkvdtcq_van_kinh",
+          "nameVi": "Thái Cực Quyền · Vận Kình",
+          "nameEn": "Taiji Fist Force Control",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bkvdtcq_skill"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 202,
+          "flatStats": {
+            "genGu": 2,
+            "maxMp": 15
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 395,
+          "y": 315
+        }
+      ],
+      "skills": [
+        {
+          "id": "vo_dang_thai_cuc_quyen",
+          "nameVi": "Thái Cực Quyền",
+          "nameEn": "Taiji Fist",
+          "descVi": "Nhịp đầu tụ vòng xoáy Thái Cực thủy mặc tại điểm mục tiêu hút chậm kẻ địch, nhịp sau bộc phát kình lực đẩy lùi địch thường, giảm 20% tốc chạy và 15% tốc đánh 2.5 giây, tăng tối đa +18% sát thương theo tỷ lệ HP hiện tại; mỗi 3 chiêu khai Đồ Hình Thái Cực bộc phát mạnh hơn.",
+          "descEn": "Gathers foes into a target-anchored sumi-e Taiji vortex before erupting with a radial push-burst, applying -20% Move Speed and -15% Attack Speed (2.5s) and up to +18% damage scaled by current HP ratio; every 3rd cast unleashes an amplified Taiji Diagram climax.",
+          "slotType": "basic",
+          "skillTier": "tran",
+          "isParrySkill": false,
+          "hasIntrinsicParry": false,
+          "parryMpCost": 0,
+          "weaponType": "quyen",
+          "requiredWeaponTypes": [
+            "quyen"
+          ],
+          "pianxiang": "rou",
+          "weiLi": 224,
+          "mpCost": 21,
+          "cooldownSec": 0,
+          "damageMultiplier": 2.34,
+          "armorPierceFraction": 0.18,
+          "tags": [
+            "internal",
+            "melee",
+            "arc",
+            "wudang",
+            "tier_tran"
+          ]
+        }
+      ],
+      "passives": []
+    },
+    {
+      "id": "bk_vd_the_van_tung",
+      "manualCategory": "martial_skill",
+      "nameVi": "Thê Vân Tung",
+      "nameEn": "Cloud-Stepping Ascension",
+      "sourceGame": "HiepKhachHanh Bi Kip Vo Hoc v3.4",
+      "sectId": "sect_vo_dang",
+      "tier": 3,
+      "primaryPianxiang": "rou",
+      "chuThienPerSec": 0,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "bkvdvt_root",
+          "nameVi": "Thê Vân Tung · Nhập Môn",
+          "nameEn": "Cloud-Stepping Ascension Entry",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "shenFa": 2,
+            "jingJue": 1
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 45
+        },
+        {
+          "id": "bkvdvt_skill",
+          "nameVi": "Thê Vân Tung · Chiêu Thức",
+          "nameEn": "Cloud-Stepping Ascension Form",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bkvdvt_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 115,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": "the_van_dap_khong",
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 185
+        },
+        {
+          "id": "bkvdvt_tinh_luyen",
+          "nameVi": "Thê Vân Tung · Tinh Luyện",
+          "nameEn": "Cloud-Stepping Ascension Refinement",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bkvdvt_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 92,
+          "flatStats": {
+            "shenFa": 3,
+            "maxHp": 25
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 125,
+          "y": 315
+        },
+        {
+          "id": "bkvdvt_van_kinh",
+          "nameVi": "Thê Vân Tung · Vận Kình",
+          "nameEn": "Cloud-Stepping Ascension Force Control",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bkvdvt_skill"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 103,
+          "flatStats": {
+            "jingJue": 2,
+            "maxMp": 15
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 395,
+          "y": 315
+        }
+      ],
+      "skills": [
+        {
+          "id": "the_van_dap_khong",
+          "nameVi": "Thê Vân Tung",
+          "nameEn": "Cloud-Stepping Ascension",
+          "descVi": "2 tầng tích tụ (hồi 5.5 giây) kèm 0.28 giây vô địch; lướt xuyên gây sát thương nội công nhẹ và chậm 20% tốc chạy địch 2.5 giây; dùng tầng 2 trong 2.5 giây tăng +25% cự ly và giảm 50% nội lực.",
+          "descEn": "2 charges (5.5s recharge) with 0.28s i-frames; cloud glide deals light Internal damage and -20% Move Speed (2.5s); chaining charge 2 within 2.5s grants +25% distance and 50% MP cost.",
+          "slotType": "agile",
+          "skillTier": "than",
+          "isParrySkill": false,
+          "hasIntrinsicParry": false,
+          "parryMpCost": 0,
+          "weaponType": "any",
+          "requiredWeaponTypes": [
+            "any"
+          ],
+          "pianxiang": "rou",
+          "weiLi": 114,
+          "mpCost": 11,
+          "cooldownSec": 5.5,
+          "damageMultiplier": 1.34,
+          "armorPierceFraction": 0.05,
+          "tags": [
+            "internal",
+            "dash",
+            "iframe",
+            "wudang",
+            "tier_than"
+          ]
+        }
+      ],
+      "passives": []
+    },
+    {
+      "id": "giang_ho_ngu_phong_kiem_quyet",
+      "manualCategory": "martial_skill",
+      "nameVi": "Ngự Phong Kiếm Quyết",
+      "nameEn": "Wind-Riding Sword Formula",
+      "sourceGame": "HiepKhachHanh Bi Kip Vo Hoc v3.4",
+      "sectId": null,
+      "tier": 2,
+      "primaryPianxiang": "rou",
+      "chuThienPerSec": 0,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "ghnpkq_root",
+          "nameVi": "Ngự Phong Kiếm Quyết · Nhập Môn",
+          "nameEn": "Wind-Riding Sword Formula Entry",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "kiem": 2,
+            "shenFa": 1
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 45
+        },
+        {
+          "id": "ghnpkq_skill",
+          "nameVi": "Ngự Phong Kiếm Quyết · Chiêu Thức",
+          "nameEn": "Wind-Riding Sword Formula Form",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghnpkq_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 75,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": "skill_gh_ngu_phong_kiem_quyet",
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 185
+        },
+        {
+          "id": "ghnpkq_tinh_luyen",
+          "nameVi": "Ngự Phong Kiếm Quyết · Tinh Luyện",
+          "nameEn": "Wind-Riding Sword Formula Refinement",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghnpkq_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 60,
+          "flatStats": {
+            "kiem": 3,
+            "shenFa": 2
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 125,
+          "y": 315
+        },
+        {
+          "id": "ghnpkq_van_kinh",
+          "nameVi": "Ngự Phong Kiếm Quyết · Vận Kình",
+          "nameEn": "Wind-Riding Sword Formula Force Control",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghnpkq_skill"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 67,
+          "flatStats": {
+            "zhiJue": 2,
+            "maxMp": 15
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 395,
+          "y": 315
+        }
+      ],
+      "skills": [
+        {
+          "id": "skill_gh_ngu_phong_kiem_quyet",
+          "nameVi": "Ngự Phong Kiếm Quyết",
+          "nameEn": "Wind-Riding Sword Formula",
+          "descVi": "Kiếm pháp mượn thế gió thanh thoát, tích tối đa 4 tầng trong 3.0 giây tăng +3% tốc đánh và +3% tốc chạy mỗi tầng.",
+          "descEn": "Agile wind-riding sword cuts stacking up to 4x for 3.0s, granting +3% Attack Speed and +3% Move Speed per stack.",
+          "slotType": "basic",
+          "skillTier": "vo",
+          "isParrySkill": false,
+          "hasIntrinsicParry": false,
+          "parryMpCost": 0,
+          "weaponType": "kiem",
+          "requiredWeaponTypes": [
+            "kiem"
+          ],
+          "pianxiang": "rou",
+          "weiLi": 94,
+          "mpCost": 7,
+          "cooldownSec": 0,
+          "damageMultiplier": 1.4,
+          "armorPierceFraction": 0.08,
+          "tags": [
+            "external",
+            "melee",
+            "arc",
+            "giang_ho",
+            "tier_vo"
+          ]
+        }
+      ],
+      "passives": []
+    },
+    {
+      "id": "giang_ho_cuong_phong_dao_phap",
+      "manualCategory": "martial_skill",
+      "nameVi": "Cuồng Phong Đao Pháp",
+      "nameEn": "Gale Blade Art",
+      "sourceGame": "HiepKhachHanh Bi Kip Vo Hoc v3.4",
+      "sectId": null,
+      "tier": 2,
+      "primaryPianxiang": "gang",
+      "chuThienPerSec": 0,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "ghcpdp_root",
+          "nameVi": "Cuồng Phong Đao Pháp · Nhập Môn",
+          "nameEn": "Gale Blade Art Entry",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "dao": 2,
+            "tiLi": 1
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 45
+        },
+        {
+          "id": "ghcpdp_skill",
+          "nameVi": "Cuồng Phong Đao Pháp · Chiêu Thức",
+          "nameEn": "Gale Blade Art Form",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghcpdp_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 75,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": "skill_gh_cuong_phong_dao_phap",
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 185
+        },
+        {
+          "id": "ghcpdp_tinh_luyen",
+          "nameVi": "Cuồng Phong Đao Pháp · Tinh Luyện",
+          "nameEn": "Gale Blade Art Refinement",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghcpdp_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 60,
+          "flatStats": {
+            "dao": 3,
+            "tiLi": 2
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 125,
+          "y": 315
+        },
+        {
+          "id": "ghcpdp_van_kinh",
+          "nameVi": "Cuồng Phong Đao Pháp · Vận Kình",
+          "nameEn": "Gale Blade Art Force Control",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghcpdp_skill"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 67,
+          "flatStats": {
+            "genGu": 2,
+            "maxMp": 15
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 395,
+          "y": 315
+        }
+      ],
+      "skills": [
+        {
+          "id": "skill_gh_cuong_phong_dao_phap",
+          "nameVi": "Cuồng Phong Đao Pháp",
+          "nameEn": "Gale Blade Art",
+          "descVi": "Đao thế cuồng bạo gây chảy máu nhẹ, tích tối đa 4 tầng trong 3.5 giây tăng +4% sát thương ngoại công mỗi tầng.",
+          "descEn": "Fierce gale saber flurries inflicting light Bleed and stacking up to 4x for 3.5s (+4% External Damage per stack).",
+          "slotType": "basic",
+          "skillTier": "vo",
+          "isParrySkill": false,
+          "hasIntrinsicParry": false,
+          "parryMpCost": 0,
+          "weaponType": "dao",
+          "requiredWeaponTypes": [
+            "dao"
+          ],
+          "pianxiang": "gang",
+          "weiLi": 98,
+          "mpCost": 8,
+          "cooldownSec": 0,
+          "damageMultiplier": 1.44,
+          "armorPierceFraction": 0.09,
+          "tags": [
+            "external",
+            "melee",
+            "arc",
+            "giang_ho",
+            "tier_vo"
+          ]
+        }
+      ],
+      "passives": []
+    },
+    {
+      "id": "giang_ho_huyen_am_tieu_phap",
+      "manualCategory": "martial_skill",
+      "nameVi": "Huyền Âm Cầm Pháp",
+      "nameEn": "Profound Yin Zither Art",
+      "sourceGame": "HiepKhachHanh Bi Kip Vo Hoc v3.4",
+      "sectId": null,
+      "tier": 2,
+      "primaryPianxiang": "yin",
+      "chuThienPerSec": 0,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "ghhatp_root",
+          "nameVi": "Huyền Âm Cầm Pháp · Nhập Môn",
+          "nameEn": "Profound Yin Zither Art Entry",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "amluat": 2,
+            "neiLi": 1
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 45
+        },
+        {
+          "id": "ghhatp_skill",
+          "nameVi": "Huyền Âm Cầm Pháp · Chiêu Thức",
+          "nameEn": "Profound Yin Zither Art Form",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghhatp_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 75,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": "skill_gh_huyen_am_tieu_phap",
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 185
+        },
+        {
+          "id": "ghhatp_tinh_luyen",
+          "nameVi": "Huyền Âm Cầm Pháp · Tinh Luyện",
+          "nameEn": "Profound Yin Zither Art Refinement",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghhatp_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 60,
+          "flatStats": {
+            "amluat": 3,
+            "neiLi": 2
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 125,
+          "y": 315
+        },
+        {
+          "id": "ghhatp_van_kinh",
+          "nameVi": "Huyền Âm Cầm Pháp · Vận Kình",
+          "nameEn": "Profound Yin Zither Art Force Control",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghhatp_skill"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 67,
+          "flatStats": {
+            "jingJue": 2,
+            "maxMp": 15
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 395,
+          "y": 315
+        }
+      ],
+      "skills": [
+        {
+          "id": "skill_gh_huyen_am_tieu_phap",
+          "nameVi": "Huyền Âm Cầm Pháp",
+          "nameEn": "Profound Yin Zither Art",
+          "descVi": "Sóng âm nội công tầm 240px lan tỏa diện rộng 72px khi trúng, xuyên 10% giáp và giảm 18% tốc chạy địch trong 2.5 giây.",
+          "descEn": "240px Internal sonic ripple splashing 72px AoE on hit with 10% Armor Pierce and -18% enemy Move Speed for 2.5s.",
+          "slotType": "basic",
+          "skillTier": "vo",
+          "isParrySkill": false,
+          "hasIntrinsicParry": false,
+          "parryMpCost": 0,
+          "weaponType": "amluat",
+          "requiredWeaponTypes": [
+            "amluat"
+          ],
+          "pianxiang": "yin",
+          "weiLi": 94,
+          "mpCost": 7,
+          "cooldownSec": 0,
+          "damageMultiplier": 1.38,
+          "armorPierceFraction": 0.1,
+          "tags": [
+            "internal",
+            "ranged",
+            "projectile",
+            "giang_ho",
+            "tier_vo"
+          ]
+        }
+      ],
+      "passives": []
+    },
+    {
+      "id": "giang_ho_truy_hon_doc_tieu",
+      "manualCategory": "martial_skill",
+      "nameVi": "Truy Hồn Độc Tiêu",
+      "nameEn": "Soul-Chasing Venom Dart",
+      "sourceGame": "HiepKhachHanh Bi Kip Vo Hoc v3.4",
+      "sectId": null,
+      "tier": 2,
+      "primaryPianxiang": "du",
+      "chuThienPerSec": 0,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "ghthdt_root",
+          "nameVi": "Truy Hồn Độc Tiêu · Nhập Môn",
+          "nameEn": "Soul-Chasing Venom Dart Entry",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "amkhi": 2,
+            "zhiJue": 1
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 45
+        },
+        {
+          "id": "ghthdt_skill",
+          "nameVi": "Truy Hồn Độc Tiêu · Chiêu Thức",
+          "nameEn": "Soul-Chasing Venom Dart Form",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghthdt_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 75,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": "skill_gh_truy_hon_doc_tieu",
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 185
+        },
+        {
+          "id": "ghthdt_tinh_luyen",
+          "nameVi": "Truy Hồn Độc Tiêu · Tinh Luyện",
+          "nameEn": "Soul-Chasing Venom Dart Refinement",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghthdt_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 60,
+          "flatStats": {
+            "amkhi": 3,
+            "zhiJue": 2
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 125,
+          "y": 315
+        },
+        {
+          "id": "ghthdt_van_kinh",
+          "nameVi": "Truy Hồn Độc Tiêu · Vận Kình",
+          "nameEn": "Soul-Chasing Venom Dart Force Control",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghthdt_skill"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 67,
+          "flatStats": {
+            "shenFa": 2,
+            "maxMp": 15
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 395,
+          "y": 315
+        }
+      ],
+      "skills": [
+        {
+          "id": "skill_gh_truy_hon_doc_tieu",
+          "nameVi": "Truy Hồn Độc Tiêu",
+          "nameEn": "Soul-Chasing Venom Dart",
+          "descVi": "Phi tiêu tẩm độc tầm 245px xuyên 8% giáp, gây độc sát thương liên tục và giảm 15% hồi máu địch trong 4.0 giây.",
+          "descEn": "245px poison dart (8% Armor Pierce) inflicting Poison DoT and -15% enemy healing for 4.0s.",
+          "slotType": "basic",
+          "skillTier": "vo",
+          "isParrySkill": false,
+          "hasIntrinsicParry": false,
+          "parryMpCost": 0,
+          "weaponType": "amkhi",
+          "requiredWeaponTypes": [
+            "amkhi"
+          ],
+          "pianxiang": "du",
+          "weiLi": 96,
+          "mpCost": 7,
+          "cooldownSec": 0,
+          "damageMultiplier": 1.4,
+          "armorPierceFraction": 0.08,
+          "tags": [
+            "external",
+            "poison",
+            "ranged",
+            "projectile",
+            "giang_ho",
+            "tier_vo"
+          ]
+        }
+      ],
+      "passives": []
+    },
+    {
+      "id": "giang_ho_man_thien_hoa_vu",
+      "manualCategory": "martial_skill",
+      "nameVi": "Mãn Thiên Hoa Vũ",
+      "nameEn": "Sky-Filling Blossom Rain",
+      "sourceGame": "HiepKhachHanh Bi Kip Vo Hoc v3.4",
+      "sectId": null,
+      "tier": 3,
+      "primaryPianxiang": "du",
+      "chuThienPerSec": 0,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "ghmthv_root",
+          "nameVi": "Mãn Thiên Hoa Vũ · Nhập Môn",
+          "nameEn": "Sky-Filling Blossom Rain Entry",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "amkhi": 2,
+            "zhiJue": 1
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 45
+        },
+        {
+          "id": "ghmthv_skill",
+          "nameVi": "Mãn Thiên Hoa Vũ · Chiêu Thức",
+          "nameEn": "Sky-Filling Blossom Rain Form",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghmthv_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 115,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": "skill_gh_man_thien_hoa_vu",
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 185
+        },
+        {
+          "id": "ghmthv_tinh_luyen",
+          "nameVi": "Mãn Thiên Hoa Vũ · Tinh Luyện",
+          "nameEn": "Sky-Filling Blossom Rain Refinement",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghmthv_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 92,
+          "flatStats": {
+            "amkhi": 3,
+            "zhiJue": 2
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 125,
+          "y": 315
+        },
+        {
+          "id": "ghmthv_van_kinh",
+          "nameVi": "Mãn Thiên Hoa Vũ · Vận Kình",
+          "nameEn": "Sky-Filling Blossom Rain Force Control",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghmthv_skill"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 103,
+          "flatStats": {
+            "shenFa": 2,
+            "maxMp": 15
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 395,
+          "y": 315
+        }
+      ],
+      "skills": [
+        {
+          "id": "skill_gh_man_thien_hoa_vu",
+          "nameVi": "Mãn Thiên Hoa Vũ",
+          "nameEn": "Sky-Filling Blossom Rain",
+          "descVi": "Tuyệt kỹ ám khí tung quạt 3 phi tiêu góc 35° tầm 250px gây độc sát thương liên tục; độc quyền rơi từ Rương Bí Cảnh và Kỳ Ngộ.",
+          "descEn": "Master hidden-weapon technique fanning 3 venom darts across 35 deg (250px range) with Poison DoT; exclusive to Dungeon Chests and Encounters.",
+          "slotType": "basic",
+          "skillTier": "tuyet",
+          "isParrySkill": false,
+          "hasIntrinsicParry": false,
+          "parryMpCost": 0,
+          "weaponType": "amkhi",
+          "requiredWeaponTypes": [
+            "amkhi"
+          ],
+          "pianxiang": "du",
+          "weiLi": 146,
+          "mpCost": 13,
+          "cooldownSec": 0,
+          "damageMultiplier": 1.84,
+          "armorPierceFraction": 0.14,
+          "tags": [
+            "external",
+            "poison",
+            "ranged",
+            "projectile",
+            "giang_ho",
+            "tier_tuyet"
+          ]
+        }
+      ],
+      "passives": []
+    },
+    {
+      "id": "giang_ho_bao_vu_le_hoa_cham",
+      "manualCategory": "martial_skill",
+      "nameVi": "Bạo Vũ Lê Hoa Châm",
+      "nameEn": "Storm-Rain Pear Blossom Needle",
+      "sourceGame": "HiepKhachHanh Bi Kip Vo Hoc v3.4",
+      "sectId": null,
+      "tier": 5,
+      "primaryPianxiang": "du",
+      "chuThienPerSec": 0,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "ghbvlhc_root",
+          "nameVi": "Bạo Vũ Lê Hoa Châm · Nhập Môn",
+          "nameEn": "Storm-Rain Pear Blossom Needle Entry",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "amkhi": 2,
+            "zhiJue": 1
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 45
+        },
+        {
+          "id": "ghbvlhc_skill",
+          "nameVi": "Bạo Vũ Lê Hoa Châm · Chiêu Thức",
+          "nameEn": "Storm-Rain Pear Blossom Needle Form",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghbvlhc_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 225,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": "skill_gh_bao_vu_le_hoa_cham",
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 185
+        },
+        {
+          "id": "ghbvlhc_tinh_luyen",
+          "nameVi": "Bạo Vũ Lê Hoa Châm · Tinh Luyện",
+          "nameEn": "Storm-Rain Pear Blossom Needle Refinement",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghbvlhc_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 180,
+          "flatStats": {
+            "amkhi": 3,
+            "zhiJue": 2
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 125,
+          "y": 315
+        },
+        {
+          "id": "ghbvlhc_van_kinh",
+          "nameVi": "Bạo Vũ Lê Hoa Châm · Vận Kình",
+          "nameEn": "Storm-Rain Pear Blossom Needle Force Control",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghbvlhc_skill"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 202,
+          "flatStats": {
+            "shenFa": 2,
+            "maxMp": 15
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 395,
+          "y": 315
+        }
+      ],
+      "skills": [
+        {
+          "id": "skill_gh_bao_vu_le_hoa_cham",
+          "nameVi": "Bạo Vũ Lê Hoa Châm",
+          "nameEn": "Storm-Rain Pear Blossom Needle",
+          "descVi": "Liên xạ 5 ngân châm xuyên 18% giáp; trúng đủ 5 châm kích hoạt Toái Mạch bùng nổ xuyên giáp và giảm 20% tốc đánh địch 3.0 giây.",
+          "descEn": "Rapid 5-needle burst (18% Armor Pierce); landing all 5 needles triggers Meridian-Shatter bonus pierce burst and -20% enemy Attack Speed (3.0s).",
+          "slotType": "basic",
+          "skillTier": "tran",
+          "isParrySkill": false,
+          "hasIntrinsicParry": false,
+          "parryMpCost": 0,
+          "weaponType": "amkhi",
+          "requiredWeaponTypes": [
+            "amkhi"
+          ],
+          "pianxiang": "du",
+          "weiLi": 224,
+          "mpCost": 22,
+          "cooldownSec": 0,
+          "damageMultiplier": 2.34,
+          "armorPierceFraction": 0.18,
+          "tags": [
+            "external",
+            "poison",
+            "ranged",
+            "projectile",
+            "giang_ho",
+            "tier_tran"
+          ]
+        }
+      ],
+      "passives": []
+    },
+    {
+      "id": "giang_ho_that_luat_doan_hon_tieu",
+      "manualCategory": "martial_skill",
+      "nameVi": "Thất Luật Đoạn Hồn Cầm",
+      "nameEn": "Seven-Tone Soul-Severing Zither",
+      "sourceGame": "HiepKhachHanh Bi Kip Vo Hoc v3.4",
+      "sectId": null,
+      "tier": 3,
+      "primaryPianxiang": "yin",
+      "chuThienPerSec": 0,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "ghtldht_root",
+          "nameVi": "Thất Luật Đoạn Hồn Cầm · Nhập Môn",
+          "nameEn": "Seven-Tone Soul-Severing Zither Entry",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "amluat": 2,
+            "neiLi": 1
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 45
+        },
+        {
+          "id": "ghtldht_skill",
+          "nameVi": "Thất Luật Đoạn Hồn Cầm · Chiêu Thức",
+          "nameEn": "Seven-Tone Soul-Severing Zither Form",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghtldht_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 115,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": "skill_gh_that_luat_doan_hon_tieu",
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 185
+        },
+        {
+          "id": "ghtldht_tinh_luyen",
+          "nameVi": "Thất Luật Đoạn Hồn Cầm · Tinh Luyện",
+          "nameEn": "Seven-Tone Soul-Severing Zither Refinement",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghtldht_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 92,
+          "flatStats": {
+            "amluat": 3,
+            "neiLi": 2
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 125,
+          "y": 315
+        },
+        {
+          "id": "ghtldht_van_kinh",
+          "nameVi": "Thất Luật Đoạn Hồn Cầm · Vận Kình",
+          "nameEn": "Seven-Tone Soul-Severing Zither Force Control",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghtldht_skill"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 103,
+          "flatStats": {
+            "jingJue": 2,
+            "maxMp": 15
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 395,
+          "y": 315
+        }
+      ],
+      "skills": [
+        {
+          "id": "skill_gh_that_luat_doan_hon_tieu",
+          "nameVi": "Thất Luật Đoạn Hồn Cầm",
+          "nameEn": "Seven-Tone Soul-Severing Zither",
+          "descVi": "Phát sóng âm lưỡi liềm nội công xuyên thấu tầm 275px xuyên 14% giáp và giảm 12% sát thương địch gây ra trong 3.0 giây.",
+          "descEn": "275px piercing Internal sonic crescent wave with 14% Armor Pierce and -12% enemy outgoing damage for 3.0s.",
+          "slotType": "basic",
+          "skillTier": "tuyet",
+          "isParrySkill": false,
+          "hasIntrinsicParry": false,
+          "parryMpCost": 0,
+          "weaponType": "amluat",
+          "requiredWeaponTypes": [
+            "amluat"
+          ],
+          "pianxiang": "yin",
+          "weiLi": 150,
+          "mpCost": 13,
+          "cooldownSec": 0,
+          "damageMultiplier": 1.88,
+          "armorPierceFraction": 0.14,
+          "tags": [
+            "internal",
+            "ranged",
+            "projectile",
+            "giang_ho",
+            "tier_tuyet"
+          ]
+        }
+      ],
+      "passives": []
+    },
+    {
+      "id": "giang_ho_bich_hai_trieu_sinh_khuc",
+      "manualCategory": "martial_skill",
+      "nameVi": "Bích Hải Triều Sinh Khúc",
+      "nameEn": "Jade Sea Rising Tide Melody",
+      "sourceGame": "HiepKhachHanh Bi Kip Vo Hoc v3.4",
+      "sectId": null,
+      "tier": 5,
+      "primaryPianxiang": "yin",
+      "chuThienPerSec": 0,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "ghbhtsk_root",
+          "nameVi": "Bích Hải Triều Sinh Khúc · Nhập Môn",
+          "nameEn": "Jade Sea Rising Tide Melody Entry",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "amluat": 2,
+            "neiLi": 1
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 45
+        },
+        {
+          "id": "ghbhtsk_skill",
+          "nameVi": "Bích Hải Triều Sinh Khúc · Chiêu Thức",
+          "nameEn": "Jade Sea Rising Tide Melody Form",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghbhtsk_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 225,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": "skill_gh_bich_hai_trieu_sinh_khuc",
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 185
+        },
+        {
+          "id": "ghbhtsk_tinh_luyen",
+          "nameVi": "Bích Hải Triều Sinh Khúc · Tinh Luyện",
+          "nameEn": "Jade Sea Rising Tide Melody Refinement",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghbhtsk_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 180,
+          "flatStats": {
+            "amluat": 3,
+            "neiLi": 2
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 125,
+          "y": 315
+        },
+        {
+          "id": "ghbhtsk_van_kinh",
+          "nameVi": "Bích Hải Triều Sinh Khúc · Vận Kình",
+          "nameEn": "Jade Sea Rising Tide Melody Force Control",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghbhtsk_skill"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 202,
+          "flatStats": {
+            "jingJue": 2,
+            "maxMp": 15
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 395,
+          "y": 315
+        }
+      ],
+      "skills": [
+        {
+          "id": "skill_gh_bich_hai_trieu_sinh_khuc",
+          "nameVi": "Bích Hải Triều Sinh Khúc",
+          "nameEn": "Jade Sea Rising Tide Melody",
+          "descVi": "Triệu sóng triều âm luật tầm 250px diện rộng 115px xuyên 20% giáp, dội thêm 1 nhịp dư âm 50% uy lực sau 0.25 giây và giảm 20% tốc đánh cùng 20% tốc chạy địch 3.0 giây.",
+          "descEn": "250px range 115px AoE Internal tidal sonic burst (20% Armor Pierce) with a 50% power echo pulse 0.25s later and -20% Attack Speed and Move Speed (3.0s).",
+          "slotType": "basic",
+          "skillTier": "tran",
+          "isParrySkill": false,
+          "hasIntrinsicParry": false,
+          "parryMpCost": 0,
+          "weaponType": "amluat",
+          "requiredWeaponTypes": [
+            "amluat"
+          ],
+          "pianxiang": "yin",
+          "weiLi": 230,
+          "mpCost": 23,
+          "cooldownSec": 0,
+          "damageMultiplier": 2.38,
+          "armorPierceFraction": 0.2,
+          "tags": [
+            "internal",
+            "ranged",
+            "ground_aoe",
+            "giang_ho",
+            "tier_tran"
+          ]
+        }
+      ],
+      "passives": []
+    },
+    {
+      "id": "giang_ho_kim_nhan_cong",
+      "manualCategory": "martial_skill",
+      "nameVi": "Kim Nhạn Công",
+      "nameEn": "Golden Goose Lightfoot",
+      "sourceGame": "HiepKhachHanh Bi Kip Vo Hoc v3.4",
+      "sectId": null,
+      "tier": 2,
+      "primaryPianxiang": "rou",
+      "chuThienPerSec": 0,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "ghknc_root",
+          "nameVi": "Kim Nhạn Công · Nhập Môn",
+          "nameEn": "Golden Goose Lightfoot Entry",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "shenFa": 2,
+            "jingJue": 1
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 45
+        },
+        {
+          "id": "ghknc_skill",
+          "nameVi": "Kim Nhạn Công · Chiêu Thức",
+          "nameEn": "Golden Goose Lightfoot Form",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghknc_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 75,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": "skill_gh_kim_nhan_cong",
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 185
+        },
+        {
+          "id": "ghknc_tinh_luyen",
+          "nameVi": "Kim Nhạn Công · Tinh Luyện",
+          "nameEn": "Golden Goose Lightfoot Refinement",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghknc_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 60,
+          "flatStats": {
+            "shenFa": 3,
+            "maxHp": 25
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 125,
+          "y": 315
+        },
+        {
+          "id": "ghknc_van_kinh",
+          "nameVi": "Kim Nhạn Công · Vận Kình",
+          "nameEn": "Golden Goose Lightfoot Force Control",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghknc_skill"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 67,
+          "flatStats": {
+            "jingJue": 2,
+            "maxMp": 15
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 395,
+          "y": 315
+        }
+      ],
+      "skills": [
+        {
+          "id": "skill_gh_kim_nhan_cong",
+          "nameVi": "Kim Nhạn Công",
+          "nameEn": "Golden Goose Lightfoot",
+          "descVi": "Lướt gió 165px kèm 0.28 giây vô địch, mặc định lùi né mục tiêu khi không giữ WASD và tăng +20% tốc chạy trong 2.0 giây sau khi đáp đất.",
+          "descEn": "165px wind-streak glide with 0.28s i-frames; back-steps away from target when WASD is idle and grants +20% Move Speed for 2.0s on landing.",
+          "slotType": "agile",
+          "skillTier": "than",
+          "isParrySkill": false,
+          "hasIntrinsicParry": false,
+          "parryMpCost": 0,
+          "weaponType": "any",
+          "requiredWeaponTypes": [
+            "any"
+          ],
+          "pianxiang": "rou",
+          "weiLi": 106,
+          "mpCost": 10,
+          "cooldownSec": 4.5,
+          "damageMultiplier": 1.3,
+          "armorPierceFraction": 0.04,
+          "tags": [
+            "external",
+            "dash",
+            "iframe",
+            "giang_ho",
+            "tier_than"
+          ]
+        }
+      ],
+      "passives": []
+    },
+    {
+      "id": "giang_ho_lang_ba_vi_bo",
+      "manualCategory": "martial_skill",
+      "nameVi": "Lăng Ba Vi Bộ",
+      "nameEn": "Rippling Wave Subtle Steps",
+      "sourceGame": "HiepKhachHanh Bi Kip Vo Hoc v3.4",
+      "sectId": null,
+      "tier": 5,
+      "primaryPianxiang": "rou",
+      "chuThienPerSec": 0,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "ghlbvb_root",
+          "nameVi": "Lăng Ba Vi Bộ · Nhập Môn",
+          "nameEn": "Rippling Wave Subtle Steps Entry",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "shenFa": 2,
+            "jingJue": 1
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 45
+        },
+        {
+          "id": "ghlbvb_skill",
+          "nameVi": "Lăng Ba Vi Bộ · Chiêu Thức",
+          "nameEn": "Rippling Wave Subtle Steps Form",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghlbvb_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 225,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": "skill_gh_lang_ba_vi_bo",
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 185
+        },
+        {
+          "id": "ghlbvb_tinh_luyen",
+          "nameVi": "Lăng Ba Vi Bộ · Tinh Luyện",
+          "nameEn": "Rippling Wave Subtle Steps Refinement",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghlbvb_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 180,
+          "flatStats": {
+            "shenFa": 3,
+            "maxHp": 25
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 125,
+          "y": 315
+        },
+        {
+          "id": "ghlbvb_van_kinh",
+          "nameVi": "Lăng Ba Vi Bộ · Vận Kình",
+          "nameEn": "Rippling Wave Subtle Steps Force Control",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "ghlbvb_skill"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 202,
+          "flatStats": {
+            "jingJue": 2,
+            "maxMp": 15
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 395,
+          "y": 315
+        }
+      ],
+      "skills": [
+        {
+          "id": "skill_gh_lang_ba_vi_bo",
+          "nameVi": "Lăng Ba Vi Bộ",
+          "nameEn": "Rippling Wave Subtle Steps",
+          "descVi": "Thân pháp Bát Quái 3 tầng tích tụ (hồi 4.2 giây) lướt ảo ảnh 130px kèm 0.32 giây vô địch; mỗi bước tăng +12% Né Tránh 3.0 giây (tối đa 2 tầng) và hồi 4% nội lực tối đa.",
+          "descEn": "3-charge Bagua mirage step (4.2s recharge, 130px) with 0.32s i-frames; each step grants +12% Dodge Rate for 3.0s (max 2 stacks) and restores 4% MaxMP.",
+          "slotType": "agile",
+          "skillTier": "than",
+          "isParrySkill": false,
+          "hasIntrinsicParry": false,
+          "parryMpCost": 0,
+          "weaponType": "any",
+          "requiredWeaponTypes": [
+            "any"
+          ],
+          "pianxiang": "rou",
+          "weiLi": 140,
+          "mpCost": 9,
+          "cooldownSec": 4.2,
+          "damageMultiplier": 1.2,
+          "armorPierceFraction": 0.04,
+          "tags": [
+            "internal",
+            "dash",
+            "iframe",
+            "giang_ho",
+            "tier_than",
+            "tier_tran"
+          ]
+        }
+      ],
+      "passives": []
+    }
+  ]
+}

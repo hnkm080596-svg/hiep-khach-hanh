@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
+import { enterWorldFromAuth } from './helpers/enterWorldFromAuth'
+import { closeHudDrawer, openHudDrawer, waitForWorldReady } from './helpers/hudDockHelper'
 
 async function readHudSimClock(page: Page): Promise<{ tickCount: number; simSeconds: number }> {
   const el = page.getByTestId('hud-sim-clock')
@@ -33,7 +35,7 @@ async function assertSimulationTickAdvancing(
   )
 }
 
-test('boots Hiep Khach Hanh shell, displays Vietnamese HUD, mounts Phaser canvas, and advances simulation ticks', async ({
+test('boots Hiep Khach Hanh shell, displays Vietnamese HUD, mounts 3D canvas, and advances simulation ticks', async ({
   page,
 }) => {
   test.setTimeout(120_000)
@@ -46,12 +48,20 @@ test('boots Hiep Khach Hanh shell, displays Vietnamese HUD, mounts Phaser canvas
   })
 
   await page.goto('/')
+  await enterWorldFromAuth(page)
+  await waitForWorldReady(page, 45_000)
 
   await expect(page).toHaveTitle('Hiệp Khách Hành')
   await expect(page.getByRole('heading', { name: 'Hiệp Khách Hành' })).toBeVisible()
-  await expect(page.getByTestId('hud-realm')).toHaveText('Hậu Thiên')
-  await expect(page.getByTestId('hud-sect')).toHaveText('Vô Môn Vô Phái')
-  await expect(page.getByTestId('hud-zone')).toHaveText('Thanh Phong Thôn')
+  await expect(page.getByTestId('hud-zone')).toHaveText('Vân Tê Đảo')
+
+  await openHudDrawer(page, 'progression')
+  await expect(page.getByTestId('character-realm-line')).toContainText('Hậu Thiên')
+  await closeHudDrawer(page)
+
+  await openHudDrawer(page, 'sect')
+  await expect(page.getByTestId('sect-affiliation-pill')).toContainText('Vô Môn Vô Phái')
+  await closeHudDrawer(page)
 
   const canvas = page.locator('[data-testid="phaser-host"] canvas')
   await expect(canvas).toBeVisible()
@@ -60,18 +70,14 @@ test('boots Hiep Khach Hanh shell, displays Vietnamese HUD, mounts Phaser canvas
   expect(box!.width).toBeGreaterThan(200)
   expect(box!.height).toBeGreaterThan(150)
 
-  await expect(page.locator('.wuxia-status')).toHaveAttribute('data-ready', 'true', {
-    timeout: 45_000,
-  })
   await assertSimulationTickAdvancing(page, { timeoutMs: 3000 })
   expect(errors).toEqual([])
 })
 
 test('canary: smoke check fails when simulation tick loop is paused/severed', async ({ page }) => {
   await page.goto('/')
-  await expect(page.locator('.wuxia-status')).toHaveAttribute('data-ready', 'true', {
-    timeout: 45_000,
-  })
+  await enterWorldFromAuth(page)
+  await waitForWorldReady(page, 45_000)
   await assertSimulationTickAdvancing(page, { timeoutMs: 3000 })
 
   await page.evaluate(() => {

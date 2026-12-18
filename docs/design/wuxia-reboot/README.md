@@ -1,126 +1,98 @@
-# Bộ Thiết Kế Tái Cấu Trúc Cao Võ Kiếm Hiệp (`Wuxia Reboot Design Bible`)
+# Bộ Thiết Kế Tái Cấu Trúc Cao Võ Kiếm Hiệp (`v3.4 — Full 33 Active Skills, [Space] Thân Pháp & 14 Realtime Heart Methods`)
 
-- **Phiên bản tài liệu:** **`v2.2 — Code-Aligned (Zero-TBD Design Complete)`** *(Đã đối chiếu 100% với code thật trên nhánh `master`, hoàn tất Bách Khoa Toàn Thư 15 Bộ Kim Dung tại Phụ lục 17A, và **khóa xong 100% các hạng mục TBD thiết kế** — chỉ giữ lại phần sản xuất art về sau và lộ trình làm từng Môn Phái Kim Dung một)*
-- **Ngày cập nhật:** `2026-11-21`
-- **Baseline đối chiếu code thật:** nhánh `master` commit `08e321d61` (`CURRENT_SAVE_VERSION = 99`, migration `202611200001_open_save_v99_formation_and_alchemy.sql` → mục tiêu Wuxia Reboot **`v100+`**)
-- **Mục đích:** Làm kim chỉ nam kỹ thuật & thiết kế đồng bộ cho **18 mục (`17` Chương + Phụ lục Thế Giới, Quái/Boss, Nhiệm Vụ, Môn Phái, Ma Trận Sản Xuất Asset & Art Bible `18A` — `29` tài liệu)** trước khi mở worktree triển khai code.
-
----
-
-## 1. Hiến Pháp Thiết Kế (`v2.2 — Code-Aligned`)
-
-### 1.1. Định vị Chủ đề: Cao Võ Kiếm Hiệp & Môn Phái Kim Dung
-- Lấy cảm hứng **Kim Dung đỉnh cao / Phong Vân / *Where Winds Meet***: **Môn Phái Võ Lâm (làm từng phái một từ kho Phụ lục `17A`, mỗi phái một hệ thống đặc trưng — là cái gốc và cái hay nhất của game)**, võ học nội gia, Kỳ Kinh Bát Mạch, Thần Binh, 5 Nghề Ngũ Hành và PvP Cướp Tiêu trên Giang Hồ.
-- Tận dụng nền tảng thực chiến 60Hz `WorldCombatRuntime` & `SpatialVfxEngine25D`; dọn sạch hoàn toàn tàn dư Turn Battle / `CombatScene.ts` (`194` file), Động Phủ 6 nhà, Vẫn Đạo tử vong / Trọng Tu (`VanDaoEngine`, `LifeCycleManager`), Hành Đạo, Phù/Trận (`97` file), **`GemCombatRuntime` (`10` Ngọc Ấn)**, Đồng Hành (`59` file), Nghề #8 `linh` (`1.616` dòng), và Thú cưỡi Phi Kiếm / Liên Đài.
-- **Tái tạo thế giới & công cụ nội bộ:** Toàn bộ bản đồ 2.5D dựng lại bằng kho asset ở phiên [6b238796-fd6f-4979-b257-1cbd6aafb3d5](conversation://6b238796-fd6f-4979-b257-1cbd6aafb3d5) (`art-output/asset-vault-pilot-20261118/`) thông qua **Map Creation Studio** (`game/tools/map-creation-studio/`, bản R1 đã có sẵn trên `master` `08e321d61`, mở rộng lên R2/R3).
-
-### 1.2. Ranh giới Online vs Offline & Hạ tầng Backend 2 Tầng (`VPS + Supabase`)
-- **Online (Chủ động):**
-  - Thực chiến 2.5D thời gian thực 100% (giữ `WorldAutoFarmController` / `SmartAutoPatrolFSM` như công cụ trợ lực MMO ngắn hạn).
-  - Làm nghề trực tiếp (`0 Thể Lực`), đi Bí Cảnh/hoạt động, tương tác cốt truyện/Môn Phái và giao thương **Chợ Ký Gửi (thuế 10%, `10–15` ô, `48h`, cọc `2%`)**.
-  - **Thể Lực (`ClaimResourcePool.ts`, hồi đầy `24h`):** Phong cách *Where Winds Meet* — **chỉ trừ khi trả về tài nguyên/phần thưởng** (thắng Minigame Ngũ Căn, mở thưởng Bí Cảnh / Tinh Anh / Boss Vùng `1×..3×`; **nghề nghiệp KHÔNG tốn Thể Lực**).
-- **Offline (Tích lũy có trần `8 giờ = 28,800 giây`):**
-  - **Tu Luyện Cảm Ngộ:** Tắt game = mặc định vận công tu luyện theo **giây** (trần `8h = 1 Hoàn Mỹ Chu Thiên`); xóa bỏ ngồi thiền tăng theo giây online và kết toán thống nhất SAU khi restore xong toàn bộ manager.
-  - **Chờ mẻ nghề:** Đồng hồ chín chạy theo giờ thực, chín xong **dừng chờ thu hoạch** (xóa hết vòng auto lặp vô hạn và `GameManagerAutoFarmOps`).
-- **Hạ tầng Online 2 tầng (`Quyết định B`):**
-  - **Dedicated VPS (Authoritative WebSocket Server, nâng cấp `AuthoritativeGameServer.ts`):** Shard 2.5D (`15–20` dã ngoại / `40–50` thành trấn), Co-op 3p, Tỷ Thí 1v1, khóa **Tài nguyên hiếm `Shared`**, và **PvP Cướp Tiêu + Truy Nã Phạt Mức A**.
-  - **Supabase (Postgres + Auth + RPC):** Đăng nhập, Cloud Save CAS `v100+` (`public._check_save_payload`), World Chat, **Chợ Ký Gửi nguyên tử (`10%` thuế)**, **Server-Authoritative Outfit Gacha RPC (Full Model Swap)**.
-
-### 1.3. Luật Cốt Lõi Khóa Chặt (`2026-11-21` — `Zero-TBD`)
-- **Không có Vẫn Đạo tử vong / Trọng Tu (Ch. #7):** Đã bỏ hoàn toàn cơ chế chết mất nhân vật và Phế Công Trọng Tu; thua Lôi Đài Phá Cảnh chỉ lui về rèn lại và thử lại miễn phí `0` Thể Lực (vẫn giữ **Phẩm chất Phá Cảnh** & thử thách **Vô Trang Bị**).
-- **Trang Bị Tuyệt Đối & Tách Bộ × Bậc (Ch. #10, #11, #12):**
-  - *"Trang bị chỉ có thể được mua hoặc tạo ra."* Gỡ bỏ `equipmentRolls` khỏi toàn bộ Boss & Phó Bản Tuần.
-  - **Ngũ Căn `10..10,000`:** Tách đôi **Phẳng `×10`** + **Rating Giảm Dần theo $K_{\text{zone}}$ hàm mũ `×10`** (triệt tiêu nổ `O(n²)` ở `StatCalculator.ts`).
-  - **12 Bộ Trang Bị tách độc lập Bậc (`Cross-Tier Set Counting`):** Bất kỳ Bộ nào cũng rèn được ở mọi Bậc và cộng hưởng xuyên Bậc; `36` hiệu ứng `[2/4/6]` chạy thực trong `WorldCombatRuntime.ts` theo giây.
-  - **Bảo Thạch tinh gọn:** Bỏ hoàn toàn `GemCombatRuntime` (`10` Ngọc Ấn); giữ đúng **Trợ Rèn** (`ArtisanSystem`) + **Khảm 6 ô lấy Chỉ Số Bản Năng**.
-  - **Thú Cưỡi (`mount`):** Là **Ô Trang Bị thứ 7**, hoạt động thuần túy cộng chỉ số/`moveSpeed` (đã chốt nhân vật chạy bộ, bỏ anim cưỡi ngựa — xem [Mục #18](./18-asset-production-matrix.md)).
-- **Pool `34+1` Thiên Phú Đồng Trọng Số (`weight = 1`) (Ch. #9):** Bỏ phân bậc đẳng cấp; gồm `6` Công Kích + `6` Phòng Thủ + `6` Tu Luyện + `6` Giang Hồ + `10` cho 5 Nghề (`2` cái/nghề) + `1` Easter Egg **`Tư Chất Bình Phàm → Đại Trí Nhược Ngu`**.
-- **Gacha Ngoại Trang, UI 3 Tâm Pháp, Audio & Truy Nã (Ch. #5, #15, #16):** Gacha Ngoại Trang = **Full Model Swap 8 hướng** (Supabase RPC, `70/20/7.5/2.2/0.3%`, Pity `30/90/180`, Tơ Gấm, Lệnh Bài Ngoại Trang, `0` P2W); Khung **UI 3 Ô Tâm Pháp** thống nhất; Kiểm kê **`20` file Audio** (`12` ambient + `8` footstep) từ kho `6b238796`; Truy Nã Cướp Tiêu áp **Phạt Mức A**.
-
-### 1.4. Bảng Chuẩn Hóa Thuật Ngữ Lõi
-
-| Khái niệm cũ (`master`) | Tên mới (`Cao Võ Kiếm Hiệp`) | Bản chất & Luật vận hành |
-|---|---|---|
-| `CombatEntity.currentMp` *(hiển thị `qi`)* | **Nội Lực** *(thanh mana)* | Năng lượng tiêu hao khi tung chiêu thực chiến 2.5D, tự hồi nhanh trong trận. |
-| `cultivation` | **Cảm Ngộ khả dụng** *(`insightCurrent`)* | **Tiền tệ** nhận từ Tâm Pháp Tu Luyện lúc Offline & thiên tài địa bảo, tiêu mở nút **Tâm Pháp Chiến Đấu & Nghề**. |
-| `totalCultivationGained` | **Tổng Cảm Ngộ** *(`totalInsightGained`)* | **Chỉ tăng không giảm** để xác nhận mốc **Cảnh Giới** (tiêu Cảm Ngộ khả dụng không làm tụt cảnh giới). |
-| `ClaimResourcePool` *(hiện đang `8h`)* | **Thể Lực** *(sửa lên `24h`, WWM)* | Giới hạn nhịp nhận thưởng Online (Minigame Ngũ Căn, Bí Cảnh, Tinh Anh/Boss Vùng — **Nghề KHÔNG tốn**); chỉ trừ khi trả thưởng. |
-| *(Chưa tách biệt)* | **Kinh Nghiệm Võ Học** *(`combatExp`)* | Nhận từ thực chiến Online, nâng cấp Level **Tâm Pháp Chiến Đấu** & Đúc Thần Binh. |
-| *(Đa nghề cũ)* | **Kinh Nghiệm Nghề** *(`professionExp`)* | Nhận từ 5 Nghề Ngũ Hành Online, nâng bảng **Tâm Pháp Nghề**. |
-| *Chu Thiên cũ* | **Chu Thiên số nguyên** *(`8h/ngày`)* | **`60 giây = 1 Tiểu`**, **`60 Tiểu = 1 Đại` (`1h`)**, **`8 Đại = 1 Hoàn Mỹ Chu Thiên` (`8h`)**; không phạt đứt chuỗi. |
-| `WorldSectCatalog` (3 Tiên Tông) | **Môn Phái Võ Lâm (Kim Dung)** | Cái gốc của game: xuất phát **Vô Môn Vô Phái**, vào **1** phái (chỉ đổi qua **Phản Phái**), làm từng phái một với cơ chế riêng. |
+- **Phiên bản tài liệu:** **`v3.4 — Full 33 Active Skills, [Space] Thân Pháp & 14 Realtime Heart Methods`** *(Kế thừa trọn vẹn `v3.3` + đại tu hệ chiến đấu, toàn bộ `33` chiêu thức thực chiến & `14` Tâm Pháp thời gian thực: thu gọn kỹ năng chủ động về **2 ô `[1] Võ Kỹ (Auto)` + `[Space]` (`Digit2`/`Digit3`) `[Thân Pháp]`** có Force-Cancel `[Auto]`, lái hướng `WASD`, `0.28s`/`0.32s` i-frame và tích trữ đa lần; hoàn thiện đặc tả cơ chế + VFX 3D *Wandering Sword / Cổ Long* cho toàn bộ **`33` chiêu thức (`6` Cơ Bản Xuất Thân *Cao Cấp* + `23` `[Auto]` Bí Kíp + `4` `[Thân Pháp]`)** trên thư viện DAG **`41` quyển (`14` Tâm Pháp Nội Công + `27` Bí Kíp Võ Học, `198` nút, `41` bìa Ông Đồ)**; tách bạch tuyệt đối Thương Hội chỉ bán `Võ` Hậu Thiên (`240–320` Bạc, gồm *Truy Hồn Độc Tiêu* & *Kim Nhạn Công*) và `5` Bí Kíp `Tuyệt/Trấn` Giang Hồ (*Lăng Ba Vi Bộ*, *Mãn Thiên Hoa Vũ*, *Bạo Vũ Lê Hoa Châm*, *Thất Luật Đoạn Hồn Tiêu*, *Bích Hải Triều Sinh Khúc*) độc quyền Rương Bí Cảnh & Kỳ Ngộ `RQ-LEG-01..05`; khôi phục `Tốc Độ Đánh` (`60%..180%`, `200%` *Thái Huyền* Chủ), `Liên Kích ×1.5` (`1.5s/0.75s` ICD), và `5,280` lá song ngữ VI/EN)*
+- **Ngày cập nhật:** `2026-12-05`
+- **Phân quyền triển khai:** `1 Agent = 1 Mảng Duy Nhất` (`Owner 01..20`, xem [HO_SO_20_OWNER_AGENTS.md](../../reports/HO_SO_20_OWNER_AGENTS.md)).
+- **Mục đích:** Single Source of Truth duy nhất cho toàn bộ **`20` Chương + Phụ lục (`02A`, `08A`, `08B`, `11A`, `14A`, `15A`, `17A–17F`, `18A`, `18C`, `weapon-parry-animations`)**.
 
 ---
 
-## 2. Mục Lục `18` Mục (`17` Chương + Phụ Lục `02A`, `11A`, `15A`, `17A–17F` & Ma Trận Asset `18`) (`v2.2 — Code-Aligned`)
+## 1. Hiến Pháp Thiết Kế (`v3.4 — Attack Speed, 2-Slot Combat & 14 Realtime Heart Methods`)
+
+### 1.1. Bốn Trụ Cột Thuần Võ Hiệp
+1. **Khởi Tạo `6 Xuất Thân`, Thư Viện DAG `41` Quyển (`14` Tâm Pháp + `27` Bí Kíp), `33` Chiêu Thức & `[Space]` Thân Pháp (`v3.4`):**
+   - **Khởi tạo nhân vật:** Nền `Lục Căn = 0` + chọn `6` Xuất Thân cho `+10` điểm cố định, `1` Thiên Phú Xuất Thân, `12` diện mạo khóa cứng trên `28` GLB mô-đun, và `starterKit` Hậu Thiên (vũ khí + **`Cơ Bản Nội Công`** ở Ô Chủ + chiêu cơ bản Xuất Thân ở **`[1]`**, **`[Space]` / `[Q]`** trống). Tự quay ngầm `Ngộ + Phúc = 10` (`200/100`), `Lục Binh = 0`, `Ngũ Tính = 0`. **Thương Hội** bán `29` mặt hàng (CHỈ bán `5` Bí Kíp `Võ` Hậu Thiên `240–320` Bạc gồm *Ngự Phong Kiếm Quyết*, *Cuồng Phong Đao Pháp*, *Huyền Âm Tiêu Pháp*, *Truy Hồn Độc Tiêu*, *Kim Nhạn Công* + `2` Tâm Pháp *Huyền Âm Tâm Pháp*, *Thiên Nhận Quyết*; `5` Bí Kíp `Tuyệt/Trấn` Giang Hồ độc quyền Bí Cảnh & Kỳ Ngộ `RQ-LEG-01..05`).
+   - **Thư viện DAG thống nhất `41` quyển / `198` nút (`41` bìa sách Ông Đồ, `0` khóa môn phái, Tán Công `80%`, `0` `heartWeiLi`, `0` `EXCHANGE_PIANXIANG` trên Tâm Pháp):**
+     - **`14` Tâm Pháp Nội Công (`manualCategory: 'heart_method'`):** **CHỈ 14 quyển này** được lắp vào `1 Chủ + 1..3 Phụ` Vận Hành (`chuThienPerSec` Chủ `100%` / Phụ `33.3%` / Đã học `10%`), `0` chiêu chủ động, mang **`31` Thiên Phú chiến đấu thời gian thực** (1 Tân Thủ `co_ban_noi_cong`, 4 Thiếu Lâm gồm `thieu_lam_thien_tong_van_thu` [alias lưu cũ `thieu_lam_la_han_phuc_ma_cong`] / `kim_chung_trao` / `cuu_duong_cong` / `dich_can_kinh`, 4 Võ Đang `noi_dan_tam_phap` / `cuu_duong_cong` / `thai_cuc_than_cong` / `thuan_duong_vo_cuc`, và 5 Giang Hồ đủ Ngũ Tính gồm T5 `Thái Huyền Kinh` / `Vạn Độc Chân Kinh` / `Huyền Âm Tâm Pháp` / `Thiên Nhận Quyết` / `Quy Tức · Thần Chiếu Kinh`).
+     - **`27` Bí Kíp Võ Học (`manualCategory: 'martial_skill'`):** Không lắp Vận Hành (`0` Chu Thiên); mỗi quyển mở **1 chiêu thức `Lv 1..5`** (`10` Thiếu Lâm `bk_tl_*`, `7` Võ Đang `bk_vd_*`, `10` Giang Hồ) + các nút chỉ số / tinh thông binh khí vĩnh viễn.
+   - **Chiến đấu 2 Ô (`[1] Võ Kỹ` + `[Space]` Thân Pháp), `33` Chiêu Thức VFX 3D, Phản Kích `[Q]` Nội Tại & Tốc Độ Đánh (60Hz, `1 nhịp = 2.0s`):**
+     - **Chỉ 2 ô trang bị chủ động:** `[1] Auto` (`23` Bí Kíp `Võ/Tuyệt/Trấn` + `6` Chiêu Cơ Bản `3 MP`, `0s` CD *Cao Cấp* tại `2,700` lượt) và **`[Space]` (`Digit2`/`Digit3`) `[Thân Pháp]`** (`4` chiêu: *Kim Nhạn Công*, *Nhất Vĩ Độ Giang*, *Thê Vân Tung* `2` lần, *Lăng Ba Vi Bộ* `3` lần — Force-Cancel `[Auto]`, lái hướng `WASD`, `0.28s`/`0.32s` i-frame; `slot2`/`slot4` dọn `null`). **Cổng Nội Lực cứng:** thiếu MP dưới `effectiveMpCost` chặn `[Auto]` hoàn toàn (`0` fallback). **Phản Kích `[Q]` nội tại:** tự động kích hoạt CHỈ khi đeo `Thái Cực Kiếm Pháp` hoặc `Thái Cực Quyền` ở ô `[1]` cùng đúng binh khí (`Kim Chung Tráo` phản `15%` trực tiếp + vỡ khiên nổ AoE, không phải Parry).
+     - **`Tốc Độ Đánh` (`attackSpeed`):** Nền `100%`, giới hạn `60%..180%` (`200%` khi đặt `Thái Huyền Kinh` làm Chủ); `Thân Pháp × +0.08%`, dòng phụ `attackSpeedPct` (vũ khí/nhẫn/dây chuyền, `legacyStatKey: 'speed'`), bộ `Kinh Phong`, *Hầu Nhi Tửu* (`+10%`), Tâm Pháp; Hàn/Độc làm chậm tối đa `-40%` (miễn bởi `debuffImmune`/`coldPoisonSlowImmune`). Scale nhịp đánh `[Auto]` (sàn `0.22s`), `attackPoseDurationSec`, `contactDelaySec`, `vfxDelayMs`, `repeatHitSpec` và `animTimeScale` 3D (`1.0x` cho chiêu khác). **`Liên Kích` (`multiHitRate`):** đòn phụ `×1.5` có ICD `1.5s` (`0.75s` khi Chủ `Thái Huyền Kinh`).
+     - **Đường ống 9 bước & Quái V3.2:** An toàn `10 + stat`, `weaponWeiLi` (`0` `heartWeiLi`), sàn Nội Phòng `0.25 + armorPierceFraction`, lệch hệ `×0.67`, Bạo Kích `×1.5/1.8/2.3`, Sau lưng `×1.2` / Sườn `×1.1`, `HU_DUN <= 60% MaxHP`, Telegraph Vàng/Đỏ, `<30% HP` `idle_relaxed_03`, `0` `[Shift]` Dash, `EnemyStatsV3` (`17` mẫu / `36` bãi / `6` Hào Quang JX1 / Boss 2 Pha), `7` Bí Cảnh 3D, `5` Đại Boss Hoàng Kim.
+2. **Thế Giới Solo-First, 5-Port NPC, `Hộ Tiêu PvE` 3D, Chương 0 & Chợ P2P 1-Ví (`v3.3`):**
+   - **Khung NPC 5-Port (`NpcDialogueContracts.ts` / `NpcInteractionEngine.ts` / `NpcDialogOverlay.vue`):** `6` hồ sơ chuẩn (*Thương Hội, Lò Rèn, Mã Phu, Tổng Tiêu Đầu, Trạm Dịch, Sứ Giả Sơn Môn*) + hồ sơ dự phòng cho toàn bộ `59` NPC với đủ 5 cổng: **Đối Thoại Phân Nhánh**, **Tặng Quà `0..100` Hảo Cảm (`23` vật phẩm / `5` nhóm)**, **Tỷ Thí Hữu Nghị `1-HP`**, **Truyền Thụ Thuần Tâm Pháp Có Điều Kiện**, và **Dịch Vụ Chuyên Biệt**.
+   - **Chương 0 `"Sơ Nhập Giang Hồ"` (`PROLOGUE_01..PROLOGUE_06`, `PrologueGuideSystem.ts`):** 6 mốc hướng dẫn **không khóa khám phá** (`PROLOGUE_LOCKS_EXPLORATION = false`), gắn `[F]` **`Kim Tuyến Dẫn Lộ`** & phần thưởng Bạc / Tâm Đắc / Võ Học / Hạt giống, chạy song song cùng `4` Nhóm Nhiệm Vụ (`Ngày Nhàn Du 25..100`, `Tuần`, `Kỳ Ngộ` tự nhiên + `Dị Tượng`, `12/12 Thành Tựu`).
+   - **Hộ Tiêu PvE 3D (`ConvoyEscortRuntime.ts` / `EscortAgencyModal.vue`):** `3` tuyến Quan Đạo (`Thường Tiêu`, `Trân Bảo Tiêu`, `Mật Sổ Tiêu`, tiêu `30/50/70 Hoạt Lực`, hộ tống xe tiêu qua `2–3` đợt phục kích Sơn Tặc, `0` mất cọc khi vỡ xe; `Sát Khí` Dormant).
+   - **Môn Phái (`Rule A13`):** **`Thiếu Lâm` & `Võ Đang` Live** (bái nhập tại Sơn Môn, `0` sect-lock Xinfa, `5` Công Khóa Tự Động, `0` nút công vụ 0-phí, Tàng Kinh Các chỉ hiện Tâm Pháp, Thiếu Lâm Xuất Gia cấm rượu & cá `isMeat`) + **2 Trận Pháp Xuất Sư 3D** (`SectExitTrialRuntime.ts`, `0` nhánh `sectId`: *Thập Bát Đồng Nhân Trận* `3×6` phản `25%`; *Chân Võ Thất Tiệt Trận* `7` đạo sĩ chia sát thương `1/7` qua `EntityVitalsSystem.applySharedGroupDamage` + phản `10%`). **`Ngũ Độc`, `Đào Hoa Đảo`, `Cái Bang`** giữ nguyên khóa `"Chưa Mở"` (`17A–17F` bảo toàn).
+   - **Chợ Ký Gửi P2P 1-Ví Online (`Supabase RPC`) & `Tủ Y Phục`:** `8` endpoint Supabase thật (`sync_unified_player_wallet_v3`, `cancel_consignment_listing_v3`, `10%` thuế, `2%` cọc / `0%` Thương Gia, `3..8` ô Thành Tựu, `0` trần `1,500`/ngày cho P2P; khóa ở chế độ Guest). **`Tủ Y Phục` & Gacha** giữ nguyên khóa `"Chưa Mở"` (`0` drop).
+3. **`Chiến Bào Phổ`, Rèn Thật + `Đá Trợ Rèn`, Vân Tê Đảo `6` Ô & Minigame `Cầm Đài / Kỳ Bàn`:**
+   - **`Chiến Bào Phổ`:** `6` ô đa trang (`1..4` trang), khóa Cảnh Giới, `forgeUsesRemaining` (`0` Độ Bền); **Mã Phu** nâng Ngựa tuyến tính `10` bậc; **Rèn Thật** (+`Đá Trợ Rèn` → `12` Bộ v3.2 → EXP Công Tượng); `10` Bảo Thạch `3→1` `4` bậc.
+   - **Vân Tê Đảo `6` Ô Cố Định (`plot_1..plot_6`, `0` cấp đảo, `0` cuộn `an_si_*`):** `16` thảo dược thật (`16/16` icon) + `4` nông sản → `Lò Đan` (`18` Y Thuật) / `Độc Thất` (`6` Độc Thuật) / `Tửu Phường` (`6` Danh Tửu `60s` CD + `30m` `%` Chu Thiên); Câu Cá `5` loài `isMeat` & Nuôi Tằm `0` EXP.
+   - **Minigame `Cầm Đài` & `Kỳ Bàn` (`8h` CD, `15 Hoạt Lực`, sàn bảo đảm `60` EXP / `14` Tâm Trạng):**
+     - **`Cầm Đài` (`CamDaiRhythmEngine.ts` / `CamDaiMinigameModal.vue`):** Minigame **`Nhã Vận Cổ Cầm`** `6` làn nốt rơi dọc chuẩn WWM — tay trái **`S · D · F`** (*Cung · Thương · Giốc*) | tay phải **`J · K · L`** (*Chủy · Vũ · Biến Cung*), thẻ nốt chạm, dải lụa giữ dọc & hợp âm 2 làn *Song Âm*, theo `5` bản nhạc (`bgm001/002/004/007/012`), scale thưởng `60..90` EXP `cam_nghe` & `14..24` Tâm Trạng + `+1 amluat` + mở khóa BGM.
+     - **`Kỳ Bàn` (`KyBanGomokuEngine.ts` / `KyBanCaroModal.vue`):** Cờ Ngũ Tử / Caro `15×15` đấu AI, sàn bảo đảm `60` EXP / `14` Tâm Trạng (hòa `72 / 18`, thắng `90 / 22`), `+1 amkhi` & cuộn `wuXingRoll01` (`+0..2` Ngộ Tính).
+4. **Đột Phá Gọn + Màn Tối `BreakthroughFxLayer`, Luyện Thể Song Quỹ & `13 Minh Ký` Thuần Telemetry:**
+   - **Đột Phá Cảnh Giới:** Kiểm tra `>= 1` Lục Căn L0 đạt trần (`0` Liên Tầng, `0` Bát Mạch chặn, `0` bốc Thiên Phú Đột Phá), trình diễn điện ảnh màn tối tụ khí **`BreakthroughFxLayer.vue`** (gắn tại `App.vue`, tự bỏ qua nếu `reduced-motion`), rồi chốt tăng Cảnh Giới ngay đỉnh bùng sáng.
+   - **Luyện Thể 4 Chương** (*Tôi Cốt Bước 1 → Kỳ Kinh Bát Mạch Bước 2 → Cửu Chuyển / Ngũ Tạng / Kim Cang*) tiêu hao song quỹ **`Tâm Đắc` + `Võ Học` (`combatExp`, `vo-hoc.png`)**.
+   - **`13 Minh Ký`:** `100%` silent telemetry (`0` chỉ số L6, `0` thưởng nghề/offline/pity). Save `v3` `20` slice validators tách theo `userId`, flush `pagehide`/`beforeunload`/`visibilitychange`, UTC đơn điệu `>`.
+
+### 1.2. Ba Quỹ Tiêu Hao Độc Lập (`24h` + `Trà Đạo Chuyển Khí`: `-20%` phí, `<= 30%` đầu ra & đầu vào)
+
+| Quỹ (`24h` hồi riêng) | `poolMax` | Phạm vi hoạt động (`v3.3`) | Nuôi trực tiếp hệ nào? |
+|---|---:|---|---|
+| **Quỹ 1 — `Hoạt Lực`** (`activityEnergy`) | **`240`** | **Vân Tê Đảo 3D** (`6` ô trồng cố định) + **6 Lục Nghệ (`0..200`: Rèn đồ thật, Lò Đan, Độc Thất, Tửu Phường, Minigame `Cầm Đài` / `Kỳ Bàn` `8h` tốn `15 HL`)** + **Hộ Tiêu PvE 3D (`30/50/70 HL`)** | Đúc **6 Ô `Chiến Bào Phổ` + `12` Bộ v3.2 + Bảo Thạch `3→1`**; thuốc hồi HP/MP, giải độc, đan Lục Căn (`0/12`), độc chiến đấu; Danh Tửu buff `%` Chu Thiên `30m`; Bạc Hộ Tiêu |
+| **Quỹ 2 — `Tinh Lực`** (`cultivationSpirit`) | **`240`** | **Dưỡng Thành** (Luyện công tốn `-8` **Tâm Trạng**/lượt dưới hệ số `0.85×..1.20×`) | Cộng thẳng vào **Tầng 0 Chỉ Số Gốc (`Lục Căn`) & 6 Tinh Thông Vũ Khí (`Lục Binh`)** để mở khóa **Đột Phá (`>= 1` Lục Căn đạt trần)** |
+| **Quỹ 3 — `Thể Lực`** (`combatStamina`) | **`480..840`** | **Mở Rương Thưởng 7 Bí Cảnh 3D / Thủ Lĩnh / 5 Đại Boss Hoàng Kim (`1×..3×`)** *(vào đấu luôn `0` phí; thua/rút lui mất `0` Thể Lực)* | Kiếm **`Tâm Đắc` + `Võ Học` (`combatExp`)**, **Phôi Rèn, Thảo Dược, Bảo Thạch & Bí Kíp Giang Hồ Tán Tu** |
+
+> **Tên gọi thống nhất (`v3.3`):** Chỉ dùng **`Tâm Trạng`** (`moodScore: 0..100`) cho Dưỡng Thành; dùng thống nhất **`Võ Học`** (tooltip **`Kinh Nghiệm Võ Học`**, icon `vo-hoc.png`) cho `combatExp`; dành riêng **`Hào Khí`** cho **Cái Bang**.
+
+---
+
+## 2. Mục Lục `20` Chương & Phụ Lục (`v3.3 — Playable World & Combat`)
 
 | # | Cụm chức năng | Trạng thái | Tài liệu |
 |---|---|---|---|
-| 1 | Kiến trúc lõi, Vòng đời Online/Offline, Thời gian & Save `v100+` | ✅ Đã chốt (`v2.1`) | [01-core-loop-time-save.md](./01-core-loop-time-save.md) |
-| 2 | Đại Thế Giới 2.5D, Cổng `pathway`, Dịch Trạm WWM & Sinh Thái Tài Nguyên | ✅ Đã chốt (`v2.2`) | [02-world-portals-resources-map.md](./02-world-portals-resources-map.md) |
-| 02A | **Phụ Lục: Quy Hoạch Đại Thế Giới (`5` Thành Trấn · `10` Dã Ngoại · `4` Quan Đạo)** | ✅ Đã chốt (`v2.2`) | [02a-world-towns-routes-topology.md](./02a-world-towns-routes-topology.md) |
-| 3 | Trải Nghiệm Người Chơi, Dẫn Lộ Phong Ảnh, Tuần Tra & Chiến Báo | ✅ Đã chốt (`v2.1`) | [03-ux-navigation-patrol-telemetry.md](./03-ux-navigation-patrol-telemetry.md) |
-| 4 | Xóa Động Phủ, Cổng Boot `MainScene`, Giao Diện PC/PWA & Asset | ✅ Đã chốt (`v2.1`) | [04-dong-fu-ui-pwa-presentation.md](./04-dong-fu-ui-pwa-presentation.md) |
-| 5 | Tu Luyện Cảm Ngộ, Cảnh Giới Võ Lâm, 3 Tâm Pháp & Khung UI 3 Ô | ✅ Đã chốt (`v2.2`) | [05-cultivation-realms-heart-methods.md](./05-cultivation-realms-heart-methods.md) |
-| 6 | Luyện Thể 4 Chương, Kỳ Kinh Bát Mạch, `Quán Thể` Chủ Động & Ngũ Căn `×10` | ✅ Đã chốt (`v2.1`) | [06-body-meridians-ngucan.md](./06-body-meridians-ngucan.md) |
-| 7 | Lôi Đài Phá Cảnh 2.5D, Phẩm Chất Phá Cảnh & Gỡ Bỏ Vẫn Đạo / Trọng Tu | ✅ Đã chốt (`v2.1`) | [07-vandao-tribulation-breakthrough.md](./07-vandao-tribulation-breakthrough.md) |
-| 8 | 4 Hệ Võ Công, Hộp Tâm Pháp Chiến Đấu & Tiến Hóa Luật A13 | ✅ Đã chốt (`v2.1`) | [08-martial-arts-combat-heart-methods.md](./08-martial-arts-combat-heart-methods.md) |
-| 9 | Cây Nút Tâm Pháp, Bể Bị Động, Xóa Hành Đạo & `34+1` Thiên Phú `weight=1` | ✅ Đã chốt (`v2.2`) | [09-node-tree-hanhdao-talents.md](./09-node-tree-hanhdao-talents.md) |
-| 10 | Pipeline 2.5D, Chỉ Số `×10` & Rating $K_{\text{zone}}$ Hàm Mũ, 10 Phản Ứng | ✅ Đã chốt (`v2.2`) | [10-combat-pipeline-stats-elements.md](./10-combat-pipeline-stats-elements.md) |
-| 11 | Quái Vật, Bí Cảnh 2.5D, Gỡ `equipmentRolls` & Thể Lực `24h` | ✅ Đã chốt (`v2.2`) | [11-enemies-dungeons-drops-stamina.md](./11-enemies-dungeons-drops-stamina.md) |
-| 11A | **Phụ Lục: Hệ Quái Dã Ngoại, Quái Xanh/Vàng, Boss Sát Thủ & Đại Boss Hoàng Kim (JX1)** | ✅ Đã chốt (`v2.2`) | [11a-bestiary-mobs-bosses-jx1.md](./11a-bestiary-mobs-bosses-jx1.md) |
-| 12 | Trang Bị 7 Ô (+ Thú Cưỡi), 12 Bộ Tách Bậc & Bảo Thạch Tinh Gọn | ✅ Đã chốt (`v2.2`) | [12-equipment-sets-gems-bag.md](./12-equipment-sets-gems-bag.md) |
-| 13 | Đúc Thần Binh 4 Giai Đoạn × Minh Ký & Sửa Telemetry 2.5D | ✅ Đã chốt (`v2.2`) | [13-natal-weapon-mingji.md](./13-natal-weapon-mingji.md) |
-| 14 | 5 Nghề Ngũ Hành (Xóa `linh`), Tài Nguyên `Shared` & Chợ Ký Gửi (`10%`) | ✅ Đã chốt (`v2.2`) | [14-professions-production-market.md](./14-professions-production-market.md) |
-| 15 | Nhiệm Vụ Võ Lâm, Gacha Full Model (RPC), Thành Tựu, Danh Hiệu & 20 Audio | ✅ Đã chốt (`v2.3`) | [15-quests-gacha-achievements-audio.md](./15-quests-gacha-achievements-audio.md) |
-| 15A | **Phụ Lục: Hệ Thống `5` Tầng Nhiệm Vụ (`WQ` Chính Tuyến · `UQ` Phụ Duy Nhất · `RQ` Kỳ Ngộ Ngẫu Nhiên)** | ✅ Đã chốt (`v2.2`) | [15a-wuxia-quest-lines.md](./15a-wuxia-quest-lines.md) |
-| 16 | Hạ Tầng `VPS + Supabase`, Shard/Chợ, PvP Cướp Tiêu (Mức A) & Map Studio | ✅ Đã chốt (`v2.1`) | [16-multiplayer-and-map-studio.md](./16-multiplayer-and-map-studio.md) |
-| 17 | **Hệ Thống Môn Phái Võ Lâm (Kim Dung) — Trụ Cột Gốc Làm Từng Phái Một** | ✅ Đã chốt (`v2.6`) | [17-martial-sects-kim-dung.md](./17-martial-sects-kim-dung.md) |
-| 17A | **Phụ Lục: Bách Khoa Toàn Thư Toàn Bộ Môn Phái & Thế Lực Kim Dung (15 Bộ)** | ✅ Hoàn tất (`v2.1`) | [17a-kim-dung-sects-encyclopedia.md](./17a-kim-dung-sects-encyclopedia.md) |
-| 17B | **Phụ Lục: Đặc Tả Môn Phái #1 — Thiếu Lâm Tự (`Hành Kim · Chính Đạo` · `Vertical Slice Mẫu`)** | ✅ Đã chốt (`v2.2`) | [17b-sect-01-thieu-lam.md](./17b-sect-01-thieu-lam.md) |
-| 17C | **Phụ Lục: Đặc Tả Môn Phái #2 — Võ Đang Phái (`Hành Thổ · Chính Đạo`)** | ✅ Đã chốt (`v2.2`) | [17c-sect-02-vo-dang.md](./17c-sect-02-vo-dang.md) |
-| 17D | **Phụ Lục: Đặc Tả Môn Phái #3 — Ngũ Độc Giáo (`Hành Mộc · Tà Phái`)** | ✅ Đã chốt (`v2.2`) | [17d-sect-03-ngu-doc.md](./17d-sect-03-ngu-doc.md) |
-| 17E | **Phụ Lục: Đặc Tả Môn Phái #4 — Đào Hoa Đảo (`Hành Thủy · Trung Lập`)** | ✅ Đã chốt (`v2.2`) | [17e-sect-04-dao-hoa-dao.md](./17e-sect-04-dao-hoa-dao.md) |
-| 17F | **Phụ Lục: Đặc Tả Môn Phái #5 — Cái Bang (`Hành Hỏa · Chính / Giang Hồ`)** | ✅ Đã chốt (`v2.2`) | [17f-sect-05-cai-bang.md](./17f-sect-05-cai-bang.md) |
-| 18 | **Ma Trận Khớp & Sản Xuất Asset 2.5D (`5` Phái · Quái/Boss JX1 · Thế Giới · Tiêu Xa · Audio · VFX)** | ✅ Đã chốt (`v1.0`) | [18-asset-production-matrix.md](./18-asset-production-matrix.md) |
-| 18A | **Phụ Lục: Art Bible Chính Thức — Unified Wuxia 2.5D Cel Anime (`Panel C + Mẫu 3B`)** | ✅ Đã chốt (`v1.0`) | [18a-art-bible-anime-cel.md](./18a-art-bible-anime-cel.md) |
+| 1 | Kiến trúc lõi, 3 Quỹ (`poolMax`, `4A`), Offline `8h` (mọi nơi có Chủ) vs `24h`, Save Key theo User & **20 Slices (`v3`)** | ✅ `v3.2` | [01-core-loop-time-save.md](./01-core-loop-time-save.md) |
+| 2 | Đại Thế Giới WS3D (`12` bản đồ Live), `safeZoneBounds.ts`, Dịch Trạm, `4` Bến Thuyền & Màn Che 2 Chế Độ (`onCoveredSwap`) | ✅ `v3.3` | [02-world-portals-resources-map.md](./02-world-portals-resources-map.md) |
+| 02A | Phụ Lục: Quy Hoạch Đại Thế Giới (**`Vân Tê Đảo` (`1.B`)**, Thành Trấn · Dã Ngoại · Quan Đạo PvE) | ✅ `v3.1.2` | [02a-world-towns-routes-topology.md](./02a-world-towns-routes-topology.md) |
+| 3 | Trải Nghiệm Người Chơi, **`Kim Tuyến Dẫn Lộ` `[F]`**, Gió Thời Tiết Ngẫu Hứng, Tuần Tra & Chiến Báo | ✅ `v3.3` | [03-ux-navigation-patrol-telemetry.md](./03-ux-navigation-patrol-telemetry.md) |
+| 4 | **Hợp Đồng UI `v3.4` (Lục Giác `Lục Căn` 3 Tầng, 9-Slice Sạch, Tạo Nhân Vật Sạch, `41` Bìa Ông Đồ, `[Space]` Multi-Charge HUD, `Võ Học` & WS3D)** | ✅ `v3.4` | [04-dong-fu-ui-pwa-presentation.md](./04-dong-fu-ui-pwa-presentation.md) |
+| 5 | **Cảnh Giới (`60/120/200/300`) & `41` Quyển DAG `v3.4` (`14` Tâm Pháp + `27` Bí Kíp Võ Học · `198` Nút · `31` Thiên Phú Realtime)** | ✅ `v3.4` | [05-cultivation-realms-heart-methods.md](./05-cultivation-realms-heart-methods.md) |
+| 6 | Luyện Thể 4 Chương (Song Quỹ `Tâm Đắc + Võ Học`), Tôi Cốt Bước 1 → Bát Mạch `4` Bậc (`+8..32` Điều Khí) | ✅ `v3.2` | [06-body-meridians-ngucan.md](./06-body-meridians-ngucan.md) |
+| 7 | **Đột Phá Cảnh Giới Gọn (`>= 1` L0 Lục Căn) & Điện Ảnh Màn Tối `BreakthroughFxLayer.vue`** | ✅ `v3.3` | [07-vandao-tribulation-breakthrough.md](./07-vandao-tribulation-breakthrough.md) |
+| 8 | **Võ Kỹ Sống (`33` chiêu: `6` Cơ Bản *Cao Cấp* + `23` `[Auto]` + `4` `[Space]` Thân Pháp / `2` `[Q]` Nội Tại), `0` `[Shift]` Dash & VFX 3D** | ✅ `v3.4` | [08-martial-arts-combat-heart-methods.md](./08-martial-arts-combat-heart-methods.md) |
+| **08A** | **Phụ Lục: Toàn Bộ `14` Tâm Pháp & `27` Bí Kíp Võ Học (`33` Chiêu Thức `v3.4` DAG)** | ✅ `v3.4` | [08a-jianghu1-xinfa-skills-complete-port.md](./08a-jianghu1-xinfa-skills-complete-port.md) |
+| **08B** | **Phụ Lục: Bách Khoa Toàn Bộ Võ Học Kim Dung (`15` Bộ Tiểu Thuyết)** | ✅ `v3.2` | [08b-kim-dung-complete-martial-arts-compendium.md](./08b-kim-dung-complete-martial-arts-compendium.md) |
+| 9 | **Cây DAG `146` Nút, Tán Công `80%`, `6` Xuất Thân (`12` Diện Mạo & `6` Chiêu Cơ Bản) + `3` Bí Kíp Tán Tu Thương Hội** | ✅ `v3.3` | [09-node-tree-hanhdao-talents.md](./09-node-tree-hanhdao-talents.md) |
+| 10 | **Chỉ Số 7 Tầng, Sát Thương 9 Bước, `Cố Bản`/`Bồi Nguyên` Tick, Telegraph Vàng/Đỏ, Hào Quang JX1 & `applySharedGroupDamage`** | ✅ `v3.3` | [10-combat-pipeline-stats-elements.md](./10-combat-pipeline-stats-elements.md) |
+| 11 | **Quái `EnemyStatsV3` (`17` mẫu, `safeZoneBounds`), `6` Hào Quang JX1, Boss 2 Pha, `7` Bí Cảnh 3D & `5` Đại Boss `[Chỉ Đường]`** | ✅ `v3.3` | [11-enemies-dungeons-drops-stamina.md](./11-enemies-dungeons-drops-stamina.md) |
+| 11A | **Phụ Lục: Bảng Chỉ Số Quái `EnemyStatsV3`, `6` Hào Quang JX1 Live, `36` Bãi Quái & `5` Đại Boss Hoàng Kim** | ✅ `v3.3` | [11a-bestiary-mobs-bosses-jx1.md](./11a-bestiary-mobs-bosses-jx1.md) |
+| 12 | **`Chiến Bào Phổ` 6 Ô Đa Trang, `Mã Phu` Nâng Ngựa, Thương Hội `25` Món (`3` Bí Kíp Tán Tu), Rèn Bộ & Bảo Thạch `3→1`** | ✅ `v3.3` | [12-equipment-sets-gems-bag.md](./12-equipment-sets-gems-bag.md) |
+| 13 | 13 Minh Ký (`100%` Silent Telemetry `0` chỉ số L6 — xem Ch. #01/#10) & Đưa Thần Binh Về Legacy | ✅ `v3.1.1` | [13-natal-weapon-mingji.md](./13-natal-weapon-mingji.md) |
+| 14 | **`6` Lục Nghệ (`Cầm Đài` 6 Làn `S/D/F|J/K/L` / `Kỳ Bàn` 15×15 Caro), `Hộ Tiêu PvE` 3D (`3` Tuyến) & Chợ P2P 1-Ví Supabase** | ✅ `v3.3` | [14-professions-production-market.md](./14-professions-production-market.md) |
+| **14A** | **Phụ Lục: Danh Mục 16 Thảo Dược Thật, Trồng `Vườn Dược` & Công Thức Lò Đan (`Y`) / Độc Thất (`Độc`)** | ✅ `v3.2` | [14a-herbs-planting-alchemy-poison.md](./14a-herbs-planting-alchemy-poison.md) |
+| 15 | **Khung NPC 5-Port (Truyền Thụ Thuần Tâm Pháp), Chương 0 `"Sơ Nhập Giang Hồ"`, `4` Nhóm Nhiệm Vụ, `12/12` Thành Tựu & Audio** | ✅ `v3.3` | [15-quests-gacha-achievements-audio.md](./15-quests-gacha-achievements-audio.md) |
+| 15A | **Phụ Lục: Chương 0 `"Sơ Nhập Giang Hồ"` (`PROLOGUE_01..06`), Nhiệm Vụ Sandbox & Kỳ Ngộ Toàn Server** | ✅ `v3.3` | [15a-wuxia-quest-lines.md](./15a-wuxia-quest-lines.md) |
+| 16 | Hạ Tầng `Solo-First + Supabase`, `GhostSnapshotV31`, `homestead_snapshots` & `1A` Dormant `Sát Khí` | ✅ `v3.1.1` | [16-multiplayer-and-map-studio.md](./16-multiplayer-and-map-studio.md) |
+| 17 | **Môn Phái Rule A13: `Thiếu Lâm & Võ Đang` Live + `2` Trận Pháp Xuất Sư 3D (`SectExitTrialRuntime`), 3 Phái Khóa `"Chưa Mở"`** | ✅ `v3.3` | [17-martial-sects-kim-dung.md](./17-martial-sects-kim-dung.md) |
+| 17A | Phụ Lục: Bách Khoa Toàn Thư 15 Bộ Kim Dung | ✅ `v3.1.1` | [17a-kim-dung-sects-encyclopedia.md](./17a-kim-dung-sects-encyclopedia.md) |
+| 17B | Môn Phái #1 — Thiếu Lâm Tự (`Cương · Dương · Chính Đạo` — **Live**) | ✅ `v3.1.1` | [17b-sect-01-thieu-lam.md](./17b-sect-01-thieu-lam.md) |
+| 17C | Môn Phái #2 — Võ Đang Phái (`Nhu · Dương · Thái Cực · Chính Đạo` — **Live**) | ✅ `v3.1.1` | [17c-sect-02-vo-dang.md](./17c-sect-02-vo-dang.md) |
+| 17D | Môn Phái #3 — Ngũ Độc Giáo (`Độc · Âm · Tà Phái` — *Tạm khóa `"Chưa Mở"` ở UI Live*) | ✅ `v3.1.1` | [17d-sect-03-ngu-doc.md](./17d-sect-03-ngu-doc.md) |
+| 17E | Môn Phái #4 — Đào Hoa Đảo (`Âm · Nhu · Trung Lập` — *Tạm khóa `"Chưa Mở"` ở UI Live*) | ✅ `v3.1.1` | [17e-sect-04-dao-hoa-dao.md](./17e-sect-04-dao-hoa-dao.md) |
+| 17F | Môn Phái #5 — Cái Bang (`Cương · Dương · Chính / Giang Hồ` — *Tạm khóa `"Chưa Mở"` ở UI Live*) | ✅ `v3.1.1` | [17f-sect-05-cai-bang.md](./17f-sect-05-cai-bang.md) |
+| 18 | Ma Trận Sản Xuất Asset 3D WS3D (`28` GLB Mô-Đun, `wp_flute`/`wp_dagger`, `16` Bìa Ông Đồ, `6` SVG 9-Slice, Audio Flow) | ✅ `v3.3` | [18-asset-production-matrix.md](./18-asset-production-matrix.md) |
+| 18A | Art Bible Chính Thức — Unified Wuxia Cel Anime & WS3D (`46.0 × 28.52 px/m`) | ✅ `v3.3` | [18a-art-bible-anime-cel.md](./18a-art-bible-anime-cel.md) |
+| 18B | Quy Chuẩn Hoạt Ảnh `[Q] Cách Đỡ` (`0.15s`) & `Xử Quyết!` Theo `6` Khóa Vũ Khí | ✅ `v3.1.1` | [weapon-parry-animations.md](./weapon-parry-animations.md) |
+| 18C | **Hiến Pháp Mỹ Thuật Môi Trường HD-2D** (`10 Luật Cứng Vẽ Lại 127 Texture`, `Zero Pillow-Paste`, `Pilot A/B`) | ✅ `v3.1.2` | [18c-hd2d-environment-art-constitution.md](./18c-hd2d-environment-art-constitution.md) |
+| **19** | **Hệ Dưỡng Thành (*Tale of Wuxia `2.B`*): Quỹ `Tinh Lực (240)` & Tiêu Hao `Tâm Trạng (-8)`** | ✅ `v3.1.2` | [19-duong-thanh-tale-of-wuxia.md](./19-duong-thanh-tale-of-wuxia.md) |
+| **20** | **Vân Tê Đảo (`6` Ô Trồng Cố Định · `0` Cấp Đảo), `6` Lục Nghệ & Minigame `Cầm Đài` 6 Làn / `Kỳ Bàn` 15×15 Caro** | ✅ `v3.3` | [20-gia-vien-huu-nhan-3d.md](./20-gia-vien-huu-nhan-3d.md) |
+| **20A** | **Đặc Tả Chuẩn Minigame 6 Lục Nghệ & 3 Trạm Sản Xuất (Câu Cá 3D, Match-2 Dược, Match-3 Mỏ, Lộ Trình 3 Đợt)** | ✅ `v3.4` | [20a-luc-nghe-san-xuat-minigame-spec.md](./20a-luc-nghe-san-xuat-minigame-spec.md) |
 
 ---
 
-## 3. Tổng Kết Hoàn Tất 100% Thiết Kế Lõi (`Zero-TBD`) & Hạng Mục Hậu Kỳ / Art
+## 3. Lộ Trình Triển Khai Kỹ Thuật (`Phase V3.1 -> V3.3 Wave 38`)
 
-Toàn bộ các hạng mục thiết kế hệ thống của **17 Chương + Phụ lục `02A · 11A · 15A · 17A` & Trọn Bộ `5/5` Phái Ngũ Hành (`17B–17F`)** đều đã chốt xong **100% — Sẵn sàng triển khai Đợt 1**:
-- ✅ **Trọng Tu / Vẫn Đạo (Ch. #7):** Bỏ hoàn toàn.
-- ✅ **Khung UI 3 Ô Tâm Pháp (Ch. #5):** Đã khóa bố cục.
-- ✅ **Thiên Phú (Ch. #9):** Đã khóa `34+1` Thiên Phú đồng trọng số `weight = 1`, bỏ phân bậc, kèm `Tư Chất Bình Phàm → Đại Trí Nhược Ngu`.
-- ✅ **Bảo Thạch & 12 Bộ Trang Bị (Ch. #12):** Bỏ `GemCombatRuntime` (10 Ngọc Ấn), giữ 2 tác dụng sạch (Trợ Rèn + Khảm 6 ô); khóa **12 Bộ tách Bậc** (`Cross-Tier Set Counting`) + `36` hiệu ứng 2.5D Realtime.
-- ✅ **Gacha Ngoại Trang & Audio (Ch. #15):** Khóa **Full Model Swap 8 hướng** (RPC `70/20/7.5/2.2/0.3%`, Pity `30/90/180`, Tơ Gấm) + kiểm kê `20` file Audio `6b238796`.
-- ✅ **Chợ, Shard & PvP (Ch. #16):** Khóa Chợ `10–15` ô / `48h` / cọc `2%`, Shard `15–20` & `40–50`, PvP Truy Nã **Phạt Mức A**.
-
-Các hạng mục duy nhất còn lại thuộc nhóm **chủ động hoãn / sản xuất art / mở rộng dần theo bản cập nhật**:
-
-| Nguồn | Hạng mục Hậu Kỳ / Sản Xuất (`Deferred / Incremental`) | Ghi chú |
-|---|---|---|
-| Chương #4 | Giao diện **Mobile PWA Màn Hình Dọc (`Portrait`)** | `DEFERRED` — hoãn tới khi có thiết kế thao tác thuận tay riêng. |
-| Chương #12 | **Anim Cưỡi Ngựa cho Ô Trang Bị #7 (`mount`)** | **Đã chốt BỎ sản xuất anim cưỡi ngựa** ([Mục #18](./18-asset-production-matrix.md)): nhân vật chạy bộ trên bản đồ; Ô `mount` giữ làm trang bị cộng chỉ số / `moveSpeed` để không nhân đôi chi phí render cho toàn bộ ngoại trang Gacha. |
-| Chương #15 | Tuyển chọn & xuất gói **BGM Võ Lâm & SFX chiêu thức 2.5D** | Ngoài `20` file Ambient/Footstep đã trích ở VSK, `AssetBundles/audio` đã có sẵn **`903` file** (`40` BGM, `325` `skillsound`, `102` UI SFX, `110` footsteps…) — chỉ cần lọc xuất theo [Mục #18](./18-asset-production-matrix.md) khi vào Đợt 5. |
-| Chương #17, #17A–#17F | **Mở rộng thêm Phái #6 → N sau khi ra mắt Bộ `5/5` Ngũ Hành** | Đã chốt xong **100% `5/5` Phái Ngũ Hành Mở Màn**: **Thiếu Lâm (`17B` Kim) · Ngũ Độc (`17D` Mộc) · Đào Hoa Đảo (`17E` Thủy) · Cái Bang (`17F` Hỏa) · Võ Đang (`17C` Thổ)**; mở rộng thêm #6..N từ kho [17a-kim-dung-sects-encyclopedia.md](./17a-kim-dung-sects-encyclopedia.md) theo các bản cập nhật sau. |
-
----
-
-## 4. Lộ Trình Triển Khai Kỹ Thuật Đề Xuất (5 Đợt Theo Thứ Tự Phụ Thuộc)
-
-1. **Đợt 1 — Nền Lõi, Save `v100+` & Dọn Di Sản Tu Tiên:**
-   - Tách bạch Online/Offline (`OfflineProgressSystem` chạy **sau** manager restore, tách background-tab clamp khỏi `DEFAULT_MAX_OFFLINE_SECONDS = 8h`), `ClaimResourcePool = 24h`, Ngũ Căn `×10`/thập phân (`stores/player.ts:577`), `Quán Thể` chủ động, dọn `CultivationSystem` không reset về `0`.
-   - Rút bỏ Động Phủ (`re-wire sceneAdapter.reportReady` khỏi `MainScene.ts`), **xóa `VanDaoEngine` / `FateRiskCalculator` / `LifeCycleManager`**, trích xuất foundation types trước khi xóa `194` file Turn Battle/`CombatScene`, xóa `GemCombatRuntime.ts` & `GemCombatTypes.ts`, xóa `97` file Phù/Trận, `59` file Đồng Hành, `HanhDaoSystem`, `StageSystem`, Nghề #8 `linh` (`1.616` dòng), Phi Kiếm/Liên Đài; cập nhật SQL `public._check_save_payload` lên `v100+` (duy trì kiểm định `< 900KB` đã chia chunk ở `vite.config.ts`).
-2. **Đợt 2 — Hệ Thống Chiến Đấu 2.5D, Stat `×10` & Lôi Đài Phá Cảnh:**
-   - Triển khai **Flat `×10` + Hyperbolic Rating theo $K_{\text{zone}}$ hàm mũ `×10`** (`StatCalculator.ts` + `Armor.ts`); cài đặt **Pool `34+1` Thiên Phú đồng trọng số (`weight=1`, `TalentPassives` theo giây) + 12 Bộ tách Bậc (`36` `activeBonuses`)** cho `WorldCombatRuntime.ts` + gỡ `formationRole` khỏi `GemRegistry.ts`.
-   - Tháo khóa Rule A13 cũ (`cultivationPathIsolation.test.ts` + `Object.defineProperty pathwayId` + mở khóa 10 Phản Ứng); nối `NodeSystem` vào 4 Executor & UI 3 Ô Tâm Pháp; nối `TribulationPlayerSkillPort` + `savedOverworldAnchor` cho Lôi Đài Phá Cảnh; sửa `StatCap.ts` bỏ `shatteredThroughTurn`; gỡ `equipmentRolls` khỏi toàn bộ Boss/Phó Bản Tuần & nối `ClaimResourcePool` vào `DungeonSystem`.
-3. **Đợt 3 — Trang Bị 7 Ô, Đúc Thần Binh & Môn Phái Giai Đoạn 0:**
-   - Hoàn thiện 7 ô trang bị (thêm `mount`) & 12 Bộ tách Bậc (`Cross-Tier Set Counting`); sửa `getArtifactExperienceReward` / `normalizeArtifactProgress` cho Đúc Thần Binh 4 Giai Đoạn (5 phẩm) + khôi phục telemetry 2.5D cho 13 chữ Mệnh Văn (`WorldCombatSettlement.ts`).
-   - Dựng nền **`MartialSectSystem` / `MartialSectRegistry`** + trạng thái **Vô Môn Vô Phái** + khung **Phản Phái** (xóa `ngu_uan`, `kiem_tong`, `tran_nhac`), sẵn sàng triển khai từng Môn Phái Kim Dung một từ Phụ lục `17A`.
-4. **Đợt 4 — Kinh Tế 5 Nghề Ngũ Hành & Hạ Tầng Online `VPS + Supabase`:**
-   - Hợp nhất `WuXingProfessionSystem` cho 5 Nghề (*Thiết Tượng – Lâm Nông – Y Sư – Trù Sư – Tiêu Sư*; bổ sung timed mining/forge & minigame búa ở `ArtisanSystem.ts`); sửa `SpiritStoneLedger.ts` (gỡ cap ngày `market_sale`, thống nhất `UTC+0`).
-   - Triển khai **Dedicated VPS WebSocket Server (`AuthoritativeGameServer`)** cho Shards (`15–20` / `40–50`), Co-op (dùng Thể Lực `ClaimResourcePool`), 1v1 Duel, khóa Tài nguyên hiếm `Shared` và **PvP Cướp Tiêu + Truy Nã Phạt Mức A**; triển khai **Supabase RPC** cho Chợ Ký Gửi (thuế `10%`, `10–15` ô, `48h`, cọc `2%`) & Outfit Gacha (`Full Model Swap`).
-5. **Đợt 5 — Thế Giới Mới, Môn Phái Kim Dung #1..N, Nội Dung & Ngoại Trang:**
-   - Mở rộng **Map Creation Studio R2/R3** dựng lại bản đồ 2.5D theo [02a-world-towns-routes-topology.md](./02a-world-towns-routes-topology.md) (`5` Thành Trấn · `10` Dã Ngoại · `4` Quan Đạo) & phân bố quái/Boss JX1 ([11a-bestiary-mobs-bosses-jx1.md](./11a-bestiary-mobs-bosses-jx1.md)) từ kho [6b238796-fd6f-4979-b257-1cbd6aafb3d5](conversation://6b238796-fd6f-4979-b257-1cbd6aafb3d5) + Dịch Trạm WWM + `Guiding Wind`; kích hoạt `AchievementSystem`, giữ `Danh Hiệu`, làm mới Nhiệm vụ `5` tầng ([15a-wuxia-quest-lines.md](./15a-wuxia-quest-lines.md)) + Âm thanh (`audio-combat` 2.5D + `20` file Audio `6b238796`), và triển khai trọn bộ **5 Môn Phái Ngũ Hành Mở Màn** (**Thiếu Lâm [Kim, `17B`]** · **Ngũ Độc [Mộc, `17D`]** · **Đào Hoa Đảo [Thủy, `17E`]** · **Cái Bang [Hỏa, `17F`]** · **Võ Đang [Thổ, `17C`]**) trước khi mở thêm #6..N qua các bản cập nhật sau!
+1. **`Phase V3.1-0..4` (Nền Móng Đã Đóng):** Dọn sạch legacy Xianxia (`Phaser`, `NatalWeapon`, `Talisman`, `Formation`, `Ngũ Hành`), dựng `UnitStatAssembler` 7 tầng, 3 Quỹ độc lập `24h`, Vân Tê Đảo 3D, và hạ tầng Supabase CAS v3.
+2. **`Phase V3.2` — Contradiction Zero-Out (`19` Hạng Mục + Wave 33):** Chuẩn hóa `6 Xuất Thân`, Tâm Pháp DAG 5 bậc (`100%/33.3%/10%`), `Thiên Phú Tâm Pháp` `100%` trên Chủ/Phụ (`XinfaCombatEffectsV3`), `[Q]` tag `parry` (`0` Basic Guard), khóa chiến đấu, `Chiến Bào Phổ` khóa Cảnh Giới + `forgeUsesRemaining`, Rèn Thật + `Đá Trợ Rèn`, Chợ P2P 1-Ví Supabase (`8` endpoint), Vân Tê Đảo `6` ô cố định, `Thiếu Lâm & Võ Đang` tách rời `Xinfa`, `4` nhóm nhiệm vụ, `13 Minh Ký` silent telemetry, và `20` Save slices.
+3. **`Phase V3.3` — Playable World, Combat & Wave 35–38 Polish (Đã Đóng Trọn):** Thống nhất `Võ Học` (`vo-hoc.png`), quyển Tân Thủ duy nhất **`Cơ Bản Nội Công` (`co_ban_noi_cong`)** (`16` quyển / `146` nút DAG / `35` `Thiên Phú Tâm Pháp` + `16` bìa Ông Đồ), `6` chiêu cơ bản Xuất Thân tự lên cấp theo số lượt đánh (`0/100/300/900/2700 → Cao Cấp`, `70` chiêu sống / `13` `parry`, `0` chiêu rời), chuẩn hóa `Tiêu Binh` (ấn `"Tiêu"` v4 + bảo toàn `cam-nghe-seal.png`), gỡ bỏ hoàn toàn `[Shift]` Universal Dash & `Uy Lực Tâm Pháp` (`heartWeiLi`), nút `?` hướng dẫn góc bảng (`WuxiaHelpButton` + `panelHelp.*`) & tooltip 5 bậc hỏa hầu cụ thể (`0` chuỗi `1.00x..2.00x` trần) + mẹo tải võ hiệp định tính, `12` diện mạo Xuất Thân khóa cứng trên `28` GLB mô-đun + `wp_flute.glb` / `wp_dagger.glb`, vá cloth/rig 3D & tư thế `< 30% HP` `idle_relaxed_03`, thời tiết gió ngẫu hứng `Ws3dAmbientWindWeather`, kỹ năng chuẩn shader Three.js `.agents/skills/ws3d-vfx-shader-craft/SKILL.md` & sợi mảnh vàng-điện 1-mesh **`Kim Tuyến Dẫn Lộ`** `[F]` toàn tuyến không beacon/motes, `EnemyStatsV3` / `6` Hào Quang JX1 / Boss 2 Pha / Telegraph Vàng-Đỏ / `7` Bí Cảnh 3D / `5` Đại Boss Hoàng Kim, `BreakthroughFxLayer.vue`, `2` Trận Pháp Xuất Sư 3D Rule A13, giao diện Hồng Mộc WWM **`Cầm Đài`** 6 làn (`S · D · F | J · K · L`, `CamDaiGuqinStage`) & `Kỳ Bàn` 15×15 Caro, biểu đồ Lục Giác `Lục Căn` 3 tầng, bộ nút/thanh trượt 9-slice sạch không sọc, chuỗi VFX Chiến Bại / Dịch Chuyển / Về Vân Tê Đảo, Khung NPC 5-Port truyền thụ thuần Tâm Pháp, `Hộ Tiêu PvE` 3D, Chương 0 `"Sơ Nhập Giang Hồ"`, và `4,962` lá song ngữ VI/EN (`0` `|`).

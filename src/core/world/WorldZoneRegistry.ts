@@ -7,6 +7,10 @@ import type {
   ZonePortalDef,
 } from './WorldMapContract'
 import type { ZoneId } from '../foundation/ids'
+import {
+  getDungeonInstanceGroundManifest,
+  getDungeonInstanceZoneDef,
+} from './dungeonInstanceZones'
 
 export interface SyntheticZoneRegistration {
   readonly zoneId: ZoneId
@@ -60,11 +64,15 @@ export function unregisterSyntheticZone(zoneId: ZoneId): void {
 }
 
 export function getWorldZone(zoneId: ZoneId): WorldZoneDef | undefined {
-  return zoneCatalog.get(zoneId)
+  return zoneCatalog.get(zoneId) ?? getDungeonInstanceZoneDef(zoneId)
+}
+
+export function getResolvedWorldZone(zoneId: ZoneId): WorldZoneDef | undefined {
+  return getWorldZone(zoneId)
 }
 
 export function getZoneGroundManifest(zoneId: ZoneId): WorldZoneGroundManifestDef | undefined {
-  return groundManifestCatalog.get(zoneId)
+  return groundManifestCatalog.get(zoneId) ?? getDungeonInstanceGroundManifest(zoneId)
 }
 
 export function has25dGroundForZone(zone: {
@@ -75,7 +83,7 @@ export function has25dGroundForZone(zone: {
   if (!zone.id) {
     return false
   }
-  const manifest = groundManifestCatalog.get(zone.id)
+  const manifest = getZoneGroundManifest(zone.id)
   if (!manifest || manifest.walkableSurfaces.length === 0) {
     return false
   }
@@ -83,7 +91,7 @@ export function has25dGroundForZone(zone: {
 }
 
 export function getZonePortals(zoneId: ZoneId): readonly ZonePortalDef[] {
-  return zoneCatalog.get(zoneId)?.portals ?? []
+  return getWorldZone(zoneId)?.portals ?? []
 }
 
 export function listProductionZoneIds(): readonly ZoneId[] {

@@ -20,6 +20,96 @@
       "lenses": ["ownership", "save-integrity", "extensibility-intake", "boundary-security"]
     },
     {
+      "pattern": "src/core/kernel/**",
+      "layer": "foundation",
+      "risk": "high",
+      "lenses": ["runtime-wiring", "ownership", "lifecycle-time", "save-integrity", "extensibility-intake"]
+    },
+    {
+      "pattern": "src/core/pianxiang/**",
+      "layer": "domain",
+      "risk": "high",
+      "lenses": ["ownership", "domain-economy", "extensibility-intake"]
+    },
+    {
+      "pattern": "src/core/xinfa/**",
+      "layer": "domain",
+      "risk": "high",
+      "lenses": ["ownership", "save-integrity", "domain-economy", "extensibility-intake"]
+    },
+    {
+      "pattern": "src/core/ky-ngo/**",
+      "layer": "domain",
+      "risk": "high",
+      "lenses": ["ownership", "lifecycle-time", "save-integrity", "domain-economy", "online-authority"]
+    },
+    {
+      "pattern": "src/data/character/**",
+      "layer": "data",
+      "risk": "medium",
+      "lenses": ["domain-economy", "extensibility-intake", "boundary-security"]
+    },
+    {
+      "pattern": "src/data/xinfa/**",
+      "layer": "data",
+      "risk": "medium",
+      "lenses": ["domain-economy", "extensibility-intake", "boundary-security"]
+    },
+    {
+      "pattern": "src/core/mingji/**",
+      "layer": "domain",
+      "risk": "high",
+      "lenses": ["runtime-wiring", "ownership", "save-integrity", "domain-economy"]
+    },
+    {
+      "pattern": "src/core/duong-thanh/**",
+      "layer": "domain",
+      "risk": "high",
+      "lenses": ["ownership", "lifecycle-time", "save-integrity", "domain-economy"]
+    },
+    {
+      "pattern": "src/core/homestead/**",
+      "layer": "domain",
+      "risk": "high",
+      "lenses": ["runtime-wiring", "ownership", "lifecycle-time", "save-integrity", "domain-economy"]
+    },
+    {
+      "pattern": "src/core/six-arts/**",
+      "layer": "domain",
+      "risk": "high",
+      "lenses": ["ownership", "lifecycle-time", "save-integrity", "domain-economy"]
+    },
+    {
+      "pattern": "src/services/firebase/**",
+      "layer": "orchestration",
+      "risk": "high",
+      "lenses": ["ownership", "save-integrity", "boundary-security", "online-authority"]
+    },
+    {
+      "pattern": "src/services/supabase/**",
+      "layer": "orchestration",
+      "risk": "high",
+      "lenses": ["ownership", "save-integrity", "boundary-security", "online-authority"]
+    },
+    {
+      "pattern": "src/services/auth/**",
+      "layer": "orchestration",
+      "risk": "high",
+      "lenses": ["ownership", "save-integrity", "boundary-security"]
+    },
+    {
+      "pattern": "src/composables/**",
+      "layer": "presentation",
+      "risk": "medium",
+      "lenses": ["runtime-wiring", "lifecycle-time", "presentation-boundary"]
+    },
+    {
+      "pattern": "legacy/**",
+      "layer": "docs",
+      "risk": "none",
+      "lenses": []
+    },
+    {
       "pattern": "src/core/idle/**",
       "layer": "domain",
       "risk": "high",
@@ -33,12 +123,6 @@
     },
     {
       "pattern": "src/core/combat/**",
-      "layer": "domain",
-      "risk": "high",
-      "lenses": ["ownership", "domain-economy", "extensibility-intake"]
-    },
-    {
-      "pattern": "src/core/reaction/**",
       "layer": "domain",
       "risk": "high",
       "lenses": ["ownership", "domain-economy", "extensibility-intake"]
@@ -84,6 +168,12 @@
       "layer": "systems",
       "risk": "high",
       "lenses": ["runtime-wiring", "ownership", "lifecycle-time", "save-integrity", "domain-economy", "extensibility-intake"]
+    },
+    {
+      "pattern": "src/core/character/**",
+      "layer": "domain",
+      "risk": "medium",
+      "lenses": ["ownership", "save-integrity", "extensibility-intake"]
     },
     {
       "pattern": "src/core/talent/**",
@@ -164,6 +254,12 @@
       "lenses": ["runtime-wiring", "ownership", "lifecycle-time", "save-integrity", "domain-economy"]
     },
     {
+      "pattern": "src/core/convoy/**",
+      "layer": "systems",
+      "risk": "high",
+      "lenses": ["runtime-wiring", "ownership", "lifecycle-time", "save-integrity", "domain-economy"]
+    },
+    {
       "pattern": "src/core/multiplayer/**",
       "layer": "systems",
       "risk": "high",
@@ -198,12 +294,6 @@
       "layer": "data",
       "risk": "medium",
       "lenses": ["extensibility-intake", "boundary-security"]
-    },
-    {
-      "pattern": "src/data/reaction/**",
-      "layer": "data",
-      "risk": "medium",
-      "lenses": ["domain-economy", "extensibility-intake", "boundary-security"]
     },
     {
       "pattern": "src/data/martial-arts/**",
@@ -284,6 +374,12 @@
       "lenses": ["extensibility-intake", "boundary-security"]
     },
     {
+      "pattern": "src/data/npcs/**",
+      "layer": "data",
+      "risk": "medium",
+      "lenses": ["domain-economy", "extensibility-intake", "boundary-security"]
+    },
+    {
       "pattern": "src/locales/**",
       "layer": "data",
       "risk": "low",
@@ -294,12 +390,6 @@
       "layer": "orchestration",
       "risk": "high",
       "lenses": ["runtime-wiring", "ownership", "lifecycle-time", "presentation-boundary"]
-    },
-    {
-      "pattern": "src/game/breakthrough/**",
-      "layer": "presentation",
-      "risk": "high",
-      "lenses": ["runtime-wiring", "lifecycle-time", "presentation-boundary", "extensibility-intake"]
     },
     {
       "pattern": "src/game/**",
@@ -326,12 +416,6 @@
       "lenses": ["runtime-wiring", "presentation-boundary"]
     },
     {
-      "pattern": "src/components/natal-weapon/**",
-      "layer": "presentation",
-      "risk": "medium",
-      "lenses": ["runtime-wiring", "presentation-boundary"]
-    },
-    {
       "pattern": "src/components/profession/**",
       "layer": "presentation",
       "risk": "medium",
@@ -350,6 +434,18 @@
       "lenses": ["runtime-wiring", "presentation-boundary"]
     },
     {
+      "pattern": "src/components/convoy/**",
+      "layer": "presentation",
+      "risk": "medium",
+      "lenses": ["runtime-wiring", "presentation-boundary"]
+    },
+    {
+      "pattern": "src/components/fx/**",
+      "layer": "presentation",
+      "risk": "medium",
+      "lenses": ["runtime-wiring", "lifecycle-time", "presentation-boundary"]
+    },
+    {
       "pattern": "src/components/multiplayer/**",
       "layer": "presentation",
       "risk": "medium",
@@ -360,6 +456,54 @@
       "layer": "presentation",
       "risk": "high",
       "lenses": ["runtime-wiring", "lifecycle-time", "presentation-boundary"]
+    },
+    {
+      "pattern": "src/components/homestead/**",
+      "layer": "presentation",
+      "risk": "medium",
+      "lenses": ["runtime-wiring", "presentation-boundary"]
+    },
+    {
+      "pattern": "src/ui/**",
+      "layer": "presentation",
+      "risk": "medium",
+      "lenses": ["presentation-boundary", "extensibility-intake"]
+    },
+    {
+      "pattern": "src/assets/**",
+      "layer": "presentation",
+      "risk": "low",
+      "lenses": ["presentation-boundary", "extensibility-intake"]
+    },
+    {
+      "pattern": "src/components/common/**",
+      "layer": "presentation",
+      "risk": "medium",
+      "lenses": ["runtime-wiring", "presentation-boundary", "extensibility-intake"]
+    },
+    {
+      "pattern": "src/components/shell/**",
+      "layer": "presentation",
+      "risk": "high",
+      "lenses": ["runtime-wiring", "lifecycle-time", "presentation-boundary"]
+    },
+    {
+      "pattern": "src/components/world/**",
+      "layer": "presentation",
+      "risk": "high",
+      "lenses": ["runtime-wiring", "lifecycle-time", "presentation-boundary"]
+    },
+    {
+      "pattern": "src/components/onboarding/**",
+      "layer": "presentation",
+      "risk": "medium",
+      "lenses": ["runtime-wiring", "presentation-boundary"]
+    },
+    {
+      "pattern": "src/components/scenes/login/**",
+      "layer": "presentation",
+      "risk": "medium",
+      "lenses": ["runtime-wiring", "presentation-boundary"]
     },
     {
       "pattern": "src/components/**",
@@ -420,6 +564,24 @@
       "layer": "tooling",
       "risk": "low",
       "lenses": ["boundary-security", "extensibility-intake"]
+    },
+    {
+      "pattern": "scripts/audio/**",
+      "layer": "tooling",
+      "risk": "low",
+      "lenses": ["boundary-security", "extensibility-intake"]
+    },
+    {
+      "pattern": "scripts/ui/**",
+      "layer": "tooling",
+      "risk": "low",
+      "lenses": ["boundary-security", "extensibility-intake"]
+    },
+    {
+      "pattern": "scripts/data/**",
+      "layer": "tooling",
+      "risk": "low",
+      "lenses": ["domain-economy", "extensibility-intake"]
     },
     {
       "pattern": "scripts/*",
@@ -558,6 +720,30 @@
       "layer": "config",
       "risk": "low",
       "lenses": ["runtime-wiring"]
+    },
+    {
+      "pattern": "firebase.json",
+      "layer": "config",
+      "risk": "low",
+      "lenses": ["runtime-wiring", "boundary-security"]
+    },
+    {
+      "pattern": "firestore.rules",
+      "layer": "config",
+      "risk": "high",
+      "lenses": ["save-integrity", "boundary-security", "online-authority"]
+    },
+    {
+      "pattern": "firestore.indexes.json",
+      "layer": "config",
+      "risk": "low",
+      "lenses": ["runtime-wiring", "boundary-security"]
+    },
+    {
+      "pattern": ".firebaserc",
+      "layer": "config",
+      "risk": "low",
+      "lenses": ["runtime-wiring", "boundary-security"]
     },
     {
       "pattern": "supabase/**",

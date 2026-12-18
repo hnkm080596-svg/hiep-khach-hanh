@@ -201,12 +201,12 @@ export const MING_JI_INSCRIPTIONS: Readonly<Record<MingJiCharacterId, MingJiInsc
     makeMingJiMod('tinh', 'ailmentPotencyRating', { flat: 85 }, 'pot'),
   ]),
   khi: makeInscription('khi', 'Khi', 'profession', [
-    makeMingJiMod('khi', 'metalPenetration', { flat: 8 }, 'mpen'),
+    makeMingJiMod('khi', 'chanceToIgnoreResistance', { flat: 0.08 }, 'apen'),
     makeMingJiMod('khi', 'might', { flat: 65 }, 'might'),
   ]),
   khoang: makeInscription('khoang', 'Khoang', 'profession', [
     makeMingJiMod('khoang', 'defense', { flat: 55 }, 'def'),
-    makeMingJiMod('khoang', 'maxEarthArmor', { flat: 180 }, 'ea'),
+    makeMingJiMod('khoang', 'wardMax', { flat: 180 }, 'ward'),
   ]),
   lam: makeInscription('lam', 'Lam', 'profession', [
     makeMingJiMod('lam', 'hpRegenPerSecond', { flat: 18 }, 'hpreg'),

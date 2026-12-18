@@ -156,7 +156,7 @@ describe('Phase 1 core contracts and Zod schemas', () => {
       combatCommandSchema.safeParse({ kind: 'cast_skill', slotId: 'special', aimPoint: { x: 10, y: 20 } })
         .success,
     ).toBe(true)
-    expect(combatCommandSchema.safeParse({ kind: 'parry' }).success).toBe(true)
+    expect(combatCommandSchema.safeParse({ kind: 'parry' }).success).toBe(false)
     expect(combatCommandSchema.safeParse({ kind: 'toggle_rest', active: true }).success).toBe(true)
     expect(combatCommandSchema.safeParse({ kind: 'unknown_cmd' }).success).toBe(false)
     expect(VFX3D_MESH_KINDS.length).toBe(7)

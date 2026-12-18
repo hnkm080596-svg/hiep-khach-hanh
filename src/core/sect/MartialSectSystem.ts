@@ -57,6 +57,9 @@ export function advanceSectEntryTrial(
 ): SectActionOutcome {
   const mod = registry.get(sectId)
   if (!mod) return { ok: false, reason: 'unknown_sect' }
+  if (mod.identity.availability === 'locked_coming_soon') {
+    return { ok: false, reason: 'sect_not_open_yet' }
+  }
   const prev = sectSlice.trialProgressBySect[sectId] ?? { stepsCompleted: 0, completed: false }
   const maxSteps = Math.max(1, mod.entryTrial.trialQuestIds.length)
   const nextSteps = Math.min(maxSteps, prev.stepsCompleted + Math.max(1, Math.trunc(steps)))
@@ -76,6 +79,7 @@ export function enrollIntoSect(input: {
   readonly registry: MartialSectRegistry
   readonly sectId: string
   readonly nowMs: number
+  readonly currentZoneId?: string
   readonly branch?: string
   readonly starterCombatKitId?: string
 }): SectActionOutcome {
@@ -83,6 +87,9 @@ export function enrollIntoSect(input: {
   if (sectSlice.activeSectId !== null) return { ok: false, reason: 'already_in_sect' }
   const mod = registry.get(sectId)
   if (!mod) return { ok: false, reason: 'unknown_sect' }
+  if (mod.identity.availability === 'locked_coming_soon') {
+    return { ok: false, reason: 'sect_not_open_yet' }
+  }
   if (new Set(sectSlice.betrayalRecords.map((b) => b.sectId)).has(sectId)) {
     return { ok: false, reason: 'betrayed_sect_barred' }
   }
@@ -92,12 +99,11 @@ export function enrollIntoSect(input: {
   if (mod.identity.alignment === 'orthodox' && sectSlice.satKhi > 0) {
     return { ok: false, reason: 'sat_khi_must_be_zero' }
   }
-  const trial = sectSlice.trialProgressBySect[sectId]
-  if (!trial?.completed) {
-    return { ok: false, reason: 'entry_trial_incomplete' }
+  if (input.currentZoneId !== undefined && input.currentZoneId !== mod.identity.hubZoneId) {
+    return { ok: false, reason: 'must_visit_sect_mountain_gate' }
   }
-
-  const chosenBranch = input.branch ?? trial.selectedBranch
+  const trial = sectSlice.trialProgressBySect[sectId]
+  const chosenBranch = input.branch ?? trial?.selectedBranch
   const starterBox =
     input.starterCombatKitId && mod.heartMethods.combatHeartMethodIds.includes(input.starterCombatKitId)
       ? input.starterCombatKitId
@@ -230,19 +236,43 @@ export function performActiveSectDuty(input: {
   readonly sectSlice: SectSlice
   readonly registry: MartialSectRegistry
   readonly wallNowMs: number
+  readonly availableActivityEnergy?: number
+  readonly ownedV3ScrollIds?: readonly string[]
+  readonly activePassiveIds?: readonly string[]
 }): SectActionOutcome {
-  const { dutyId, params, playerSlice, progressionSlice, sectSlice, registry, wallNowMs } = input
+  const {
+    dutyId,
+    params,
+    playerSlice,
+    progressionSlice,
+    sectSlice,
+    registry,
+    wallNowMs,
+    availableActivityEnergy,
+    ownedV3ScrollIds,
+    activePassiveIds,
+  } = input
   const sectId = sectSlice.activeSectId
   if (!sectId) return { ok: false, reason: 'not_in_sect' }
   const mod = registry.get(sectId)
   if (!mod?.handleModuleDuty) return { ok: false, reason: 'unsupported_duty' }
   const state = sectSlice.sectStateById[sectId] ?? {}
+  const ranks = getSectBranchRanks(mod, state)
+  const currentRankIndex = Math.max(0, ranks.findIndex((r) => r.rankId === sectSlice.rankId))
+  const effectiveEquippedPassives =
+    activePassiveIds && activePassiveIds.length > 0
+      ? Array.from(new Set([...activePassiveIds, ...progressionSlice.equippedPassiveIds]))
+      : progressionSlice.equippedPassiveIds
   const res = mod.handleModuleDuty(dutyId, params, state, {
     satKhi: sectSlice.satKhi,
     wallNowMs,
     rankId: sectSlice.rankId,
+    currentRankIndex,
+    contribution: sectSlice.contribution,
+    ...(availableActivityEnergy !== undefined ? { availableActivityEnergy } : {}),
+    ownedV3ScrollIds,
     unlockedPassiveIds: progressionSlice.unlockedPassiveIds,
-    equippedPassiveIds: progressionSlice.equippedPassiveIds,
+    equippedPassiveIds: effectiveEquippedPassives,
   })
   if (!res.ok) return { ok: false, reason: res.reason }
 
@@ -252,7 +282,14 @@ export function performActiveSectDuty(input: {
     sectId,
     rankId: sectSlice.rankId,
     contribution: sectSlice.contribution,
-    gauge: evaluateActiveSectCombatGauge(sectSlice, progressionSlice, registry),
+    ...(typeof res.moodRecoveryDelta === 'number' && res.moodRecoveryDelta > 0
+      ? { moodRecoveryDelta: res.moodRecoveryDelta }
+      : {}),
+    ...(typeof res.activityEnergyCost === 'number' && res.activityEnergyCost > 0
+      ? { activityEnergyCost: res.activityEnergyCost }
+      : {}),
+    ...(res.unlockedV3ScrollId ? { unlockedV3ScrollId: res.unlockedV3ScrollId } : {}),
+    gauge: evaluateActiveSectCombatGauge(sectSlice, progressionSlice, registry, activePassiveIds, wallNowMs),
   }
 }
 
@@ -260,6 +297,7 @@ export function evaluateEquippedPassiveWeights(
   sectSlice: SectSlice,
   progressionSlice: ProgressionSlice,
   registry: MartialSectRegistry,
+  activePassiveIds?: readonly string[],
 ): number {
   const sectId = sectSlice.activeSectId
   if (!sectId) return 0
@@ -267,13 +305,19 @@ export function evaluateEquippedPassiveWeights(
   const hook = mod?.ports.passiveWeightHook?.evaluatePassiveWeight
   if (!hook) return 0
   const state = sectSlice.sectStateById[sectId] ?? {}
-  return progressionSlice.equippedPassiveIds.reduce((sum, id) => sum + Math.max(0, hook(id, state)), 0)
+  const passivePool =
+    activePassiveIds && activePassiveIds.length > 0
+      ? Array.from(new Set([...activePassiveIds, ...progressionSlice.equippedPassiveIds]))
+      : progressionSlice.equippedPassiveIds
+  return passivePool.reduce((sum, id) => sum + Math.max(0, hook(id, state)), 0)
 }
 
 export function evaluateActiveSectCombatGauge(
   sectSlice: SectSlice,
   progressionSlice: ProgressionSlice,
   registry: MartialSectRegistry,
+  activePassiveIds?: readonly string[],
+  wallNowMs?: number,
 ): SectCombatGaugeSnapshot {
   const sectId = sectSlice.activeSectId
   if (!sectId) return SECTLESS_GAUGE_SNAPSHOT
@@ -281,8 +325,17 @@ export function evaluateActiveSectCombatGauge(
   const hook = mod?.ports.combatGaugeHook?.evaluateCombatGauge
   if (!hook) return { ...SECTLESS_GAUGE_SNAPSHOT, sectId }
   const state = sectSlice.sectStateById[sectId] ?? {}
-  const activePassiveWeight = evaluateEquippedPassiveWeights(sectSlice, progressionSlice, registry)
-  return hook(state, { satKhi: sectSlice.satKhi, activePassiveWeight })
+  const activePassiveWeight = evaluateEquippedPassiveWeights(
+    sectSlice,
+    progressionSlice,
+    registry,
+    activePassiveIds,
+  )
+  return hook(state, {
+    satKhi: sectSlice.satKhi,
+    activePassiveWeight,
+    ...(wallNowMs !== undefined ? { wallNowMs } : {}),
+  })
 }
 
 export function isSectBranchNodeAllowed(
@@ -361,11 +414,12 @@ export function collectSectCombatStatModifiers(
   sectSlice: SectSlice | undefined,
   progressionSlice: ProgressionSlice,
   registry: MartialSectRegistry | undefined,
+  activePassiveIds?: readonly string[],
 ): { readonly gauge: SectCombatGaugeSnapshot; readonly modifiers: StatModifier[] } {
   if (!sectSlice || !registry) {
     return { gauge: SECTLESS_GAUGE_SNAPSHOT, modifiers: [] }
   }
-  const gauge = evaluateActiveSectCombatGauge(sectSlice, progressionSlice, registry)
+  const gauge = evaluateActiveSectCombatGauge(sectSlice, progressionSlice, registry, activePassiveIds)
   const modifiers: StatModifier[] = []
   if (gauge.critDamagePenaltyFraction > 0) {
     modifiers.push({

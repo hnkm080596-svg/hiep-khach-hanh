@@ -1,5 +1,5 @@
 // Zero-GC 3D VFX controller for Vo Dang #1: Thai Cuc Vo Chieu (wudang_thai_cuc_vo_chieu, sword).
-// Executes world-aligned two-sided Lac Anh chest-high midway Taiji open -> world-lateral Yin/Yang half-mesh bisect cleave, legacy Hit 1 -> Hit 2 elevate, E Luu Van ribbons, and R bursts.
+// Executes world-aligned two-sided Lac Anh chest-high midway Taiji open -> world-lateral Yin/Yang half-mesh bisect cleave, legacy Hit 1 -> Hit 2 elevate, and R bursts.
 
 import * as THREE from 'three'
 import type { SkillVfxEvent } from '@/core/contracts/worldRuntime'
@@ -49,7 +49,10 @@ interface PooledBisectTaijiSlot extends BisectTaijiSlotView {
   aimYawRad: number; yawRad: number; elapsedSec: number
 }
 interface PooledVoDangSlot {
-  readonly mesh: THREE.Mesh; readonly material: THREE.ShaderMaterial
+  readonly mesh: THREE.Mesh
+  readonly normalMaterial: THREE.ShaderMaterial
+  readonly additiveMaterial: THREE.ShaderMaterial
+  material: THREE.ShaderMaterial
   active: boolean; presetId: string; spec: VoDangVfxLayerSpec | null; delayRemainingSec: number; elapsedSec: number; durationSec: number
   originX: number; originY: number; originZ: number; midX: number; midY: number; midZ: number
   targetX: number; targetY: number; targetZ: number; eventYawRad: number
@@ -71,37 +74,6 @@ function computeLacAnhChestMidpoint(ctx: ShaolinVfxDispatchContext, aimYawRad: n
   const midWz = ctx.heroWz + (ctx.endWz - ctx.heroWz) * LAC_ANH_MIDWAY_T
   const midY = ctx.groundHeightFn(midWx, midWz) + LAC_ANH_CHEST_HEIGHT_M
   return { midWx, midY, midWz, aimYawRad }
-}
-
-function createGlideStreamGeometry(): THREE.BufferGeometry {
-  const uSegs = 20; const vSegs = 2; const stride = vSegs + 1
-  const positions = new Float32Array((uSegs + 1) * stride * 3); const uvs = new Float32Array((uSegs + 1) * stride * 2); const indices: number[] = []
-  let pIdx = 0; let uvIdx = 0
-  for (let iu = 0; iu <= uSegs; iu += 1) {
-    const u = iu / uSegs; const z = u - 0.5; const swayX = Math.sin(u * Math.PI * 2) * 0.08 * Math.sin(u * Math.PI)
-    for (let iv = 0; iv <= vSegs; iv += 1) {
-      const v = iv / vSegs; positions[pIdx++] = swayX; positions[pIdx++] = v - 0.5; positions[pIdx++] = z; uvs[uvIdx++] = u; uvs[uvIdx++] = v
-    }
-  }
-  for (let iu = 0; iu < uSegs; iu += 1) {
-    for (let iv = 0; iv < vSegs; iv += 1) {
-      const a = iu * stride + iv; const b = (iu + 1) * stride + iv; indices.push(a, b, a + 1, b, b + 1, a + 1)
-    }
-  }
-  const geo = new THREE.BufferGeometry()
-  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2))
-  geo.setIndex(indices); geo.computeVertexNormals()
-  return geo
-}
-
-function applyGlideRibbonTransform(slot: PooledVoDangSlot, spec: VoDangVfxLayerSpec): void {
-  const dx = slot.targetX - slot.originX; const dz = slot.targetZ - slot.originZ
-  const dist = Math.hypot(dx, dz); const spanM = Math.max(2.4, dist)
-  const dirX = dist > 0.05 ? dx / dist : Math.sin(slot.eventYawRad); const dirZ = dist > 0.05 ? dz / dist : Math.cos(slot.eventYawRad)
-  const lat = spec.lateralOffsetM ?? 0
-  slot.mesh.position.set(slot.originX + dirX * (spanM * 0.5) - dirZ * lat, (slot.originY + slot.targetY) * 0.5 + spec.yOffset, slot.originZ + dirZ * (spanM * 0.5) + dirX * lat)
-  slot.mesh.rotation.set(0, Math.atan2(dirX, dirZ), (spec.tiltRollDeg ?? 0) * DEG2RAD, 'YXZ')
-  slot.mesh.scale.set(1, spec.ribbonWidthM ?? 0.44, spanM)
 }
 
 function resolveAnchorBase(out: THREE.Vector3, slot: PooledVoDangSlot, spec: VoDangVfxLayerSpec, heroWx: number, heroY: number, heroWz: number): void {
@@ -133,9 +105,6 @@ function createGroundShaderMesh(geo: THREE.BufferGeometry, fallback: THREE.Textu
 }
 
 function resetTaijiHalfUniforms(mat: THREE.ShaderMaterial, tex: THREE.Texture): void {
-  if (mat.blending !== THREE.NormalBlending || mat.side !== THREE.DoubleSide) {
-    mat.blending = THREE.NormalBlending; mat.side = THREE.DoubleSide; mat.needsUpdate = true
-  }
   mat.toneMapped = false; mat.depthWrite = false
   const u = mat.uniforms
   ;(u.uUvTile!.value as THREE.Vector2).set(1, 1); (u.uUvScroll!.value as THREE.Vector2).set(0, 0); (u.uColor!.value as THREE.Color).setHex(0xffffff)
@@ -148,7 +117,7 @@ export class Ws3dVoDangVfxController {
   private readonly assetBank: Ws3dVfxAssetBank; private readonly decals: Ws3dVfxDecalManager; private readonly pools: Ws3dVfxPools
   // Shared unit XY PlaneGeometry(1, 1) (+Z normal) used for world-aligned 3D Taiji discs/seams and spark billboards.
   private readonly billboardGeo = new THREE.PlaneGeometry(1, 1); private readonly flatGroundGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI * 0.5)
-  private readonly glideStreamGeo = createGlideStreamGeometry(); private readonly longCrescentGeo = createGoldenCrescentBladeGeometry(0.48)
+  private readonly longCrescentGeo = createGoldenCrescentBladeGeometry(0.48)
   private readonly slotPool: PooledVoDangSlot[] = []; private readonly targetTaijiPool: PooledTargetTaijiSlot[] = []; private readonly bisectPool: PooledBisectTaijiSlot[] = []
   private readonly pendingImpulses: PendingVoDangImpulse[] = []
   private swordTipResolver: SwordTipWorldResolverFn | null = null
@@ -160,8 +129,11 @@ export class Ws3dVoDangVfxController {
     this.root.name = 'WS3D_VoDangVfx'; this.root.raycast = NOOP_RAYCAST
     this.assetBank = assetBank; this.decals = decals; this.pools = pools; const fallback = assetBank.getFallbackTexture()
     for (let i = 0; i < LAYER_POOL_SIZE; i += 1) {
-      const { mesh, material } = createGroundShaderMesh(this.billboardGeo, fallback)
-      this.slotPool.push({ mesh, material, active: false, presetId: '', spec: null, delayRemainingSec: 0, elapsedSec: 0, durationSec: 0.4, originX: 0, originY: 0, originZ: 0, midX: 0, midY: 0, midZ: 0, targetX: 0, targetY: 0, targetZ: 0, eventYawRad: 0 })
+      const normalMaterial = createVoDangLayerMaterial(fallback, THREE.NormalBlending)
+      const additiveMaterial = createVoDangLayerMaterial(fallback, THREE.AdditiveBlending)
+      const mesh = new THREE.Mesh(this.billboardGeo, normalMaterial)
+      mesh.visible = false; mesh.renderOrder = 25; mesh.frustumCulled = false; mesh.raycast = NOOP_RAYCAST
+      this.slotPool.push({ mesh, normalMaterial, additiveMaterial, material: normalMaterial, active: false, presetId: '', spec: null, delayRemainingSec: 0, elapsedSec: 0, durationSec: 0.4, originX: 0, originY: 0, originZ: 0, midX: 0, midY: 0, midZ: 0, targetX: 0, targetY: 0, targetZ: 0, eventYawRad: 0 })
       this.root.add(mesh)
     }
     for (let i = 0; i < TARGET_TAIJI_POOL_SIZE; i += 1) {
@@ -360,10 +332,10 @@ export class Ws3dVoDangVfxController {
     slot.midX = mid.midWx; slot.midY = mid.midY - LAC_ANH_CHEST_HEIGHT_M; slot.midZ = mid.midWz
     slot.targetX = ctx.endWx; slot.targetY = ctx.endY; slot.targetZ = ctx.endWz; slot.eventYawRad = eventYawRad
     const isCrescent = spec.meshId === 'golden_crescent_blade_long'
-    const isRibbonFeather = spec.kind === 'glide_ribbon' || (spec.kind === 'billboard' && spec.textureId === 'tex_vd_luu_van_ribbon')
+    const isRibbonFeather = spec.kind === 'billboard' && spec.textureId === 'tex_vd_luu_van_ribbon'
     slot.mesh.geometry = this.resolveGeo(spec); slot.mesh.renderOrder = spec.renderOrder; slot.mesh.visible = false
-    const nextBlend = spec.blendMode === 'additive' ? THREE.AdditiveBlending : THREE.NormalBlending
-    if (slot.material.blending !== nextBlend) { slot.material.blending = nextBlend; slot.material.needsUpdate = true }
+    const nextMat = spec.blendMode === 'additive' ? slot.additiveMaterial : slot.normalMaterial
+    if (slot.material !== nextMat) { slot.material = nextMat; slot.mesh.material = nextMat }
     const u = slot.material.uniforms
     ;(u.uUvTile!.value as THREE.Vector2).set(spec.uvTile?.[0] ?? 1, spec.uvTile?.[1] ?? 1)
     ;(u.uUvScroll!.value as THREE.Vector2).set(spec.uvScroll?.[0] ?? 0, spec.uvScroll?.[1] ?? 0)
@@ -375,7 +347,6 @@ export class Ws3dVoDangVfxController {
 
   private resolveGeo(spec: VoDangVfxLayerSpec): THREE.BufferGeometry {
     if (spec.kind === 'flat_ground') return this.flatGroundGeo
-    if (spec.kind === 'glide_ribbon') return this.glideStreamGeo
     if (!spec.meshId) return this.billboardGeo
     if (spec.meshId === 'golden_crescent_blade_long') return this.longCrescentGeo
     if ((WS3D_VFX_MESH_KINDS as readonly string[]).includes(spec.meshId)) return this.assetBank.getMeshGeometry(spec.meshId as Ws3dVfxMeshKind)
@@ -397,7 +368,7 @@ export class Ws3dVoDangVfxController {
       this.pendingImpulses.splice(i, 1)
       this.pools.spawnImpactLight(item.wx, item.wy, item.wz, item.lightHex, item.lightRadiusM, item.lightIntensity, item.nightFactor)
       if (item.spawnQuyNhatCrater) {
-        this.decals.spawnBurstDecal({ wx: item.wx, wz: item.wz, radiusM: 2.6, textureSlot: 'tex_tho_taiji_ink', colorHex: 0xf2d999, hdrIntensity: 1.25, blendMode: 'alpha', ttlSec: 1.65, opacity: 0.78, rotationRad: item.rotationRad, groundHeightFn: this.groundHeightFn })
+        this.decals.spawnBurstDecal({ wx: item.wx, wz: item.wz, radiusM: 1.95, textureSlot: 'tex_tho_taiji_ink', colorHex: 0xd8e4ee, hdrIntensity: 0.85, blendMode: 'alpha', ttlSec: 1.45, opacity: 0.78, rotationRad: item.rotationRad, groundHeightFn: this.groundHeightFn })
       }
       if (item.hitstopMs > 0 || item.shakePx > 0) this.impulseCallback?.(item.hitstopMs, item.shakePx)
     }
@@ -418,7 +389,6 @@ export class Ws3dVoDangVfxController {
   }
 
   private applySlotTransform(slot: PooledVoDangSlot, spec: VoDangVfxLayerSpec, env: ReturnType<typeof computeVoDangEnvelopeState>, t: number, heroWx: number, heroY: number, heroWz: number, camYawRad: number): void {
-    if (spec.kind === 'glide_ribbon') { applyGlideRibbonTransform(slot, spec); return }
     applyAnchoredSlotPosition(slot, spec, t, heroWx, heroY, heroWz)
     slot.mesh.scale.set(env.scaleX, env.scaleY, env.scaleZ)
     if (spec.kind === 'flat_ground') { slot.mesh.rotation.set(0, computeFlatGroundYaw(spec, slot.eventYawRad, slot.elapsedSec, t), 0, 'YXZ'); return }
@@ -443,8 +413,8 @@ export class Ws3dVoDangVfxController {
   public dispose(): void {
     if (this.disposed) return
     this.disposed = true; this.pendingImpulses.length = 0
-    this.billboardGeo.dispose(); this.flatGroundGeo.dispose(); this.glideStreamGeo.dispose(); this.longCrescentGeo.dispose()
-    for (const s of this.slotPool) s.material.dispose()
+    this.billboardGeo.dispose(); this.flatGroundGeo.dispose(); this.longCrescentGeo.dispose()
+    for (const s of this.slotPool) { s.normalMaterial.dispose(); s.additiveMaterial.dispose() }
     for (const s of this.targetTaijiPool) s.material.dispose()
     for (const b of this.bisectPool) { b.yinMaterial.dispose(); b.yangMaterial.dispose() }
     this.slotPool.length = 0; this.targetTaijiPool.length = 0; this.bisectPool.length = 0; this.root.parent?.remove(this.root)

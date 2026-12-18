@@ -114,6 +114,7 @@ export function createGoldenCrescentMaterial(
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
+    forceSinglePass: true,
     blending: THREE.NormalBlending,
     toneMapped: false,
   })
@@ -133,22 +134,22 @@ export function configureCrescentProjectileMesh(
   u.uAlpha!.value = 0.96
   u.uTime!.value = elapsedSec
   if (vertical) {
-    // Tall vertical blazing gold-crimson crescent wave for Empowered [2] Khai Thien cone (#736 Fix #3).
-    // Local z = -1.25 places outer cutting edge at -1.25 + 1.85 = +0.60m ahead of proj center.
+    // Sleek vertical gold-crimson crescent wave (~1.29m height) for Empowered [2] Khai Thien cone.
+    // Local z = -0.44 places outer cutting edge at -0.44 + 0.62 = +0.18m ahead of proj center.
     ;(u.uCoreColor!.value as THREE.Color).setHex(0xfff2a8)
     ;(u.uPrimaryColor!.value as THREE.Color).setHex(0xff9a1c)
     ;(u.uEdgeColor!.value as THREE.Color).setHex(0xff3c14)
-    mesh.scale.set(2.05, 1.0, 1.85)
-    mesh.position.set(0, 0, -1.25)
+    mesh.scale.set(0.66, 1.0, 0.62)
+    mesh.position.set(0, 0, -0.44)
     mesh.rotation.set(0, 0, Math.PI * 0.5)
   } else {
-    // Flat horizontal golden crescent moon blade for Normal [2] W wave (#729/#736).
-    // Local z = -1.60 places outer cutting edge at -1.60 + 2.25 = +0.65m and inner concave edge at -0.34m.
+    // Sleek flat horizontal golden crescent moon blade (~1.21m width) for blade-wave projectiles.
+    // Local z = -0.42 places outer cutting edge at -0.42 + 0.60 = +0.18m ahead of proj center.
     ;(u.uCoreColor!.value as THREE.Color).setHex(0xfff8c8)
     ;(u.uPrimaryColor!.value as THREE.Color).setHex(0xffc826)
     ;(u.uEdgeColor!.value as THREE.Color).setHex(0xff7d14)
-    mesh.scale.set(2.35, 1.0, 2.25)
-    mesh.position.set(0, 0, -1.6)
+    mesh.scale.set(0.62, 1.0, 0.6)
+    mesh.position.set(0, 0, -0.42)
     mesh.rotation.set(0, 0, 0)
   }
   if (mesh.geometry !== crescentGeo) mesh.geometry = crescentGeo

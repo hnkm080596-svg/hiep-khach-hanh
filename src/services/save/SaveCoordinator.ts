@@ -1,7 +1,14 @@
 // Save v1 coordinator registering domain slice validators (incl. M2 progression & equipment),
 // enforcing Zod boundaries, cross-slice invariants, structuredClone detachment, and M1 backward parity.
 
+import {
+  cleanLegacyPre2BDungeonRewardPayload,
+  cleanLegacyPre2BProfessionEconomyPayload,
+  isLegacyPre2BEquipmentPayload,
+  isLegacyPre2BEquipmentV3Payload,
+} from '@/core/contracts/equipment'
 import type { SaveV1SlicesBundle } from '@/core/contracts/saveSlices'
+import { createInitialEquipmentV3State } from '@/core/equipment/EquipmentV3Module'
 import {
   parseSaveEnvelopeV1,
   SAVE_SCHEMA_VERSION,
@@ -26,6 +33,7 @@ import { createDefaultWorldSlice, worldSliceValidator } from './slices/worldSlic
 import { createDefaultWuxiaContentSlice, wuxiaContentSliceValidator } from './slices/wuxiaContentSlice'
 import { createDefaultDungeonRewardSlice, dungeonRewardSliceValidator } from './slices/dungeonRewardSlice'
 import { createDefaultMultiplayerSlice, multiplayerSliceValidator } from './slices/multiplayerSlice'
+import { V3_KERNEL_SLICE_VALIDATORS } from './slices/v3KernelSlices'
 
 export interface SaveCoordinatorLoadResult {
   readonly ok: boolean
@@ -59,7 +67,16 @@ export function createDefaultSaveV1Slices(nowMs = 0): SaveV1SlicesBundle {
   }
 }
 
-export function createDefaultM2SaveV1Slices(nowMs = 0): Required<SaveV1SlicesBundle> {
+export function createDefaultM2SaveV1Slices(nowMs = 0): SaveV1SlicesBundle & {
+  progression: NonNullable<SaveV1SlicesBundle['progression']>
+  equipment: NonNullable<SaveV1SlicesBundle['equipment']>
+  sect: NonNullable<SaveV1SlicesBundle['sect']>
+  natalWeapon: NonNullable<SaveV1SlicesBundle['natalWeapon']>
+  professionEconomy: NonNullable<SaveV1SlicesBundle['professionEconomy']>
+  wuxiaContent: NonNullable<SaveV1SlicesBundle['wuxiaContent']>
+  dungeonReward: NonNullable<SaveV1SlicesBundle['dungeonReward']>
+  multiplayer: NonNullable<SaveV1SlicesBundle['multiplayer']>
+} {
   return {
     ...createDefaultSaveV1Slices(nowMs),
     progression: createDefaultProgressionSlice(),
@@ -71,6 +88,37 @@ export function createDefaultM2SaveV1Slices(nowMs = 0): Required<SaveV1SlicesBun
     dungeonReward: createDefaultDungeonRewardSlice(nowMs),
     multiplayer: createDefaultMultiplayerSlice(),
   }
+}
+
+function validateOptionalSliceEntry(
+  key: string,
+  rawVal: unknown,
+  validator: SaveSliceValidator<unknown>,
+  state: { equipmentReset: boolean },
+): { readonly ok: boolean; readonly value?: unknown; readonly errors: readonly string[] } {
+  const res = validator.validate(rawVal)
+  if (res.ok) {
+    if (key === 'equipmentV3' && state.equipmentReset) {
+      return { ok: true, value: createInitialEquipmentV3State(), errors: [] }
+    }
+    return res
+  }
+  if (key === 'equipment' && isLegacyPre2BEquipmentPayload(rawVal)) {
+    state.equipmentReset = true
+    return { ok: true, value: createDefaultEquipmentSlice(), errors: [] }
+  }
+  if (key === 'equipmentV3' && (state.equipmentReset || isLegacyPre2BEquipmentV3Payload(rawVal))) {
+    return { ok: true, value: createInitialEquipmentV3State(), errors: [] }
+  }
+  if (key === 'professionEconomy') {
+    const cleaned = cleanLegacyPre2BProfessionEconomyPayload(rawVal)
+    if (cleaned !== rawVal) return validator.validate(cleaned)
+  }
+  if (key === 'dungeonReward') {
+    const cleaned = cleanLegacyPre2BDungeonRewardPayload(rawVal)
+    if (cleaned !== rawVal) return validator.validate(cleaned)
+  }
+  return res
 }
 
 function validateSaveSlicesBundle(rawSlices: SaveV1SlicesBundle): {
@@ -90,6 +138,7 @@ function validateSaveSlicesBundle(rawSlices: SaveV1SlicesBundle): {
     ...combatRes.errors,
   ]
   const optionalOut: Record<string, unknown> = {}
+  const state = { equipmentReset: false }
   const optValidators = [
     ['progression', progressionSliceValidator],
     ['equipment', equipmentSliceValidator],
@@ -99,13 +148,17 @@ function validateSaveSlicesBundle(rawSlices: SaveV1SlicesBundle): {
     ['wuxiaContent', wuxiaContentSliceValidator],
     ['dungeonReward', dungeonRewardSliceValidator],
     ['multiplayer', multiplayerSliceValidator],
+    ...V3_KERNEL_SLICE_VALIDATORS,
   ] as const
   for (const [key, validator] of optValidators) {
     const rawVal = rawSlices[key]
     if (rawVal === undefined) continue
-    const res = validator.validate(rawVal)
+    const res = validateOptionalSliceEntry(key, rawVal, validator as SaveSliceValidator<unknown>, state)
     if (!res.ok) errors.push(...res.errors)
     else if (res.value !== undefined) optionalOut[key] = res.value
+  }
+  if (state.equipmentReset && 'equipmentV3' in optionalOut) {
+    optionalOut.equipmentV3 = createInitialEquipmentV3State()
   }
 
   if (errors.length > 0 || !clockRes.ok || !playerRes.ok || !worldRes.ok || !combatRes.ok) {
@@ -143,6 +196,9 @@ export class SaveCoordinator {
     this.registry.register(wuxiaContentSliceValidator)
     this.registry.register(dungeonRewardSliceValidator)
     this.registry.register(multiplayerSliceValidator)
+    for (const [, validator] of V3_KERNEL_SLICE_VALIDATORS) {
+      this.registry.register(validator as SaveSliceValidator<unknown>)
+    }
   }
 
   serializeEnvelope(slices: SaveV1SlicesBundle, savedAtMs: number): SaveEnvelopeV1 {
@@ -165,9 +221,20 @@ export class SaveCoordinator {
   }
 
   saveSlices(slices: SaveV1SlicesBundle, savedAtMs: number): SaveEnvelopeV1 {
+    if (this.repository.isQuarantineLocked()) {
+      throw new Error('SaveCoordinator.saveSlices refused: corrupt local save is quarantined')
+    }
     const envelope = this.serializeEnvelope(slices, savedAtMs)
     this.repository.saveRaw(envelope)
     return envelope
+  }
+
+  isQuarantineLocked(): boolean {
+    return this.repository.isQuarantineLocked()
+  }
+
+  clearQuarantineLock(): void {
+    this.repository.clearQuarantineLock()
   }
 
   parseAndValidateEnvelope(raw: unknown): SaveCoordinatorLoadResult {
@@ -206,6 +273,10 @@ export class SaveCoordinator {
     if (loadRes.raw === null) {
       return { ok: false, errors: ['empty_save_repository'] }
     }
-    return this.parseAndValidateEnvelope(loadRes.raw)
+    const parsed = this.parseAndValidateEnvelope(loadRes.raw)
+    if (!parsed.ok) {
+      this.repository.quarantineRawSave()
+    }
+    return parsed
   }
 }

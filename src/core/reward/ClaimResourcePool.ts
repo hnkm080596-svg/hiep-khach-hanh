@@ -1,4 +1,4 @@
-// Authoritative ClaimResourcePool (24h linear stamina refill, realm-scaled caps, 72h pending
+// Authoritative ClaimResourcePool (24h linear stamina refill, self-GenGu scaled caps, 72h pending
 // reward queue, 1x/2x/3x tiered claims on success only, zero completed gear drops).
 
 import type {
@@ -18,31 +18,26 @@ import type { ProfessionEconomySlice } from '../contracts/professionEconomy'
 import type { PlayerSlice } from '../contracts/saveSlices'
 import type { WuxiaContentSlice } from '../contracts/wuxiaContent'
 import { creditSilver } from '../economy/SilverLedger'
+import { computeCombatStaminaMaxFromSelfGenGu } from '../economy/ResourcePoolsV3'
 import { CLAIM_POOL_FULL_REFILL_SECONDS } from '../foundation/clock'
-import type { RealmId } from '../foundation/realm'
 
 export const FULL_REFILL_SECONDS = CLAIM_POOL_FULL_REFILL_SECONDS
 
-const STAMINA_CAP_BY_REALM: Readonly<Record<RealmId, number>> = {
-  postnatal: 480,
-  innate: 600,
-  grandmaster: 720,
-  great_grandmaster: 840,
-  martial_sovereign: 960,
-  martial_monarch: 1_080,
-}
-
-export function getStaminaMaxForRealm(realmId: RealmId): number {
-  return STAMINA_CAP_BY_REALM[realmId] ?? 480
+export function getStaminaMaxFromSelfGenGu(selfGenGu: number): number {
+  return computeCombatStaminaMaxFromSelfGenGu(selfGenGu)
 }
 
 export function refillClaimPool(
   playerSlice: PlayerSlice,
   nowMs: number,
   staminaMultiplier = 1,
+  selfGenGu?: number,
 ): { readonly recovered: number; readonly staminaCurrent: number; readonly staminaMax: number } {
   const safeNow = Number.isFinite(nowMs) && nowMs >= 0 ? Math.trunc(nowMs) : 0
-  const cap = getStaminaMaxForRealm(playerSlice.realmId)
+  const cap =
+    typeof selfGenGu === 'number' && Number.isFinite(selfGenGu)
+      ? computeCombatStaminaMaxFromSelfGenGu(selfGenGu)
+      : Math.max(480, Math.min(840, Math.round(playerSlice.staminaMax || 480)))
   playerSlice.staminaMax = cap
 
   const elapsedSec = Math.max(0, (safeNow - playerSlice.staminaLastRefillMs) / 1_000)
@@ -108,6 +103,35 @@ export interface ClaimOfferResult {
   readonly silverCredited?: number
 }
 
+export interface CombatStaminaPoolPort {
+  readonly combatStamina: number
+  readonly combatStaminaMax: number
+  readonly lastRefillAtMs: number
+  readonly spend: (amount: number) => boolean
+}
+
+function syncAndDebitClaimStamina(
+  playerSlice: PlayerSlice,
+  staminaCost: number,
+  poolPort: CombatStaminaPoolPort | undefined,
+): boolean {
+  if (poolPort) {
+    if (poolPort.combatStamina + 1e-6 < staminaCost || !poolPort.spend(staminaCost)) {
+      return false
+    }
+    playerSlice.staminaCurrent = Number(Math.max(0, poolPort.combatStamina - staminaCost).toFixed(4))
+    return true
+  }
+  if (playerSlice.staminaCurrent < staminaCost) return false
+  playerSlice.staminaCurrent = Number((playerSlice.staminaCurrent - staminaCost).toFixed(4))
+  return true
+}
+
+function resolveFortuneMultiplier(bonusRate: number | undefined): number {
+  const safe = typeof bonusRate === 'number' && Number.isFinite(bonusRate) ? bonusRate : 0
+  return 1 + Math.max(0, Math.min(1, safe))
+}
+
 export function claimPendingRewardOffer(input: {
   readonly offerId: string
   readonly tier: RewardClaimTier
@@ -117,12 +141,20 @@ export function claimPendingRewardOffer(input: {
   readonly economySlice: ProfessionEconomySlice
   readonly dungeonSlice: DungeonRewardSlice
   readonly wuxiaSlice?: WuxiaContentSlice
+  readonly poolPort?: CombatStaminaPoolPort
+  readonly fortuneYieldBonusRate?: number
 }): ClaimOfferResult {
   if (input.tier !== 1 && input.tier !== 2 && input.tier !== 3) {
     return { ok: false, reason: 'invalid_claim_tier' }
   }
   const safeNow = Number.isFinite(input.nowMs) && input.nowMs >= 0 ? Math.trunc(input.nowMs) : 0
-  refillClaimPool(input.playerSlice, safeNow)
+  if (input.poolPort) {
+    input.playerSlice.staminaMax = input.poolPort.combatStaminaMax
+    input.playerSlice.staminaCurrent = Number(Math.max(0, input.poolPort.combatStamina).toFixed(4))
+    input.playerSlice.staminaLastRefillMs = input.poolPort.lastRefillAtMs
+  } else {
+    refillClaimPool(input.playerSlice, safeNow)
+  }
 
   const idx = input.dungeonSlice.pendingOffers.findIndex((o) => o.offerId === input.offerId)
   if (idx < 0) return { ok: false, reason: 'offer_not_found' }
@@ -133,22 +165,22 @@ export function claimPendingRewardOffer(input: {
   }
 
   const staminaCost = offer.baseStaminaCost * input.tier
-  if (input.playerSlice.staminaCurrent < staminaCost) {
+  if (!syncAndDebitClaimStamina(input.playerSlice, staminaCost, input.poolPort)) {
     return { ok: false, reason: 'insufficient_stamina' }
   }
-
-  input.playerSlice.staminaCurrent = Number((input.playerSlice.staminaCurrent - staminaCost).toFixed(4))
   input.dungeonSlice.pendingOffers.splice(idx, 1)
 
+  const fortuneMult = resolveFortuneMultiplier(input.fortuneYieldBonusRate)
   let silverCredited = 0
   if (offer.rewards.silver > 0) {
     silverCredited = creditSilver(
       input.equipmentSlice,
       input.economySlice.silverLedger,
-      offer.rewards.silver * input.tier,
+      Math.round(offer.rewards.silver * input.tier * fortuneMult),
       'combat',
-      input.playerSlice.realmId,
+      0,
       safeNow,
+      { bypassDailyCap: true },
     ).credited
   }
   if (offer.rewards.combatExp > 0) {
@@ -156,11 +188,7 @@ export function claimPendingRewardOffer(input: {
   }
   for (const [matId, qty] of Object.entries(offer.rewards.materials)) {
     input.equipmentSlice.materials[matId] =
-      (input.equipmentSlice.materials[matId] ?? 0) + qty * input.tier
-  }
-  for (const gemId of offer.rewards.gemIds) {
-    input.equipmentSlice.ownedGems[gemId] =
-      (input.equipmentSlice.ownedGems[gemId] ?? 0) + input.tier
+      (input.equipmentSlice.materials[matId] ?? 0) + Math.max(1, Math.round(qty * input.tier * fortuneMult))
   }
   if (input.wuxiaSlice && offer.rewards.outfitTokens > 0) {
     input.wuxiaSlice.cosmeticGacha.outfitTokens += offer.rewards.outfitTokens * input.tier

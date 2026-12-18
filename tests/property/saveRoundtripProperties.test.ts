@@ -80,7 +80,7 @@ const slicesBundleArb: fc.Arbitrary<SaveV1SlicesBundle> = fc
       staminaCurrent: Number((r.staminaMax * r.staminaRatio).toFixed(4)),
       staminaMax: r.staminaMax,
       staminaLastRefillMs: r.savedWallMs,
-      spritePackId: 'vo_mon_nam_ba026',
+      spritePackId: 'hero_mortal_auth',
     },
     world: {
       currentZoneId: 'zone_starter_courtyard',
@@ -96,6 +96,7 @@ const slicesBundleArb: fc.Arbitrary<SaveV1SlicesBundle> = fc
       equippedCombatKitId: 'vo_mon_basic_kit',
       skillLevels: { vo_mon_tam_bo_quyen: 1 },
       autoCombatEnabled: r.autoCombat,
+      autoCombatModeV2: true,
       autoCastBySlot: { auto: true, special: true, agile: true, ultimate: true },
       lastHpRatio: r.hpRatio,
       lastMpRatio: r.mpRatio,
@@ -189,7 +190,7 @@ describe('property: Save v1 roundtrip, detachment, offline settlement, and resto
         ...valid,
         slices: {
           ...valid.slices,
-          player: { ...(valid.slices.player as object), chuThienRemainderSeconds: 60 },
+          player: { ...(valid.slices.player as object), chuThienRemainderSeconds: 1440 },
         },
       }).ok,
     ).toBe(false)
@@ -291,7 +292,7 @@ describe('property: Save v1 roundtrip, detachment, offline settlement, and resto
         progression.equippedPassiveIds = ['passive_steady_stance']
         progression.bodyChapters.refinementTier = 2
         progression.bodyChapters.quanTheEnabled = true
-        progression.selectedTalentIds = ['tam_nhu_chi_thuy']
+        progression.selectedTalentIds = []
         progression.ordinaryAptitudeStarterSeedRolled = true
 
         const equipment = createDefaultEquipmentSlice(silver)
@@ -303,8 +304,7 @@ describe('property: Save v1 roundtrip, detachment, offline settlement, and resto
           tierIndex: 0,
           rarity: 'uncommon',
           origin: 'merchant',
-          setId: 'kinh_phong',
-          socketedGemId: 'liet_tam',
+          tierOrigin: 'merchant',
         })
         equipment.equipped.weapon = sword
 
@@ -362,7 +362,7 @@ describe('property: Save v1 roundtrip, detachment, offline settlement, and resto
     const m1Clock = new TimeAuthority({ wallNow: () => m1Only.clock.lastSavedWallMs, monotonicNow: () => 0 })
     const session = new SessionCoordinator({ timeAuthority: m1Clock })
     const restored = session.restoreAndSettle(
-      { version: 1, savedAtMs: m1Only.clock.lastSavedWallMs, slices: m1Only },
+      { version: 3, savedAtMs: m1Only.clock.lastSavedWallMs, slices: m1Only },
       m1Only.clock.lastSavedWallMs,
     )
     expect(restored.restored).toBe(true)

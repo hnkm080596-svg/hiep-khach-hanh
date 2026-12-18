@@ -8,9 +8,18 @@ import { registerProductionZone } from '../world/WorldZoneRegistry'
 import { STARTER_ZONE_DEF, STARTER_ZONE_GROUND_MANIFEST, STARTER_ZONE_ID } from '../../data/maps/starterZoneManifest'
 import { STARTER_ZONE_SPAWNS, WAVE1_ENEMY_TEMPLATES } from '../../data/enemies/wave1Mobs'
 import { VO_MON_BASIC_KIT_ID, VO_MON_SKILL_BY_SLOT } from '../../data/martial-arts/voMonBasicKit'
-import { CANONICAL_REACTIONS } from '../../data/reaction/ReactionDefinitions'
 import type { CombatSlice, PlayerSlice, WorldSlice } from '../contracts/saveSlices'
+import { createInitialSessionSlices, parseAndValidateRestoreBundle } from '../orchestration/SessionRestoreHelper'
+import { combatSliceValidator, createDefaultCombatSlice } from '../../services/save/slices/combatSlice'
+import { EntityVitalsSystem } from '../combat/EntityVitalsSystem'
+import { createInitialCombatEntity } from './WorldCombatSpawnSync'
 import { WorldCombatRuntime } from './WorldCombatRuntime'
+import { WorldCombatM2Bridge } from './WorldCombatM2Bridge'
+import { assembleUnitStats } from '../stats/UnitStatAssembler'
+import { createInitialLayer0BaseStats, createInitialWeaponMasteries } from '../stats/CompactRealmCaps'
+import type { WorldEnemyActor } from './WorldCombatEnemyAi'
+import { WorldCombatSettlement } from './WorldCombatSettlement'
+import { resolveStableCompassDirection } from './WorldNavSteering'
 
 registerProductionZone(STARTER_ZONE_DEF, STARTER_ZONE_GROUND_MANIFEST)
 
@@ -57,7 +66,6 @@ function makeRuntime(): WorldCombatRuntime {
     clockSeconds: () => 1,
     catalog: {
       skillsBySlot: VO_MON_SKILL_BY_SLOT,
-      reactionDefs: CANONICAL_REACTIONS,
       getSpawnsForZone: (zoneId) => (zoneId === STARTER_ZONE_ID ? STARTER_ZONE_SPAWNS : []),
       getEnemyTemplate: (id) => WAVE1_ENEMY_TEMPLATES[id],
     },
@@ -104,10 +112,11 @@ describe('WorldCombatRuntime 2.5D simulation', () => {
     expect(dummy).toBeDefined()
     expect(sonTac).toBeDefined()
 
-    // Move next to Moc Nhan and combo Da Cau Quyen (auto) + Fire (special) + Earth (ultimate) -> Luyen Tho (sinh) -> Water (agile) -> Tran Thuy (khac).
+    // Stand next to Moc Nhan and combo Da Cau Quyen (auto) + Fire (special) + Earth (ultimate) -> Luyen Tho (sinh) -> Water (agile) -> Tran Thuy (khac).
+    worldSlice.position = { x: dummy.x - 20, y: dummy.y }
+    runtime.resetZoneRuntime(STARTER_ZONE_DEF, playerSlice, worldSlice, combatSlice, 1050)
     runtime.dispatchCommand({ kind: 'select_target', actorId: dummy.id }, playerSlice, worldSlice, combatSlice, 1050)
-    runtime.dispatchCommand({ kind: 'move_to_point', point: { x: dummy.x - 20, y: dummy.y } }, playerSlice, worldSlice, combatSlice, 1050)
-    for (let i = 0; i < 120; i += 1) {
+    for (let i = 0; i < 20; i += 1) {
       runtime.tick(0.05, playerSlice, worldSlice, combatSlice, 1100 + i * 50)
     }
 
@@ -122,9 +131,9 @@ describe('WorldCombatRuntime 2.5D simulation', () => {
 
     const telemetry = runtime.consumeTelemetryEvents()
     const reactions = telemetry.filter((ev) => ev.type === 'reaction_triggered')
-    expect(reactions.length).toBeGreaterThanOrEqual(2)
-    expect(reactions.some((r) => r.type === 'reaction_triggered' && r.reactionId === 'luyen_tho')).toBe(true)
-    expect(reactions.some((r) => r.type === 'reaction_triggered' && r.reactionId === 'tran_thuy')).toBe(true)
+    const dmgEvents = telemetry.filter((ev) => ev.type === 'hit_resolved')
+    expect(reactions).toHaveLength(0)
+    expect(dmgEvents.length).toBeGreaterThan(0)
 
     // Dummy remains undefeatable and grants 0 combatExp.
     const postDummySnap = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 61, elapsedSimSeconds: 3 }, 4600, true)
@@ -138,6 +147,7 @@ describe('WorldCombatRuntime 2.5D simulation', () => {
     const runtime = makeRuntime()
     const { playerSlice, worldSlice, combatSlice } = makeTestSlices()
     playerSlice.baseStats = { ...DEFAULT_FIVE_BASE_STATS, strength: 300, dexterity: 100, intelligence: 100, attunement: 100, vitality: 200 }
+    worldSlice.position = { x: 3160, y: 1230 }
     runtime.resetZoneRuntime(STARTER_ZONE_DEF, playerSlice, worldSlice, combatSlice, 1000)
 
     const initial = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 0, elapsedSimSeconds: 0 }, 1000, false)
@@ -153,11 +163,18 @@ describe('WorldCombatRuntime 2.5D simulation', () => {
 
       const target = alivePackMembers[0]!
       runtime.dispatchCommand({ kind: 'select_target', actorId: target.id }, playerSlice, worldSlice, combatSlice, nowMs)
-      runtime.dispatchCommand({ kind: 'move_to_point', point: { x: target.x - 24, y: target.y } }, playerSlice, worldSlice, combatSlice, nowMs)
-      for (let t = 0; t < 25; t += 1) {
+      const dx = target.x - snap.player.x
+      const dy = target.y - snap.player.y
+      const dist = Math.hypot(dx, dy)
+      if (dist > 45) {
+        runtime.dispatchCommand({ kind: 'move_direction', dx: dx / dist, dy: dy / dist }, playerSlice, worldSlice, combatSlice, nowMs)
+      }
+      const walkTicks = dist > 45 ? Math.min(25, Math.max(1, Math.ceil((dist - 40) / 14))) : 0
+      for (let t = 0; t < walkTicks; t += 1) {
         nowMs += 50
         runtime.tick(0.05, playerSlice, worldSlice, combatSlice, nowMs)
       }
+      runtime.dispatchCommand({ kind: 'stop_move' }, playerSlice, worldSlice, combatSlice, nowMs)
       const postMoveSnap = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: step, elapsedSimSeconds: step }, nowMs, false)
       const updatedTarget = postMoveSnap.enemies.find((e) => e.id === target.id)
       if (updatedTarget && updatedTarget.alive) {
@@ -201,10 +218,11 @@ describe('WorldCombatRuntime 2.5D simulation', () => {
     expect(worldSlice.unlockedRelayStationIds).toContain(relay.id)
   })
 
-  it('auto-combat cleanly steers around occ_central_well from safeSpawn to defeat west Son Tac without stalling', () => {
+  it('auto-combat cleanly steers around east campfire obstacle to defeat west Son Tac without stalling', () => {
     const runtime = makeRuntime()
     const { playerSlice, worldSlice, combatSlice } = makeTestSlices()
     playerSlice.baseStats = { ...DEFAULT_FIVE_BASE_STATS, strength: 160, dexterity: 80, intelligence: 80, attunement: 80, vitality: 160 }
+    worldSlice.position = { x: 3130, y: 1320 }
     runtime.resetZoneRuntime(STARTER_ZONE_DEF, playerSlice, worldSlice, combatSlice, 1000)
 
     const initial = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 0, elapsedSimSeconds: 0 }, 1000, false)
@@ -244,7 +262,7 @@ describe('WorldCombatRuntime 2.5D simulation', () => {
     }
   })
 
-  it('does not spend MP or cooldown when casting non-dash [4] ultimate out of range, walking toward lockedTarget instead', () => {
+  it('casts [4] ultimate immediately aimed when out of melee range without auto-walking toward target', () => {
     const runtime = makeRuntime()
     const { playerSlice, worldSlice, combatSlice } = makeTestSlices()
     combatSlice.equippedCombatKitId = 'kim_cang_ban_thach_cong'
@@ -263,9 +281,8 @@ describe('WorldCombatRuntime 2.5D simulation', () => {
     const startDist = Math.hypot(dummy.x - snap0.player.x, dummy.y - snap0.player.y)
     expect(startDist).toBeGreaterThan(220)
 
-    const mpBefore = snap0.player.mp
     runtime.dispatchCommand({ kind: 'select_target', actorId: dummy.id }, playerSlice, worldSlice, combatSlice, 1010)
-    runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'ultimate' }, playerSlice, worldSlice, combatSlice, 1020)
+    runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'ultimate', aimPoint: { x: dummy.x, y: dummy.y } }, playerSlice, worldSlice, combatSlice, 1020)
     runtime.tick(0.25, playerSlice, worldSlice, combatSlice, 1270)
 
     const snapAfter = runtime.buildDetachedSnapshot(
@@ -276,15 +293,12 @@ describe('WorldCombatRuntime 2.5D simulation', () => {
       1270,
       false,
     )
-    const ultimateSkill = snapAfter.skillSlots.find((s) => s.slotId === 'ultimate')!
-    expect(snapAfter.player.mp).toBeGreaterThanOrEqual(mpBefore)
-    expect(ultimateSkill.remainingCooldownSec).toBe(0)
-    expect(runtime.consumeTelemetryEvents().some((ev) => ev.type === 'skill_cast')).toBe(false)
+    expect(runtime.consumeTelemetryEvents().some((ev) => ev.type === 'skill_cast' && ev.slotId === 'ultimate')).toBe(true)
     const afterDist = Math.hypot(dummy.x - snapAfter.player.x, dummy.y - snapAfter.player.y)
-    expect(afterDist).toBeLessThan(startDist)
+    expect(afterDist).toBeCloseTo(startDist, 0)
   })
 
-  it('select_target with engage: true walks into melee range and fires basic auto attack', () => {
+  it('keeps select_target stationary (zero auto-walk) while manual move_direction walks into melee auto-attack range', () => {
     const runtime = makeRuntime()
     const { playerSlice, worldSlice, combatSlice } = makeTestSlices()
     runtime.resetZoneRuntime(STARTER_ZONE_DEF, playerSlice, worldSlice, combatSlice, 1000)
@@ -301,50 +315,37 @@ describe('WorldCombatRuntime 2.5D simulation', () => {
     const startDist = Math.hypot(dummy.x - snap0.player.x, dummy.y - snap0.player.y)
     expect(startDist).toBeGreaterThan(200)
 
-    runtime.dispatchCommand(
-      { kind: 'select_target', actorId: dummy.id, engage: true },
-      playerSlice,
-      worldSlice,
-      combatSlice,
-      1000,
-    )
+    runtime.dispatchCommand({ kind: 'select_target', actorId: dummy.id, engage: true }, playerSlice, worldSlice, combatSlice, 1000)
+    runtime.tick(0.5, playerSlice, worldSlice, combatSlice, 1500)
+    const stationarySnap = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 1, elapsedSimSeconds: 0.5 }, 1500, false)
+    expect(Math.hypot(dummy.x - stationarySnap.player.x, dummy.y - stationarySnap.player.y)).toBeCloseTo(startDist, 0)
 
-    let autoCastObserved = false
     let latestDist = startDist
-    for (let i = 1; i <= 180; i += 1) {
-      const nowMs = 1000 + i * 50
-      runtime.tick(0.05, playerSlice, worldSlice, combatSlice, nowMs)
-      const events = runtime.consumeTelemetryEvents()
-      if (events.some((ev) => ev.type === 'skill_cast' && ev.slotId === 'auto')) {
-        autoCastObserved = true
-        const snap = runtime.buildDetachedSnapshot(
-          playerSlice,
-          worldSlice,
-          combatSlice,
-          { tickCount: i, elapsedSimSeconds: i * 0.05 },
-          nowMs,
-          false,
-        )
-        latestDist = Math.hypot(dummy.x - snap.player.x, dummy.y - snap.player.y)
-        expect(snap.player.pose).toBe('attack')
-        expect(snap.enemies.find((e) => e.id === dummy.id)!.hitFlashRemainingMs).toBe(0)
-        for (let k = 1; k <= 8; k += 1) {
-          runtime.tick(0.05, playerSlice, worldSlice, combatSlice, nowMs + k * 50)
-        }
-        const snapContact = runtime.buildDetachedSnapshot(
-          playerSlice,
-          worldSlice,
-          combatSlice,
-          { tickCount: i + 8, elapsedSimSeconds: (i + 8) * 0.05 },
-          nowMs + 400,
-          false,
-        )
-        expect(snapContact.enemies.find((e) => e.id === dummy.id)!.hitFlashRemainingMs).toBeGreaterThan(0)
+    let nowMs = 1500
+    for (let i = 1; i <= 120; i += 1) {
+      nowMs += 50
+      const cur = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: i, elapsedSimSeconds: i * 0.05 }, nowMs, false)
+      const dx = dummy.x - cur.player.x
+      const dy = dummy.y - cur.player.y
+      latestDist = Math.hypot(dx, dy)
+      if (latestDist <= VO_MON_SKILL_BY_SLOT.auto.engageRangePx * 0.75) {
+        runtime.dispatchCommand({ kind: 'stop_move' }, playerSlice, worldSlice, combatSlice, nowMs)
         break
       }
+      runtime.dispatchCommand({ kind: 'move_direction', dx: dx / latestDist, dy: dy / latestDist }, playerSlice, worldSlice, combatSlice, nowMs)
+      runtime.tick(0.05, playerSlice, worldSlice, combatSlice, nowMs)
     }
 
-    expect(autoCastObserved).toBe(true)
+    runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto', aimPoint: { x: dummy.x, y: dummy.y } }, playerSlice, worldSlice, combatSlice, nowMs + 10)
+    const events = runtime.consumeTelemetryEvents()
+    expect(events.some((ev) => ev.type === 'skill_cast' && ev.slotId === 'auto')).toBe(true)
+    const snapCast = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 99, elapsedSimSeconds: 5 }, nowMs + 10, false)
+    expect(snapCast.player.pose).toBe('attack')
+    for (let k = 1; k <= 8; k += 1) {
+      runtime.tick(0.05, playerSlice, worldSlice, combatSlice, nowMs + 10 + k * 50)
+    }
+    const snapContact = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 107, elapsedSimSeconds: 5.4 }, nowMs + 410, false)
+    expect(snapContact.enemies.find((e) => e.id === dummy.id)!.hitFlashRemainingMs).toBeGreaterThan(0)
     expect(latestDist).toBeLessThanOrEqual(VO_MON_SKILL_BY_SLOT.auto.engageRangePx)
   })
 
@@ -373,17 +374,17 @@ describe('WorldCombatRuntime 2.5D simulation', () => {
     expect(unlockedSnap.skillSlots.every((s) => s.locked === false)).toBe(true)
   })
 
-  it('closes melee gap from 3.16m (92px in Thanh Phong Thon) into ~2.08m (~60.5px) duel standoff and pushes nose-to-nose casts out', () => {
+  it('closes melee gap from 3.15m (145px in Thanh Phong Thon) into ~2.08m (~95.7px) duel standoff and pushes nose-to-nose casts out', () => {
     const runtime = makeRuntime()
     const { playerSlice, worldSlice, combatSlice } = makeTestSlices()
     const dummySpawn = STARTER_ZONE_SPAWNS.find((s) => s.isImmortalDummy)!
-    worldSlice.position = { x: dummySpawn.position.x - 92, y: dummySpawn.position.y }
+    worldSlice.position = { x: dummySpawn.position.x - 145, y: dummySpawn.position.y }
     worldSlice.facing = 'east'
     runtime.resetZoneRuntime(STARTER_ZONE_DEF, playerSlice, worldSlice, combatSlice, 1000)
 
     const snap0 = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 0, elapsedSimSeconds: 0 }, 1000, false)
     const dummy = snap0.enemies.find((e) => e.templateId === 'moc_nhan_za001')!
-    expect(Math.hypot(dummy.x - snap0.player.x, dummy.y - snap0.player.y)).toBeCloseTo(92, 0)
+    expect(Math.hypot(dummy.x - snap0.player.x, dummy.y - snap0.player.y)).toBeCloseTo(145, 0)
 
     runtime.dispatchCommand({ kind: 'select_target', actorId: dummy.id }, playerSlice, worldSlice, combatSlice, 1010)
     runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, playerSlice, worldSlice, combatSlice, 1020)
@@ -391,8 +392,8 @@ describe('WorldCombatRuntime 2.5D simulation', () => {
     const snapCast = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 1, elapsedSimSeconds: 0.02 }, 1020, false)
     const postStandoffPx = Math.hypot(dummy.x - snapCast.player.x, dummy.y - snapCast.player.y)
     expect(snapCast.player.pose).toBe('attack')
-    expect(postStandoffPx).toBeLessThanOrEqual(64)
-    expect(postStandoffPx).toBeGreaterThanOrEqual(57)
+    expect(postStandoffPx).toBeLessThanOrEqual(102)
+    expect(postStandoffPx).toBeGreaterThanOrEqual(88)
 
     for (let k = 1; k <= 8; k += 1) {
       runtime.tick(0.05, playerSlice, worldSlice, combatSlice, 1020 + k * 50)
@@ -402,10 +403,10 @@ describe('WorldCombatRuntime 2.5D simulation', () => {
     expect(dummyAfter.hitFlashRemainingMs).toBeGreaterThan(0)
     expect(dummyAfter.activeHurtClip).toBeDefined()
 
-    // Also verify starting nose-to-nose (36px / 1.24m) steps cleanly back to ~1.92m (>=53px) on a fresh from_stance cast.
+    // Also verify starting nose-to-nose (57px / 1.24m @46) steps cleanly back to ~1.92m (>=82px) on a fresh from_stance cast.
     const runtimeClose = makeRuntime()
     const slicesClose = makeTestSlices()
-    slicesClose.worldSlice.position = { x: dummySpawn.position.x - 36, y: dummySpawn.position.y }
+    slicesClose.worldSlice.position = { x: dummySpawn.position.x - 57, y: dummySpawn.position.y }
     slicesClose.worldSlice.facing = 'east'
     runtimeClose.resetZoneRuntime(STARTER_ZONE_DEF, slicesClose.playerSlice, slicesClose.worldSlice, slicesClose.combatSlice, 2000)
     const dummyClose = runtimeClose
@@ -414,6 +415,296 @@ describe('WorldCombatRuntime 2.5D simulation', () => {
     runtimeClose.dispatchCommand({ kind: 'select_target', actorId: dummyClose.id }, slicesClose.playerSlice, slicesClose.worldSlice, slicesClose.combatSlice, 2010)
     runtimeClose.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, slicesClose.playerSlice, slicesClose.worldSlice, slicesClose.combatSlice, 2020)
     const snapCloseCast = runtimeClose.buildDetachedSnapshot(slicesClose.playerSlice, slicesClose.worldSlice, slicesClose.combatSlice, { tickCount: 1, elapsedSimSeconds: 0.02 }, 2020, false)
-    expect(Math.hypot(dummyClose.x - snapCloseCast.player.x, dummyClose.y - snapCloseCast.player.y)).toBeGreaterThanOrEqual(53)
+    expect(Math.hypot(dummyClose.x - snapCloseCast.player.x, dummyClose.y - snapCloseCast.player.y)).toBeGreaterThanOrEqual(82)
+  })
+
+  it('stabilizes 8-way compass facing around octant boundaries without delaying true 45 deg diagonal turns', () => {
+    expect(resolveStableCompassDirection(0, 'south')).toBe('east')
+    expect(resolveStableCompassDirection(Math.PI * 0.25, 'south')).toBe('south-east')
+    expect(resolveStableCompassDirection(Math.PI * 0.75, 'east')).toBe('south-west')
+    expect(resolveStableCompassDirection(-Math.PI * 0.75, 'south-east')).toBe('north-west')
+    expect(resolveStableCompassDirection(Math.PI, 'north-east')).toBe('west')
+
+    // Small wobble past 22.5 deg octant boundary keeps currentFacing within deadband, then switches outside it.
+    const boundary = Math.PI / 8
+    expect(resolveStableCompassDirection(boundary + 0.03, 'east')).toBe('east')
+    expect(resolveStableCompassDirection(boundary - 0.03, 'south-east')).toBe('south-east')
+    expect(resolveStableCompassDirection(boundary + 0.14, 'east')).toBe('south-east')
+  })
+
+  it('runs Vampire Survivors proximity auto-attack (incl. Moc Nhan & kiting), cuts combat move speed by 50%, never hijacks movement, and migrates legacy saves', () => {
+    // 1. Default slices & legacy saves normalize [G] Auto-Hunt OFF while keeping [1] Auto-Attack ON and [Space] manual-only.
+    expect(createDefaultCombatSlice().autoCombatEnabled).toBe(false)
+    expect(createDefaultCombatSlice().autoCombatModeV2).toBe(true)
+    expect(createDefaultCombatSlice().autoCastBySlot.auto).toBe(true)
+    expect(createDefaultCombatSlice().autoCastBySlot.agile).toBe(false)
+    const freshSlices = createInitialSessionSlices(1_700_000_000_000, STARTER_ZONE_DEF)
+    expect(freshSlices.combat.autoCombatEnabled).toBe(false)
+    const legacy = combatSliceValidator.validate({ ...createDefaultCombatSlice(), autoCombatEnabled: true, autoCombatModeV2: undefined })
+    expect(legacy.ok).toBe(true)
+    expect(legacy.value?.autoCombatEnabled).toBe(false)
+    expect(legacy.value?.autoCombatModeV2).toBe(true)
+    const explicitOff = combatSliceValidator.validate({ ...createDefaultCombatSlice(), autoCombatEnabled: false, autoCombatModeV2: true })
+    expect(explicitOff.ok).toBe(true)
+    expect(explicitOff.value?.autoCombatEnabled).toBe(false)
+    const parsedSave = parseAndValidateRestoreBundle({
+      version: 3,
+      savedAtMs: 1_700_000_000_000,
+      slices: { ...freshSlices, combat: { ...freshSlices.combat, autoCombatEnabled: true, autoCombatModeV2: undefined } },
+    })
+    expect(parsedSave.ok).toBe(true)
+    expect(parsedSave.slices?.combat.autoCombatEnabled).toBe(false)
+    expect(parsedSave.slices?.combat.autoCombatModeV2).toBe(true)
+
+    // 2. When [G] Auto-Hunt is active with enemies far away outside hunt radius, idle auto-attack does NOT hijack player position.
+    const runtime = makeRuntime()
+    const { playerSlice, worldSlice, combatSlice } = makeTestSlices()
+    combatSlice.autoCombatModeV2 = true
+    runtime.resetZoneRuntime(STARTER_ZONE_DEF, playerSlice, worldSlice, combatSlice, 1000)
+    expect(combatSlice.autoCombatEnabled).toBe(false)
+    const startSnap = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 0, elapsedSimSeconds: 0 }, 1000, false)
+    for (let i = 1; i <= 20; i += 1) {
+      runtime.tick(0.05, playerSlice, worldSlice, combatSlice, 1000 + i * 50)
+    }
+    const idleSnap = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 20, elapsedSimSeconds: 1.0 }, 2000, false)
+    expect(idleSnap.player.x).toBe(startSnap.player.x)
+    expect(idleSnap.player.y).toBe(startSnap.player.y)
+    expect(idleSnap.selectedTargetId).toBeNull()
+
+    // Measure baseline OOC movement speed.
+    runtime.dispatchCommand({ kind: 'move_direction', dx: 1, dy: 0 }, playerSlice, worldSlice, combatSlice, 2010)
+    runtime.tick(0.05, playerSlice, worldSlice, combatSlice, 2060)
+    const oocSpeed = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 21, elapsedSimSeconds: 1.05 }, 2060, false).player.currentMoveSpeedPxPerSec ?? 0
+    expect(oocSpeed).toBeGreaterThan(180)
+    runtime.dispatchCommand({ kind: 'stop_move' }, playerSlice, worldSlice, combatSlice, 2070)
+
+    // 3. Walking near Moc Nhan Bat Tu WITHOUT clicking/selecting it triggers automatic skill casts, shows target HUD frame, cuts speed by 50% on tick 1, and never hijacks kiting.
+    const dummy = startSnap.enemies.find((e) => e.templateId === 'moc_nhan_za001')!
+    worldSlice.position = { x: dummy.x - 62, y: dummy.y }
+    runtime.resetZoneRuntime(STARTER_ZONE_DEF, playerSlice, worldSlice, combatSlice, 3000)
+    runtime.consumeTelemetryEvents()
+
+    // Kite slowly vertically (click-to-move) while inside melee reach of Moc Nhan with NO selectedTargetId.
+    runtime.dispatchCommand({ kind: 'move_to', target: { x: dummy.x - 62, y: dummy.y + 70 }, stopRadiusPx: 6 }, playerSlice, worldSlice, combatSlice, 3010)
+    let tick1CombatMoveSpeed = 0
+    let combatMoveSpeed = 0
+    for (let i = 1; i <= 16; i += 1) {
+      runtime.tick(0.05, playerSlice, worldSlice, combatSlice, 3010 + i * 50)
+      const s = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: i, elapsedSimSeconds: i * 0.05 }, 3010 + i * 50, false)
+      if (i === 1 && s.player.inCombat && s.player.isMoving) tick1CombatMoveSpeed = s.player.currentMoveSpeedPxPerSec ?? 0
+      if (i >= 2 && s.player.inCombat && s.player.isMoving) combatMoveSpeed = s.player.currentMoveSpeedPxPerSec ?? 0
+    }
+    const postKiteSnap = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 30, elapsedSimSeconds: 0.8 }, 3810, false)
+    const telemetry = runtime.consumeTelemetryEvents()
+    const castEvents = telemetry.filter((ev) => ev.type === 'skill_cast')
+    const hitEvents = telemetry.filter((ev) => ev.type === 'hit_resolved' && ev.outcome.targetId === dummy.id)
+    expect(castEvents.length).toBeGreaterThanOrEqual(1)
+    expect(hitEvents.length).toBeGreaterThanOrEqual(1)
+    expect(postKiteSnap.selectedTargetId).toBe(dummy.id)
+    expect(postKiteSnap.player.y).toBeGreaterThan(dummy.y + 18)
+    expect(tick1CombatMoveSpeed / oocSpeed).toBeGreaterThan(0.45)
+    expect(tick1CombatMoveSpeed / oocSpeed).toBeLessThan(0.55)
+    expect(combatMoveSpeed).toBeGreaterThan(0)
+    expect(combatMoveSpeed / oocSpeed).toBeGreaterThan(0.45)
+    expect(combatMoveSpeed / oocSpeed).toBeLessThan(0.55)
+
+    // 4. [1] toggle_auto_attack OFF stops proximity auto-attack even with [G] OFF or ON; toggling [1] back ON resumes fighting in place without walking away.
+    runtime.dispatchCommand({ kind: 'toggle_auto_attack', enabled: false }, playerSlice, worldSlice, combatSlice, 3900)
+    expect(combatSlice.autoCastBySlot.auto).toBe(false)
+    expect(combatSlice.autoCombatModeV2).toBe(true)
+    runtime.consumeTelemetryEvents()
+    for (let i = 1; i <= 24; i += 1) {
+      runtime.tick(0.05, playerSlice, worldSlice, combatSlice, 3900 + i * 50)
+    }
+    expect(runtime.consumeTelemetryEvents().filter((ev) => ev.type === 'skill_cast')).toHaveLength(0)
+
+    worldSlice.position = { x: dummy.x - 55, y: dummy.y }
+    runtime.resetZoneRuntime(STARTER_ZONE_DEF, playerSlice, worldSlice, combatSlice, 5200)
+    runtime.dispatchCommand({ kind: 'select_target', actorId: dummy.id }, playerSlice, worldSlice, combatSlice, 5205)
+    runtime.dispatchCommand({ kind: 'toggle_auto_attack', enabled: false }, playerSlice, worldSlice, combatSlice, 5210)
+    runtime.dispatchCommand({ kind: 'toggle_auto_attack', enabled: true }, playerSlice, worldSlice, combatSlice, 5220)
+    runtime.consumeTelemetryEvents()
+    for (let i = 1; i <= 40; i += 1) {
+      runtime.tick(0.05, playerSlice, worldSlice, combatSlice, 5220 + i * 50)
+    }
+    const afterReEnableSnap = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 40, elapsedSimSeconds: 2 }, 7220, false)
+    expect(Math.hypot(afterReEnableSnap.player.x - (dummy.x - 55), afterReEnableSnap.player.y - dummy.y)).toBeLessThan(4)
+    expect(runtime.consumeTelemetryEvents().filter((ev) => ev.type === 'hit_resolved' && ev.outcome.targetId === dummy.id).length).toBeGreaterThanOrEqual(1)
+  })
+
+  it('lands melee kiting-away auto-casts on outer edge and honors exact self_aoe reach without whiffing', () => {
+    const baseAuto = VO_MON_SKILL_BY_SLOT.auto
+    const meleeArcSkill = {
+      ...baseAuto,
+      skillId: 'test_melee_kite_arc',
+      engageRangePx: 98,
+      stages: [{ ...baseAuto.stages[0]!, stageId: 'test_arc_1', targetingMode: 'melee_arc' as const, forwardGroundOffsetPx: 24, defaultAoeRadiusPx: 78, arcAngleDeg: 130, animFrames: 18, animFps: 24, contactFrame: 6, variantSpecs: undefined }],
+    }
+    const selfAoeSkill = {
+      ...baseAuto,
+      skillId: 'test_self_aoe_reach',
+      engageRangePx: 110,
+      stages: [{ ...baseAuto.stages[0]!, stageId: 'test_aoe_1', targetingMode: 'self_aoe' as const, forwardGroundOffsetPx: 0, defaultAoeRadiusPx: 60, animFrames: 18, animFps: 24, contactFrame: 6, variantSpecs: undefined }],
+    }
+
+    // 1. Melee arc kiting AWAY from 85% reach (~98px) still lands its spirit-weapon contact strike.
+    const meleeRuntime = new WorldCombatRuntime({
+      catalog: { skillsBySlot: { ...VO_MON_SKILL_BY_SLOT, auto: meleeArcSkill }, getSpawnsForZone: (zoneId) => (zoneId === STARTER_ZONE_ID ? STARTER_ZONE_SPAWNS : []), getEnemyTemplate: (id) => WAVE1_ENEMY_TEMPLATES[id] },
+      random: () => 0.5,
+    })
+    const { playerSlice, worldSlice, combatSlice } = makeTestSlices()
+    combatSlice.autoCombatEnabled = true
+    combatSlice.autoCombatModeV2 = true
+    meleeRuntime.resetZoneRuntime(STARTER_ZONE_DEF, playerSlice, worldSlice, combatSlice, 1000)
+    const dummy = meleeRuntime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 0, elapsedSimSeconds: 0 }, 1000, false).enemies.find((e) => e.templateId === 'moc_nhan_za001')!
+    worldSlice.position = { x: dummy.x - 96, y: dummy.y }
+    meleeRuntime.resetZoneRuntime(STARTER_ZONE_DEF, playerSlice, worldSlice, combatSlice, 2000)
+    meleeRuntime.consumeTelemetryEvents()
+    meleeRuntime.dispatchCommand({ kind: 'move_direction', dx: -1, dy: 0 }, playerSlice, worldSlice, combatSlice, 2001)
+    for (let i = 1; i <= 40; i += 1) meleeRuntime.tick(1 / 60, playerSlice, worldSlice, combatSlice, 2000 + Math.round(i * 16.67))
+    const meleeEvs = meleeRuntime.consumeTelemetryEvents()
+    expect(meleeEvs.filter((ev) => ev.type === 'skill_cast').length).toBeGreaterThanOrEqual(1)
+    expect(meleeEvs.filter((ev) => ev.type === 'hit_resolved' && ev.outcome.targetId === dummy.id).length).toBeGreaterThanOrEqual(1)
+
+    // 2. self_aoe (defaultAoeRadiusPx=60, engageRangePx=110) does NOT whiff at 105px and hits cleanly at 70px.
+    const aoeRuntime = new WorldCombatRuntime({
+      catalog: { skillsBySlot: { ...VO_MON_SKILL_BY_SLOT, auto: selfAoeSkill }, getSpawnsForZone: (zoneId) => (zoneId === STARTER_ZONE_ID ? STARTER_ZONE_SPAWNS : []), getEnemyTemplate: (id) => WAVE1_ENEMY_TEMPLATES[id] },
+      random: () => 0.5,
+    })
+    worldSlice.position = { x: dummy.x - 105, y: dummy.y }
+    aoeRuntime.resetZoneRuntime(STARTER_ZONE_DEF, playerSlice, worldSlice, combatSlice, 4000)
+    aoeRuntime.consumeTelemetryEvents()
+    for (let i = 1; i <= 30; i += 1) aoeRuntime.tick(1 / 60, playerSlice, worldSlice, combatSlice, 4000 + Math.round(i * 16.67))
+    expect(aoeRuntime.consumeTelemetryEvents().filter((ev) => ev.type === 'skill_cast')).toHaveLength(0)
+
+    worldSlice.position = { x: dummy.x - 68, y: dummy.y }
+    aoeRuntime.resetZoneRuntime(STARTER_ZONE_DEF, playerSlice, worldSlice, combatSlice, 5000)
+    aoeRuntime.consumeTelemetryEvents()
+    for (let i = 1; i <= 40; i += 1) aoeRuntime.tick(1 / 60, playerSlice, worldSlice, combatSlice, 5000 + Math.round(i * 16.67))
+    const aoeEvs = aoeRuntime.consumeTelemetryEvents()
+    expect(aoeEvs.filter((ev) => ev.type === 'skill_cast').length).toBeGreaterThanOrEqual(1)
+    expect(aoeEvs.filter((ev) => ev.type === 'hit_resolved' && ev.outcome.targetId === dummy.id).length).toBeGreaterThanOrEqual(1)
+  })
+
+  it('defaults [G] auto-hunt OFF on zone entry, activates immediately when toggled ON, and settles elite/boss EXP 1x without duplicate tier multipliers', () => {
+    const runtime = makeRuntime()
+    const { playerSlice, worldSlice, combatSlice } = makeTestSlices()
+    combatSlice.autoCombatEnabled = true
+    worldSlice.position = { x: 3150, y: 1275 }
+    runtime.resetZoneRuntime(STARTER_ZONE_DEF, playerSlice, worldSlice, combatSlice, 1000)
+    expect(combatSlice.autoCombatEnabled).toBe(false)
+    runtime.dispatchCommand({ kind: 'toggle_auto_combat', enabled: true }, playerSlice, worldSlice, combatSlice, 1005)
+    expect(combatSlice.autoCombatEnabled).toBe(true)
+
+    const beforeX = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 0, elapsedSimSeconds: 0 }, 1000, false).player.x
+    for (let i = 1; i <= 15; i += 1) {
+      runtime.tick(1 / 30, playerSlice, worldSlice, combatSlice, 1000 + i * 33)
+    }
+    const afterX = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 15, elapsedSimSeconds: 0.5 }, 1495, false).player.x
+    expect(afterX).toBeGreaterThan(beforeX)
+
+    const vitals = new EntityVitalsSystem()
+    const settlement = new WorldCombatSettlement(vitals)
+    const eliteTpl = WAVE1_ENEMY_TEMPLATES.tinh_anh_thiet_huyet!
+    const bossTpl = WAVE1_ENEMY_TEMPLATES.boss_tu_tuong_co_ton!
+    const eliteEntity = createInitialCombatEntity({
+      id: 'elite_1', templateId: eliteTpl.templateId, name: eliteTpl.displayName, type: 'enemy',
+      baseStats: eliteTpl.baseStats, zoneTierIndex: 0, realmIndex: 0, realmId: eliteTpl.realmId,
+    })
+    const bossEntity = createInitialCombatEntity({
+      id: 'boss_1', templateId: bossTpl.templateId, name: bossTpl.displayName, type: 'enemy',
+      baseStats: bossTpl.baseStats, zoneTierIndex: 3, realmIndex: 3, realmId: bossTpl.realmId,
+    })
+    const eliteActor = {
+      id: 'elite_1', combatEntity: eliteEntity, template: eliteTpl,
+      spawnSpec: { ...STARTER_ZONE_SPAWNS[0]!, spawnId: 's_elite', tier: 'elite' as const },
+      actorState: 'combat' as const, position: { x: 0, y: 0 }, spawnAnchor: { x: 0, y: 0 },
+      patrolIndex: 0, facing: 'south' as const, attackCooldownSec: 0, respawnTimerSec: 0, leashResetTimerSec: 0,
+      lastHitGroupId: null, queuedBasicAuto: false, pendingAttackAnimationSec: 0, pendingSwingWindupSec: 0,
+      pendingAttackTargetId: null, telegraphedCast: null,
+    }
+    const bossActor = {
+      id: 'boss_1', combatEntity: bossEntity, template: bossTpl,
+      spawnSpec: { ...STARTER_ZONE_SPAWNS[0]!, spawnId: 's_boss', tier: 'boss' as const, zoneTierIndex: 3 },
+      actorState: 'combat' as const, position: { x: 0, y: 0 }, spawnAnchor: { x: 0, y: 0 },
+      patrolIndex: 0, facing: 'south' as const, attackCooldownSec: 0, respawnTimerSec: 0, leashResetTimerSec: 0,
+      lastHitGroupId: null, queuedBasicAuto: false, pendingAttackAnimationSec: 0, pendingSwingWindupSec: 0,
+      pendingAttackTargetId: null, telegraphedCast: null,
+    }
+
+    const eliteRes = settlement.settleEnemyDefeat({
+      enemy: eliteActor as unknown as WorldEnemyActor, killerId: 'player', baseExpReward: eliteTpl.combatExpReward,
+      remainingAliveInSpawn: 0, worldSlice, nowMs: 2000,
+    })
+    const bossRes = settlement.settleEnemyDefeat({
+      enemy: bossActor as unknown as WorldEnemyActor, killerId: 'player', baseExpReward: bossTpl.combatExpReward,
+      remainingAliveInSpawn: 0, worldSlice, nowMs: 2000,
+    })
+    expect(eliteRes.combatExpGained).toBe(eliteTpl.combatExpReward)
+    expect(bossRes.combatExpGained).toBe(bossTpl.combatExpReward)
+  })
+
+  it('reuses cached ResolvedCombatStats and lastLiveAssembledStats across 60Hz ticks when liveV3Mods signatures match', () => {
+    const bridge = new WorldCombatM2Bridge()
+    const { playerSlice, combatSlice } = makeTestSlices()
+    const freshSlices = createInitialSessionSlices(1_700_000_000_000, STARTER_ZONE_DEF)
+    const assembled = assembleUnitStats({
+      realmId: 'postnatal',
+      layer0BaseStats: createInitialLayer0BaseStats(),
+      layer0WeaponMasteries: createInitialWeaponMasteries(),
+      contributions: [],
+    })
+    const context = {
+      progression: freshSlices.progression!,
+      equipment: freshSlices.equipment!,
+      getV3AssembledStats: () => assembled,
+    }
+    const modA = {
+      id: 'wine_hou_nhi_speed',
+      sourceId: 'wine_buff',
+      sourceType: 'buff' as const,
+      stat: 'speed' as const,
+      flat: 10,
+    }
+    const r1 = bridge.resolvePlayerStats({
+      zoneTierIndex: 0,
+      playerSlice,
+      combatSlice,
+      context,
+      extraTimedModifiers: [modA],
+    })
+    const live1 = bridge.getLastLiveAssembledStats()
+    const r2 = bridge.resolvePlayerStats({
+      zoneTierIndex: 0,
+      playerSlice,
+      combatSlice,
+      context,
+      extraTimedModifiers: [{ ...modA }],
+    })
+    const live2 = bridge.getLastLiveAssembledStats()
+    expect(r2).toBe(r1)
+    expect(live2).toBe(live1)
+
+    const r3 = bridge.resolvePlayerStats({
+      zoneTierIndex: 0,
+      playerSlice,
+      combatSlice,
+      context,
+      extraTimedModifiers: [{ ...modA, flat: 25 }],
+    })
+    expect(r3).not.toBe(r1)
+    expect(r3.speed).toBeGreaterThan(r1.speed)
+
+    bridge.reset()
+    expect(bridge.getLastLiveAssembledStats()).toBeNull()
+    const r4 = bridge.resolvePlayerStats({
+      zoneTierIndex: 0,
+      playerSlice,
+      combatSlice,
+      context,
+      extraTimedModifiers: [modA],
+    })
+    expect(r4).not.toBe(r1)
+    expect(bridge.getLastLiveAssembledStats()).not.toBe(live1)
   })
 })

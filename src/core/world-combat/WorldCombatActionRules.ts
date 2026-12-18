@@ -1,14 +1,13 @@
 // Declarative Action-3D combat rules helpers: delivery-aware HitResolutionMode,
 // Backstab 120-deg rear cone check, Khinh Cong I-frames & stage self-buffs,
-// Melee Parry (Cach Do), Posture Break (Pha The -> Vo The), and combat callout VFX builders.
+// Posture Break (Pha The -> Vo The), and combat callout VFX builders.
 
-import type {
-  CombatEntity,
-  CombatSkillDef,
-  ElementOrPhysical,
-  HitResolutionMode,
-  SkillStageDeliverySpec,
-} from '../contracts/combat'
+import type { CombatEntity, CombatSkillDef, ElementOrPhysical, HitResolutionMode, SkillStageDeliverySpec } from '../contracts/combat'
+import { buildUncappedEnemyAssembledStats } from '../combat/assembledCombatAdapter'
+import { stepCombatPeriodicTurnEffects } from '../combat/WuxiaDamagePipeline'
+import { evaluateXinfaTickRegen } from '../combat/XinfaCombatEffectsV3'
+import { hasThienTamMissingHpRegen } from '../combat/XinfaPassiveRuntimeV34'
+import type { AssembledUnitStats } from '../stats/UnitStatAssembler'
 import type { WeaponQualificationKey } from '../contracts/qualifications'
 import type { SkillVfxEvent, WorldEnemyTier } from '../contracts/worldRuntime'
 import type { WorldPoint } from '../foundation/spatial25d'
@@ -16,16 +15,14 @@ import type { EntityVitalsSystem } from '../combat/EntityVitalsSystem'
 import type { WorldCollisionWorld } from './spatial/WorldCollisionWorld'
 import type { WorldEnemyActor } from './WorldCombatEnemyAi'
 import type { WorldTimedStatusSystem } from './WorldTimedStatusSystem'
-import { PARRY_TUNING_CONFIG } from './ParryTuningConfig'
+import { COMBAT_BREAK_TUNING_CONFIG } from './CombatBreakTuningConfig'
 
-export { PARRY_TUNING_CONFIG }
+export { COMBAT_BREAK_TUNING_CONFIG }
 
-export const PARRY_STAMINA_COST = PARRY_TUNING_CONFIG.staminaCostBase
-export const PARRY_SUCCESS_REFUND_RATIO = PARRY_TUNING_CONFIG.perfectStaminaRefundRatio
-export const MAX_COMBAT_STAMINA = 100
-export const COMBAT_STAMINA_REGEN_PER_SEC = 20
-export const COMBAT_STAMINA_REGEN_PAUSE_SEC = 0.45
-export const RIPOSTE_DAMAGE_BONUS_MULT = 1 + PARRY_TUNING_CONFIG.riposteBuffBonus
+export const DEFAULT_MAX_BATTLE_STAMINA = 80
+export const DEFAULT_BATTLE_STAMINA_REGEN_PER_SEC = 10
+export const BATTLE_STAMINA_REGEN_PAUSE_SEC = 0.35
+export const DEFAULT_AUTO_ATTACK_STAMINA_COST = 6
 export const WINDUP_COUNTER_DAMAGE_MULT = 1.15
 
 export interface ActionBuffPlayerTarget {
@@ -42,11 +39,34 @@ export interface PendingMultiHitStage {
   remainingDelaySec: number
   readonly isContactStrike?: boolean
   readonly dashOrigin?: WorldPoint
+  readonly castOriginPos?: WorldPoint
+  readonly isAutoCast?: boolean
+  readonly autoCastTargetId?: string
   readonly isPulseTick?: boolean
   readonly pulseIndex?: number
   readonly pulseAllowSeal?: boolean
+  readonly pulseAngleOffsetRad?: number
+  readonly lockImpactPoint?: boolean
   readonly isSecondaryProjectile?: boolean
+  readonly originOverride?: WorldPoint
+  readonly impactLaunchOffsetPx?: number
   readonly aimAngleRad?: number
+  readonly preCastMpRatio?: number
+  readonly isSectGaugeBarrageDrop?: boolean
+  readonly barrageDropPoint?: WorldPoint
+  readonly barrageRadiusPx?: number
+  readonly barragePowerRatio?: number
+  readonly barrageBreakDamage?: number
+  readonly barrageVfxScale?: number
+  readonly barrageIsFinal?: boolean
+  readonly barrageImpactBurstKind?: string
+  readonly barrageImpactVfx3d?: SkillStageDeliverySpec['vfx']['vfx3d']
+  readonly barrageAudioId?: string
+  readonly barrageOverlapCounts?: Map<string, number>
+  readonly isSkyConstellationSwordImpact?: boolean
+  readonly isSkyConstellationFullBonus?: boolean
+  readonly skyStarIndex?: number
+  readonly skyStarPoints?: readonly WorldPoint[]
 }
 
 export function resolveHitResolutionMode(
@@ -62,20 +82,6 @@ export function resolveHitResolutionMode(
   return 'melee_glancing'
 }
 
-// Returns true when attacker stands within the rear 120-degree cone of target (dot < -0.5).
-export function isBackstabAttack(
-  attackerPos: WorldPoint,
-  targetPos: WorldPoint,
-  targetAimAngleRad: number,
-): boolean {
-  const dx = attackerPos.x - targetPos.x
-  const dy = attackerPos.y - targetPos.y
-  const dist = Math.hypot(dx, dy)
-  if (dist <= 1e-4) return false
-  const dot = (dx / dist) * Math.cos(targetAimAngleRad) + (dy / dist) * Math.sin(targetAimAngleRad)
-  return dot < -0.5
-}
-
 export function applyStageSelfBuffsAndIFrames(input: {
   readonly skill: CombatSkillDef
   readonly stage: SkillStageDeliverySpec
@@ -87,7 +93,7 @@ export function applyStageSelfBuffsAndIFrames(input: {
   const { skill, stage, player, vitals, timedStatuses } = input
   const fluteBonus =
     skill.slotId === 'agile' && input.equippedWeaponType === 'hidden_flute'
-      ? PARRY_TUNING_CONFIG.hiddenFluteAgileIFrameBonusSec
+      ? COMBAT_BREAK_TUNING_CONFIG.hiddenFluteAgileIFrameBonusSec
       : 0
   const totalIFrame = (stage.iFrameDurationSec ?? 0) + fluteBonus
   if (totalIFrame > 0) {
@@ -104,13 +110,8 @@ export function applyStageSelfBuffsAndIFrames(input: {
     }
   }
   if ((buff.forgeEarthArmorFraction ?? 0) > 0) {
-    if (player.combatEntity.maxEarthArmor > 0) {
-      const amt = Math.max(1, Math.round(player.combatEntity.maxEarthArmor * buff.forgeEarthArmorFraction!))
-      vitals.forgeEarthArmor(player.combatEntity, amt, 'ward_grant', skill.skillId)
-    } else {
-      const fallbackAmt = Math.max(1, Math.round(player.combatEntity.maxHp * buff.forgeEarthArmorFraction! * 0.35))
-      vitals.grantExternalWard(player.combatEntity, fallbackAmt, skill.skillId)
-    }
+    const wardAmt = Math.max(1, Math.round(player.combatEntity.maxHp * buff.forgeEarthArmorFraction! * 0.35))
+    vitals.grantExternalWard(player.combatEntity, wardAmt, skill.skillId)
   }
   if ((buff.moveSpeedBoostFraction ?? 0) > 0) {
     timedStatuses.applyCasterTempBuff({
@@ -159,19 +160,20 @@ export function resolveStageBreakDamage(
       : stage.breakDamage
   }
   return isWindupCounter
-    ? PARRY_TUNING_CONFIG.breakDamageOnWindupCounter
-    : PARRY_TUNING_CONFIG.breakDamageOnHit
+    ? COMBAT_BREAK_TUNING_CONFIG.breakDamageOnWindupCounter
+    : COMBAT_BREAK_TUNING_CONFIG.breakDamageOnHit
 }
 
 function resolveKnockbackAngle(
-  playerPos: WorldPoint | undefined,
+  originPos: WorldPoint | undefined,
   targetPos: WorldPoint,
   stage: SkillStageDeliverySpec,
   aimAngleRad: number,
 ): number {
-  if (!stage.radialKnockback || !playerPos) return aimAngleRad
-  const rdx = targetPos.x - playerPos.x
-  const rdy = targetPos.y - playerPos.y
+  const isRadial = Boolean(stage.radialKnockback || (stage.radialKnockbackPx ?? 0) > 0)
+  if (!isRadial || !originPos) return aimAngleRad
+  const rdx = targetPos.x - originPos.x
+  const rdy = targetPos.y - originPos.y
   return rdx * rdx + rdy * rdy > 1e-4 ? Math.atan2(rdy, rdx) : aimAngleRad
 }
 
@@ -180,6 +182,7 @@ export function applyStageOnHitEffects(input: {
   readonly target: WorldEnemyActor
   readonly stage: SkillStageDeliverySpec | undefined
   readonly aimAngleRad: number
+  readonly knockbackOrigin?: WorldPoint
   readonly vitals: EntityVitalsSystem
   readonly timedStatuses: WorldTimedStatusSystem | undefined
   readonly collisionWorld: WorldCollisionWorld | undefined
@@ -207,19 +210,20 @@ export function applyStageOnHitEffects(input: {
     if ((buff.slowOnHitFraction ?? 0) > 0) timedStatuses.applySlow(target.id, buff.slowOnHitFraction!, dur)
     if ((buff.healCutOnHitFraction ?? 0) > 0) timedStatuses.applyHealCut(target.id, buff.healCutOnHitFraction!, dur)
   }
-  if ((stage.knockbackPx ?? 0) > 0 && collisionWorld) {
-    const pushAngle = resolveKnockbackAngle(player.position, target.position, stage, aimAngleRad)
-    timedStatuses.applyKnockback({ target, aimAngleRad: pushAngle, knockbackPx: stage.knockbackPx!, collisionWorld })
+  const kbPx = stage.radialKnockbackPx ?? stage.knockbackPx ?? 0
+  if (kbPx > 0 && collisionWorld) {
+    const pushAngle = resolveKnockbackAngle(input.knockbackOrigin ?? player.position, target.position, stage, aimAngleRad)
+    timedStatuses.applyKnockback({ target, aimAngleRad: pushAngle, knockbackPx: kbPx, collisionWorld, meterSpace: stage.radialKnockbackPx !== undefined })
   }
   if ((stage.staggerSec ?? 0) > 0) {
     timedStatuses.applyStagger({ target, staggerSec: stage.staggerSec! })
   }
 }
 
-export function resolveMaxBreakGaugeForTier(tier: WorldEnemyTier): number {
-  if (tier === 'boss') return PARRY_TUNING_CONFIG.maxBreakGaugeByTier.boss
-  if (tier === 'elite' || tier === 'leader') return PARRY_TUNING_CONFIG.maxBreakGaugeByTier.elite
-  return PARRY_TUNING_CONFIG.maxBreakGaugeByTier.normal
+function resolveMaxBreakGaugeForTier(tier: WorldEnemyTier): number {
+  if (tier === 'boss') return COMBAT_BREAK_TUNING_CONFIG.maxBreakGaugeByTier.boss
+  if (tier === 'elite' || tier === 'leader') return COMBAT_BREAK_TUNING_CONFIG.maxBreakGaugeByTier.elite
+  return COMBAT_BREAK_TUNING_CONFIG.maxBreakGaugeByTier.normal
 }
 
 export function applyEnemyBreakGaugeDamage(input: {
@@ -241,19 +245,19 @@ export function applyEnemyBreakGaugeDamage(input: {
   const current = target.breakGauge ?? maxBreak
   const next = Math.max(0, current - amount)
   target.breakGauge = next
-  target.breakRegenDelayRemainingSec = PARRY_TUNING_CONFIG.breakRegenDelaySec
+  target.breakRegenDelayRemainingSec = COMBAT_BREAK_TUNING_CONFIG.breakRegenDelaySec
   target.postureBreakStacks = Math.min(3, Math.floor(((maxBreak - next) / Math.max(1, maxBreak)) * 3))
   if (next > 0) return { brokeNow: false, isBroken: false }
 
   const isBoss = Boolean(target.combatEntity.isBoss || target.spawnSpec.tier === 'boss')
-  const stunSec = isBoss ? PARRY_TUNING_CONFIG.bossBreakStunSec : PARRY_TUNING_CONFIG.normalBreakStunSec
+  const stunSec = isBoss ? COMBAT_BREAK_TUNING_CONFIG.bossBreakStunSec : COMBAT_BREAK_TUNING_CONFIG.normalBreakStunSec
   target.brokenRemainingSec = stunSec
   target.postureBreakStacks = 0
   timedStatuses?.applyPostureBreakStun(target, stunSec)
   timedStatuses?.applyArmorShred(
     target.id,
-    PARRY_TUNING_CONFIG.breakArmorShred,
-    Math.max(stunSec, PARRY_TUNING_CONFIG.postureBreakArmorShredSec),
+    COMBAT_BREAK_TUNING_CONFIG.breakArmorShred,
+    Math.max(stunSec, COMBAT_BREAK_TUNING_CONFIG.postureBreakArmorShredSec),
   )
   pushVfx(
     buildCalloutVfxEvent({
@@ -272,10 +276,9 @@ export function buildCalloutVfxEvent(input: {
   readonly burstKind:
     | 'glancing'
     | 'backstab'
-    | 'parry'
-    | 'perfect_parry'
-    | 'perfect_riposte'
     | 'posture_broken'
+    | 'activity_callout'
+    | 'climax_callout'
     | 'iframe'
     | 'wrong_weapon'
     | 'slot_locked'
@@ -341,4 +344,103 @@ export function buildParryClashVfxEvent(
       groundConform: false,
     },
   }
+}
+
+function isEnemyInPoisonAuraRange(enemy: WorldEnemyActor, playerPos: WorldPoint): boolean {
+  if (enemy.actorState === 'dead' || !enemy.combatEntity.alive) return false
+  if (enemy.actorState === 'chase' || enemy.actorState === 'windup' || enemy.actorState === 'attack') return true
+  return Math.hypot(enemy.position.x - playerPos.x, enemy.position.y - playerPos.y) <= 200
+}
+
+function applyPoisonAuraTurnDamage(input: {
+  readonly phaseAccumSec: number
+  readonly dtSeconds: number
+  readonly playerId: string
+  readonly playerPos: WorldPoint
+  readonly playerAssembled: AssembledUnitStats
+  readonly enemies: readonly WorldEnemyActor[]
+  readonly zoneTierIndex: number
+  readonly vitals: EntityVitalsSystem
+  readonly applyDamageToEnemy?: (enemy: WorldEnemyActor, damage: number, floorHp: number) => void
+  readonly onEnemyPoisonDamaged?: (enemy: WorldEnemyActor) => void
+}): void {
+  if (input.playerAssembled.pianxiangResonance.poisonAuraDamagePerTurn <= 0) return
+  for (const enemy of input.enemies) {
+    if (!isEnemyInPoisonAuraRange(enemy, input.playerPos)) continue
+    const enemyStats = buildUncappedEnemyAssembledStats(enemy, input.zoneTierIndex)
+    const auraRes = stepCombatPeriodicTurnEffects({
+      phaseAccumSec: input.phaseAccumSec,
+      dtSeconds: input.dtSeconds,
+      actor: enemyStats,
+      attackerForPoisonAura: input.playerAssembled,
+    })
+    if (auraRes.poisonAuraDamage <= 0) continue
+    const floorHp = Math.max(enemy.spawnSpec.isImmortalDummy ? 1 : 0, enemy.nonLethalMinHp ?? 0)
+    if (input.applyDamageToEnemy) {
+      input.applyDamageToEnemy(enemy, auraRes.poisonAuraDamage, floorHp)
+    } else {
+      input.vitals.resolveLandedHitAbsorbAndDamage(enemy.combatEntity, {
+        incomingDamage: auraRes.poisonAuraDamage,
+        manaShieldFraction: 0,
+        reason: 'dot',
+        sourceId: input.playerId,
+        minTargetHp: floorHp,
+      })
+      input.onEnemyPoisonDamaged?.(enemy)
+    }
+  }
+}
+
+export function stepWorldPeriodicTurnEffects(input: {
+  readonly phaseAccumSec: number
+  readonly dtSeconds: number
+  readonly playerActor: ActionBuffPlayerTarget & { readonly position: WorldPoint }
+  readonly playerAssembled: AssembledUnitStats | null
+  readonly activePassiveIds?: readonly string[]
+  readonly inCombat?: boolean
+  readonly enemies: readonly WorldEnemyActor[]
+  readonly zoneTierIndex: number
+  readonly vitals: EntityVitalsSystem
+  readonly applyDamageToEnemy?: (enemy: WorldEnemyActor, damage: number, floorHp: number) => void
+  readonly onEnemyPoisonDamaged?: (enemy: WorldEnemyActor) => void
+}): number {
+  if (!input.playerAssembled || input.dtSeconds <= 0) return input.phaseAccumSec
+  const xinfaRegen = evaluateXinfaTickRegen({ activePassiveIds: input.activePassiveIds })
+  const missingHp = Math.max(0, input.playerActor.combatEntity.maxHp - input.playerActor.combatEntity.currentHp)
+  const thienTamMissingHeal = hasThienTamMissingHpRegen(input.activePassiveIds) ? Math.round(missingHp * 0.015) : 0
+  const fallbackFlatHp = (input.playerAssembled.flatHpRegenPerTick ?? 0) <= 0 ? xinfaRegen.flatHpRegenPerTick : 0
+  const fallbackFlatMp = (input.playerAssembled.flatMpRegenPerTick ?? 0) <= 0 ? xinfaRegen.flatMpRegenPerTick : 0
+  const extraFlatHpRegenPerTick = fallbackFlatHp + thienTamMissingHeal
+  const extraFlatMpRegenPerTick = fallbackFlatMp
+  const playerStep = stepCombatPeriodicTurnEffects({
+    phaseAccumSec: input.phaseAccumSec,
+    dtSeconds: input.dtSeconds,
+    actor: input.playerAssembled,
+    extraFlatHpRegenPerTick,
+    extraFlatMpRegenPerTick,
+  })
+  if (playerStep.turnsTriggered <= 0) return playerStep.nextPhaseAccumSec
+  if (input.playerActor.combatEntity.alive) {
+    if (playerStep.hpHealed > 0) {
+      input.vitals.applyHealing(input.playerActor.combatEntity, playerStep.hpHealed, 'regen', input.playerActor.id)
+    }
+    if (playerStep.mpRestored > 0) {
+      input.vitals.applyRealtimeRegen(input.playerActor.combatEntity, { mp: playerStep.mpRestored }, input.playerActor.id)
+    }
+    if (input.inCombat !== false) {
+      applyPoisonAuraTurnDamage({
+        phaseAccumSec: input.phaseAccumSec,
+        dtSeconds: input.dtSeconds,
+        playerId: input.playerActor.id,
+        playerPos: input.playerActor.position,
+        playerAssembled: input.playerAssembled,
+        enemies: input.enemies,
+        zoneTierIndex: input.zoneTierIndex,
+        vitals: input.vitals,
+        applyDamageToEnemy: input.applyDamageToEnemy,
+        onEnemyPoisonDamaged: input.onEnemyPoisonDamaged,
+      })
+    }
+  }
+  return playerStep.nextPhaseAccumSec
 }

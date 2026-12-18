@@ -9,7 +9,7 @@ import type {
   ProgressionSlice,
 } from '../contracts/progression'
 import { createDefaultQualificationProfile } from '../contracts/qualifications'
-import { createDefaultDaCauQuyenProgress } from './DaCauQuyenMastery'
+import { utcWeekBucket } from '../idle/GameClock'
 
 export function createDefaultProgressionSlice(
   starterCombatKitId = VO_MON_BASIC_KIT_ID,
@@ -45,7 +45,6 @@ export function createDefaultProgressionSlice(
     ordinaryAptitudeStarterSeedRolled: false,
     breakthroughHistory: {},
     qualifications: createDefaultQualificationProfile(),
-    daCauQuyen: createDefaultDaCauQuyenProgress(),
   }
 }
 import type { CombatSlice, PlayerSlice } from '../contracts/saveSlices'
@@ -53,17 +52,10 @@ import { getOrCreateTechniqueProgress } from '../nodes/NodeSystem'
 
 const MS_PER_DAY = 86_400_000
 const DAYS_PER_WEEK = 7
-// Offset epoch (1970-01-01 was Thursday) by +3 days so Monday 00:00 UTC starts a new bucket.
-const MONDAY_EPOCH_OFFSET_DAYS = 3
-
-function computeUtcWeekBucket(wallNowMs: number): number {
-  const safeMs = Number.isFinite(wallNowMs) && wallNowMs >= 0 ? wallNowMs : 0
-  const utcDays = Math.floor(safeMs / MS_PER_DAY)
-  return Math.floor((utcDays + MONDAY_EPOCH_OFFSET_DAYS) / DAYS_PER_WEEK)
-}
+const THURSDAY_TO_MONDAY_OFFSET_DAYS = 4
 
 function getNextUtcWeekStartMs(currentWeekBucket: number): number {
-  const nextUtcDays = (currentWeekBucket + 1) * DAYS_PER_WEEK - MONDAY_EPOCH_OFFSET_DAYS
+  const nextUtcDays = (currentWeekBucket + 1) * DAYS_PER_WEEK + THURSDAY_TO_MONDAY_OFFSET_DAYS
   return Math.max(0, nextUtcDays * MS_PER_DAY)
 }
 
@@ -89,7 +81,7 @@ function getProfessionSwitchCooldownStatus(
   progressionSlice: ProgressionSlice,
   wallNowMs: number,
 ): ProfessionCooldownStatus {
-  const currentWeekBucket = computeUtcWeekBucket(wallNowMs)
+  const currentWeekBucket = utcWeekBucket(wallNowMs)
   const activeProf = progressionSlice.equippedHeartMethods.professionId
   const lastSwitch = progressionSlice.lastProfessionSwitchWeekBucket
   const blocked = activeProf !== null && lastSwitch >= currentWeekBucket

@@ -4,6 +4,7 @@
 
 import * as THREE from 'three'
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js'
+import { setWs3dSubtreeActive } from './ws3dMaterialPolicy'
 
 const MAX_HALO_SWORDS = 6
 const HALO_RADIUS_M = 0.62
@@ -135,7 +136,7 @@ export class Ws3dFloatingSwordHalo {
 
   constructor() {
     this.root.name = 'WS3D_FloatingSwordHalo'
-    this.root.visible = false
+    setWs3dSubtreeActive(this.root, false)
     this.root.raycast = NOOP_RAYCAST
 
     for (let i = 0; i < MAX_HALO_SWORDS; i += 1) {
@@ -210,7 +211,7 @@ export class Ws3dFloatingSwordHalo {
     this.elapsedSec += dt
     this.fade01 = input.active ? Math.min(1, this.fade01 + dt * 8.0) : Math.max(0, this.fade01 - dt * 8.0)
     if (!input.active && this.fade01 <= 0.01) {
-      this.root.visible = false
+      setWs3dSubtreeActive(this.root, false)
       this.visibleCount = 0
       for (const s of this.slots) {
         s.materialize01 = 0
@@ -220,7 +221,7 @@ export class Ws3dFloatingSwordHalo {
     }
 
     const clampedCount = Math.max(0, Math.min(MAX_HALO_SWORDS, Math.round(input.swordCount ?? 1)))
-    this.root.visible = true
+    setWs3dSubtreeActive(this.root, true)
     this.root.rotation.set(0, input.heroYawRad, 0)
     let shown = 0
 

@@ -27,7 +27,7 @@ function warpPositionForTest(
 ): void {
   const s = session.getDetachedSlices()
   s.world.position = { x, y }
-  expect(session.restoreAndSettle({ version: 1, savedAtMs: wallMs, slices: s }, wallMs).restored).toBe(true)
+  expect(session.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices: s }, wallMs).restored).toBe(true)
 }
 
 describe('SessionCoordinator M5 integration (Wave 2 travel, Vo Dang offline, Quests & Cosmetics)', () => {
@@ -68,12 +68,18 @@ describe('SessionCoordinator M5 integration (Wave 2 travel, Vo Dang offline, Que
       .getResolvedWorldZone('road_so_cap_giang_nam')!
       .portals.find((p) => p.id === 'portal_road_to_vo_dang')!
     warpPositionForTest(session, p4.x, p4.y, wallMs)
-    expect(session.traverseWorldPortal(p4.id)).toEqual({ ok: true, destinationZoneId: 'sect_vo_dang' })
+    expect(session.traverseWorldPortal(p4.id)).toEqual({ ok: true, destinationZoneId: 'foot_vo_dang' })
 
-    const voDangZone = session.getResolvedWorldZone('sect_vo_dang')!
-    warpPositionForTest(session, voDangZone.relayStations[0]!.position.x, voDangZone.relayStations[0]!.position.y, wallMs)
+    const footVoDangZone = session.getResolvedWorldZone('foot_vo_dang')!
+    warpPositionForTest(session, footVoDangZone.relayStations[0]!.position.x, footVoDangZone.relayStations[0]!.position.y, wallMs)
     session.stepFrame(16)
     expect(session.getDetachedSlices().world.unlockedRelayStationIds).toContain('relay_vo_dang_tu_tieu')
+
+    const pUp = footVoDangZone.portals.find((p) => p.id === 'portal_foot_vo_dang_to_vo_dang')!
+    warpPositionForTest(session, pUp.x, pUp.y, wallMs)
+    expect(session.traverseWorldPortal(pUp.id)).toEqual({ ok: true, destinationZoneId: 'sect_vo_dang' })
+
+    const voDangZone = session.getResolvedWorldZone('sect_vo_dang')!
 
     // 2. Interact with Vo Dang Truong Mon, pass entry trial, enroll, switch to Thuan Duong Vo Cuc, settle 8h offline.
     const truongMon = voDangZone.npcPlacements!.find((n) => n.npcId === 'npc_vo_dang_truong_mon')!
@@ -108,23 +114,31 @@ describe('SessionCoordinator M5 integration (Wave 2 travel, Vo Dang offline, Que
       taoHeartShattered: false,
     })
 
-    // 3. Quest, Achievement (2 relays unlocked), Title equip, Silk exchange & Sprite swap, and Save v1 roundtrip.
-    expect(resumed.performM5Action({ kind: 'quest_accept', questId: 'WQ-01' }).ok).toBe(true)
-    expect(resumed.performM5Action({ kind: 'quest_claim', questId: 'WQ-01' }).ok).toBe(true)
-    expect(resumed.performM5Action({ kind: 'title_equip', titleId: 'title_tan_thu_giang_ho' }).ok).toBe(true)
+    // 3. Sandbox Quest (UQ-01 duel_honor), Achievement (2 relays unlocked), Title equip, Silk exchange & Sprite swap, and Save v1 roundtrip.
+    expect(resumed.performM5Action({ kind: 'quest_accept', questId: 'UQ-01' }).ok).toBe(true)
+    expect(resumed.performM5Action({ kind: 'quest_claim', questId: 'UQ-01', branchId: 'duel_honor' }).ok).toBe(true)
+    expect(resumed.performM5Action({ kind: 'title_equip', titleId: 'title_doc_hanh_hiep' }).ok).toBe(true)
     expect(resumed.performM5Action({ kind: 'achievement_claim', achievementId: 'ach_relay_pioneer' }).ok).toBe(true)
-    expect(resumed.performM5Action({ kind: 'gacha_pull', count: 1 }).ok).toBe(true)
-    expect(resumed.performM5Action({ kind: 'gacha_exchange_silk', outfitId: 'outfit_vo_mon_nu_default' }).ok).toBe(true)
-    expect(resumed.performM5Action({ kind: 'outfit_equip', outfitId: 'outfit_vo_mon_nu_default' }).ok).toBe(true)
-    expect(resumed.getDetachedSlices().player.spritePackId).toBe('vo_mon_nu_dd001')
+    // v3.2 #5: Wardrobe is locked ("Chua Mo"): 0 tokens/silk drop and all M5 gacha/outfit mutations return wardrobe_gacha_locked.
+    expect(resumed.getM5Snapshot().wuxiaContent.cosmeticGacha.outfitTokens).toBe(0)
+    expect(resumed.getM5Snapshot().wuxiaContent.cosmeticGacha.cosmeticSilk).toBe(0)
+    expect(resumed.performM5Action({ kind: 'gacha_pull', count: 1 })).toEqual({
+      ok: false,
+      reason: 'wardrobe_gacha_locked',
+    })
+    expect(
+      resumed.performM5Action({ kind: 'gacha_exchange_silk', outfitId: 'outfit_vo_mon_nu_default' }),
+    ).toEqual({ ok: false, reason: 'wardrobe_gacha_locked' })
+    expect(resumed.performM5Action({ kind: 'outfit_equip', outfitId: 'outfit_vo_mon_nu_default' })).toEqual({
+      ok: false,
+      reason: 'wardrobe_gacha_locked',
+    })
 
     resumed.saveNow()
     const reloaded = new SessionCoordinator({ timeAuthority: clock, storage })
     expect(reloaded.bootOrRestore(wallMs).restored).toBe(true)
     const m5Snap = reloaded.getM5Snapshot()
-    expect(m5Snap.wuxiaContent.equippedTitleId).toBe('title_tan_thu_giang_ho')
-    expect(m5Snap.wuxiaContent.cosmeticGacha.equippedOutfitId).toBe('outfit_vo_mon_nu_default')
-    expect(reloaded.getDetachedSlices().player.spritePackId).toBe('vo_mon_nu_dd001')
-    expect(reloaded.performM5Action({ kind: 'quest_claim', questId: 'WQ-01' }).ok).toBe(false)
+    expect(m5Snap.wuxiaContent.equippedTitleId).toBe('title_doc_hanh_hiep')
+    expect(reloaded.performM5Action({ kind: 'quest_claim', questId: 'UQ-01' }).ok).toBe(false)
   })
 })

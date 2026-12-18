@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40" viewBox="0 0 120 40" fill="none">
+  <defs>
+    <linearGradient id="goldEdgeH" x1="0" y1="0" x2="0" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fff0bc"/>
+      <stop offset="50%" stop-color="#c99335"/>
+      <stop offset="100%" stop-color="#f4cb6e"/>
+    </linearGradient>
+    <linearGradient id="goldInner" x1="0" y1="0" x2="0" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#a87624" stop-opacity="0.88"/>
+      <stop offset="50%" stop-color="#875c18" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#a87624" stop-opacity="0.88"/>
+    </linearGradient>
+  </defs>
+  <path
+    d="M7.2 1.5 H112.8 L118.5 7.2 V32.8 L112.8 38.5 H7.2 L1.5 32.8 V7.2 Z"
+    stroke="#5d3c10"
+    stroke-width="3"
+    stroke-linejoin="miter"
+  />
+  <path
+    d="M7.2 1.5 H112.8 L118.5 7.2 V32.8 L112.8 38.5 H7.2 L1.5 32.8 V7.2 Z"
+    stroke="url(#goldEdgeH)"
+    stroke-width="1.7"
+    stroke-linejoin="miter"
+  />
+  <path
+    d="M8.8 4.3 H111.2 V6.5 H113.5 V8.8 H115.7 V31.2 H113.5 V33.5 H111.2 V35.7 H8.8 V33.5 H6.5 V31.2 H4.3 V8.8 H6.5 V6.5 H8.8 Z"
+    stroke="url(#goldInner)"
+    stroke-width="1"
+    stroke-linejoin="miter"
+  />
+</svg>

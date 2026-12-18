@@ -3,6 +3,7 @@
 // with NormalBlending contrast and Ward-ratio opacity/thickness + 0.35s Vital-pop pulse modulation.
 
 import * as THREE from 'three'
+import { swapWs3dMaterialMap } from './ws3dMaterialPolicy'
 import type { Ws3dVfxAssetBank } from './ws3dVfxAssetBank'
 
 const NOOP_RAYCAST = (): void => undefined
@@ -138,6 +139,7 @@ function createRibbonMaterial(fallbackTex: THREE.Texture, scrollSpeed: number, w
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
+    forceSinglePass: true,
     blending: THREE.NormalBlending,
     toneMapped: false,
   })
@@ -217,7 +219,7 @@ export class Ws3dBodyAuraController {
     for (let i = 0; i < MOTE_COUNT; i += 1) {
       const material = new THREE.MeshBasicMaterial({
         map: fallback, color: i % 2 === 0 ? 0x8ef5ea : 0xf4fffd, transparent: true, opacity: 0,
-        depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending, toneMapped: false,
+        depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.NormalBlending, toneMapped: false,
       })
       const mesh = new THREE.Mesh(this.moteGeo, material)
       mesh.renderOrder = 24; mesh.raycast = NOOP_RAYCAST
@@ -305,7 +307,7 @@ export class Ws3dBodyAuraController {
     const moteTex = !(glowTex instanceof THREE.DataTexture) ? glowTex : this.assetBank.getFallbackTexture()
     for (let i = 0; i < this.motes.length; i += 1) {
       const m = this.motes[i]!
-      if (m.material.map !== moteTex) { m.material.map = moteTex; m.material.needsUpdate = true }
+      swapWs3dMaterialMap(m.material, moteTex)
       m.material.color.setHex(isGoldenQiShimmer ? (i % 2 === 0 ? 0xffe49c : 0xfff5cc) : (i % 2 === 0 ? 0x8ef5ea : 0xf4fffd))
       const ang = m.baseAngleRad + this.elapsedSec * 1.05
       const y = m.baseYM + 0.035 * Math.sin(this.elapsedSec * 2.8 + m.phaseOffset * TWO_PI)

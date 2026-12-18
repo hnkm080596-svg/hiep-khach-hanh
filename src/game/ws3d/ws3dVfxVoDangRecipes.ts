@@ -70,7 +70,7 @@ void main() {
   gl_FragColor = vec4(rgb, alpha);
 }`
 
-export type VoDangLayerKind = 'flat_ground' | 'billboard' | 'mesh' | 'glide_ribbon'
+export type VoDangLayerKind = 'flat_ground' | 'billboard' | 'mesh'
 export type VoDangAnchorKind = 'hero' | 'origin' | 'midpoint' | 'target'
 export type VoDangEnvelopeKind = 'linear' | 'open_hold_fade' | 'ascend_shrink' | 'open_then_close'
 
@@ -96,9 +96,6 @@ export interface VoDangVfxLayerSpec {
   readonly alignToEventAim?: boolean
   readonly localOffset?: readonly [number, number, number]
   readonly tiltDeg?: readonly [number, number, number]
-  readonly lateralOffsetM?: number
-  readonly ribbonWidthM?: number
-  readonly tiltRollDeg?: number
   readonly scaleStart: readonly [number, number, number]
   readonly scalePeak?: number
   readonly openDurationSec?: number
@@ -125,6 +122,50 @@ export const VO_DANG_PRESET_LAYERS: Readonly<Record<string, readonly VoDangVfxLa
   vd_thai_cuc_auto_silent: [],
   vd_thai_cuc_slash_1: [],
   vd_thai_cuc_slash_2: [],
+  // Every-3rd-cast climax for Vo Dang Thai Cuc Kiem & Thai Cuc Quyen (split cleanly for Slice C bespoke art):
+  // 3.5m wash-ink Taiji diagram with NormalBlending & hdr <= 0.85 (sumi-e dark/translucent, never white bloom!).
+  vd_thai_cuc_kiem_climax: [
+    {
+      kind: 'flat_ground', anchor: 'target', envelope: 'open_hold_fade', meshId: null, textureId: 'tex_tho_taiji_ink',
+      noiseTextureId: 'tex_vd_ink_dissolve_noise', colorHex: 0xd8e4ee, alpha: 0.86, hdr: 0.82, blendMode: 'alpha',
+      renderOrder: 25, rotSpeedRad: 1.45, scaleStart: [0.85, 1.0, 0.85], scaleEnd: [3.5, 1.0, 3.5],
+      yOffset: 0.055, delaySec: 0, durationSec: 0.68,
+    },
+    {
+      kind: 'flat_ground', anchor: 'target', envelope: 'open_then_close', meshId: null, textureId: 'tex_vd_tai_chi_yinyang',
+      colorHex: 0xc2e0f4, alpha: 0.80, hdr: 0.85, blendMode: 'alpha', renderOrder: 26, rotSpeedRad: -1.9,
+      scaleStart: [0.55, 1.0, 0.55], scalePeak: 2.35, openDurationSec: 0.22, scaleEnd: [0.35, 1.0, 0.35],
+      yOffset: 0.065, delaySec: 0.02, durationSec: 0.62,
+    },
+  ],
+  vd_thai_cuc_quyen_climax: [
+    {
+      kind: 'flat_ground', anchor: 'target', envelope: 'open_hold_fade', meshId: null, textureId: 'tex_tho_taiji_ink',
+      noiseTextureId: 'tex_vd_ink_dissolve_noise', colorHex: 0xe6e0d2, alpha: 0.86, hdr: 0.82, blendMode: 'alpha',
+      renderOrder: 25, rotSpeedRad: -1.25, scaleStart: [0.85, 1.0, 0.85], scaleEnd: [3.5, 1.0, 3.5],
+      yOffset: 0.055, delaySec: 0, durationSec: 0.68,
+    },
+    {
+      kind: 'flat_ground', anchor: 'target', envelope: 'open_then_close', meshId: null, textureId: 'tex_vd_tai_chi_yinyang',
+      colorHex: 0xdad4c6, alpha: 0.78, hdr: 0.85, blendMode: 'alpha', renderOrder: 26, rotSpeedRad: 1.65,
+      scaleStart: [0.55, 1.0, 0.55], scalePeak: 2.35, openDurationSec: 0.22, scaleEnd: [0.35, 1.0, 0.35],
+      yOffset: 0.065, delaySec: 0.02, durationSec: 0.62,
+    },
+  ],
+  vd_thai_cuc_climax_diagram: [
+    {
+      kind: 'flat_ground', anchor: 'target', envelope: 'open_hold_fade', meshId: null, textureId: 'tex_tho_taiji_ink',
+      noiseTextureId: 'tex_vd_ink_dissolve_noise', colorHex: 0xd8e4ee, alpha: 0.86, hdr: 0.82, blendMode: 'alpha',
+      renderOrder: 25, rotSpeedRad: 1.35, scaleStart: [0.85, 1.0, 0.85], scaleEnd: [3.5, 1.0, 3.5],
+      yOffset: 0.055, delaySec: 0, durationSec: 0.68,
+    },
+    {
+      kind: 'flat_ground', anchor: 'target', envelope: 'open_then_close', meshId: null, textureId: 'tex_vd_tai_chi_yinyang',
+      colorHex: 0xcbd8e4, alpha: 0.78, hdr: 0.85, blendMode: 'alpha', renderOrder: 26, rotSpeedRad: -1.8,
+      scaleStart: [0.55, 1.0, 0.55], scalePeak: 2.35, openDurationSec: 0.22, scaleEnd: [0.35, 1.0, 0.35],
+      yOffset: 0.065, delaySec: 0.02, durationSec: 0.62,
+    },
+  ],
   vd_thai_cuc_hit1_ground_bloom: [],
   vd_thai_cuc_hit2_sword_ascend: [],
   vd_lac_anh_open_taiji: [],
@@ -146,27 +187,7 @@ export const VO_DANG_PRESET_LAYERS: Readonly<Record<string, readonly VoDangVfxLa
     },
   ],
 
-  // [3] E Luu Van: sleek horizontal wind-tunnel & twin cloud-silk ribbons + enemy underfoot open-then-close Taiji.
-  vd_luu_van_glide: [
-    {
-      kind: 'glide_ribbon', anchor: 'origin', envelope: 'linear', meshId: null, textureId: 'tex_vd_luu_van_ribbon',
-      colorHex: 0xf4fffd, alpha: 0.9, hdr: 1.0, blendMode: 'alpha', renderOrder: 24,
-      uvTile: [1.5, 1], uvScroll: [1.9, 0], rotSpeedRad: 0, lateralOffsetM: -0.34, ribbonWidthM: 0.44, tiltRollDeg: 16,
-      scaleStart: [1, 1, 1], scaleEnd: [1, 1, 1], yOffset: 0.98, delaySec: 0, durationSec: 0.46,
-    },
-    {
-      kind: 'glide_ribbon', anchor: 'origin', envelope: 'linear', meshId: null, textureId: 'tex_vd_luu_van_ribbon',
-      colorHex: 0xdcfbf5, alpha: 0.88, hdr: 1.0, blendMode: 'alpha', renderOrder: 24,
-      uvTile: [1.5, 1], uvScroll: [-1.7, 0], rotSpeedRad: 0, lateralOffsetM: 0.34, ribbonWidthM: 0.44, tiltRollDeg: -16,
-      scaleStart: [1, 1, 1], scaleEnd: [1, 1, 1], yOffset: 1.06, delaySec: 0, durationSec: 0.46,
-    },
-    {
-      kind: 'glide_ribbon', anchor: 'origin', envelope: 'linear', meshId: null, textureId: 'tex_util_qinggong_streak',
-      colorHex: 0xbefaf0, alpha: 0.62, hdr: 1.35, blendMode: 'additive', renderOrder: 23,
-      uvTile: [1.2, 1], uvScroll: [2.4, 0], rotSpeedRad: 0, lateralOffsetM: 0, ribbonWidthM: 0.52, tiltRollDeg: 0,
-      scaleStart: [1, 1, 1], scaleEnd: [1, 1, 1], yOffset: 1.02, delaySec: 0, durationSec: 0.36,
-    },
-  ],
+  // [3] E Luu Van enemy underfoot open-then-close Taiji (vd_luu_van_glide migrated to HD-2D Ws3dVfxThanPhapController).
   vd_luu_van_foot_tai_chi: [
     {
       kind: 'flat_ground', anchor: 'target', envelope: 'open_then_close', meshId: null, textureId: 'tex_vd_tai_chi_yinyang',
@@ -203,13 +224,13 @@ export const VO_DANG_PRESET_LAYERS: Readonly<Record<string, readonly VoDangVfxLa
     },
     {
       kind: 'mesh', anchor: 'target', envelope: 'linear', meshId: 'fluid_shock_disc', textureId: 'tex_vd_airflow_ring',
-      colorHex: 0xf2c955, alpha: 0.88, hdr: 1.75, blendMode: 'additive', renderOrder: 24, rotSpeedRad: -2.2,
-      scaleStart: [0.65, 1.0, 0.65], scaleEnd: [4.2, 1.0, 4.2], yOffset: 0.06, delaySec: 0.46, durationSec: 0.46,
+      colorHex: 0xf2c955, alpha: 0.84, hdr: 1.25, blendMode: 'additive', renderOrder: 24, rotSpeedRad: -2.2,
+      scaleStart: [0.6, 1.0, 0.6], scaleEnd: [1.95, 1.0, 1.95], yOffset: 0.06, delaySec: 0.46, durationSec: 0.46,
     },
     {
       kind: 'mesh', anchor: 'target', envelope: 'linear', meshId: 'shockwave_ring', textureId: 'tex_kim_vajra_ring',
-      colorHex: 0xffd86b, alpha: 0.92, hdr: 1.8, blendMode: 'additive', renderOrder: 25, rotSpeedRad: 2.6,
-      scaleStart: [0.7, 0.5, 0.7], scaleEnd: [3.9, 0.95, 3.9], yOffset: 0.08, delaySec: 0.46, durationSec: 0.44,
+      colorHex: 0xffd86b, alpha: 0.88, hdr: 1.28, blendMode: 'additive', renderOrder: 25, rotSpeedRad: 2.6,
+      scaleStart: [0.6, 0.5, 0.6], scaleEnd: [1.85, 0.9, 1.85], yOffset: 0.08, delaySec: 0.46, durationSec: 0.44,
     },
     {
       kind: 'mesh', anchor: 'target', envelope: 'linear', meshId: 'vortex_pillar', textureId: 'tex_vd_luu_van_ribbon',
@@ -226,17 +247,22 @@ export const VO_DANG_PRESET_LAYERS: Readonly<Record<string, readonly VoDangVfxLa
 }
 
 export const VO_DANG_PRESET_IMPULSES: Readonly<Record<string, VoDangPresetImpulseSpec>> = {
+  vd_thai_cuc_kiem_climax: { delaySec: 0, hitstopMs: 24, shakePx: 3.0, lightHex: 0xc2e0f4, lightRadiusM: 4.2, lightIntensity: 0.95 },
+  vd_thai_cuc_quyen_climax: { delaySec: 0, hitstopMs: 24, shakePx: 3.0, lightHex: 0xe2d8c5, lightRadiusM: 4.2, lightIntensity: 0.95 },
+  vd_thai_cuc_climax_diagram: { delaySec: 0, hitstopMs: 24, shakePx: 3.0, lightHex: 0xcfdce8, lightRadiusM: 4.2, lightIntensity: 0.95 },
   vd_thai_cuc_hit1_ground_bloom: { delaySec: 0, hitstopMs: 12, shakePx: 1.6, lightHex: 0xcff5ea, lightRadiusM: 3.8, lightIntensity: 1.4 },
   vd_thai_cuc_hit2_sword_ascend: { delaySec: 0.42, hitstopMs: 18, shakePx: 2.2, lightHex: 0xffe88c, lightRadiusM: 4.2, lightIntensity: 1.55 },
   vd_lac_anh_open_taiji: { delaySec: 0, hitstopMs: 0, shakePx: 0, lightHex: 0xdcf5ec, lightRadiusM: 3.2, lightIntensity: 1.2 },
   vd_lac_anh_cleave_taiji: { delaySec: 0, hitstopMs: 18, shakePx: 2.4, lightHex: 0xffe896, lightRadiusM: 4.4, lightIntensity: 1.65 },
-  vd_luu_van_glide: { delaySec: 0, hitstopMs: 0, shakePx: 1.2, lightHex: 0xbefaf0, lightRadiusM: 4.0, lightIntensity: 1.35 },
   vd_luu_van_foot_tai_chi: { delaySec: 0, hitstopMs: 10, shakePx: 1.4, lightHex: 0xd8f5ec, lightRadiusM: 3.6, lightIntensity: 1.4 },
   vd_pha_chieu_vital_hit: { delaySec: 0, hitstopMs: 26, shakePx: 3.2, lightHex: 0xffe885, lightRadiusM: 4.8, lightIntensity: 1.75 },
   vd_thai_cuc_quy_nhat: { delaySec: 0.46, hitstopMs: 48, shakePx: 5.8, lightHex: 0xf2c955, lightRadiusM: 7.5, lightIntensity: 2.05, spawnQuyNhatCrater: true },
 }
 
-export function createVoDangLayerMaterial(fallbackTex: THREE.Texture): THREE.ShaderMaterial {
+export function createVoDangLayerMaterial(
+  fallbackTex: THREE.Texture,
+  blending: THREE.Blending = THREE.NormalBlending,
+): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
       uMap: { value: fallbackTex },
@@ -259,7 +285,8 @@ export function createVoDangLayerMaterial(fallbackTex: THREE.Texture): THREE.Sha
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
-    blending: THREE.NormalBlending,
+    forceSinglePass: true,
+    blending,
     toneMapped: false,
   })
 }

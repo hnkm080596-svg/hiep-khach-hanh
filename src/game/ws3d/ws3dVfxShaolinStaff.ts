@@ -27,7 +27,9 @@ const TMP_SPIN_QUAT = new THREE.Quaternion()
 
 interface PooledVidaSlot {
   readonly mesh: THREE.Mesh
-  readonly material: THREE.ShaderMaterial
+  readonly normalMaterial: THREE.ShaderMaterial
+  readonly additiveMaterial: THREE.ShaderMaterial
+  material: THREE.ShaderMaterial
   active: boolean
   isSpinLoop: boolean
   spec: VidaVfxLayerSpec | null
@@ -59,7 +61,10 @@ interface PendingImpulseTimer {
   followHero: boolean
 }
 
-function createVidaShaderMaterial(fallbackTex: THREE.Texture): THREE.ShaderMaterial {
+function createVidaShaderMaterial(
+  fallbackTex: THREE.Texture,
+  blending: THREE.Blending = THREE.NormalBlending,
+): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
       uMap: { value: fallbackTex },
@@ -80,7 +85,8 @@ function createVidaShaderMaterial(fallbackTex: THREE.Texture): THREE.ShaderMater
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
-    blending: THREE.NormalBlending,
+    forceSinglePass: true,
+    blending,
     toneMapped: false,
   })
 }
@@ -106,13 +112,14 @@ export class Ws3dShaolinStaffVfxController {
 
     const fallback = assetBank.getFallbackTexture()
     for (let i = 0; i < LAYER_POOL_SIZE; i += 1) {
-      const material = createVidaShaderMaterial(fallback)
-      const mesh = new THREE.Mesh(this.billboardGeo, material)
+      const normalMaterial = createVidaShaderMaterial(fallback, THREE.NormalBlending)
+      const additiveMaterial = createVidaShaderMaterial(fallback, THREE.AdditiveBlending)
+      const mesh = new THREE.Mesh(this.billboardGeo, normalMaterial)
       mesh.visible = false
       mesh.renderOrder = 15
       mesh.raycast = NOOP_RAYCAST
       this.slotPool.push({
-        mesh, material, active: false, isSpinLoop: false, spec: null, delayRemainingSec: 0,
+        mesh, normalMaterial, additiveMaterial, material: normalMaterial, active: false, isSpinLoop: false, spec: null, delayRemainingSec: 0,
         elapsedSec: 0, durationSec: 0.3, originX: 0, originY: 0, originZ: 0, baseYawRad: 0,
         orbitIndex: 0, orbitTotal: 1, orbitRadiusM: 0, blendMode: 'alpha',
       })
@@ -220,10 +227,10 @@ export class Ws3dShaolinStaffVfxController {
     slot.mesh.renderOrder = spec.blendMode === 'alpha' ? 14 : 16
     slot.mesh.visible = false
 
-    const nextBlending = spec.blendMode === 'additive' ? THREE.AdditiveBlending : THREE.NormalBlending
-    if (slot.material.blending !== nextBlending) {
-      slot.material.blending = nextBlending
-      slot.material.needsUpdate = true
+    const nextMaterial = spec.blendMode === 'additive' ? slot.additiveMaterial : slot.normalMaterial
+    if (slot.material !== nextMaterial) {
+      slot.material = nextMaterial
+      slot.mesh.material = nextMaterial
     }
     const u = slot.material.uniforms
     ;(u.uUvTile!.value as THREE.Vector2).set(spec.uvTile?.[0] ?? 1, spec.uvTile?.[1] ?? 1)
@@ -380,7 +387,7 @@ export class Ws3dShaolinStaffVfxController {
     this.disposed = true
     this.pendingImpulses.length = 0
     this.billboardGeo.dispose()
-    for (const s of this.slotPool) s.material.dispose()
+    for (const s of this.slotPool) { s.normalMaterial.dispose(); s.additiveMaterial.dispose() }
     this.root.parent?.remove(this.root)
   }
 }

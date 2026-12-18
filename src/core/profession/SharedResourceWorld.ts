@@ -9,7 +9,6 @@ import type {
 } from '../contracts/professionEconomy'
 import type { ProgressionSlice } from '../contracts/progression'
 import type { WorldSlice } from '../contracts/saveSlices'
-import { getEquippedProfessionElement } from './WuXingProfessionSystem'
 
 export interface HarvestResourceOutcome {
   readonly ok: boolean
@@ -32,7 +31,28 @@ export interface SharedResourceWorldPort {
     readonly progressionSlice: ProgressionSlice
     readonly equipmentSlice: EquipmentSlice
     readonly economySlice: ProfessionEconomySlice
+    readonly rng?: () => number
   }): HarvestResourceOutcome
+}
+
+function rollNormalized01(rng: () => number, fallback = 0.5): number {
+  const raw = rng()
+  return Number.isFinite(raw) ? Math.max(0, Math.min(0.999999, raw)) : fallback
+}
+
+function applyRareNodeDrops(
+  rareDrops: SharedResourceNodeDef['rareDrops'],
+  materials: Record<string, number>,
+  totalRewards: Record<string, number>,
+  rng: () => number,
+): void {
+  for (const drop of rareDrops ?? []) {
+    if (rollNormalized01(rng, 0.5) >= drop.chance) continue
+    const span = Math.max(1, drop.maxQty - drop.minQty + 1)
+    const qty = drop.minQty + Math.floor(rollNormalized01(rng, 0) * span)
+    materials[drop.materialId] = (materials[drop.materialId] ?? 0) + qty
+    totalRewards[drop.materialId] = (totalRewards[drop.materialId] ?? 0) + qty
+  }
 }
 
 export class LocalSharedResourceWorld implements SharedResourceWorldPort {
@@ -49,6 +69,7 @@ export class LocalSharedResourceWorld implements SharedResourceWorldPort {
     readonly progressionSlice: ProgressionSlice
     readonly equipmentSlice: EquipmentSlice
     readonly economySlice: ProfessionEconomySlice
+    readonly rng?: () => number
   }): HarvestResourceOutcome {
     const node = this.nodes.find((n) => n.nodeId === input.nodeId)
     if (!node) return { ok: false, reason: 'node_not_found' }
@@ -60,11 +81,6 @@ export class LocalSharedResourceWorld implements SharedResourceWorldPort {
     )
     if (dist > node.interactRadiusPx) return { ok: false, reason: 'out_of_range' }
 
-    const activeElement = getEquippedProfessionElement(input.progressionSlice)
-    if (activeElement !== node.element) {
-      return { ok: false, reason: 'matching_profession_required' }
-    }
-
     const safeNow = Number.isFinite(input.nowMs) && input.nowMs >= 0 ? Math.trunc(input.nowMs) : 0
     if (node.availability === 'contested') {
       const readyAt = input.economySlice.contestedNodeReadyAtMs[node.nodeId] ?? 0
@@ -74,13 +90,16 @@ export class LocalSharedResourceWorld implements SharedResourceWorldPort {
       input.economySlice.contestedNodeReadyAtMs[node.nodeId] = safeNow + node.cooldownSeconds * 1_000
     }
 
+    const totalRewards: Record<string, number> = {}
     for (const [matId, qty] of Object.entries(node.rewardMaterials)) {
       input.equipmentSlice.materials[matId] = (input.equipmentSlice.materials[matId] ?? 0) + qty
+      totalRewards[matId] = (totalRewards[matId] ?? 0) + qty
     }
+    applyRareNodeDrops(node.rareDrops, input.equipmentSlice.materials, totalRewards, input.rng ?? Math.random)
     input.economySlice.professionExpByElement[node.element] += node.professionExpGain
     return {
       ok: true,
-      rewards: { ...node.rewardMaterials },
+      rewards: totalRewards,
       ...(node.availability === 'contested'
         ? { nextReadyAtMs: input.economySlice.contestedNodeReadyAtMs[node.nodeId] }
         : {}),

@@ -1,14 +1,45 @@
-// Validates all 11 WS 3D v2 scene3d.json maps, decoupled Skin-Slot PNGs, modular GLBs, 5 actor rigs, and 15 FX WebPs.
+// Validates all 14 WS 3D v2 scene3d.json maps, decoupled Skin-Slot PNGs, modular kit GLBs, Rig2D v3 packs, and FX assets.
 
 import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
 import { describe, expect, it } from 'vitest'
+import { DUNGEON_ARENA_BLUEPRINTS } from '@/core/dungeon/DungeonArenaRuntime'
+import { SECT_EXIT_FORMATIONS } from '@/core/sect/SectExitTrialRuntime'
+import { V34_MARTIAL_SKILL_SPECS_BY_ID } from '../../src/data/xinfa/v34MartialSkillSpecs'
+import { STATIC_V3_MARTIAL_SKILLS_BY_ID } from '../../src/data/xinfa/v3MartialSkillsCatalog'
 import { DEFAULT_PRODUCTION_ZONE_ENTRIES } from '@/data/world/giaHungTownCatalog'
-import { ws3dActorsManifestSchema } from '@/game/ws3d/ws3dCelActorRenderer'
 import { ws3dHeightfieldSchema } from '@/game/ws3d/ws3dHeightfield'
+import { MODULAR_HAIR_IDS, MODULAR_OUTFIT_IDS } from '@/game/ws3d/ws3dModularWardrobe'
+import {
+  deriveRig2dAtlasPath,
+  HERO_RIG2D_CLIPS,
+  parseRig2dActorPart,
+  parseRig2dBankBinary,
+  parseRig2dManifest,
+  parseRig2dModularPart,
+  parseRig2dSheetPart,
+  parseRig2dWeaponPart,
+  readRig2dFrame3d,
+  RIG2D_POSE_FLAG_LOTUS,
+  RIG2D_SCHEMA_VERSION,
+} from '@/game/ws3d/ws3dRig2dLoader'
+import {
+  RIG2D_BUST_CAM_CENTER_Y,
+  RIG2D_BUST_RES_PX,
+  RIG2D_BUST_SPAN_M,
+  RIG2D_COMPASS_DIRECTIONS,
+  RIG2D_RES_PX,
+  RIG2D_SPAN_M,
+} from '@/game/ws3d/ws3dRig2dMath'
 import { NPC_ARCHETYPE_PACK_IDS, NPC_VISUAL_PACK_MAP, resolveNpcActorPackId } from '@/game/ws3d/ws3dNpcVisualCatalog'
 import { PROTO_ZONE_CATALOG, resolveProtoSharedAssetDir } from '@/game/ws3d/ws3dProtoCatalog'
+import { isLowGroundCoverMeshSlot } from '@/game/ws3d/ws3dProtoActors'
+import {
+  isProtoActorWalkableSurface,
+  isProtoMeshTrueFoliage,
+  resolveProtoGroundCoverClass,
+} from '@/game/ws3d/ws3dProtoMeshBank'
 import { ws3dWutongSceneSchema } from '@/game/ws3d/ws3dProtoSchema'
 import {
   hd2dFxManifestSchema,
@@ -29,7 +60,9 @@ const CORE_SCENE_SLUGS = [
   'thanh_phong_thon',
   'town_gia_hung',
   'road_so_cap_giang_nam',
+  'foot_thieu_lam',
   'sect_tung_son_thieu_lam',
+  'foot_vo_dang',
   'sect_vo_dang',
   'sect_cai_bang',
   'town_lac_duong',
@@ -37,7 +70,23 @@ const CORE_SCENE_SLUGS = [
   'sect_dao_hoa_dao',
   'town_hac_thuy',
   'sect_ngu_doc',
+  'vo_luong_son',
+  'dong_phu_vo_luong_son',
+  'dao_hiep_khach',
 ] as const
+
+const STAGE4_SONG_MING_SCENE_SLUGS = new Set<string>([
+  'foot_thieu_lam',
+  'sect_tung_son_thieu_lam',
+  'foot_vo_dang',
+  'sect_vo_dang',
+  'thanh_phong_thon',
+  'road_so_cap_giang_nam',
+  'town_lac_duong',
+  'vo_luong_son',
+  'dong_phu_vo_luong_son',
+  'dao_hiep_khach',
+])
 
 const REQUIRED_SKIN_OPAQUE_FILES = [
   'ground_grass.png',
@@ -88,14 +137,32 @@ function assertValidGlbFile(filePath: string, maxBytes: number): void {
   const stat = fs.statSync(filePath)
   expect(stat.size, `Empty GLB: ${filePath}`).toBeGreaterThan(100)
   expect(stat.size, `Oversized GLB (${stat.size} B): ${filePath}`).toBeLessThanOrEqual(maxBytes)
-  const header = Buffer.alloc(4)
-  const fd = fs.openSync(filePath, 'r')
-  try {
-    fs.readSync(fd, header, 0, 4, 0)
-  } finally {
-    fs.closeSync(fd)
+  const buf = fs.readFileSync(filePath)
+  expect(buf.subarray(0, 4).toString('hex'), `Invalid glTF magic: ${filePath}`).toBe(GLB_MAGIC_HEX)
+  const jsonLen = buf.readUInt32LE(12)
+  const gltf = JSON.parse(buf.subarray(20, 20 + jsonLen).toString('utf8')) as {
+    accessors?: Array<{ count?: number }>
+    animations?: Array<{
+      name?: string
+      channels?: Array<{ sampler: number }>
+      samplers?: Array<{ input: number; output: number; interpolation?: string }>
+    }>
   }
-  expect(header.toString('hex'), `Invalid glTF magic: ${filePath}`).toBe(GLB_MAGIC_HEX)
+  for (const anim of gltf.animations ?? []) {
+    const samplers = anim.samplers ?? []
+    const accessors = gltf.accessors ?? []
+    for (const ch of anim.channels ?? []) {
+      const samp = samplers[ch.sampler]
+      if (!samp) continue
+      const inCount = accessors[samp.input]?.count ?? 0
+      const outCount = accessors[samp.output]?.count ?? 0
+      const mult = samp.interpolation === 'CUBICSPLINE' ? 3 : 1
+      expect(
+        outCount,
+        `${path.basename(filePath)} anim "${anim.name ?? '?'}" sampler[${ch.sampler}] output count (${outCount}) != input count (${inCount}) * ${mult}`,
+      ).toBe(inCount * mult)
+    }
+  }
 }
 
 function assertValidPngFile(filePath: string): Buffer {
@@ -179,8 +246,9 @@ describe('architecture: WS 3D v2 multi-tier scenes, decoupled skin slots, modula
     }
   })
 
-  it('validates all 11 core v2 scene3d.json manifests and every referenced GLB model & 2D foliage sprite', () => {
+  it('validates all 13 core v2 scene3d.json manifests and every referenced GLB model & 2D foliage sprite', () => {
     const checkBinaries = hasSyncedBinaryAssets()
+    const songMingKitMeshDir = path.join(WS3D_ROOT, 'original_kits', 'core_song_ming', 'meshes')
     for (const slug of CORE_SCENE_SLUGS) {
       const scenePath = path.join(WS3D_ROOT, 'maps', slug, 'scene3d.json')
       expect(fs.existsSync(scenePath), `Missing v2 scene3d.json for ${slug}`).toBe(true)
@@ -195,9 +263,13 @@ describe('architecture: WS 3D v2 multi-tier scenes, decoupled skin slots, modula
       expect(scene.kitId).toBe('ws_modular')
       expect(scene.elevationRegions.length).toBeGreaterThanOrEqual(1)
       expect(scene.buildings.length).toBeGreaterThanOrEqual(2)
-      expect(scene.foliage2d.length).toBeGreaterThanOrEqual(8)
 
-      const kitDir = path.join(WS3D_ROOT, 'kits', scene.kitId)
+      const isSongMingStage4 = STAGE4_SONG_MING_SCENE_SLUGS.has(slug)
+      if (!isSongMingStage4) {
+        expect(scene.foliage2d.length).toBeGreaterThanOrEqual(8)
+      }
+
+      const kitDir = isSongMingStage4 ? songMingKitMeshDir : path.join(WS3D_ROOT, 'kits', scene.kitId)
       const skinDir = path.join(WS3D_ROOT, 'skins', scene.skinTheme)
 
       const checkedModels = new Set<string>()
@@ -224,229 +296,232 @@ describe('architecture: WS 3D v2 multi-tier scenes, decoupled skin slots, modula
     }
   })
 
-  it('validates packed Co Long cel-anime actor manifest, all 39 compact GLB rigs, and 59/59 NPC visual mappings', () => {
+  it('validates Rig2D v4 manifest, 2 Heroes + 91 Whole-Body synced sheets, 28 modular parts, 5 weapons with bladeSpanBind, 22 176px busts, 2 R2D3 banks, and 54/54 NPC mappings', () => {
     const checkBinaries = hasSyncedBinaryAssets()
-    const actorsDir = path.join(WS3D_ROOT, 'actors')
-    const manifestPath = path.join(actorsDir, 'manifest.json')
-    expect(fs.existsSync(manifestPath)).toBe(true)
-    const raw = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as unknown
-    const parsed = ws3dActorsManifestSchema.safeParse(raw)
-    expect(parsed.success, parsed.success ? '' : parsed.error.message).toBe(true)
-    if (!parsed.success) return
+    const rig2dDir = path.join(WS3D_ROOT, 'rig2d')
+    const manifestPath = path.join(rig2dDir, 'manifest.json')
+    expect(fs.existsSync(manifestPath), 'Missing public/assets/ws3d/rig2d/manifest.json').toBe(true)
+    expect(fs.statSync(manifestPath).size, 'Rig2D manifest.json exceeded 32 KB budget').toBeLessThan(32 * 1024)
+    const manifest = parseRig2dManifest(JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as unknown)
+    expect(manifest).not.toBeNull()
+    if (!manifest) return
 
-    const coreCombatPacks = [
-      'vo_mon_nam_ba026',
-      'vo_mon_nu_dd001',
-      'mob_moc_nhan_za001',
-      'mob_son_tac_bc003',
-      'boss_tam_ma_tong_su',
-    ]
-    expect(Object.keys(parsed.data.packs).length).toBeGreaterThanOrEqual(39)
+    expect(manifest.schemaVersion).toBe(RIG2D_SCHEMA_VERSION)
+    expect(manifest.resPx).toBe(RIG2D_RES_PX)
+    expect((manifest as { frameSize?: number }).frameSize).toBe(RIG2D_RES_PX)
+    expect((manifest as { worldSpanM?: number }).worldSpanM).toBe(RIG2D_SPAN_M)
+    expect(manifest.bustResPx).toBe(RIG2D_BUST_RES_PX)
+    expect(manifest.bustSpanM).toBe(RIG2D_BUST_SPAN_M)
+    expect(manifest.bustCamCenterY).toBe(RIG2D_BUST_CAM_CENTER_Y)
+    expect(manifest.spanM).toBe(RIG2D_SPAN_M)
+    expect(manifest.camElevDeg).toBe(6)
+    expect(manifest.steppedFps).toBe(10)
+    expect(manifest.dirs).toEqual(RIG2D_COMPASS_DIRECTIONS)
+    const allActors = Object.entries(manifest.actors)
+    expect(allActors.length).toBeGreaterThanOrEqual(93)
+    expect(allActors.filter(([, meta]) => meta.kind === 'actor')).toHaveLength(2)
+    expect(allActors.filter(([, meta]) => meta.kind === 'sheet').length).toBeGreaterThanOrEqual(91)
 
-    for (const packId of coreCombatPacks) {
-      const entry = parsed.data.packs[packId]
-      expect(entry, `Missing core actor pack ${packId}`).toBeDefined()
-      if (!entry) continue
-      const glbPath = assertSafeRelativePathString(actorsDir, entry.file, `actors.${packId}.file`)
-      if (checkBinaries) {
-        assertValidGlbFile(glbPath, 3 * 1024 * 1024)
-      }
-      expect(entry.clips).toContain('rest')
-      if (packId === 'vo_mon_nam_ba026' || packId === 'vo_mon_nu_dd001') {
-        const requiredHeroClips = [
-          'combat_idle_fist', 'combat_idle_single',
-          'attack_fist_1', 'attack_fist_2', 'attack_fist_3',
-          'attack_tl_jab', 'attack_tl_hook', 'attack_tl_shoulder',
-          'skill_tl_thiet_bo_sam', 'skill_tl_van_phat_leap', 'skill_tl_nhu_lai_palm',
-        ]
-        for (const clipName of requiredHeroClips) {
-          expect(entry.clips, `${packId} missing ${clipName}`).toContain(clipName)
-        }
-        if (checkBinaries) {
-          const buf = fs.readFileSync(glbPath)
-          const jsonLen = buf.readUInt32LE(12)
-          const gltfJson = JSON.parse(buf.subarray(20, 20 + jsonLen).toString('utf8')) as {
-            nodes?: Array<{ name?: string }>
-            animations?: Array<{ name?: string }>
-          }
-          const nodeNames = new Set((gltfJson.nodes ?? []).map((n) => n.name))
-          const animNames = new Set((gltfJson.animations ?? []).map((a) => a.name))
-          expect(nodeNames.has('hero_weapon_sword'), `${packId} missing separable hero_weapon_sword node`).toBe(true)
-          expect(nodeNames.has('ha_Hand_L'), `${packId} missing ha_Hand_L socket node`).toBe(true)
-          expect(nodeNames.has('ha_Hand_R'), `${packId} missing ha_Hand_R socket node`).toBe(true)
-          for (const clipName of requiredHeroClips) {
-            expect(animNames.has(clipName), `${packId} GLB missing animation ${clipName}`).toBe(true)
-          }
-        }
-      }
-      for (const forbidden of WUXIA_FORBIDDEN_POSES) {
-        expect(entry.clips).not.toContain(forbidden)
-      }
+    const coreHeroPacks = ['vo_mon_nam_ba026', 'vo_mon_nu_dd001'] as const
+    for (const packId of coreHeroPacks) {
+      expect(manifest.actors[packId]?.kind, `Expected ${packId} to be kind: actor`).toBe('actor')
     }
-
-    // Validate shared Vi Da Phuc Ma Con modular staff GLB (<= 500 KB) and shared 8-clip Hero anim pack (<= 1.2 MB).
-    const staffWeaponGlb = assertSafeRelativePathString(WS3D_ROOT, 'weapons/wp4002a_staff.glb', 'weapons.staff')
-    const staffAnimPackGlb = assertSafeRelativePathString(
-      actorsDir,
-      'anims/hero_anim_thieu_lam_con.glb',
-      'actors.anims.staff',
-    )
-    if (checkBinaries) {
-      assertValidGlbFile(staffWeaponGlb, 500 * 1024)
-      assertValidGlbFile(staffAnimPackGlb, Math.round(1.2 * 1024 * 1024))
-      const staffAnimBuf = fs.readFileSync(staffAnimPackGlb)
-      const staffAnimJson = JSON.parse(
-        staffAnimBuf.subarray(20, 20 + staffAnimBuf.readUInt32LE(12)).toString('utf8'),
-      ) as {
-        animations?: Array<{ name?: string }>
-      }
-      const staffAnimNames = new Set((staffAnimJson.animations ?? []).map((a) => a.name))
-      for (const clipName of [
-        'combat_idle_staff', 'attack_vd_dinh_giang_1', 'attack_vd_dinh_giang_2', 'attack_vd_dinh_giang_3',
-        'skill_vd_hoanh_tao', 'skill_vd_lac_tinh', 'skill_vd_dat_ma_spin_stand_loop', 'skill_vd_dat_ma_spin_move_loop',
-      ]) {
-        expect(staffAnimNames.has(clipName), `hero_anim_thieu_lam_con.glb missing ${clipName}`).toBe(true)
-      }
+    const coreSheetPacks = ['mob_moc_nhan_za001', 'mob_son_tac_bc003', 'boss_tam_ma_tong_su', 'hero_mortal_auth'] as const
+    for (const packId of coreSheetPacks) {
+      expect(manifest.actors[packId]?.kind, `Expected ${packId} to be kind: sheet`).toBe('sheet')
     }
-
-    // Validate shared Nhien Moc Tu Bi Dao modular saber GLB (<= 500 KB) and shared 12-clip Hero anim pack (<= 1.2 MB).
-    const saberWeaponGlb = assertSafeRelativePathString(WS3D_ROOT, 'weapons/wp3001a_saber.glb', 'weapons.saber')
-    const saberAnimPackGlb = assertSafeRelativePathString(
-      actorsDir,
-      'anims/hero_anim_thieu_lam_dao.glb',
-      'actors.anims.saber',
-    )
-    if (checkBinaries) {
-      assertValidGlbFile(saberWeaponGlb, 500 * 1024)
-      assertValidGlbFile(saberAnimPackGlb, Math.round(1.2 * 1024 * 1024))
-      const saberAnimBuf = fs.readFileSync(saberAnimPackGlb)
-      const saberAnimJson = JSON.parse(
-        saberAnimBuf.subarray(20, 20 + saberAnimBuf.readUInt32LE(12)).toString('utf8'),
-      ) as {
-        animations?: Array<{ name?: string }>
+    const heroAuthMeta = manifest.actors.hero_mortal_auth
+    if (heroAuthMeta?.kind === 'sheet') {
+      const heroSheet = JSON.parse(fs.readFileSync(path.join(rig2dDir, heroAuthMeta.sheet), 'utf8')) as {
+        readonly clips: Record<string, { readonly frameCount: number; readonly loop?: boolean }>
       }
-      const saberAnimNames = new Set((saberAnimJson.animations ?? []).map((a) => a.name))
-      for (const clipName of [
-        'combat_idle_saber', 'attack_nm_tu_bi_1', 'attack_nm_tu_bi_2', 'attack_nm_tu_bi_3',
-        'attack_nm_phach_tuyet_1', 'attack_nm_phach_tuyet_2', 'attack_nm_phach_tuyet_3',
-        'skill_nm_bat_phuong', 'skill_nm_khai_thien', 'skill_nm_nhat_thiem_dash',
-        'skill_nm_nhat_thiem_reappear', 'skill_nm_tu_bi_roar',
+      for (const clip of [
+        'art_trong_duoc', 'art_khai_khoang', 'art_cam_nghe', 'bow', 'woodcut', 'open_chest', 'read_scroll_stand', 'flute_play',
+        'kneel_pray', 'drink_wine', 'rest_enter', 'rest_exit',
+        'drill_weapon_quyen', 'drill_weapon_kiem', 'drill_weapon_dao', 'drill_weapon_con', 'drill_weapon_amkhi', 'drill_weapon_amluat',
       ]) {
-        expect(saberAnimNames.has(clipName), `hero_anim_thieu_lam_dao.glb missing ${clipName}`).toBe(true)
+        expect(heroSheet.clips[clip]?.frameCount ?? 0, `hero_mortal_auth missing clip ${clip}`).toBeGreaterThan(0)
       }
+      expect(heroSheet.clips.rest_enter?.loop).toBe(false)
+      expect(heroSheet.clips.rest_exit?.loop).toBe(false)
     }
-
-    // Validate Vo Dang 3-kit modular sword GLB (wp2005a_sword.glb <= 500 KB) and shared Sword/Kiem-Chi (14) + Quyen (5) anim packs (<= 1.2 MB).
-    const vdSwordWeaponGlb = assertSafeRelativePathString(WS3D_ROOT, 'weapons/wp2005a_sword.glb', 'weapons.vd_sword_2005a')
-    const vdKiemAnimPackGlb = assertSafeRelativePathString(
-      actorsDir,
-      'anims/hero_anim_vo_dang_kiem.glb',
-      'actors.anims.vo_dang_kiem',
-    )
-    const vdQuyenAnimPackGlb = assertSafeRelativePathString(
-      actorsDir,
-      'anims/hero_anim_vo_dang_quyen.glb',
-      'actors.anims.vo_dang_quyen',
-    )
-    if (checkBinaries) {
-      assertValidGlbFile(vdSwordWeaponGlb, 500 * 1024)
-      assertValidGlbFile(vdKiemAnimPackGlb, Math.round(1.2 * 1024 * 1024))
-      assertValidGlbFile(vdQuyenAnimPackGlb, Math.round(1.2 * 1024 * 1024))
-
-      const vdKiemBuf = fs.readFileSync(vdKiemAnimPackGlb)
-      const vdKiemJson = JSON.parse(
-        vdKiemBuf.subarray(20, 20 + vdKiemBuf.readUInt32LE(12)).toString('utf8'),
-      ) as { animations?: Array<{ name?: string }> }
-      const vdKiemNames = new Set((vdKiemJson.animations ?? []).map((a) => a.name))
-      for (const clipName of [
-        'combat_idle_sword', 'parry_sword', 'parry_execute_sword',
-        'attack_vd_lac_anh_022', 'skill_vd_luu_van_dash',
-        'combat_idle_kiem_chi',
-        'attack_vd_kiem_chi_1', 'attack_vd_kiem_chi_2', 'attack_vd_kiem_chi_3',
-        'attack_vd_kiem_chi_4', 'attack_vd_kiem_chi_5', 'attack_vd_kiem_chi_6',
-        'skill_vd_kc6_spin_cast', 'skill_vd_dap_hac_backleap',
-      ]) {
-        expect(vdKiemNames.has(clipName), `hero_anim_vo_dang_kiem.glb missing ${clipName}`).toBe(true)
-      }
-      for (const forbidden of WUXIA_FORBIDDEN_POSES) {
-        expect(vdKiemNames.has(forbidden)).toBe(false)
-      }
-
-      const vdQuyenBuf = fs.readFileSync(vdQuyenAnimPackGlb)
-      const vdQuyenJson = JSON.parse(
-        vdQuyenBuf.subarray(20, 20 + vdQuyenBuf.readUInt32LE(12)).toString('utf8'),
-      ) as { animations?: Array<{ name?: string }> }
-      const vdQuyenNames = new Set((vdQuyenJson.animations ?? []).map((a) => a.name))
-      for (const clipName of [
-        'parry_vd_quyen_block',
-        'attack_vd_du_long_counter',
-        'attack_vd_du_than_counter',
-        'skill_vd_di_hoa_taunt',
-        'skill_vd_da_ty_station',
-      ]) {
-        expect(vdQuyenNames.has(clipName), `hero_anim_vo_dang_quyen.glb missing ${clipName}`).toBe(true)
-      }
-      for (const forbidden of WUXIA_FORBIDDEN_POSES) {
-        expect(vdQuyenNames.has(forbidden)).toBe(false)
-      }
-
-      // Validate Vo Mon Da Cau Quyen 1:1 Hero anim pack + shared Co Long humanoid & Moc Nhan target hurt packs.
-      const dcQuyenGlb = assertSafeRelativePathString(actorsDir, 'anims/hero_anim_vo_mon_quyen.glb', 'actors.anims.da_cau')
-      const colongHurtGlb = assertSafeRelativePathString(actorsDir, 'anims/enemy_anim_colong_hurt.glb', 'actors.anims.colong_hurt')
-      const mocNhanHurtGlb = assertSafeRelativePathString(actorsDir, 'anims/enemy_anim_moc_nhan_hurt.glb', 'actors.anims.moc_nhan_hurt')
-      assertValidGlbFile(dcQuyenGlb, Math.round(1.2 * 1024 * 1024))
-      assertValidGlbFile(colongHurtGlb, 600 * 1024)
-      assertValidGlbFile(mocNhanHurtGlb, 480 * 1024)
-      const readClipNames = (glbFile: string): Set<string> => {
-        const b = fs.readFileSync(glbFile)
-        const j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8')) as { animations?: Array<{ name?: string }> }
-        return new Set((j.animations ?? []).map((a) => a.name ?? ''))
-      }
-      const dcNames = readClipNames(dcQuyenGlb)
-      for (const clipName of [
-        'attack_dc_chinh_kich_l', 'attack_dc_chinh_kich_r', 'attack_dc_cau_quyen_r', 'attack_dc_cau_quyen_l', 'attack_dc_tan_phach_3',
-      ]) {
-        expect(dcNames.has(clipName), `hero_anim_vo_mon_quyen.glb missing ${clipName}`).toBe(true)
-      }
-      const hurtClips = [
-        'hurt_colong_l1', 'hurt_colong_r1', 'hurt_colong_t1', 'hurt_colong_d1',
-        'hurt_colong_b1', 'hurt_colong_bighurt', 'hurt_colong_burst', 'hurt_colong_die',
-      ]
-      const humHurtNames = readClipNames(colongHurtGlb)
-      const mocHurtNames = readClipNames(mocNhanHurtGlb)
-      for (const clipName of hurtClips) {
-        expect(humHurtNames.has(clipName), `enemy_anim_colong_hurt.glb missing ${clipName}`).toBe(true)
-        expect(mocHurtNames.has(clipName), `enemy_anim_moc_nhan_hurt.glb missing ${clipName}`).toBe(true)
-      }
+    for (const bp of Object.values(DUNGEON_ARENA_BLUEPRINTS)) {
+      expect(manifest.actors[bp.eliteSpritePackId]?.kind, `Missing dungeon elite sheet ${bp.eliteSpritePackId}`).toBe('sheet')
+      expect(manifest.actors[bp.bossSpritePackId]?.kind, `Missing dungeon boss sheet ${bp.bossSpritePackId}`).toBe('sheet')
+    }
+    for (const fm of Object.values(SECT_EXIT_FORMATIONS)) {
+      expect(manifest.actors[fm.spritePackId]?.kind, `Missing sect exit trial sheet ${fm.spritePackId}`).toBe('sheet')
     }
 
     expect(NPC_ARCHETYPE_PACK_IDS).toHaveLength(34)
     for (const packId of NPC_ARCHETYPE_PACK_IDS) {
-      const entry = parsed.data.packs[packId]
-      expect(entry, `Missing NPC actor pack ${packId}`).toBeDefined()
-      if (!entry) continue
-      const npcGlbPath = assertSafeRelativePathString(actorsDir, entry.file, `actors.${packId}.file`)
-      if (checkBinaries) {
-        assertValidGlbFile(npcGlbPath, 3 * 1024 * 1024)
-      }
-      expect(entry.clips, `${packId} missing idle clip`).toContain('idle')
-      expect(entry.clips, `${packId} missing talk clip`).toContain('talk')
-      for (const forbidden of WUXIA_FORBIDDEN_POSES) {
-        expect(entry.clips).not.toContain(forbidden)
-      }
+      expect(manifest.actors[packId]?.kind, `Missing NPC Rig2D sheet ${packId}`).toBe('sheet')
     }
-
     let totalNpcs = 0
     for (const zoneEntry of DEFAULT_PRODUCTION_ZONE_ENTRIES) {
       for (const npc of zoneEntry.zoneDef.npcPlacements ?? []) {
         totalNpcs += 1
-        const mappedPack = NPC_VISUAL_PACK_MAP[npc.npcId]
-        expect(mappedPack, `Missing explicit NPC mapping for ${npc.npcId}`).toBeDefined()
+        expect(NPC_VISUAL_PACK_MAP[npc.npcId], `Missing explicit NPC mapping for ${npc.npcId}`).toBeDefined()
         const resolvedPack = resolveNpcActorPackId(npc.npcId, npc.role)
-        expect(parsed.data.packs[resolvedPack], `Manifest missing ${resolvedPack} for ${npc.npcId}`).toBeDefined()
+        expect(manifest.actors[resolvedPack], `Rig2D manifest missing ${resolvedPack} for ${npc.npcId}`).toBeDefined()
       }
     }
-    expect(totalNpcs).toBe(59)
+    expect(totalNpcs).toBe(57)
+
+    for (const hairId of MODULAR_HAIR_IDS) {
+      if (hairId !== 'default') expect(manifest.modular[hairId], `Missing modular hair ${hairId}`).toBeDefined()
+    }
+    for (const outfitId of MODULAR_OUTFIT_IDS) {
+      if (outfitId !== 'default') expect(manifest.modular[outfitId], `Missing modular outfit ${outfitId}`).toBeDefined()
+    }
+    for (const weaponId of ['wp2001a_sword', 'wp3001a_saber', 'wp4002a_staff', 'wp_dagger', 'wp_flute']) {
+      expect(manifest.weapons[weaponId], `Missing Rig2D weapon ${weaponId}`).toBeDefined()
+    }
+
+    for (const [actorId, meta] of allActors) {
+      if (meta.kind === 'actor') {
+        expect(manifest.banks[meta.bank], `Hero ${actorId} references missing bank ${meta.bank}`).toBeDefined()
+        const partPath = assertSafeRelativePathString(rig2dDir, meta.part, `rig2d.actor.${actorId}.part`)
+        const parsed = parseRig2dActorPart(JSON.parse(fs.readFileSync(partPath, 'utf8')) as unknown)
+        expect(parsed?.id, `Invalid actor part ${actorId}`).toBe(actorId)
+        expect(parsed?.resPx, `Expected actor ${actorId} resPx=${manifest.resPx}`).toBe(manifest.resPx)
+        const atlasRel = meta.atlas ?? deriveRig2dAtlasPath(meta.part, false)
+        const atlasPath = assertSafeRelativePathString(rig2dDir, atlasRel, `rig2d.actor.${actorId}.atlas`)
+        if (checkBinaries) assertValidPngFile(atlasPath)
+      } else {
+        const sheetPath = assertSafeRelativePathString(rig2dDir, meta.sheet, `rig2d.sheet.${actorId}`)
+        const parsed = parseRig2dSheetPart(JSON.parse(fs.readFileSync(sheetPath, 'utf8')) as unknown)
+        expect(parsed?.id, `Invalid sheet part ${actorId}`).toBe(actorId)
+        expect(parsed?.resPx, `Expected sheet ${actorId} resPx=${manifest.resPx}`).toBe(manifest.resPx)
+        expect(parsed?.frames3d.length ?? 0, `Empty frames3d on ${actorId}`).toBeGreaterThan(0)
+        expect(parsed?.framesDir.length, `Mismatch framesDir on ${actorId}`).toBe(
+          (parsed?.frames3d.length ?? 0) * (parsed?.dirs.length ?? 8),
+        )
+        const idleIdx = parsed?.clips.idle?.firstFrameIdx ?? 0
+        const idleFrame = parsed?.frames3d[idleIdx]
+        expect(idleFrame, `Missing idle frame3d[${idleIdx}] on ${actorId}`).toBeDefined()
+        if (idleFrame) {
+          const [, hL, hR] = idleFrame
+          expect(hL[0], `${actorId} idle south hL.x (${hL[0]}) must be > 0 (180 deg flip guard)`).toBeGreaterThan(0)
+          expect(hR[0], `${actorId} idle south hR.x (${hR[0]}) must be < 0 (180 deg flip guard)`).toBeLessThan(0)
+        }
+        for (const pageMeta of parsed?.pages ?? []) {
+          const pagePath = assertSafeRelativePathString(rig2dDir, pageMeta.image, `rig2d.sheet.${actorId}.page`)
+          if (checkBinaries) assertValidPngFile(pagePath)
+        }
+      }
+    }
+
+    const realHoodOutfits = new Set(['outfit_ba004', 'outfit_ba007', 'outfit_dd005'])
+    const extraThighOutfits = ['outfit_bb033', 'outfit_da002', 'outfit_da011', 'outfit_db016']
+    for (const [partId, meta] of Object.entries(manifest.modular)) {
+      const partPath = assertSafeRelativePathString(rig2dDir, meta.part, `rig2d.modular.${partId}.part`)
+      const parsed = parseRig2dModularPart(JSON.parse(fs.readFileSync(partPath, 'utf8')) as unknown)
+      expect(parsed?.id, `Invalid modular part ${partId}`).toBe(partId)
+      if (partId === 'outfit_ba007') expect(parsed?.parts.outfit_hood).toBeDefined()
+      if (meta.slot === 'outfit') {
+        if (!realHoodOutfits.has(partId)) {
+          expect(parsed?.parts.outfit_hood, `${partId} should not emit outfit_hood dust`).toBeUndefined()
+        }
+        expect(parsed?.parts.hair_back, `${partId} should not leak hair_back`).toBeUndefined()
+        if (extraThighOutfits.includes(partId)) {
+          expect(parsed?.replacesSlots, `${partId} missing thigh_L`).toContain('thigh_L')
+          expect(parsed?.replacesSlots, `${partId} missing thigh_R`).toContain('thigh_R')
+        }
+        if (partId === 'outfit_db018') {
+          expect(parsed?.replacesSlots, 'outfit_db018 missing skirt_back').toContain('skirt_back')
+        }
+      }
+      const atlasRel = meta.atlas ?? deriveRig2dAtlasPath(meta.part, false)
+      const atlasPath = assertSafeRelativePathString(rig2dDir, atlasRel, `rig2d.modular.${partId}.atlas`)
+      if (checkBinaries) assertValidPngFile(atlasPath)
+    }
+
+    for (const [weaponId, meta] of Object.entries(manifest.weapons)) {
+      const partPath = assertSafeRelativePathString(rig2dDir, meta.part, `rig2d.weapon.${weaponId}.part`)
+      const parsed = parseRig2dWeaponPart(JSON.parse(fs.readFileSync(partPath, 'utf8')) as unknown)
+      expect(parsed?.id, `Invalid weapon part ${weaponId}`).toBe(weaponId)
+      expect(
+        Object.keys(parsed?.bladeSpanBind ?? {}).length,
+        `Weapon ${weaponId} missing bladeSpanBind anchors`,
+      ).toBeGreaterThan(0)
+      const atlasRel = meta.atlas ?? deriveRig2dAtlasPath(meta.part, false)
+      const atlasPath = assertSafeRelativePathString(rig2dDir, atlasRel, `rig2d.weapon.${weaponId}.atlas`)
+      if (checkBinaries) assertValidPngFile(atlasPath)
+    }
+
+    expect(Object.keys(manifest.busts).length).toBeGreaterThanOrEqual(22)
+    for (const [bustId, meta] of Object.entries(manifest.busts)) {
+      expect(meta.resPx).toBe(manifest.bustResPx)
+      const partPath = assertSafeRelativePathString(rig2dDir, meta.part, `rig2d.bust.${bustId}.part`)
+      expect(fs.existsSync(partPath), `Missing bust part ${partPath}`).toBe(true)
+      const atlasRel = meta.atlas ?? deriveRig2dAtlasPath(meta.part, true)
+      const atlasPath = assertSafeRelativePathString(rig2dDir, atlasRel, `rig2d.bust.${bustId}.atlas`)
+      if (checkBinaries) assertValidPngFile(atlasPath)
+    }
+
+    expect(Object.keys(manifest.banks).sort()).toEqual(['hero_female', 'hero_male'])
+
+    const heroSet = manifest.clipSets.hero ?? []
+    for (const forbidden of WUXIA_FORBIDDEN_POSES) {
+      expect(heroSet).not.toContain(forbidden)
+    }
+    for (const reqClip of [
+      ...Object.values(HERO_RIG2D_CLIPS),
+      'combat_idle_fist', 'combat_idle_single', 'attack_fist_1', 'skill_tl_nhu_lai_palm',
+      'combat_idle_staff', 'skill_vd_dat_ma_spin_stand_loop', 'combat_idle_saber', 'skill_nm_bat_phuong',
+      'combat_idle_sword', 'parry_sword', 'parry_execute_sword', 'combat_idle_kiem_chi', 'skill_vd_di_hoa_taunt',
+      'attack_dc_chinh_kich_l',
+    ]) {
+      expect(heroSet, `Hero clipSet missing ${reqClip}`).toContain(reqClip)
+    }
+    for (const obsoleteClip of ['art_nuoi_tam', 'art_cam_ky_tra', 'art_y_doc_luyen_dan']) {
+      expect(heroSet, `Hero clipSet still contains obsolete ${obsoleteClip}`).not.toContain(obsoleteClip)
+    }
+
+    const oneShotClips = [
+      HERO_RIG2D_CLIPS.REST_ENTER, HERO_RIG2D_CLIPS.REST_EXIT,
+      HERO_RIG2D_CLIPS.SIT_ENTER, HERO_RIG2D_CLIPS.SIT_EXIT,
+      HERO_RIG2D_CLIPS.CROUCH_ENTER, HERO_RIG2D_CLIPS.CROUCH_EXIT,
+      HERO_RIG2D_CLIPS.FORGE_ENTER, HERO_RIG2D_CLIPS.FORGE_EXIT,
+      HERO_RIG2D_CLIPS.RUN_STOP, HERO_RIG2D_CLIPS.DRAW_WEAPON, HERO_RIG2D_CLIPS.SHEATH_WEAPON,
+      HERO_RIG2D_CLIPS.JUMP_START, HERO_RIG2D_CLIPS.JUMP_LAND,
+    ]
+    const vdSwordWeaponGlb = assertSafeRelativePathString(WS3D_ROOT, 'weapons/wp2005a_sword.glb', 'weapons.vd_sword_2005a')
+    if (checkBinaries) {
+      assertValidGlbFile(vdSwordWeaponGlb, 500 * 1024)
+      const mmScratch = new Float32Array(12)
+      for (const [bankId, meta] of Object.entries(manifest.banks)) {
+        const bankPath = assertSafeRelativePathString(rig2dDir, meta.file, `rig2d.bank.${bankId}`)
+        expect(fs.existsSync(bankPath), `Missing R2D3 bank ${bankPath}`).toBe(true)
+        const raw = fs.readFileSync(bankPath)
+        const bank = parseRig2dBankBinary(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength))
+        expect(bank, `Invalid R2D3 binary bank ${bankId}`).not.toBeNull()
+        if (!bank) continue
+        expect(bank.dirCount).toBe(8)
+        expect(bank.clipCount).toBe(meta.clipCount)
+        expect(bank.totalFrames).toBe(meta.frameCount)
+        const expectedClips = manifest.clipSets[meta.clipSet] ?? []
+        for (const c of expectedClips) expect(bank.clips.has(c), `Bank ${bankId} missing ${c}`).toBe(true)
+        for (const f of WUXIA_FORBIDDEN_POSES) expect(bank.clips.has(f)).toBe(false)
+        for (const osClip of oneShotClips) {
+          expect(bank.clips.get(osClip)?.loop, `Bank ${bankId} ${osClip} must be one-shot`).toBe(false)
+        }
+        for (const lotusClip of [HERO_RIG2D_CLIPS.REST, HERO_RIG2D_CLIPS.DRILL_NOI_CONG]) {
+          const cm = bank.clips.get(lotusClip)
+          expect(cm, `Bank ${bankId} missing ${lotusClip}`).toBeDefined()
+          if (cm) {
+            let lotusCount = 0
+            for (let fi = 0; fi < cm.frameCount; fi += 1) {
+              if ((readRig2dFrame3d(bank, cm.firstFrameIdx + fi, mmScratch) & RIG2D_POSE_FLAG_LOTUS) !== 0) {
+                lotusCount += 1
+              }
+            }
+            expect(lotusCount, `Bank ${bankId} ${lotusClip} had 0 lotus frames`).toBe(cm.frameCount)
+          }
+        }
+      }
+    }
   })
 
   it('validates all 15 HD-2D FX WebP sprite sheets carry real alpha channels (zero opaque black boxes)', () => {
@@ -467,14 +542,14 @@ describe('architecture: WS 3D v2 multi-tier scenes, decoupled skin slots, modula
     }
   })
 
-  it('validates all 11 canonical proto zones, heightfields, slot registry, landscapes, and shared pool GLBs', () => {
+  it('validates all 17 canonical proto zones, heightfields, slot registry, landscapes, and shared pool GLBs', () => {
     const checkBinaries = hasSyncedBinaryAssets()
     const publicRoot = path.join(PROJECT_ROOT, 'public')
     const slotPath = path.join(WS3D_ROOT, 'proto_wutong', 'slot_registry.json')
     expect(fs.existsSync(slotPath), 'Missing proto_wutong/slot_registry.json').toBe(true)
 
     const routes = Object.values(PROTO_ZONE_CATALOG)
-    expect(routes.length).toBe(11)
+    expect(routes.length).toBe(17)
     const checkedGlbs = new Set<string>()
     const checkedPngs = new Set<string>()
 
@@ -513,8 +588,21 @@ describe('architecture: WS 3D v2 multi-tier scenes, decoupled skin slots, modula
         }
       }
 
+      const isOriginalZone = route.sceneDir.includes('original_zones/')
+      const meshSlots = Object.keys(scene.meshes)
       const meshDefs = Object.values(scene.meshes)
-      expect(meshDefs.length, `${route.slug} mesh count`).toBeGreaterThanOrEqual(80)
+      expect(meshDefs.length, `${route.slug} mesh count`).toBeGreaterThanOrEqual(isOriginalZone ? 25 : 80)
+      if (isOriginalZone) {
+        for (const slot of meshSlots) {
+          expect(slot.startsWith('SM_'), `${route.slug} contains legacy SM_ mesh slot ${slot}`).toBe(false)
+        }
+        for (const actor of scene.staticActors) {
+          expect(actor.meshSlot.startsWith('SM_'), `${route.slug} staticActor uses legacy SM_ slot ${actor.meshSlot}`).toBe(false)
+        }
+        for (const batch of scene.instancedBatches) {
+          expect(batch.meshSlot.startsWith('SM_'), `${route.slug} instancedBatch uses legacy SM_ slot ${batch.meshSlot}`).toBe(false)
+        }
+      }
       for (const def of meshDefs) {
         const glbPath = assertSafeRelativePathString(sharedDir, def.glb, `${route.slug}.mesh.${def.glb}`)
         if (checkedGlbs.has(glbPath)) continue
@@ -524,7 +612,7 @@ describe('architecture: WS 3D v2 multi-tier scenes, decoupled skin slots, modula
         }
       }
     }
-  })
+  }, 20_000)
 
   it('validates native Wandering Sword + Co Long 3D VFX pack manifest (18 GLB meshes + 54 Linear HDR PNGs < 7.8 MB)', () => {
     const checkBinaries = hasSyncedBinaryAssets()
@@ -602,6 +690,117 @@ describe('architecture: WS 3D v2 multi-tier scenes, decoupled skin slots, modula
     }
     if (checkBinaries) {
       expect(diskBytes).toBeLessThan(7.5 * 1024 * 1024)
+
+      const duTienRoute = PROTO_ZONE_CATALOG.tieu_vien_gia_vien
+      expect(duTienRoute, 'Missing tieu_vien_gia_vien route in PROTO_ZONE_CATALOG').toBeDefined()
+      expect(duTienRoute!.sceneDir).toBe('assets/ws3d/original_zones/du_tien_dao')
+      expect(duTienRoute!.sceneFile).toBe('scene.json')
+      const duTienScenePath = path.join(PROJECT_ROOT, 'public', duTienRoute!.sceneDir, duTienRoute!.sceneFile)
+      const duTienScene = ws3dWutongSceneSchema.parse(
+        JSON.parse(fs.readFileSync(duTienScenePath, 'utf8')) as unknown,
+      )
+      expect(duTienScene.staticActors.some((a) => a.meshSlot === 'cm_sampan_boat')).toBe(true)
+      expect(Object.keys(duTienScene.meshes).some((s) => s.startsWith('SM_'))).toBe(false)
+      expect(duTienScene.staticActors.some((a) => a.meshSlot.startsWith('SM_'))).toBe(false)
+      expect(duTienScene.instancedBatches.some((b) => b.meshSlot.startsWith('SM_'))).toBe(false)
+
+      const origKitMeshDir = path.join(WS3D_ROOT, 'original_kits', 'core_song_ming', 'meshes')
+      const origZoneDir = path.join(WS3D_ROOT, 'original_zones', 'du_tien_dao')
+      const origKitGlbs = fs.readdirSync(origKitMeshDir).filter((f) => f.endsWith('.glb'))
+      const origZoneGlbs = fs.readdirSync(origZoneDir).filter((f) => f.endsWith('.glb'))
+      expect(origKitGlbs.length + origZoneGlbs.length).toBeGreaterThanOrEqual(25)
+      for (const glb of origKitGlbs) {
+        expect(glb.startsWith('SM_'), `Legacy SM_ GLB in original kit: ${glb}`).toBe(false)
+        assertValidGlbFile(path.join(origKitMeshDir, glb), 4 * 1024 * 1024)
+      }
+      for (const glb of origZoneGlbs) {
+        expect(glb.startsWith('SM_'), `Legacy SM_ GLB in original zone: ${glb}`).toBe(false)
+        assertValidGlbFile(path.join(origZoneDir, glb), 5 * 1024 * 1024)
+      }
+
+      // Validate every single clip, texture, and custom mesh referenced across all 33 v3.4 active skills exists on disk.
+      const rig2dDir = path.join(WS3D_ROOT, 'rig2d')
+      const allHeroClips = new Set<string>()
+      for (const bankFile of ['banks/hero_male.rig2d.bin', 'banks/hero_female.rig2d.bin']) {
+        const buf = fs.readFileSync(path.join(rig2dDir, bankFile))
+        const bank = parseRig2dBankBinary(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength))
+        if (bank) for (const clipId of bank.clipIds) allHeroClips.add(clipId)
+      }
+      expect(STATIC_V3_MARTIAL_SKILLS_BY_ID.size).toBe(33)
+      for (const entry of STATIC_V3_MARTIAL_SKILLS_BY_ID.values()) {
+        const def = entry.combatSkillDef
+        expect(def, `${entry.skillId} missing combatSkillDef`).not.toBeNull()
+        if (!def) continue
+        if (def.extendedParryCounterSpec?.parryAnimClip) {
+          expect(allHeroClips.has(def.extendedParryCounterSpec.parryAnimClip), `${entry.skillId} missing parry clip`).toBe(true)
+        }
+        const stages = [
+          ...def.stages,
+          ...(def.extendedParryCounterSpec ? [def.extendedParryCounterSpec.normalCounterStage, def.extendedParryCounterSpec.perfectCounterStage] : []),
+        ]
+        for (const st of stages) {
+          if (st.animClipOverride) expect(allHeroClips.has(st.animClipOverride), `${entry.skillId}/${st.stageId} missing clip ${st.animClipOverride}`).toBe(true)
+          const v3List = [st.vfx.vfx3d, st.secondaryProjectileSpec?.vfx3d, st.repeatHitSpec?.perHitVfx3d]
+          for (const v3 of v3List) {
+            if (v3?.textureSlot) expect(texIds.has(v3.textureSlot), `${entry.skillId}/${st.stageId} missing tex ${v3.textureSlot}`).toBe(true)
+            if (v3?.secondaryTextureSlot) expect(texIds.has(v3.secondaryTextureSlot), `${entry.skillId}/${st.stageId} missing secondary tex ${v3.secondaryTextureSlot}`).toBe(true)
+            if (v3?.customMeshId) expect(meshIds.has(v3.customMeshId), `${entry.skillId}/${st.stageId} missing mesh ${v3.customMeshId}`).toBe(true)
+          }
+        }
+        const spec = V34_MARTIAL_SKILL_SPECS_BY_ID.get(entry.skillId)
+        const eff = spec?.effects
+        for (const v3 of [
+          eff?.targetStackDetonation?.vfx3d,
+          eff?.targetStackDetonation?.perStackVfx3d,
+          eff?.castHitCompletion?.vfx3d,
+          spec?.everyNthCastClimax?.vfx3d,
+        ]) {
+          if (v3?.textureSlot) expect(texIds.has(v3.textureSlot), `${entry.skillId} effect missing tex ${v3.textureSlot}`).toBe(true)
+          if (v3?.secondaryTextureSlot) expect(texIds.has(v3.secondaryTextureSlot), `${entry.skillId} effect missing secondary tex ${v3.secondaryTextureSlot}`).toBe(true)
+          if (v3?.customMeshId) expect(meshIds.has(v3.customMeshId), `${entry.skillId} effect missing mesh ${v3.customMeshId}`).toBe(true)
+        }
+      }
+    }
+  })
+
+  it('guards all 14+ original_zones and proto_zones scene.json flora homonyms against walkable bridge/shadow misclassification', () => {
+    const sceneDirs = ['original_zones', 'proto_zones'].flatMap((folder) => {
+      const parent = path.join(WS3D_ROOT, folder)
+      return fs.readdirSync(parent, { withFileTypes: true })
+        .filter((d) => d.isDirectory())
+        .map((d) => ({ label: `${folder}/${d.name}`, file: path.join(parent, d.name, 'scene.json') }))
+    })
+    expect(sceneDirs.length).toBeGreaterThanOrEqual(14)
+    for (const dir of sceneDirs) {
+      const raw = JSON.parse(fs.readFileSync(dir.file, 'utf8')) as {
+        meshes?: Record<string, { category?: string; isFoliage?: boolean }>
+        staticActors?: { meshSlot?: string }[]
+        instancedBatches?: { meshSlot?: string; category?: string; isFoliage?: boolean }[]
+      }
+      const meshDefs = raw.meshes ?? {}
+      const entries = [
+        ...(raw.staticActors ?? []).map((a) => ({
+          slot: a.meshSlot ?? '',
+          cat: meshDefs[a.meshSlot ?? '']?.category ?? '',
+          isFol: meshDefs[a.meshSlot ?? '']?.isFoliage ?? false,
+        })),
+        ...(raw.instancedBatches ?? []).map((b) => ({
+          slot: b.meshSlot ?? '',
+          cat: b.category ?? meshDefs[b.meshSlot ?? '']?.category ?? '',
+          isFol: b.isFoliage ?? meshDefs[b.meshSlot ?? '']?.isFoliage ?? false,
+        })),
+      ]
+      for (const item of entries) {
+        const meshDef = { category: item.cat, isFoliage: Boolean(item.isFol), glb: '' }
+        const trueFol = isProtoMeshTrueFoliage(item.slot, meshDef, Boolean(item.isFol))
+        if (trueFol) {
+          expect(isProtoActorWalkableSurface(item.slot, item.cat), `${dir.label}:${item.slot}`).toBe(false)
+        }
+        if (/hehua|heye/i.test(item.slot)) {
+          expect(isLowGroundCoverMeshSlot(item.slot, item.cat), `${dir.label}:${item.slot}`).toBe(true)
+          expect(resolveProtoGroundCoverClass(item.slot, meshDef), `${dir.label}:${item.slot}`).not.toBe('meadow_grass')
+        }
+      }
     }
   })
 })

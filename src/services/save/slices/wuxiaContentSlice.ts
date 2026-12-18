@@ -3,6 +3,7 @@
 
 import { wuxiaContentSliceSchema, type WuxiaContentSlice } from '@/core/contracts/wuxiaContent'
 import type { SaveSliceValidationResult, SaveSliceValidator } from '@/core/foundation/saveContracts'
+import { createDefaultKyNgoPlayerSlice } from '@/core/ky-ngo/KyNgoContracts'
 import { createDefaultWuxiaContentSlice } from '@/core/quest/WuxiaQuestSystem'
 
 export { createDefaultWuxiaContentSlice }
@@ -19,6 +20,10 @@ export const wuxiaContentSliceValidator: SaveSliceValidator<WuxiaContentSlice> =
         ),
       }
     }
-    return { ok: true, value: structuredClone(parsed.data), errors: [] }
+    const cloned = structuredClone(parsed.data)
+    if (!cloned.kyNgoV1) {
+      cloned.kyNgoV1 = createDefaultKyNgoPlayerSlice(0)
+    }
+    return { ok: true, value: cloned, errors: [] }
   },
 }

@@ -3,6 +3,7 @@
 import * as THREE from 'three'
 import type { SharedResourceNodeDef } from '@/core/contracts/professionEconomy'
 import type { WorldZoneDef, WorldZoneGroundManifestDef } from '@/core/world/WorldMapContract'
+import type { EffectiveScheduleState } from '@/core/world/WorldScheduleSystem'
 import { SHARED_WORLD_RESOURCE_NODES } from '@/data/professions/wuXingWorldNodes'
 import type { Ws3dAssetCache } from './ws3dAssets'
 import { resolveEffectiveWeather, Ws3dAtmosphereController } from './ws3dAtmosphere'
@@ -14,8 +15,21 @@ import {
 } from './ws3dDayNight'
 import { Ws3dElevationField } from './ws3dElevation'
 import { buildWs3dFoliage2dLayer } from './ws3dFoliage2d'
+import type { Ws3dGroundWakeField } from './ws3dGroundWakeField'
 import type { Ws3dHeightfield } from './ws3dHeightfield'
+import { stepZoneDiegeticWorldProps } from './ws3dDiegeticWorldProps'
 import { buildZoneInteractiveMarkers } from './ws3dInteractiveMarkers'
+import {
+  resolveActiveSeason,
+  resolveSeasonWeatherDefault,
+  resolveSeasonWeights,
+  type Ws3dActiveSeason,
+  type Ws3dLiveTunerOverrides,
+  type Ws3dQualityProfile,
+  type Ws3dSeasonMode,
+} from './ws3dLivingWorldTypes'
+import { Ws3dSeasonAccumulationController } from './ws3dSeasonAccumulation'
+import { isInsideHearthMelt, isInsideShelterBoxes } from './ws3dSnowFootprints'
 import { stepWs3dOccluderGroups, type Ws3dOccluderGroup } from './ws3dOcclusion'
 import { getProtoZoneRoute } from './ws3dProtoCatalog'
 import { loadProtoZonePayload } from './ws3dProtoMeshBank'
@@ -29,7 +43,7 @@ import {
   type WeatherOverrideMode,
   type Ws3dSceneManifest,
 } from './ws3dSchema'
-import { createWs3dShaderUniforms, updateWs3dShaderUniforms } from './ws3dShaders'
+import { createWs3dShaderUniforms, getSeasonFoliageTintColor, updateWs3dShaderUniforms } from './ws3dShaders'
 import {
   buildMultiTierTerrain,
   buildSkyDome,
@@ -37,6 +51,7 @@ import {
   loadSkinTerrainTextures,
   type SkyDomeHandle,
 } from './ws3dTerrain'
+import { Ws3dPixelFxSky } from './ws3dPixelFxSky'
 import { buildBiomeWater, updateWaterUniforms, type Ws3dWaterUpdater } from './ws3dWater'
 import { Ws3dWildlifeController } from './ws3dWildlife'
 
@@ -48,10 +63,21 @@ export interface Ws3dZoneBuildOptions {
   readonly resourceNodes?: readonly SharedResourceNodeDef[]
 }
 
+export interface Ws3dZoneCameraBoundsM {
+  readonly minX: number
+  readonly maxX: number
+  readonly minZ: number
+  readonly maxZ: number
+}
+
 export interface Ws3dZoneHandle {
   readonly zoneRoot: THREE.Group
   readonly worldWidthM: number
   readonly worldDepthM: number
+  readonly worldCenterX?: number
+  readonly worldCenterY?: number
+  readonly worldCenterZ?: number
+  readonly cameraBoundsM?: Ws3dZoneCameraBoundsM
   readonly coordMapper: Ws3dCoordMapper
   readonly heightfield?: Ws3dHeightfield
   readonly weatherDefault: string
@@ -63,6 +89,31 @@ export interface Ws3dZoneHandle {
   readonly interactiveMeshes: readonly THREE.Mesh[]
   readonly getGroundHeight: (wx: number, wz: number) => number
   readonly getWildlifeCount: () => number
+  readonly addReflectionExcludedObject?: (obj: THREE.Object3D | null | undefined) => void
+  readonly setSeasonMode?: (
+    mode: Ws3dSeasonMode,
+    context?: { readonly elapsedSec?: number; readonly worldDayCount?: number; readonly worldTimeOfDay01?: number },
+  ) => void
+  readonly bindLivingWorldControllers?: (controllers: {
+    readonly groundWakeField?: Ws3dGroundWakeField | null
+    readonly seasonAccumulation?: Ws3dSeasonAccumulationController | null
+    readonly worldDayCount?: number
+    readonly worldTimeOfDay01?: number
+    readonly simElapsedSeconds?: number
+  }) => void
+  readonly canStampSnowAt?: (wx: number, wy: number, wz: number) => boolean
+  readonly setLiveTunerOverrides?: (overrides: Ws3dLiveTunerOverrides) => void
+  readonly setQualityProfile?: (profile: Ws3dQualityProfile) => void
+  readonly triggerHeroPushImpulse?: (
+    wx: number,
+    wz: number,
+    dirX: number,
+    dirZ: number,
+    strength: number,
+    dashBoost: number,
+    activeSeason?: Ws3dActiveSeason,
+    heroGroundY?: number,
+  ) => void
   readonly update: (
     deltaSec: number,
     elapsedSec: number,
@@ -71,6 +122,9 @@ export interface Ws3dZoneHandle {
     dayNight: Ws3dDayNightState,
     weatherMode: WeatherOverrideMode,
     camAwayXZ: THREE.Vector3,
+    seasonMode?: Ws3dSeasonMode,
+    scheduleState?: EffectiveScheduleState,
+    camera?: THREE.PerspectiveCamera,
   ) => void
   readonly updateSightlineOccluders: (cameraPos: THREE.Vector3, heroPos: THREE.Vector3, dtSec: number) => void
   readonly isPlayerOccluded: () => boolean
@@ -117,6 +171,152 @@ function buildFallbackScene(zoneDef: WorldZoneDef, slug: string): Ws3dSceneManif
   }
 }
 
+interface ZoneLivingState {
+  activeSeasonMode: Ws3dSeasonMode
+  lastElapsedSec: number
+  lastWorldDayCount: number | undefined
+  lastWorldTimeOfDay01: number | undefined
+  externalAccum: Ws3dSeasonAccumulationController | null
+  groundWakeField: Ws3dGroundWakeField | null
+}
+
+function syncZoneAccumUniforms(
+  wsUniforms: ReturnType<typeof createWs3dShaderUniforms>,
+  state: ZoneLivingState,
+  fallbackAccum: Ws3dSeasonAccumulationController,
+): void {
+  const st = (state.externalAccum ?? fallbackAccum).getState()
+  wsUniforms.uSeasonSnow.value = st.seasonSnow01
+  wsUniforms.uGrassWither.value = st.grassWither01
+  wsUniforms.uLeafAccum01.value = st.leafPresence01
+}
+
+function applyZoneSeasonMode(
+  state: ZoneLivingState,
+  fallbackAccum: Ws3dSeasonAccumulationController,
+  wsUniforms: ReturnType<typeof createWs3dShaderUniforms>,
+  dayNight: Ws3dDayNightController,
+  atmosphere: Ws3dAtmosphereController,
+  mode: Ws3dSeasonMode,
+  context?: { readonly elapsedSec?: number; readonly worldDayCount?: number; readonly worldTimeOfDay01?: number },
+): void {
+  const prevMode = state.activeSeasonMode
+  if (context?.elapsedSec !== undefined) state.lastElapsedSec = context.elapsedSec
+  if (context?.worldDayCount !== undefined) state.lastWorldDayCount = context.worldDayCount
+  if (context?.worldTimeOfDay01 !== undefined) state.lastWorldTimeOfDay01 = context.worldTimeOfDay01
+  state.activeSeasonMode = mode
+  const active = resolveActiveSeason(mode, state.lastElapsedSec, state.lastWorldDayCount)
+  if (!state.externalAccum) {
+    fallbackAccum.setSeasonMode(mode, active)
+    if (mode === 'auto' && prevMode !== 'auto' && state.lastWorldTimeOfDay01 !== undefined) {
+      fallbackAccum.seedFromAutoTimeOfDay(active, state.lastWorldTimeOfDay01)
+    }
+  }
+  dayNight.setActiveSeason(active)
+  atmosphere.setSeason(active)
+  wsUniforms.uSeasonFoliageTint.value.copy(getSeasonFoliageTintColor(active))
+  const [w0, w1, w2, w3] = resolveSeasonWeights(active)
+  wsUniforms.uSeasonWeights.value.set(w0, w1, w2, w3)
+  syncZoneAccumUniforms(wsUniforms, state, fallbackAccum)
+}
+
+function applyZoneControllers(
+  state: ZoneLivingState,
+  fallbackAccum: Ws3dSeasonAccumulationController,
+  wsUniforms: ReturnType<typeof createWs3dShaderUniforms>,
+  controllers: {
+    readonly seasonAccumulation?: Ws3dSeasonAccumulationController | null
+    readonly groundWakeField?: Ws3dGroundWakeField | null
+    readonly simElapsedSeconds?: number
+    readonly worldDayCount?: number
+    readonly worldTimeOfDay01?: number
+  },
+): void {
+  if (controllers.simElapsedSeconds !== undefined) state.lastElapsedSec = controllers.simElapsedSeconds
+  if (controllers.worldDayCount !== undefined) state.lastWorldDayCount = controllers.worldDayCount
+  if (controllers.worldTimeOfDay01 !== undefined) state.lastWorldTimeOfDay01 = controllers.worldTimeOfDay01
+  if ('seasonAccumulation' in controllers) state.externalAccum = controllers.seasonAccumulation ?? null
+  if ('groundWakeField' in controllers) {
+    state.groundWakeField = controllers.groundWakeField ?? null
+    state.groundWakeField?.writeUniforms(wsUniforms)
+  }
+  syncZoneAccumUniforms(wsUniforms, state, fallbackAccum)
+}
+
+interface ZoneFrameContext {
+  readonly state: ZoneLivingState
+  readonly fallbackAccum: Ws3dSeasonAccumulationController
+  readonly wsUniforms: ReturnType<typeof createWs3dShaderUniforms>
+  readonly scene3d: Ws3dSceneManifest
+  readonly skyDome: SkyDomeHandle
+  readonly pixelFxSky: Ws3dPixelFxSky
+  readonly waterHandles: readonly Ws3dWaterUpdater[]
+  readonly atmosphere: Ws3dAtmosphereController
+  readonly wildlife: Ws3dWildlifeController
+  readonly updateSightlineOccluders: (cameraPos: THREE.Vector3, heroPos: THREE.Vector3, dtSec: number) => void
+}
+
+function stepBuiltZoneFrame(
+  ctx: ZoneFrameContext,
+  deltaSec: number,
+  elapsedSec: number,
+  cameraPos: THREE.Vector3,
+  heroPos: THREE.Vector3,
+  dayNightState: Ws3dDayNightState,
+  weatherMode: WeatherOverrideMode,
+  camAwayXZ: THREE.Vector3,
+  seasonMode?: Ws3dSeasonMode,
+  scheduleState?: EffectiveScheduleState,
+  camera?: THREE.PerspectiveCamera,
+): void {
+  ctx.state.lastElapsedSec = elapsedSec
+  if (scheduleState?.summary.worldDayCount !== undefined) ctx.state.lastWorldDayCount = scheduleState.summary.worldDayCount
+  const effectiveMode = seasonMode ?? ctx.state.activeSeasonMode
+  const effectiveSeason = resolveActiveSeason(effectiveMode, elapsedSec, ctx.state.lastWorldDayCount)
+  const seasonDefault = resolveSeasonWeatherDefault(effectiveSeason, ctx.scene3d.biome.weatherDefault)
+  const effectiveWeather = resolveEffectiveWeather(weatherMode, seasonDefault)
+  const atmosMode: WeatherOverrideMode = weatherMode === 'biome' ? (effectiveWeather as WeatherOverrideMode) : weatherMode
+  const accumState = ctx.state.externalAccum
+    ? ctx.state.externalAccum.getState()
+    : ctx.fallbackAccum.step(deltaSec, effectiveSeason, effectiveWeather, effectiveMode)
+  ctx.state.groundWakeField?.writeUniforms(ctx.wsUniforms)
+  updateWs3dShaderUniforms(ctx.wsUniforms, deltaSec, elapsedSec, dayNightState, effectiveWeather, ctx.scene3d.biome.windStrength, ctx.scene3d.biome.windAngleRad, {
+    season: effectiveSeason,
+    snowOverride: accumState.seasonSnow01,
+    grassWither: accumState.grassWither01,
+    leafAccum01: accumState.leafPresence01,
+  })
+  ctx.skyDome.updateDayNight(dayNightState)
+  ctx.pixelFxSky.update(elapsedSec, cameraPos, dayNightState, effectiveWeather, camera)
+  updateWaterUniforms(ctx.waterHandles, elapsedSec, dayNightState, ctx.wsUniforms.uWetness.value, ctx.wsUniforms.uSeasonSnow.value)
+  const camYawRad = Math.atan2(cameraPos.x - heroPos.x, cameraPos.z - heroPos.z)
+  ctx.atmosphere.setSeason(effectiveSeason)
+  ctx.atmosphere.update(deltaSec, elapsedSec, heroPos, atmosMode, dayNightState, ctx.scene3d.biome.windStrength, ctx.scene3d.biome.windAngleRad, { cameraPos, camYawRad })
+  ctx.wildlife.update(deltaSec, elapsedSec, dayNightState, camAwayXZ, scheduleState)
+  ctx.updateSightlineOccluders(cameraPos, heroPos, deltaSec)
+}
+
+function disposeBuiltZoneResources(
+  zoneRoot: THREE.Group,
+  builtKit: { dispose: () => void },
+  builtFoliage: { dispose: () => void },
+  atmosphere: Ws3dAtmosphereController,
+  wildlife: Ws3dWildlifeController,
+  waterHandles: readonly Ws3dWaterUpdater[],
+  disposables: readonly { dispose: () => void }[],
+  assetCache: Ws3dAssetCache,
+  zoneSlug: string,
+): void {
+  zoneRoot.parent?.remove(zoneRoot)
+  builtKit.dispose()
+  builtFoliage.dispose()
+  atmosphere.dispose()
+  wildlife.dispose()
+  for (const wh of waterHandles) wh.dispose()
+  for (const d of disposables) d.dispose()
+  assetCache.disposeZoneTextures(zoneSlug)
+}
+
 export async function buildWs3dZone(options: Ws3dZoneBuildOptions): Promise<Ws3dZoneHandle> {
   const { assetCache, dayNight, zoneDef, groundManifest } = options
   const protoRoute = getProtoZoneRoute(zoneDef.id)
@@ -155,9 +355,13 @@ export async function buildWs3dZone(options: Ws3dZoneBuildOptions): Promise<Ws3d
   disposables.push(splatTex)
 
   const skyDome: SkyDomeHandle = buildSkyDome(zoneRoot, worldW, worldD, disposables)
+  const pixelFxSky = new Ws3dPixelFxSky(zoneDef.id)
+  zoneRoot.add(pixelFxSky.mesh)
+  disposables.push(pixelFxSky)
   const terrainMeshes = buildMultiTierTerrain(zoneRoot, textures, scene3d, elevation, splatTex, wsUniforms, disposables)
   const waterAreas = buildBiomeWater(zoneRoot, scene3d, elevation, splatTex, waterHandles, disposables)
 
+  const getGroundHeight = (wx: number, wz: number): number => elevation.getGroundHeight(wx, wz)
   const bounds = { minX: 0, maxX: worldW, minZ: 0, maxZ: worldD }
   const atmosphere = new Ws3dAtmosphereController(
     assetCache,
@@ -166,6 +370,8 @@ export async function buildWs3dZone(options: Ws3dZoneBuildOptions): Promise<Ws3d
     waterAreas,
     scene3d.lightBeams,
     scene3d.fogSheets,
+    getGroundHeight,
+    { zoneId: zoneDef.id, sharedUniforms: wsUniforms },
   )
   zoneRoot.add(atmosphere.root)
 
@@ -211,7 +417,6 @@ export async function buildWs3dZone(options: Ws3dZoneBuildOptions): Promise<Ws3d
   }
 
   buildZoneInstancedGrass(zoneRoot, textures.get('shared:grass_strip'), elevation, wsUniforms, disposables, 2200)
-  const getGroundHeight = (wx: number, wz: number): number => elevation.getGroundHeight(wx, wz)
   const interactiveMeshes = buildZoneInteractiveMarkers(
     zoneRoot,
     zoneDef,
@@ -223,9 +428,32 @@ export async function buildWs3dZone(options: Ws3dZoneBuildOptions): Promise<Ws3d
   const raycaster = new THREE.Raycaster()
   const rayDir = new THREE.Vector3()
   const chestHelper = new THREE.Vector3()
+  const occluderGroupById = new Map<string, Ws3dOccluderGroup>(occluderGroups.map((g) => [g.id, g]))
   let minOccludingAlpha = 1
+  let occRayAccumSec = 0
+  let hasOccRaycast = false
+  const lastOccHeroPos = new THREE.Vector3()
+  const lastOccCamPos = new THREE.Vector3()
+  const livingState: ZoneLivingState = {
+    activeSeasonMode: 'summer',
+    lastElapsedSec: 0,
+    lastWorldDayCount: undefined,
+    lastWorldTimeOfDay01: undefined,
+    externalAccum: null,
+    groundWakeField: null,
+  }
+  const fallbackAccum = new Ws3dSeasonAccumulationController('summer', 'summer')
 
   const updateSightlineOccluders = (cameraPos: THREE.Vector3, heroPos: THREE.Vector3, dtSec: number): void => {
+    occRayAccumSec += Math.max(0, dtSec)
+    const movedSq = lastOccHeroPos.distanceToSquared(heroPos) + lastOccCamPos.distanceToSquared(cameraPos)
+    const shouldRaycast = !hasOccRaycast || occRayAccumSec >= 0.066 || movedSq > 0.0225
+    if (shouldRaycast) {
+      hasOccRaycast = true
+      occRayAccumSec = 0
+      lastOccHeroPos.copy(heroPos)
+      lastOccCamPos.copy(cameraPos)
+    }
     minOccludingAlpha = stepWs3dOccluderGroups(
       occluderGroups,
       occluderMeshes,
@@ -235,13 +463,22 @@ export async function buildWs3dZone(options: Ws3dZoneBuildOptions): Promise<Ws3d
       cameraPos,
       heroPos,
       dtSec,
+      occluderGroupById,
+      !shouldRaycast,
     )
+  }
+
+  const frameCtx: ZoneFrameContext = {
+    state: livingState, fallbackAccum, wsUniforms, scene3d, skyDome, pixelFxSky, waterHandles, atmosphere, wildlife, updateSightlineOccluders,
   }
 
   return {
     zoneRoot,
     worldWidthM: worldW,
     worldDepthM: worldD,
+    worldCenterX: worldW * 0.5,
+    worldCenterY: spawnY,
+    worldCenterZ: worldD * 0.5,
     coordMapper: DEFAULT_WS3D_COORD_MAPPER,
     weatherDefault: scene3d.biome.weatherDefault,
     biomeTint: {
@@ -257,27 +494,26 @@ export async function buildWs3dZone(options: Ws3dZoneBuildOptions): Promise<Ws3d
     interactiveMeshes,
     getGroundHeight,
     getWildlifeCount: () => wildlife.getCount(),
-    update(deltaSec, elapsedSec, cameraPos, heroPos, dayNightState, weatherMode, camAwayXZ) {
-      const effectiveWeather = resolveEffectiveWeather(weatherMode, scene3d.biome.weatherDefault)
-      updateWs3dShaderUniforms(wsUniforms, deltaSec, elapsedSec, dayNightState, effectiveWeather, scene3d.biome.windStrength, scene3d.biome.windAngleRad)
-      skyDome.updateDayNight(dayNightState)
-      updateWaterUniforms(waterHandles, elapsedSec, dayNightState, wsUniforms.uWetness.value)
-      atmosphere.update(deltaSec, elapsedSec, heroPos, weatherMode, dayNightState, scene3d.biome.windStrength, scene3d.biome.windAngleRad)
-      wildlife.update(deltaSec, elapsedSec, dayNightState, camAwayXZ)
-      updateSightlineOccluders(cameraPos, heroPos, deltaSec)
+    setSeasonMode(mode, context) {
+      applyZoneSeasonMode(livingState, fallbackAccum, wsUniforms, dayNight, atmosphere, mode, context)
+    },
+    bindLivingWorldControllers(controllers) {
+      applyZoneControllers(livingState, fallbackAccum, wsUniforms, controllers)
+    },
+    canStampSnowAt(wx, wy, wz) {
+      const streamWater = elevation.sampleStreamMask(wx, wz).water
+      const dryWalkable = streamWater < 0.08 || (elevation.isDryAt(wx, wz) && streamWater >= 0.18)
+      return dryWalkable && !isInsideShelterBoxes(wx, wy, wz, wsUniforms) && !isInsideHearthMelt(wx, wz, wsUniforms)
+    },
+    update(deltaSec, elapsedSec, cameraPos, heroPos, dayNightState, weatherMode, camAwayXZ, seasonMode, scheduleState, camera) {
+      stepBuiltZoneFrame(frameCtx, deltaSec, elapsedSec, cameraPos, heroPos, dayNightState, weatherMode, camAwayXZ, seasonMode, scheduleState, camera)
+      stepZoneDiegeticWorldProps(zoneRoot, elapsedSec)
     },
     updateSightlineOccluders,
     isPlayerOccluded: () => minOccludingAlpha < 0.95,
     getMinOccludingAlpha: () => minOccludingAlpha,
     dispose() {
-      zoneRoot.parent?.remove(zoneRoot)
-      builtKit.dispose()
-      builtFoliage.dispose()
-      atmosphere.dispose()
-      wildlife.dispose()
-      for (const wh of waterHandles) wh.dispose()
-      for (const d of disposables) d.dispose()
-      assetCache.disposeZoneTextures(zoneSlug)
+      disposeBuiltZoneResources(zoneRoot, builtKit, builtFoliage, atmosphere, wildlife, waterHandles, disposables, assetCache, zoneSlug)
     },
   }
 }

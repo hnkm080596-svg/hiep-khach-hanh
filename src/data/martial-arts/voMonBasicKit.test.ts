@@ -20,7 +20,6 @@ describe('Data: voMonBasicKit', () => {
     expect(autoSkill.weaponQualification).toBe('fist')
     expect(autoSkill.element).toBe('physical')
     expect(autoSkill.canTriggerReactions).toBe(false)
-    expect(autoSkill.scalesWithDaCauQuyen).toBe(true)
     expect(autoSkill.powerMultiplier).toBe(1.8)
     expect(autoSkill.fixedCadenceSec).toBe(1.17)
     expect(autoSkill.engageRangePx).toBe(86)

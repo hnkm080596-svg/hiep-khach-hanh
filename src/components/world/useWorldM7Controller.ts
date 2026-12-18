@@ -5,7 +5,7 @@ import type { TransportConnectionMode } from '@/core/multiplayer/MultiplayerShar
 import type { SessionCoordinator } from '@/core/orchestration/SessionCoordinator'
 import type { M7ActionCommand, M7ActionResult } from '@/core/orchestration/SessionM7Actions'
 import { WorldMultiplayerClientService } from '@/services/multiplayer/WorldMultiplayerClientService'
-import type { useWorldHudStore } from '@/stores/worldHudStore'
+import { defaultWuxiaCloudPortV3, type useWorldHudStore } from '@/stores/worldHudStore'
 
 type WorldHudStore = ReturnType<typeof useWorldHudStore>
 
@@ -30,6 +30,10 @@ export function createWorldM7Controller(deps: {
     )
   }
 
+  function getCloudPortV3() {
+    return defaultWuxiaCloudPortV3
+  }
+
   function connectTransport(
     mode: TransportConnectionMode = 'local_authoritative',
     endpointUrl?: string,
@@ -39,17 +43,6 @@ export function createWorldM7Controller(deps: {
       if (!coordinator) return
       deps.hudStore.syncM7State(coordinator.getM7Snapshot(), coordinator.timeAuthority.now(), resolved)
     })
-  }
-
-  function openMultiplayerDrawer(): void {
-    connectTransport('local_authoritative')
-    const coordinator = deps.getCoordinator()
-    if (coordinator) {
-      deps.onAfterMutation()
-      syncM7Projection()
-    }
-    deps.hudStore.setM7StatusKey(null)
-    deps.hudStore.setActiveM2Drawer('multiplayer_hub')
   }
 
   function handleM7Action(cmd: M7ActionCommand): M7ActionResult {
@@ -64,7 +57,7 @@ export function createWorldM7Controller(deps: {
     }
 
     deps.hudStore.setM7StatusKey(null)
-    coordinator.saveNow()
+    coordinator.saveNowIfWritable()
     syncM7Projection()
     deps.onAfterMutation()
     deps.hudStore.applySnapshot(coordinator.getSnapshot())
@@ -74,8 +67,8 @@ export function createWorldM7Controller(deps: {
   return {
     syncM7Projection,
     connectTransport,
-    openMultiplayerDrawer,
     handleM7Action,
     getTransportMode: () => transportService.getTransportMode(),
+    getCloudPortV3,
   }
 }

@@ -1,13 +1,13 @@
 # Phụ Lục 17A — Bách Khoa Toàn Thư Môn Phái & Thế Lực Võ Lâm Kim Dung (Toàn Timeline 15 Bộ)
 
-- **Trạng thái:** ✅ Đã chốt — `v2.1 — Code-Aligned` (`2026-11-21`)
-- **Baseline đối chiếu:** `master` commit `08e321d61` (`CURRENT_SAVE_VERSION = 99 → v100+`)
+- **Trạng thái:** ✅ Đồng bộ `v3.1.1 — Unified Wuxia` (bảo toàn 100% sử liệu Kim Dung 15 bộ; cập nhật liên kết kiến trúc sang `5 Thiên Hướng` *《下一站江湖Ⅰ》* & `6 Lục Nghệ 0..200`)
+- **Baseline đối chiếu:** `SAVE_SCHEMA_VERSION = 3` (`1 Chủ + 1..3 Phụ Tâm Pháp` · `MartialSectRegistry` Rule A13 · Tán Công hoàn `80%` trên `netPaidInsight`)
 - **Liên kết kiến trúc:** Phụ lục dữ liệu nguồn trực tiếp cho [Chương #17 — Hệ Thống Môn Phái Võ Lâm (Kim Dung)](./17-martial-sects-kim-dung.md) và [README.md](./README.md)
 - **Phạm vi kiểm chứng:** Toàn bộ **15 bộ tiểu thuyết Kim Dung** dọc dòng thời gian (*Xuân Thu → Đường/Tây Vực → Bắc Tống → Nam Tống → Nguyên mạt Minh sơ → Minh → Thanh*), đã đối chiếu sử liệu Việt – Hán qua tra cứu thực tế.
 
 ---
 
-## Hệ Phân Loại Chuẩn Cho Game Cao Võ Kiếm Hiệp 2.5D (2 Trục Độc Lập)
+## Hệ Phân Loại Chuẩn Cho Game Cao Võ Kiếm Hiệp `v3.1.1` (2 Trục Độc Lập)
 
 Để đưa dần từng môn phái vào kiến trúc **`MartialSectKit` / `MartialSectRegistry`** ([Chương #17](./17-martial-sects-kim-dung.md)) mà không rập khuôn công nghiệp, mọi thực thể trong bách khoa này được phân loại theo **2 trục độc lập**:
 
@@ -20,9 +20,9 @@
 6. **Triều Đình / Dị Vực / Ngoại Bang** (*Đại Liêu, Tây Hạ Nhất Phẩm Đường, Thổ Phồn Mật Tông, Nhữ Dương Vương Phủ, Hồi Bộ...*)
 
 ### Trục 2 — 3 Hạng Vai Trò Triển Khai Game (`Rollout Tier`)
-- **Hạng 1 — Phái Người Chơi Chính (`Core Playable Sects`):** Sở hữu đầy đủ Sơn Môn 2.5D, chuỗi khảo nghiệm nhập môn từ **Vô Môn Vô Phái**, `signatureMechanic` độc bản, bộ Tâm Pháp Trấn Phái `sectExclusive: true`, hệ thống chức vị & cơ chế Phản Phái.
-- **Hạng 2 — Phái Phụ / Nhánh Chuyển Phái / Kỳ Ngộ Ẩn Thế (`Sub-Sects & Secret Lineages`):** Cung cấp bí kíp/bị động qua kỳ ngộ hiếm, phân nhánh võ học hoặc hỗ trợ 5 Nghề Ngũ Hành (Y–Độc, Tiêu cục, Rèn đúc...).
-- **Hạng 3 — Thế Lực NPC / Phó Bản / Chiến Dịch / Sự Kiện (`World Factions & Bosses`):** Làm phe đối địch chiến dịch, chủ quản phụ bản, hoặc sự kiện giang hồ trên Thế Giới 2.5D.
+- **Hạng 1 — Phái Người Chơi Chính (`Core Playable Sects`):** Sở hữu đầy đủ Sơn Môn WS3D, chuỗi khảo nghiệm nhập môn từ **Vô Môn Vô Phái**, `signatureMechanic` độc bản, bộ Tâm Pháp Trấn Phái `sectExclusive: true` (mở Võ Kỹ Rời theo Khóa Vũ Khí & `5 Thiên Hướng`), hệ thống chức vị & cơ chế Phản Phái.
+- **Hạng 2 — Phái Phụ / Nhánh Chuyển Phái / Kỳ Ngộ Ẩn Thế (`Sub-Sects & Secret Lineages`):** Cung cấp bí kíp Chủ/Phụ Tâm Pháp, Đặc Kỹ hoặc Võ Kỹ qua kỳ ngộ hiếm, hoặc hỗ trợ **`6` Lục Nghệ (`0..200`), Dưỡng Thành & Tiểu Viện Gia Viên 3D** (Y–Độc, Hộ Tiêu PvE, Công Tượng, Tửu–Cầm–Kỳ...).
+- **Hạng 3 — Thế Lực NPC / Phó Bản / Chiến Dịch / Sự Kiện (`World Factions & Bosses`):** Làm phe đối địch chiến dịch, chủ quản Bí Cảnh Co-op / `Smart Assist AI`, hoặc sự kiện giang hồ trên Thế Giới Mở.
 
 ---
 

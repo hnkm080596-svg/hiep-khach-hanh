@@ -3,6 +3,7 @@
 // 3-player Co-op (24h ClaimResourcePool, 0 tickets), Manual Convoy PK, and Level A Bounty.
 
 import { z } from 'zod'
+import { preprocessCharacterNameNfc } from '../foundation/characterName'
 import { REALM_IDS } from '../foundation/realm'
 import type { WorldRegionCategory } from '../world/WorldMapContract'
 
@@ -11,6 +12,7 @@ const WORLD_REGION_CATEGORIES: readonly [WorldRegionCategory, ...WorldRegionCate
   'wilderness',
   'convoy_road',
   'sect_hub',
+  'homestead',
 ]
 
 export const REMOTE_PLAYER_STANCES = ['walk', 'mount', 'peaceful', 'combat'] as const
@@ -45,7 +47,7 @@ export const PRISON_DEBUFF_DURATION_MS = 300_000
 export const remotePlayerInspectCardSchema = z
   .object({
     peerId: z.string().min(1),
-    displayName: z.string().min(1),
+    displayName: z.preprocess(preprocessCharacterNameNfc, z.string().min(1)),
     realmId: z.enum(REALM_IDS),
     martialSectId: z.string().min(1).nullable(),
     equippedCombatKitId: z.string().min(1),
@@ -114,6 +116,7 @@ export type ActiveManualConvoy = z.infer<typeof activeManualConvoySchema>
 export const activeDuelSessionSchema = z
   .object({
     duelId: z.string().min(1),
+    duelMode: z.enum(['pvp', 'ghost_ai']).default('pvp'),
     challengerId: z.string().min(1),
     opponentId: z.string().min(1),
     opponentName: z.string().min(1),

@@ -2,10 +2,11 @@
 
 import * as THREE from 'three'
 import type { SkillVfxEvent } from '@/core/contracts/worldRuntime'
+import { swapWs3dMaterialMap } from './ws3dMaterialPolicy'
 import type { Ws3dVfxDecalManager } from './ws3dVfxDecals'
 import type { Ws3dVfxPools } from './ws3dVfxPools'
 
-export const SHAOLIN_VAN_PHAT_LAND_DELAY_SEC = 0.9
+export const SHAOLIN_VAN_PHAT_LAND_DELAY_SEC = 0.25
 export const SHAOLIN_NHU_LAI_SKY_Y_M = 5.6
 export const SHAOLIN_NHU_LAI_GROUND_Y_M = 0.22
 
@@ -59,6 +60,7 @@ export function createAdditiveGoldRing(
     opacity: 0,
     depthWrite: false,
     side: THREE.DoubleSide,
+    forceSinglePass: true,
     blending: THREE.AdditiveBlending,
     toneMapped: false,
   })
@@ -83,14 +85,14 @@ export function spawnShaolinJabBurst(pools: Ws3dVfxPools, evt: SkillVfxEvent, ct
 
 export function spawnShaolinHookBurst(pools: Ws3dVfxPools, evt: SkillVfxEvent, ctx: ShaolinVfxDispatchContext): void {
   pools.spawnMeshFx({
-    meshKind: 'slash_arc_wide', textureSlot: 'tex_thrust_wind_cut', colorHex: 0xffd568, hdrIntensity: 1.34, opacityScale: 0.85,
-    wx: ctx.endWx, wy: ctx.endY + 1.08, wz: ctx.endWz, rotationRad: evt.rotationRad, scaleM: Math.min(1.5, ctx.radiusM * 0.65), ttlSec: 0.24,
+    meshKind: 'slash_arc_wide', textureSlot: 'tex_thrust_wind_cut', colorHex: 0xffd568, hdrIntensity: 1.18, opacityScale: 0.85,
+    wx: ctx.endWx, wy: ctx.endY + 1.08, wz: ctx.endWz, rotationRad: evt.rotationRad, scaleM: Math.min(1.22, ctx.radiusM * 0.65), ttlSec: 0.24,
   })
   pools.spawnMeshFx({
-    meshKind: 'slash_arc_crescent', textureSlot: 'tex_util_ink_splash', colorHex: 0xf2a83b, hdrIntensity: 1.28, opacityScale: 0.76,
-    wx: ctx.endWx, wy: ctx.endY + 1.12, wz: ctx.endWz, rotationRad: evt.rotationRad + 0.2, scaleM: Math.min(1.3, ctx.radiusM * 0.56), ttlSec: 0.2,
+    meshKind: 'slash_arc_crescent', textureSlot: 'tex_util_ink_splash', colorHex: 0xf2a83b, hdrIntensity: 0.85, opacityScale: 0.76, blendMode: 'alpha',
+    wx: ctx.endWx, wy: ctx.endY + 1.12, wz: ctx.endWz, rotationRad: evt.rotationRad + 0.2, scaleM: Math.min(1.12, ctx.radiusM * 0.56), ttlSec: 0.2,
   })
-  pools.spawnImpactLight(ctx.endWx, ctx.endY, ctx.endWz, 0xf2a83b, 3.0, 1.32, ctx.nightFactor)
+  pools.spawnImpactLight(ctx.endWx, ctx.endY, ctx.endWz, 0xf2a83b, 3.0, 1.25, ctx.nightFactor)
   ctx.onImpulse(0, 1.2)
 }
 
@@ -101,41 +103,42 @@ export function spawnShaolinShoulderImpact(
   ctx: ShaolinVfxDispatchContext,
 ): void {
   pools.spawnMeshFx({
-    meshKind: 'shockwave_ring', textureSlot: 'tex_hit_flashes_7x4', colorHex: 0xffcf60, hdrIntensity: 1.34, opacityScale: 0.82,
-    wx: ctx.endWx, wy: ctx.endY + 1.05, wz: ctx.endWz, rotationRad: evt.rotationRad, scaleM: Math.max(0.45, Math.min(0.68, ctx.radiusM * 0.3)), ttlSec: 0.16,
+    meshKind: 'shockwave_ring', textureSlot: 'tex_hit_flashes_7x4', colorHex: 0xffcf60, hdrIntensity: 1.22, opacityScale: 0.82,
+    wx: ctx.endWx, wy: ctx.endY + 1.05, wz: ctx.endWz, rotationRad: evt.rotationRad, scaleM: Math.max(0.42, Math.min(0.68, ctx.radiusM * 0.3)), ttlSec: 0.16,
   })
   decals.spawnBurstDecal({
-    wx: ctx.endWx, wz: ctx.endWz, radiusM: Math.min(1.6, ctx.radiusM * 0.65), textureSlot: 'tex_fx_fog_dust_8x8',
-    colorHex: 0xd4a962, hdrIntensity: 1.12, blendMode: 'alpha', ttlSec: 0.42, opacity: 0.72, rows: 8, cols: 8, groundHeightFn: ctx.groundHeightFn,
+    wx: ctx.endWx, wz: ctx.endWz, radiusM: Math.min(1.25, ctx.radiusM * 0.65), textureSlot: 'tex_fx_fog_dust_8x8',
+    colorHex: 0xd4a962, hdrIntensity: 1.02, blendMode: 'alpha', ttlSec: 0.42, opacity: 0.72, rows: 8, cols: 8, groundHeightFn: ctx.groundHeightFn,
   })
-  pools.spawnImpactLight(ctx.endWx, ctx.endY, ctx.endWz, 0xffcf60, 3.8, 1.35, ctx.nightFactor)
+  pools.spawnImpactLight(ctx.endWx, ctx.endY, ctx.endWz, 0xffcf60, 3.8, 1.25, ctx.nightFactor)
   ctx.onImpulse(25, 3.0)
 }
 
-export function spawnShaolinVanPhatLandingBurst(
+export function spawnShaolinBanNhuoc3rdTouchdown(
   pools: Ws3dVfxPools,
   decals: Ws3dVfxDecalManager,
-  lx: number,
-  ly: number,
-  lz: number,
+  targetWx: number,
+  targetY: number,
+  targetWz: number,
   radiusM: number,
   rotationRad: number,
   nightFactor: number,
   groundHeightFn: (wx: number, wz: number) => number,
 ): void {
+  const clampedR = Math.min(1.85, Math.max(1.1, radiusM))
+  pools.spawnMeshFx({
+    meshKind: 'shockwave_ring', textureSlot: 'tex_kim_vajra_ring', colorHex: 0xffd76a, hdrIntensity: 1.12, opacityScale: 0.56,
+    wx: targetWx, wy: targetY + 0.12, wz: targetWz, rotationRad, scaleM: clampedR * 0.94, ttlSec: 0.34,
+  })
   decals.spawnBurstDecal({
-    wx: lx, wz: lz, radiusM, textureSlot: 'tex_kim_swastika',
-    colorHex: 0xffcf5c, hdrIntensity: 1.26, blendMode: 'additive', ttlSec: 1.35, opacity: 0.84, rotationRad, groundHeightFn,
+    wx: targetWx, wz: targetWz, radiusM: clampedR * 0.88, textureSlot: 'tex_tho_ground_crater',
+    colorHex: 0xd9a248, hdrIntensity: 0.92, blendMode: 'alpha', ttlSec: 0.45, opacity: 0.72, rotationRad, groundHeightFn,
   })
-  pools.spawnMeshFx({
-    meshKind: 'shockwave_ring', textureSlot: 'tex_kim_vajra_ring', colorHex: 0xffcf66, hdrIntensity: 1.25, opacityScale: 0.68,
-    wx: lx, wy: ly + 0.12, wz: lz, rotationRad, scaleM: radiusM * 0.92, ttlSec: 0.36,
+  decals.spawnBurstDecal({
+    wx: targetWx, wz: targetWz, radiusM: clampedR, textureSlot: 'tex_kim_decal_seal',
+    colorHex: 0xffd76a, hdrIntensity: 1.08, blendMode: 'additive', ttlSec: 0.45, opacity: 0.64, rotationRad, groundHeightFn,
   })
-  pools.spawnMeshFx({
-    meshKind: 'vortex_pillar', textureSlot: 'tex_trail_qi_ribbon', colorHex: 0xffe28a, hdrIntensity: 1.22, opacityScale: 0.58,
-    wx: lx, wy: ly + 0.08, wz: lz, rotationRad, scaleM: radiusM * 0.58, ttlSec: 0.48,
-  })
-  pools.spawnImpactLight(lx, ly, lz, 0xffd568, 4.4, 1.2, nightFactor)
+  pools.spawnImpactLight(targetWx, targetY, targetWz, 0xffcf5c, 4.4, 1.05, nightFactor)
 }
 
 export function spawnShaolinNhuLaiTouchdownDecals(
@@ -148,18 +151,19 @@ export function spawnShaolinNhuLaiTouchdownDecals(
   rotationRad: number,
   nightFactor: number,
   groundHeightFn: (wx: number, wz: number) => number,
+  fastMode = false,
 ): void {
   pools.spawnMeshFx({
     meshKind: 'shockwave_ring', textureSlot: 'tex_kim_vajra_ring', colorHex: 0xffcf5c, hdrIntensity: 1.24, opacityScale: 0.62,
     wx: targetWx, wy: targetY + 0.14, wz: targetWz, rotationRad, scaleM: radiusM * 1.08, ttlSec: 0.38,
   })
   decals.spawnBurstDecal({
-    wx: targetWx, wz: targetWz, radiusM: radiusM * 0.95, textureSlot: 'tex_tho_crater_line',
-    colorHex: 0xe6ad48, hdrIntensity: 1.18, blendMode: 'alpha', ttlSec: 1.8, opacity: 0.92, rotationRad, groundHeightFn,
+    wx: targetWx, wz: targetWz, radiusM: radiusM * 0.95, textureSlot: fastMode ? 'tex_tho_ground_crater' : 'tex_tho_crater_line',
+    colorHex: 0xe6ad48, hdrIntensity: 1.18, blendMode: 'alpha', ttlSec: fastMode ? 0.95 : 1.8, opacity: 0.92, rotationRad, groundHeightFn,
   })
   decals.spawnBurstDecal({
     wx: targetWx, wz: targetWz, radiusM: radiusM * 1.08, textureSlot: 'tex_kim_decal_seal',
-    colorHex: 0xffcf5c, hdrIntensity: 1.22, blendMode: 'additive', ttlSec: 5.0, opacity: 0.66, rotationRad, groundHeightFn,
+    colorHex: 0xffcf5c, hdrIntensity: 1.22, blendMode: 'additive', ttlSec: fastMode ? 1.15 : 5.0, opacity: 0.66, rotationRad, groundHeightFn,
   })
   pools.spawnImpactLight(targetWx, targetY, targetWz, 0xffcf5c, 5.6, 1.05, nightFactor)
 }
@@ -181,7 +185,7 @@ export function stepThietBoExpandingWave(
   if (t >= 1) { w.active = false; mesh.visible = false; return }
   const ease = 1 - (1 - t) * (1 - t)
   const r = 0.85 + (w.maxRadiusM - 0.85) * ease
-  if (mat.map !== tex) { mat.map = tex; mat.needsUpdate = true }
+  if (mat.map !== tex) swapWs3dMaterialMap(mat, tex)
   mat.opacity = (t < 0.15 ? t / 0.15 : Math.max(0, 1 - (t - 0.15) / 0.85)) * 0.82
   mesh.visible = true; mesh.position.set(w.wx, w.wy, w.wz); mesh.scale.setScalar(r)
 }

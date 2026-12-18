@@ -1,9 +1,27 @@
 <script setup lang="ts">
-// Outfit Gacha Wardrobe (0 P2W combat stats, 30/90/180 pity, Silk exchange, Full Model Swap).
+// Pure Cosmetic Wardrobe (0 combat stats, 30/90/180 pity, Silk exchange, octagonal SlotViews, zero raw technical IDs).
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { OUTFIT_PITY_THRESHOLDS } from '@/core/contracts/wuxiaContent'
+import SlotView from '@/components/common/SlotView.vue'
+import WuxiaActionButton from '@/components/common/WuxiaActionButton.vue'
+import WuxiaButton from '@/components/common/WuxiaButton.vue'
+import WuxiaCard from '@/components/common/WuxiaCard.vue'
+import type { EquipmentRarity } from '@/core/contracts/equipment'
 import type { M5ActionCommand, M5UiSnapshot } from '@/core/orchestration/SessionM5Actions'
+import { wuxiaControlUrl } from '@/ui/wuxiaChrome'
+
+const OUTFIT_SLOT_ICON = wuxiaControlUrl('equipment-slot-armor-v1')
+const COSMETIC_TO_SLOT_RARITY: Readonly<Record<string, EquipmentRarity>> = {
+  pham: 'common',
+  huyen: 'uncommon',
+  dia: 'rare',
+  thien: 'epic',
+  tuyet_the: 'legendary',
+}
+
+function mapOutfitRarity(rarity: string): EquipmentRarity {
+  return COSMETIC_TO_SLOT_RARITY[rarity] ?? 'common'
+}
 
 interface Props {
   m5Snapshot: M5UiSnapshot
@@ -14,7 +32,9 @@ const emit = defineEmits<{ (e: 'action', cmd: M5ActionCommand): void }>()
 const { t } = useI18n()
 
 const gacha = computed(() => props.m5Snapshot.wuxiaContent.cosmeticGacha)
-const recentPullsDesc = computed(() => [...gacha.value.recentPulls].reverse().slice(0, 10))
+const recentPullsDesc = computed(() =>
+  [...gacha.value.recentPulls].sort((a, b) => b.pullIndex - a.pullIndex).slice(0, 10),
+)
 const catalogById = computed(
   () => new Map(props.m5Snapshot.outfitCatalog.map((entry) => [entry.outfitId, entry])),
 )
@@ -26,10 +46,20 @@ function isOwned(outfitId: string): boolean {
 
 <template>
   <div class="wardrobe-tab">
-    <section class="card">
-      <div class="row-between">
-        <div>
-          <h3>{{ t('jianghu.wardrobe.bannerTitle') }}</h3>
+    <WuxiaCard class="wardrobe-banner">
+      <div class="banner-top">
+        <div class="banner-copy">
+          <strong class="banner-title">{{ t('jianghu.wardrobe.bannerTitle') }}</strong>
+          <p class="hint">
+            {{
+              t('jianghu.wardrobe.pitySummary', {
+                dia: gacha.pitySinceDia,
+                thien: gacha.pitySinceThien,
+                tuyet: gacha.pitySinceTuyetThe,
+                silk: gacha.cosmeticSilk,
+              })
+            }}
+          </p>
           <p class="hint">
             {{
               t('jianghu.wardrobe.currencyLine', {
@@ -40,98 +70,91 @@ function isOwned(outfitId: string): boolean {
             }}
           </p>
         </div>
-        <div class="badge-group">
+
+        <div class="banner-actions">
           <span class="zero-p2w-badge" data-testid="badge-zero-p2w">
             {{ t('jianghu.wardrobe.zeroP2wBadge') }}
           </span>
-          <span class="swap-badge">{{ t('jianghu.wardrobe.fullModelSwapNote') }}</span>
+          <div class="btn-row">
+            <WuxiaActionButton
+              :filter-art="false"
+              :gold="gacha.outfitTokens >= 1"
+              :disabled="gacha.outfitTokens < 1"
+              data-testid="btn-gacha-pull-1"
+              @click="emit('action', { kind: 'gacha_pull', count: 1 })"
+            >
+              {{ t('jianghu.wardrobe.pullOneShort') }}
+            </WuxiaActionButton>
+            <WuxiaActionButton
+              :filter-art="false"
+              :gold="gacha.outfitTokens >= 10"
+              :disabled="gacha.outfitTokens < 10"
+              data-testid="btn-gacha-pull-10"
+              @click="emit('action', { kind: 'gacha_pull', count: 10 })"
+            >
+              {{ t('jianghu.wardrobe.pullTenShort') }}
+            </WuxiaActionButton>
+          </div>
         </div>
       </div>
+    </WuxiaCard>
 
-      <div class="pity-row">
-        <span class="pity-pill">
-          {{ t('jianghu.wardrobe.pityDia', { cur: gacha.pitySinceDia, max: OUTFIT_PITY_THRESHOLDS.dia }) }}
-        </span>
-        <span class="pity-pill">
-          {{ t('jianghu.wardrobe.pityThien', { cur: gacha.pitySinceThien, max: OUTFIT_PITY_THRESHOLDS.thien }) }}
-        </span>
-        <span class="pity-pill">
-          {{
-            t('jianghu.wardrobe.pityTuyetThe', {
-              cur: gacha.pitySinceTuyetThe,
-              max: OUTFIT_PITY_THRESHOLDS.tuyet_the,
-            })
-          }}
-        </span>
-      </div>
-
-      <div class="btn-row">
-        <button
-          type="button"
-          class="act-btn primary"
-          :disabled="gacha.outfitTokens < 1"
-          data-testid="btn-gacha-pull-1"
-          @click="emit('action', { kind: 'gacha_pull', count: 1 })"
-        >
-          {{ t('jianghu.wardrobe.pullOneBtn') }}
-        </button>
-        <button
-          type="button"
-          class="act-btn primary"
-          :disabled="gacha.outfitTokens < 10"
-          data-testid="btn-gacha-pull-10"
-          @click="emit('action', { kind: 'gacha_pull', count: 10 })"
-        >
-          {{ t('jianghu.wardrobe.pullTenBtn') }}
-        </button>
-      </div>
-    </section>
-
-    <section v-if="recentPullsDesc.length > 0" class="card">
-      <h3>{{ t('jianghu.wardrobe.recentPullsTitle') }}</h3>
+    <WuxiaCard v-if="recentPullsDesc.length > 0" :title="t('jianghu.wardrobe.recentPullsTitle')">
       <div class="pull-log" data-testid="gacha-recent-pulls">
         <span v-for="entry in recentPullsDesc" :key="entry.pullIndex" class="pull-chip">
           #{{ entry.pullIndex }}
           {{ catalogById.get(entry.outfitId) ? t(catalogById.get(entry.outfitId)!.nameKey) : entry.outfitId }}
           ({{ t(`cosmetics.rarities.${entry.rarity}`) }})
           <template v-if="entry.wasDuplicate">
-            -> +{{ entry.silkAwarded }} {{ t('jianghu.rewards.cosmeticSilk') }}
+            &rarr; +{{ entry.silkAwarded }} {{ t('jianghu.rewards.cosmeticSilk') }}
           </template>
         </span>
       </div>
-    </section>
+    </WuxiaCard>
 
     <div class="outfit-grid">
-      <article
+      <WuxiaCard
         v-for="outfit in m5Snapshot.outfitCatalog"
         :key="outfit.outfitId"
         class="outfit-card"
-        :class="{ 'is-equipped': gacha.equippedOutfitId === outfit.outfitId }"
         :data-testid="`outfit-card-${outfit.outfitId}`"
       >
-        <div class="row-between">
-          <strong>{{ t(outfit.nameKey) }}</strong>
-          <span class="rarity-pill" :data-rarity="outfit.rarity">
-            {{ t(`cosmetics.rarities.${outfit.rarity}`) }}
-          </span>
+        <div class="outfit-head">
+          <SlotView
+            variant="equipment"
+            :icon="OUTFIT_SLOT_ICON"
+            :rarity="mapOutfitRarity(outfit.rarity)"
+            :label="t(outfit.nameKey)"
+            :description="t(`cosmetics.rarities.${outfit.rarity}`)"
+            :selected="gacha.equippedOutfitId === outfit.outfitId"
+            size="md"
+          />
+          <div class="outfit-title-col">
+            <strong class="outfit-name">{{ t(outfit.nameKey) }}</strong>
+            <div class="tag-row">
+              <span class="rarity-pill" :data-rarity="outfit.rarity">
+                {{ t(`cosmetics.rarities.${outfit.rarity}`) }}
+              </span>
+              <span v-if="gacha.equippedOutfitId === outfit.outfitId" class="equipped-tag">
+                {{ t('jianghu.wardrobe.equippedTag') }}
+              </span>
+            </div>
+          </div>
         </div>
         <p class="desc">{{ t(outfit.descriptionKey) }}</p>
-        <div class="row-between">
+        <div class="outfit-footer">
           <span class="meta">
-            {{ t('jianghu.wardrobe.spritePackLabel') }}: <code>{{ outfit.spritePackId }}</code>
+            {{
+              t('jianghu.wardrobe.silkCostLabel', {
+                cost: outfit.silkExchangeCost,
+                dup: outfit.duplicateSilkYield,
+              })
+            }}
           </span>
-          <span v-if="gacha.equippedOutfitId === outfit.outfitId" class="equipped-tag">
-            {{ t('jianghu.wardrobe.equippedTag') }}
-          </span>
-        </div>
-        <div class="row-between">
-          <span class="meta">
-            {{ t('jianghu.wardrobe.silkCostLabel', { cost: outfit.silkExchangeCost, dup: outfit.duplicateSilkYield }) }}
-          </span>
-          <button
+          <WuxiaActionButton
             v-if="isOwned(outfit.outfitId)"
-            type="button"
-            class="act-btn primary"
+            :filter-art="false"
+            :gold="gacha.equippedOutfitId !== outfit.outfitId"
             :disabled="gacha.equippedOutfitId === outfit.outfitId"
             :data-testid="`btn-equip-outfit-${outfit.outfitId}`"
             @click="emit('action', { kind: 'outfit_equip', outfitId: outfit.outfitId })"
@@ -141,115 +164,44 @@ function isOwned(outfitId: string): boolean {
                 ? t('jianghu.wardrobe.equippedTag')
                 : t('jianghu.wardrobe.equipOutfitBtn')
             }}
-          </button>
-          <button
+          </WuxiaActionButton>
+          <WuxiaButton
             v-else
-            type="button"
-            class="act-btn"
+            variant="secondary"
+            size="sm"
             :disabled="gacha.cosmeticSilk < outfit.silkExchangeCost"
             :data-testid="`btn-exchange-silk-${outfit.outfitId}`"
             @click="emit('action', { kind: 'gacha_exchange_silk', outfitId: outfit.outfitId })"
           >
             {{ t('jianghu.wardrobe.exchangeSilkBtn', { cost: outfit.silkExchangeCost }) }}
-          </button>
+          </WuxiaButton>
         </div>
-      </article>
+      </WuxiaCard>
     </div>
   </div>
 </template>
 
 <style scoped>
-.wardrobe-tab {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+.wardrobe-tab { display: flex; flex-direction: column; gap: 8px; }
+.wardrobe-banner.wx-card { padding: 12px 14px; }
+.banner-top, .outfit-footer, .btn-row, .pull-log, .tag-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: space-between;
 }
-.card,
-.outfit-card {
-  padding: 9px 10px;
-  border: 1px solid #35463b;
-  border-radius: 6px;
-  background: #17201b;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+.btn-row, .pull-log, .tag-row { justify-content: flex-start; gap: 6px; }
+.banner-copy { display: flex; flex-direction: column; gap: 3px; }
+.banner-title { font-size: 14px; color: #ffe39c; }
+.banner-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.zero-p2w-badge, .pull-chip, .rarity-pill {
+  padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(178, 138, 67, 0.48);
+  font-size: 11px; color: #f8dfa2;
 }
-.outfit-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 8px;
-}
-.outfit-card.is-equipped {
-  border-color: #d6b262;
-  background: #201e14;
-}
-.row-between,
-.badge-group,
-.pity-row,
-.btn-row,
-.pull-log {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.badge-group,
-.pity-row,
-.btn-row,
-.pull-log {
-  justify-content: flex-start;
-}
-.card h3 {
-  margin: 0;
-  font-size: 13px;
-  color: #e6c678;
-}
-.hint,
-.meta,
-.desc {
-  margin: 0;
-  font-size: 11px;
-  color: #b7cabd;
-}
-.zero-p2w-badge,
-.swap-badge,
-.pity-pill,
-.pull-chip,
-.rarity-pill,
-.equipped-tag {
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-size: 10px;
-  border: 1px solid #485e4f;
-  background: #131a16;
-  color: #d7e4da;
-}
-.zero-p2w-badge {
-  border-color: #537c5b;
-  color: #9ae0a8;
-}
-.swap-badge,
-.equipped-tag {
-  border-color: #b58d40;
-  color: #f4d68c;
-}
-.act-btn {
-  padding: 4px 8px;
-  border: 1px solid #485e4f;
-  border-radius: 4px;
-  background: #1f2b24;
-  color: #efe5cf;
-  font-size: 11px;
-  cursor: pointer;
-}
-.act-btn.primary {
-  border-color: #d6b262;
-  color: #f4d68c;
-  background: #302816;
-}
-.act-btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
+.zero-p2w-badge { border-color: #3fa68b; color: #8eead0; background: rgba(63, 166, 139, 0.16); font-weight: 700; }
+.outfit-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(275px, 1fr)); gap: 8px; }
+.outfit-card.wx-card { display: flex; flex-direction: column; gap: 7px; padding: 11px 13px; }
+.outfit-head { display: flex; align-items: center; gap: 10px; }
+.outfit-title-col { display: flex; flex-direction: column; gap: 4px; }
+.outfit-name { font-size: 13.5px; color: #ffe39c; }
+.equipped-tag { color: #7ce2c5; font-weight: 700; font-size: 11px; }
+.outfit-footer { margin-top: auto; padding-top: 4px; }
+.hint, .desc, .meta { margin: 0; font-size: 11.5px; color: #cbbba0; }
 </style>

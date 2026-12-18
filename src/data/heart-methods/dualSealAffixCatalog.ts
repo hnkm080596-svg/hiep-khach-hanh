@@ -26,16 +26,16 @@ export const CANONICAL_DUAL_SEAL_AFFIXES: readonly DualSealAffixDef[] = [
     icdSeconds: 5.0,
     qualificationRequirement: { weapon: 'sword', minWeapon: 120 },
     payoff: {
-      cooldownReduceSlot: 'ultimate',
+      cooldownReduceSlot: 'agile',
       cooldownReduceSec: 1.2,
       buffDurationSec: 4,
       buffModifiers: [
         {
-          id: 'ds_taiji_earth_pen',
+          id: 'ds_taiji_armor_pen',
           sourceId: 'affix_taiji_sword_intent',
           sourceType: 'heart_method',
-          stat: 'earthPenetration',
-          flat: 12,
+          stat: 'chanceToIgnoreResistance',
+          flat: 0.12,
         },
         {
           id: 'ds_taiji_crit_dmg',
@@ -153,11 +153,3 @@ export const CANONICAL_DUAL_SEAL_AFFIXES: readonly DualSealAffixDef[] = [
     },
   },
 ].map((entry) => dualSealAffixDefSchema.parse(entry))
-
-const DUAL_SEAL_AFFIX_BY_ID: ReadonlyMap<string, DualSealAffixDef> = new Map(
-  CANONICAL_DUAL_SEAL_AFFIXES.map((entry) => [entry.affixId, entry]),
-)
-
-export function getDualSealAffixById(affixId: string): DualSealAffixDef | undefined {
-  return DUAL_SEAL_AFFIX_BY_ID.get(affixId)
-}

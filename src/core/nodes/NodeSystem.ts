@@ -63,7 +63,7 @@ function getPassiveQiWeight(passive?: SharedPassiveDef): number {
   return Math.max(0, Math.min(5, Math.trunc(raw)))
 }
 
-export function getUsedPassiveQiWeight(
+function getUsedPassiveQiWeight(
   equippedPassiveIds: readonly string[],
   resolvePassive: (passiveId: string) => SharedPassiveDef | undefined,
 ): number {

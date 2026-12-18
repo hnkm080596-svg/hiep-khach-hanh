@@ -15,6 +15,7 @@ import {
   SAFE_ASSET_PACK_ID_RE,
   WEAPON_AURA_KINDS,
   elementOrPhysicalSchema,
+  heroBattleStanceIdSchema,
   heroStanceVisualModeSchema,
   skillSlotIdSchema,
   skillVfx3dSpecSchema,
@@ -36,6 +37,20 @@ export const worldActorPoseSchema = z.enum(WORLD_ACTOR_POSES)
 export type WorldActorPose = z.infer<typeof worldActorPoseSchema>
 
 const WORLD_ENEMY_TIERS = ['normal', 'elite', 'leader', 'boss'] as const
+export const ENEMY_TELEGRAPH_KIND_VALUES = ['amber_directional', 'crimson_heavy'] as const
+export type EnemyTelegraphVisualKind = (typeof ENEMY_TELEGRAPH_KIND_VALUES)[number]
+
+export const ENEMY_TELEGRAPH_SHAPE_VALUES = [
+  'melee_cleave',
+  'thrust_line',
+  'cone_aoe',
+  'circle_aoe',
+  'expanding_ring',
+  'projectile_volley',
+  'poison_ground_zone',
+] as const
+export type EnemyTelegraphShapeKind = (typeof ENEMY_TELEGRAPH_SHAPE_VALUES)[number]
+
 export const worldEnemyTierSchema = z.enum(WORLD_ENEMY_TIERS)
 export type WorldEnemyTier = z.infer<typeof worldEnemyTierSchema>
 
@@ -71,10 +86,23 @@ export const actorDebuffVisualSchema = z
     windupAmplified: z.boolean().optional(),
     yinLit: z.boolean().optional(),
     yangLit: z.boolean().optional(),
+    remainingSec: z.number().finite().nonnegative().optional(),
   })
   .strict()
 
 export type ActorDebuffVisual = z.infer<typeof actorDebuffVisualSchema>
+
+export const heartMethodAuraVisualSchema = z
+  .object({
+    scrollId: z.string().min(1),
+    tier: z.number().int().min(1).max(5),
+    reactiveIntensity01: z.number().finite().min(0).max(1),
+    reactivePulseSeq: z.number().int().nonnegative(),
+    stackRatio01: z.number().finite().min(0).max(1),
+  })
+  .strict()
+
+export type HeartMethodAuraVisualState = z.infer<typeof heartMethodAuraVisualSchema>
 
 export const worldActorVisualStateSchema = z
   .object({
@@ -82,7 +110,10 @@ export const worldActorVisualStateSchema = z
     kind: z.enum(['player', 'enemy']),
     templateId: z.string().min(1),
     spritePackId: z.string().regex(SAFE_ASSET_PACK_ID_RE),
+    hairId: z.string().min(1).max(64).optional(),
+    outfitId: z.string().min(1).max(64).optional(),
     displayName: z.string().min(1),
+    nameKey: z.string().min(1).optional(),
     x: z.number().finite(),
     y: z.number().finite(),
     facing: z.enum(COMPASS_DIRECTIONS),
@@ -93,10 +124,14 @@ export const worldActorVisualStateSchema = z
     mp: z.number().finite().nonnegative(),
     maxMp: z.number().finite().nonnegative(),
     ward: z.number().finite().nonnegative(),
-    earthArmor: z.number().finite().nonnegative(),
+    earthArmor: z.number().finite().nonnegative().optional(),
     alive: z.boolean(),
     moveSpeedPxPerSec: z.number().finite().nonnegative(),
+    currentMoveSpeedPxPerSec: z.number().finite().nonnegative().optional(),
+    attackSpeed: z.number().finite().min(0.5).max(2.5).optional(),
+    mountTier: z.number().int().min(0).max(10).optional(),
     isMoving: z.boolean(),
+    isBackpedaling: z.boolean().optional(),
     isResting: z.boolean(),
     isSelectedTarget: z.boolean(),
     tier: worldEnemyTierSchema.optional(),
@@ -104,22 +139,30 @@ export const worldActorVisualStateSchema = z
     hitFlashRemainingMs: z.number().finite().nonnegative(),
     activeSeals: z.array(elementSealBadgeVisualSchema),
     natalWeaponVisual: natalWeaponVisualSchema.optional(),
-    parryCooldownSec: z.number().finite().nonnegative().optional(),
-    parryAvailable: z.boolean().optional(),
     iFrameRemainingSec: z.number().finite().nonnegative().optional(),
-    combatStamina: z.number().finite().nonnegative().optional(),
-    maxCombatStamina: z.number().finite().positive().optional(),
+    battleStamina: z.number().finite().nonnegative().optional(),
+    maxBattleStamina: z.number().finite().positive().optional(),
+    battleStaminaRegenPerSec: z.number().finite().nonnegative().optional(),
     postureBreakStacks: z.number().int().nonnegative().optional(),
     breakGauge: z.number().finite().nonnegative().optional(),
     maxBreakGauge: z.number().finite().nonnegative().optional(),
+    windupProgressPct: z.number().finite().min(0).max(100).optional(),
     isBroken: z.boolean().optional(),
     equippedWeaponType: weaponQualificationKeySchema.optional(),
+    inCombat: z.boolean().optional(),
+    battleStanceId: heroBattleStanceIdSchema.optional(),
     stanceVisualMode: heroStanceVisualModeSchema.optional(),
     floatingSwordCount: z.number().int().min(0).max(8).optional(),
     baguaLitMask: z.number().int().min(0).max(255).optional(),
     activeAnimClip: z.string().min(1).optional(),
     activeAnimSeq: z.number().int().nonnegative().optional(),
     activeAnimStartOffsetSec: z.number().finite().nonnegative().optional(),
+    animTimeScale: z.number().finite().min(0.35).max(3.5).optional(),
+    airborneHeightM: z.number().finite().min(0).max(5).optional(),
+    airborneStage: z.number().int().min(0).max(2).optional(),
+    langBaStanceActive: z.boolean().optional(),
+    langBaPalaceRadiusM: z.number().finite().positive().max(8).optional(),
+    langBaBacMinhFusionActive: z.boolean().optional(),
     activeHurtClip: z.string().min(1).optional(),
     hurtAnimSeq: z.number().int().nonnegative().optional(),
     hurtAnimRemainingSec: z.number().finite().nonnegative().optional(),
@@ -127,8 +170,19 @@ export const worldActorVisualStateSchema = z
     weaponAuraKind: z.enum(WEAPON_AURA_KINDS).optional(),
     bodyAuraKind: z.enum(BODY_AURA_KINDS).optional(),
     groundAuraKind: z.enum(GROUND_AURA_KINDS).optional(),
+    heartMethodAura: heartMethodAuraVisualSchema.optional(),
     activeTransformBuffId: z.string().min(1).optional(),
     activeTransformBuffRemainingSec: z.number().finite().nonnegative().optional(),
+    bossPhase: z.number().int().min(1).max(2).optional(),
+    jx1Auras: z.array(z.string().min(1)).optional(),
+    activeTelegraphKind: z.enum(ENEMY_TELEGRAPH_KIND_VALUES).optional(),
+    activeSkillId: z.string().min(1).optional(),
+    activeSkillNameKey: z.string().min(1).optional(),
+    enragedActive: z.boolean().optional(),
+    telegraphShape: z.enum(ENEMY_TELEGRAPH_SHAPE_VALUES).optional(),
+    telegraphArcAngleDeg: z.number().finite().min(0).max(360).optional(),
+    telegraphInnerRadiusPx: z.number().finite().nonnegative().optional(),
+    telegraphDurationMs: z.number().finite().positive().optional(),
     activeDebuffs: z.array(actorDebuffVisualSchema).optional(),
   })
   .strict()
@@ -197,7 +251,14 @@ export const skillVfxEventSchema = z
     labelText: z.string().optional(),
     delayMs: z.number().finite().nonnegative(),
     ttlMs: z.number().finite().positive(),
+    contactDelayMs: z.number().finite().nonnegative().optional(),
+    attackSpeedScale: z.number().finite().min(0.5).max(2.5).optional(),
     hasBellWardVisual: z.boolean().optional(),
+    activeTelegraphKind: z.enum(ENEMY_TELEGRAPH_KIND_VALUES).optional(),
+    telegraphShape: z.enum(ENEMY_TELEGRAPH_SHAPE_VALUES).optional(),
+    telegraphArcAngleDeg: z.number().finite().min(0).max(360).optional(),
+    telegraphInnerRadiusPx: z.number().finite().nonnegative().optional(),
+    telegraphDurationMs: z.number().finite().positive().optional(),
     vfx3d: skillVfx3dSpecSchema.optional(),
   })
   .strict()
@@ -254,12 +315,64 @@ export const worldSkillSlotHudStateSchema = z
     isReady: z.boolean(),
     locked: z.boolean().optional(),
     isPassive: z.boolean().optional(),
+    isToggleActive: z.boolean().optional(),
+    isActive: z.boolean().optional(),
+    activeRemainingSec: z.number().finite().min(0).optional(),
+    activeDurationSec: z.number().finite().min(0).optional(),
+    isFusionActive: z.boolean().optional(),
+    autoCastEnabled: z.boolean().optional(),
     charges: z.number().int().nonnegative().optional(),
     maxCharges: z.number().int().positive().optional(),
   })
   .strict()
 
 export type WorldSkillSlotHudState = z.infer<typeof worldSkillSlotHudStateSchema>
+
+export const bacMinhSatTranBeamVisualSchema = z
+  .object({
+    id: z.string().min(1),
+    originX: z.number().finite(),
+    originY: z.number().finite(),
+    aimAngleRad: z.number().finite(),
+    lengthPx: z.number().finite().positive(),
+    halfWidthM: z.number().finite().positive(),
+    progress01: z.number().finite().min(0).max(1),
+    discharging: z.boolean(),
+  })
+  .strict()
+
+export type BacMinhSatTranBeamVisualState = z.infer<typeof bacMinhSatTranBeamVisualSchema>
+
+export const bacMinhSatTranRingVisualSchema = z
+  .object({
+    id: z.string().min(1),
+    innerRadiusM: z.number().finite().nonnegative(),
+    outerRadiusM: z.number().finite().positive(),
+    progress01: z.number().finite().min(0).max(1),
+    discharging: z.boolean(),
+  })
+  .strict()
+
+export type BacMinhSatTranRingVisualState = z.infer<typeof bacMinhSatTranRingVisualSchema>
+
+export const bacMinhSatTranVisualStateSchema = z
+  .object({
+    active: z.boolean(),
+    zoneId: z.string().min(1),
+    centerX: z.number().finite(),
+    centerY: z.number().finite(),
+    emitterRadiusM: z.number().finite().positive(),
+    containmentRadiusM: z.number().finite().positive(),
+    elapsedSec: z.number().finite().nonnegative(),
+    durationSec: z.number().finite().positive(),
+    remainingSec: z.number().finite().nonnegative(),
+    beams: z.array(bacMinhSatTranBeamVisualSchema),
+    rings: z.array(bacMinhSatTranRingVisualSchema),
+    shatterBurstSeq: z.number().int().nonnegative(),
+  })
+  .strict()
+
+export type BacMinhSatTranVisualState = z.infer<typeof bacMinhSatTranVisualStateSchema>
 
 export const worldCombatStateSnapshotSchema = z
   .object({
@@ -275,8 +388,10 @@ export const worldCombatStateSnapshotSchema = z
     audioEvents: z.array(audioTriggerEventSchema),
     activeProjectiles: z.array(worldProjectileVisualStateSchema).optional(),
     activeGroundZones: z.array(worldGroundZoneVisualStateSchema).optional(),
+    bacMinhSatTran: bacMinhSatTranVisualStateSchema.optional(),
     isInCombat: z.boolean(),
     autoCombatEnabled: z.boolean(),
+    autoAttackEnabled: z.boolean().optional(),
     isResting: z.boolean(),
     playerRealmId: z.enum(REALM_IDS),
     playerSectId: z.string().min(1).nullable(),
@@ -285,9 +400,12 @@ export const worldCombatStateSnapshotSchema = z
     totalInsightGained: z.number().finite().nonnegative(),
     staminaCurrent: z.number().finite().nonnegative(),
     staminaMax: z.number().finite().positive(),
-    chuThienRemainderSeconds: z.number().finite().min(0).lt(60),
+    chuThienRemainderSeconds: z.number().finite().min(0).lt(1440),
     simTickCount: z.number().int().nonnegative(),
     simElapsedSeconds: z.number().finite().nonnegative(),
+    worldTimeOfDay01: z.number().finite().min(0).lt(1).optional(),
+    worldDayCount: z.number().int().min(1).optional(),
+    scriptedDefeatReasonKey: z.string().min(1).optional(),
   })
   .strict()
 

@@ -12,6 +12,7 @@ import {
   type MultiplayerSlice,
 } from '../contracts/multiplayer'
 import { createPendingRewardOffer } from '../reward/ClaimResourcePool'
+import { computeDungeonBossHpMultiplier } from '../dungeon/DungeonPolicyV3'
 import type { CoopCompleteOutcome, MultiplayerActionResult } from './MultiplayerShardPort'
 
 export function createCoopSession(input: {
@@ -64,13 +65,18 @@ export function joinCoopMember(input: {
 export function beginCoopStarting(input: {
   readonly multiplayer: MultiplayerSlice
   readonly baseBossHp: number
+  readonly worldMode?: 'solo' | 'online_hub' | 'coop_instance'
 }): MultiplayerActionResult<ActiveCoopSession> {
   const session = input.multiplayer.activeCoop
   if (!session || session.status !== 'forming') {
     return { ok: false, reason: 'coop_not_forming' }
   }
   const safeBase = Number.isFinite(input.baseBossHp) && input.baseBossHp > 0 ? input.baseBossHp : 1_000
-  const partyScale = 1 + Math.max(0, session.memberIds.length - 1) * 0.65
+  const humanPlayerCount = Math.max(1, session.memberIds.length)
+  const partyScale = computeDungeonBossHpMultiplier({
+    worldMode: input.worldMode ?? 'coop_instance',
+    humanPlayerCount,
+  })
   const lockedHp = Math.max(1, Math.round(safeBase * partyScale))
   session.status = 'starting'
   session.lockedBossMaxHp = lockedHp

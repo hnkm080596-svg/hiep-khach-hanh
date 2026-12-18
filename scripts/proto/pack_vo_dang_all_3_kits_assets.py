@@ -41,8 +41,16 @@ REPO_ROOT = Path(os.environ.get("CLOUD_REPO_ROOT", Path(__file__).resolve().pare
 READY_LIB_DIR = Path(os.environ.get("WUXIA_READY_LIB_DIR", "/tmp/wuxia_ready_lib"))
 
 WS3D_DIR = REPO_ROOT / "public" / "assets" / "ws3d"
-ACTORS_DIR = WS3D_DIR / "actors"
-WEAPONS_DIR = WS3D_DIR / "weapons"
+ARCHIVE_WS3D_DIR = REPO_ROOT / "art-source" / "colong_3d_source"
+
+
+def resolve_ws3d_dir(sub: str) -> Path:
+    live = WS3D_DIR / sub
+    return live if live.is_dir() else (ARCHIVE_WS3D_DIR / sub)
+
+
+ACTORS_DIR = resolve_ws3d_dir("actors")
+WEAPONS_DIR = resolve_ws3d_dir("weapons")
 VFX_DIR = WS3D_DIR / "vfx"
 
 BA026_GLB_PATH = ACTORS_DIR / "vo_mon_nam_ba026.glb"

@@ -1,8 +1,9 @@
-// Dedicated 3D VFX choreography for Shaolin La Han Ban Nhuoc Cong (4 skills):
-// 3-hit golden combo, compact Thiet Bo Sam, 0.90s delayed-landing Van Phat Swastika, and colossal Nhu Lai Sky Palm.
+// Dedicated 3D VFX choreography for legacy Shaolin La Han Ban Nhuoc Cong presets:
+// 3-hit golden combo, compact Thiet Bo Sam, and colossal Nhu Lai Sky Palm (Van Phat Swastika migrated to HD-2D Than Phap).
 
 import * as THREE from 'three'
 import type { SkillVfxEvent } from '@/core/contracts/worldRuntime'
+import { swapWs3dMaterialMap } from './ws3dMaterialPolicy'
 import type { Ws3dVfxAssetBank } from './ws3dVfxAssetBank'
 import type { Ws3dVfxDecalManager } from './ws3dVfxDecals'
 import type { Ws3dVfxPools } from './ws3dVfxPools'
@@ -12,12 +13,11 @@ import {
   SHAOLIN_NHU_LAI_SKY_Y_M,
   SHAOLIN_PALM_FRAG,
   SHAOLIN_PALM_VERT,
-  SHAOLIN_VAN_PHAT_LAND_DELAY_SEC,
+  spawnShaolinBanNhuoc3rdTouchdown,
   spawnShaolinHookBurst,
   spawnShaolinJabBurst,
   spawnShaolinNhuLaiTouchdownDecals,
   spawnShaolinShoulderImpact,
-  spawnShaolinVanPhatLandingBurst,
   stepThietBoExpandingWave,
   type ExpandingRingWaveState,
   type ShaolinVfxDispatchContext,
@@ -34,7 +34,8 @@ const BUDDHA_PALM_DOWN_EULER = new THREE.Euler(0, 0, 0)
 
 const SHAOLIN_VFX_PRESET_IDS = new Set([
   'tl_auto_gold_jab', 'tl_auto_gold_hook', 'tl_auto_gold_shoulder',
-  'tl_thiet_bo_sam', 'tl_van_phat_swastika', 'tl_nhu_lai_sky_palm', 'tl_nhu_lai_touchdown',
+  'tl_thiet_bo_sam', 'tl_nhu_lai_sky_palm', 'tl_nhu_lai_touchdown',
+  'tl_ban_nhuoc_auto_palm', 'tl_ban_nhuoc_3rd_sky_palm',
 ])
 
 interface ShoulderRingSlot {
@@ -47,7 +48,7 @@ interface RockShardSlot {
   vx: number; vy: number; vz: number; rx: number; ry: number; rz: number; groundY: number
 }
 interface SkyPalmState {
-  active: boolean; elapsedSec: number; targetWx: number; targetY: number; targetWz: number
+  active: boolean; palmMode: 'legacy' | 'fast_auto' | 'compact_3rd'; elapsedSec: number; targetWx: number; targetY: number; targetWz: number
   rotationRad: number; radiusM: number; nightFactor: number; touchdownFired: boolean
 }
 interface DelayedBurstTimer {
@@ -75,14 +76,13 @@ export class Ws3dShaolinVfxController {
   })
   private readonly rockShards: RockShardSlot[] = []
   private readonly skyPalm: SkyPalmState = {
-    active: false, elapsedSec: 0, targetWx: 0, targetY: 0, targetWz: 0, rotationRad: 0, radiusM: 4.6, nightFactor: 0, touchdownFired: false,
+    active: false, palmMode: 'legacy', elapsedSec: 0, targetWx: 0, targetY: 0, targetWz: 0, rotationRad: 0, radiusM: 4.6, nightFactor: 0, touchdownFired: false,
   }
   private readonly thietBoTimer: DelayedBurstTimer = { active: false, remainingSec: 0, wx: 0, wy: 0, wz: 0, rotationRad: 0, radiusM: 2.5, nightFactor: 0 }
   private readonly thietBoWaveGeo = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI * 0.5)
   private readonly thietBoWaveMat: THREE.MeshBasicMaterial
   private readonly thietBoWaveMesh: THREE.Mesh
   private readonly thietBoWave: ExpandingRingWaveState = { active: false, elapsedSec: 0, ttlSec: 0.42, wx: 0, wy: 0, wz: 0, maxRadiusM: 2.8 }
-  private readonly vanPhatLandTimer: DelayedBurstTimer = { active: false, remainingSec: 0, wx: 0, wy: 0, wz: 0, rotationRad: 0, radiusM: 2.2, nightFactor: 0 }
   private groundHeightFn: (wx: number, wz: number) => number = () => 0
   private handPosResolver: ((outLeft: THREE.Vector3, outRight: THREE.Vector3) => boolean) | null = null
   private impulseCallback: ((hitstopMs: number, shakePx: number) => void) | null = null
@@ -113,7 +113,7 @@ export class Ws3dShaolinVfxController {
     this.palmMat = new THREE.ShaderMaterial({
       uniforms: { uCausticsMap: { value: fallbackTex }, uTime: { value: 0 }, uOpacity: { value: 0 } },
       vertexShader: SHAOLIN_PALM_VERT, fragmentShader: SHAOLIN_PALM_FRAG,
-      transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, toneMapped: false,
     })
     this.palmMesh = new THREE.Mesh(assetBank.getCustomMeshGeometry('buddha_palm_sky'), this.palmMat)
     this.palmMesh.visible = false; this.palmMesh.renderOrder = 17; this.palmMesh.raycast = NOOP_RAYCAST
@@ -145,8 +145,9 @@ export class Ws3dShaolinVfxController {
     if (presetId === 'tl_auto_gold_hook') { spawnShaolinHookBurst(this.pools, evt, ctx); return true }
     if (presetId === 'tl_auto_gold_shoulder') { this.spawnAutoGoldShoulder(evt, ctx); return true }
     if (presetId === 'tl_thiet_bo_sam') { this.spawnThietBoSam(evt, ctx); return true }
-    if (presetId === 'tl_van_phat_swastika') { this.armVanPhatLanding(evt, ctx); return true }
-    if (presetId === 'tl_nhu_lai_sky_palm') { this.spawnNhuLaiSkyPalm(evt, ctx); return true }
+    if (presetId === 'tl_nhu_lai_sky_palm') { this.spawnNhuLaiSkyPalm(evt, ctx, 'legacy'); return true }
+    if (presetId === 'tl_ban_nhuoc_auto_palm') { this.spawnNhuLaiSkyPalm(evt, ctx, 'fast_auto'); return true }
+    if (presetId === 'tl_ban_nhuoc_3rd_sky_palm') { this.spawnNhuLaiSkyPalm(evt, ctx, 'compact_3rd'); return true }
     if (presetId === 'tl_nhu_lai_touchdown') {
       // Never cut 086a Tu / 086c plunge short; only accept touchdown once palm reaches landing window (t >= 1.78s, #644).
       if (this.skyPalm.active && !this.skyPalm.touchdownFired && this.skyPalm.elapsedSec >= 1.78) {
@@ -168,7 +169,7 @@ export class Ws3dShaolinVfxController {
       slot.active = true; slot.delaySec = i * 0.045; slot.elapsedSec = 0; slot.ttlSec = 0.26
       slot.originX = ctx.heroWx + dirX * 0.4; slot.originY = ctx.heroY + 1.05; slot.originZ = ctx.heroWz + dirZ * 0.4
       slot.dirX = dirX; slot.dirZ = dirZ; slot.yaw = yaw
-      slot.mesh.geometry = ringGeo; slot.material.map = ringTex; slot.material.needsUpdate = true; slot.mesh.visible = i === 0
+      slot.mesh.geometry = ringGeo; swapWs3dMaterialMap(slot.material, ringTex); slot.mesh.visible = i === 0
     }
     spawnShaolinShoulderImpact(this.pools, this.decals, evt, ctx)
   }
@@ -191,32 +192,43 @@ export class Ws3dShaolinVfxController {
     if (evt.hasBellWardVisual) { /* Reserved passive hook for future Kim Chung Trao golden bell visual. */ }
   }
 
-  private armVanPhatLanding(evt: SkillVfxEvent, ctx: ShaolinVfxDispatchContext): void {
-    // Exact f22 landing delay (0.90s @ 1.0x speed): ZERO Chu Van while Hero leaps airborne (#639/#641).
-    Object.assign(this.vanPhatLandTimer, {
-      active: true, remainingSec: SHAOLIN_VAN_PHAT_LAND_DELAY_SEC,
-      wx: ctx.endWx, wy: ctx.endY, wz: ctx.endWz, rotationRad: evt.rotationRad, radiusM: 2.2, nightFactor: ctx.nightFactor,
-    })
-  }
-
-  private spawnNhuLaiSkyPalm(evt: SkillVfxEvent, ctx: ShaolinVfxDispatchContext): void {
-    if (this.skyPalm.active && this.skyPalm.elapsedSec < 1.78) return
-    const fullRadiusM = Math.max(3.6, ctx.radiusM)
-    this.handOrbsRemainingSec = Math.max(this.handOrbsRemainingSec, 1.88)
+  private spawnNhuLaiSkyPalm(
+    evt: SkillVfxEvent, ctx: ShaolinVfxDispatchContext, palmMode: SkyPalmState['palmMode'] = 'legacy',
+  ): void {
+    if (palmMode === 'legacy' && this.skyPalm.active && this.skyPalm.elapsedSec < 1.78) return
+    if (palmMode === 'compact_3rd') {
+      const fullRadiusM = Math.min(1.85, Math.max(1.25, ctx.radiusM))
+      this.handOrbsRemainingSec = Math.max(this.handOrbsRemainingSec, 0.36)
+      this.decals.spawnBurstDecal({
+        wx: ctx.endWx, wz: ctx.endWz, radiusM: fullRadiusM, textureSlot: 'tex_kim_decal_seal',
+        colorHex: 0xffd76a, hdrIntensity: 1.06, blendMode: 'additive', ttlSec: 0.68, opacity: 0.72, rotationRad: evt.rotationRad, groundHeightFn: ctx.groundHeightFn,
+      })
+      Object.assign(this.skyPalm, {
+        active: true, palmMode, elapsedSec: 0, touchdownFired: false,
+        targetWx: ctx.endWx, targetY: ctx.endY, targetWz: ctx.endWz,
+        rotationRad: evt.rotationRad, radiusM: fullRadiusM, nightFactor: ctx.nightFactor,
+      })
+      return
+    }
+    const isFast = palmMode === 'fast_auto'
+    const fullRadiusM = isFast ? Math.min(1.85, Math.max(1.25, ctx.radiusM)) : Math.max(3.6, ctx.radiusM)
+    this.handOrbsRemainingSec = Math.max(this.handOrbsRemainingSec, isFast ? 0.52 : 1.88)
     this.pools.spawnMeshFx({
-      meshKind: 'vortex_pillar', textureSlot: 'tex_trail_qi_ribbon', colorHex: 0xffd568, hdrIntensity: 1.24, opacityScale: 0.64,
-      wx: ctx.heroWx, wy: ctx.heroY + 0.08, wz: ctx.heroWz, rotationRad: evt.rotationRad, scaleM: 1.2, ttlSec: 1.28,
+      meshKind: 'vortex_pillar', textureSlot: 'tex_trail_qi_ribbon', colorHex: 0xffd568, hdrIntensity: 1.15, opacityScale: 0.58,
+      wx: ctx.heroWx, wy: ctx.heroY + 0.08, wz: ctx.heroWz, rotationRad: evt.rotationRad, scaleM: isFast ? 0.85 : 1.2, ttlSec: isFast ? 0.45 : 1.28,
     })
     this.decals.spawnBurstDecal({
-      wx: ctx.endWx, wz: ctx.endWz, radiusM: fullRadiusM, textureSlot: 'tex_kim_swastika',
-      colorHex: 0xffcf5c, hdrIntensity: 1.26, blendMode: 'additive', ttlSec: 1.98, opacity: 0.82, rotationRad: evt.rotationRad, groundHeightFn: ctx.groundHeightFn,
+      wx: ctx.endWx, wz: ctx.endWz, radiusM: fullRadiusM, textureSlot: isFast ? 'tex_kim_decal_seal' : 'tex_kim_swastika',
+      colorHex: 0xffcf5c, hdrIntensity: 1.18, blendMode: 'additive', ttlSec: isFast ? 0.72 : 1.98, opacity: 0.78, rotationRad: evt.rotationRad, groundHeightFn: ctx.groundHeightFn,
     })
-    this.pools.spawnMeshFx({
-      meshKind: 'vortex_pillar', textureSlot: 'tex_util_radial_glow', colorHex: 0xffdf7a, hdrIntensity: 1.16, opacityScale: 0.26,
-      wx: ctx.endWx, wy: ctx.endY + 0.08, wz: ctx.endWz, rotationRad: evt.rotationRad, scaleM: fullRadiusM * 0.72, ttlSec: 1.88,
-    })
+    if (!isFast) {
+      this.pools.spawnMeshFx({
+        meshKind: 'vortex_pillar', textureSlot: 'tex_util_radial_glow', colorHex: 0xffdf7a, hdrIntensity: 1.16, opacityScale: 0.26,
+        wx: ctx.endWx, wy: ctx.endY + 0.08, wz: ctx.endWz, rotationRad: evt.rotationRad, scaleM: fullRadiusM * 0.72, ttlSec: 1.88,
+      })
+    }
     Object.assign(this.skyPalm, {
-      active: true, elapsedSec: 0, touchdownFired: false,
+      active: true, palmMode, elapsedSec: 0, touchdownFired: false,
       targetWx: ctx.endWx, targetY: ctx.endY, targetWz: ctx.endWz,
       rotationRad: evt.rotationRad, radiusM: fullRadiusM, nightFactor: ctx.nightFactor,
     })
@@ -224,14 +236,24 @@ export class Ws3dShaolinVfxController {
 
   private fireSkyPalmTouchdown(): void {
     const s = this.skyPalm
-    spawnShaolinNhuLaiTouchdownDecals(this.pools, this.decals, s.targetWx, s.targetY, s.targetWz, s.radiusM, s.rotationRad, s.nightFactor, this.groundHeightFn)
+    if (s.palmMode === 'compact_3rd') {
+      spawnShaolinBanNhuoc3rdTouchdown(this.pools, this.decals, s.targetWx, s.targetY, s.targetWz, s.radiusM, s.rotationRad, s.nightFactor, this.groundHeightFn)
+      this.impulseCallback?.(28, 3.8)
+      return
+    }
+    const isFast = s.palmMode === 'fast_auto'
+    spawnShaolinNhuLaiTouchdownDecals(this.pools, this.decals, s.targetWx, s.targetY, s.targetWz, s.radiusM, s.rotationRad, s.nightFactor, this.groundHeightFn, isFast)
+    if (isFast) {
+      this.impulseCallback?.(36, 5.5)
+      return
+    }
     const rockGeo = this.assetBank.getCustomMeshGeometry('rock_chunk_gold')
     const ringR = s.radiusM * 0.32
     for (let i = 0; i < this.rockShards.length; i += 1) {
       const sh = this.rockShards[i]!
       const angle = (i / this.rockShards.length) * Math.PI * 2 + (i % 2) * 0.22
       const spd = 2.8 + (i % 4) * 0.95
-      sh.active = true; sh.elapsedSec = 0; sh.ttlSec = 0.8 + (i % 3) * 0.14
+      sh.active = true; sh.elapsedSec = 0; sh.ttlSec = 0.8 + (i % 3) * 0.12
       sh.vx = Math.cos(angle) * spd; sh.vz = Math.sin(angle) * spd; sh.vy = 4.6 + (i % 4) * 0.85
       sh.rx = 5 + (i % 3) * 2.5; sh.ry = 4 + (i % 2) * 3.1; sh.rz = 6 + (i % 4) * 1.7; sh.groundY = s.targetY
       sh.mesh.geometry = rockGeo; sh.mesh.scale.setScalar(0.28 + (i % 3) * 0.12); sh.mesh.visible = true
@@ -246,7 +268,6 @@ export class Ws3dShaolinVfxController {
     this.stepHandOrbs(dt, heroWx, heroY, heroWz)
     this.stepThietBoTimer(dt)
     stepThietBoExpandingWave(dt, this.thietBoWave, this.thietBoWaveMesh, this.thietBoWaveMat, this.assetBank.getTexture('tex_kim_bell_wave').texture)
-    this.stepVanPhatTimer(dt, heroWx, heroY, heroWz)
     this.stepShoulderRings(dt); this.stepSkyPalm(dt); this.stepRockShards(dt)
   }
 
@@ -277,18 +298,6 @@ export class Ws3dShaolinVfxController {
     this.impulseCallback?.(25, 3.0)
   }
 
-  private stepVanPhatTimer(dt: number, heroWx: number, heroY: number, heroWz: number): void {
-    if (!this.vanPhatLandTimer.active) return
-    this.vanPhatLandTimer.remainingSec -= dt
-    if (this.vanPhatLandTimer.remainingSec > 1e-6) return
-    this.vanPhatLandTimer.active = false
-    const vp = this.vanPhatLandTimer
-    const nearHero = Math.hypot(heroWx - vp.wx, heroWz - vp.wz) <= 1.6
-    const lx = nearHero ? heroWx : vp.wx; const lz = nearHero ? heroWz : vp.wz; const ly = nearHero ? heroY : vp.wy
-    spawnShaolinVanPhatLandingBurst(this.pools, this.decals, lx, ly, lz, vp.radiusM, vp.rotationRad, vp.nightFactor, this.groundHeightFn)
-    this.impulseCallback?.(30, 3.5)
-  }
-
   private stepShoulderRings(dt: number): void {
     for (const slot of this.shoulderRings) {
       if (!slot.active) continue
@@ -309,7 +318,7 @@ export class Ws3dShaolinVfxController {
     for (let i = 0; i < this.skyGatherRings.length; i += 1) {
       const gr = this.skyGatherRings[i]!
       const rp = (gatherAgeSec * 1.45 + i * 0.5) % 1
-      gr.mesh.geometry = ringGeo; gr.material.map = ringTex; gr.material.needsUpdate = true
+      gr.mesh.geometry = ringGeo; swapWs3dMaterialMap(gr.material, ringTex)
       gr.mesh.visible = true; gr.mesh.position.set(wx, skyY, wz)
       gr.mesh.rotation.set(0, this.clockSec * (i === 0 ? 1.8 : -1.4), 0)
       gr.mesh.scale.setScalar(radiusM * (0.8 - 0.58 * rp))
@@ -327,6 +336,10 @@ export class Ws3dShaolinVfxController {
     this.palmMat.uniforms.uCausticsMap!.value = this.assetBank.getTexture('tex_fx_caustics_gold').texture
     const geo = this.assetBank.getCustomMeshGeometry('buddha_palm_sky')
     if (this.palmMesh.geometry !== geo) this.palmMesh.geometry = geo
+    if (s.palmMode !== 'legacy') {
+      this.stepFastAutoSkyPalm(s, -s.rotationRad + Math.PI * 0.5)
+      return
+    }
     if (s.elapsedSec < 0.2) { this.palmMesh.visible = false; this.hideGatherRings(); return }
     const yaw = -s.rotationRad + Math.PI * 0.5
     const skyY = s.targetY + SHAOLIN_NHU_LAI_SKY_Y_M
@@ -365,6 +378,32 @@ export class Ws3dShaolinVfxController {
     if (linger >= 1) { s.active = false; this.palmMesh.visible = false; return }
     this.palmMesh.visible = true; this.palmMesh.position.set(s.targetWx, s.targetY + SHAOLIN_NHU_LAI_GROUND_Y_M, s.targetWz)
     this.palmMesh.scale.setScalar(r * (0.64 + 0.02 * linger)); this.palmMat.uniforms.uOpacity!.value = Math.max(0, 1 - linger)
+  }
+
+  private stepFastAutoSkyPalm(s: SkyPalmState, yaw: number): void {
+    this.hideGatherRings()
+    const isCompact3rd = s.palmMode === 'compact_3rd'
+    const descentSec = isCompact3rd ? 0.24 : 0.28
+    const fadeSec = isCompact3rd ? 0.45 : 0.5
+    const skyY = s.targetY + (isCompact3rd ? 3.8 : 4.4)
+    const groundY = s.targetY + SHAOLIN_NHU_LAI_GROUND_Y_M
+    const r = s.radiusM
+    if (s.elapsedSec < descentSec - 1e-6) {
+      const u = s.elapsedSec / descentSec; const ease = u * u * u
+      this.palmMesh.visible = true
+      this.palmMesh.position.set(s.targetWx, skyY + (groundY - skyY) * ease, s.targetWz)
+      this.palmMesh.rotation.set(BUDDHA_PALM_DOWN_EULER.x, yaw, BUDDHA_PALM_DOWN_EULER.z)
+      this.palmMesh.scale.setScalar(r * (isCompact3rd ? (0.72 + 0.24 * ease) : (0.48 + 0.16 * ease)))
+      this.palmMat.uniforms.uOpacity!.value = Math.min(0.94, 0.45 + u * 0.55)
+      return
+    }
+    if (!s.touchdownFired) { s.touchdownFired = true; this.fireSkyPalmTouchdown() }
+    const linger = (s.elapsedSec - descentSec) / fadeSec
+    if (linger >= 1) { s.active = false; this.palmMesh.visible = false; return }
+    this.palmMesh.visible = true; this.palmMesh.position.set(s.targetWx, groundY, s.targetWz)
+    this.palmMesh.rotation.set(BUDDHA_PALM_DOWN_EULER.x, yaw, BUDDHA_PALM_DOWN_EULER.z)
+    this.palmMesh.scale.setScalar(r * (isCompact3rd ? (0.96 + 0.03 * linger) : (0.64 + 0.04 * linger)))
+    this.palmMat.uniforms.uOpacity!.value = Math.max(0, 1 - linger)
   }
 
   private stepRockShards(dt: number): void {

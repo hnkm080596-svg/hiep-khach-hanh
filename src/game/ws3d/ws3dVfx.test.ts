@@ -5,19 +5,21 @@ import * as THREE from 'three'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SkillVfxEvent, WorldActorVisualState } from '@/core/contracts/worldRuntime'
 import { CHAN_VO_THAT_TIET_SKILLS } from '@/core/sect/modules/vo_dang/chanVoThatTietSkills'
-import { paintEnemyHud, resolveCombatCalloutStyle } from './ws3dActorCanvas'
+import { V34_MARTIAL_SKILL_SPECS_BY_ID } from '@/data/xinfa/v34MartialSkillSpecs'
+import { paintEnemyHud, resolveCombatCalloutStyle, resolveLocalizedEnemyLabel } from './ws3dActorCanvas'
 import { Ws3dActorLayer } from './ws3dActorLayer'
 import { resolveHeroEquipmentVisuals } from './ws3dActorUi'
 import { Ws3dAssetCache } from './ws3dAssets'
-import type { Ws3dAfterimageActorHandle } from './ws3dCelActorRenderer'
+import type { Ws3dAfterimageActorHandle } from './ws3dRig2dAfterimages'
 import { Ws3dFloatingSwordHalo } from './ws3dFloatingSwordHalo'
 import { createGoldenCrescentBladeGeometry } from './ws3dGoldenCrescentMesh'
 import { Ws3dHostInputController } from './ws3dHostInput'
-import { DEFAULT_WS3D_COORD_MAPPER } from './ws3dProtoSchema'
+import { DEFAULT_WS3D_COORD_MAPPER, type Ws3dCoordMapper } from './ws3dProtoSchema'
 import { computeSubUvOffset, Ws3dVfxAssetBank, WS3D_VFX_MESH_KINDS } from './ws3dVfxAssetBank'
 import { conformDecalGeometryToHeightfield, resolveGroundZoneTextureSlot, Ws3dVfxDecalManager } from './ws3dVfxDecals'
 import { Ws3dVfxLayer } from './ws3dVfxLayer'
 import { Ws3dVfxPools } from './ws3dVfxPools'
+import { resolveVfxEventRadiusM, WS3D_VFX_CANONICAL_PX_PER_METER } from './ws3dVfxScalePolicy'
 import {
   NHIEN_MOC_NHAT_THIEM_DETONATE_DELAY_SEC,
   NHIEN_MOC_NHAT_THIEM_VANISH_SEC,
@@ -124,10 +126,10 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
     bank.dispose()
   })
 
-  it('runs fixed zero-GC pools (48 meshes, 32 projectiles, 6 lights with 1.75x night boost, 24 text sprites)', () => {
+  it('runs fixed zero-GC pools (48 meshes, 32 projectiles, 4 pre-visible lights with 1.75x night boost, 24 text sprites)', () => {
     const bank = new Ws3dVfxAssetBank(null)
     const pools = new Ws3dVfxPools(bank)
-    expect(pools.getPoolCapacities()).toEqual({ mesh: 48, projectile: 32, light: 6, text: 24 })
+    expect(pools.getPoolCapacities()).toEqual({ mesh: 48, projectile: 32, light: 4, text: 24 })
 
     const createElSpy = vi.spyOn(document, 'createElement')
     for (let i = 0; i < 12; i += 1) {
@@ -153,9 +155,11 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
     expect(pools.getActiveProjectileCount()).toBe(1)
 
     pools.spawnImpactLight(2, 0, 3, 0xff6633, 5, 2.4, 0)
-    const dayIntensity = (pools.root.children.find((c) => c instanceof THREE.PointLight && c.visible) as THREE.PointLight).intensity
+    const dayIntensity = (pools.root.children.find((c) => c instanceof THREE.PointLight && c.visible && c.intensity > 0) as THREE.PointLight).intensity
     pools.spawnImpactLight(4, 0, 5, 0xff6633, 5, 2.4, 1)
-    const nightLights = pools.root.children.filter((c): c is THREE.PointLight => c instanceof THREE.PointLight && c.visible)
+    const allLights = pools.root.children.filter((c): c is THREE.PointLight => c instanceof THREE.PointLight)
+    expect(allLights.every((l) => l.visible)).toBe(true)
+    const nightLights = allLights.filter((c) => c.intensity > 0)
     expect(nightLights).toHaveLength(2)
     expect(nightLights[1]!.intensity).toBeCloseTo(dayIntensity * 1.75, 2)
     expect(pools.getActiveLightCount()).toBe(2)
@@ -256,7 +260,9 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
     ])
     vfx.update(0.016, 1932, 1107, 0, { nightFactor: 0.5 })
     const stats = vfx.getVfxStats()
-    expect(stats.activeMeshFxCount).toBe(2)
+    // Slice C replaces legacy 3D parry_clash shield_dome with 1 crisp HD-2D golden staff deflection flash flipbook.
+    expect(stats.activeMeshFxCount).toBe(1)
+    expect(vfx.getThieuLamVfxController().getFlipbookPool().getActiveSlots()[0]?.fxId).toBe('combat/tl-staff-deflect-flash')
     expect(stats.activeLightCount).toBe(1)
     expect(vfx.consumePresentationImpulses()).toEqual({ hitstopMs: 40, cameraShakePx: 4 })
     vfx.dispose()
@@ -272,11 +278,11 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
       onCommand: (cmd) => dispatched.push(cmd),
     })
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyQ', bubbles: true }))
-    expect(dispatched).toContainEqual({ kind: 'parry' })
+    expect(dispatched).toEqual([])
     input.dispose()
   })
 
-  it('renders wrong_weapon callout and clean 1:1 Co Long impact billboards (zero invented rings/arcs) for Da Cau Quyen', () => {
+  it('renders wrong_weapon callout and clean 1:1 Co Long impact billboards (zero invented rings/arcs) for Vo Mon Starter Fist', () => {
     const style = resolveCombatCalloutStyle('wrong_weapon', 'combat.callout.wrongWeapon')
     expect(style?.label).toBe('Binh khí không phù hợp!')
     expect(style?.color).toBe('#ff7a5c')
@@ -286,14 +292,14 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
       pools: { getActiveMeshCount(): number }
       decals: { getActiveBurstCount(): number }
     }
-    const getDaCauVisibleChildren = () => {
-      const group = vfx.root.getObjectByName('WS3D_DaCauQuyenVfx')
+    const getStarterFistVisibleChildren = () => {
+      const group = vfx.root.getObjectByName('WS3D_StarterFistVfx')
       return group ? group.children.filter((ch) => ch.visible) : []
     }
-    const getDaCauActiveSlots = (): string[] =>
-      getDaCauVisibleChildren().map((ch) => (ch.userData as { textureSlot?: string }).textureSlot ?? 'hand_orb')
+    const getStarterFistActiveSlots = (): string[] =>
+      getStarterFistVisibleChildren().map((ch) => (ch.userData as { textureSlot?: string }).textureSlot ?? 'hand_orb')
     const getSlotUvRepeat = (slotName: string) => {
-      const mesh = getDaCauVisibleChildren().find((ch) => (ch.userData as { textureSlot?: string }).textureSlot === slotName) as
+      const mesh = getStarterFistVisibleChildren().find((ch) => (ch.userData as { textureSlot?: string }).textureSlot === slotName) as
         | { material?: { uniforms?: { uUvRepeat?: { value: { x: number; y: number } } } } }
         | undefined
       return mesh?.material?.uniforms?.uUvRepeat?.value
@@ -323,7 +329,7 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
     ])
     // Zero windup meshes before t = 0.350s foot smoke & contact, and zero shared pool slash/ring meshes.
     vfx.update(0.1, 1932, 1107, 0, { nightFactor: 0, playerActiveAnimClip: 'attack_dc_chinh_kich_l' })
-    expect(getDaCauActiveSlots()).toEqual([])
+    expect(getStarterFistActiveSlots()).toEqual([])
     expect(internal.pools.getActiveMeshCount()).toBe(0)
     expect(internal.decals.getActiveBurstCount()).toBe(0)
     expect(vfx.getVfxStats().activeMeshFxCount).toBe(0)
@@ -333,7 +339,7 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
     }
     expect(internal.pools.getActiveMeshCount()).toBe(0)
     expect(internal.decals.getActiveBurstCount()).toBe(0)
-    const slots133 = getDaCauActiveSlots()
+    const slots133 = getStarterFistActiveSlots()
     expect(vfx.getVfxStats().activeMeshFxCount).toBe(slots133.length)
     expect(slots133).toContain('tex_fx_fog_dust_8x8')
     expect(slots133).toContain('tex_dc_flak_w')
@@ -364,7 +370,7 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
     for (let i = 0; i < 6; i += 1) {
       vfx.update(0.05, 1932, 1107, 0, { nightFactor: 0, playerActiveAnimClip: 'attack_dc_cau_quyen_r' })
     }
-    const slots134Pre = getDaCauActiveSlots()
+    const slots134Pre = getStarterFistActiveSlots()
     expect(slots134Pre).toContain('tex_fx_fog_dust_8x8')
     expect(slots134Pre).not.toContain('tex_hit_flashes_7x4')
     expect(internal.pools.getActiveMeshCount()).toBeGreaterThanOrEqual(1)
@@ -373,7 +379,7 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
     for (let i = 0; i < 2; i += 1) {
       vfx.update(0.05, 1932, 1107, 0, { nightFactor: 0, playerActiveAnimClip: 'attack_dc_cau_quyen_r' })
     }
-    const slots134 = getDaCauActiveSlots()
+    const slots134 = getStarterFistActiveSlots()
     expect(slots134).toContain('tex_dc_line_ray_w')
     expect(slots134).toContain('tex_util_radial_glow')
     expect(slots134).toContain('tex_hit_flashes_7x4')
@@ -398,7 +404,7 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
       },
     }])
     vfx.update(0.05, 1932, 1107, 0, { nightFactor: 0, playerActiveAnimClip: 'attack_dc_tan_phach_3' })
-    const slots091Windup = getDaCauActiveSlots()
+    const slots091Windup = getStarterFistActiveSlots()
     expect(slots091Windup).toContain('tex_dc_electric_absorb')
     expect(slots091Windup).toContain('tex_kim_thunder_arc')
     expect(slots091Windup).toContain('hand_orb')
@@ -410,7 +416,7 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
     for (let i = 0; i < 7; i += 1) {
       vfx.update(0.1, 1932, 1107, 0, { nightFactor: 0, playerActiveAnimClip: 'attack_dc_tan_phach_3' })
     }
-    const slots091Hit1 = getDaCauActiveSlots()
+    const slots091Hit1 = getStarterFistActiveSlots()
     expect(slots091Hit1).toContain('tex_dc_shield_ring_w')
     expect(slots091Hit1).toContain('tex_dc_thunderball_w')
     expect(slots091Hit1).toContain('tex_kim_thunder_arc')
@@ -433,7 +439,7 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
     }])
     vfx.update(0.016, 1932, 1107, 0, { nightFactor: 0, playerActiveAnimClip: 'attack_dc_tan_phach_3' })
     expect(internal.decals.getActiveBurstCount()).toBe(0)
-    const slots091Hit2 = getDaCauActiveSlots()
+    const slots091Hit2 = getStarterFistActiveSlots()
     expect(slots091Hit2).toContain('tex_vd_hit_flashes_3x3')
     expect(slots091Hit2).toContain('tex_hit_flashes_7x4')
     expect(slots091Hit2).toContain('tex_vd_hit_shock_burst')
@@ -463,48 +469,30 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
     for (let i = 0; i < 8; i += 1) {
       vfx.update(0.05, 1872, 1107, 0, { nightFactor: 0, playerActiveAnimClip: 'attack_dc_chinh_kich_r' })
     }
-    const slots133Chest = getDaCauActiveSlots()
+    const slots133Chest = getStarterFistActiveSlots()
     expect(slots133Chest).toContain('tex_dc_flak_w')
     expect(slots133Chest).toContain('tex_dc_line_ray_w')
     expect(slots133Chest).toContain('tex_hit_flashes_7x4')
     vfx.dispose()
   })
 
-  it('renders Parry B+C parry_riposte_finisher (60ms hitstop, 6px shake, ink+spark+decal) and Tuyet Do / Xu Quyet callouts', () => {
-    expect(resolveCombatCalloutStyle('perfect_parry', 'combat.callout.perfectParry')).toMatchObject({
-      label: 'Tuyệt Đở!', color: '#fff099',
+  it('resolves live combat callouts (posture_broken, projectile_reflected, climax_callout, slot_locked) and rejects retired active-parry keys', () => {
+    expect(resolveCombatCalloutStyle('posture_broken', 'combat.callout.postureBroken')).toMatchObject({
+      label: 'Vỡ Thế!', color: '#ff4d5a',
     })
-    expect(resolveCombatCalloutStyle('perfect_riposte', 'Tuyệt Đở · Xử Quyết!')).toMatchObject({
-      color: '#ff3b4f',
+    expect(resolveCombatCalloutStyle('projectile_reflected', 'combat.callout.projectileReflected')).toMatchObject({
+      label: 'Phản Đạn!', color: '#ffe066',
     })
-    expect(resolveCombatCalloutStyle('floating', 'Tuyệt Đở · Xử Quyết!')).toMatchObject({
+    expect(resolveCombatCalloutStyle('climax_callout', 'Tuyệt Kỹ!')).toMatchObject({
       color: '#ff3b4f',
     })
     expect(resolveCombatCalloutStyle('slot_locked', 'combat.callout.slotLocked')).toMatchObject({
-      label: 'Nhập phái để lĩnh ngộ!', color: '#c9b896',
+      label: 'Chưa trang bị chiêu thức ở ô này!', color: '#c9b896',
     })
-
-    const vfx = new Ws3dVfxLayer(null)
-    vfx.enqueueEvents([
-      {
-        id: 'vfx_riposte_finisher', kind: 'parry_clash', burstKind: 'parry_riposte_finisher', vfxPackId: null,
-        x: 1932, y: 1107, rotationRad: 0.3, radiusPx: 112, worldScale: 1,
-        anchorPlane: 'body_25d', verticalOffsetPx: 0, element: 'metal', delayMs: 0, ttlMs: 460,
-      },
-      {
-        id: 'vfx_callout_riposte', kind: 'floating_text', burstKind: 'perfect_riposte', vfxPackId: null,
-        x: 1932, y: 1107, rotationRad: 0, radiusPx: 20, worldScale: 1,
-        anchorPlane: 'body_25d', verticalOffsetPx: 0, element: 'fire',
-        labelText: 'Tuyệt Đở · Xử Quyết!', delayMs: 0, ttlMs: 750,
-      },
-    ])
-    vfx.update(0.016, 1932, 1107, 0, { nightFactor: 0.9 })
-    const stats = vfx.getVfxStats()
-    // 2 finisher meshes (spark cross shockwave + crimson ink slash) + 1 ground quake decal = 3.
-    expect(stats.activeMeshFxCount).toBe(3)
-    expect(stats.activeLightCount).toBe(1)
-    expect(vfx.consumePresentationImpulses()).toEqual({ hitstopMs: 60, cameraShakePx: 6 })
-    vfx.dispose()
+    // Retired [Q] active-parry callouts are completely purged.
+    expect(resolveCombatCalloutStyle('parry', 'combat.callout.parry')).toBeNull()
+    expect(resolveCombatCalloutStyle('perfect_parry', 'combat.callout.perfectParry')).toBeNull()
+    expect(resolveCombatCalloutStyle('perfect_riposte', 'combat.callout.perfectRiposte')).toBeNull()
   })
 
   it('paints a 4px WWM Break Gauge bar in #f2e5b8 below enemy HP bar and pulses amber-crimson when broken', () => {
@@ -544,7 +532,7 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
     fakeTex.dispose()
   })
 
-  it('choreographs all 4 Shaolin v2 3D VFX presets (compact Thiet Bo Sam, 0.90s delayed Van Phat, colossal Nhu Lai Tu -> Plunge -> Slam)', () => {
+  it('choreographs all 4 Shaolin VFX presets (compact Thiet Bo Sam, 0.25s synced HD-2D Van Phat, colossal Nhu Lai Tu -> Plunge -> Slam)', () => {
     const vfx = new Ws3dVfxLayer(null)
     let handCalls = 0
     vfx.setHeroHandPositionResolver((l, r) => { handCalls += 1; l.set(1, 1.1, 2); r.set(1.5, 1.1, 2); return true })
@@ -561,10 +549,13 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
     type BurstSlot = { active: boolean; textureSlot: string; radiusM: number; hdrIntensity: number }
     const burstPool = (): BurstSlot[] => (vfx as unknown as { decals: { burstPool: BurstSlot[] } }).decals.burstPool
 
-    // Slot [1] 3-hit continuous golden combo (jab -> hook -> shoulder triple rings).
+    // Slot [1] 3-hit continuous golden combo (Wave 5A: jab/hook emit light+impulse only, zero oval tl-fist-phuc-ho ring; shoulder spawns triple rings).
     vfx.enqueueEvents([mkEvt('tl_1', 'tl_auto_gold_jab'), mkEvt('tl_2', 'tl_auto_gold_hook'), mkEvt('tl_3', 'tl_auto_gold_shoulder')])
     vfx.update(0.02, 1932, 1107, 0, { nightFactor: 0.2 })
-    expect(vfx.getVfxStats().activeMeshFxCount).toBeGreaterThanOrEqual(8)
+    const tlComboActive = vfx.getThieuLamVfxController().getFlipbookPool().getActiveSlots()
+    expect(tlComboActive.some((s) => s.fxId === 'combat/tl-fist-phuc-ho')).toBe(false)
+    expect(tlComboActive.some((s) => s.fxId === 'combat/tl-fist-phuc-ho-shoulder')).toBe(true)
+    expect(vfx.getVfxStats().activeMeshFxCount).toBeGreaterThanOrEqual(1)
     expect(vfx.consumePresentationImpulses()).toEqual({ hitstopMs: 25, cameraShakePx: 3 })
 
     // Slot [2] Thiet Bo Sam: compact personal foot Dharma seal (radiusM <= 1.65) + hand orbs + 0.75s shockwave.
@@ -576,21 +567,27 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
     for (let i = 0; i < 8; i += 1) vfx.update(0.1, 1932, 1107, 0, { nightFactor: 0.4 })
     expect(vfx.consumePresentationImpulses()).toEqual({ hitstopMs: 25, cameraShakePx: 3 })
 
-    // Slot [3] Van Phat Kim Son (#641): ZERO Swastika or impulse while airborne (t=0..0.85s), stamps at f22 (0.90s).
+    // Slot [3] Nhat Vi Do Giang (Wave 2A): HD-2D water-step ripples & splashes immediately along skim trail,
+    // ZERO landing splash impulse before 0.28s, then synchronized terrain-conformed water ripple + (18, 2.2) impulse at ~0.28s (zero legacy tex_kim_swastika decal!).
     vfx.enqueueEvents([mkEvt('tl_vp', 'tl_van_phat_swastika', 88)])
-    for (let i = 0; i < 8; i += 1) vfx.update(0.1, 1932, 1107, 0, { nightFactor: 0.4 })
+    vfx.update(0.1, 1932, 1107, 0, { nightFactor: 0.4 })
+    vfx.update(0.1, 1932, 1107, 0, { nightFactor: 0.4 })
+    const tpPool = vfx.getBasicAndAgileVfxController().getThanPhapController().getFlipbookPool()
+    expect(tpPool.getActiveSlots().some((s) => s.fxId === 'combat/tp-nhat-vi-water-ripple' && s.usesTerrainGeo)).toBe(true)
+    expect(tpPool.getActiveSlots().some((s) => s.fxId === 'combat/tp-nhat-vi-water-splash')).toBe(true)
     expect(burstPool().some((s) => s.active && s.textureSlot === 'tex_kim_swastika')).toBe(false)
     expect(vfx.consumePresentationImpulses()).toEqual({ hitstopMs: 0, cameraShakePx: 0 })
-    vfx.update(0.12, 1932, 1107, 0, { nightFactor: 0.4 })
-    const vpSwastika = burstPool().find((s) => s.active && s.textureSlot === 'tex_kim_swastika')
-    expect(vpSwastika?.radiusM).toBeCloseTo(2.2, 2)
-    expect(vpSwastika!.hdrIntensity).toBeLessThanOrEqual(1.3)
-    expect(vfx.consumePresentationImpulses()).toEqual({ hitstopMs: 30, cameraShakePx: 3.5 })
+    vfx.update(0.1, 1932, 1107, 0, { nightFactor: 0.4 })
+    const vpLandRipple = tpPool.getActiveSlots().find((s) => s.fxId === 'combat/tp-nhat-vi-water-ripple' && s.usesTerrainGeo)
+    expect(vpLandRipple).toBeDefined()
+    expect(vpLandRipple!.hdr).toBeLessThanOrEqual(0.96)
+    expect(burstPool().some((s) => s.active && s.textureSlot === 'tex_kim_swastika')).toBe(false)
+    expect(vfx.consumePresentationImpulses()).toEqual({ hitstopMs: 18, cameraShakePx: 2.2 })
 
-    // Slot [4] Nhu Lai Sky Buddha Palm (#639/#641/#644/#649): FULL Swastika radius (uncapped) + giant palm scaled to dominate it.
+    // Slot [4] Nhu Lai Sky Buddha Palm (#639/#641/#644/#649): canonical 46 px = 1.0m radius preserved across all zones.
     const shaolin = (vfx as unknown as { shaolinVfx: { palmMesh: THREE.Mesh; skyGatherRings: Array<{ mesh: THREE.Mesh }> } }).shaolinVfx
     const fullRadiusPx = 220
-    const expectedR = fullRadiusPx / DEFAULT_WS3D_COORD_MAPPER.pxPerMeterX
+    const expectedR = fullRadiusPx / WS3D_VFX_CANONICAL_PX_PER_METER
     vfx.enqueueEvents([mkEvt('tl_nl', 'tl_nhu_lai_sky_palm', fullRadiusPx)])
     for (let i = 0; i < 8; i += 1) vfx.update(0.1, 1932, 1107, 0, { nightFactor: 0.8 })
     // Full original Swastika radius preserved (zero artificial 2.4m cap).
@@ -695,23 +692,26 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
       mkEvt('vd_3', 'vd_auto_dinh_giang_3'),
     ])
     for (let i = 0; i < 2; i += 1) vfx.update(0.08, 1932, 1107, 0, { nightFactor: 0.2 })
-    expect(vfx.getVfxStats().activeMeshFxCount).toBeGreaterThanOrEqual(12)
-    expect(staffSlots().some((s) => s.active && s.spec?.textureId === 'tex_vd_hit_shock_burst')).toBe(true)
-    expect(staffSlots().some((s) => s.active && s.spec?.textureId === 'tex_vd_hit_flashes_3x3')).toBe(true)
-    expect(staffSlots().some((s) => s.active && s.spec?.colorHex === 0xffc983)).toBe(true)
-    expect(vfx.consumePresentationImpulses()).toEqual({ hitstopMs: 25, cameraShakePx: 3.2 })
+    // Slice C renders Vi Da Tao Duong via HD-2D wooden-gold pixel staff sweeps + hit sparks (zero legacy staffVfx meshes!).
+    const tlStaffActive = vfx.getThieuLamVfxController().getFlipbookPool().getActiveSlots()
+    expect(tlStaffActive.some((s) => s.fxId === 'combat/tl-staff-vi-da')).toBe(true)
+    expect(tlStaffActive.some((s) => s.fxId === 'combat/tl-staff-vi-da-hit')).toBe(true)
+    expect(staffSlots().some((s) => s.active)).toBe(false)
+    expect(vfx.consumePresentationImpulses()).toEqual({ hitstopMs: 22, cameraShakePx: 2.8 })
 
-    // Slot [2] Hoanh Tao 360 cyclone (009 -> Shaolin Gold + Deep Temple Bronze): dual-layer NormalBlending gold + bronze rings + cyclone meshes.
-    // Note: Ws3dVfxLayer clamps single-frame dt to <= 0.1s, so advance 3x 0.08s = 0.24s past first gold (0.16s) & bronze (0.19s) rings.
-    vfx.enqueueEvents([mkEvt('vd_ht', 'vd_hoanh_tao_cyclone', 140)])
+    // Slot [2] Phong Ma Toan Truong (Wave 5A + 9-Point Sync): 3 true-3D staffs toppling inward; zero impulse while falling (0.24s), touchdown shockring + impulse at 0.30s!
+    vfx.enqueueEvents([mkEvt('vd_ht', 'vd_hoanh_tao_cyclone', 140), mkEvt('vd_ht_hit', 'tl_phong_ma_staff_slam_hit', 140)])
     for (let i = 0; i < 3; i += 1) vfx.update(0.08, 1932, 1107, 0, { nightFactor: 0.3 })
-    expect(vfx.consumePresentationImpulses()).toEqual({ hitstopMs: 25, cameraShakePx: 3.5 })
-    const visibleAlphaGold = staffSlots().some((s) => s.active && s.mesh.visible && s.spec?.meshId === 'slash_arc_wide' && s.spec.colorHex === 0xffcb47 && s.material.blending === THREE.NormalBlending)
-    const visibleAlphaBronze = staffSlots().some((s) => s.active && s.mesh.visible && s.spec?.meshId === 'slash_arc_wide' && s.spec.colorHex === 0x4a2605 && s.material.blending === THREE.NormalBlending)
-    expect(visibleAlphaGold).toBe(true)
-    expect(visibleAlphaBronze).toBe(true)
-    expect(staffSlots().some((s) => s.active && s.spec?.meshId === 'cyclone_funnel_wide')).toBe(true)
-    expect(staffSlots().some((s) => s.active && s.spec?.meshId === 'cyclone_ribbon_sweep')).toBe(true)
+    expect(vfx.consumePresentationImpulses()).toEqual({ hitstopMs: 0, cameraShakePx: 0 })
+    vfx.update(0.08, 1932, 1107, 0, { nightFactor: 0.3 })
+    expect(vfx.consumePresentationImpulses()).toEqual({ hitstopMs: 16, cameraShakePx: 2.2 })
+    const tlCycloneActive = vfx.getThieuLamVfxController().getFlipbookPool().getActiveSlots()
+    expect(vfx.getThieuLamVfxController().getPhongMaStaffPool().getActiveStaffSnapshots()).toHaveLength(3)
+    expect(tlCycloneActive.some((s) => s.fxId === 'combat/tl-phong-ma-ground-hit' && s.orientation === 'ground_flat')).toBe(true)
+    expect(staffSlots().some((s) => s.active && s.spec?.meshId === 'cyclone_ribbon_sweep')).toBe(false)
+    // Drain staffs #2 and #3 touchdowns cleanly before launching isolated Lac Tinh landing test
+    for (let i = 0; i < 3; i += 1) vfx.update(0.08, 1932, 1107, 0, { nightFactor: 0.3 })
+    vfx.consumePresentationImpulses()
 
     // Stage 2 final horizontal sweep (f50) unleashes Shaolin gold + deep temple-bronze horizontal climax disc + cyclone_cone_shell.
     vfx.enqueueEvents([mkEvt('vd_ht_final', 'vd_hoanh_tao_final_sweep', 145)])
@@ -825,7 +825,9 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
       expect(slash.scaleStart[0]).toBeCloseTo(slash.scaleStart[2], 5)
       expect(slash.scaleEnd[0]).toBeCloseTo(slash.scaleEnd[2], 5)
       expect(slash.tiltDeg?.[0]).toBe(0)
-      expect((slash.localOffset?.[2] ?? 0) + slash.scaleEnd[2]).toBeGreaterThanOrEqual(2.85)
+      const outerDiamM = slash.scaleEnd[0] * 1.953
+      expect(outerDiamM).toBeGreaterThanOrEqual(2.1)
+      expect(outerDiamM).toBeLessThanOrEqual(2.5)
     }
 
     // Empowered [1] Phach Tuyet v10: non-overlapping Slash A (0.11..0.24s Gold) -> Slash B (0.33..0.47s Crimson) + Left-High / Right-Low cross-sparks!
@@ -845,9 +847,10 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
     expect(impactB.localOffset?.[0]).toBeGreaterThan(0.4)
     expect(impactA.yOffset).toBeGreaterThan(impactB.yOffset)
 
-    vfx.enqueueEvents([mkEvt('nm_1', 'nm_tu_bi_slash_1'), mkEvt('nm_2', 'nm_tu_bi_slash_2'), mkEvt('nm_3', 'nm_tu_bi_slash_3')])
-    for (let i = 0; i < 4; i += 1) vfx.update(0.08, 1932, 1107, 0, { nightFactor: 0.2 })
-    expect(vfx.consumePresentationImpulses()).toEqual({ hitstopMs: 24, cameraShakePx: 2.8 })
+    vfx.enqueueEvents([mkEvt('nm_wave_hit', 'nm_bat_phuong_wave_hit')])
+    for (let i = 0; i < 2; i += 1) vfx.update(0.08, 1932, 1107, 0, { nightFactor: 0.2 })
+    expect(vfx.consumePresentationImpulses()).toEqual({ hitstopMs: 14, cameraShakePx: 1.8 })
+    expect(SABER_PRESET_LAYERS.nm_phach_tuyet_full).toHaveLength(12)
     vfx.enqueueEvents([mkEvt('nm_pt3', 'nm_phach_tuyet_3')])
     for (let i = 0; i < 2; i += 1) vfx.update(0.09, 1932, 1107, 0, { nightFactor: 0.2 })
     expect(vfx.consumePresentationImpulses()).toEqual({ hitstopMs: 26, cameraShakePx: 3.5 })
@@ -873,12 +876,12 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
     const uniqueCoords = new Set(textSlots.map((t) => `${t.baseX.toFixed(2)},${t.baseY.toFixed(2)}`))
     expect(uniqueCoords.size).toBe(6)
 
-    // [2] Normal W v11: Waist-level horizontal (yOffset=0.96, tiltDeg[0]=0, contactFrame sync) + symmetric twin-wave release pulse!
-    expect(SABER_PRESET_LAYERS.nm_tu_bi_slash_1![0]!.delaySec).toBeCloseTo(0.19, 3)
-    expect(SABER_PRESET_LAYERS.nm_tu_bi_slash_1![1]!.delaySec).toBeCloseTo(0.28, 3)
-    expect(SABER_PRESET_LAYERS.nm_tu_bi_slash_2![0]!.delaySec).toBeCloseTo(0.09, 3)
-    expect(SABER_PRESET_LAYERS.nm_tu_bi_slash_3![0]!.delaySec).toBeCloseTo(0.15, 3)
-    expect(SABER_PRESET_LAYERS.nm_tu_bi_slash_3![2]!.delaySec).toBeCloseTo(0.24, 3)
+    // [2] Normal W v11 + uncut 1:1 root motion: Waist-level horizontal (yOffset=0.96, tiltDeg[0]=0, contactFrame sync) + symmetric twin-wave release pulse!
+    expect(SABER_PRESET_LAYERS.nm_tu_bi_slash_1![0]!.delaySec).toBeCloseTo(0.23, 3)
+    expect(SABER_PRESET_LAYERS.nm_tu_bi_slash_1![1]!.delaySec).toBeCloseTo(0.32, 3)
+    expect(SABER_PRESET_LAYERS.nm_tu_bi_slash_2![0]!.delaySec).toBeCloseTo(0.27, 3)
+    expect(SABER_PRESET_LAYERS.nm_tu_bi_slash_3![0]!.delaySec).toBeCloseTo(0.3, 3)
+    expect(SABER_PRESET_LAYERS.nm_tu_bi_slash_3![2]!.delaySec).toBeCloseTo(0.4, 3)
     const bpChargeLayers = SABER_PRESET_LAYERS.nm_bat_phuong_charge_slash_1!
     const bpMeleeSlash = SABER_PRESET_LAYERS.nm_bat_phuong_melee_cleave![0]!
     const bpWaveSlash = SABER_PRESET_LAYERS.nm_bat_phuong_wave![0]!
@@ -893,16 +896,14 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
     expect(bpMeleeSlash.meshId).toBe('golden_crescent_blade_long')
     expect(bpMeleeSlash.blendMode).toBe('alpha')
     expect(bpMeleeSlash.endYawRad).toBeGreaterThan(bpMeleeSlash.startYawRad!)
-    expect(bpMeleeSlash.delaySec).toBeCloseTo(0.13, 3)
+    expect(bpMeleeSlash.delaySec).toBeCloseTo(0.26, 3)
     expect(bpMeleeSlash.tiltDeg?.[0]).toBe(0)
     expect(bpMeleeSlash.yOffset).toBeCloseTo(0.96, 3)
     expect(bpMeleeSlash.scaleStart[0]).toBeCloseTo(bpMeleeSlash.scaleStart[2], 5)
-    expect(bpWaveSlash.meshId).toBe('fluid_shock_disc')
-    expect(bpWaveSlash.textureId).toBe('tex_nm_slash_trail_gold')
-    expect(bpWaveSlash.scaleStart).toEqual([0.85, 1, 0.85])
-    expect(bpWaveSlash.scaleEnd).toEqual([2.15, 1, 2.15])
-    expect(bpWaveSlash.durationSec).toBeCloseTo(0.18, 3)
-    expect(bpWaveSlash.tiltDeg?.[0]).toBe(0)
+    expect(bpWaveSlash.meshId).toBeNull()
+    expect(bpWaveSlash.textureId).toBe('tex_nm_ember_sparks')
+    expect(bpWaveSlash.scaleEnd[0]).toBeLessThanOrEqual(0.95)
+    expect(bpWaveSlash.durationSec).toBeCloseTo(0.16, 3)
     expect(bpWaveSlash.yOffset).toBeCloseTo(0.96, 3)
 
     vfx.enqueueEvents([mkEvt('nm_bp_charge', 'nm_bat_phuong_charge_slash_1')])
@@ -910,7 +911,7 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
     expect(vfx.consumePresentationImpulses()).toEqual({ hitstopMs: 18, cameraShakePx: 2.4 })
 
     vfx.enqueueEvents([mkEvt('nm_bp_melee', 'nm_bat_phuong_melee_cleave'), mkEvt('nm_bp', 'nm_bat_phuong_wave')])
-    for (let i = 0; i < 3; i += 1) {
+    for (let i = 0; i < 4; i += 1) {
       vfx.update(0.1, 1932, 1107, 0, {
         nightFactor: 0.2,
         activeProjectiles: [{
@@ -925,22 +926,17 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
     }
     expect(vfx.getVfxStats().activeProjectileCount).toBe(1)
     expect(vfx.consumePresentationImpulses()).toEqual({ hitstopMs: 24, cameraShakePx: 3 })
-    const projSlot = (vfx as unknown as {
-      pools: { projectilePool: Array<{ active: boolean; isCrescentWave: boolean; isVerticalCrescent: boolean; group: THREE.Group; boltMesh: THREE.Mesh; trailMesh: THREE.Mesh; glowSprite: THREE.Sprite }> }
-    }).pools.projectilePool.find((p) => p.active)
-    expect(projSlot?.isCrescentWave).toBe(true)
-    expect(projSlot?.isVerticalCrescent).toBe(false)
-    expect(projSlot?.group.position.y).toBeCloseTo(0.96, 2)
-    expect(projSlot?.boltMesh.material).toBeInstanceOf(THREE.ShaderMaterial)
-    expect((projSlot?.boltMesh.material as THREE.ShaderMaterial).blending).toBe(THREE.NormalBlending)
-    expect(projSlot?.boltMesh.scale.x).toBeCloseTo(2.35, 2)
-    expect(projSlot?.boltMesh.scale.z).toBeCloseTo(2.25, 2)
-    expect(projSlot?.boltMesh.position.z === -1.6).toBe(true)
-    expect(projSlot?.boltMesh.rotation.z).toBe(0)
-    expect(projSlot?.glowSprite.visible).toBe(false)
-    expect(projSlot?.trailMesh.visible).toBe(false)
+    // Slice C renders nm_bat_phuong_wave via HD-2D horizontal pixel projectile pool (zero legacy 3D crescent bolts!).
+    const tlWaveProj = vfx.getThieuLamVfxController().getProjectilePool().getActiveSlots()[0]
+    expect(tlWaveProj?.fxId).toBe('combat/tl-saber-wave-proj')
+    expect(tlWaveProj?.wy).toBeCloseTo(0.98, 2)
+    expect(tlWaveProj?.mat.toneMapped).toBe(false)
+    const legacyProjActive = (vfx as unknown as {
+      pools: { projectilePool: Array<{ active: boolean }> }
+    }).pools.projectilePool.filter((p) => p.active)
+    expect(legacyProjActive).toHaveLength(0)
 
-    // Verify pooled slot resets boltMesh.position.z back to 0 when reused by a standard non-crescent projectile.
+    // Verify standard non-crescent projectiles still use pools.projectilePool cleanly with boltMesh.position.z === 0.
     vfx.update(0.05, 1932, 1107, 0, { nightFactor: 0.2, activeProjectiles: [] })
     vfx.update(0.05, 1932, 1107, 0, {
       nightFactor: 0.2,
@@ -949,7 +945,10 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
         x: 1960, y: 1107, vx: 600, vy: 0, rotationRad: 0, radiusPx: 22, element: 'metal',
       }],
     })
-    expect(projSlot?.boltMesh.position.z).toBe(0)
+    const reusedBoltSlot = (vfx as unknown as {
+      pools: { projectilePool: Array<{ active: boolean; boltMesh: THREE.Mesh }> }
+    }).pools.projectilePool.find((p) => p.active)
+    expect(reusedBoltSlot?.boltMesh.position.z).toBe(0)
     vfx.update(0.05, 1932, 1107, 0, { nightFactor: 0.2, activeProjectiles: [] })
 
     // [2] Empowered Khai Thien (f39 = 1.625s): fissure decal + magma debris + 5 vertical blazing gold-crimson crescent waves (#736 Fix #3)!
@@ -980,9 +979,9 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
     }).pools.projectilePool.find((p) => p.active)
     expect(vertSlot?.isVerticalCrescent).toBe(true)
     expect(vertSlot?.boltMesh.rotation.z).toBeCloseTo(Math.PI * 0.5, 3)
-    expect(vertSlot?.boltMesh.scale.x).toBeCloseTo(2.05, 2)
-    expect(vertSlot?.boltMesh.scale.z).toBeCloseTo(1.85, 2)
-    expect(vertSlot?.boltMesh.position.z === -1.25).toBe(true)
+    expect(vertSlot?.boltMesh.scale.x).toBeCloseTo(0.66, 2)
+    expect(vertSlot?.boltMesh.scale.z).toBeCloseTo(0.62, 2)
+    expect(vertSlot?.boltMesh.position.z).toBeCloseTo(-0.44, 2)
     expect(vertSlot?.group.position.y).toBeCloseTo(1.25, 2)
     expect(vertSlot?.glowSprite.visible).toBe(false)
     expect(vertSlot?.trailMesh.visible).toBe(false)
@@ -1189,9 +1188,8 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
         : {}),
     })
 
-    // Swinging [1] Auto (or legacy vd_thai_cuc_slash_1 / slash_2) spawns ZERO meshes and ZERO fallback decals!
+    // Legacy vd_thai_cuc_slash_1 / slash_2 remain silent; Slice C fixes invisible vd_thai_cuc_auto_silent to spawn HD-2D ink-silk arc!
     vfx.enqueueEvents([
-      mkVdEvt('vd_sw_silent', 'vd_thai_cuc_auto_silent', false),
       mkVdEvt('vd_sw_1', 'vd_thai_cuc_slash_1'),
       mkVdEvt('vd_sw_2', 'vd_thai_cuc_slash_2'),
     ])
@@ -1199,6 +1197,19 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
     expect(voDang.getActiveCount()).toBe(0)
     expect(vfx.getVfxStats().activeMeshFxCount).toBe(0)
     expect(vfx.consumePresentationImpulses()).toEqual({ hitstopMs: 0, cameraShakePx: 0 })
+
+    vfx.enqueueEvents([mkVdEvt('vd_sw_silent', 'vd_thai_cuc_auto_silent', false)])
+    vfx.update(0.05, 1932, 1107, 0, {
+      nightFactor: 0.2,
+      activeProjectiles: [{
+        projectileId: 'proj_tck_1', ownerId: 'player', skillId: 'vo_dang_thai_cuc_kiem',
+        x: 1960, y: 1107, vx: 340, vy: 0, rotationRad: 0, radiusPx: 52, element: 'earth',
+        vfx3d: V34_MARTIAL_SKILL_SPECS_BY_ID.get('vo_dang_thai_cuc_kiem')!.stages[0]!.vfx.vfx3d,
+      }],
+    })
+    expect(voDang.getActiveCount()).toBe(0)
+    expect(vfx.getVoDangPixelVfxController().getProjectilePool().getActiveSlots().some((s) => s.fxId === 'combat/vd-thai-cuc-kiem-cuucung-outer' && s.groundFlat && s.secondaryLayer?.fxId === 'combat/vd-thai-cuc-kiem-taiji-inner')).toBe(true)
+    vfx.consumePresentationImpulses()
 
     // Hit 1 (Dam -> vd_thai_cuc_hit1_ground_bloom): opens ONE flat horizontal Taiji at target's feet (y = endY + 0.05, scale = 2.40).
     vfx.enqueueEvents([mkVdEvt('vd_hit1', 'vd_thai_cuc_hit1_ground_bloom')])
@@ -1463,7 +1474,7 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
     vfx.dispose()
   })
 
-  it('choreographs Vo Dang #3 Chan Vo That Tiet v2 (0..6 back-sword detach/refill, target-foot chan_vo_target_bagua, W 7-Star Big Dipper sequential sword drops, E +0.55m/+0.85m air-steps, and R 3.6m Grand Sword)', () => {
+  it('choreographs Vo Dang #3 Chan Vo That Tiet v2 (0..6 back-sword detach/refill, target-foot chan_vo_target_bagua, W 7-Star Big Dipper sequential sword drops, E +0.55m/+0.85m air-steps, and R 3.6m Grand Sword)', async () => {
     // 0. Declarative skill contract checks: W ground_zone Seven-Star Sword Prison & R target-foot Bagua (0 Hero ground aura).
     const [autoSk, wSk, eSk, rSk] = CHAN_VO_THAT_TIET_SKILLS
     expect(autoSk!.stages).toHaveLength(6)
@@ -1505,9 +1516,65 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
     expect(resolveHeroEquipmentVisuals('idle', 'sword', 'wp4002a_staff', 'wp3001a_saber', 'wp2001a_sword', 'floating_back_swords')).toEqual({
       heroCelPose: 'combat_idle_kiem_chi', weaponVisible: false, activeModularWeaponId: null,
     })
-    expect(resolveHeroEquipmentVisuals('run', 'sword', 'wp4002a_staff', 'wp3001a_saber', 'wp2001a_sword', 'floating_back_swords')).toEqual({
-      heroCelPose: 'run', weaponVisible: false, activeModularWeaponId: null,
+    expect(resolveHeroEquipmentVisuals('walk', 'sword', 'wp4002a_staff', 'wp3001a_saber', 'wp2001a_sword', 'floating_back_swords')).toEqual({
+      heroCelPose: 'walk_fist', weaponVisible: false, activeModularWeaponId: null,
     })
+    expect(resolveHeroEquipmentVisuals('run', 'sword', 'wp4002a_staff', 'wp3001a_saber', 'wp2001a_sword', 'floating_back_swords')).toEqual({
+      heroCelPose: 'run_fist', weaponVisible: false, activeModularWeaponId: null,
+    })
+
+    // First-cast lag contract: pooled PointLights remain permanently visible = true (intensity 0 <-> >0) & prewarm restores state.
+    const probeVfx = new Ws3dVfxLayer(null)
+    const lights: THREE.PointLight[] = []
+    probeVfx.root.traverse((obj) => { if (obj instanceof THREE.PointLight) lights.push(obj) })
+    expect(lights.length).toBeGreaterThan(0)
+    expect(lights.every((l) => l.visible && l.intensity === 0)).toBe(true)
+    const sceneProbe = new THREE.Scene()
+    sceneProbe.add(probeVfx.root)
+    const beforeState = new Map<THREE.Object3D, { readonly vis: boolean; readonly sx: number }>()
+    probeVfx.root.traverse((obj) => beforeState.set(obj, { vis: obj.visible, sx: obj.scale.x }))
+    let compiledCount = 0
+    const mockRenderer = { compile: () => { compiledCount += 1 }, initTexture: () => undefined } as unknown as THREE.WebGLRenderer
+    probeVfx.attachRenderer(mockRenderer)
+    probeVfx.prewarmGpuPrograms(mockRenderer, sceneProbe, new THREE.PerspectiveCamera())
+    expect(compiledCount).toBe(1)
+    probeVfx.root.traverse((obj) => {
+      const prev = beforeState.get(obj)!
+      expect(obj.visible).toBe(prev.vis)
+      expect(obj.scale.x).toBeCloseTo(prev.sx, 5)
+    })
+
+    let asyncCompiledCount = 0
+    let targetRestoredBeforeResolve = false
+    let releaseAsync!: () => void
+    const asyncRenderer = {
+      compile: () => { compiledCount += 1 },
+      compileAsync: () => new Promise<void>((resolve) => {
+        asyncCompiledCount += 1
+        releaseAsync = resolve
+      }),
+      initTexture: () => undefined,
+    } as unknown as THREE.WebGLRenderer
+    const pendingWarmup = probeVfx.prewarmGpuProgramsAsync(
+      asyncRenderer, probeVfx.root, new THREE.PerspectiveCamera(), sceneProbe,
+      () => { targetRestoredBeforeResolve = true },
+    )
+    expect(asyncCompiledCount).toBe(1)
+    expect(targetRestoredBeforeResolve).toBe(true)
+    // Visibility and scale must be restored synchronously before async shader polling finishes.
+    probeVfx.root.traverse((obj) => {
+      const prev = beforeState.get(obj)!
+      expect(obj.visible).toBe(prev.vis)
+      expect(obj.scale.x).toBeCloseTo(prev.sx, 5)
+    })
+    releaseAsync()
+    await pendingWarmup
+    probeVfx.root.traverse((obj) => {
+      const prev = beforeState.get(obj)!
+      expect(obj.visible).toBe(prev.vis)
+      expect(obj.scale.x).toBeCloseTo(prev.sx, 5)
+    })
+    probeVfx.dispose()
 
     const halo = new Ws3dFloatingSwordHalo()
     for (let i = 0; i < 4; i += 1) halo.update({ dtSec: 0.08, active: true, swordCount: 6, heroYawRad: 0.5 })
@@ -1639,34 +1706,15 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
     expect(targetBaguaNode.baseMesh.renderOrder).toBe(24)
     expect(targetBaguaNode.baseMat.blending).toBe(THREE.NormalBlending)
 
-    // Critique #3: directional chest-piercing sword-qi needle + tight glint; ZERO waist-high swirl/disc hula-hoops!
-    const hitRings = chanVo.getActiveRingSlots()
-    expect(hitRings.every((r) => r.textureId !== 'tex_tho_bagua_array')).toBe(true)
-    expect(hitRings.every((r) => r.kind !== 'swirl')).toBe(true)
-    expect(hitRings.filter((r) => r.kind === 'disc').every((r) => r.y <= endY + 0.1)).toBe(true)
-    const pierceSlot = hitRings.find((r) => r.kind === 'pierce')!
-    expect(pierceSlot).toBeDefined()
-    expect(pierceSlot.textureId).toBe('tex_thrust_wind_cut')
-    expect(pierceSlot.y).toBeCloseTo(endY + 1.12, 2)
-    expect(pierceSlot.s0).toBeCloseTo(1.6, 2)
-    expect(pierceSlot.s1).toBeCloseTo(2.4, 2)
-    expect(pierceSlot.durationSec).toBeCloseTo(0.18, 2)
-    const hitGlint = hitRings.find((r) => r.kind === 'billboard' && Math.abs(r.y - (endY + 1.12)) < 0.02)!
-    expect(hitGlint).toBeDefined()
-    expect(hitGlint.s0).toBeCloseTo(0.42, 2)
-    expect(hitGlint.s1).toBeCloseTo(0.85, 2)
-    expect(hitRings.some((r) => r.textureId === 'tex_vd_luu_van_ribbon')).toBe(true)
-
+    // Slice C renders vd_cv_flying_sword_bolt & vd_cv_flying_sword_hit via HD-2D horizontal pixel sword + impact flipbook!
+    const vdPixelHit = vfx.getVoDangPixelVfxController().getFlipbookPool().getActiveSlots().find((s) => s.fxId === 'combat/vd-cv-sword-hit')
+    expect(vdPixelHit).toBeDefined()
     expect(vfx.getVfxStats().activeProjectileCount).toBe(1)
-    const bolt = chanVo.getActiveSwordBolts()[0]!
-    expect(bolt.swordMat.blending).toBe(THREE.NormalBlending)
-    expect(bolt.modularClone).not.toBeNull()
-    expect(bolt.swordMesh.visible).toBe(false)
-    expect(bolt.clonedMaterials[0]?.map).toBe(mockSwordDiffuseTex)
-    expect(bolt.clonedMaterials[0]?.color.getHex()).toBe(0xeafffc)
-    expect(bolt.group.scale.x).toBeCloseTo(1.15, 2)
-    expect(bolt.group.rotation.y).toBeCloseTo(Math.PI * 0.5, 3)
-    expect(vfx.consumePresentationImpulses()).toEqual({ hitstopMs: 10, cameraShakePx: 1.4 })
+    const vdPixelBolt = vfx.getVoDangPixelVfxController().getProjectilePool().getActiveSlots()[0]
+    expect(vdPixelBolt?.fxId).toBe('combat/vd-cv-flying-sword')
+    expect(vdPixelBolt?.mat.toneMapped).toBe(false)
+    expect(chanVo.getActiveSwordBolts()).toHaveLength(0)
+    expect(vfx.consumePresentationImpulses()).toEqual({ hitstopMs: 14, cameraShakePx: 1.8 })
 
     // 4. [2] W Pure 7-Star Big Dipper: skips tex_tho_bagua_array ground decal & suppresses overlapping chan_vo_target_bagua!
     const thatTinhZone = {
@@ -1738,24 +1786,442 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
     expect(chanVo.getActiveRingSlots().some((r) => r.mesh.visible && r.textureId === 'tex_vd_airflow_ring' && Math.abs(r.y - (endY + 0.85)) < 0.02)).toBe(true)
     for (let i = 0; i < 5; i += 1) vfx.update(0.1, 1790, 1107, 0)
 
-    // 6. [4] R 8/8 Payoff vd_cv_bac_dau_dai_kiem_giang: majestic 3.1x warm golden-jade (0xfff2b8) real wp2005a_sword + sky-cleave beam!
+    // 6. Climax Payoff vd_cv_bac_dau_dai_kiem_giang: HD-2D Grand Big Dipper Descending Azure Sword + 7-Star Ground Constellation!
     vfx.enqueueEvents([mkCvEvt('cv_r1', 'vd_cv_bac_dau_dai_kiem_giang', 2020, 1107, 1790, 1107)])
     vfx.update(0.08, 1790, 1107, 0)
-    const rSwords = chanVo.getActivePlungeSwords()
-    expect(rSwords).toHaveLength(1)
-    const grandSword = rSwords[0]!
-    expect(grandSword.mode).toBe('grand_sword')
-    expect(grandSword.scale).toBeCloseTo(3.1, 2)
-    expect(grandSword.plantedYOffset).toBeCloseTo(1.38, 2)
-    expect(grandSword.clonedMaterials[0]?.map).toBe(mockSwordDiffuseTex)
-    expect(grandSword.clonedMaterials[0]?.color.getHex()).toBe(0xfff2b8)
-    expect(grandSword.pivot.position.y).toBeGreaterThan(endY + 5.5)
-    for (let i = 0; i < 2; i += 1) vfx.update(0.09, 1790, 1107, 0)
-    expect(grandSword.pivot.position.y).toBeCloseTo(endY + 1.38, 2)
-    expect(chanVo.getActiveRingSlots().some((r) => r.kind === 'sky_beam')).toBe(true)
-    expect(vfx.consumePresentationImpulses()).toEqual({ hitstopMs: 46, cameraShakePx: 6 })
+    const grandSlots = vfx.getVoDangPixelVfxController().getFlipbookPool().getActiveSlots()
+    expect(grandSlots.some((s) => s.fxId === 'combat/vd-bac-dau-grand-sword' && s.orientation === 'billboard')).toBe(true)
+    expect(grandSlots.some((s) => s.fxId === 'combat/vd-bac-dau-constellation' && s.orientation === 'ground_flat')).toBe(true)
+    expect(chanVo.getActivePlungeSwords()).toHaveLength(0)
+    expect(vfx.consumePresentationImpulses()).toEqual({ hitstopMs: 36, cameraShakePx: 4.8 })
     mockSwordDiffuseTex.dispose()
     vfx.dispose()
+  })
+
+  it('preserves Ws3dVfxPools customMeshId across frames, renders snappy v3.4 tl_ban_nhuoc_auto_palm on repeat Auto casts, and travels projectile_bolt bursts from hero to target', () => {
+    const vfx = new Ws3dVfxLayer(null)
+    const bank = (vfx as unknown as { assetBank: { getCustomMeshGeometry: (id: string) => THREE.BufferGeometry } }).assetBank
+    const pools = (vfx as unknown as {
+      pools: {
+        meshPool: Array<{
+          active: boolean; meshKind: string; customMeshId: string | null; mesh: THREE.Mesh
+          startX: number; endX: number
+        }>
+      }
+    }).pools
+    const decals = (vfx as unknown as { decals: { burstPool: Array<{ active: boolean; textureSlot: string }> } }).decals
+    const shaolin = (vfx as unknown as { shaolinVfx: { palmMesh: THREE.Mesh } }).shaolinVfx
+
+    // 1) customMeshId (palm_shock_cone & fluid_shock_disc) MUST stay bound after update() frames!
+    vfx.enqueueEvents([
+      {
+        id: 'v34_custom_palm', kind: 'skill_burst', burstKind: 'generic_custom_palm_test', vfxPackId: null,
+        fromX: 1932, fromY: 1107, x: 2010, y: 1107, rotationRad: 0, radiusPx: 140, worldScale: 1.15,
+        anchorPlane: 'body_25d', verticalOffsetPx: -14, element: 'physical', delayMs: 0, ttlMs: 420,
+        vfx3d: {
+          presetId: 'generic_custom_palm_test', meshKind: 'thrust_cone', customMeshId: 'palm_shock_cone',
+          textureSlot: 'tex_kim_vajra_ring', elementPalette: 'metal', hdrIntensity: 2.0,
+          lightRadiusM: 4.4, lightColorHex: '#ffcf54', hitstopMs: 18, cameraShakePx: 2.2, groundConform: false,
+        },
+      },
+      {
+        id: 'v34_generic_bolt_travel', kind: 'skill_burst', burstKind: 'generic_bolt_travel', vfxPackId: null,
+        fromX: 1932, fromY: 1107, x: 2070, y: 1107, rotationRad: 0, radiusPx: 36, worldScale: 1.0,
+        anchorPlane: 'body_25d', verticalOffsetPx: -14, element: 'wood', delayMs: 0, ttlMs: 360,
+        vfx3d: {
+          presetId: 'generic_bolt_travel', meshKind: 'projectile_bolt',
+          textureSlot: 'tex_hit_spark_cross', elementPalette: 'wood', hdrIntensity: 2.0,
+          lightRadiusM: 3.6, lightColorHex: '#96f28a', hitstopMs: 8, cameraShakePx: 1.0, groundConform: false,
+        },
+      },
+    ])
+    vfx.update(0.05, 1932, 1107, 0)
+    const palmSlot = pools.meshPool.find((s) => s.active && s.customMeshId === 'palm_shock_cone')
+    expect(palmSlot).toBeDefined()
+    expect(palmSlot!.mesh.geometry).toBe(bank.getCustomMeshGeometry('palm_shock_cone'))
+
+    // 2) projectile_bolt skill_burst travels from hero (startX) to target (endX)!
+    const needleSlot = pools.meshPool.find((s) => s.active && s.meshKind === 'projectile_bolt')
+    expect(needleSlot).toBeDefined()
+    expect(Math.abs(needleSlot!.endX - needleSlot!.startX)).toBeGreaterThan(2.0)
+
+    // 3) tl_ban_nhuoc_auto_palm lands at ~0.28s with tex_tho_ground_crater + tex_kim_decal_seal and NEVER drops repeat Auto casts!
+    const mkBanNhuocEvt = (id: string): SkillVfxEvent => ({
+      id, kind: 'skill_burst', burstKind: 'tl_ban_nhuoc_auto_palm', vfxPackId: null,
+      fromX: 1932, fromY: 1107, x: 2040, y: 1107, rotationRad: 0, radiusPx: 115, worldScale: 1.25,
+      anchorPlane: 'ground_25d', verticalOffsetPx: 0, element: 'fire', delayMs: 0, ttlMs: 520,
+      vfx3d: {
+        presetId: 'tl_ban_nhuoc_auto_palm', meshKind: 'shockwave_ring', customMeshId: 'buddha_palm_sky',
+        textureSlot: 'tex_kim_decal_seal', secondaryTextureSlot: 'tex_tho_ground_crater',
+        elementPalette: 'fire', hdrIntensity: 2.25, lightRadiusM: 5.8, lightColorHex: '#ffcf48',
+        hitstopMs: 36, cameraShakePx: 5.5, groundConform: true,
+      },
+    })
+    vfx.enqueueEvents([mkBanNhuocEvt('bn_1')])
+    vfx.update(0.1, 1932, 1107, 0)
+    expect(shaolin.palmMesh.visible).toBe(true)
+    expect(shaolin.palmMesh.position.y).toBeGreaterThan(2.0)
+    for (let i = 0; i < 3; i += 1) vfx.update(0.08, 1932, 1107, 0)
+    expect(decals.burstPool.some((d) => d.active && d.textureSlot === 'tex_tho_ground_crater')).toBe(true)
+    expect(decals.burstPool.some((d) => d.active && d.textureSlot === 'tex_kim_decal_seal')).toBe(true)
+    expect(vfx.consumePresentationImpulses()).toEqual({ hitstopMs: 36, cameraShakePx: 5.5 })
+    // Repeat Auto cast 0.5s later MUST restart palm cleanly (never dropped by 1.78s legacy gate)!
+    vfx.enqueueEvents([mkBanNhuocEvt('bn_2')])
+    vfx.update(0.05, 1932, 1107, 0)
+    expect(shaolin.palmMesh.visible).toBe(true)
+    expect(shaolin.palmMesh.position.y).toBeGreaterThan(3.0)
+    vfx.dispose()
+  })
+
+  it('enforces Wave 41 zone-invariant 46 px/m VFX scale policy, Hero-anchored melee arcs, 33-skill peak diameter caps, selective bloom & bespoke tightenings', () => {
+    const mkZoneMapper = (pxPerMeterX: number): Ws3dCoordMapper => {
+      const pxPerMeterZ = pxPerMeterX * 0.62
+      return {
+        pxPerMeterX,
+        pxPerMeterZ,
+        coreToWorldXZ: (x, y) => ({ wx: x / pxPerMeterX, wz: y / pxPerMeterZ }),
+        worldXZToCore: (wx, wz) => ({ x: wx * pxPerMeterX, y: wz * pxPerMeterZ }),
+      }
+    }
+    const zoneScales = [46.0, 29.099, 21.47] as const
+    const tranClimaxSkills = new Set([
+      'thieu_lam_ban_nhuoc_chuong', 'tl_tam_gioi_quy_thien', 'thieu_lam_phuc_ma_thap_bat_con',
+      'vo_dang_thai_cuc_kiem', 'vo_dang_thai_cuc_quyen', 'vd_chan_vo_that_tiet_kiem',
+      'skill_gh_bao_vu_le_hoa_cham', 'skill_gh_bich_hai_trieu_sinh_khuc',
+    ])
+    const tranRegularSkills = new Set([
+      'tl_tam_gioi_quy_thien', 'thieu_lam_ban_nhuoc_chuong', 'thieu_lam_phuc_ma_thap_bat_con',
+      'vo_dang_thai_cuc_kiem', 'vo_dang_thai_cuc_quyen', 'skill_gh_bich_hai_trieu_sinh_khuc',
+    ])
+
+    // 1) All 33 skills + climax + boss_phase2_shockwave obey exact peak-diameter caps identically in 46.0, 29.099, and 21.47 zones!
+    expect(V34_MARTIAL_SKILL_SPECS_BY_ID.size).toBe(33)
+    for (const [skillId, spec] of V34_MARTIAL_SKILL_SPECS_BY_ID.entries()) {
+      const st = spec.stages[0]!
+      const evt: SkillVfxEvent = {
+        id: `cap_${skillId}`, kind: 'skill_burst', burstKind: st.vfx.burstKind, vfxPackId: null,
+        fromX: 500, fromY: 500, x: 580, y: 500, rotationRad: 0,
+        radiusPx: st.defaultAoeRadiusPx, worldScale: st.vfx.worldScale,
+        anchorPlane: st.vfx.anchorPlane, verticalOffsetPx: st.vfx.verticalOffsetPx,
+        element: spec.elementOverride ?? 'physical', delayMs: 0, ttlMs: 420,
+        ...(st.vfx.vfx3d ? { vfx3d: st.vfx.vfx3d } : {}),
+      }
+      const rM = resolveVfxEventRadiusM(evt)
+      const peakDiamM = rM * 2
+      const maxDiamM = skillId.startsWith('skill_basic_')
+        ? 1.8
+        : tranRegularSkills.has(skillId) ? 2.8 : 2.6
+      expect(peakDiamM, `${skillId} regular peakDiamM=${peakDiamM}`).toBeLessThanOrEqual(maxDiamM + 1e-6)
+
+      if (spec.everyNthCastClimax) {
+        const climaxEvt: SkillVfxEvent = {
+          ...evt, id: `climax_${skillId}`, burstKind: spec.everyNthCastClimax.presetId,
+          radiusPx: spec.everyNthCastClimax.aoeRadiusPx ?? st.defaultAoeRadiusPx,
+          worldScale: spec.everyNthCastClimax.worldScale ?? 1.0,
+          vfx3d: spec.everyNthCastClimax.vfx3d,
+        }
+        expect(resolveVfxEventRadiusM(climaxEvt) * 2, `${skillId} climax`).toBeLessThanOrEqual(4.0 + 1e-6)
+      }
+      if (tranClimaxSkills.has(skillId) && spec.effects?.targetStackDetonation?.vfx3d) {
+        const det = spec.effects.targetStackDetonation
+        const detEvt: SkillVfxEvent = {
+          ...evt, id: `det_${skillId}`, burstKind: det.vfxBurstKind,
+          radiusPx: det.aoeRadiusPx, worldScale: det.worldScale ?? 1.0, vfx3d: det.vfx3d,
+        }
+        expect(resolveVfxEventRadiusM(detEvt) * 2, `${skillId} detonation`).toBeLessThanOrEqual(4.0 + 1e-6)
+      }
+      if (spec.effects?.castHitCompletion?.vfx3d) {
+        const comp = spec.effects.castHitCompletion
+        const compEvt: SkillVfxEvent = {
+          ...evt, id: `comp_${skillId}`, burstKind: comp.vfxBurstKind,
+          radiusPx: comp.aoeRadiusPx ?? 78, worldScale: comp.worldScale ?? 1.0, vfx3d: comp.vfx3d,
+        }
+        expect(resolveVfxEventRadiusM(compEvt) * 2, `${skillId} completion`).toBeLessThanOrEqual(4.0 + 1e-6)
+      }
+    }
+
+    // 2) Cross-zone invariance (46.0 vs 29.099 vs 21.47): telegraphs, boss_phase2_shockwave, saber_wave_crescent, and melee arcs!
+    const telegraphRadii: number[] = []
+    const bossPeakScales: number[] = []
+    const crescentHeights: number[] = []
+    for (const pxPerM of zoneScales) {
+      const vfx = new Ws3dVfxLayer(null)
+      vfx.setCoordMapper(mkZoneMapper(pxPerM))
+      vfx.enqueueEvents([
+        {
+          id: `tele_${pxPerM}`, kind: 'telegraph', burstKind: 'enemy_telegraph_red', vfxPackId: null,
+          x: 600, y: 500, rotationRad: 0, radiusPx: 96, worldScale: 1,
+          anchorPlane: 'ground_25d', verticalOffsetPx: 0, element: 'fire', delayMs: 0, ttlMs: 800,
+        },
+        {
+          id: `boss_${pxPerM}`, kind: 'skill_burst', burstKind: 'boss_phase2_shockwave', vfxPackId: null,
+          x: 600, y: 500, rotationRad: 0, radiusPx: 190, worldScale: 1.4,
+          anchorPlane: 'ground_25d', verticalOffsetPx: 0, element: 'fire', delayMs: 0, ttlMs: 560,
+        },
+      ])
+      vfx.update(0.55, 600, 500, 0, {
+        activeProjectiles: [{
+          projectileId: `p_flute_${pxPerM}`, ownerId: 'player', skillId: 'skill_gh_that_luat_doan_hon_tieu',
+          x: 640, y: 500, vx: 610, vy: 0, rotationRad: 0, radiusPx: 22, element: 'water',
+          vfx3d: V34_MARTIAL_SKILL_SPECS_BY_ID.get('skill_gh_that_luat_doan_hon_tieu')!.stages[0]!.vfx.vfx3d,
+        }],
+      })
+      const teleSlots = vfx.getBossTelegraphManager().getActiveSlots()
+      expect(teleSlots).toHaveLength(1)
+      const tele = teleSlots[0]!
+      telegraphRadii.push(tele.radiusM)
+      expect(tele.progress01).toBeGreaterThan(0)
+      expect(tele.mat.toneMapped).toBe(false)
+      // Legacy single-circle decal telegraph is retired in Slice B.
+      const legacyDecals = (vfx as unknown as {
+        decals: { burstPool: Array<{ active: boolean; textureSlot: string }> }
+      }).decals.burstPool.filter((d) => d.active && d.textureSlot === 'tex_util_telegraph_ring')
+      expect(legacyDecals).toHaveLength(0)
+      // boss_phase2_shockwave routes to HD-2D pixel flipbooks (boss-phase2-baokhi + boss-phase2-pillar) zone-invariantly!
+      const bossSlots = (vfx.getBossKitController().getFlipbookPool() as unknown as {
+        slots: Array<{ active: boolean; fxId: string; widthM: number; hdr: number }>
+      }).slots.filter((s) => s.active)
+      const bossRing = bossSlots.find((s) => s.fxId === 'combat/boss-phase2-baokhi')!
+      const bossPillar = bossSlots.find((s) => s.fxId === 'combat/boss-phase2-pillar')!
+      expect(bossRing).toBeDefined()
+      expect(bossPillar).toBeDefined()
+      expect(bossRing.hdr).toBeLessThanOrEqual(1.1)
+      bossPeakScales.push(bossRing.widthM)
+      const ghProjSlots = vfx.getGiangHoVfxController().getProjectilePool().getActiveSlots()
+      expect(ghProjSlots).toHaveLength(1)
+      expect(ghProjSlots[0]!.fxId).toBe('combat/gh-that-luat-crescent')
+      expect(ghProjSlots[0]!.mat.toneMapped).toBe(false)
+      expect(vfx.getVfxStats().activeProjectileCount).toBe(1)
+      const legacyProjSlots = (vfx as unknown as { pools: { projectilePool: Array<{ active: boolean }> } }).pools.projectilePool.filter((p) => p.active)
+      expect(legacyProjSlots).toHaveLength(0)
+      const crescentH = ghProjSlots[0]!.mesh.scale.y
+      crescentHeights.push(crescentH)
+      expect(crescentH).toBeGreaterThanOrEqual(1.1)
+      expect(crescentH).toBeLessThanOrEqual(1.35)
+      vfx.dispose()
+    }
+    expect(telegraphRadii[0]).toBeCloseTo(96 / 46, 4)
+    expect(telegraphRadii[1]).toBeCloseTo(telegraphRadii[0]!, 4)
+    expect(telegraphRadii[2]).toBeCloseTo(telegraphRadii[0]!, 4)
+    expect(bossPeakScales[1]).toBeCloseTo(bossPeakScales[0]!, 4)
+    expect(bossPeakScales[2]).toBeCloseTo(bossPeakScales[0]!, 4)
+    expect(crescentHeights[1]).toBeCloseTo(crescentHeights[0]!, 4)
+    expect(crescentHeights[2]).toBeCloseTo(crescentHeights[0]!, 4)
+
+    // 3) Hero-anchored melee swings (+0.42m fwd, 0 decals), cast-start skip on projectile skills, agile special presets & selective bloom!
+    const vfx = new Ws3dVfxLayer(null)
+    vfx.setCoordMapper(mkZoneMapper(29.099))
+    const mapper29 = mkZoneMapper(29.099)
+    const heroStart = mapper29.coreToWorldXZ(500, 500)
+    const meleeSpec = V34_MARTIAL_SKILL_SPECS_BY_ID.get('skill_basic_dao_phap')!.stages[0]!
+    vfx.enqueueEvents([
+      {
+        id: 'hero_anchor_dao', kind: 'skill_burst', burstKind: 'basic_dao_arc', vfxPackId: null,
+        fromX: 500, fromY: 500, x: 590, y: 500, rotationRad: 0, radiusPx: 78, worldScale: 0.9,
+        anchorPlane: 'body_25d', verticalOffsetPx: -14, element: 'physical', delayMs: 0, ttlMs: 360,
+        vfx3d: meleeSpec.vfx.vfx3d,
+      },
+      {
+        id: 'proj_skip_huyen_am', kind: 'skill_burst', burstKind: 'gh_huyen_am_wave', vfxPackId: null,
+        fromX: 500, fromY: 500, x: 740, y: 500, rotationRad: 0, radiusPx: 26, worldScale: 0.85,
+        anchorPlane: 'body_25d', verticalOffsetPx: -14, element: 'water', delayMs: 0, ttlMs: 360,
+        vfx3d: V34_MARTIAL_SKILL_SPECS_BY_ID.get('skill_gh_huyen_am_tieu_phap')!.stages[0]!.vfx.vfx3d,
+      },
+    ])
+    vfx.update(0.05, 500, 500, 0)
+    const poolsRef = (vfx as unknown as {
+      pools: {
+        meshPool: Array<{ active: boolean; meshKind: string; textureSlot: string; startX: number; startY: number; scaleM: number; hdrIntensity: number; blendMode: string; mesh: THREE.Mesh }>
+        billboardPool: Array<{ active: boolean; textureSlot: string; sizeM: number; hdrIntensity: number; blendMode: string; rows: number; cols: number }>
+      }
+      decals: { burstPool: Array<{ active: boolean; textureSlot: string; radiusM: number; hdrIntensity: number; blendMode: string; baseOpacity: number }> }
+      shaolinVfx: { palmMesh: THREE.Mesh; rockShards: Array<{ active: boolean }> }
+      staffVfx: { getActiveCount: () => number }
+    })
+    const activeMeshes = poolsRef.pools.meshPool.filter((m) => m.active)
+    // Slice D purges legacy 0.06-opacity basic_dao_arc 3D shim: 100% HD-2D basic-dao-cleave flipbook, 0 legacy meshes/decals!
+    expect(activeMeshes).toHaveLength(0)
+    const daoSlots = vfx.getBasicAndAgileVfxController().getBasicSixController().getFlipbookPool().getActiveSlots()
+    const daoCleave = daoSlots.find((s) => s.fxId === 'combat/basic-dao-cleave')
+    expect(daoCleave).toBeDefined()
+    expect(daoCleave!.wx).toBeCloseTo(heroStart.wx + 1.15, 2)
+    expect(poolsRef.decals.burstPool.filter((d) => d.active)).toHaveLength(0)
+
+    // 4) [Space] Wave 2A: Kim Nhan origin feather burst & Lang Ba stance ripple render 100% via HD-2D flipbooks (0 legacy 3D meshes/decals!).
+    vfx.enqueueEvents([
+      {
+        id: 'agile_knc', kind: 'skill_burst', burstKind: 'tp_kim_nhan_feather_burst', vfxPackId: null,
+        fromX: 500, fromY: 500, x: 640, y: 500, rotationRad: 0, radiusPx: 0, worldScale: 0.85,
+        anchorPlane: 'body_25d', verticalOffsetPx: -14, element: 'physical', delayMs: 0, ttlMs: 750,
+        vfx3d: V34_MARTIAL_SKILL_SPECS_BY_ID.get('skill_gh_kim_nhan_cong')!.stages[0]!.vfx.vfx3d,
+      },
+      {
+        id: 'agile_lbvb', kind: 'skill_burst', burstKind: 'lang_ba_cuu_cung_stance', vfxPackId: null,
+        fromX: 500, fromY: 500, x: 500, y: 500, rotationRad: 0, radiusPx: 110, worldScale: 1.0,
+        anchorPlane: 'ground_25d', verticalOffsetPx: 0, element: 'water', delayMs: 0, ttlMs: 420,
+        vfx3d: V34_MARTIAL_SKILL_SPECS_BY_ID.get('skill_gh_lang_ba_vi_bo')!.stages[0]!.vfx.vfx3d,
+      },
+    ])
+    vfx.update(0.05, 630, 500, 0)
+    expect(poolsRef.pools.meshPool.filter((m) => m.active && m.textureSlot === 'tex_util_qinggong_streak')).toHaveLength(0)
+    expect(poolsRef.decals.burstPool.filter((d) => d.active && d.textureSlot === 'tex_vd_bagua_8trigram')).toHaveLength(0)
+    const tpSlots = vfx.getBasicAndAgileVfxController().getThanPhapController().getFlipbookPool().getActiveSlots()
+    expect(tpSlots.some((s) => s.fxId === 'combat/tp-kim-nhan-feather-burst')).toBe(true)
+    expect(tpSlots.some((s) => s.fxId === 'combat/tp-kim-nhan-takeoff' || s.fxId === 'combat/tp-kim-nhan-trail')).toBe(false)
+    const waterRipple = tpSlots.find((s) => s.fxId === 'combat/tp-nhat-vi-water-ripple')!
+    expect(waterRipple).toBeDefined()
+    expect(waterRipple.usesTerrainGeo).toBe(true)
+    expect(waterRipple.hdr).toBeLessThanOrEqual(0.96)
+
+    // 5) HD-2D terrain-conforming flipbooks on Bich Hai Trieu Sinh Khuc (hdr <= 0.98, 0 legacy 3D decals/meshes/billboards)
+    //    & Thai Cuc wash-ink climax (3.5m NormalBlending hdr <= 0.85).
+    const bichHaiSpec = V34_MARTIAL_SKILL_SPECS_BY_ID.get('skill_gh_bich_hai_trieu_sinh_khuc')!
+    vfx.enqueueEvents([
+      {
+        id: 'bh_tide', kind: 'skill_burst', burstKind: 'gh_bich_hai_wave_explode', vfxPackId: null,
+        fromX: 500, fromY: 500, x: 600, y: 500, rotationRad: 0, radiusPx: 76, worldScale: 1.0,
+        anchorPlane: 'ground_25d', verticalOffsetPx: 0, element: 'water', delayMs: 0, ttlMs: 420,
+        vfx3d: bichHaiSpec.stages[0]!.onHitVfx3d,
+      },
+      {
+        id: 'bh_3rd', kind: 'skill_burst', burstKind: 'gh_bich_hai_3rd_blossom', vfxPackId: null,
+        fromX: 500, fromY: 500, x: 660, y: 500, rotationRad: 0, radiusPx: 92, worldScale: 1.08,
+        anchorPlane: 'ground_25d', verticalOffsetPx: 0, element: 'water', delayMs: 0, ttlMs: 450,
+        vfx3d: bichHaiSpec.everyNthCastClimax!.onHitVfx3d,
+      },
+      {
+        id: 'tc_climax', kind: 'skill_burst', burstKind: 'vd_thai_cuc_kiem_climax', vfxPackId: null,
+        fromX: 500, fromY: 500, x: 580, y: 500, rotationRad: 0, radiusPx: 80, worldScale: 1.0,
+        anchorPlane: 'ground_25d', verticalOffsetPx: 0, element: 'water', delayMs: 0, ttlMs: 680,
+        vfx3d: V34_MARTIAL_SKILL_SPECS_BY_ID.get('vo_dang_thai_cuc_kiem')!.everyNthCastClimax!.vfx3d,
+      },
+    ])
+    vfx.update(0.08, 500, 500, 0)
+    // Bich Hai renders 100% via HD-2D terrain-conforming ground flipbooks (jade tide + 3rd-cast Peach Blossom surge) + upright blossom crest,
+    // with ZERO legacy 3D decals, shockwave_ring meshes, or billboardPool petal sprites!
+    const ghActiveSlots = vfx.getGiangHoVfxController().getFlipbookPool().getActiveSlots()
+    const bhTideSlot = ghActiveSlots.find((s) => s.fxId === 'combat/gh-bich-hai-tide')
+    const bhBlossomGroundSlot = ghActiveSlots.find((s) => s.fxId === 'combat/gh-bich-hai-blossom-tide')
+    const bhBlossomCrestSlot = ghActiveSlots.find((s) => s.fxId === 'combat/gh-bich-hai-blossom-crest')
+    expect(bhTideSlot).toBeDefined()
+    expect(bhTideSlot!.orientation).toBe('ground_flat')
+    expect(bhTideSlot!.usesTerrainGeo).toBe(true)
+    expect(bhTideSlot!.hdr).toBeLessThanOrEqual(0.96)
+    expect(bhTideSlot!.mat.toneMapped).toBe(false)
+    expect(bhBlossomGroundSlot).toBeDefined()
+    expect(bhBlossomGroundSlot!.orientation).toBe('ground_flat')
+    expect(bhBlossomGroundSlot!.usesTerrainGeo).toBe(true)
+    expect(bhBlossomGroundSlot!.widthM).toBeLessThanOrEqual(4.0)
+    expect(bhBlossomGroundSlot!.hdr).toBeLessThanOrEqual(0.98)
+    expect(bhBlossomCrestSlot).toBeDefined()
+    expect(bhBlossomCrestSlot!.orientation).toBe('billboard')
+    expect(bhBlossomCrestSlot!.hdr).toBeLessThanOrEqual(0.98)
+    expect(poolsRef.decals.burstPool.filter((d) => d.active && (d.textureSlot === 'tex_thuy_frost_array' || d.textureSlot === 'tex_thuy_flute_ripple'))).toHaveLength(0)
+    expect(poolsRef.pools.meshPool.filter((m) => m.active && (m.textureSlot === 'tex_vd_airflow_ring' || m.textureSlot === 'tex_thuy_water_splash' || m.textureSlot === 'tex_thuy_peach_petal'))).toHaveLength(0)
+    expect(poolsRef.pools.billboardPool.filter((b) => b.active && b.textureSlot === 'tex_thuy_peach_petal')).toHaveLength(0)
+    // Wave 4 renders vd_thai_cuc_kiem_climax as an expanding flat-ground spinning Bagua projectile + secondary Bagua impact (zero legacy 3D!).
+    vfx.update(0.05, 500, 500, 0, {
+      activeProjectiles: [{
+        projectileId: 'proj_tck_c3', ownerId: 'player', skillId: 'vo_dang_thai_cuc_kiem',
+        x: 580, y: 500, vx: 340, vy: 0, rotationRad: 0, radiusPx: 112, element: 'earth',
+        vfx3d: V34_MARTIAL_SKILL_SPECS_BY_ID.get('vo_dang_thai_cuc_kiem')!.everyNthCastClimax!.vfx3d,
+      }],
+    })
+    const vdClimaxProj = vfx.getVoDangPixelVfxController().getProjectilePool().getActiveSlots().find((s) => s.fxId === 'combat/vd-thai-cuc-kiem-cuucung-outer')
+    expect(vdClimaxProj).toBeDefined()
+    expect(vdClimaxProj!.groundFlat).toBe(true)
+    expect(vdClimaxProj!.spinSpeedRadPerSec).toBeCloseTo(-5.2, 2)
+    expect(vdClimaxProj!.secondaryLayer?.fxId).toBe('combat/vd-thai-cuc-kiem-taiji-inner')
+    expect(vdClimaxProj!.secondaryLayer?.spinSpeedRadPerSec).toBeCloseTo(6.8, 2)
+    expect(vdClimaxProj!.hdr).toBeLessThanOrEqual(0.98)
+    expect(vfx.getVoDangVfxController().getActiveSlots().filter((s) => s.presetId === 'vd_thai_cuc_kiem_climax')).toHaveLength(0)
+
+    // 6) Bespoke controllers: tl_ban_nhuoc_3rd_sky_palm (<= 3.7m, 0 boulders, 0.45s fade), vd_hoanh_tao_cyclone (<= 2.5m, <= 0.60s),
+    // vd_cv_bac_dau_dai_kiem_giang (<= 3.8m), vd_cv_trigram_spark (~0.85m), Vo Dang Quyen palms, and 120ms target hit throttle!
+    for (const l of VIDA_STAFF_PRESET_LAYERS.vd_hoanh_tao_cyclone!) {
+      expect(l.delaySec + l.durationSec).toBeLessThanOrEqual(0.6)
+      if (l.meshId) expect(l.scaleEnd[0] * 2).toBeLessThanOrEqual(2.5 + 1e-6)
+    }
+    expect(SABER_PRESET_LAYERS.tl_tam_gioi_cleave).toBeDefined()
+    expect(SABER_PRESET_LAYERS.tl_tam_gioi_cleave![0]!.scaleEnd[0] * 1.953).toBeLessThanOrEqual(2.5)
+    for (const pid of ['vd_quyen_mien_palm', 'vd_quyen_bat_quai_palm', 'vd_quyen_thai_cuc_palm'] as const) {
+      expect(VO_DANG_QUYEN_PRESET_LAYERS[pid]).toBeDefined()
+    }
+    const duLongRing = VO_DANG_QUYEN_PRESET_LAYERS.vd_quyen_du_long_counter!.find((l) => l.meshId === 'shockwave_ring')!
+    expect(duLongRing.scaleEnd[0] * 2).toBeLessThanOrEqual(3.6)
+
+    vfx.enqueueEvents([
+      {
+        id: 'bn_3rd', kind: 'skill_burst', burstKind: 'tl_ban_nhuoc_3rd_sky_palm', vfxPackId: null,
+        fromX: 500, fromY: 500, x: 620, y: 500, rotationRad: 0, radiusPx: 96, worldScale: 1.26,
+        anchorPlane: 'ground_25d', verticalOffsetPx: 0, element: 'fire', delayMs: 0, ttlMs: 520,
+        vfx3d: V34_MARTIAL_SKILL_SPECS_BY_ID.get('thieu_lam_ban_nhuoc_chuong')!.stages[0]!.sectGaugeBarrageSpec!.finalPalmVfx3d,
+      },
+      {
+        id: 'cv_trig_new', kind: 'skill_burst', burstKind: 'vd_cv_trigram_spark', vfxPackId: null,
+        fromX: 500, fromY: 500, x: 640, y: 500, rotationRad: 0, radiusPx: 42, worldScale: 0.75,
+        anchorPlane: 'ground_25d', verticalOffsetPx: 0, element: 'fire', delayMs: 0, ttlMs: 320,
+        vfx3d: { presetId: 'vd_cv_trigram_spark', meshKind: 'shockwave_ring', textureSlot: 'tex_vd_bagua_8trigram', elementPalette: 'water', hdrIntensity: 0.96, lightRadiusM: 2.6, lightColorHex: '#9ee8ff', hitstopMs: 0, cameraShakePx: 0, groundConform: true },
+      },
+      {
+        id: 'cv_grand_new', kind: 'skill_burst', burstKind: 'vd_cv_bac_dau_dai_kiem_giang', vfxPackId: null,
+        fromX: 500, fromY: 500, x: 680, y: 500, rotationRad: 0, radiusPx: 88, worldScale: 1.0,
+        anchorPlane: 'ground_25d', verticalOffsetPx: 0, element: 'fire', delayMs: 0, ttlMs: 650,
+        vfx3d: { presetId: 'vd_cv_bac_dau_dai_kiem_giang', meshKind: 'shockwave_ring', textureSlot: 'tex_vd_bagua_8trigram', elementPalette: 'water', hdrIntensity: 0.97, lightRadiusM: 4.6, lightColorHex: '#9ee8ff', hitstopMs: 36, cameraShakePx: 4.8, groundConform: true },
+      },
+    ])
+    // At t = 0.08s, HD-2D vd_cv_trigram_spark, falling sky palm pool, and vd_cv_bac_dau_dai_kiem_giang are active!
+    vfx.update(0.08, 500, 500, 0)
+    const vdPixelSlots = vfx.getVoDangPixelVfxController().getFlipbookPool().getActiveSlots()
+    expect(vdPixelSlots.some((s) => s.fxId === 'combat/vd-cv-trigram-spark' && s.orientation === 'ground_flat')).toBe(true)
+    expect(vdPixelSlots.some((s) => s.fxId === 'combat/vd-bac-dau-constellation' && s.orientation === 'ground_flat')).toBe(true)
+    expect(vdPixelSlots.some((s) => s.fxId === 'combat/vd-bac-dau-grand-sword' && s.orientation === 'billboard')).toBe(true)
+    expect(vfx.getThieuLamVfxController().getActiveCount()).toBeGreaterThanOrEqual(1)
+    // Advance past palm plunge touchdown (0.24 + 0.17 = 0.41s) so ground_flat sky-buddha-crater stamps!
+    for (let i = 0; i < 6; i += 1) vfx.update(0.08, 500, 500, 0)
+    const tlPixelSlots = vfx.getThieuLamVfxController().getFlipbookPool().getActiveSlots()
+    expect(tlPixelSlots.some((s) => s.fxId === 'combat/tl-sky-buddha-crater' && s.orientation === 'ground_flat')).toBe(true)
+    // Legacy 3D buddha_palm_sky mesh, rockShards, and legacy decals stay 100% suppressed!
+    expect(poolsRef.shaolinVfx.palmMesh.visible).toBe(false)
+    expect(poolsRef.shaolinVfx.rockShards.every((r) => !r.active)).toBe(true)
+    expect(poolsRef.decals.burstPool.filter((d) => d.active && d.textureSlot === 'tex_kim_decal_seal')).toHaveLength(0)
+    // At t = 1.20s, Bac Dau Grand Sword, Sky Palm, and ground-slam shockwave have expired while the earthen crater lingers for ~3.5s!
+    for (let i = 0; i < 9; i += 1) vfx.update(0.08, 500, 500, 0)
+    expect(vfx.getThieuLamVfxController().getPalmPool().getActiveCount()).toBe(0)
+    expect(vfx.getThieuLamVfxController().getFlipbookPool().getActiveSlots().map((s) => s.fxId)).toEqual(['combat/tl-sky-buddha-crater'])
+    // Advance past full 3.5s crater hold+fade -> all Thieu Lam VFX expire cleanly!
+    for (let i = 0; i < 38; i += 1) vfx.update(0.08, 500, 500, 0)
+    expect(vfx.getThieuLamVfxController().getActiveCount()).toBe(0)
+    expect(poolsRef.shaolinVfx.palmMesh.visible).toBe(false)
+
+    // 7) 120ms per-target throttle on staff/saber damage popup hit impacts!
+    vfx.setPlayerEquippedWeaponType('saber')
+    const baseCount = poolsRef.staffVfx.getActiveCount()
+    vfx.enqueueEvents(Array.from({ length: 5 }, (_, idx) => ({
+      id: `thr_dmg_${idx}`, kind: 'floating_text' as const, burstKind: 'damage', vfxPackId: null,
+      x: 600, y: 500, rotationRad: 0, radiusPx: 0, worldScale: 1,
+      anchorPlane: 'body_25d' as const, verticalOffsetPx: 0, element: 'metal' as const, amount: 88, delayMs: 0, ttlMs: 520,
+    })))
+    expect(poolsRef.staffVfx.getActiveCount() - baseCount).toBe(2) // Exactly 1 impact (2 layers), throttled 4 duplicates!
+    vfx.dispose()
+  })
+
+  it('resolves dotted i18n enemy displayName/nameKey safely via resolveLocalizedEnemyLabel', () => {
+    const dict: Record<string, string> = {
+      'dungeonArena.bosses.dungeon_duoc_vuong_coc': 'Vạn Độc Dược Vương',
+      'sectExit.enemies.bronze_monk': 'Đồng Nhân La Hán',
+    }
+    const t = (k: string) => dict[k] ?? k
+    const baseActor: WorldActorVisualState = {
+      id: 'e1', kind: 'enemy', templateId: 'boss_van_doc_duoc_vuong', spritePackId: 'boss_van_doc_duoc_vuong',
+      displayName: 'dungeonArena.bosses.dungeon_duoc_vuong_coc',
+      x: 0, y: 0, facing: 'south', aimAngleRad: 0, pose: 'idle',
+      hp: 100, maxHp: 100, mp: 0, maxMp: 0, ward: 0, earthArmor: 0, alive: true, moveSpeedPxPerSec: 120,
+      isMoving: false, isResting: false, isSelectedTarget: false, activeSeals: [], hitFlashRemainingMs: 0,
+    }
+    expect(resolveLocalizedEnemyLabel(baseActor, t)).toBe('Vạn Độc Dược Vương')
+    expect(resolveLocalizedEnemyLabel({ ...baseActor, displayName: 'raw_id', nameKey: 'sectExit.enemies.bronze_monk' }, t)).toBe('Đồng Nhân La Hán')
+    expect(resolveLocalizedEnemyLabel(baseActor, undefined)).toBe('dungeonArena.bosses.dungeon_duoc_vuong_coc')
   })
 })
 

@@ -5,9 +5,10 @@
 import { z } from 'zod'
 import type { ElementType } from '../foundation/element'
 import type { RealmId } from '../foundation/realm'
+import { kyNgoPlayerSliceSchema } from '../ky-ngo/KyNgoContracts'
+import type { SixArtKey } from '../stats/CompactRealmCaps'
 
 export const WUXIA_QUEST_TIERS = [
-  'main_story',
   'unique_side',
   'random_common',
   'random_legendary',
@@ -17,6 +18,20 @@ export const WUXIA_QUEST_TIERS = [
   'recurring_weekly',
 ] as const
 export type WuxiaQuestTier = (typeof WUXIA_QUEST_TIERS)[number]
+
+export type ServerWideEncounterPhase = 'idle' | 'rumor' | 'active'
+
+export interface ServerWideEncounterSnapshot {
+  readonly windowId: string
+  readonly phase: ServerWideEncounterPhase
+  readonly encounterId: string
+  readonly tier: 'random_common' | 'random_legendary'
+  readonly targetZoneId: string
+  readonly rumorStartsAtMs: number
+  readonly activeStartsAtMs: number
+  readonly expiresAtMs: number
+  readonly claimedByPlayer: boolean
+}
 
 export const OUTFIT_RARITIES = ['pham', 'huyen', 'dia', 'thien', 'tuyet_the'] as const
 export type OutfitRarity = (typeof OUTFIT_RARITIES)[number]
@@ -35,10 +50,11 @@ export const OUTFIT_PITY_THRESHOLDS = {
   tuyet_the: 180,
 } as const
 
-export const STARTER_OUTFIT_TOKENS = 3
+// Zero starter wardrobe tokens while Tu Y Phuc + Gacha remains locked ("Chua Mo").
+export const STARTER_OUTFIT_TOKENS = 0
 export const RANDOM_COMMON_DAILY_CAP = 2
 export const RANDOM_ENCOUNTER_DEFAULT_TTL_MS = 20 * 60_000
-export const ZONE_TRANSITION_ENCOUNTER_COOLDOWN_MS = 60_000
+export const ZONE_TRANSITION_ENCOUNTER_COOLDOWN_MS = 2 * 60 * 60_000
 export const DEFAULT_STARTER_OUTFIT_ID = 'outfit_vo_mon_nam_default'
 
 export interface WuxiaRewardBundle {
@@ -47,11 +63,14 @@ export interface WuxiaRewardBundle {
   readonly combatExp?: number
   readonly professionExpElement?: ElementType
   readonly professionExp?: number
+  readonly sixArtExpKey?: SixArtKey
+  readonly sixArtExp?: number
   readonly materials?: Readonly<Record<string, number>>
   readonly outfitTokens?: number
   readonly cosmeticSilk?: number
   readonly titleId?: string
   readonly passiveId?: string
+  readonly unlockScrollId?: string
   readonly marketSlotBonusDelta?: number
 }
 
@@ -74,6 +93,8 @@ export interface WuxiaQuestDef {
   readonly requiredRealmId?: RealmId
   readonly requiredSectId?: string
   readonly requiredProfessionElement?: ElementType
+  readonly requiredSixArtKey?: SixArtKey
+  readonly minSixArtScore?: number
   readonly prerequisiteQuestIds?: readonly string[]
   readonly branches?: readonly WuxiaQuestBranchDef[]
   readonly rewards: WuxiaRewardBundle
@@ -113,6 +134,7 @@ export const randomEncounterPersistedStateSchema = z
   .object({
     commonDayBucket: z.number().int().nonnegative(),
     commonClaimedToday: z.number().int().min(0).max(RANDOM_COMMON_DAILY_CAP),
+    lifetimeCommonClaimedCount: z.number().int().nonnegative().optional(),
     lastZoneRollCheckAtMs: z.number().finite().nonnegative(),
     legendaryPityScore: z.number().finite().min(0),
     lastLegendaryTriggerAtMs: z.number().finite().nonnegative(),
@@ -120,11 +142,13 @@ export const randomEncounterPersistedStateSchema = z
       .object({
         encounterId: z.string().min(1),
         tier: z.enum(['random_common', 'random_legendary']),
+        zoneId: z.string().min(1).optional(),
         spawnedAtMs: z.number().finite().nonnegative(),
         expiresAtMs: z.number().finite().nonnegative(),
       })
       .strict()
       .nullable(),
+    claimedServerWindowIds: z.array(z.string().min(1)).default([]),
   })
   .strict()
 
@@ -134,8 +158,12 @@ export const recurringScheduleStateSchema = z
   .object({
     dailyBucket: z.number().int().nonnegative(),
     claimedDailyIds: z.array(z.string().min(1)),
+    lifetimeDailyClaimedCount: z.number().int().nonnegative().optional(),
+    dailyActivityPoints: z.number().int().min(0).max(100).default(0),
+    claimedDailyChestThresholds: z.array(z.number().int()).default([]),
     weeklyBucket: z.number().int().nonnegative(),
     claimedWeeklyIds: z.array(z.string().min(1)),
+    lifetimeWeeklyClaimedCount: z.number().int().nonnegative().optional(),
   })
   .strict()
 
@@ -185,6 +213,7 @@ export const wuxiaContentSliceSchema = z
     unlockedTitleIds: z.array(z.string().min(1)),
     equippedTitleId: z.string().min(1).nullable(),
     cosmeticGacha: cosmeticGachaStateSchema,
+    kyNgoV1: kyNgoPlayerSliceSchema.optional(),
   })
   .strict()
   .superRefine((slice, ctx) => {

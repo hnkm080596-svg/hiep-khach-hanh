@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="24" viewBox="0 0 240 24" fill="none">
+  <defs>
+    <linearGradient id="jadeGoldFill" x1="0" y1="5" x2="0" y2="19" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f6e5aa"/>
+      <stop offset="22%" stop-color="#d8be6e"/>
+      <stop offset="54%" stop-color="#8bb178"/>
+      <stop offset="84%" stop-color="#628b62"/>
+      <stop offset="100%" stop-color="#48694a"/>
+    </linearGradient>
+    <linearGradient id="fillRim" x1="0" y1="4.5" x2="0" y2="19.5" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fff4c8"/>
+      <stop offset="50%" stop-color="#d7b665"/>
+      <stop offset="100%" stop-color="#879e65"/>
+    </linearGradient>
+    <linearGradient id="capFill" x1="0" y1="5" x2="0" y2="19" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fff0bc"/>
+      <stop offset="50%" stop-color="#cfa453"/>
+      <stop offset="100%" stop-color="#8a6429"/>
+    </linearGradient>
+  </defs>
+  <path d="M9.5 5 H230.5 L236 12 L230.5 19 H9.5 L4 12 Z" fill="url(#jadeGoldFill)"/>
+  <line x1="12" y1="7.2" x2="228" y2="7.2" stroke="#fff8db" stroke-opacity="0.52" stroke-width="1.2"/>
+  <path d="M9.5 5 H230.5 L236 12 L230.5 19 H9.5 L4 12 Z" stroke="url(#fillRim)" stroke-width="1.15" stroke-linejoin="miter"/>
+  <path d="M5.4 12 L9.6 7.4 H11.6 V16.6 H9.6 Z" fill="url(#capFill)"/>
+  <path d="M234.6 12 L230.4 7.4 H228.4 V16.6 H230.4 Z" fill="url(#capFill)"/>
+</svg>

@@ -6,6 +6,7 @@ import type { WorldGroundZoneVisualState } from '@/core/contracts/worldRuntime'
 import { getElementHexNumber } from './ws3dActorCanvas'
 import type { Ws3dCoordMapper } from './ws3dProtoSchema'
 import { computeSubUvOffset, type Ws3dVfxAssetBank } from './ws3dVfxAssetBank'
+import { isInkNormalBlendTexture, vfxPxToWorldMeters } from './ws3dVfxScalePolicy'
 
 const DECAL_SEGMENTS = 10
 const DECAL_LIFT_M = 0.048
@@ -14,6 +15,17 @@ const CLIFF_FADE_SPAN_M = 0.9
 const BURST_DECAL_POOL_SIZE = 16
 const ZONE_DECAL_POOL_SIZE = 12
 const NOOP_RAYCAST = (): void => undefined
+// tex_util_telegraph_ring.png (256x256) paints its ring inside (64..191, 64..191) = 50% empty transparent border.
+// Crop UV to the inner 0.5x0.5 square so the visible outer warning ring matches slot.radiusM 1:1.
+const TELEGRAPH_RING_UV = { repeatX: 0.5, repeatY: 0.5, offsetX: 0.25, offsetY: 0.25 } as const
+
+function applySlotUvRect(slot: DecalSlot, frameIndex: number): void {
+  const rect = slot.textureSlot === 'tex_util_telegraph_ring'
+    ? TELEGRAPH_RING_UV
+    : computeSubUvOffset(frameIndex, slot.rows, slot.cols)
+  ;(slot.material.uniforms.uUvRepeat!.value as THREE.Vector2).set(rect.repeatX, rect.repeatY)
+  ;(slot.material.uniforms.uUvOffset!.value as THREE.Vector2).set(rect.offsetX, rect.offsetY)
+}
 
 const DECAL_VERT = /* glsl */ `
 attribute float aCliffAlpha;
@@ -157,7 +169,7 @@ export function resolveGroundZoneTextureSlot(zoneVisualId: string, element: Elem
   if (low.includes('dharma') || low.includes('thiet_bo') || low.includes('kim_cang')) {
     return { textureSlot: 'tex_kim_decal_seal', blendMode: 'additive', spinSpeedRad: 0.55, hdrIntensity: 1.24 }
   }
-  if (low.includes('taiji')) return { textureSlot: 'tex_tho_taiji_ink', blendMode: 'alpha', spinSpeedRad: 0.45, hdrIntensity: 1.35 }
+  if (low.includes('taiji')) return { textureSlot: 'tex_tho_taiji_ink', blendMode: 'alpha', spinSpeedRad: 0.45, hdrIntensity: 0.85 }
   if (low.includes('bagua') || low.includes('quake') || element === 'earth') {
     return { textureSlot: 'tex_tho_bagua_array', blendMode: 'additive', spinSpeedRad: 0.55, hdrIntensity: 2.0 }
   }
@@ -186,7 +198,7 @@ function createDecalSlot(fallbackTex: THREE.Texture, renderOrder: number): Decal
       uUvRepeat: { value: new THREE.Vector2(1, 1) }, uUvOffset: { value: new THREE.Vector2(0, 0) }, uAdditive: { value: 1 },
     },
     vertexShader: DECAL_VERT, fragmentShader: DECAL_FRAG, transparent: true, depthWrite: false,
-    side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.AdditiveBlending,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, toneMapped: false,
   })
   const mesh = new THREE.Mesh(geometry, material)
@@ -201,6 +213,7 @@ function createDecalSlot(fallbackTex: THREE.Texture, renderOrder: number): Decal
 export class Ws3dVfxDecalManager {
   public readonly root = new THREE.Group()
   private readonly assetBank: Ws3dVfxAssetBank
+  private readonly seenZoneIds = new Set<string>()
   private readonly burstPool: DecalSlot[] = []
   private readonly zonePool: DecalSlot[] = []
   private readonly activeZoneMap = new Map<string, DecalSlot>()
@@ -229,7 +242,7 @@ export class Ws3dVfxDecalManager {
     slot.material.uniforms.uAdditive!.value = isAdditive ? 1 : 0
     const nextBlend = isAdditive ? THREE.AdditiveBlending : THREE.NormalBlending
     if (slot.material.blending !== nextBlend) {
-      slot.material.blending = nextBlend; slot.material.needsUpdate = true
+      slot.material.blending = nextBlend
     }
     if (meta && slot.rows === 1 && slot.cols === 1 && (meta.rows > 1 || meta.cols > 1)) {
       slot.rows = meta.rows; slot.cols = meta.cols
@@ -245,16 +258,18 @@ export class Ws3dVfxDecalManager {
   }): void {
     if (this.disposed) return
     const slot = this.burstPool.find((s) => !s.active) ?? this.burstPool[this.burstCursor++ % this.burstPool.length]!
-    slot.active = true; slot.zoneId = null; slot.textureSlot = options.textureSlot; slot.blendMode = options.blendMode
+    const isInkTex = isInkNormalBlendTexture(options.textureSlot)
+    slot.active = true; slot.zoneId = null; slot.textureSlot = options.textureSlot; slot.blendMode = isInkTex ? 'alpha' : options.blendMode
     slot.rows = options.rows ?? 1; slot.cols = options.cols ?? 1; slot.elapsedSec = 0
     slot.ttlSec = Math.max(0.12, options.ttlSec); slot.baseOpacity = options.opacity ?? 0.88; slot.spinSpeedRad = 0
-    slot.baseColorHex = options.colorHex; slot.hdrIntensity = options.hdrIntensity
+    slot.baseColorHex = options.colorHex; slot.hdrIntensity = isInkTex ? Math.min(0.85, options.hdrIntensity) : options.hdrIntensity
     slot.centerWx = options.wx; slot.centerWz = options.wz; slot.radiusM = Math.max(0.45, options.radiusM)
     const baseY = conformDecalGeometryToHeightfield(
       slot.geometry, slot.cliffAttr, slot.centerWx, slot.centerWz, slot.radiusM, options.rotationRad ?? 0, options.groundHeightFn,
     )
     slot.mesh.position.set(slot.centerWx, baseY, slot.centerWz); slot.mesh.rotation.set(0, 0, 0); slot.mesh.visible = true
     this.configureSlotMaterial(slot)
+    applySlotUvRect(slot, 0)
   }
 
   private createZoneDecalSlot(
@@ -266,13 +281,15 @@ export class Ws3dVfxDecalManager {
     const v3 = zone.vfx3d; const pos = coordMapper.coreToWorldXZ(zone.x, zone.y)
     slot.active = true; slot.zoneId = zone.zoneId; slot.textureSlot = v3?.textureSlot ?? style.textureSlot
     const meta = this.assetBank.getTexture(slot.textureSlot).meta
-    slot.blendMode = meta?.blendMode ?? style.blendMode
+    const isInkTex = isInkNormalBlendTexture(slot.textureSlot)
+    slot.blendMode = isInkTex ? 'alpha' : (meta?.blendMode ?? style.blendMode)
     slot.rows = v3?.subUvRows ?? meta?.rows ?? 1; slot.cols = v3?.subUvCols ?? meta?.cols ?? 1
     slot.elapsedSec = 0; slot.ttlSec = Math.max(0.5, zone.durationSec)
     slot.baseOpacity = slot.blendMode === 'alpha' ? 0.72 : 0.82; slot.spinSpeedRad = style.spinSpeedRad
     slot.baseColorHex = v3?.lightColorHex ? Number.parseInt(v3.lightColorHex.slice(1), 16) : getElementHexNumber(zone.element)
-    slot.hdrIntensity = v3?.hdrIntensity ?? style.hdrIntensity
-    slot.centerWx = pos.wx; slot.centerWz = pos.wz; slot.radiusM = Math.max(0.8, zone.radiusPx / coordMapper.pxPerMeterX)
+    const rawHdr = v3?.hdrIntensity ?? style.hdrIntensity
+    slot.hdrIntensity = isInkTex ? Math.min(0.85, rawHdr) : rawHdr
+    slot.centerWx = pos.wx; slot.centerWz = pos.wz; slot.radiusM = Math.max(0.8, vfxPxToWorldMeters(zone.radiusPx))
     const baseY = conformDecalGeometryToHeightfield(
       slot.geometry, slot.cliffAttr, slot.centerWx, slot.centerWz, slot.radiusM, 0, groundHeightFn,
     )
@@ -290,14 +307,15 @@ export class Ws3dVfxDecalManager {
     if (this.disposed) return
     const thatTinhZones = getOrCreateThatTinhState(this.assetBank).zones
     thatTinhZones.length = 0
-    const seen = new Set<string>()
+    const seen = this.seenZoneIds
+    seen.clear()
     for (const zone of zones) {
       // Skip ground decal for zone_chan_vo_that_tinh: Ws3dVoDangChanVoVfxController renders the pure 3D Big Dipper!
       if (zone.zoneVisualId === CHAN_VO_THAT_TINH_ZONE_VISUAL_ID) {
         if (zone.remainingSec > 0) {
           const pos = coordMapper.coreToWorldXZ(zone.x, zone.y)
           thatTinhZones.push({
-            wx: pos.wx, wz: pos.wz, radiusM: Math.max(0.8, zone.radiusPx / coordMapper.pxPerMeterX), remainingSec: zone.remainingSec,
+            wx: pos.wx, wz: pos.wz, radiusM: Math.max(0.8, vfxPxToWorldMeters(zone.radiusPx)), remainingSec: zone.remainingSec,
           })
         }
         continue
@@ -312,9 +330,7 @@ export class Ws3dVfxDecalManager {
       const pulse = 0.88 + 0.12 * Math.sin(slot.elapsedSec * 4.2)
       slot.material.uniforms.uOpacity!.value = slot.baseOpacity * fadeIn * fadeOut * pulse
       slot.mesh.rotation.y = slot.elapsedSec * slot.spinSpeedRad
-      const rect = computeSubUvOffset(Math.floor(slot.elapsedSec * 8), slot.rows, slot.cols)
-      ;(slot.material.uniforms.uUvRepeat!.value as THREE.Vector2).set(rect.repeatX, rect.repeatY)
-      ;(slot.material.uniforms.uUvOffset!.value as THREE.Vector2).set(rect.offsetX, rect.offsetY)
+      applySlotUvRect(slot, Math.floor(slot.elapsedSec * 8))
     }
 
     for (const [id, slot] of this.activeZoneMap.entries()) {
@@ -331,10 +347,7 @@ export class Ws3dVfxDecalManager {
       slot.elapsedSec += dtSec
       const t = Math.min(1, slot.elapsedSec / slot.ttlSec)
       this.configureSlotMaterial(slot)
-      const totalFrames = slot.rows * slot.cols
-      const rect = computeSubUvOffset(Math.floor(t * totalFrames), slot.rows, slot.cols)
-      ;(slot.material.uniforms.uUvRepeat!.value as THREE.Vector2).set(rect.repeatX, rect.repeatY)
-      ;(slot.material.uniforms.uUvOffset!.value as THREE.Vector2).set(rect.offsetX, rect.offsetY)
+      applySlotUvRect(slot, Math.floor(t * slot.rows * slot.cols))
       slot.material.uniforms.uOpacity!.value = slot.baseOpacity * (t < 0.15 ? t / 0.15 : Math.max(0, 1 - (t - 0.15) / 0.85))
       if (t >= 1) { slot.active = false; slot.mesh.visible = false }
     }

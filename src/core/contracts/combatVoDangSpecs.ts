@@ -8,6 +8,23 @@ const HERO_STANCE_VISUAL_MODES = ['standard', 'floating_back_swords'] as const
 export const heroStanceVisualModeSchema = z.enum(HERO_STANCE_VISUAL_MODES)
 export type HeroStanceVisualMode = z.infer<typeof heroStanceVisualModeSchema>
 
+const HERO_BATTLE_STANCE_IDS = [
+  'fist_brawler',
+  'fist_steady',
+  'fist_palm',
+  'fist_shaolin',
+  'sword_classic',
+  'sword_low',
+  'sword_taiji',
+  'sword_spirit',
+  'saber_guard',
+  'saber_shoulder',
+  'staff_guard',
+  'dual_guard',
+] as const
+export const heroBattleStanceIdSchema = z.enum(HERO_BATTLE_STANCE_IDS)
+export type HeroBattleStanceId = z.infer<typeof heroBattleStanceIdSchema>
+
 export const skillPreContactFootVisualSpecSchema = z
   .object({
     presetId: z.string().min(1),

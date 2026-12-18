@@ -99,6 +99,11 @@ export class WorldCasterBuffTracker {
     this.buffs.delete(`${casterId}|${buffId}`)
   }
 
+  getCasterBuffRemainingSec(casterId: string, buffId: string): number {
+    const rem = this.buffs.get(`${casterId}|${buffId}`)?.remainingSec ?? 0
+    return rem > 0 ? rem : 0
+  }
+
   stepTimers(dtSeconds: number): void {
     for (const [key, buff] of this.buffs.entries()) {
       buff.remainingSec -= dtSeconds

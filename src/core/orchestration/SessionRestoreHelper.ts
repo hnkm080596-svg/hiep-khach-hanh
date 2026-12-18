@@ -1,8 +1,30 @@
 // Pure initial-slice creation and Save v1 M1/M2/M3/M4 restore parsing for SessionCoordinator.
 
 import type { z } from 'zod'
-import { VO_MON_BASE_INSIGHT_PER_SECOND, VO_MON_BASIC_KIT_ID, VO_MON_BASIC_SKILLS } from '../../data/martial-arts/voMonBasicKit'
-import { equipmentSliceSchema } from '../contracts/equipment'
+import { DEFAULT_ORIGIN_ID, getOriginStarterKit } from '../../data/character/originsCatalog'
+import { DU_TIEN_DAO_ZONE_DEF, DU_TIEN_DAO_ZONE_ID } from '../../data/maps/duTienDaoZoneManifest'
+import { VO_MON_BASE_INSIGHT_PER_SECOND, VO_MON_BASIC_KIT_ID } from '../../data/martial-arts/voMonBasicKit'
+import { XINFA_SCROLLS_BY_ID } from '../../data/xinfa/xinfaCatalogV3'
+import { DEFAULT_HERO_SPRITE_PACK_ID } from '../character/CharacterCreationSystem'
+import { createInitialBodyChaptersV3State, bodyChaptersV3StateSchema } from '../body/BodyMeridiansV3'
+import { createInitialDuongThanhState, duongThanhStateSchema } from '../duong-thanh/DuongThanhSystem'
+import { createInitialResourcePoolsState, resourcePoolsV3StateSchema } from '../economy/ResourcePoolsV3'
+import { createInitialEquipmentV3State, equipmentV3StateSchema } from '../equipment/EquipmentV3Module'
+import { createInitialSixArtsHomesteadState, sixArtsHomesteadStateSchema } from '../homestead/HomesteadSystem'
+import { createInitialMingJiState, mingJiPersistedStateSchema } from '../mingji/MingJiSystem'
+import { computeSelfCultivatedBaseStats, resolveAutomaticRealmTitle } from '../stats/SelfCultivatedStats'
+import { createInitialUnitStatsLayer0State, unitStatsLayer0StateSchema } from '../stats/UnitStatsModule'
+import {
+  createInitialXinfaPersistedState,
+  DEFAULT_STARTER_BASIC_SKILL_ID,
+  normalizeLegacyXinfaRaw,
+  xinfaPersistedStateSchema,
+} from '../xinfa/XinfaContracts'
+import {
+  cleanLegacyPre2BDungeonRewardPayload,
+  cleanLegacyPre2BProfessionEconomyPayload,
+  equipmentSliceSchema,
+} from '../contracts/equipment'
 import { createDefaultJianghuProfile } from '../contracts/jianghu'
 import { dungeonRewardSliceSchema } from '../contracts/dungeonReward'
 import {
@@ -27,12 +49,13 @@ import { createDefaultDungeonRewardSlice } from '../dungeon/DungeonSystem'
 import { parseSaveEnvelopeV1 } from '../foundation/saveContracts'
 import { createDefaultProgressionSlice } from '../heart-method/HeartMethodSystem'
 import { createDefaultNatalWeaponSlice } from '../natal-weapon/NatalWeaponSystem'
-import { getMaxPassiveSlotsForRealm } from '../nodes/NodeSystem'
 import { createDefaultProfessionEconomySlice } from '../profession/WuXingProfessionSystem'
 import { createDefaultWuxiaContentSlice } from '../quest/WuxiaQuestSystem'
 import { createDefaultMartialSectRegistry } from '../sect/defaultSectRegistry'
 import { createDefaultMartialSectId, type MartialSectRegistry } from '../sect/MartialSectRegistry'
 import { createDefaultSectSlice } from '../sect/MartialSectSystem'
+import { DEFAULT_WORLD_DAY_COUNT, DEFAULT_WORLD_TIME_OF_DAY_01 } from '../world/WorldClock'
+import { isDungeonInstanceZoneId } from '../world/dungeonInstanceZones'
 import type { WorldZoneDef } from '../world/WorldMapContract'
 
 export function createInitialSessionSlices(
@@ -40,12 +63,20 @@ export function createInitialSessionSlices(
   zone: WorldZoneDef,
 ): Required<SaveV1SlicesBundle> {
   const safeNow = Number.isFinite(nowMs) && nowMs >= 0 ? nowMs : 0
-  const skillLevels: Record<string, number> = {}
-  for (const s of VO_MON_BASIC_SKILLS) skillLevels[s.skillId] = 1
+  const skillLevels: Record<string, number> = {
+    [DEFAULT_STARTER_BASIC_SKILL_ID]: 1,
+  }
 
   return {
-    clock: { lastSavedWallMs: safeNow, lastSettledAtMs: safeNow, totalPlaySeconds: 0 },
+    clock: {
+      lastSavedWallMs: safeNow,
+      lastSettledAtMs: safeNow,
+      totalPlaySeconds: 0,
+      worldTimeOfDay01: DEFAULT_WORLD_TIME_OF_DAY_01,
+      worldDayCount: DEFAULT_WORLD_DAY_COUNT,
+    },
     player: {
+      originId: 'vo_gia',
       realmId: 'postnatal',
       sectId: createDefaultMartialSectId(),
       baseStats: { ...DEFAULT_FIVE_BASE_STATS },
@@ -58,7 +89,8 @@ export function createInitialSessionSlices(
       staminaCurrent: 480,
       staminaMax: 480,
       staminaLastRefillMs: safeNow,
-      spritePackId: 'vo_mon_nam_ba026',
+      spritePackId: DEFAULT_HERO_SPRITE_PACK_ID,
+      realmRecalibratedV35: true,
       jianghu: createDefaultJianghuProfile(),
     },
     world: {
@@ -75,7 +107,8 @@ export function createInitialSessionSlices(
       equippedCombatKitId: VO_MON_BASIC_KIT_ID,
       skillLevels,
       autoCombatEnabled: false,
-      autoCastBySlot: { auto: true, special: true, agile: true, ultimate: true },
+      autoCombatModeV2: true,
+      autoCastBySlot: { auto: true, special: true, agile: false, ultimate: true },
       lastHpRatio: 1,
       lastMpRatio: 1,
     },
@@ -87,6 +120,14 @@ export function createInitialSessionSlices(
     wuxiaContent: createDefaultWuxiaContentSlice(safeNow),
     dungeonReward: createDefaultDungeonRewardSlice(safeNow),
     multiplayer: createDefaultMultiplayerSlice(),
+    unitStatsV3: createInitialUnitStatsLayer0State(),
+    resourcePools: createInitialResourcePoolsState(safeNow, 0),
+    bodyChaptersV3: createInitialBodyChaptersV3State(),
+    equipmentV3: createInitialEquipmentV3State(),
+    xinfaV3: createInitialXinfaPersistedState(DEFAULT_STARTER_BASIC_SKILL_ID),
+    duongThanh: createInitialDuongThanhState(safeNow),
+    sixArtsHomestead: createInitialSixArtsHomesteadState(safeNow),
+    mingJi: createInitialMingJiState(),
   }
 }
 
@@ -107,6 +148,53 @@ function parseOptionalSlice<T>(
   return structuredClone(parsed.data)
 }
 
+function normalizeProgressionSliceRaw(rawProgression: unknown): unknown {
+  if (!rawProgression || typeof rawProgression !== 'object' || Array.isArray(rawProgression)) {
+    return rawProgression
+  }
+  const rest = Object.fromEntries(
+    Object.entries(rawProgression as Record<string, unknown>).filter(([k]) => k !== 'daCauQuyen'),
+  )
+  return { ...rest, selectedTalentIds: [] }
+}
+
+function parseCleanedOptionalSlice<T>(
+  rawValue: unknown,
+  key: string,
+  schema: z.ZodType<T>,
+  cleanLegacy: (v: unknown) => unknown,
+  errors: string[],
+  fallback: () => T,
+): T {
+  const cleaned = rawValue !== undefined && !schema.safeParse(rawValue).success ? cleanLegacy(rawValue) : rawValue
+  return parseOptionalSlice({ [key]: cleaned }, key, schema, errors, fallback)
+}
+
+function parseCleanBreakEquipment(rawEquipment: unknown): {
+  readonly equipment: ReturnType<typeof createDefaultEquipmentSlice>
+  readonly equipmentResetToDefault: boolean
+} {
+  if (rawEquipment === undefined) {
+    return { equipment: createDefaultEquipmentSlice(), equipmentResetToDefault: false }
+  }
+  const eqRes = equipmentSliceSchema.safeParse(rawEquipment)
+  if (eqRes.success) {
+    return { equipment: structuredClone(eqRes.data), equipmentResetToDefault: false }
+  }
+  return { equipment: createDefaultEquipmentSlice(), equipmentResetToDefault: true }
+}
+
+function parseCleanBreakEquipmentV3(
+  rawEquipmentV3: unknown,
+  equipmentResetToDefault: boolean,
+): ReturnType<typeof createInitialEquipmentV3State> {
+  if (equipmentResetToDefault || rawEquipmentV3 === undefined) {
+    return createInitialEquipmentV3State()
+  }
+  const v3Res = equipmentV3StateSchema.safeParse(rawEquipmentV3)
+  return v3Res.success ? structuredClone(v3Res.data) : createInitialEquipmentV3State()
+}
+
 function parseAllSaveSlices(
   raw: Record<string, unknown>,
 ): { readonly ok: boolean; readonly slices?: Required<SaveV1SlicesBundle>; readonly errors: readonly string[] } {
@@ -120,16 +208,26 @@ function parseAllSaveSlices(
   if (!pRes.success) errors.push(...pRes.error.issues.map((i) => `player.${i.path.join('.')}: ${i.message}`))
   if (!wRes.success) errors.push(...wRes.error.issues.map((i) => `world.${i.path.join('.')}: ${i.message}`))
   if (!cbRes.success) errors.push(...cbRes.error.issues.map((i) => `combat.${i.path.join('.')}: ${i.message}`))
+  if (pRes.success) {
+    pRes.data.spritePackId = DEFAULT_HERO_SPRITE_PACK_ID
+  }
 
   const fallbackNowMs = cRes.success ? cRes.data.lastSavedWallMs : 0
-  const progression = parseOptionalSlice(raw, 'progression', progressionSliceSchema, errors, createDefaultProgressionSlice)
-  const equipment = parseOptionalSlice(raw, 'equipment', equipmentSliceSchema, errors, createDefaultEquipmentSlice)
+  const progression = parseOptionalSlice(
+    { progression: normalizeProgressionSliceRaw(raw.progression) },
+    'progression',
+    progressionSliceSchema,
+    errors,
+    createDefaultProgressionSlice,
+  )
+  const { equipment, equipmentResetToDefault } = parseCleanBreakEquipment(raw.equipment)
   const sect = parseOptionalSlice(raw, 'sect', sectSliceSchema, errors, createDefaultSectSlice)
   const natalWeapon = parseOptionalSlice(raw, 'natalWeapon', natalWeaponSliceSchema, errors, createDefaultNatalWeaponSlice)
-  const professionEconomy = parseOptionalSlice(
-    raw,
+  const professionEconomy = parseCleanedOptionalSlice(
+    raw.professionEconomy,
     'professionEconomy',
     professionEconomySliceSchema,
+    cleanLegacyPre2BProfessionEconomyPayload,
     errors,
     () => createDefaultProfessionEconomySlice(fallbackNowMs),
   )
@@ -140,10 +238,11 @@ function parseAllSaveSlices(
     errors,
     () => createDefaultWuxiaContentSlice(fallbackNowMs),
   )
-  const dungeonReward = parseOptionalSlice(
-    raw,
+  const dungeonReward = parseCleanedOptionalSlice(
+    raw.dungeonReward,
     'dungeonReward',
     dungeonRewardSliceSchema,
+    cleanLegacyPre2BDungeonRewardPayload,
     errors,
     () => createDefaultDungeonRewardSlice(fallbackNowMs),
   )
@@ -167,9 +266,86 @@ function parseAllSaveSlices(
       activeCoop: null,
     }),
   )
+  const unitStatsV3 = parseOptionalSlice(
+    raw,
+    'unitStatsV3',
+    unitStatsLayer0StateSchema,
+    errors,
+    createInitialUnitStatsLayer0State,
+  )
+  const bodyChaptersV3 = parseOptionalSlice(
+    raw,
+    'bodyChaptersV3',
+    bodyChaptersV3StateSchema,
+    errors,
+    createInitialBodyChaptersV3State,
+  )
+  const equipmentV3 = parseCleanBreakEquipmentV3(raw.equipmentV3, equipmentResetToDefault)
+  const originBasicSkillId = equipment.equipped.weapon
+    ? getOriginStarterKit(pRes.success ? pRes.data.originId : DEFAULT_ORIGIN_ID).autoSkillId
+    : DEFAULT_STARTER_BASIC_SKILL_ID
+  const normalizedXinfaRaw =
+    raw.xinfaV3 !== undefined
+      ? normalizeLegacyXinfaRaw(raw.xinfaV3, XINFA_SCROLLS_BY_ID, originBasicSkillId)
+      : undefined
+  const xinfaV3 = parseOptionalSlice(
+    { xinfaV3: normalizedXinfaRaw },
+    'xinfaV3',
+    xinfaPersistedStateSchema,
+    errors,
+    () => createInitialXinfaPersistedState(originBasicSkillId),
+  )
+  const resourcePools = parseOptionalSlice(
+    raw,
+    'resourcePools',
+    resourcePoolsV3StateSchema,
+    errors,
+    () =>
+      createInitialResourcePoolsState(
+        fallbackNowMs,
+        computeSelfCultivatedBaseStats(unitStatsV3, bodyChaptersV3, xinfaV3).genGu,
+      ),
+  )
+  const duongThanh = parseOptionalSlice(
+    raw,
+    'duongThanh',
+    duongThanhStateSchema,
+    errors,
+    () => createInitialDuongThanhState(fallbackNowMs),
+  )
+  const sixArtsHomestead = parseOptionalSlice(
+    raw,
+    'sixArtsHomestead',
+    sixArtsHomesteadStateSchema,
+    errors,
+    () => createInitialSixArtsHomesteadState(fallbackNowMs),
+  )
+  const mingJi = parseOptionalSlice(
+    raw,
+    'mingJi',
+    mingJiPersistedStateSchema,
+    errors,
+    createInitialMingJiState,
+  )
 
   if (errors.length > 0 || !cRes.success || !pRes.success || !wRes.success || !cbRes.success) {
     return { ok: false, errors }
+  }
+  const cleanSkillLevels = Object.fromEntries(
+    Object.entries(cbRes.data.skillLevels).filter(([skillId]) => !skillId.startsWith('skill_starter_')),
+  )
+  const prevCastBySlot = cbRes.data.autoCastBySlot
+  const combatData = {
+    ...cbRes.data,
+    skillLevels: cleanSkillLevels,
+    autoCombatEnabled: false,
+    autoCombatModeV2: true,
+    autoCastBySlot: {
+      auto: prevCastBySlot?.auto !== false,
+      special: prevCastBySlot?.special !== false,
+      agile: false,
+      ultimate: prevCastBySlot?.ultimate !== false,
+    },
   }
   return {
     ok: true,
@@ -178,7 +354,7 @@ function parseAllSaveSlices(
       clock: cRes.data,
       player: pRes.data,
       world: wRes.data,
-      combat: cbRes.data,
+      combat: combatData,
       progression,
       equipment,
       sect,
@@ -187,6 +363,14 @@ function parseAllSaveSlices(
       wuxiaContent,
       dungeonReward,
       multiplayer,
+      unitStatsV3,
+      resourcePools,
+      bodyChaptersV3,
+      equipmentV3,
+      xinfaV3,
+      duongThanh,
+      sixArtsHomestead,
+      mingJi,
     },
   }
 }
@@ -201,9 +385,6 @@ function validateRestoredSectAndCrossInvariants(
     const modRes = mod.validatePersistedState(rawState)
     if (!modRes.ok || !modRes.value) return modRes.errors[0] ?? `sect.sectStateById.${entryId}: invalid`
     slices.sect.sectStateById[entryId] = modRes.value as Record<string, unknown>
-  }
-  if (slices.progression.equippedPassiveIds.length > getMaxPassiveSlotsForRealm(slices.player.realmId)) {
-    return 'progression.equippedPassiveIds exceeds realm cap'
   }
   if (!slices.progression.ownedCombatHeartMethodIds.includes(slices.combat.equippedCombatKitId)) {
     return 'combat.equippedCombatKitId not owned in progression'
@@ -224,6 +405,48 @@ function validateRestoredSectAndCrossInvariants(
   return null
 }
 
+function reconcileSingleSilverAndRealmProgress(slices: Required<SaveV1SlicesBundle>): void {
+  const eqSilver = Number.isFinite(slices.equipment.silver) ? Math.max(0, Math.round(slices.equipment.silver)) : 0
+  slices.equipment.silver = eqSilver
+  slices.unitStatsV3.silverBalance = eqSilver
+
+  slices.progression.bodyChapters.quanTheEnabled = false
+  slices.bodyChaptersV3.quanTheRate = 0
+
+  if (isDungeonInstanceZoneId(slices.world.currentZoneId)) {
+    slices.world.currentZoneId = DU_TIEN_DAO_ZONE_ID
+    slices.world.position = {
+      x: DU_TIEN_DAO_ZONE_DEF.safeSpawn.x,
+      y: DU_TIEN_DAO_ZONE_DEF.safeSpawn.y,
+    }
+    if (slices.dungeonReward) {
+      slices.dungeonReward.activeDungeonId = null
+    }
+  }
+
+  if (
+    slices.unitStatsV3.realmInsightAccumulated === 0 &&
+    slices.player.realmId === 'postnatal' &&
+    slices.player.totalInsightGained > 0 &&
+    slices.unitStatsV3.layer === 1
+  ) {
+    slices.unitStatsV3.realmInsightAccumulated = Math.floor(slices.player.totalInsightGained)
+  }
+
+  // One-time v3.5 Realm recalibration for legacy saves without realmRecalibratedV35 (preserves claimed achievements).
+  if (!slices.player.realmRecalibratedV35) {
+    const recalibrated = resolveAutomaticRealmTitle(
+      slices.unitStatsV3,
+      slices.bodyChaptersV3,
+      slices.xinfaV3,
+      'postnatal',
+    )
+    slices.player.realmId = recalibrated
+    slices.unitStatsV3.realmId = recalibrated
+    slices.player.realmRecalibratedV35 = true
+  }
+}
+
 export function parseAndValidateRestoreBundle(
   rawEnvelope: unknown,
   sectRegistry: MartialSectRegistry = createDefaultMartialSectRegistry(),
@@ -240,5 +463,39 @@ export function parseAndValidateRestoreBundle(
   if (crossError) {
     return { ok: false, errors: [crossError] }
   }
+  reconcileSingleSilverAndRealmProgress(parsed.slices)
   return { ok: true, slices: structuredClone(parsed.slices), errors: [] }
+}
+
+export interface BootStorageLoadOutcome {
+  readonly kind: 'empty' | 'valid' | 'corrupt'
+  readonly rawEnvelope?: unknown
+}
+
+export function readAndQuarantineBootStorage(storage?: {
+  loadRaw(): unknown | null
+  loadEnvelope?(): { readonly ok: boolean; readonly raw: unknown | null; readonly error?: string }
+  quarantineRawSave?(rawTextOverride?: string | null): boolean
+}): BootStorageLoadOutcome {
+  if (!storage) return { kind: 'empty' }
+  if (storage.loadEnvelope) {
+    const envRes = storage.loadEnvelope()
+    if (!envRes.ok) {
+      storage.quarantineRawSave?.()
+      return { kind: 'corrupt' }
+    }
+    if (envRes.raw === null) return { kind: 'empty' }
+    return { kind: 'valid', rawEnvelope: envRes.raw }
+  }
+  const raw = storage.loadRaw() ?? null
+  return raw === null ? { kind: 'empty' } : { kind: 'valid', rawEnvelope: raw }
+}
+
+export function quarantineInvalidEnvelope(
+  storage: { quarantineRawSave?(rawTextOverride?: string | null): boolean } | undefined,
+  rawEnvelope: unknown,
+): void {
+  if (!storage?.quarantineRawSave) return
+  const rawText = typeof rawEnvelope === 'string' ? rawEnvelope : JSON.stringify(rawEnvelope)
+  storage.quarantineRawSave(rawText)
 }

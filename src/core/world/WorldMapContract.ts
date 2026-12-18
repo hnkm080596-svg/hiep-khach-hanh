@@ -4,7 +4,7 @@ import type { ElementType } from '../foundation/element'
 import type { PortalId, ZoneId } from '../foundation/ids'
 import type { WorldDirection, WorldPoint } from '../foundation/spatial25d'
 
-export type WorldRegionCategory = 'town' | 'wilderness' | 'convoy_road' | 'sect_hub'
+export type WorldRegionCategory = 'town' | 'wilderness' | 'convoy_road' | 'sect_hub' | 'homestead'
 
 export type WorldNpcRole =
   | 'merchant'
@@ -14,6 +14,7 @@ export type WorldNpcRole =
   | 'profession_master'
   | 'beggar_intel'
   | 'magistrate'
+  | 'relay_station'
 
 export interface WorldNpcPlacementDef {
   readonly npcId: string
@@ -68,13 +69,20 @@ export interface ZonePortalDef {
   readonly arrowDirection: WorldDirection
   readonly requiredStoryFlag?: string
   readonly lockedHint?: string
-  readonly portalVisualStyle?: 'pathway'
+  readonly portalVisualStyle?: 'pathway' | 'boat'
 }
 
 export interface WorldRelayStationDef {
   readonly id: string
   readonly label: string
   readonly position: WorldPoint
+}
+
+export interface WorldIslandSpotDef {
+  readonly spotId: string
+  readonly kind: 'duong_thanh' | 'luc_nghe'
+  readonly position: WorldPoint
+  readonly interactRadiusPx: number
 }
 
 export interface WorldZoneGroundManifestDef {
@@ -111,6 +119,7 @@ export interface WorldZoneDef {
   readonly portals: readonly ZonePortalDef[]
   readonly relayStations: readonly WorldRelayStationDef[]
   readonly npcPlacements?: readonly WorldNpcPlacementDef[]
+  readonly islandSpots?: readonly WorldIslandSpotDef[]
 }
 
 export interface PlayerWorldState {

@@ -43,10 +43,7 @@ export function revokeSectExclusiveAssets(input: {
     playerSlice.insightPerSecondBase = 1.0
   }
   if (methodSet.has(combatSlice.equippedCombatKitId)) {
-    const defaultFallback = progressionSlice.daCauQuyen?.tatteredPageForfeited
-      ? VO_MON_TAN_TU_KIT_ID
-      : VO_MON_BASIC_KIT_ID
-    const fallbackKit = progressionSlice.ownedCombatHeartMethodIds.find((id) => !methodSet.has(id)) ?? defaultFallback
+    const fallbackKit = progressionSlice.ownedCombatHeartMethodIds.find((id) => !methodSet.has(id)) ?? VO_MON_TAN_TU_KIT_ID
     if (!progressionSlice.ownedCombatHeartMethodIds.includes(fallbackKit)) {
       progressionSlice.ownedCombatHeartMethodIds.push(fallbackKit)
       progressionSlice.combatTechniqueProgress[fallbackKit] = { level: 1, nodeLevels: {} }
@@ -100,6 +97,9 @@ export function applyModuleDutySideEffects(input: {
   readonly sectSlice: SectSlice
 }): void {
   const { dutyId, res, mod, state, playerSlice, progressionSlice, sectSlice } = input
+  if (res.contributionSpent && res.contributionSpent > 0) {
+    sectSlice.contribution = Math.max(0, sectSlice.contribution - res.contributionSpent)
+  }
   if (res.contributionDelta && res.contributionDelta > 0) sectSlice.contribution += res.contributionDelta
   if (res.clearSatKhi) sectSlice.satKhi = 0
   if (res.unlockedCultivationId && !progressionSlice.ownedCultivationHeartMethodIds.includes(res.unlockedCultivationId)) {
@@ -133,18 +133,12 @@ export function forfeitTatteredPageOnSectEnroll(input: {
   readonly starterBox: string | undefined
 }): void {
   const { progressionSlice, combatSlice, registry, starterBox } = input
-  // Enrolling into any sect permanently forfeits the starter Tattered Page (vo_mon_basic_kit),
-  // Da Cau Quyen accumulation, and the Thai Huyen Kinh quest chain.
+  // Enrolling into a sect replaces the starter basic combat kit with the sect starter kit.
   const tatteredIdx = progressionSlice.ownedCombatHeartMethodIds.indexOf(VO_MON_BASIC_KIT_ID)
   if (tatteredIdx >= 0 && progressionSlice.ownedCombatHeartMethodIds.length > 1) {
     progressionSlice.ownedCombatHeartMethodIds.splice(tatteredIdx, 1)
   }
   delete progressionSlice.combatTechniqueProgress[VO_MON_BASIC_KIT_ID]
-  progressionSlice.daCauQuyen = {
-    punchCount: 0,
-    tatteredPageForfeited: true,
-    thaiHuyenQuestHookUnlocked: false,
-  }
   if (starterBox && combatSlice.equippedCombatKitId === VO_MON_BASIC_KIT_ID) {
     combatSlice.equippedCombatKitId = starterBox
     const boxDef = registry.findCombatBox(starterBox)

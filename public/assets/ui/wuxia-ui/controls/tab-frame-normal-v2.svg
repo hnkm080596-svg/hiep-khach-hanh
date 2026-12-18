@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40" viewBox="0 0 120 40" fill="none">
+  <defs>
+    <linearGradient id="bronzeEdgeH" x1="0" y1="0" x2="0" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f2d38a"/>
+      <stop offset="50%" stop-color="#b98f45"/>
+      <stop offset="100%" stop-color="#e5bf6e"/>
+    </linearGradient>
+    <linearGradient id="bronzeInner" x1="0" y1="0" x2="0" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#caa256" stop-opacity="0.72"/>
+      <stop offset="50%" stop-color="#8c6930" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#caa256" stop-opacity="0.72"/>
+    </linearGradient>
+  </defs>
+  <path
+    d="M7.2 1.5 H112.8 L118.5 7.2 V32.8 L112.8 38.5 H7.2 L1.5 32.8 V7.2 Z"
+    stroke="#2c1d0a"
+    stroke-width="3"
+    stroke-linejoin="miter"
+  />
+  <path
+    d="M7.2 1.5 H112.8 L118.5 7.2 V32.8 L112.8 38.5 H7.2 L1.5 32.8 V7.2 Z"
+    stroke="url(#bronzeEdgeH)"
+    stroke-width="1.6"
+    stroke-linejoin="miter"
+  />
+  <path
+    d="M8.8 4.3 H111.2 V6.5 H113.5 V8.8 H115.7 V31.2 H113.5 V33.5 H111.2 V35.7 H8.8 V33.5 H6.5 V31.2 H4.3 V8.8 H6.5 V6.5 H8.8 Z"
+    stroke="url(#bronzeInner)"
+    stroke-width="0.95"
+    stroke-linejoin="miter"
+  />
+</svg>

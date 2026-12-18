@@ -94,6 +94,15 @@ const protoBounds3dSchema = protoBounds2dSchema.extend({
   maxY: finiteNum,
 })
 
+const protoSeasonFoliageKindSchema = z.enum([
+  'evergreen',
+  'deciduous_crimson',
+  'deciduous_gold',
+  'blossom',
+  'grass',
+  'grass_tuft',
+])
+
 const protoMeshDefSchema = z.object({
   glb: safeProtoGlbSchema,
   category: z.string().min(1),
@@ -101,6 +110,11 @@ const protoMeshDefSchema = z.object({
   alphaTest: z.number().finite().min(0).max(1).optional(),
   doubleSide: z.boolean().optional(),
   windSway: z.number().finite().min(0).max(2).optional(),
+  swayHeightM: z.number().finite().positive().max(32).optional(),
+  invertWindHeight: z.boolean().optional(),
+  seasonFoliageKind: protoSeasonFoliageKindSchema.optional(),
+  isInteractiveGrass: z.boolean().optional(),
+  isWaterfall: z.boolean().optional(),
   castShadow: z.boolean().optional(),
 })
 
@@ -125,6 +139,7 @@ const protoWaterPlaneSchema = z.object({
   center: vec3Tuple,
   size: vec2Tuple,
   waterY: finiteNum,
+  useDepthMap: z.boolean().optional(),
 })
 
 const protoPointLightSchema = z.object({
@@ -133,6 +148,19 @@ const protoPointLightSchema = z.object({
   color: z.string().min(1),
   intensity: z.number().finite().min(0).max(64),
   distance: z.number().finite().positive().max(120),
+  alwaysLit: z.boolean().optional(),
+  dayIntensityScale: z.number().finite().min(0).max(1).optional(),
+})
+
+const protoFxBillboardSchema = z.object({
+  id: z.string().min(1).max(120),
+  fxId: z.string().min(1).max(120),
+  pos: vec3Tuple,
+  scaleM: z.number().finite().positive().max(16),
+  nightOnly: z.boolean().optional(),
+  blending: z.enum(['normal', 'additive']).optional(),
+  opacity: z.number().finite().min(0).max(1).optional(),
+  phaseOffset: z.number().finite().optional(),
 })
 
 const protoNpcAnchorSchema = z.object({
@@ -170,28 +198,49 @@ const protoAnchorsSchema = z.object({
   shrine: vec3Tuple,
 })
 
+const protoHearthZoneSchema = z.object({
+  wx: finiteNum,
+  wy: finiteNum,
+  wz: finiteNum,
+  radiusM: z.number().finite().positive(),
+})
+
 export const ws3dWutongSceneSchema = z.object({
   schemaVersion: z.literal('1.0.0-ws3d-wutong-proto'),
   sourceMap: z.string().min(1),
   assetBaseDir: safeProtoDirSchema.optional(),
+  enableFourSeasons: z.boolean().optional(),
+  smoothGroundFilter: z.boolean().optional(),
+  pixelWaterMode: z.boolean().optional(),
   originOffsetM: vec3Tuple,
   boundsM: protoBounds3dSchema,
   landscape: z.object({
     glb: safeProtoGlbSchema,
     albedoTexture: safeProtoTexSchema,
     heightfieldUrl: safeProtoJsonSchema,
+    preserveEmbeddedMaterials: z.boolean().optional(),
+    splatTexture: safeProtoTexSchema.optional(),
+    earthTexture: safeProtoTexSchema.optional(),
+    pebbleTexture: safeProtoTexSchema.optional(),
+    groundRepeatM: z.number().finite().positive().max(32).optional(),
+    smoothGroundFilter: z.boolean().optional(),
+    enableFourSeasons: z.boolean().optional(),
+    pixelWaterMode: z.boolean().optional(),
   }),
   meshes: z.record(z.string(), protoMeshDefSchema),
   staticActors: z.array(protoStaticActorSchema),
   instancedBatches: z.array(protoInstancedBatchSchema),
   waterPlanes: z.array(protoWaterPlaneSchema).default([]),
   pointLights: z.array(protoPointLightSchema).default([]),
+  fxBillboards: z.array(protoFxBillboardSchema).optional(),
+  hearthZones: z.array(protoHearthZoneSchema).optional(),
   anchors: protoAnchorsSchema,
 })
 
 export type Ws3dWutongScene = z.infer<typeof ws3dWutongSceneSchema>
 export type Ws3dProtoMeshDef = z.infer<typeof protoMeshDefSchema>
 export type Ws3dProtoInstancedBatch = z.infer<typeof protoInstancedBatchSchema>
+export type Ws3dProtoFxBillboardDef = z.infer<typeof protoFxBillboardSchema>
 
 const PLAYABLE_CORE_MARGIN_PX = 64
 

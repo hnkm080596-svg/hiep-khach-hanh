@@ -17,7 +17,6 @@ import {
   unlockMeridianNode,
 } from './BodyProgressionSystem'
 import { resolveNguCanTrainingAttempt } from './NguCanTrainingSystem'
-import { applyQuanTheInsightStream, QUAN_THE_REQUIRED_INSIGHT, setQuanTheEnabled } from './QuanTheDiversion'
 
 function makeSlices(): {
   playerSlice: PlayerSlice
@@ -70,33 +69,18 @@ function makeSlices(): {
       silver: 0,
       slotEnhanceLevels: { weapon: 0, helmet: 0, armor: 0, boots: 0, ring: 0, necklace: 0, mount: 0 },
       equipped: {},
+      equipmentPages: { '0': {} },
+      activeEquipmentPageIndex: 0,
+      unlockedEquipmentPages: 1,
+      mountState: { tier: 0, mountId: null },
       bag: [],
       overflowQueue: [],
       materials: { [TINH_HOA_BAO_THE_MATERIAL_ID]: 5 },
-      ownedGems: {},
     },
   }
 }
 
-describe('BodyProgression, Quan The Diversion, and Ngu Can WWM Training', () => {
-  it('enforces Quan The default OFF and 40% diversion when ON without blocking insight when OFF', () => {
-    const { progressionSlice } = makeSlices()
-    const offRes = applyQuanTheInsightStream(progressionSlice, 1000)
-    expect(offRes.divertedInsight).toBe(0)
-    expect(offRes.netInsight).toBe(1000)
-
-    setQuanTheEnabled(progressionSlice, true)
-    const onRes = applyQuanTheInsightStream(progressionSlice, 1000)
-    expect(onRes.divertedInsight).toBe(400)
-    expect(onRes.netInsight).toBe(600)
-
-    // Completing Quan The unlocks Innate Hidden Extreme Body Realm and auto-disables switch.
-    const doneRes = applyQuanTheInsightStream(progressionSlice, QUAN_THE_REQUIRED_INSIGHT * 3)
-    expect(doneRes.completedNow).toBe(true)
-    expect(progressionSlice.completedHiddenBodyRealms).toContain('innate')
-    expect(progressionSlice.bodyChapters.quanTheEnabled).toBe(false)
-  })
-
+describe('BodyProgression and Ngu Can WWM Training', () => {
   it('enforces WWM stamina law (deduct strictly on awarded) and 5/day UTC quota with 10x realm scale', () => {
     const { playerSlice, progressionSlice } = makeSlices()
     const dayMs = 1_700_000_000_000

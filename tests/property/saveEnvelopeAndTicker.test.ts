@@ -39,13 +39,13 @@ describe('property: SaveEnvelope v1 boundary and SimulationTicker invariants', (
 
   it('parseSaveEnvelopeV1 rejects invalid version, negative/NaN timestamps, and unknown strict keys', () => {
     expect(parseSaveEnvelopeV1({ version: 2, savedAtMs: 100, slices: {} }).ok).toBe(false)
-    expect(parseSaveEnvelopeV1({ version: 1, savedAtMs: -1, slices: {} }).ok).toBe(false)
-    expect(parseSaveEnvelopeV1({ version: 1, savedAtMs: Number.NaN, slices: {} }).ok).toBe(false)
+    expect(parseSaveEnvelopeV1({ version: 3, savedAtMs: -1, slices: {} }).ok).toBe(false)
+    expect(parseSaveEnvelopeV1({ version: 3, savedAtMs: Number.NaN, slices: {} }).ok).toBe(false)
     expect(
-      parseSaveEnvelopeV1({ version: 1, savedAtMs: 100, slices: {}, extraField: true }).ok,
+      parseSaveEnvelopeV1({ version: 3, savedAtMs: 100, slices: {}, extraField: true }).ok,
     ).toBe(false)
     expect(
-      parseSaveEnvelopeV1({ version: 1, savedAtMs: 100, slices: { badFn: () => 1 } }).ok,
+      parseSaveEnvelopeV1({ version: 3, savedAtMs: 100, slices: { badFn: () => 1 } }).ok,
     ).toBe(false)
   })
 

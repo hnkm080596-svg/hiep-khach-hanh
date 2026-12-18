@@ -1,31 +1,62 @@
 // Playwright MS Edge E2E vertical slice for Milestone M10 (Final Release Verification):
-// 11/11 interconnected core WS 3D multi-tier zones in RelayTravelModal, multi-hop Thanh Phong Dan Lo (zero auto-walk),
+// 14/14 interconnected WS 3D multi-tier zones in RelayTravelModal (when Wave 2 sect flags unlocked), [F] Kim Tuyen Dan Lo (zero auto-walk),
 // multi-tier core sect traversal + canvas variance + WebGL VRAM hygiene,
-// 3D Whole-House Bayer Dither Occlusion Silhouette (X-Ray) behind gate_south in thanh_phong_thon,
+// 3D Whole-House Bayer Dither Occlusion Silhouette (X-Ray) behind Tap Hoa cottage in zone_starter_courtyard,
 // Tier 3 Dai Tong Su gathering (0 Stamina Unlimited + Contested) & live combat (0 gear rolls),
-// muted 0-.wav guard, Save v1 / F5 parity, and 0 console/page/asset errors.
+// muted 0-.wav guard, Save v3 / Law 4 F5 Home parity, and 0 console/page/asset errors.
 
 import zlib from 'node:zlib'
+import { enterWorldFromAuth } from './helpers/enterWorldFromAuth'
+import { reloadWithPendingGuestSave } from './helpers/guestSaveReload'
+import { readHeaderCurrency, saveProgressViaSettings, waitForWorldReady } from './helpers/hudDockHelper'
+import {
+  installMutedAudioInitScript,
+  toggleAutoCombatWithKeyG,
+  travelFromVanTeDaoToThachKhe,
+  travelRelayFromMainland,
+  walkWaypointsWithWasd,
+  walkWithWasdToPoint,
+} from './helpers/qcbhWorldActions'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
-const SAVE_STORAGE_KEY = 'hiep_khach_hanh.save.v1'
+const SAVE_STORAGE_KEY = 'hiep_khach_hanh.save.v1.guest'
 const LEAKED_I18N_RE =
   /\b(?:world|portals|relay|npc|enemies|ux|advisor|multiplayer|merchant|sects|heartMethods|skills|passives|professions|materials)\.[a-zA-Z0-9_]+/
 const BROKEN_VALUE_RE = /\b(?:undefined|NaN)\b/
 const LEGACY_ROOM_KEY = ['equipment', 'hall'].join('_')
 
-const EXPECTED_11_ZONE_TITLES: readonly string[] = [
-  'Thanh Phong Thôn',
-  'Gia Hưng Trấn',
-  'Chùa Thiếu Lâm Tự',
-  'Quan Đạo Sơ Cấp',
-  'Lạc Dương Thành',
-  'Võ Đang Phái',
-  'Cái Bang Tổng Đà',
+const ALL_14_WORLD_ZONE_IDS: readonly string[] = [
+  'tieu_vien_gia_vien',
+  'zone_starter_courtyard',
+  'town_gia_hung',
+  'foot_thieu_lam',
+  'sect_tung_son_thieu_lam',
+  'road_so_cap_giang_nam',
+  'town_lac_duong',
+  'foot_vo_dang',
+  'sect_vo_dang',
+  'sect_cai_bang',
+  'sect_dao_hoa_dao',
+  'sect_ngu_doc',
+  'town_hac_thuy',
+  'road_hiem_dia_tay_nam',
+]
+
+const EXPECTED_14_ZONE_TITLES: readonly string[] = [
+  'Vân Tê Đảo',
+  'Thạch Khê Thôn',
+  'Thủy Vân Trấn',
+  'Tung Dương Sơn Lộ',
+  'Thiếu Lâm Tự',
+  'Trường Đình Quan Đạo',
+  'Trung Châu Thành',
+  'Huyền Nhạc Sơn Lộ',
+  'Võ Đang Sơn',
+  'Cái Bang · Động Đình Đà',
   'Đào Hoa Đảo',
   'Ngũ Độc Giáo',
-  'Hắc Thủy Biên Trấn',
-  'Quan Đạo Hiểm Địa Tây Nam',
+  'Ô Nham Biên Trấn',
+  'Thất Bàn Sơn Đạo',
 ]
 
 interface SavedM10EnvelopeShape {
@@ -47,6 +78,9 @@ interface SavedM10EnvelopeShape {
     world: {
       currentZoneId: string
       position: { x: number; y: number }
+      unlockedZoneIds?: string[]
+      unlockedRelayStationIds?: string[]
+      storyFlags?: Record<string, boolean>
     }
     equipment?: {
       silver: number
@@ -56,6 +90,17 @@ interface SavedM10EnvelopeShape {
     professionEconomy?: {
       contestedNodeReadyAtMs: Record<string, number>
     }
+    unitStatsV3?: {
+      realmId: string
+      silverBalance?: number
+      layer?: number
+      layer0BaseStats?: Record<string, number>
+      layer0WeaponMasteries?: Record<string, number>
+    }
+    xinfaV3?: {
+      scrollGraphsById?: Record<string, { nodeLevels?: Record<string, number> }>
+      basicSkillCastCountsById?: Record<string, number>
+    }
   }
 }
 
@@ -64,6 +109,7 @@ interface WorldDiagnostics {
   playerPos: { x: number; y: number } | null
   worldView: { x: number; y: number; width: number; height: number } | null
   textureKeys: string[]
+  loadedCelPackIds: string[]
   npcCount: number
   enemyCount: number
   hasWaterSurface: boolean
@@ -236,6 +282,7 @@ async function readWorldDiagnostics(page: Page): Promise<WorldDiagnostics> {
               }
             }
             textures?: { getTextureKeys?: () => string[] }
+            getLoadedCelPackIds?: () => string[]
           } | null
         }
       }
@@ -280,6 +327,7 @@ async function readWorldDiagnostics(page: Page): Promise<WorldDiagnostics> {
         ? { x: worldView.x, y: worldView.y, width: worldView.width, height: worldView.height }
         : null,
       textureKeys: scene?.textures?.getTextureKeys?.() ?? [],
+      loadedCelPackIds: scene?.getLoadedCelPackIds?.() ?? [],
       npcCount,
       enemyCount,
       hasWaterSurface: Boolean(scene?.zoneBuilder?.hasWaterSurface),
@@ -304,6 +352,7 @@ async function readOcclusionDiagnostics(page: Page): Promise<OcclusionDiagnostic
             playerRenderer?: {
               container?: { x: number; y: number }
               silhouetteSprite?: { visible?: boolean } | null
+              is3dXrayActive?: () => boolean
             }
           } | null
         }
@@ -317,7 +366,10 @@ async function readOcclusionDiagnostics(page: Page): Promise<OcclusionDiagnostic
         : scene?.lastSnapshot?.player
           ? { x: scene.lastSnapshot.player.x, y: scene.lastSnapshot.player.y }
           : null,
-      hasSilhouetteOverlay: Boolean(scene?.playerRenderer?.silhouetteSprite?.visible),
+      hasSilhouetteOverlay: Boolean(
+        scene?.playerRenderer?.silhouetteSprite?.visible ||
+          scene?.playerRenderer?.is3dXrayActive?.(),
+      ),
       isOccluded: scene?.zoneBuilder?.isPlayerOccluded?.() ?? false,
       minOccludingAlpha: scene?.zoneBuilder?.getMinOccludingAlpha?.() ?? 1,
     }
@@ -334,38 +386,13 @@ async function ensurePlayerAlive(page: Page): Promise<void> {
   if (await respawnBtn.isVisible()) {
     await respawnBtn.click()
     await expect(respawnBtn).toBeHidden()
+    await expect(page.getByTestId('hud-combat-vitals')).not.toContainText(/Khí Huyết\s+0\s*\//, {
+      timeout: 20_000,
+    })
+    await expect(page.getByTestId('world-zone-transition-curtain')).toHaveCount(0, {
+      timeout: 60_000,
+    })
   }
-}
-
-async function clickWorldPointOnCanvas(page: Page, worldX: number, worldY: number): Promise<void> {
-  await ensurePlayerAlive(page)
-  const canvas = page.locator('[data-testid="phaser-host"] canvas')
-  const box = await canvas.boundingBox()
-  expect(box).not.toBeNull()
-  const proj = await page.evaluate(
-    ([wx, wy]) => {
-      const win = window as unknown as {
-        __hkhPhaserGame?: {
-          scene: {
-            getScene: (key: string) => {
-              projectCoreToCanvasFraction?: (x: number, y: number) => { nx: number; ny: number }
-            } | null
-          }
-        }
-      }
-      return win.__hkhPhaserGame?.scene.getScene('WorldScene')?.projectCoreToCanvasFraction?.(wx, wy) ?? null
-    },
-    [worldX, worldY] as const,
-  )
-  if (proj) {
-    await page.mouse.click(box!.x + proj.nx * box!.width, box!.y + proj.ny * box!.height)
-    return
-  }
-  const diag = await readWorldDiagnostics(page)
-  expect(diag.worldView).not.toBeNull()
-  const screenX = box!.x + ((worldX - diag.worldView!.x) / diag.worldView!.width) * box!.width
-  const screenY = box!.y + ((worldY - diag.worldView!.y) / diag.worldView!.height) * box!.height
-  await page.mouse.click(screenX, screenY)
 }
 
 async function waitForLivingZoneLoaded(
@@ -385,9 +412,19 @@ async function waitForLivingZoneLoaded(
       async () => {
         const diag = await readWorldDiagnostics(page)
         latestDiag = diag
-        const protoNs = expectedZoneId === 'zone_starter_courtyard' ? 'proto_wutong' : expectedZoneId
+        const protoNs = expectedZoneId === 'zone_starter_courtyard' ? 'thanh_phong_thon' : expectedZoneId
+        const minProtoTextures =
+          expectedZoneId === 'town_gia_hung' ||
+          expectedZoneId === 'zone_starter_courtyard' ||
+          expectedZoneId === 'road_so_cap_giang_nam' ||
+          expectedZoneId === 'town_lac_duong'
+            ? 2
+            : 10
+        const zoneProtoTexCount = diag.textureKeys.filter((k) => k.startsWith(`ws3d:zone:${protoNs}:`)).length
+        const sharedProtoTexCount = diag.textureKeys.filter((k) => k.startsWith('ws3d:shared:proto_wutong:')).length
         const hasProtoTextures =
-          diag.textureKeys.filter((k) => k.startsWith(`ws3d:zone:${protoNs}:`)).length >= 10
+          zoneProtoTexCount >= minProtoTextures ||
+          (zoneProtoTexCount >= 1 && zoneProtoTexCount + sharedProtoTexCount >= minProtoTextures)
         const hasSkinTextures =
           diag.textureKeys.includes('ws3d:skin:jiangnan_starter:ground_flagstone.png') &&
           diag.textureKeys.includes('ws3d:skin:jiangnan_starter:arch_albedo.png') &&
@@ -405,10 +442,10 @@ async function waitForLivingZoneLoaded(
           diag.enemyCount >= minEnemies
         )
       },
-      { timeout: 35_000 },
+      { timeout: 60_000 },
     )
     .toBe(true)
-  await expect(page.getByTestId('world-zone-transition-curtain')).toHaveCount(0)
+  await expect(page.getByTestId('world-zone-transition-curtain')).toHaveCount(0, { timeout: 60_000 })
   return latestDiag!
 }
 
@@ -418,7 +455,7 @@ function assertVramEvictedPreviousZones(
   evictedSlugs: readonly string[],
 ): void {
   expect(diag.zoneId).toBe(activeZoneId)
-  const activeNs = activeZoneId === 'zone_starter_courtyard' ? 'proto_wutong' : activeZoneId
+  const activeNs = activeZoneId === 'zone_starter_courtyard' ? 'thanh_phong_thon' : activeZoneId
   expect(
     diag.textureKeys.some(
       (k) => k.startsWith(`ws3d:zone:${activeNs}:`) || k.startsWith('ws3d:skin:jiangnan_starter:'),
@@ -430,7 +467,9 @@ function assertVramEvictedPreviousZones(
     )
     expect(leaked, `Expected evicted textures for ${oldSlug} to be empty`).toEqual([])
   }
-  expect(diag.textureKeys.some((k) => k.startsWith('wuxia_sprite:'))).toBe(true)
+  expect(
+    diag.loadedCelPackIds.length > 0 || diag.textureKeys.some((k) => k.startsWith('wuxia_sprite:')),
+  ).toBe(true)
 }
 
 async function ensureMutedAtBootOrReload(page: Page): Promise<void> {
@@ -449,58 +488,101 @@ async function ensureMutedAtBootOrReload(page: Page): Promise<void> {
     .toBe('Bật Tiếng')
 }
 
-async function repositionSaveAnchorAndReload(
-  page: Page,
-  zoneId: string,
-  x: number,
-  y: number,
-  options?: {
-    readonly realmId?: 'postnatal' | 'innate' | 'grandmaster' | 'great_grandmaster'
-    readonly baseStatValue?: number
-  },
-): Promise<void> {
+async function seedM10GrandTourAndReload(page: Page): Promise<void> {
   await ensurePlayerAlive(page)
-  await page.getByTestId('btn-save-now').click()
-  await page.evaluate(
-    ({ key, nextZoneId, nx, ny, nextRealm, statVal }) => {
+  await saveProgressViaSettings(page)
+  const updatedSave = await page.evaluate(
+    ({ key, zoneIds }) => {
       const raw = window.localStorage.getItem(key)
-      if (!raw) throw new Error('Missing Save v1 before anchor update')
+      if (!raw) throw new Error('Missing Save v1 before M10 seed')
       const parsed = JSON.parse(raw) as SavedM10EnvelopeShape
-      parsed.slices.world.currentZoneId = nextZoneId
-      parsed.slices.world.position = { x: nx, y: ny }
-      if (nextRealm) {
-        parsed.slices.player.realmId = nextRealm
+      parsed.slices.player.realmId = 'great_grandmaster'
+      parsed.slices.player.baseStats = {
+        strength: 80,
+        dexterity: 80,
+        intelligence: 80,
+        attunement: 80,
+        vitality: 80,
       }
-      if (statVal !== null) {
-        parsed.slices.player.baseStats = {
-          strength: statVal,
-          dexterity: statVal,
-          intelligence: statVal,
-          attunement: statVal,
-          vitality: statVal,
+      parsed.slices.world.unlockedZoneIds = Array.from(
+        new Set([...(parsed.slices.world.unlockedZoneIds ?? []), ...zoneIds]),
+      )
+      parsed.slices.world.unlockedRelayStationIds = Array.from(
+        new Set([
+          ...(parsed.slices.world.unlockedRelayStationIds ?? []),
+          'relay_tieu_vien_harbor',
+          'relay_thanh_phong_nam_mon',
+          'relay_town_gia_hung',
+          'relay_road_so_cap',
+          'relay_road_hiem_dia_tay_nam',
+          'relay_town_hac_thuy',
+        ]),
+      )
+      parsed.slices.world.storyFlags = {
+        ...(parsed.slices.world.storyFlags ?? {}),
+        wave2_sect_cai_bang_open: true,
+        wave2_sect_dao_hoa_open: true,
+        wave2_sect_ngu_doc_open: true,
+      }
+      if (parsed.slices.equipment) {
+        parsed.slices.equipment.silver = Math.max(parsed.slices.equipment.silver, 800)
+      }
+      if (parsed.slices.unitStatsV3) {
+        parsed.slices.unitStatsV3.realmId = 'great_grandmaster'
+        parsed.slices.unitStatsV3.silverBalance = Math.max(parsed.slices.unitStatsV3.silverBalance ?? 0, 800)
+        parsed.slices.unitStatsV3.layer = 12
+        parsed.slices.unitStatsV3.layer0BaseStats = {
+          ...(parsed.slices.unitStatsV3.layer0BaseStats ?? {}),
+          tiLi: 80,
+          shenFa: 80,
+          genGu: 80,
+          neiLi: 80,
+          zhiJue: 80,
+          jingJue: 80,
+        }
+        parsed.slices.unitStatsV3.layer0WeaponMasteries = {
+          ...(parsed.slices.unitStatsV3.layer0WeaponMasteries ?? {}),
+          quyen: 200,
+          dao: 200,
+          kiem: 200,
         }
       }
-      window.localStorage.setItem(key, JSON.stringify(parsed))
+      const cbncGraph = parsed.slices.xinfaV3?.scrollGraphsById?.co_ban_noi_cong
+      if (cbncGraph) {
+        cbncGraph.nodeLevels = {
+          ...(cbncGraph.nodeLevels ?? {}),
+          cbnc_root: 5,
+          cbnc_luyen_hinh: 5,
+          cbnc_dieu_khi: 5,
+          cbnc_khinh_than: 5,
+          cbnc_duong_huyet: 5,
+          cbnc_tinh_than: 5,
+          cbnc_linh_giac: 5,
+          cbnc_psv_co_ban: 1,
+          cbnc_psv_boi_nguyen: 1,
+        }
+      }
+      if (parsed.slices.xinfaV3) {
+        parsed.slices.xinfaV3.basicSkillCastCountsById = {
+          skill_basic_kiem_phap: 2700,
+        }
+      }
+      return JSON.stringify(parsed)
     },
-    {
-      key: SAVE_STORAGE_KEY,
-      nextZoneId: zoneId,
-      nx: x,
-      ny: y,
-      nextRealm: options?.realmId ?? null,
-      statVal: options?.baseStatValue ?? null,
-    },
+    { key: SAVE_STORAGE_KEY, zoneIds: ALL_14_WORLD_ZONE_IDS },
   )
-  await page.reload()
+  await reloadWithPendingGuestSave(page, updatedSave)
+  await enterWorldFromAuth(page)
+  await waitForWorldReady(page, 45_000)
   await ensureMutedAtBootOrReload(page)
-  await expect(page.locator('.wuxia-status')).toHaveAttribute('data-ready', 'true', { timeout: 30_000 })
   await expect(page.getByTestId('offline-report-modal')).toHaveCount(0)
+  await expect(page.getByTestId('hud-zone')).toHaveText('Vân Tê Đảo')
 }
 
-test('M10 complete world release: 11/11 Relay & Guiding Wind, multi-tier core sects & VRAM eviction, 3D Bayer Silhouette X-Ray, Tier 3 gathering & combat, Save v1 parity', async ({
+test('M10 complete world release: 14/14 Relay & [F] Kim Tuyen Dan Lo, multi-tier core sects & VRAM eviction, 3D Bayer Silhouette X-Ray, Tier 3 gathering & combat, Law 4 F5 parity', async ({
   page,
 }) => {
-  test.setTimeout(300_000)
+  test.setTimeout(540_000)
 
   const errors: string[] = []
   const failedAssetRequests: string[] = []
@@ -513,7 +595,7 @@ test('M10 complete world release: 11/11 Relay & Guiding Wind, multi-tier core se
   })
   page.on('request', (req) => {
     const url = req.url()
-    if (url.toLowerCase().includes('.wav') && (audioMutedGuardActive || url.includes('/assets/audio/'))) {
+    if (/\.(wav|mp3|ogg)(\?|$)/i.test(url) && (audioMutedGuardActive || url.includes('/assets/audio/'))) {
       wavRequestsWhileMuted.push(url)
     }
   })
@@ -529,89 +611,145 @@ test('M10 complete world release: 11/11 Relay & Guiding Wind, multi-tier core se
     }
   })
 
-  // 1. Fresh boot muted + 11/11 RelayTravelModal + Thanh Phong Dan Lo multi-hop BFS (strictly ZERO auto-walk).
+  // 1. Fresh boot muted in Van Te Dao + seed Dai Tong Su / Wave 2 tour save -> sail to Thach Khe Thon.
+  await installMutedAudioInitScript(page)
   await page.goto('/')
+  await enterWorldFromAuth(page)
+  await waitForWorldReady(page, 45_000)
   await ensureMutedAtBootOrReload(page)
   audioMutedGuardActive = true
-  await expect(page.locator('.wuxia-status')).toHaveAttribute('data-ready', 'true', { timeout: 30_000 })
-  await expect(page.getByTestId('hud-zone')).toHaveText('Thanh Phong Thôn')
+  await expect(page.getByTestId('hud-zone')).toHaveText('Vân Tê Đảo')
   expect(wavRequestsWhileMuted).toEqual([])
 
+  await seedM10GrandTourAndReload(page)
+  await travelFromVanTeDaoToThachKhe(page)
+  await toggleAutoCombatWithKeyG(page, false)
+
+  // Verify 14/14 Goi A zone titles in RelayTravelModal and strict zero auto-walk on [F] Kim Tuyen Dan Lo.
   await page.getByTestId('btn-open-relays').click()
   const relayModal = page.getByTestId('relay-travel-modal')
   await expect(relayModal).toBeVisible()
-  await expect(relayModal.locator('.zone-block')).toHaveCount(11)
-  for (const title of EXPECTED_11_ZONE_TITLES) {
+  await expect(relayModal.getByTestId('relay-harbor-mode-tabs')).toHaveCount(0)
+  await expect(relayModal.getByTestId('boat-world-map-svg')).toBeVisible()
+  await expect(relayModal.locator('.zone-card')).toHaveCount(14)
+  for (const title of EXPECTED_14_ZONE_TITLES) {
     await expect(relayModal).toContainText(title)
   }
-  await expect(relayModal.locator('[data-testid^="btn-guide-zone-"]')).toHaveCount(10)
+  await expect(relayModal.locator('[data-testid^="btn-guide-zone-"]')).toHaveCount(0)
   await assertCleanVietnamesePanel(relayModal)
-
-  // Multi-hop BFS route to Ngu Doc Giao (no auto-walk!).
-  await page.getByTestId('btn-guide-zone-sect_ngu_doc').click()
+  await page.getByTestId('btn-close-relay-modal').click()
   await expect(relayModal).toHaveCount(0)
-  const windPill = page.getByTestId('hud-guiding-wind-pill')
-  await expect(windPill).toBeVisible()
-  await expect(windPill).toContainText('Ngũ Độc Giáo')
-  await expect(windPill).toContainText('chặng')
-  await assertCleanVietnamesePanel(windPill)
+  await expect(page.getByTestId('hud-guiding-wind-pill')).toHaveCount(0)
 
-  const posBeforeWind1 = (await readWorldDiagnostics(page)).playerPos
-  const tickBeforeWind1 = await readSimTickCount(page)
-  await expect.poll(async () => readSimTickCount(page), { timeout: 10_000 }).toBeGreaterThan(tickBeforeWind1 + 12)
-  const posAfterWind1 = (await readWorldDiagnostics(page)).playerPos
-  expect(posBeforeWind1).not.toBeNull()
-  expect(posAfterWind1).not.toBeNull()
-  expect(Math.hypot(posAfterWind1!.x - posBeforeWind1!.x, posAfterWind1!.y - posBeforeWind1!.y)).toBeLessThan(1)
-  await page.getByTestId('btn-clear-guiding-wind').click()
-  await expect(windPill).toHaveCount(0)
+  const posBeforeWind = (await readWorldDiagnostics(page)).playerPos
+  const tickBeforeWind = await readSimTickCount(page)
+  await page.keyboard.press('KeyF')
+  await expect.poll(async () => readSimTickCount(page), { timeout: 10_000 }).toBeGreaterThan(tickBeforeWind + 12)
+  const posAfterWind = (await readWorldDiagnostics(page)).playerPos
+  expect(posBeforeWind).not.toBeNull()
+  expect(posAfterWind).not.toBeNull()
+  expect(Math.hypot(posAfterWind!.x - posBeforeWind!.x, posAfterWind!.y - posBeforeWind!.y)).toBeLessThan(1)
 
-  // Multi-hop BFS route to Hac Thuy Bien Tran (no auto-walk!).
-  await page.getByTestId('btn-open-relays').click()
-  await page.getByTestId('btn-guide-zone-town_hac_thuy').click()
-  await expect(relayModal).toHaveCount(0)
-  await expect(windPill).toBeVisible()
-  await expect(windPill).toContainText('Hắc Thủy Biên Trấn')
-  await expect(windPill).toContainText('chặng')
-  const posBeforeWind2 = (await readWorldDiagnostics(page)).playerPos
-  const tickBeforeWind2 = await readSimTickCount(page)
-  await expect.poll(async () => readSimTickCount(page), { timeout: 10_000 }).toBeGreaterThan(tickBeforeWind2 + 12)
-  const posAfterWind2 = (await readWorldDiagnostics(page)).playerPos
-  expect(Math.hypot(posAfterWind2!.x - posBeforeWind2!.x, posAfterWind2!.y - posBeforeWind2!.y)).toBeLessThan(1)
-  await page.getByTestId('btn-clear-guiding-wind').click()
+  // 2. 3D Whole-House Bayer Dither Occluder Fade & Silhouette X-Ray behind solid Tap Hoa cottage in zone_starter_courtyard.
+  await waitForLivingZoneLoaded(page, 'zone_starter_courtyard', {
+    expectWater: true,
+    expectGlow: true,
+    minDepthLayers: 60,
+    minNpcs: 6,
+  })
+  await walkWaypointsWithWasd(page, [
+    { x: 2160, y: 870, stopRadius: 30, timeoutMs: 16_000 },
+    { x: 2025, y: 810, stopRadius: 24, timeoutMs: 12_000 },
+    { x: 1935, y: 810, stopRadius: 24, timeoutMs: 10_000 },
+    { x: 1800, y: 720, stopRadius: 24, timeoutMs: 12_000 },
+    { x: 1525, y: 690, stopRadius: 18, timeoutMs: 14_000 },
+  ])
+  const beforeOcclusion = await readOcclusionDiagnostics(page)
+  expect(beforeOcclusion.hasSilhouetteOverlay).toBe(false)
+  expect(beforeOcclusion.isOccluded).toBe(false)
+  expect(beforeOcclusion.minOccludingAlpha).toBeGreaterThanOrEqual(0.95)
 
-  // 2. Traverse multi-tier core sect zones with canvas variance + VRAM eviction checks.
-  await repositionSaveAnchorAndReload(page, 'road_so_cap_giang_nam', 2909, 1073, {
-    realmId: 'great_grandmaster',
-    baseStatValue: 2500,
+  // Walking east behind solid tp_village_cottage_a (1525 -> 1633, 716) triggers 3D Bayer dither fade + silhouette overlay.
+  await walkWithWasdToPoint(page, 1633, 716, { stopRadius: 18, timeoutMs: 8_000 })
+  await expect
+    .poll(async () => {
+      const s = await readOcclusionDiagnostics(page)
+      return s.hasSilhouetteOverlay && s.isOccluded && s.minOccludingAlpha <= 0.65
+    }, { timeout: 8_000 })
+    .toBe(true)
+
+  await walkWithWasdToPoint(page, 1525, 690, { stopRadius: 18, timeoutMs: 8_000 })
+  await expect
+    .poll(async () => {
+      const s = await readOcclusionDiagnostics(page)
+      return !s.hasSilhouetteOverlay && !s.isOccluded && s.minOccludingAlpha >= 0.95
+    }, { timeout: 8_000 })
+    .toBe(true)
+
+  // 3. Traverse multi-tier core sect zones via real relay + portal walks with canvas variance + VRAM eviction checks.
+  await travelRelayFromMainland(page, 'relay_road_so_cap', 'Trường Đình Quan Đạo', 'road_so_cap_giang_nam')
+  const portalToFootThieuLam = (await readWorldDiagnostics(page)).portals.find(
+    (p) => p.targetZoneId === 'foot_thieu_lam',
+  )
+  expect(portalToFootThieuLam).toBeDefined()
+  await walkWaypointsWithWasd(
+    page,
+    [
+      { x: 3420, y: 495, stopRadius: 36, timeoutMs: 18_000 },
+      { x: portalToFootThieuLam!.x, y: portalToFootThieuLam!.y, stopRadius: 34, timeoutMs: 16_000 },
+    ],
+    { abortOnZoneChange: true },
+  )
+
+  await expect(page.getByTestId('hud-zone')).toHaveText('Tung Dương Sơn Lộ', { timeout: 60_000 })
+  await waitForLivingZoneLoaded(page, 'foot_thieu_lam', {
+    expectWater: false,
+    expectGlow: true,
+    minDepthLayers: 50,
+    minNpcs: 0,
   })
   const portalToThieuLam = (await readWorldDiagnostics(page)).portals.find(
     (p) => p.targetZoneId === 'sect_tung_son_thieu_lam',
   )
   expect(portalToThieuLam).toBeDefined()
-  await clickWorldPointOnCanvas(page, portalToThieuLam!.x, portalToThieuLam!.y)
+  await walkWaypointsWithWasd(
+    page,
+    [
+      { x: 1564, y: 700, stopRadius: 48, timeoutMs: 16_000 },
+      { x: portalToThieuLam!.x, y: portalToThieuLam!.y, stopRadius: 34, timeoutMs: 22_000 },
+    ],
+    { abortOnZoneChange: true },
+  )
 
-  await expect(page.getByTestId('hud-zone')).toHaveText('Chùa Thiếu Lâm Tự', { timeout: 25_000 })
+  await expect(page.getByTestId('hud-zone')).toHaveText('Thiếu Lâm Tự', { timeout: 60_000 })
   const thieuLamDiag = await waitForLivingZoneLoaded(page, 'sect_tung_son_thieu_lam', {
     expectWater: false,
     expectGlow: true,
     minDepthLayers: 60,
     minNpcs: 5,
   })
-  assertVramEvictedPreviousZones(thieuLamDiag, 'sect_tung_son_thieu_lam', ['road_so_cap_giang_nam', 'thanh_phong_thon'])
+  assertVramEvictedPreviousZones(thieuLamDiag, 'sect_tung_son_thieu_lam', ['foot_thieu_lam', 'road_so_cap_giang_nam', 'thanh_phong_thon'])
   await assertCanvasRenderedWithVariance(page)
 
-  await repositionSaveAnchorAndReload(page, 'road_so_cap_giang_nam', 2767, 1588, {
-    realmId: 'great_grandmaster',
-    baseStatValue: 2500,
-  })
+  await travelRelayFromMainland(page, 'relay_road_so_cap', 'Trường Đình Quan Đạo', 'road_so_cap_giang_nam')
   const portalToCaiBang = (await readWorldDiagnostics(page)).portals.find(
     (p) => p.targetZoneId === 'sect_cai_bang',
   )
   expect(portalToCaiBang).toBeDefined()
-  await clickWorldPointOnCanvas(page, portalToCaiBang!.x, portalToCaiBang!.y)
+  await walkWaypointsWithWasd(
+    page,
+    [
+      { x: 3150, y: 1350, stopRadius: 42, timeoutMs: 14_000 },
+      { x: 2925, y: 1140, stopRadius: 36, timeoutMs: 14_000 },
+      { x: 2610, y: 1095, stopRadius: 36, timeoutMs: 14_000 },
+      { x: 2220, y: 1095, stopRadius: 28, timeoutMs: 16_000 },
+      { x: 1935, y: 1665, stopRadius: 36, timeoutMs: 18_000 },
+      { x: portalToCaiBang!.x, y: portalToCaiBang!.y, stopRadius: 34, timeoutMs: 16_000 },
+    ],
+    { abortOnZoneChange: true },
+  )
 
-  await expect(page.getByTestId('hud-zone')).toHaveText('Cái Bang Tổng Đà', { timeout: 25_000 })
+  await expect(page.getByTestId('hud-zone')).toHaveText('Cái Bang · Động Đình Đà', { timeout: 60_000 })
   const caiBangDiag = await waitForLivingZoneLoaded(page, 'sect_cai_bang', {
     expectWater: false,
     expectGlow: true,
@@ -621,17 +759,24 @@ test('M10 complete world release: 11/11 Relay & Guiding Wind, multi-tier core se
   assertVramEvictedPreviousZones(caiBangDiag, 'sect_cai_bang', ['road_so_cap_giang_nam', 'sect_tung_son_thieu_lam'])
   await assertCanvasRenderedWithVariance(page)
 
-  await repositionSaveAnchorAndReload(page, 'road_hiem_dia_tay_nam', 2451, 1866, {
-    realmId: 'great_grandmaster',
-    baseStatValue: 2500,
-  })
+  await travelRelayFromMainland(page, 'relay_road_hiem_dia_tay_nam', 'Thất Bàn Sơn Đạo', 'road_hiem_dia_tay_nam')
   const portalToDaoHoa = (await readWorldDiagnostics(page)).portals.find(
     (p) => p.targetZoneId === 'sect_dao_hoa_dao',
   )
   expect(portalToDaoHoa).toBeDefined()
-  await clickWorldPointOnCanvas(page, portalToDaoHoa!.x, portalToDaoHoa!.y)
+  await walkWaypointsWithWasd(
+    page,
+    [
+      { x: 1845, y: 1680, stopRadius: 42, timeoutMs: 14_000 },
+      { x: 2235, y: 1680, stopRadius: 24, timeoutMs: 14_000 },
+      { x: 2295, y: 1725, stopRadius: 22, timeoutMs: 12_000 },
+      { x: 2550, y: 1875, stopRadius: 36, timeoutMs: 14_000 },
+      { x: portalToDaoHoa!.x, y: portalToDaoHoa!.y, stopRadius: 34, timeoutMs: 18_000 },
+    ],
+    { abortOnZoneChange: true },
+  )
 
-  await expect(page.getByTestId('hud-zone')).toHaveText('Đào Hoa Đảo', { timeout: 25_000 })
+  await expect(page.getByTestId('hud-zone')).toHaveText('Đào Hoa Đảo', { timeout: 60_000 })
   const daoHoaDiag = await waitForLivingZoneLoaded(page, 'sect_dao_hoa_dao', {
     expectWater: true,
     expectGlow: true,
@@ -641,17 +786,110 @@ test('M10 complete world release: 11/11 Relay & Guiding Wind, multi-tier core se
   assertVramEvictedPreviousZones(daoHoaDiag, 'sect_dao_hoa_dao', ['road_hiem_dia_tay_nam', 'sect_cai_bang'])
   await assertCanvasRenderedWithVariance(page)
 
-  await repositionSaveAnchorAndReload(page, 'town_hac_thuy', 4209, 1429, {
-    realmId: 'great_grandmaster',
-    baseStatValue: 2500,
+  // Exit Dao Hoa Dao via south portal back to That Ban Son Dao for Tier 3 Unlimited gather + Tier 3 live combat.
+  const portalToHiemDiaFromDaoHoa = (await readWorldDiagnostics(page)).portals.find(
+    (p) => p.targetZoneId === 'road_hiem_dia_tay_nam',
+  )
+  expect(portalToHiemDiaFromDaoHoa).toBeDefined()
+  await walkWithWasdToPoint(page, portalToHiemDiaFromDaoHoa!.x, portalToHiemDiaFromDaoHoa!.y, {
+    stopRadius: 34,
+    abortOnZoneChange: true,
   })
+  if ((await page.getByTestId('hud-zone').innerText()).trim() !== 'Thất Bàn Sơn Đạo') {
+    await page.keyboard.press('KeyE')
+  }
+  await expect(page.getByTestId('hud-zone')).toHaveText('Thất Bàn Sơn Đạo', { timeout: 60_000 })
+  await waitForLivingZoneLoaded(page, 'road_hiem_dia_tay_nam', {
+    expectWater: true,
+    expectGlow: true,
+    minDepthLayers: 50,
+    minNpcs: 3,
+    minEnemies: 3,
+  })
+
+  // 4. Tier 3 Dai Tong Su world [E] gathering (0 Stamina Unlimited) & live combat (0 gear drops).
+  await walkWaypointsWithWasd(page, [
+    { x: 2295, y: 1740, stopRadius: 24, timeoutMs: 12_000 },
+    { x: 2280, y: 1710, stopRadius: 20, timeoutMs: 10_000 },
+    { x: 2280, y: 1545, stopRadius: 24, timeoutMs: 12_000 },
+    { x: 2520, y: 1440, stopRadius: 32, timeoutMs: 12_000 },
+    { x: 2732, y: 1381, stopRadius: 48, timeoutMs: 14_000 },
+  ])
+  await saveProgressViaSettings(page)
+  const saveBeforeSharedGather = await readSavedM10Envelope(page)
+  const staminaBeforeGather = saveBeforeSharedGather.slices.player.staminaCurrent
+  const goThoBeforeShared = saveBeforeSharedGather.slices.equipment?.materials?.go_tho ?? 0
+
+  await page.keyboard.press('KeyE')
+  await expect
+    .poll(async () => {
+      await saveProgressViaSettings(page)
+      return (await readSavedM10Envelope(page)).slices.equipment?.materials?.go_tho ?? 0
+    }, { timeout: 15_000, intervals: [1500] })
+    .toBe(goThoBeforeShared + 3)
+  const saveAfterSharedGather = await readSavedM10Envelope(page)
+  expect(saveAfterSharedGather.slices.equipment?.materials?.o_dau ?? 0).toBeGreaterThanOrEqual(2)
+  expect(saveAfterSharedGather.slices.equipment?.materials?.nhan_sam ?? 0).toBeGreaterThanOrEqual(2)
+  expect(saveAfterSharedGather.slices.player.staminaCurrent).toBeGreaterThanOrEqual(staminaBeforeGather)
+
+  // Live Tier 3 combat at spawn_road_hiem_dia_bandit_1 (2172, 1251) -> bounded combatExp gain, strictly 0 gear drops.
+  await walkWaypointsWithWasd(page, [
+    { x: 2385, y: 1440, stopRadius: 32, timeoutMs: 14_000 },
+    { x: 2175, y: 1620, stopRadius: 24, timeoutMs: 12_000 },
+    { x: 1920, y: 1620, stopRadius: 24, timeoutMs: 12_000 },
+    { x: 1830, y: 1500, stopRadius: 24, timeoutMs: 10_000 },
+    { x: 1830, y: 1305, stopRadius: 24, timeoutMs: 12_000 },
+    { x: 1935, y: 1275, stopRadius: 24, timeoutMs: 10_000 },
+    { x: 2172, y: 1251, stopRadius: 48, timeoutMs: 14_000 },
+  ])
+  await saveProgressViaSettings(page)
+  const beforeCombatSave = await readSavedM10Envelope(page)
+  expect(beforeCombatSave.slices.player.realmId).toBe('great_grandmaster')
+  const combatExpBefore = Math.max(beforeCombatSave.slices.player.combatExp, await readHeaderCurrency(page, 'combat-exp'))
+  const bagCountBefore = beforeCombatSave.slices.equipment?.bag.length ?? 0
+
+  await toggleAutoCombatWithKeyG(page, true)
+  await expect
+    .poll(async () => readHeaderCurrency(page, 'combat-exp'), { timeout: 30_000 })
+    .toBeGreaterThan(combatExpBefore)
+  await toggleAutoCombatWithKeyG(page, false)
+
+  await saveProgressViaSettings(page)
+  const combatSnapshotSave = await readSavedM10Envelope(page)
+  expect(combatSnapshotSave.slices.player.combatExp).toBeGreaterThan(combatExpBefore)
+  expect(combatSnapshotSave.slices.equipment?.bag.length ?? 0).toBe(bagCountBefore)
+  expect(Object.keys(combatSnapshotSave.slices.equipment ?? {}).some((k) => k.endsWith('Rolls'))).toBe(false)
+
+  // Travel O Nham Bien Tran -> Ngu Doc Giao -> verify VRAM eviction + variance + Contested [E] gathering.
+  await travelRelayFromMainland(page, 'relay_town_hac_thuy', 'Ô Nham Biên Trấn', 'town_hac_thuy')
   const portalToNguDoc = (await readWorldDiagnostics(page)).portals.find(
     (p) => p.targetZoneId === 'sect_ngu_doc',
   )
   expect(portalToNguDoc).toBeDefined()
-  await clickWorldPointOnCanvas(page, portalToNguDoc!.x, portalToNguDoc!.y)
+  await walkWaypointsWithWasd(
+    page,
+    [
+      { x: 495, y: 1695, stopRadius: 24, timeoutMs: 10_000 },
+      { x: 495, y: 1545, stopRadius: 22, timeoutMs: 12_000 },
+      { x: 810, y: 1500, stopRadius: 32, timeoutMs: 14_000 },
+      { x: 1050, y: 1485, stopRadius: 32, timeoutMs: 14_000 },
+      { x: 1365, y: 1485, stopRadius: 24, timeoutMs: 14_000 },
+      { x: 1440, y: 1560, stopRadius: 20, timeoutMs: 12_000 },
+      { x: 1905, y: 1560, stopRadius: 22, timeoutMs: 16_000 },
+      { x: 1905, y: 1620, stopRadius: 20, timeoutMs: 10_000 },
+      { x: 1965, y: 1620, stopRadius: 20, timeoutMs: 10_000 },
+      { x: 2025, y: 1650, stopRadius: 24, timeoutMs: 10_000 },
+      { x: 3120, y: 1650, stopRadius: 32, timeoutMs: 22_000 },
+      { x: 3150, y: 1680, stopRadius: 24, timeoutMs: 10_000 },
+      { x: 3480, y: 1680, stopRadius: 30, timeoutMs: 14_000 },
+      { x: 3720, y: 1470, stopRadius: 24, timeoutMs: 14_000 },
+      { x: 3795, y: 1455, stopRadius: 24, timeoutMs: 10_000 },
+      { x: portalToNguDoc!.x, y: portalToNguDoc!.y, stopRadius: 34, timeoutMs: 18_000 },
+    ],
+    { abortOnZoneChange: true },
+  )
 
-  await expect(page.getByTestId('hud-zone')).toHaveText('Ngũ Độc Giáo', { timeout: 25_000 })
+  await expect(page.getByTestId('hud-zone')).toHaveText('Ngũ Độc Giáo', { timeout: 60_000 })
   const nguDocDiag = await waitForLivingZoneLoaded(page, 'sect_ngu_doc', {
     expectWater: true,
     expectGlow: true,
@@ -661,154 +899,54 @@ test('M10 complete world release: 11/11 Relay & Guiding Wind, multi-tier core se
   assertVramEvictedPreviousZones(nguDocDiag, 'sect_ngu_doc', ['town_hac_thuy', 'sect_dao_hoa_dao'])
   await assertCanvasRenderedWithVariance(page)
 
-  // 3. 3D Whole-House Bayer Dither Occluder Fade & Silhouette X-Ray behind solid Wutong pavilion in thanh_phong_thon.
-  await repositionSaveAnchorAndReload(page, 'zone_starter_courtyard', 1466, 931, {
-    realmId: 'great_grandmaster',
-    baseStatValue: 2500,
-  })
-  await expect(page.getByTestId('hud-zone')).toHaveText('Thanh Phong Thôn')
-  await waitForLivingZoneLoaded(page, 'zone_starter_courtyard', {
-    expectWater: true,
-    expectGlow: true,
-    minDepthLayers: 60,
-    minNpcs: 6,
-  })
-  const beforeOcclusion = await readOcclusionDiagnostics(page)
-  expect(beforeOcclusion.hasSilhouetteOverlay).toBe(false)
-  expect(beforeOcclusion.isOccluded).toBe(false)
-  expect(beforeOcclusion.minOccludingAlpha).toBeGreaterThanOrEqual(0.95)
-
-  // Walking east behind solid building SM_xsc_caopeng003 (1466 -> 1577, 931) triggers 3D Bayer dither fade + silhouette overlay.
-  await page.keyboard.down('KeyD')
-  try {
-    await expect
-      .poll(async () => (await readOcclusionDiagnostics(page)).playerPos?.x ?? 0, { timeout: 8_000 })
-      .toBeGreaterThanOrEqual(1570)
-  } finally {
-    await page.keyboard.up('KeyD')
-  }
+  await walkWithWasdToPoint(page, 2187, 1471, { stopRadius: 48, timeoutMs: 18_000 })
+  await saveProgressViaSettings(page)
+  const beforeContestedSave = await readSavedM10Envelope(page)
+  const staminaBeforeContested = beforeContestedSave.slices.player.staminaCurrent
+  const herbBeforeContested = beforeContestedSave.slices.equipment?.materials?.doan_truong_thao ?? 0
+  await page.keyboard.press('KeyE')
   await expect
     .poll(async () => {
-      const s = await readOcclusionDiagnostics(page)
-      return s.hasSilhouetteOverlay && s.isOccluded && s.minOccludingAlpha <= 0.65
-    }, { timeout: 8_000 })
-    .toBe(true)
-
-  await page.keyboard.down('KeyA')
-  try {
-    await expect
-      .poll(async () => (await readOcclusionDiagnostics(page)).playerPos?.x ?? 9999, { timeout: 8_000 })
-      .toBeLessThanOrEqual(1480)
-  } finally {
-    await page.keyboard.up('KeyA')
-  }
-  await expect
-    .poll(async () => {
-      const s = await readOcclusionDiagnostics(page)
-      return !s.hasSilhouetteOverlay && !s.isOccluded && s.minOccludingAlpha >= 0.95
-    }, { timeout: 8_000 })
-    .toBe(true)
-
-  // 4. Tier 3 Dai Tong Su gathering (0 Stamina Unlimited + Contested nodes) & live combat (0 gear drops) + F5 parity.
-  await page.getByTestId('btn-drawer-heart_methods').click()
-  const hmPanel = page.getByTestId('heart-method-panel')
-  await expect(hmPanel).toBeVisible()
-  await page.getByTestId('hm-tab-profession').click()
-  await page.getByTestId('btn-learn-profession-profession_moc_lam_nong').click()
-  await page.getByTestId('btn-equip-profession-profession_moc_lam_nong').click()
-  await assertCleanVietnamesePanel(hmPanel)
-  await page.getByTestId('btn-close-m2-drawer').click()
-
-  await repositionSaveAnchorAndReload(page, 'road_hiem_dia_tay_nam', 2732, 1381, {
-    realmId: 'great_grandmaster',
-    baseStatValue: 2500,
-  })
-  await page.getByTestId('btn-save-now').click()
-  const saveBeforeSharedGather = await readSavedM10Envelope(page)
-  const staminaBeforeGather = saveBeforeSharedGather.slices.player.staminaCurrent
-  const goThoBeforeShared = saveBeforeSharedGather.slices.equipment?.materials?.go_tho ?? 0
-
-  await page.getByTestId('btn-drawer-profession_market').click()
-  const pmPanel = page.getByTestId('profession-market-panel')
-  await expect(pmPanel).toBeVisible()
-  await page.getByTestId('m4-tab-nodes').click()
-  await expect(pmPanel).toContainText('0 Thể Lực')
-  await assertCleanVietnamesePanel(pmPanel)
-  await page.getByTestId('btn-harvest-node-node_road_hiem_dia_wood_unlimited').click()
-  await page.getByTestId('btn-close-m2-drawer').click()
-  await page.getByTestId('btn-save-now').click()
-  const saveAfterSharedGather = await readSavedM10Envelope(page)
-  expect(saveAfterSharedGather.slices.equipment?.materials?.go_tho ?? 0).toBe(goThoBeforeShared + 4)
-  expect(saveAfterSharedGather.slices.player.staminaCurrent).toBeGreaterThanOrEqual(staminaBeforeGather)
-
-  await repositionSaveAnchorAndReload(page, 'sect_ngu_doc', 2187, 1471, {
-    realmId: 'great_grandmaster',
-    baseStatValue: 2500,
-  })
-  const staminaBeforeContested = (await readSavedM10Envelope(page)).slices.player.staminaCurrent
-  await page.getByTestId('btn-drawer-profession_market').click()
-  await page.getByTestId('m4-tab-nodes').click()
-  const coDuocBeforeContested = (await readSavedM10Envelope(page)).slices.equipment?.materials?.co_duoc_lieu ?? 0
-  await page.getByTestId('btn-harvest-node-node_ngu_doc_venom_herb_contested').click()
-  await expect
-    .poll(async () => (await readSavedM10Envelope(page)).slices.equipment?.materials?.co_duoc_lieu ?? 0, { timeout: 5_000 })
-    .toBe(coDuocBeforeContested + 4)
+      await saveProgressViaSettings(page)
+      return (await readSavedM10Envelope(page)).slices.equipment?.materials?.doan_truong_thao ?? 0
+    }, { timeout: 15_000, intervals: [1500] })
+    .toBe(herbBeforeContested + 3)
   const afterContestedHarvest = await readSavedM10Envelope(page)
-  expect(afterContestedHarvest.slices.equipment?.materials?.hat_giong_duoc ?? 0).toBeGreaterThanOrEqual(3)
+  expect(afterContestedHarvest.slices.equipment?.materials?.man_da_la ?? 0).toBeGreaterThanOrEqual(3)
   expect(afterContestedHarvest.slices.player.staminaCurrent).toBeGreaterThanOrEqual(staminaBeforeContested)
   expect(
     afterContestedHarvest.slices.professionEconomy?.contestedNodeReadyAtMs?.node_ngu_doc_venom_herb_contested ?? 0,
   ).toBeGreaterThan(0)
-  // Second immediate click on contested node must enforce cooldown without duplicating yield.
-  await page.getByTestId('btn-harvest-node-node_ngu_doc_venom_herb_contested').click()
-  await page.getByTestId('btn-close-m2-drawer').click()
-  await page.getByTestId('btn-save-now').click()
-  expect((await readSavedM10Envelope(page)).slices.equipment?.materials?.co_duoc_lieu ?? 0).toBe(coDuocBeforeContested + 4)
+  // Second immediate [E] on contested node must enforce cooldown without duplicating yield.
+  await page.keyboard.press('KeyE')
+  await saveProgressViaSettings(page)
+  expect((await readSavedM10Envelope(page)).slices.equipment?.materials?.doan_truong_thao ?? 0).toBe(herbBeforeContested + 3)
 
-  // Live Tier 3 combat at spawn_road_hiem_dia_bandit_1 (2172, 1251) -> bounded combatExp gain, strictly 0 gear drops.
-  await repositionSaveAnchorAndReload(page, 'road_hiem_dia_tay_nam', 2172, 1251, {
-    realmId: 'great_grandmaster',
-    baseStatValue: 3500,
-  })
-  await expect(page.getByTestId('hud-realm')).toHaveText('Đại Tông Sư')
-  await page.getByTestId('btn-save-now').click()
-  const beforeCombatSave = await readSavedM10Envelope(page)
-  const combatExpBefore = beforeCombatSave.slices.player.combatExp
-  const bagCountBefore = beforeCombatSave.slices.equipment?.bag.length ?? 0
-
-  await page.getByTestId('btn-toggle-auto').click()
-  await expect
-    .poll(
-      async () => {
-        const text = await page.getByTestId('hud-combat-vitals').innerText()
-        const match = /Thực Chiến:\s*(\d+)/.exec(text)
-        return match ? Number(match[1]) : 0
-      },
-      { timeout: 15_000 },
-    )
-    .toBeGreaterThan(combatExpBefore)
-  await page.getByTestId('btn-toggle-auto').click()
-
-  await page.getByTestId('btn-save-now').click()
-  await expect(page.getByTestId('btn-save-now')).toHaveText('Đã Lưu')
+  await saveProgressViaSettings(page)
   const beforeReloadSave = await readSavedM10Envelope(page)
-  expect(beforeReloadSave.slices.player.combatExp).toBeGreaterThan(combatExpBefore)
-  expect(beforeReloadSave.slices.equipment?.bag.length ?? 0).toBe(bagCountBefore)
-  expect(Object.keys(beforeReloadSave.slices.equipment ?? {}).some((k) => k.endsWith('Rolls'))).toBe(false)
 
+  // Law 4 Home-Spawn on F5 reload: always restores into Van Te Dao (tieu_vien_gia_vien) with full progression parity.
   await page.reload()
+  await enterWorldFromAuth(page)
+  await waitForWorldReady(page, 45_000)
   await ensureMutedAtBootOrReload(page)
-  await expect(page.locator('.wuxia-status')).toHaveAttribute('data-ready', 'true', { timeout: 30_000 })
   await expect(page.getByTestId('offline-report-modal')).toHaveCount(0)
-  await expect(page.getByTestId('hud-zone')).toHaveText('Quan Đạo Hiểm Địa Tây Nam')
+  await expect(page.getByTestId('hud-zone')).toHaveText('Vân Tê Đảo')
+
+  await saveProgressViaSettings(page)
   const afterReloadSave = await readSavedM10Envelope(page)
+  expect(afterReloadSave.slices.world.currentZoneId).toBe('tieu_vien_gia_vien')
   expect(afterReloadSave.slices.player.combatExp).toBe(beforeReloadSave.slices.player.combatExp)
-  expect(afterReloadSave.slices.equipment?.materials?.co_duoc_lieu).toBe(
-    beforeReloadSave.slices.equipment?.materials?.co_duoc_lieu,
+  expect(afterReloadSave.slices.equipment?.materials?.doan_truong_thao).toBe(
+    beforeReloadSave.slices.equipment?.materials?.doan_truong_thao,
   )
   expect(afterReloadSave.slices.equipment?.bag.length ?? 0).toBe(bagCountBefore)
 
+  const toggle = page.getByTestId('home-dock-master-toggle')
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
   await assertCleanVietnamesePanel(page.getByTestId('hud-m2-toolbar'))
+  await toggle.click()
   expect(wavRequestsWhileMuted).toEqual([])
   expect(errors).toEqual([])
   expect(failedAssetRequests).toEqual([])

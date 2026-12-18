@@ -14,7 +14,6 @@ import { describe, expect, it } from 'vitest'
 import { STARTER_ZONE_SPAWNS, WAVE1_ENEMY_TEMPLATES } from '../../data/enemies/wave1Mobs'
 import { STARTER_ZONE_DEF, STARTER_ZONE_GROUND_MANIFEST, STARTER_ZONE_ID } from '../../data/maps/starterZoneManifest'
 import { VO_MON_SKILL_BY_SLOT } from '../../data/martial-arts/voMonBasicKit'
-import { CANONICAL_REACTIONS } from '../../data/reaction/ReactionDefinitions'
 import { createDefaultCombatSlice } from '../../services/save/slices/combatSlice'
 import { createDefaultPlayerSlice } from '../../services/save/slices/playerSlice'
 import { createDefaultWorldSlice } from '../../services/save/slices/worldSlice'
@@ -51,6 +50,7 @@ function createThaiCucHarness(options?: {
   readonly equipSword?: boolean
   readonly mobs?: readonly MobSpecInput[]
   readonly selectInitialTarget?: boolean
+  readonly origin?: { readonly x: number; readonly y: number }
 }) {
   const playerSlice = createDefaultPlayerSlice()
   playerSlice.sectId = 'vo_dang'
@@ -58,12 +58,13 @@ function createThaiCucHarness(options?: {
 
   const worldSlice = createDefaultWorldSlice()
   worldSlice.currentZoneId = STARTER_ZONE_ID
-  const origin = { ...STARTER_ZONE_DEF.safeSpawn }
+  const origin = options?.origin ? { ...options.origin } : { ...STARTER_ZONE_DEF.safeSpawn }
   worldSlice.position = { ...origin }
 
   const combatSlice = createDefaultCombatSlice()
   combatSlice.equippedCombatKitId = THAI_CUC_BOX_ID
   combatSlice.autoCombatEnabled = false
+  combatSlice.autoCastBySlot.auto = false
 
   const progression = createDefaultProgressionSlice()
   progression.ownedCombatHeartMethodIds.push(THAI_CUC_BOX_ID)
@@ -91,7 +92,6 @@ function createThaiCucHarness(options?: {
   const runtime = new WorldCombatRuntime({
     catalog: {
       skillsBySlot: VO_MON_SKILL_BY_SLOT,
-      reactionDefs: CANONICAL_REACTIONS,
       getSpawnsForZone: () =>
         mobs.map((m) => ({
           ...baseSpawn,
@@ -164,6 +164,16 @@ function createThaiCucHarness(options?: {
     origin,
     stepSec,
     getSnap,
+    equipSlotQParry: (skillId: string) => {
+      runtime.setM2Context({
+        progression,
+        equipment,
+        sect,
+        sectRegistry,
+        xinfaLoadout: { slotQ: skillId },
+        xinfaLearnedSkillIds: [skillId],
+      })
+    },
     castSlot: (slotId: 'auto' | 'special' | 'agile' | 'ultimate', aimPoint?: { x: number; y: number }) =>
       runtime.dispatchCommand(
         { kind: 'cast_skill', slotId, ...(aimPoint ? { aimPoint } : {}) },
@@ -249,15 +259,15 @@ describe('Vo Dang #1: Thai Cuc Vo Chieu (wudang_thai_cuc_vo_chieu)', () => {
     expect(cleaveSnap.enemies[0]!.hp).toBeLessThan(hp0)
     expect(cleaveVfx.some((e) => e.burstKind === 'vd_lac_anh_cleave_taiji')).toBe(true)
 
-    // Pressing [Q] Parry before f07 cleanly cancels pending vd_lac_anh_open_taiji (advance past 1.56s cadence first)!
+    // Casting [Space] Agile before f07 Force-Cancels pending vd_lac_anh_open_taiji & vd_lac_anh_cleave_taiji cleanly!
     h.stepSec(0.6)
-    const hpBeforeCancel = h.getSnap().enemies[0]!.hp
     h.castSlot('auto')
     h.stepSec(0.1)
-    h.runtime.dispatchCommand({ kind: 'parry' }, h.playerSlice, h.worldSlice, h.combatSlice, 4000)
-    const { snap: afterCancelSnap, vfxEvents: afterCancelVfx } = h.stepSec(0.95)
-    expect(afterCancelSnap.enemies[0]!.hp).toBe(hpBeforeCancel)
+    expect(h.getSnap().player.activeAnimClip).toBe('attack_vd_lac_anh_022')
+    h.castSlot('agile')
+    const { vfxEvents: afterCancelVfx } = h.stepSec(0.95)
     expect(afterCancelVfx.some((e) => e.burstKind === 'vd_lac_anh_open_taiji')).toBe(false)
+    expect(afterCancelVfx.some((e) => e.burstKind === 'vd_lac_anh_cleave_taiji')).toBe(false)
   })
 
   it('guarantees nhieu_chi_nhu_kiem cadence >= 1.50s clip duration so Cast #2 replays full sword-raise animation from f00', () => {
@@ -293,6 +303,7 @@ describe('Vo Dang #1: Thai Cuc Vo Chieu (wudang_thai_cuc_vo_chieu)', () => {
 
   it('allows [3] E Luu Van free-directional multi-charge dashes with 0 selected target and blooms foot Taiji on enemies glided past', () => {
     const h = createThaiCucHarness({
+      origin: { x: 2050, y: 1440 },
       mobs: [
         { id: 'mob_1', dx: 62, dy: 0 },
         { id: 'mob_2', dx: 118, dy: 0 },
@@ -307,7 +318,8 @@ describe('Vo Dang #1: Thai Cuc Vo Chieu (wudang_thai_cuc_vo_chieu)', () => {
 
     h.castSlot('agile', { x: h.origin.x + 220, y: h.origin.y })
     const { snap: sAfterDash1, vfxEvents } = h.stepSec(0.45)
-    expect(sAfterDash1.player.x).toBeGreaterThan(h.origin.x + 100)
+    // 156px @46 = 3.39m E/W glide in STARTER_ZONE_DEF (46.0 px/m).
+    expect(sAfterDash1.player.x).toBeGreaterThan(h.origin.x + 135)
     expect(sAfterDash1.skillSlots.find((sl) => sl.slotId === 'agile')!.charges).toBe(2)
 
     const footTaiChiEvents = vfxEvents.filter((e) => e.burstKind === 'vd_luu_van_foot_tai_chi')
@@ -315,6 +327,7 @@ describe('Vo Dang #1: Thai Cuc Vo Chieu (wudang_thai_cuc_vo_chieu)', () => {
 
     h.castSlot('agile', { x: sAfterDash1.player.x, y: sAfterDash1.player.y + 200 })
     const { snap: sAfterDash2 } = h.stepSec(0.45)
+    // 156px @46 = 3.39m -> 96.7px N/S in STARTER_ZONE_DEF (46.0 * 0.62 px/m).
     expect(sAfterDash2.player.y).toBeGreaterThan(sAfterDash1.player.y + 80)
     expect(sAfterDash2.skillSlots.find((sl) => sl.slotId === 'agile')!.charges).toBe(1)
 
@@ -429,5 +442,26 @@ describe('Vo Dang #1: Thai Cuc Vo Chieu (wudang_thai_cuc_vo_chieu)', () => {
       detonateVfx.push(...res.vfxEvents)
     }
     expect(detonateVfx.some((e) => e.burstKind === 'vd_thai_cuc_quy_nhat')).toBe(true)
+  })
+
+  it('auto-combat approaches a North target on [1] nhieu_chi_nhu_kiem into 3D circular standoff (0.62x Y) and lands hits without stalling', () => {
+    const h = createThaiCucHarness({
+      mobs: [{ id: 'north_dummy', dx: 0, dy: -115, isImmortalDummy: true }],
+      selectInitialTarget: true,
+    })
+    h.combatSlice.autoCombatEnabled = true
+    h.combatSlice.autoCastBySlot = { auto: true, special: false, agile: false, ultimate: false }
+    const dummy0 = h.getSnap().enemies[0]!
+    const startDist = Math.abs(dummy0.y - h.getSnap().player.y)
+    expect(startDist).toBe(115)
+
+    const { snap, vfxEvents } = h.stepSec(3.2)
+    const endDy = Math.abs(snap.enemies[0]!.y - snap.player.y)
+    // In zone_starter_courtyard (pxPerMeter = 46.0, WORLD_25D_GROUND_Y_RATIO = 0.62):
+    // 1.76m * 0.96 * 46.0 * 0.62 = 48.20px N/S standoff.
+    expect(endDy).toBeGreaterThanOrEqual(38)
+    expect(endDy).toBeLessThanOrEqual(56)
+    expect(vfxEvents.some((e) => e.burstKind === 'vd_lac_anh_cleave_taiji')).toBe(true)
+    expect(vfxEvents.some((e) => e.burstKind === 'damage' || e.burstKind === 'crit')).toBe(true)
   })
 })

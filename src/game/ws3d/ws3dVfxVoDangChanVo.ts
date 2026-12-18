@@ -5,6 +5,7 @@
 import * as THREE from 'three'
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js'
 import type { SkillVfxEvent, WorldProjectileVisualState } from '@/core/contracts/worldRuntime'
+import { getShared1x1WhiteTexture, swapWs3dMaterialMap } from './ws3dMaterialPolicy'
 import type { Ws3dCoordMapper } from './ws3dProtoSchema'
 import type { Ws3dVfxAssetBank } from './ws3dVfxAssetBank'
 import { setThatTinhZonePredicateForBank } from './ws3dVfxDecals'
@@ -18,6 +19,12 @@ const PLUNGE_SWORD_POOL_SIZE = 24
 const RING_FX_POOL_SIZE = 36
 const DIPPER_LINK_WIDTH_M = 0.22
 const PIERCE_WIDTH_M = 0.32
+const CHAN_VO_FINGER_LAUNCH_PRESETS: ReadonlySet<string> = new Set([
+  'vd_cv_kc1_finger_launch', 'vd_cv_kiem_chi_launch', 'vd_cv_flying_sword_bolt',
+])
+const CHAN_VO_TRIGRAM_SPARK_PRESETS: ReadonlySet<string> = new Set([
+  'vd_cv_bagua_trigram_lit', 'vd_cv_trigram_lit', 'vd_cv_trigram_spark', 'vd_cv_star_mark',
+])
 
 // Authentic 7-Star Big Dipper (Bac Dau That Tinh spoon: 4-star bowl 0..3 + 3-star handle 4..6) inside R=2.565m.
 export const BIG_DIPPER_STAR_OFFSETS_XZ: readonly (readonly [number, number])[] = [
@@ -46,8 +53,8 @@ void main() {
 
 function createNormalBasicMat(color: number, map?: THREE.Texture, depthWrite = false): THREE.MeshBasicMaterial {
   return new THREE.MeshBasicMaterial({
-    ...(map ? { map } : {}), color, transparent: true, opacity: 0,
-    depthWrite, side: THREE.DoubleSide, blending: THREE.NormalBlending, toneMapped: false,
+    map: map ?? getShared1x1WhiteTexture(), color, transparent: true, opacity: 0,
+    depthWrite, side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.NormalBlending, toneMapped: false,
   })
 }
 
@@ -306,7 +313,7 @@ export class Ws3dVoDangChanVoVfxController {
       slot.swordMesh.geometry = this.assetBank.getCustomMeshGeometry('flying_sword_dao')
       slot.swordMesh.visible = true
     }
-    if (!(trailTex instanceof THREE.DataTexture) && slot.trailMat.map !== trailTex) { slot.trailMat.map = trailTex; slot.trailMat.needsUpdate = true }
+    if (!(trailTex instanceof THREE.DataTexture)) swapWs3dMaterialMap(slot.trailMat, trailTex)
     slot.swordMat.uniforms.uOpacity!.value = 0.98; slot.trailMat.opacity = 0.84
     for (const m of slot.clonedMaterials) { m.color.setHex(0xeafffc); m.opacity = 0.98 }
     slot.group.position.set(pos.wx, groundHeightFn(pos.wx, pos.wz) + 1.16, pos.wz)
@@ -319,7 +326,7 @@ export class Ws3dVoDangChanVoVfxController {
     this.impulseFn = ctx.onImpulse; this.nightFactor = ctx.nightFactor
     const yawRad = -evt.rotationRad + Math.PI * 0.5
 
-    if (burst === 'vd_cv_kc1_finger_launch' || burst === 'vd_cv_kiem_chi_launch' || presetId === 'vd_cv_kc1_finger_launch' || presetId === 'vd_cv_kiem_chi_launch' || presetId === 'vd_cv_flying_sword_bolt') {
+    if (CHAN_VO_FINGER_LAUNCH_PRESETS.has(burst) || CHAN_VO_FINGER_LAUNCH_PRESETS.has(presetId)) {
       const fx = ctx.heroWx + Math.sin(yawRad) * 0.68; const fz = ctx.heroWz + Math.cos(yawRad) * 0.68
       this.spawnRing('billboard', 'tex_hit_spark_cross', 0x9cfaf0, fx, ctx.heroY + 1.32, ctx.heroY + 1.32, fz, 0, 0, 0.36, 0.78, 0, 0.16, 1.8, 0.94)
       this.spawnRing('ribbon', 'tex_vd_luu_van_ribbon', 0xdffefa, fx, ctx.heroY + 1.28, ctx.heroY + 1.32, fz, yawRad, 0, 1.05, 1.85, 0, 0.2, 0, 0.88)
@@ -332,9 +339,11 @@ export class Ws3dVoDangChanVoVfxController {
       ctx.onImpulse(10, 1.4)
       return true
     }
-    if (burst === 'vd_cv_bagua_trigram_lit' || burst === 'vd_cv_trigram_lit' || burst === 'vd_cv_trigram_spark' || presetId === 'vd_cv_bagua_trigram_lit' || presetId === 'vd_cv_trigram_lit' || presetId === 'vd_cv_trigram_spark') {
+    if (CHAN_VO_TRIGRAM_SPARK_PRESETS.has(burst) || CHAN_VO_TRIGRAM_SPARK_PRESETS.has(presetId)) {
       if (!this.isWorldPointInBigDipper(ctx.endWx, ctx.endWz)) {
-        this.spawnRing('disc', 'tex_vd_airflow_ring', 0x8efaf0, ctx.endWx, ctx.endY + 0.06, ctx.endY + 0.06, ctx.endWz, yawRad, 0, 0.55, 1.28, 0, 0.22, 1.2, 0.56)
+        // Crisp ~0.85m trigram spark on hits 1..6 (fluid_shock_disc 2.0m * 0.425 = 0.85m).
+        this.spawnRing('disc', 'tex_vd_airflow_ring', 0x8efaf0, ctx.endWx, ctx.endY + 0.06, ctx.endY + 0.06, ctx.endWz, yawRad, 0, 0.24, 0.425, 0, 0.2, 1.4, 0.68)
+        this.spawnRing('billboard', 'tex_hit_spark_cross', 0xb6fff4, ctx.endWx, ctx.endY + 1.02, ctx.endY + 1.02, ctx.endWz, 0, 0, 0.35, 0.78, 0, 0.16, 1.6, 0.84)
       }
       return true
     }
@@ -386,10 +395,11 @@ export class Ws3dVoDangChanVoVfxController {
   }
 
   private spawnBacDauGrandSword(ctx: ShaolinVfxDispatchContext): void {
+    // Compact 3.80m diameter Sky Great-Sword AoE (fluid_shock_disc 2.0m * 1.90 = 3.80m max).
     this.allocPlunge('grand_sword', 0, 0.22, 0.98, ctx.endWx, ctx.endY, ctx.endWz, 10.8, 1.38, 3.1, 0xfff2b8, 0xfff3ba)
-    this.spawnRing('disc', 'tex_vd_bagua_8trigram', 0xffe892, ctx.endWx, ctx.endY + 0.06, ctx.endY + 0.06, ctx.endWz, 0, 0, 2.35, 4.15, 0.2, 0.56, 1.2, 0.96)
-    this.spawnRing('disc', 'tex_vd_airflow_ring', 0x8efaf0, ctx.endWx, ctx.endY + 0.08, ctx.endY + 0.12, ctx.endWz, 0, 0, 1.0, 4.4, 0.2, 0.46, -2.2, 0.9)
-    this.spawnRing('disc', 'tex_vd_airflow_ring', 0x7ef5ea, ctx.heroWx, ctx.heroY + 0.08, ctx.heroY + 0.14, ctx.heroWz, 0, 0, 0.65, 2.15, 0.2, 0.42, 2.0, 0.85)
+    this.spawnRing('disc', 'tex_vd_bagua_8trigram', 0xffe892, ctx.endWx, ctx.endY + 0.06, ctx.endY + 0.06, ctx.endWz, 0, 0, 1.05, 1.85, 0.2, 0.56, 1.2, 0.92)
+    this.spawnRing('disc', 'tex_vd_airflow_ring', 0x8efaf0, ctx.endWx, ctx.endY + 0.08, ctx.endY + 0.12, ctx.endWz, 0, 0, 0.65, 1.9, 0.2, 0.46, -2.2, 0.88)
+    this.spawnRing('disc', 'tex_vd_airflow_ring', 0x7ef5ea, ctx.heroWx, ctx.heroY + 0.08, ctx.heroY + 0.14, ctx.heroWz, 0, 0, 0.45, 1.05, 0.2, 0.42, 2.0, 0.8)
   }
 
   private allocPlunge(
@@ -413,8 +423,7 @@ export class Ws3dVoDangChanVoVfxController {
     const r = this.ringPool.find((s) => !s.active) ?? this.ringPool[this.ringCursor++ % this.ringPool.length]!
     Object.assign(r, { active: true, kind, textureId, delaySec, elapsedSec: 0, durationSec, x, y, yEnd, z, yawRad, tiltRad, s0, s1, rotSpeed, maxAlpha })
     r.mat.color.setHex(hex); r.mesh.visible = false; r.mesh.renderOrder = kind === 'ribbon' ? 24 : 26
-    r.mat.map = kind === 'pierce' || kind === 'sky_beam' ? this.starlightBeamTex : this.assetBank.getFallbackTexture()
-    r.mat.needsUpdate = true
+    swapWs3dMaterialMap(r.mat, kind === 'pierce' || kind === 'sky_beam' ? this.starlightBeamTex : this.assetBank.getFallbackTexture())
     r.mesh.geometry = kind === 'billboard' || kind === 'sky_beam' ? this.billboardGeo
       : kind === 'pierce' ? this.pierceGeo
       : kind === 'ribbon' ? this.ribbonGeo
@@ -437,7 +446,7 @@ export class Ws3dVoDangChanVoVfxController {
     const env = Math.min(1, (this.dipperTotalSec - this.dipperRemainingSec) / 0.16) * Math.min(1, this.dipperRemainingSec / 0.3)
     const ringTex = this.assetBank.getTexture('tex_vd_airflow_ring').texture
     const starTex = this.assetBank.getTexture('tex_hit_spark_cross').texture
-    if (!(ringTex instanceof THREE.DataTexture) && this.dipperOuterMat.map !== ringTex) { this.dipperOuterMat.map = ringTex; this.dipperOuterMat.needsUpdate = true }
+    if (!(ringTex instanceof THREE.DataTexture)) swapWs3dMaterialMap(this.dipperOuterMat, ringTex)
     const dOuter = this.dipperRadiusM * 2
     this.dipperOuterMesh.scale.set(dOuter, 1, dOuter); this.dipperOuterMesh.rotation.y = this.clockSec * 0.45; this.dipperOuterMat.opacity = 0.65 * env
 
@@ -448,7 +457,7 @@ export class Ws3dVoDangChanVoVfxController {
     }
     for (let i = 0; i < this.dipperStars.length; i += 1) {
       const st = this.dipperStars[i]!; const lit = (this.dipperLitStarMask & (1 << i)) !== 0
-      if (!(starTex instanceof THREE.DataTexture) && st.mat.map !== starTex) { st.mat.map = starTex; st.mat.needsUpdate = true }
+      if (!(starTex instanceof THREE.DataTexture)) swapWs3dMaterialMap(st.mat, starTex)
       st.mat.color.setHex(lit ? 0xfff3a8 : 0x9cfaf0)
       const sc = (lit ? 1.25 : 0.85) * (1 + 0.04 * Math.sin(this.clockSec * 5.0 + i))
       st.mesh.scale.set(sc, 1, sc); st.mesh.rotation.y = this.clockSec * (lit ? 1.8 : 0.7); st.mat.opacity = (lit ? 0.99 : 0.90) * env
@@ -461,7 +470,7 @@ export class Ws3dVoDangChanVoVfxController {
     if (p.elapsedSec >= p.totalLifeSec) { p.active = false; p.pivot.visible = false; p.auraMesh.visible = false; return }
 
     const glowTex = this.assetBank.getTexture('tex_util_radial_glow').texture
-    if (!(glowTex instanceof THREE.DataTexture) && p.auraMat.map !== glowTex) { p.auraMat.map = glowTex; p.auraMat.needsUpdate = true }
+    if (!(glowTex instanceof THREE.DataTexture)) swapWs3dMaterialMap(p.auraMat, glowTex)
     p.mesh.visible = !this.modularAttached
     p.pivot.scale.setScalar(p.scale); p.auraMesh.scale.set(p.scale * 0.85, p.scale * 1.02, p.scale)
     p.pivot.rotation.set(0, camYawRad, 0); p.auraMesh.rotation.set(0, camYawRad, 0)
@@ -486,9 +495,9 @@ export class Ws3dVoDangChanVoVfxController {
 
   private firePlungeImpact(p: PlungeSwordSlot): void {
     if (p.mode === 'grand_sword') {
-      this.spawnRing('sky_beam', 'tex_nm_x_flash_beam', 0xfff4be, p.tx, p.ty + 4.2, p.ty + 4.2, p.tz, 0, 0, 1.15, 0.28, 0, 0.34, 0, 0.94)
-      this.spawnRing('disc', 'tex_hit_spark_cross', 0xfff3a8, p.tx, p.ty + 0.09, p.ty + 0.09, p.tz, 0, 0, 0.95, 2.45, 0, 0.28, -1.4, 0.96)
-      this.pools.spawnImpactLight(p.tx, p.ty, p.tz, 0xffe88c, 7.5, 2.05, this.nightFactor); this.impulseFn?.(46, 6.0)
+      this.spawnRing('sky_beam', 'tex_nm_x_flash_beam', 0xfff4be, p.tx, p.ty + 4.2, p.ty + 4.2, p.tz, 0, 0, 0.85, 0.22, 0, 0.34, 0, 0.9)
+      this.spawnRing('disc', 'tex_hit_spark_cross', 0xfff3a8, p.tx, p.ty + 0.09, p.ty + 0.09, p.tz, 0, 0, 0.55, 1.35, 0, 0.28, -1.4, 0.92)
+      this.pools.spawnImpactLight(p.tx, p.ty, p.tz, 0xffe88c, 5.5, 1.35, this.nightFactor); this.impulseFn?.(46, 6.0)
       return
     }
     this.dipperLitStarMask |= 1 << p.starIndex
@@ -503,7 +512,7 @@ export class Ws3dVoDangChanVoVfxController {
     if (t >= 1) { r.active = false; r.mesh.visible = false; return }
     if (r.kind !== 'sky_beam') {
       const tex = this.assetBank.getTexture(r.textureId).texture
-      if (!(tex instanceof THREE.DataTexture) && r.mat.map !== tex) { r.mat.map = tex; r.mat.needsUpdate = true }
+      if (!(tex instanceof THREE.DataTexture)) swapWs3dMaterialMap(r.mat, tex)
     }
     const ease = 1 - (1 - t) * (1 - t); const sc = r.s0 + (r.s1 - r.s0) * ease; const curY = r.y + (r.yEnd - r.y) * t
     if (r.kind === 'pierce') {

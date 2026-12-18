@@ -138,6 +138,7 @@ export class LocalOutfitGachaRpc implements OutfitGachaPort {
     if (!gacha.ownedOutfitIds.includes(entry.outfitId)) return { ok: false, reason: 'outfit_not_owned' }
 
     gacha.equippedOutfitId = entry.outfitId
+    input.playerSlice.outfitId = entry.outfitId
     input.playerSlice.spritePackId = entry.spritePackId
     return { ok: true }
   }

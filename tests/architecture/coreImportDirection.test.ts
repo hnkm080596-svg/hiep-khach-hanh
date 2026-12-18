@@ -5,6 +5,7 @@ const FORBIDDEN_CORE_TARGETS = [
   'vue',
   'pinia',
   'phaser',
+  'three',
   'vue-i18n',
   '@/components',
   '@/stores',

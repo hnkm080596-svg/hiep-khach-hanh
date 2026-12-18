@@ -3,8 +3,9 @@
 import { adaptMcsCompiledBundle } from '@/core/world/mcsBundleAdapter'
 import type { WorldZoneDef, WorldZoneGroundManifestDef } from '@/core/world/WorldMapContract'
 import daoHoaBundle from './sect_dao_hoa_dao.bundle.json'
+import { DAO_HOA_ZONE_ID } from './zoneIds'
 
-export const DAO_HOA_ZONE_ID = 'sect_dao_hoa_dao'
+export { DAO_HOA_ZONE_ID }
 
 const adaptedDaoHoaBundle = adaptMcsCompiledBundle(daoHoaBundle)
 
@@ -22,6 +23,7 @@ export const DAO_HOA_ZONE_DEF: WorldZoneDef = {
   pxPerMeter: 40.3656,
   safeSpawn: adaptedDaoHoaBundle.safeSpawn,
   defaultUnlocked: false,
+  unlockStoryFlag: 'wave2_sect_dao_hoa_open',
   regionCategory: 'sect_hub',
   taxPunishExemptForEvilSect: false,
   colliders: [],

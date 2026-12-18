@@ -5,7 +5,9 @@
 import * as THREE from 'three'
 import type { WorldActorVisualState, WorldGroundZoneVisualState } from '@/core/contracts/worldRuntime'
 import type { Ws3dCoordMapper } from './ws3dProtoSchema'
+import { getShared1x1WhiteTexture, swapWs3dMaterialMap } from './ws3dMaterialPolicy'
 import { Ws3dTaiChiVitalPool, type EnemyTaiChiVitalNode, type EnemyYinYangMarkNode } from './ws3dTaiChiVitalVisuals'
+import { Ws3dTargetStackPipPool, type ActiveTargetStackPipSnapshot } from './ws3dTargetStackPips'
 import type { Ws3dVfxAssetBank } from './ws3dVfxAssetBank'
 import { CHAN_VO_THAT_TINH_ZONE_VISUAL_ID, decayThatTinhZonesForBank, isPointInThatTinhZoneForBank } from './ws3dVfxDecals'
 
@@ -57,8 +59,8 @@ function createNormalMesh(
   geo: THREE.BufferGeometry, color: number, renderOrder: number, map?: THREE.Texture,
 ): { readonly mesh: THREE.Mesh; readonly material: THREE.MeshBasicMaterial } {
   const material = new THREE.MeshBasicMaterial({
-    ...(map ? { map } : {}), color, transparent: true, opacity: 0,
-    depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending, toneMapped: false,
+    map: map ?? getShared1x1WhiteTexture(), color, transparent: true, opacity: 0,
+    depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.NormalBlending, toneMapped: false,
   })
   const mesh = new THREE.Mesh(geo, material)
   mesh.renderOrder = renderOrder; mesh.raycast = NOOP_RAYCAST
@@ -167,7 +169,7 @@ function stepAccumulatingPetals(node: EnemyLotusNode, petalTex: THREE.Texture, d
     const vis = p.bloom01 > 0.01; p.mesh.visible = vis
     if (!vis) continue
     anyVisible = true; if (p.bloom01 > maxBloom01) maxBloom01 = p.bloom01
-    if (p.material.map !== petalTex) { p.material.map = petalTex; p.material.needsUpdate = true }
+    swapWs3dMaterialMap(p.material, petalTex)
     p.material.color.setHex(0xffe66e); p.material.opacity = p.bloom01 * 0.96 * pulse
     p.mesh.position.set(0, 0, 0); p.mesh.scale.setScalar(0.38 + 0.62 * p.bloom01)
   }
@@ -186,7 +188,7 @@ function stepDetonatingPetals(node: EnemyLotusNode, petalTex: THREE.Texture, dtS
 
   const fade = (1 - dT) * (1 - dT); const scale = Math.max(0.22, 1.08 - 0.82 * dT)
   for (const p of node.petals) {
-    if (p.material.map !== petalTex) { p.material.map = petalTex; p.material.needsUpdate = true }
+    swapWs3dMaterialMap(p.material, petalTex)
     p.mesh.visible = fade > 0.01; p.material.color.setHex(0xfff8c4); p.material.opacity = fade * 0.98
     p.mesh.position.set(0, 0.95 * ease, -0.75 * ease); p.mesh.scale.setScalar(scale)
   }
@@ -203,7 +205,7 @@ function stepPersistentSeal(node: EnemyLotusNode, sealTex: THREE.Texture, dtSec:
   node.sealFade01 = wantSeal ? Math.min(1, node.sealFade01 + dtSec * 4.2) : Math.max(0, node.sealFade01 - dtSec * 5.0)
   const vis = node.sealFade01 > 0.01; node.sealGroup.visible = vis
   if (!vis) return false
-  if (node.sealRingMat.map !== sealTex) { node.sealRingMat.map = sealTex; node.sealRingMat.needsUpdate = true }
+  swapWs3dMaterialMap(node.sealRingMat, sealTex)
   const pulse = 0.95 + 0.05 * Math.sin(node.elapsedSec * 3.8)
   node.sealRingMesh.rotation.y = -node.elapsedSec * 0.65; node.sealRingMesh.scale.setScalar(pulse)
   node.sealRingMat.opacity = node.sealFade01 * 0.90; node.sealBorderMesh.scale.setScalar(pulse); node.sealBorderMat.opacity = node.sealFade01 * 0.88
@@ -223,7 +225,7 @@ function stepSingleTargetBaguaNode(node: EnemyTargetBaguaNode, baguaTex: THREE.T
   const baseVis = node.baseFade01 > 0.01
   node.baseMesh.visible = baseVis
   if (baseVis) {
-    if (node.baseMat.map !== baguaTex) { node.baseMat.map = baguaTex; node.baseMat.needsUpdate = true }
+    swapWs3dMaterialMap(node.baseMat, baguaTex)
     node.baseMat.opacity = node.baseFade01 * 0.42
   }
   const pulse = 0.95 + 0.05 * Math.sin(node.elapsedSec * 4.0)
@@ -235,7 +237,7 @@ function stepSingleTargetBaguaNode(node: EnemyTargetBaguaNode, baguaTex: THREE.T
     sec.mesh.visible = vis
     if (!vis) continue
     anySectorVis = true
-    if (sec.material.map !== baguaTex) { sec.material.map = baguaTex; sec.material.needsUpdate = true }
+    swapWs3dMaterialMap(sec.material, baguaTex)
     sec.material.opacity = Math.min(0.98, sec.fade01 * node.baseFade01 * 0.96 * pulse)
   }
   node.root.visible = baseVis || anySectorVis
@@ -257,6 +259,7 @@ export class Ws3dDebuffVisualsController {
   private readonly baguaPool: EnemyTargetBaguaNode[] = []
   private readonly baguaByEnemyId = new Map<string, EnemyTargetBaguaNode>()
   private readonly vitalPool: Ws3dTaiChiVitalPool
+  private readonly stackPipPool: Ws3dTargetStackPipPool
   private activeGroundZones: readonly WorldGroundZoneVisualState[] | undefined = undefined
   private bigDipperPredicate: ((wx: number, wz: number) => boolean) | null = null
   private disposed = false
@@ -265,7 +268,8 @@ export class Ws3dDebuffVisualsController {
     this.root.name = 'WS3D_DebuffVisuals'; this.root.raycast = NOOP_RAYCAST
     this.assetBank = assetBank
     this.vitalPool = new Ws3dTaiChiVitalPool(assetBank)
-    this.root.add(this.vitalPool.root)
+    this.stackPipPool = new Ws3dTargetStackPipPool()
+    this.root.add(this.vitalPool.root, this.stackPipPool.root)
     const fallback = assetBank.getFallbackTexture()
     for (let i = 0; i < MAX_LOTUS_ENEMY_SLOTS; i += 1) {
       const node = createEnemyLotusNode(this.geos, fallback)
@@ -291,9 +295,11 @@ export class Ws3dDebuffVisualsController {
     groundHeightFn: (wx: number, wz: number) => number,
     dtSec: number,
     activeGroundZones?: readonly WorldGroundZoneVisualState[],
+    camYawRad = 0,
   ): void {
     if (this.disposed) return
     this.vitalPool.syncEnemies(enemies, coordMapper, groundHeightFn, dtSec)
+    this.stackPipPool.syncEnemies(enemies, coordMapper, groundHeightFn, dtSec, camYawRad)
     const zones = activeGroundZones ?? this.activeGroundZones
     const seenLotus = new Set<string>(); const seenBagua = new Set<string>()
     for (const enemy of enemies) {
@@ -457,9 +463,11 @@ export class Ws3dDebuffVisualsController {
   public isVitalInnerTaijiVisibleForEnemy(enemyId: string): boolean { return this.vitalPool.isInnerTaijiVisibleForEnemy(enemyId) }
   public getYinYangMarkNodeForEnemy(enemyId: string): EnemyYinYangMarkNode | undefined { return this.vitalPool.getYinYangMarkNodeForEnemy(enemyId) }
   public getYinYangMarkStateForEnemy(enemyId: string): { readonly yinVisible: boolean; readonly yangVisible: boolean } { return this.vitalPool.getYinYangMarkStateForEnemy(enemyId) }
+  public getTargetStackPipPool(): Ws3dTargetStackPipPool { return this.stackPipPool }
+  public getTargetStackPipsForEnemy(enemyId: string): readonly ActiveTargetStackPipSnapshot[] { return this.stackPipPool.getActiveSnapshotsForEnemy(enemyId) }
 
   public getActiveCount(): number {
-    let count = this.vitalPool.getActiveCount()
+    let count = this.vitalPool.getActiveCount() + this.stackPipPool.getActiveCount()
     for (const n of this.pool) if (n.active && n.root.visible) count += 1
     for (const b of this.baguaPool) if (b.active && b.root.visible) count += 1
     return count
@@ -468,7 +476,7 @@ export class Ws3dDebuffVisualsController {
   public dispose(): void {
     if (this.disposed) return
     this.disposed = true; this.activeGroundZones = undefined; this.bigDipperPredicate = null
-    this.vitalPool.dispose(); this.byEnemyId.clear(); this.baguaByEnemyId.clear()
+    this.vitalPool.dispose(); this.stackPipPool.dispose(); this.byEnemyId.clear(); this.baguaByEnemyId.clear()
     for (const n of this.pool) {
       n.coreRingMat.dispose(); n.sealRingMat.dispose(); n.sealBorderMat.dispose()
       for (const m of n.sealMotes) m.material.dispose()

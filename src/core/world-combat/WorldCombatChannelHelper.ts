@@ -2,6 +2,7 @@
 // and automatic completion finisher). Zero skillId/sectId branching; clean cancellation by Parry/Agile/Death.
 
 import type { AudioTriggerEvent } from '../contracts/audio'
+import type { EntityVitalsSystem } from '../combat/EntityVitalsSystem'
 import type { CombatSkillDef, SkillStageDeliverySpec } from '../contracts/combat'
 import type { PlayerSlice, WorldSlice } from '../contracts/saveSlices'
 import type { SkillVfxEvent } from '../contracts/worldRuntime'
@@ -13,9 +14,12 @@ import type { WorldCombatHitResolver } from './WorldCombatHitResolver'
 import type { ActivePlayerChannelState, PlayerActorState } from './WorldCombatPlayerOps'
 import type { WorldGroundZoneSystem } from './WorldGroundZoneSystem'
 import { angleToWorldDirection } from './WorldNavSteering'
+import { isPointWithinWorldCirclePx46, resolveZonePxPerMeter, worldAngleOffsetLogicalPoint } from './spatial/worldCombatMeters'
+import { computeHomingFallbackPoint } from './WorldProjectileBehaviorHelper'
 import type { WorldProjectileSystem } from './WorldProjectileSystem'
 import { resolveSkillStageDelivery, type ResolvedSkillDelivery } from './WorldSkillDeliverySystem'
 import type { WorldTimedStatusSystem } from './WorldTimedStatusSystem'
+export { buildRepeatHitPulses, executeRepeatHitPulse } from './WorldCombatRepeatHitHelper'
 
 const CHANNEL_SPEED_BUFF_ID = 'active_channel_move_speed'
 
@@ -29,7 +33,7 @@ export function startPlayerChannel(input: {
   const { player, skill, stage, finisherStage, castGroupId, aimPoint, timedStatuses } = input
   const state: ActivePlayerChannelState = {
     skill, stage, spec, finisherStage, castGroupId, aimPoint: aimPoint ? { ...aimPoint } : null,
-    remainingSec: spec.durationSec, tickAccumSec: spec.tickIntervalSec, tickIndex: 0,
+    remainingSec: spec.durationSec, elapsedSec: 0, tickAccumSec: spec.tickIntervalSec, tickIndex: 0,
   }
   player.activeChannel = state
   player.attackPoseRemainingSec = spec.durationSec
@@ -52,14 +56,66 @@ export function cancelPlayerChannel(player: PlayerActorState, timedStatuses: Wor
   player.activeChannel = null
   timedStatuses.clearCasterTempBuff(player.id, CHANNEL_SPEED_BUFF_ID)
   player.attackPoseRemainingSec = 0; player.activeAnimClip = null
-  player.activeAnimStartOffsetSec = 0; player.comboEntryMode = null
+  player.activeAnimStartOffsetSec = 0; player.activeAnimTimeScale = 1; player.comboEntryMode = null
   return true
+}
+
+function handleChannelProjectileDefense(input: {
+  readonly ch: ActivePlayerChannelState; readonly player: PlayerActorState; readonly enemies: readonly WorldEnemyActor[]
+  readonly collisionWorld: WorldCollisionWorld; readonly projectiles: WorldProjectileSystem; readonly nowMs: number
+  readonly nextSeq: () => number; readonly pushVfx: (ev: SkillVfxEvent) => void
+  readonly pushAudio: (id: string, category: AudioTriggerEvent['category'], action: AudioTriggerEvent['action'], timestampMs: number, worldPoint?: WorldPoint) => void
+}): void {
+  const { ch, player, enemies, collisionWorld, projectiles, nowMs } = input
+  const { spec } = ch
+  if (spec.reflectProjectiles) {
+    const reflected = projectiles.reflectHostileProjectiles({
+      center: player.position, radiusPx: spec.reflectRadiusPx ?? spec.aoeRadiusPx,
+      newOwnerId: player.id, damageMultiplier: spec.reflectDamageMultiplier, enemies,
+      zonePxPerMeter: collisionWorld.getZonePxPerMeter(),
+    })
+    for (const proj of reflected) {
+      input.pushVfx(buildParryClashVfxEvent(input.nextSeq(), { x: proj.x, y: proj.y }, proj.rotationRad))
+      input.pushVfx(buildCalloutVfxEvent({ seq: input.nextSeq(), burstKind: 'projectile_reflected', labelText: 'Phản Đạn!', position: player.position, element: ch.skill.element }))
+      input.pushAudio('sfx_parry_clang', 'combat', 'play_sfx', nowMs, player.position)
+    }
+  }
+  if (spec.deflectProjectiles) {
+    const deflected = projectiles.destroyHostileProjectilesInCircle({
+      center: player.position, radiusPx: spec.deflectRadiusPx ?? spec.aoeRadiusPx,
+      playerId: player.id, zonePxPerMeter: collisionWorld.getZonePxPerMeter(),
+    })
+    for (const proj of deflected) {
+      input.pushVfx(buildParryClashVfxEvent(input.nextSeq(), { x: proj.x, y: proj.y }, proj.rotationRad))
+      input.pushVfx(buildCalloutVfxEvent({ seq: input.nextSeq(), burstKind: 'projectile_reflected', labelText: 'Phá Đạn!', position: player.position, element: ch.skill.element }))
+      input.pushAudio('sfx_parry_clang', 'combat', 'play_sfx', nowMs, player.position)
+    }
+  }
+}
+
+function shouldStopContinuousChannel(
+  ch: ActivePlayerChannelState,
+  player: PlayerActorState,
+  enemies: readonly WorldEnemyActor[],
+  collisionWorld: WorldCollisionWorld,
+  hasActiveCombatEnemies: boolean,
+): boolean {
+  if (player.combatEntity.currentMp <= 0.01) return true
+  if (!ch.spec.stopWhenOutOfCombat) return false
+  if (ch.elapsedSec < (ch.spec.minChannelSec ?? 0.5)) return false
+  if (hasActiveCombatEnemies) return false
+  const zonePx = collisionWorld.getZonePxPerMeter()
+  const reachPad = ch.spec.aoeRadiusPx + 48
+  return !enemies.some(
+    (e) => e.actorState !== 'dead' && e.combatEntity.alive && isPointWithinWorldCirclePx46(player.position, e.position, reachPad + e.bodyRadiusPx, zonePx),
+  )
 }
 
 export function stepPlayerChannel(input: {
   readonly dtSeconds: number; readonly player: PlayerActorState; readonly enemies: readonly WorldEnemyActor[]
   readonly collisionWorld: WorldCollisionWorld; readonly projectiles: WorldProjectileSystem
   readonly timedStatuses: WorldTimedStatusSystem; readonly hitResolver: WorldCombatHitResolver
+  readonly vitals?: EntityVitalsSystem; readonly hasActiveCombatEnemies?: boolean
   readonly playerSlice: PlayerSlice; readonly worldSlice: WorldSlice; readonly nowMs: number
   readonly nextSeq: () => number; readonly pushVfx: (ev: SkillVfxEvent) => void
   readonly pushAudio: (id: string, category: AudioTriggerEvent['category'], action: AudioTriggerEvent['action'], timestampMs: number, worldPoint?: WorldPoint) => void
@@ -74,28 +130,38 @@ export function stepPlayerChannel(input: {
   }
 
   const { spec } = ch
-  player.activeAnimClip = player.isMoving ? spec.moveAnimClip : spec.standAnimClip
-  player.attackPoseRemainingSec = Math.max(0.1, ch.remainingSec)
-
-  if (spec.reflectProjectiles) {
-    const reflected = projectiles.reflectHostileProjectiles({
-      center: player.position, radiusPx: spec.reflectRadiusPx ?? spec.aoeRadiusPx,
-      newOwnerId: player.id, damageMultiplier: spec.reflectDamageMultiplier, enemies,
-    })
-    for (const proj of reflected) {
-      input.pushVfx(buildParryClashVfxEvent(input.nextSeq(), { x: proj.x, y: proj.y }, proj.rotationRad))
-      input.pushVfx(buildCalloutVfxEvent({
-        seq: input.nextSeq(), burstKind: 'projectile_reflected', labelText: 'Phản Đạn!',
-        position: player.position, element: ch.skill.element,
-      }))
-      input.pushAudio('q_blade_voice', 'combat', 'play_sfx', nowMs, player.position)
+  ch.elapsedSec += dtSeconds
+  if (spec.continuousUntilStopped) {
+    const drainFrac = spec.mpDrainMaxMpFractionPerSec ?? 0
+    if (drainFrac > 0 && input.vitals) {
+      input.vitals.spendMp(player.combatEntity, player.combatEntity.maxMp * drainFrac * dtSeconds, player.id)
     }
+    if (shouldStopContinuousChannel(ch, player, enemies, collisionWorld, Boolean(input.hasActiveCombatEnemies))) {
+      cancelPlayerChannel(player, timedStatuses)
+      return
+    }
+    ch.remainingSec = Math.max(0.5, spec.durationSec)
+    if (spec.moveSpeedMultiplier < 0.999) {
+      timedStatuses.applyCasterTempBuff({
+        casterId: player.id, buffId: CHANNEL_SPEED_BUFF_ID,
+        durationSec: 0.5, moveSpeedMultiplier: spec.moveSpeedMultiplier,
+      })
+    }
+  } else {
+    ch.remainingSec -= dtSeconds
   }
 
-  ch.remainingSec -= dtSeconds
+  player.activeAnimClip = player.isMoving ? spec.moveAnimClip : spec.standAnimClip
+  player.attackPoseRemainingSec = Math.max(0.016, ch.remainingSec)
+  handleChannelProjectileDefense({ ch, player, enemies, collisionWorld, projectiles, nowMs, nextSeq: input.nextSeq, pushVfx: input.pushVfx, pushAudio: input.pushAudio })
+
+  const attackSpeedScale = spec.scaleTickRateByAttackSpeed
+    ? Math.max(0.6, Math.min(2.0, player.combatEntity.stats.attackSpeed ?? 1))
+    : 1
+  const effTickInterval = Math.max(0.12, spec.tickIntervalSec / attackSpeedScale)
   ch.tickAccumSec += dtSeconds
-  while (ch.tickAccumSec >= spec.tickIntervalSec) {
-    ch.tickAccumSec -= spec.tickIntervalSec
+  while (ch.tickAccumSec >= effTickInterval) {
+    ch.tickAccumSec -= effTickInterval
     ch.tickIndex += 1
     const targets = collisionWorld.queryActorsInCircle(player.position, spec.aoeRadiusPx, enemies)
     const hitGroupId = `hg_ch_${ch.castGroupId}_${ch.tickIndex}`
@@ -103,17 +169,22 @@ export function stepPlayerChannel(input: {
       hitResolver.resolvePlayerHitOnTarget({
         player, target, allEnemies: enemies, skill: ch.skill, stage: ch.stage,
         hitPowerOverride: ch.skill.powerMultiplier * spec.tickPowerRatio, breakDamageOverride: spec.tickBreakDamage,
-        allowSealApplication: ch.tickIndex % 2 === 1, aimAngleRad: player.aimAngleRad,
-        hitGroupId, playerSlice, worldSlice, nowMs,
+        stageHitTargetCount: targets.length, allowSealApplication: ch.tickIndex % 2 === 1, aimAngleRad: player.aimAngleRad,
+        hitGroupId, castGroupId: ch.castGroupId, playerSlice, worldSlice, nowMs,
       })
     }
   }
 
-  if (ch.remainingSec <= 0) {
+  if (!spec.continuousUntilStopped && ch.remainingSec <= 0) {
     const { finisherStage, skill, aimPoint, castGroupId } = ch
     player.activeChannel = null
     timedStatuses.clearCasterTempBuff(player.id, CHANNEL_SPEED_BUFF_ID)
-    if (finisherStage) input.onChannelCompletedFinisher(skill, finisherStage, aimPoint, castGroupId)
+    if (finisherStage) {
+      input.onChannelCompletedFinisher(skill, finisherStage, aimPoint, castGroupId)
+    } else {
+      player.attackPoseRemainingSec = 0
+      player.activeAnimClip = null
+    }
   }
 }
 
@@ -138,6 +209,51 @@ function emitStageContactOnHitVfx(input: {
   })
 }
 
+function emitStageContactBurstVfx(input: {
+  readonly skill: CombatSkillDef
+  readonly stage: SkillStageDeliverySpec
+  readonly delivery: ResolvedSkillDelivery<WorldEnemyActor>
+  readonly player: PlayerActorState
+  readonly nowMs: number
+  readonly nextSeq: () => number
+  readonly pushVfx?: (ev: SkillVfxEvent) => void
+  readonly pushAudio?: (id: string, category: AudioTriggerEvent['category'], action: AudioTriggerEvent['action'], timestampMs: number, worldPoint?: WorldPoint) => void
+}): void {
+  const { skill, stage, delivery, player, nextSeq, pushVfx } = input
+  if (!stage.contactBurstKind || !pushVfx) return
+  const cSeq = nextSeq()
+  const cVfx = stage.contactVfx3d
+  const cGround = cVfx ? Boolean(cVfx.groundConform) : stage.vfx.anchorPlane === 'ground_25d'
+  pushVfx({
+    id: `vfx_contact_${cSeq}`, seq: cSeq, kind: 'skill_burst', burstKind: stage.contactBurstKind,
+    vfxPackId: stage.vfx.vfxPackId, x: delivery.impactGroundPoint.x, y: delivery.impactGroundPoint.y,
+    fromX: player.position.x, fromY: player.position.y, rotationRad: delivery.aimAngleRad,
+    radiusPx: delivery.effectiveAoeRadiusPx, worldScale: stage.contactWorldScale ?? stage.vfx.worldScale,
+    anchorPlane: cGround ? 'ground_25d' : 'body_25d', verticalOffsetPx: cGround ? 0 : stage.vfx.verticalOffsetPx,
+    element: skill.element, delayMs: 0, ttlMs: 560, ...(cVfx ? { vfx3d: cVfx } : {}),
+  })
+  if (stage.contactAudioId && input.pushAudio) {
+    input.pushAudio(stage.contactAudioId, 'combat', 'play_sfx', input.nowMs, delivery.impactGroundPoint)
+  }
+}
+
+function resolveInitialStageHitParams(stage: SkillStageDeliverySpec): {
+  readonly initialStage: SkillStageDeliverySpec
+  readonly initialPowerRatio: number
+  readonly initialBreakOverride: number | undefined
+} {
+  const spec = stage.repeatHitSpec
+  const keepStageOnHit1 = Boolean(spec?.initialHitUseStageSpec)
+  const initialPowerRatio = spec?.perHitPowerRatios?.[0] ?? (spec && !keepStageOnHit1 ? spec.perHitPowerRatio : stage.stagePowerRatio)
+  const initialBreakOverride = spec?.perHitBreakDamages?.[0] ?? (spec && !keepStageOnHit1 ? spec.perHitBreakDamage : undefined)
+  const hasCc = Boolean(stage.knockbackPx || stage.radialKnockbackPx || stage.staggerSec)
+  const stripHit1Cc = Boolean(spec && spec.hitCount > 1 && (!keepStageOnHit1 || spec.finalPulseOnlyKnockback) && hasCc)
+  const initialStage = stripHit1Cc
+    ? { ...stage, knockbackPx: undefined, radialKnockbackPx: undefined, staggerSec: undefined }
+    : stage
+  return { initialStage, initialPowerRatio, initialBreakOverride }
+}
+
 export function applyResolvedStageContact(input: {
   readonly delivery: ResolvedSkillDelivery<WorldEnemyActor>
   readonly skill: CombatSkillDef; readonly stage: SkillStageDeliverySpec; readonly castGroupId: string
@@ -146,36 +262,44 @@ export function applyResolvedStageContact(input: {
   readonly projectiles: WorldProjectileSystem; readonly groundZones: WorldGroundZoneSystem
   readonly hitResolver: WorldCombatHitResolver; readonly playerSlice: PlayerSlice; readonly worldSlice: WorldSlice
   readonly nowMs: number; readonly nextSeq: () => number
-  readonly pushVfx?: (ev: SkillVfxEvent) => void; readonly dashOrigin?: WorldPoint
+  readonly pushVfx?: (ev: SkillVfxEvent) => void
+  readonly pushAudio?: (id: string, category: AudioTriggerEvent['category'], action: AudioTriggerEvent['action'], timestampMs: number, worldPoint?: WorldPoint) => void
+  readonly dashOrigin?: WorldPoint
+  readonly preCastMpRatio?: number
   readonly onStageContactResolved?: (ev: { readonly skill: CombatSkillDef; readonly stage: SkillStageDeliverySpec; readonly delivery: ResolvedSkillDelivery<WorldEnemyActor>; readonly castGroupId: string }) => void
 }): void {
   const { delivery, skill, stage, castGroupId, player, enemies, projectiles, groundZones, hitResolver, playerSlice, worldSlice, nowMs, nextSeq } = input
   if (stage.targetingMode === 'projectile' && stage.projectileSpec) {
-    projectiles.spawnFromStage({ ownerId: player.id, skill, stage, origin: player.position, aimAngleRad: delivery.aimAngleRad, castGroupId })
+    const zonePxPerMeter = input.collisionWorld?.getZonePxPerMeter()
+    const homingSpec = stage.projectileSpec.homingSpec
+    const homingTargetId = homingSpec ? delivery.primaryTarget?.id : undefined
+    const homingFallbackPoint = homingSpec && !homingTargetId
+      ? computeHomingFallbackPoint(player.position, delivery.aimAngleRad, homingSpec.fallbackForwardDistPx, resolveZonePxPerMeter(zonePxPerMeter))
+      : undefined
+    projectiles.spawnFromStage({
+      ownerId: player.id, skill, stage, origin: player.position, aimAngleRad: delivery.aimAngleRad, castGroupId,
+      zonePxPerMeter, collisionWorld: input.collisionWorld, preCastMpRatio: input.preCastMpRatio, homingTargetId, homingFallbackPoint,
+    })
     input.onStageContactResolved?.({ skill, stage, delivery, castGroupId })
     return
   }
   if (stage.targetingMode === 'ground_zone' && stage.groundZoneSpec) {
     groundZones.spawnZone({ ownerId: player.id, skill, stage, center: delivery.impactGroundPoint, enemies, collisionWorld: input.collisionWorld })
   }
-  if (stage.repeatHitSpec?.suppressInitialStageHit) {
+  if (stage.repeatHitSpec?.suppressInitialStageHit || stage.sectGaugeBarrageSpec || stage.skyConstellationBarrageSpec) {
     input.onStageContactResolved?.({ skill, stage, delivery, castGroupId })
     return
   }
+  emitStageContactBurstVfx({ skill, stage, delivery, player, nowMs, nextSeq, pushVfx: input.pushVfx, pushAudio: input.pushAudio })
   const hitGroupId = `hg_${skill.skillId}_${nextSeq()}`
-  const spec = stage.repeatHitSpec
-  const keepStageOnHit1 = Boolean(spec?.initialHitUseStageSpec)
-  const initialPowerRatio = spec && !keepStageOnHit1 ? spec.perHitPowerRatio : stage.stagePowerRatio
-  const initialBreakOverride = spec && !keepStageOnHit1 ? spec.perHitBreakDamage : undefined
-  const initialStage =
-    spec && !keepStageOnHit1 && spec.hitCount > 1 && (stage.knockbackPx || stage.staggerSec)
-      ? { ...stage, knockbackPx: undefined, staggerSec: undefined }
-      : stage
+  const { initialStage, initialPowerRatio, initialBreakOverride } = resolveInitialStageHitParams(stage)
+  const knockbackOrigin = stage.targetingMode === 'ground_target' ? delivery.impactGroundPoint : undefined
   let emittedOnce = false
+  const stageHitTargetCount = delivery.hitTargets.length
   for (const target of delivery.hitTargets) {
     const landed = hitResolver.resolvePlayerHitOnTarget({
       player, target, allEnemies: enemies, skill, stage: initialStage, stagePowerRatio: initialPowerRatio,
-      breakDamageOverride: initialBreakOverride, aimAngleRad: delivery.aimAngleRad, dashOrigin: input.dashOrigin,
+      breakDamageOverride: initialBreakOverride, stageHitTargetCount, aimAngleRad: delivery.aimAngleRad, dashOrigin: input.dashOrigin, knockbackOrigin,
       hitGroupId, castGroupId, playerSlice, worldSlice, nowMs,
     })
     if (landed && stage.onHitBurstKind && input.pushVfx && (!emittedOnce || !stage.onHitOncePerCast)) {
@@ -186,107 +310,92 @@ export function applyResolvedStageContact(input: {
   input.onStageContactResolved?.({ skill, stage, delivery, castGroupId })
 }
 
+function resolveDeferredContactContext(
+  item: PendingMultiHitStage,
+  player: PlayerActorState,
+  enemies: readonly WorldEnemyActor[],
+  selectedTargetId: string | null | undefined,
+): {
+  readonly caster: PlayerActorState
+  readonly effectiveLockedTarget: WorldEnemyActor | null
+  readonly liveAimPoint: WorldPoint | null
+  readonly anchorImpactLocked: boolean
+} {
+  const lockId = item.autoCastTargetId ?? selectedTargetId ?? player.facingLockTargetId
+  const lockedTarget = lockId ? (enemies.find((e) => e.id === lockId && e.actorState !== 'dead' && e.combatEntity.alive) ?? null) : null
+  const anchorImpactLocked =
+    (item.stage.vortexPullSpec?.anchorMode === 'impact_point' || Boolean(item.stage.repeatHitSpec?.lockImpactPoint)) && item.aimPoint !== null
+  const liveAimPoint = anchorImpactLocked ? item.aimPoint : (lockedTarget ? { x: lockedTarget.position.x, y: lockedTarget.position.y } : item.aimPoint)
+  const overridePos = item.dashOrigin ?? (anchorImpactLocked ? item.castOriginPos : undefined)
+  const caster = overridePos ? { ...player, position: overridePos, aimAngleRad: item.aimAngleRad ?? player.aimAngleRad } : player
+  return { caster, effectiveLockedTarget: anchorImpactLocked ? null : lockedTarget, liveAimPoint, anchorImpactLocked }
+}
+
+export function buildDeferredContactStageItem(input: {
+  readonly delivery: ResolvedSkillDelivery<WorldEnemyActor>; readonly skill: CombatSkillDef; readonly stage: SkillStageDeliverySpec
+  readonly effectiveAimPoint: WorldPoint | null; readonly castGroupId: string; readonly castOriginPos: WorldPoint
+  readonly contactDelaySec: number; readonly isAutoCast?: boolean; readonly preCastMpRatio?: number
+  readonly dashOriginPatch: { readonly dashOrigin?: WorldPoint }
+}): PendingMultiHitStage {
+  const { delivery, skill, stage, effectiveAimPoint, castGroupId, castOriginPos, contactDelaySec, isAutoCast, preCastMpRatio, dashOriginPatch } = input
+  const lockImpact = stage.vortexPullSpec?.anchorMode === 'impact_point' || Boolean(stage.repeatHitSpec?.lockImpactPoint)
+  const frozenAim = lockImpact ? { ...delivery.impactGroundPoint } : (effectiveAimPoint ? { ...effectiveAimPoint } : null)
+  const targetId = isAutoCast ? (delivery.primaryTarget?.id ?? delivery.hitTargets[0]?.id) : undefined
+  return {
+    skill, stage, aimPoint: frozenAim, castGroupId, remainingDelaySec: contactDelaySec, isContactStrike: true, aimAngleRad: delivery.aimAngleRad,
+    ...(preCastMpRatio !== undefined ? { preCastMpRatio } : {}),
+    ...(isAutoCast || lockImpact ? { castOriginPos: { ...castOriginPos } } : {}),
+    ...(isAutoCast ? { isAutoCast: true, ...(targetId ? { autoCastTargetId: targetId } : {}) } : {}),
+    ...dashOriginPatch,
+  }
+}
+
 export function executeDeferredStageContact(input: {
   readonly item: PendingMultiHitStage; readonly player: PlayerActorState; readonly enemies: readonly WorldEnemyActor[]
   readonly selectedTargetId?: string | null; readonly collisionWorld: WorldCollisionWorld
   readonly projectiles: WorldProjectileSystem; readonly groundZones: WorldGroundZoneSystem
   readonly hitResolver: WorldCombatHitResolver; readonly playerSlice: PlayerSlice; readonly worldSlice: WorldSlice
   readonly nowMs: number; readonly nextSeq: () => number; readonly pushVfx?: (ev: SkillVfxEvent) => void
+  readonly pushAudio?: (id: string, category: AudioTriggerEvent['category'], action: AudioTriggerEvent['action'], timestampMs: number, worldPoint?: WorldPoint) => void
   readonly onStageContactResolved?: (ev: { readonly skill: CombatSkillDef; readonly stage: SkillStageDeliverySpec; readonly delivery: ResolvedSkillDelivery<WorldEnemyActor>; readonly castGroupId: string }) => void
 }): void {
   const { item, player, enemies, collisionWorld } = input
   if (!player.combatEntity.alive) return
-  const lockId = input.selectedTargetId ?? player.facingLockTargetId
-  const lockedTarget = lockId ? (enemies.find((e) => e.id === lockId) ?? null) : null
-  const caster = item.dashOrigin
-    ? { ...player, position: item.dashOrigin, aimAngleRad: item.aimAngleRad ?? player.aimAngleRad }
-    : player
-  const delivery = resolveSkillStageDelivery({
-    skill: item.skill, stage: item.stage, caster, lockedTarget, enemies, collisionWorld, aimPoint: item.aimPoint,
+  const { caster, effectiveLockedTarget, liveAimPoint, anchorImpactLocked } = resolveDeferredContactContext(item, player, enemies, input.selectedTargetId)
+  let delivery = resolveSkillStageDelivery({
+    skill: item.skill, stage: item.stage, caster, lockedTarget: effectiveLockedTarget, enemies, collisionWorld, aimPoint: liveAimPoint,
+    ...(anchorImpactLocked ? { lockImpactPoint: true } : {}),
     ...(item.dashOrigin && item.aimAngleRad !== undefined ? { overrideAimAngleRad: item.aimAngleRad } : {}),
   })
+  const canRetryOrigin = item.isAutoCast && Boolean(item.castOriginPos) && !item.dashOrigin && item.stage.targetingMode !== 'projectile' && !anchorImpactLocked && delivery.hitTargets.length === 0
+  if (canRetryOrigin && item.castOriginPos) {
+    // Spirit-weapon Vampire Survivors strike resolves where the cast VFX swung if the player kited backward during windup.
+    const originCaster = { ...player, position: item.castOriginPos, aimAngleRad: item.aimAngleRad ?? player.aimAngleRad }
+    const originDelivery = resolveSkillStageDelivery({
+      skill: item.skill, stage: item.stage, caster: originCaster, lockedTarget: effectiveLockedTarget, enemies, collisionWorld,
+      aimPoint: liveAimPoint,
+      ...(item.aimAngleRad !== undefined ? { overrideAimAngleRad: item.aimAngleRad } : {}),
+    })
+    if (originDelivery.hitTargets.length > 0) delivery = originDelivery
+  }
   applyResolvedStageContact({
     ...input, delivery, skill: item.skill, stage: item.stage, castGroupId: item.castGroupId, dashOrigin: item.dashOrigin,
+    preCastMpRatio: item.preCastMpRatio,
   })
 }
 
-export function buildRepeatHitPulses(
-  skill: CombatSkillDef, stage: SkillStageDeliverySpec, aimPoint: WorldPoint | null,
-  castGroupId: string, baseDelaySec = 0, stageStartOffsetSec = 0,
-): PendingMultiHitStage[] {
-  const spec = stage.repeatHitSpec
-  if (!spec) return []
-  const suppressed = Boolean(spec.suppressInitialStageHit)
-  const count = suppressed ? spec.hitCount : spec.hitCount - 1
-  if (count <= 0) return []
-  const safeFps = Math.max(1, stage.animFps)
-  const effectiveStartFrame = Math.round(stageStartOffsetSec * safeFps)
-  const contactDelaySec = Math.max(0, (stage.contactFrame - effectiveStartFrame) / safeFps)
-  const firstDelay = spec.firstPulseDelaySec ?? spec.intervalSec
-  const contactOffset = suppressed ? 0 : contactDelaySec
-  const pulses: PendingMultiHitStage[] = []
-  for (let k = 0; k < count; k += 1) {
-    pulses.push({
-      skill, stage, aimPoint: aimPoint ? { ...aimPoint } : null, castGroupId,
-      remainingDelaySec: baseDelaySec + contactOffset + firstDelay + k * spec.intervalSec,
-      isPulseTick: true, pulseIndex: k + 1,
-      pulseAllowSeal: suppressed && k === 0 ? true : spec.applySealOnExtraHits,
-    })
-  }
-  return pulses
+function resolveSecondaryProjectileImpactOffsetPx(stage: SkillStageDeliverySpec): number {
+  if (stage.targetingMode === 'ground_zone') return Math.max(40, Math.min(72, stage.forwardGroundOffsetPx || Math.round(stage.defaultAoeRadiusPx * 0.55)))
+  if (stage.targetingMode === 'self_aoe' && stage.forwardGroundOffsetPx <= 0 && stage.defaultAoeRadiusPx <= 0) return 0
+  if (stage.forwardGroundOffsetPx >= 32) return Math.min(74, stage.forwardGroundOffsetPx)
+  if (stage.defaultAoeRadiusPx > 0) return Math.max(44, Math.min(74, Math.round(stage.defaultAoeRadiusPx * 0.72)))
+  return Math.max(24, Math.min(72, stage.forwardGroundOffsetPx || 24))
 }
 
-export function executeRepeatHitPulse(input: {
-  readonly item: PendingMultiHitStage; readonly player: PlayerActorState; readonly enemies: readonly WorldEnemyActor[]
-  readonly selectedTargetId?: string | null; readonly collisionWorld: WorldCollisionWorld; readonly hitResolver: WorldCombatHitResolver
-  readonly playerSlice: PlayerSlice; readonly worldSlice: WorldSlice; readonly nowMs: number
-  readonly nextSeq?: () => number; readonly pushVfx?: (ev: SkillVfxEvent) => void
-  readonly pushAudio: (id: string, category: AudioTriggerEvent['category'], action: AudioTriggerEvent['action'], timestampMs: number, worldPoint?: WorldPoint) => void
-}): void {
-  const { item, player, enemies, collisionWorld, hitResolver, playerSlice, worldSlice, nowMs } = input
-  const spec = item.stage.repeatHitSpec
-  if (!spec || !player.combatEntity.alive) return
-  const lockId = input.selectedTargetId ?? player.facingLockTargetId
-  const lockedTarget = lockId ? (enemies.find((e) => e.id === lockId) ?? null) : null
-  const delivery = resolveSkillStageDelivery({
-    skill: item.skill, stage: item.stage, caster: player, lockedTarget, enemies, collisionWorld, aimPoint: item.aimPoint,
-  })
-  const totalPulses = spec.suppressInitialStageHit ? spec.hitCount : spec.hitCount - 1
-  const isFinalPulse = (item.pulseIndex ?? 1) >= totalPulses
-  const pulseStage =
-    !isFinalPulse && (item.stage.knockbackPx || item.stage.staggerSec)
-      ? { ...item.stage, knockbackPx: undefined, staggerSec: undefined }
-      : item.stage
-  const hitGroupId = `hg_pulse_${item.castGroupId}_${item.pulseIndex ?? 1}`
-  for (const target of delivery.hitTargets) {
-    hitResolver.resolvePlayerHitOnTarget({
-      player, target, allEnemies: enemies, skill: item.skill, stage: pulseStage,
-      stagePowerRatio: spec.perHitPowerRatio, breakDamageOverride: spec.perHitBreakDamage,
-      flatBonusDamageScaleOverride: spec.perHitFlatBonusScale,
-      knockbackPxOverride: spec.perHitKnockbackPx,
-      staggerSecOverride: spec.perHitStaggerSec,
-      targetHurtClipOverride: spec.perHitTargetHurtAnimClip,
-      targetHeavyHurtClipOverride: spec.perHitTargetHeavyHurtAnimClip,
-      allowSealApplication: item.pulseAllowSeal ?? spec.applySealOnExtraHits, aimAngleRad: delivery.aimAngleRad,
-      hitGroupId, castGroupId: item.castGroupId, playerSlice, worldSlice, nowMs,
-    })
-  }
-  if ((spec.perHitBurstKind || spec.perHitVfx3d) && input.pushVfx && input.nextSeq) {
-    const vSeq = input.nextSeq()
-    const hitPt = delivery.hitTargets[0]?.position ?? delivery.impactGroundPoint
-    input.pushVfx({
-      id: `vfx_pulse_${vSeq}`, seq: vSeq, kind: 'skill_burst',
-      burstKind: spec.perHitBurstKind ?? item.stage.vfx.burstKind,
-      vfxPackId: item.stage.vfx.vfxPackId, x: hitPt.x, y: hitPt.y,
-      fromX: player.position.x, fromY: player.position.y, rotationRad: delivery.aimAngleRad,
-      radiusPx: delivery.effectiveAoeRadiusPx, worldScale: item.stage.vfx.worldScale,
-      anchorPlane: spec.perHitVfx3d?.groundConform ? 'ground_25d' : item.stage.vfx.anchorPlane,
-      verticalOffsetPx: item.stage.vfx.verticalOffsetPx, element: item.skill.element, delayMs: 0, ttlMs: 420,
-      ...(spec.perHitVfx3d ? { vfx3d: spec.perHitVfx3d } : {}),
-    })
-  }
-  const audioId = item.stage.vfx.audioId ?? item.skill.audioId
-  if (audioId && delivery.hitTargets.length > 0) input.pushAudio(audioId, 'combat', 'play_sfx', nowMs, player.position)
+export function resolveSecondaryProjectileImpactOrigin(
+  baseOrigin: WorldPoint, aimAngleRad: number, stage: SkillStageDeliverySpec, zonePxPerMeter?: number,
+): WorldPoint {
+  return worldAngleOffsetLogicalPoint(baseOrigin, aimAngleRad, resolveSecondaryProjectileImpactOffsetPx(stage), zonePxPerMeter)
 }
 
 export function buildSecondaryProjectileStage(stage: SkillStageDeliverySpec): SkillStageDeliverySpec | null {
@@ -296,6 +405,7 @@ export function buildSecondaryProjectileStage(stage: SkillStageDeliverySpec): Sk
     ...stage,
     stageId: `${stage.stageId}_sec_proj`,
     targetingMode: 'projectile',
+    forwardGroundOffsetPx: sec.launchFromImpactPoint ? 0 : stage.forwardGroundOffsetPx,
     stagePowerRatio: sec.powerRatio,
     breakDamage: sec.breakDamage,
     projectileSpec: sec.projectileSpec,
@@ -313,44 +423,83 @@ export function buildSecondaryProjectileStage(stage: SkillStageDeliverySpec): Sk
   }
 }
 
+function resolveSecondaryOriginPatch(
+  stage: SkillStageDeliverySpec, angleRad: number, baseDelaySec: number, castOriginPos?: WorldPoint, zonePxPerMeter?: number,
+): { readonly originOverride?: WorldPoint; readonly impactLaunchOffsetPx?: number } {
+  const sec = stage.secondaryProjectileSpec
+  if (!sec) return {}
+  if (sec.launchFromImpactPoint) {
+    if ((sec.launchFromCastOrigin || baseDelaySec <= 0) && castOriginPos) {
+      return { originOverride: resolveSecondaryProjectileImpactOrigin(castOriginPos, angleRad, stage, zonePxPerMeter) }
+    }
+    const offPx = resolveSecondaryProjectileImpactOffsetPx(stage)
+    return offPx > 0 ? { impactLaunchOffsetPx: offPx } : {}
+  }
+  return sec.launchFromCastOrigin && castOriginPos ? { originOverride: { ...castOriginPos } } : {}
+}
+
 export function buildSecondaryProjectilePending(
   skill: CombatSkillDef, stage: SkillStageDeliverySpec, aimPoint: WorldPoint | null,
-  castGroupId: string, aimAngleRad: number, baseDelaySec = 0,
+  castGroupId: string, aimAngleRad: number, baseDelaySec = 0, animTimeScale = 1, castOriginPos?: WorldPoint, zonePxPerMeter?: number,
 ): PendingMultiHitStage[] {
   const sec = stage.secondaryProjectileSpec
   if (!sec) return []
-  const totalDelaySec = baseDelaySec + sec.delaySec
-  if (totalDelaySec <= 0) return []
   const projStage = buildSecondaryProjectileStage(stage)
   if (!projStage) return []
+  const safeScale = skill.slotId === 'auto' && Number.isFinite(animTimeScale) ? Math.max(0.6, Math.min(2.0, animTimeScale)) : 1
+  const scaledSecDelay = sec.delaySec / safeScale
+  if (sec.launchPerRepeatPulse && stage.repeatHitSpec) {
+    const rSpec = stage.repeatHitSpec
+    const count = rSpec.suppressInitialStageHit ? rSpec.hitCount : rSpec.hitCount - 1
+    const scaledInterval = Math.max(0.06, rSpec.intervalSec / safeScale)
+    const firstDelay = rSpec.firstPulseDelaySec !== undefined ? Math.max(0.04, rSpec.firstPulseDelaySec / safeScale) : scaledInterval
+    const items: PendingMultiHitStage[] = []
+    for (let k = 0; k < count; k += 1) {
+      const deg = rSpec.perPulseAngleOffsetsDeg?.[k] ?? 0
+      const pulseAngle = aimAngleRad + (deg * Math.PI) / 180
+      items.push({
+        skill, stage: projStage, aimPoint: aimPoint ? { ...aimPoint } : null, castGroupId,
+        remainingDelaySec: Math.max(0.016, baseDelaySec + firstDelay + k * scaledInterval + scaledSecDelay),
+        isSecondaryProjectile: true, aimAngleRad: pulseAngle, ...resolveSecondaryOriginPatch(stage, pulseAngle, baseDelaySec, castOriginPos, zonePxPerMeter),
+      })
+    }
+    return items
+  }
+  const totalDelaySec = baseDelaySec + scaledSecDelay
+  if (totalDelaySec <= 0) return []
   return [{
     skill, stage: projStage, aimPoint: aimPoint ? { ...aimPoint } : null, castGroupId,
-    remainingDelaySec: totalDelaySec, isSecondaryProjectile: true, aimAngleRad,
+    remainingDelaySec: totalDelaySec, isSecondaryProjectile: true, aimAngleRad, ...resolveSecondaryOriginPatch(stage, aimAngleRad, baseDelaySec, castOriginPos, zonePxPerMeter),
   }]
 }
 
 export function executeSecondaryProjectileLaunch(input: {
   readonly skill: CombatSkillDef; readonly projStage: SkillStageDeliverySpec; readonly castGroupId: string
   readonly aimAngleRad: number; readonly player: PlayerActorState; readonly projectiles: WorldProjectileSystem
+  readonly originOverride?: WorldPoint; readonly impactLaunchOffsetPx?: number; readonly zonePxPerMeter?: number
   readonly nextSeq: () => number; readonly pushVfx: (ev: SkillVfxEvent) => void; readonly nowMs: number
   readonly pushAudio: (id: string, category: AudioTriggerEvent['category'], action: AudioTriggerEvent['action'], timestampMs: number, worldPoint?: WorldPoint) => void
 }): void {
   const { skill, projStage, castGroupId, aimAngleRad, player, projectiles, nextSeq, pushVfx, pushAudio, nowMs } = input
   if (!player.combatEntity.alive || !projStage.projectileSpec) return
+  const origin = input.originOverride
+    ?? (input.impactLaunchOffsetPx && input.impactLaunchOffsetPx > 0
+      ? worldAngleOffsetLogicalPoint(player.position, aimAngleRad, input.impactLaunchOffsetPx, input.zonePxPerMeter)
+      : player.position)
   projectiles.spawnFromStage({
-    ownerId: player.id, skill, stage: projStage, origin: player.position, aimAngleRad,
-    castGroupId: `${castGroupId}_${projStage.stageId}`,
+    ownerId: player.id, skill, stage: projStage, origin, aimAngleRad,
+    castGroupId: `${castGroupId}_${projStage.stageId}`, zonePxPerMeter: input.zonePxPerMeter,
   })
   const seq = nextSeq()
   pushVfx({
     id: `vfx_secproj_${seq}`, seq, kind: 'projectile', burstKind: projStage.vfx.burstKind, vfxPackId: projStage.vfx.vfxPackId,
-    x: player.position.x, y: player.position.y, fromX: player.position.x, fromY: player.position.y,
+    x: origin.x, y: origin.y, fromX: origin.x, fromY: origin.y,
     rotationRad: aimAngleRad, radiusPx: projStage.projectileSpec.radiusPx, worldScale: projStage.vfx.worldScale,
     anchorPlane: projStage.vfx.anchorPlane, verticalOffsetPx: projStage.vfx.verticalOffsetPx, element: skill.element,
     delayMs: 0, ttlMs: 420, ...(projStage.vfx.vfx3d ? { vfx3d: projStage.vfx.vfx3d } : {}),
   })
   const audioId = projStage.vfx.audioId ?? skill.audioId
-  if (audioId) pushAudio(audioId, 'combat', 'play_sfx', nowMs, player.position)
+  if (audioId) pushAudio(audioId, 'combat', 'play_sfx', nowMs, origin)
 }
 
 function resolveSafeReturnOriginPoint(

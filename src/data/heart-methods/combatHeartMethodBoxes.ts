@@ -157,7 +157,7 @@ const RAW_COMBAT_HEART_METHODS: readonly CombatHeartMethodDef[] = [
     requiredSectId: null,
     maxLevel: 18,
     skills: [
-      makeSkill('thanh_phong_kiem_thuc', 'auto', 'metal', 1.05, 0, 0, 88, 'melee_arc', 'vfx_slash_basic', 64),
+      { ...makeSkill('thanh_phong_kiem_thuc', 'auto', 'metal', 1.05, 0, 0, 88, 'melee_arc', 'vfx_slash_basic', 64), battleStanceId: 'sword_classic' },
       makeSkill('kiem_anh_xuyen_van', 'special', 'metal', 1.45, 16, 4.5, 160, 'line_pierce', 'vfx_wind_strike', 56),
       makeSkill('luu_van_bo', 'agile', 'wood', 1.2, 12, 6.0, 145, 'dash_strike', 'vfx_qinggong_dash', 52),
       makeSkill('thanh_phong_van_kiem', 'ultimate', 'metal', 2.25, 28, 10.5, 140, 'self_aoe', 'vfx_wuxing_burst', 120),
@@ -180,7 +180,7 @@ const RAW_COMBAT_HEART_METHODS: readonly CombatHeartMethodDef[] = [
     requiredSectId: null,
     maxLevel: 20,
     skills: [
-      makeSkill('ban_thach_chuy', 'auto', 'earth', 1.1, 0, 0, 74, 'single_target', 'vfx_slash_basic', 50),
+      { ...makeSkill('ban_thach_chuy', 'auto', 'earth', 1.1, 0, 0, 74, 'single_target', 'vfx_slash_basic', 50), battleStanceId: 'fist_steady' },
       makeSkill('thiet_son_chan', 'special', 'earth', 1.5, 16, 5.0, 110, 'self_aoe', 'vfx_wuxing_burst', 96),
       makeSkill('kim_cang_xung', 'agile', 'physical', 1.25, 14, 6.5, 150, 'dash_strike', 'vfx_qinggong_dash', 60),
       makeSkill('bo_de_chan_dia', 'ultimate', 'earth', 2.3, 30, 11.5, 130, 'ground_target', 'vfx_wuxing_burst', 128),
@@ -210,7 +210,7 @@ const RAW_COMBAT_HEART_METHODS: readonly CombatHeartMethodDef[] = [
     requiredSectId: null,
     maxLevel: 20,
     skills: [
-      makeSkill('am_duong_van_chuong', 'auto', 'wood', 1.0, 0, 0, 110, 'single_target', 'vfx_slash_basic', 48),
+      { ...makeSkill('am_duong_van_chuong', 'auto', 'wood', 1.0, 0, 0, 110, 'single_target', 'vfx_slash_basic', 48), battleStanceId: 'fist_palm' },
       makeSkill('liet_diem_chuong', 'special', 'fire', 1.55, 16, 4.5, 145, 'ground_target', 'vfx_wind_strike', 84),
       makeSkill('huyen_bang_than_phap', 'agile', 'water', 1.2, 12, 6.0, 155, 'dash_strike', 'vfx_qinggong_dash', 54),
       makeSkill('ngu_hanh_qui_nguyen', 'ultimate', 'earth', 2.35, 30, 11.0, 145, 'self_aoe', 'vfx_wuxing_burst', 125),
@@ -237,7 +237,6 @@ const RAW_COMBAT_HEART_METHODS: readonly CombatHeartMethodDef[] = [
       s.slotId === 'auto'
         ? {
             ...s,
-            scalesWithDaCauQuyen: false,
             stages: [s.stages[0]!],
           }
         : s,

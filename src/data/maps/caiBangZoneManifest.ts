@@ -3,15 +3,16 @@
 import { adaptMcsCompiledBundle } from '@/core/world/mcsBundleAdapter'
 import type { WorldZoneDef, WorldZoneGroundManifestDef } from '@/core/world/WorldMapContract'
 import caiBangBundle from './sect_cai_bang.bundle.json'
+import { CAI_BANG_ZONE_ID } from './zoneIds'
 
-export const CAI_BANG_ZONE_ID = 'sect_cai_bang'
+export { CAI_BANG_ZONE_ID }
 
 const adaptedCaiBangBundle = adaptMcsCompiledBundle(caiBangBundle)
 
 export const CAI_BANG_ZONE_DEF: WorldZoneDef = {
   id: CAI_BANG_ZONE_ID,
-  name: 'Cai Bang Tong Da',
-  subtitle: 'Quan Son Hanh Tu Lam - Hanh Hoa Chinh Dao',
+  name: 'Cai Bang · Dong Dinh Da',
+  subtitle: 'Dong Dinh Da - Hanh Hoa Chinh Dao',
   description:
     'Beggar Sect three-tier riverside fortress camp housing 1-to-9 Pouch hall, Da Cau martial dais, and intelligence network.',
   isSafeZone: true,
@@ -22,6 +23,7 @@ export const CAI_BANG_ZONE_DEF: WorldZoneDef = {
   pxPerMeter: 36.351,
   safeSpawn: adaptedCaiBangBundle.safeSpawn,
   defaultUnlocked: false,
+  unlockStoryFlag: 'wave2_sect_cai_bang_open',
   regionCategory: 'sect_hub',
   taxPunishExemptForEvilSect: false,
   colliders: [],
@@ -34,7 +36,7 @@ export const CAI_BANG_ZONE_DEF: WorldZoneDef = {
       radius: 96,
       label: 'portals.cai_bang_to_road_so_cap',
       targetZoneId: 'road_so_cap_giang_nam',
-      targetSpawn: { x: 2691, y: 1592 },
+      targetSpawn: { x: 1932, y: 1525 },
       arrowDirection: 'south',
       portalVisualStyle: 'pathway',
     },

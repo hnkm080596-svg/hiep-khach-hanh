@@ -2,6 +2,7 @@
 
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import type { Ws3dAssetCache } from './ws3dAssets'
 import type { Ws3dDayNightController } from './ws3dDayNight'
 import type { Ws3dElevationField } from './ws3dElevation'
@@ -14,6 +15,7 @@ import {
   type KitMeshPart,
   type Ws3dOccluderGroup,
 } from './ws3dOcclusion'
+import { resolveOpaqueInstancedDepthMaterial } from './ws3dProtoMeshBank'
 import {
   WS3D_SCENE_CATEGORIES,
   type Ws3dCategoryKey,
@@ -37,7 +39,8 @@ interface KitAtlasBundle {
   readonly albedo: THREE.Texture
   readonly normal: THREE.Texture | null
   readonly emissive: THREE.Texture | null
-  readonly foliageDepthMat: THREE.MeshDepthMaterial
+  readonly foliageMeshDepthMat: THREE.MeshDepthMaterial
+  readonly foliageInstancedDepthMat: THREE.MeshDepthMaterial
 }
 
 interface InstancedBatchBucket {
@@ -147,12 +150,17 @@ function flushInstancedKitBatches(
 ): { readonly batchCount: number; readonly bridgeMeshes: THREE.Mesh[] } {
   let batchCount = 0
   const bridgeMeshes: THREE.Mesh[] = []
+  const opaqueDepthCache = new Map<string, THREE.MeshDepthMaterial>()
   for (const [key, bucket] of batches.entries()) {
     const mat = createKitMaterial(atlas, bucket, sharedUniforms, null, bucket.foliageSway)
     const inst = new THREE.InstancedMesh(bucket.geometry, mat, bucket.matrices.length)
     inst.castShadow = true
     inst.receiveShadow = true
-    if (bucket.isFoliage && bucket.fallbackColorHex === null) inst.customDepthMaterial = atlas.foliageDepthMat
+    if (bucket.isFoliage && bucket.fallbackColorHex === null) {
+      inst.customDepthMaterial = atlas.foliageInstancedDepthMat
+    } else {
+      inst.customDepthMaterial = resolveOpaqueInstancedDepthMaterial(mat.side, opaqueDepthCache, disposables)
+    }
     for (let i = 0; i < bucket.matrices.length; i += 1) {
       inst.setMatrixAt(i, bucket.matrices[i]!)
     }
@@ -172,6 +180,7 @@ export class Ws3dKitLoader {
 
   constructor(assetCache: Ws3dAssetCache) {
     this.assetCache = assetCache
+    this.gltfLoader.setMeshoptDecoder(MeshoptDecoder)
   }
 
   private async loadSkinAtlasBundle(skinTheme: string, disposables: { dispose: () => void }[]): Promise<KitAtlasBundle> {
@@ -187,14 +196,20 @@ export class Ws3dKitLoader {
     const emissive = emissiveRaw.clone()
     configureKitTexture(emissive, true)
 
-    const foliageDepthMat = new THREE.MeshDepthMaterial({
+    const foliageMeshDepthMat = new THREE.MeshDepthMaterial({
       depthPacking: THREE.RGBADepthPacking,
       map: albedo,
       alphaTest: 0.5,
       side: THREE.DoubleSide,
     })
-    disposables.push(albedo, normal, emissive, foliageDepthMat)
-    return { albedo, normal, emissive, foliageDepthMat }
+    const foliageInstancedDepthMat = new THREE.MeshDepthMaterial({
+      depthPacking: THREE.RGBADepthPacking,
+      map: albedo,
+      alphaTest: 0.5,
+      side: THREE.DoubleSide,
+    })
+    disposables.push(albedo, normal, emissive, foliageMeshDepthMat, foliageInstancedDepthMat)
+    return { albedo, normal, emissive, foliageMeshDepthMat, foliageInstancedDepthMat }
   }
 
   private loadModelParts(kitId: string, modelFile: string, category: Ws3dCategoryKey): Promise<KitMeshPart[]> {
@@ -307,7 +322,7 @@ export class Ws3dKitLoader {
       mesh.castShadow = true
       mesh.receiveShadow = true
       mesh.userData.occluderGroupId = groupId
-      if (part.isFoliage && part.fallbackColorHex === null) mesh.customDepthMaterial = atlas.foliageDepthMat
+      if (part.isFoliage && part.fallbackColorHex === null) mesh.customDepthMaterial = atlas.foliageMeshDepthMat
       disposables.push(mat)
       itemNode.add(mesh)
       group.meshes.push(mesh)

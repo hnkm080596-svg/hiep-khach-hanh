@@ -10,6 +10,16 @@ import type {
 } from '../../world/WorldMapContract'
 import { getZoneGroundManifest } from '../../world/WorldZoneRegistry'
 import { DetourWaypointCache } from './WorldPathDetour'
+import {
+  isPointWithinWorldConePx46,
+  logicalAngleToWorldDir,
+  metersToPx46,
+  px46ToMeters,
+  resolveZonePxPerMeter,
+  worldDirToLogicalDeltaPx,
+  worldGroundDeltaMeters,
+  worldGroundDistanceMeters,
+} from './worldCombatMeters'
 
 const DEFAULT_ACTOR_BODY_RADIUS_PX = 16
 
@@ -32,13 +42,6 @@ export interface WorldSpatialActor {
   aimAngleRad: number
   actorState: WorldActorAiState
   readonly combatEntity: CombatEntity
-}
-
-function normalizeAngleRad(angleRad: number): number {
-  let a = angleRad
-  while (a <= -Math.PI) a += Math.PI * 2
-  while (a > Math.PI) a -= Math.PI * 2
-  return a
 }
 
 function isCandidateAlive(actor: WorldSpatialActor): boolean {
@@ -132,6 +135,10 @@ export class WorldCollisionWorld {
     return this.activeZone
   }
 
+  getZonePxPerMeter(): number {
+    return resolveZonePxPerMeter(this.activeZone?.pxPerMeter)
+  }
+
   getTopologyRevision(): number {
     return this.topologyRevision
   }
@@ -183,6 +190,23 @@ export class WorldCollisionWorld {
     return this.walkabilityPort.isPointBlocked(zone.id, x, y, padding, this.storyFlags)
   }
 
+  private isSegmentStepsClear(
+    from: WorldPoint,
+    dx: number,
+    dy: number,
+    steps: number,
+    radiusPx: number,
+  ): boolean {
+    for (const stride of [16, 4, 1] as const) {
+      for (let i = stride; i < steps; i += stride) {
+        if ((stride === 4 && i % 16 === 0) || (stride === 1 && i % 4 === 0)) continue
+        const t = i / steps
+        if (this.isPointBlocked(from.x + dx * t, from.y + dy * t, radiusPx)) return false
+      }
+    }
+    return true
+  }
+
   private isPathBodyClear(
     from: WorldPoint,
     to: WorldPoint,
@@ -194,7 +218,17 @@ export class WorldCollisionWorld {
     if (this.isPointBlocked(to.x, to.y, radiusPx)) return false
 
     const pad = Math.max(0.5, radiusPx - 0.01)
-    for (const box of [...this.staticBoxes, ...this.dynamicColliders]) {
+    for (const box of this.staticBoxes) {
+      if (
+        segmentIntersectsExpandedAabb(
+          from.x, from.y, to.x, to.y,
+          box.x - pad, box.y - pad, box.x + box.width + pad, box.y + box.height + pad,
+        )
+      ) {
+        return false
+      }
+    }
+    for (const box of this.dynamicColliders) {
       if (
         segmentIntersectsExpandedAabb(
           from.x, from.y, to.x, to.y,
@@ -209,16 +243,16 @@ export class WorldCollisionWorld {
     const dist = Math.hypot(dx, dy)
     if (dist <= 1e-4) return true
     const steps = Math.max(2, Math.ceil(dist / stepPx))
-    for (let i = 1; i < steps; i += 1) {
-      const t = i / steps
-      if (this.isPointBlocked(from.x + dx * t, from.y + dy * t, radiusPx)) return false
-    }
-    return true
+    return this.isSegmentStepsClear(from, dx, dy, steps, radiusPx)
   }
 
   isSegmentClearWithRadius(from: WorldPoint, to: WorldPoint, radiusPx = 16): boolean {
     if (this.activeZone && this.isPointBlocked(from.x, from.y, radiusPx)) return false
     return this.isPathBodyClear(from, to, radiusPx, 4)
+  }
+
+  invalidateNavigationCache(cacheKey: string): void {
+    this.detourCache.invalidate(cacheKey)
   }
 
   resolveNavigationWaypoint(
@@ -237,39 +271,114 @@ export class WorldCollisionWorld {
       staticBoxes: this.staticBoxes,
       dynamicColliders: this.dynamicColliders,
       isPointBlocked: (x, y, pad) => this.isPointBlocked(x, y, pad),
-      isSegmentClear: (a, b, pad) => this.isPathBodyClear(a, b, pad, 14),
+      isSegmentClear: (a, b, pad) => this.isPathBodyClear(a, b, pad, 6),
     })
+  }
+
+  private isStepCandidateClear(
+    from: WorldPoint,
+    cand: WorldPoint,
+    candDist: number,
+    padding: number,
+    forceSweep = false,
+  ): boolean {
+    if (this.isPointBlocked(cand.x, cand.y, padding)) return false
+    if (!forceSweep && candDist <= 10) return true
+    if (!this.isPointBlocked(from.x, from.y, padding)) {
+      return this.isPathBodyClear(from, cand, padding, 6)
+    }
+    const dx = cand.x - from.x
+    const dy = cand.y - from.y
+    const steps = Math.max(2, Math.ceil(Math.max(1, candDist) / 3))
+    return this.isSegmentStepsClear(from, dx, dy, steps, padding)
+  }
+
+  private probeFractionalStep(
+    from: WorldPoint,
+    stepDx: number,
+    stepDy: number,
+    stepDist: number,
+    padding: number,
+  ): WorldPoint | null {
+    const fracs: readonly number[] =
+      stepDist > 40
+        ? [0.5, 0.25, 0.125, 0.0625]
+        : stepDist > 8
+          ? [0.5, 0.25, 0.125]
+          : [0.5, 0.25]
+    const sweepAllFracs = stepDist > 10
+    for (const frac of fracs) {
+      const cand = { x: from.x + stepDx * frac, y: from.y + stepDy * frac }
+      if (this.isStepCandidateClear(from, cand, stepDist * frac, padding, sweepAllFracs)) {
+        return cand
+      }
+    }
+    return null
   }
 
   clampWalkableStep(from: WorldPoint, to: WorldPoint, padding = 14): WorldPoint {
     const zone = this.activeZone
-    const cx = zone ? Math.max(WORLD_BORDER_MARGIN_PX, Math.min(zone.width - WORLD_BORDER_MARGIN_PX, to.x)) : to.x
-    const cy = zone ? Math.max(WORLD_BORDER_MARGIN_PX, Math.min(zone.height - WORLD_BORDER_MARGIN_PX, to.y)) : to.y
+    const clampBorder = (x: number, y: number): WorldPoint => ({
+      x: zone ? Math.max(WORLD_BORDER_MARGIN_PX, Math.min(zone.width - WORLD_BORDER_MARGIN_PX, x)) : x,
+      y: zone ? Math.max(WORLD_BORDER_MARGIN_PX, Math.min(zone.height - WORLD_BORDER_MARGIN_PX, y)) : y,
+    })
 
-    if (!this.isPointBlocked(cx, cy, padding)) return { x: cx, y: cy }
-    if (!this.isPointBlocked(cx, from.y, padding)) return { x: cx, y: from.y }
-    if (!this.isPointBlocked(from.x, cy, padding)) return { x: from.x, y: cy }
+    const target = clampBorder(to.x, to.y)
+    const stepDx = target.x - from.x
+    const stepDy = target.y - from.y
+    const stepDist = Math.hypot(stepDx, stepDy)
+    if (this.isStepCandidateClear(from, target, stepDist, padding)) return target
 
-    const midX = from.x + (cx - from.x) * 0.5
-    const midY = from.y + (cy - from.y) * 0.5
-    if (!this.isPointBlocked(midX, midY, padding)) return { x: midX, y: midY }
-    return { x: from.x, y: from.y }
+    // Pure cardinal moves straight into a wall stay blocked (or advance fractionally)
+    // instead of sliding diagonally out of position via slideAngles.
+    if (Math.abs(stepDx) <= 1e-4 || Math.abs(stepDy) <= 1e-4) {
+      return this.probeFractionalStep(from, stepDx, stepDy, stepDist, padding) ?? { x: from.x, y: from.y }
+    }
+
+    const xOnly = { x: target.x, y: from.y }
+    if (this.isStepCandidateClear(from, xOnly, Math.abs(stepDx), padding)) return xOnly
+    const yOnly = { x: from.x, y: target.y }
+    if (this.isStepCandidateClear(from, yOnly, Math.abs(stepDy), padding)) return yOnly
+
+    if (stepDist > 1e-4) {
+      const baseAngle = Math.atan2(stepDy, stepDx)
+      const slideAngles = [Math.PI / 6, -Math.PI / 6, Math.PI / 4, -Math.PI / 4, Math.PI / 3, -Math.PI / 3] as const
+      for (const offsetRad of slideAngles) {
+        const slideDist = stepDist * Math.cos(offsetRad)
+        const cand = clampBorder(
+          from.x + Math.cos(baseAngle + offsetRad) * slideDist,
+          from.y + Math.sin(baseAngle + offsetRad) * slideDist,
+        )
+        const candDist = Math.hypot(cand.x - from.x, cand.y - from.y)
+        if (candDist > 1e-4 && this.isStepCandidateClear(from, cand, candDist, padding)) {
+          return cand
+        }
+      }
+    }
+
+    return this.probeFractionalStep(from, stepDx, stepDy, stepDist, padding) ?? { x: from.x, y: from.y }
   }
 
   queryActorsInCircle<T extends WorldSpatialActor>(
     center: WorldPoint,
     radiusPx: number,
     candidates: readonly T[],
+    zonePxPerMeter = this.getZonePxPerMeter(),
   ): T[] {
     if (radiusPx <= 0 || candidates.length === 0) return []
+    const radiusM = px46ToMeters(radiusPx)
     const hits: { actor: T; distSq: number }[] = []
     for (const candidate of candidates) {
       if (!isCandidateAlive(candidate)) continue
-      const r = candidate.bodyRadiusPx ?? DEFAULT_ACTOR_BODY_RADIUS_PX
-      const dx = candidate.position.x - center.x
-      const dy = candidate.position.y - center.y
-      const distSq = dx * dx + dy * dy
-      if (distSq <= (radiusPx + r) * (radiusPx + r)) hits.push({ actor: candidate, distSq })
+      const bodyM = px46ToMeters(candidate.bodyRadiusPx ?? DEFAULT_ACTOR_BODY_RADIUS_PX)
+      const delta = worldGroundDeltaMeters(
+        candidate.position.x - center.x,
+        candidate.position.y - center.y,
+        zonePxPerMeter,
+      )
+      const maxM = radiusM + bodyM
+      const distSq = delta.dwx * delta.dwx + delta.dwz * delta.dwz
+      if (distSq <= maxM * maxM) hits.push({ actor: candidate, distSq })
     }
     hits.sort((a, b) => a.distSq - b.distSq)
     return hits.map((h) => h.actor)
@@ -282,30 +391,27 @@ export class WorldCollisionWorld {
     arcAngleDeg: number,
     candidates: readonly T[],
     forwardOffsetPx = 0,
+    zonePxPerMeter = this.getZonePxPerMeter(),
   ): T[] {
     if (radiusPx <= 0 || arcAngleDeg <= 0 || candidates.length === 0) return []
-    const sx = origin.x + Math.cos(aimAngleRad) * forwardOffsetPx
-    const sy = origin.y + Math.sin(aimAngleRad) * forwardOffsetPx
-    const clampedArc = Math.min(360, Math.max(1, arcAngleDeg))
-    const halfArc = ((clampedArc * 0.5) * Math.PI) / 180
     const hits: { actor: T; distSq: number }[] = []
 
     for (const candidate of candidates) {
       if (!isCandidateAlive(candidate)) continue
       const bodyR = candidate.bodyRadiusPx ?? DEFAULT_ACTOR_BODY_RADIUS_PX
-      const dx = candidate.position.x - sx
-      const dy = candidate.position.y - sy
-      const dist = Math.hypot(dx, dy)
-      if (dist > radiusPx + bodyR) continue
-      const odx = candidate.position.x - origin.x
-      const ody = candidate.position.y - origin.y
-      const originDist = Math.hypot(odx, ody)
-      if (originDist > bodyR && clampedArc < 359) {
-        const diff = Math.abs(normalizeAngleRad(Math.atan2(ody, odx) - aimAngleRad))
-        const allow = Math.asin(Math.min(1, bodyR / originDist)) * 0.35
-        if (diff > halfArc + allow) continue
-      }
-      hits.push({ actor: candidate, distSq: odx * odx + ody * ody })
+      const res = isPointWithinWorldConePx46({
+        origin,
+        target: candidate.position,
+        aimAngleRad,
+        radiusPx46: radiusPx,
+        arcAngleDeg,
+        bodyRadiusPx46: bodyR,
+        forwardOffsetPx46: forwardOffsetPx,
+        arcAllowanceScale: 0.35,
+        zonePxPerMeter,
+      })
+      if (!res.hit) continue
+      hits.push({ actor: candidate, distSq: res.distSqM })
     }
     hits.sort((a, b) => a.distSq - b.distSq)
     return hits.map((h) => h.actor)
@@ -318,21 +424,28 @@ export class WorldCollisionWorld {
     widthPx: number,
     candidates: readonly T[],
     maxTargets?: number,
+    zonePxPerMeter = this.getZonePxPerMeter(),
   ): T[] {
     if (lengthPx <= 0 || widthPx <= 0 || candidates.length === 0) return []
-    const cx = origin.x + Math.cos(aimAngleRad) * (lengthPx * 0.5)
-    const cy = origin.y + Math.sin(aimAngleRad) * (lengthPx * 0.5)
+    const lengthM = px46ToMeters(lengthPx)
+    const widthM = px46ToMeters(widthPx)
+    const { dirWx, dirWz, worldAngleRad } = logicalAngleToWorldDir(aimAngleRad)
+    const cxM = dirWx * lengthM * 0.5
+    const czM = dirWz * lengthM * 0.5
     const hits: { actor: T; distSq: number }[] = []
 
     for (const candidate of candidates) {
       if (!isCandidateAlive(candidate)) continue
-      const bodyR = candidate.bodyRadiusPx ?? DEFAULT_ACTOR_BODY_RADIUS_PX
-      if (!circleIntersectsOrientedBox(candidate.position.x, candidate.position.y, bodyR, cx, cy, lengthPx, widthPx, aimAngleRad)) {
+      const bodyM = px46ToMeters(candidate.bodyRadiusPx ?? DEFAULT_ACTOR_BODY_RADIUS_PX)
+      const delta = worldGroundDeltaMeters(
+        candidate.position.x - origin.x,
+        candidate.position.y - origin.y,
+        zonePxPerMeter,
+      )
+      if (!circleIntersectsOrientedBox(delta.dwx, delta.dwz, bodyM, cxM, czM, lengthM, widthM, worldAngleRad)) {
         continue
       }
-      const dx = candidate.position.x - origin.x
-      const dy = candidate.position.y - origin.y
-      hits.push({ actor: candidate, distSq: dx * dx + dy * dy })
+      hits.push({ actor: candidate, distSq: delta.dwx * delta.dwx + delta.dwz * delta.dwz })
     }
     hits.sort((a, b) => a.distSq - b.distSq)
     const ordered = hits.map((h) => h.actor)
@@ -347,35 +460,47 @@ export class WorldCollisionWorld {
     passThroughUnits: boolean,
     candidates: readonly T[],
     padding = 14,
+    zonePxPerMeter = this.getZonePxPerMeter(),
   ): { readonly destination: WorldPoint; readonly hitActors: T[]; readonly distanceTraveledPx: number } {
-    const cos = Math.cos(aimAngleRad)
-    const sin = Math.sin(aimAngleRad)
-    const steps = Math.max(4, Math.ceil(dashDistancePx / 12))
-    let bestDist = 0
+    const dashDistM = px46ToMeters(dashDistancePx)
+    const { dirWx, dirWz } = logicalAngleToWorldDir(aimAngleRad)
+    const fullDeltaPx = worldDirToLogicalDeltaPx(dirWx, dirWz, dashDistM, zonePxPerMeter)
+    const logicalTravelPx = Math.hypot(fullDeltaPx.dxPx, fullDeltaPx.dyPx)
+    const steps = Math.max(4, Math.ceil(Math.max(logicalTravelPx, dashDistancePx) / 12))
+    let bestDistM = 0
     let lastValid: WorldPoint = { x: origin.x, y: origin.y }
 
     for (let i = 1; i <= steps; i += 1) {
-      const dist = (i / steps) * dashDistancePx
-      const tx = origin.x + cos * dist
-      const ty = origin.y + sin * dist
+      const t = i / steps
+      const tx = origin.x + fullDeltaPx.dxPx * t
+      const ty = origin.y + fullDeltaPx.dyPx * t
       if (this.isPointBlocked(tx, ty, padding)) break
-      bestDist = dist
+      bestDistM = dashDistM * t
       lastValid = { x: tx, y: ty }
     }
-    if (bestDist <= 0) return { destination: lastValid, hitActors: [], distanceTraveledPx: 0 }
+    if (bestDistM <= 0) return { destination: lastValid, hitActors: [], distanceTraveledPx: 0 }
 
-    const sweptHits = this.queryActorsInLinePierce(origin, aimAngleRad, bestDist, hullWidthPx, candidates)
+    const sweptHits = this.queryActorsInLinePierce(
+      origin,
+      aimAngleRad,
+      metersToPx46(bestDistM),
+      hullWidthPx,
+      candidates,
+      undefined,
+      zonePxPerMeter,
+    )
     if (!passThroughUnits && sweptHits.length > 0) {
       const firstHit = sweptHits[0]!
-      const hitDist = Math.hypot(firstHit.position.x - origin.x, firstHit.position.y - origin.y)
-      const stopDist = Math.max(0, Math.min(bestDist, hitDist - 22))
-      const stopPt = { x: origin.x + cos * stopDist, y: origin.y + sin * stopDist }
+      const hitDistM = worldGroundDistanceMeters(origin, firstHit.position, zonePxPerMeter)
+      const stopDistM = Math.max(0, Math.min(bestDistM, hitDistM - px46ToMeters(22)))
+      const stopDelta = worldDirToLogicalDeltaPx(dirWx, dirWz, stopDistM, zonePxPerMeter)
+      const stopPt = { x: origin.x + stopDelta.dxPx, y: origin.y + stopDelta.dyPx }
       if (!this.isPointBlocked(stopPt.x, stopPt.y, padding)) {
         lastValid = stopPt
-        bestDist = stopDist
+        bestDistM = stopDistM
       }
-      return { destination: lastValid, hitActors: [firstHit], distanceTraveledPx: bestDist }
+      return { destination: lastValid, hitActors: [firstHit], distanceTraveledPx: metersToPx46(bestDistM) }
     }
-    return { destination: lastValid, hitActors: sweptHits, distanceTraveledPx: bestDist }
+    return { destination: lastValid, hitActors: sweptHits, distanceTraveledPx: metersToPx46(bestDistM) }
   }
 }

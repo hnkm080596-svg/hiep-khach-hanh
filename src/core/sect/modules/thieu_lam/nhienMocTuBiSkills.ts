@@ -17,18 +17,19 @@ const KHAI_THIEN_BURN = { effectId: 'nm_khai_thien_burn', dpsMightRatio: 0.18, d
 const RAW_NHIEN_MOC_BASE_SKILLS: readonly CombatSkillDefInput[] = [
   {
     skillId: 'tu_bi_dao_phap', slotId: 'auto', nameKey: 'skills.tu_bi_dao_phap.name', descriptionKey: 'skills.tu_bi_dao_phap.desc',
-    weaponQualification: 'saber', element: 'metal', damageType: 'elemental', damageComponents: METAL_SPLIT,
-    powerMultiplier: 1.02, fixedCadenceSec: 0.46, comboCycleCooldownSec: 0.55, comboResetTimeoutSec: 2.5,
-    mpCost: 0, cooldownSec: 0, engageRangePx: 108, sealElement: 'metal', sealStacksToAdd: 1,
+    weaponQualification: 'saber', battleStanceId: 'saber_guard', element: 'metal', damageType: 'elemental', damageComponents: METAL_SPLIT,
+    powerMultiplier: 1.02, fixedCadenceSec: 1.08, comboCycleCooldownSec: 0, comboResetTimeoutSec: 2.5,
+    mpCost: 0, cooldownSec: 0, engageRangePx: 116, meleeContactStandoffM: 2.15, meleeGapCloseRangeM: 3.2,
+    sealElement: 'metal', sealStacksToAdd: 1,
     canTriggerReactions: true, comboExecutionMode: 'per_cast_cycle', audioId: 'q_blade_voice',
     stages: [
       {
         stageId: 'nm_tu_bi_stage_1', animKey: 'attack', animClipOverride: 'attack_nm_tu_bi_1',
-        animFrames: 24, animFps: 24, contactFrame: 7, chainStartFrame: 0, chainFollowThroughFrame: 11,
-        stagePowerRatio: 0.9, stageCadenceSec: 0.46, breakDamage: 12,
-        targetingMode: 'melee_arc', arcAngleDeg: 135, forwardGroundOffsetPx: 34, defaultAoeRadiusPx: 108,
+        animFrames: 27, animFps: 24, contactFrame: 8,
+        stagePowerRatio: 0.9, stageCadenceSec: 1.08, breakDamage: 12, targetHurtAnimClip: 'hurt_colong_r1',
+        targetingMode: 'melee_arc', arcAngleDeg: 135, forwardGroundOffsetPx: 40, defaultAoeRadiusPx: 116,
         vfx: {
-          burstKind: 'nm_tu_bi_slash_1', vfxPackId: 'vfx_slash_basic', vfxFps: 24, vfxStartFrame: 0, vfxPeakFrame: 7, vfxEndFrame: 24,
+          burstKind: 'nm_tu_bi_slash_1', vfxPackId: 'vfx_slash_basic', vfxFps: 24, vfxStartFrame: 0, vfxPeakFrame: 8, vfxEndFrame: 27,
           anchorPlane: 'body_25d', verticalOffsetPx: -18, worldScale: 1.25, audioId: 'q_blade_voice',
           vfx3d: {
             presetId: 'nm_tu_bi_slash_1', meshKind: 'slash_arc_wide', textureSlot: 'tex_nm_slash_trail_gold',
@@ -38,11 +39,11 @@ const RAW_NHIEN_MOC_BASE_SKILLS: readonly CombatSkillDefInput[] = [
       },
       {
         stageId: 'nm_tu_bi_stage_2', animKey: 'attack', animClipOverride: 'attack_nm_tu_bi_2',
-        animFrames: 24, animFps: 24, contactFrame: 7, chainStartFrame: 3, chainFollowThroughFrame: 11,
-        stagePowerRatio: 1.05, stageCadenceSec: 0.36, breakDamage: 14,
-        targetingMode: 'melee_arc', arcAngleDeg: 125, forwardGroundOffsetPx: 38, defaultAoeRadiusPx: 112,
+        animFrames: 29, animFps: 24, contactFrame: 9,
+        stagePowerRatio: 1.05, stageCadenceSec: 1.17, breakDamage: 14, targetHurtAnimClip: 'hurt_colong_l1',
+        targetingMode: 'melee_arc', arcAngleDeg: 125, forwardGroundOffsetPx: 42, defaultAoeRadiusPx: 118,
         vfx: {
-          burstKind: 'nm_tu_bi_slash_2', vfxPackId: 'vfx_slash_basic', vfxFps: 24, vfxStartFrame: 0, vfxPeakFrame: 7, vfxEndFrame: 24,
+          burstKind: 'nm_tu_bi_slash_2', vfxPackId: 'vfx_slash_basic', vfxFps: 24, vfxStartFrame: 0, vfxPeakFrame: 9, vfxEndFrame: 29,
           anchorPlane: 'body_25d', verticalOffsetPx: -18, worldScale: 1.32, audioId: 'q_blade_voice',
           vfx3d: {
             presetId: 'nm_tu_bi_slash_2', meshKind: 'slash_arc_crescent', textureSlot: 'tex_nm_slash_trail_gold',
@@ -52,11 +53,12 @@ const RAW_NHIEN_MOC_BASE_SKILLS: readonly CombatSkillDefInput[] = [
       },
       {
         stageId: 'nm_tu_bi_stage_3', animKey: 'attack', animClipOverride: 'attack_nm_tu_bi_3',
-        animFrames: 28, animFps: 24, contactFrame: 8, chainStartFrame: 2, chainFollowThroughFrame: 22,
-        stagePowerRatio: 1.32, stageCadenceSec: 0.85, breakDamage: 22, armorPierceFraction: 0.12, knockbackPx: 22, staggerSec: 0.16,
-        targetingMode: 'melee_arc', arcAngleDeg: 155, forwardGroundOffsetPx: 42, defaultAoeRadiusPx: 118,
+        animFrames: 36, animFps: 24, contactFrame: 10,
+        stagePowerRatio: 1.32, stageCadenceSec: 1.5, breakDamage: 22, armorPierceFraction: 0.12, knockbackPx: 22, staggerSec: 0.16,
+        targetHurtAnimClip: 'hurt_colong_b1', targetHeavyHurtAnimClip: 'hurt_colong_bighurt',
+        targetingMode: 'melee_arc', arcAngleDeg: 155, forwardGroundOffsetPx: 44, defaultAoeRadiusPx: 122,
         vfx: {
-          burstKind: 'nm_tu_bi_slash_3', vfxPackId: 'vfx_wuxing_burst', vfxFps: 24, vfxStartFrame: 0, vfxPeakFrame: 8, vfxEndFrame: 28,
+          burstKind: 'nm_tu_bi_slash_3', vfxPackId: 'vfx_wuxing_burst', vfxFps: 24, vfxStartFrame: 0, vfxPeakFrame: 10, vfxEndFrame: 36,
           anchorPlane: 'body_25d', verticalOffsetPx: -16, worldScale: 1.48, audioId: 'q_hit',
           vfx3d: {
             presetId: 'nm_tu_bi_slash_3', meshKind: 'slash_arc_wide', textureSlot: 'tex_hit_flashes_7x4',
@@ -75,13 +77,13 @@ const RAW_NHIEN_MOC_BASE_SKILLS: readonly CombatSkillDefInput[] = [
     stages: [
       {
         stageId: 'nm_bat_phuong_charge_slash_1', animKey: 'attack', animClipOverride: 'skill_nm_bat_phuong',
-        animFrames: 19, animFps: 24, contactFrame: 16, stagePowerRatio: 0.35, breakDamage: 12,
+        animFrames: 54, animFps: 30, contactFrame: 20, stagePowerRatio: 0.35, breakDamage: 12, targetHurtAnimClip: 'hurt_colong_l1',
         targetingMode: 'melee_arc', arcAngleDeg: 160, forwardGroundOffsetPx: 38, defaultAoeRadiusPx: 118,
         secondaryProjectileSpec: {
           projectileSpec: {
             speedPxPerSec: 380, radiusPx: 24, maxRangePx: 350, pierceCount: 4, spreadCount: 1, spreadAngleDeg: 0, stopsAtObstacle: false,
           },
-          powerRatio: 0.18, breakDamage: 6, delaySec: 0.65, burstKind: 'nm_bat_phuong_wave',
+          powerRatio: 0.18, breakDamage: 6, delaySec: 0.65, launchFromImpactPoint: true, burstKind: 'nm_bat_phuong_wave',
           vfx3d: {
             presetId: 'nm_bat_phuong_wave', meshKind: 'projectile_bolt', textureSlot: 'tex_nm_slash_trail_gold',
             elementPalette: 'fire', hdrIntensity: 2.0, lightRadiusM: 5.5, lightColorHex: '#ff8b25', hitstopMs: 12, cameraShakePx: 1.8, groundConform: false,
@@ -93,7 +95,7 @@ const RAW_NHIEN_MOC_BASE_SKILLS: readonly CombatSkillDefInput[] = [
           },
         },
         vfx: {
-          burstKind: 'nm_bat_phuong_charge_slash_1', vfxPackId: 'vfx_slash_basic', vfxFps: 24, vfxStartFrame: 0, vfxPeakFrame: 16, vfxEndFrame: 19,
+          burstKind: 'nm_bat_phuong_charge_slash_1', vfxPackId: 'vfx_slash_basic', vfxFps: 30, vfxStartFrame: 0, vfxPeakFrame: 20, vfxEndFrame: 54,
           anchorPlane: 'body_25d', verticalOffsetPx: -18, worldScale: 1.65, audioId: 'q_blade_voice',
           vfx3d: {
             presetId: 'nm_bat_phuong_charge_slash_1', meshKind: 'slash_arc_wide', textureSlot: 'tex_nm_slash_trail_gold',
@@ -103,13 +105,13 @@ const RAW_NHIEN_MOC_BASE_SKILLS: readonly CombatSkillDefInput[] = [
       },
       {
         stageId: 'nm_bat_phuong_melee', animKey: 'attack', animClipOverride: 'attack_nm_tu_bi_3',
-        animFrames: 26, animFps: 24, chainStartFrame: 2, contactFrame: 7, stagePowerRatio: 0.35, breakDamage: 14,
+        animFrames: 36, animFps: 28, contactFrame: 10, stagePowerRatio: 0.35, breakDamage: 14, targetHurtAnimClip: 'hurt_colong_r1',
         targetingMode: 'melee_arc', arcAngleDeg: 165, forwardGroundOffsetPx: 40, defaultAoeRadiusPx: 122,
         secondaryProjectileSpec: {
           projectileSpec: {
             speedPxPerSec: 380, radiusPx: 24, maxRangePx: 350, pierceCount: 4, spreadCount: 1, spreadAngleDeg: 0, stopsAtObstacle: false,
           },
-          powerRatio: 0.18, breakDamage: 6, delaySec: 0.2, burstKind: 'nm_bat_phuong_wave',
+          powerRatio: 0.18, breakDamage: 6, delaySec: 0.34, launchFromImpactPoint: true, burstKind: 'nm_bat_phuong_wave',
           vfx3d: {
             presetId: 'nm_bat_phuong_wave', meshKind: 'projectile_bolt', textureSlot: 'tex_nm_slash_trail_gold',
             elementPalette: 'fire', hdrIntensity: 2.0, lightRadiusM: 5.5, lightColorHex: '#ff8b25', hitstopMs: 12, cameraShakePx: 1.8, groundConform: false,
@@ -121,7 +123,7 @@ const RAW_NHIEN_MOC_BASE_SKILLS: readonly CombatSkillDefInput[] = [
           },
         },
         vfx: {
-          burstKind: 'nm_bat_phuong_melee_cleave', vfxPackId: 'vfx_slash_basic', vfxFps: 24, vfxStartFrame: 0, vfxPeakFrame: 7, vfxEndFrame: 26,
+          burstKind: 'nm_bat_phuong_melee_cleave', vfxPackId: 'vfx_slash_basic', vfxFps: 28, vfxStartFrame: 0, vfxPeakFrame: 10, vfxEndFrame: 36,
           anchorPlane: 'body_25d', verticalOffsetPx: -18, worldScale: 1.7, audioId: 'q_blade_voice',
           vfx3d: {
             presetId: 'nm_bat_phuong_melee_cleave', meshKind: 'slash_arc_wide', textureSlot: 'tex_nm_slash_trail_gold',
@@ -162,7 +164,7 @@ const RAW_NHIEN_MOC_BASE_SKILLS: readonly CombatSkillDefInput[] = [
           projectileSpec: {
             speedPxPerSec: 420, radiusPx: 24, maxRangePx: 380, pierceCount: 4, spreadCount: 1, spreadAngleDeg: 0, stopsAtObstacle: false,
           },
-          powerRatio: 0.55, breakDamage: 24, knockbackPx: 36, staggerSec: 0.35, delaySec: 0.2,
+          powerRatio: 0.55, breakDamage: 24, knockbackPx: 36, staggerSec: 0.35, delaySec: 0.2, launchFromImpactPoint: true,
           burstKind: 'nm_nhat_thiem_wave',
           vfx3d: {
             presetId: 'nm_nhat_thiem_wave', meshKind: 'projectile_bolt', textureSlot: 'tex_nm_slash_trail_gold',
@@ -225,64 +227,29 @@ const RAW_NHIEN_MOC_BASE_SKILLS: readonly CombatSkillDefInput[] = [
 const RAW_NHIEN_MOC_EMPOWERED_SKILLS: readonly CombatSkillDefInput[] = [
   {
     skillId: 'phach_tuyet_kim_dao', slotId: 'auto', nameKey: 'skills.phach_tuyet_kim_dao.name', descriptionKey: 'skills.phach_tuyet_kim_dao.desc',
-    weaponQualification: 'saber', element: 'fire', damageType: 'elemental', damageComponents: METAL_FIRE_DUAL,
-    powerMultiplier: 1.38, fixedCadenceSec: 0.52, comboCycleCooldownSec: 0.36, comboResetTimeoutSec: 2.5,
-    mpCost: 0, cooldownSec: 0, engageRangePx: 112, sealElement: 'fire', sealStacksToAdd: 1,
+    weaponQualification: 'saber', battleStanceId: 'saber_shoulder', element: 'fire', damageType: 'elemental', damageComponents: METAL_FIRE_DUAL,
+    powerMultiplier: 1.38, fixedCadenceSec: 2.84, comboCycleCooldownSec: 0, comboResetTimeoutSec: 2.5,
+    mpCost: 0, cooldownSec: 0, engageRangePx: 120, meleeContactStandoffM: 2.22, meleeGapCloseRangeM: 3.3,
+    sealElement: 'fire', sealStacksToAdd: 1,
     canTriggerReactions: true, comboExecutionMode: 'per_cast_cycle', audioId: 'q_blade_voice',
     stages: [
       {
         stageId: 'nm_phach_tuyet_stage_1', animKey: 'attack', animClipOverride: 'attack_nm_phach_tuyet_1',
-        animFrames: 22, animFps: 24, contactFrame: 7, chainStartFrame: 0,
-        stagePowerRatio: 0.95, stageCadenceSec: 0.52, breakDamage: 16,
-        repeatHitSpec: {
-          hitCount: 2, firstPulseDelaySec: 0.16, intervalSec: 0.22, suppressInitialStageHit: true,
-          perHitPowerRatio: 0.52, perHitBreakDamage: 9, applySealOnExtraHits: false,
-        },
-        targetingMode: 'melee_arc', arcAngleDeg: 145, forwardGroundOffsetPx: 36, defaultAoeRadiusPx: 108,
-        vfx: {
-          burstKind: 'nm_phach_tuyet_1', vfxPackId: 'vfx_slash_basic', vfxFps: 24, vfxStartFrame: 0, vfxPeakFrame: 7, vfxEndFrame: 22,
-          anchorPlane: 'body_25d', verticalOffsetPx: -18, worldScale: 1.45, audioId: 'q_blade_voice',
-          vfx3d: {
-            presetId: 'nm_phach_tuyet_1', meshKind: 'slash_arc_wide', textureSlot: 'tex_nm_slash_trail_gold',
-            elementPalette: 'fire', hdrIntensity: 1.85, lightRadiusM: 4.5, lightColorHex: '#ffd04a', hitstopMs: 10, cameraShakePx: 1.6, groundConform: false,
-          },
-        },
-      },
-      {
-        stageId: 'nm_phach_tuyet_stage_2', animKey: 'attack', animClipOverride: 'attack_nm_phach_tuyet_2',
-        animFrames: 22, animFps: 24, contactFrame: 7, chainStartFrame: 1,
-        stagePowerRatio: 1.05, stageCadenceSec: 0.52, breakDamage: 18,
-        repeatHitSpec: {
-          hitCount: 2, firstPulseDelaySec: 0.16, intervalSec: 0.22, suppressInitialStageHit: true,
-          perHitPowerRatio: 0.55, perHitBreakDamage: 10, applySealOnExtraHits: false,
-        },
-        targetingMode: 'melee_arc', arcAngleDeg: 150, forwardGroundOffsetPx: 40, defaultAoeRadiusPx: 112,
-        vfx: {
-          burstKind: 'nm_phach_tuyet_2', vfxPackId: 'vfx_slash_basic', vfxFps: 24, vfxStartFrame: 0, vfxPeakFrame: 7, vfxEndFrame: 22,
-          anchorPlane: 'body_25d', verticalOffsetPx: -18, worldScale: 1.52, audioId: 'q_blade_voice',
-          vfx3d: {
-            presetId: 'nm_phach_tuyet_2', meshKind: 'slash_arc_crescent', textureSlot: 'tex_nm_slash_trail_gold',
-            elementPalette: 'fire', hdrIntensity: 1.95, lightRadiusM: 4.8, lightColorHex: '#ff8b25', hitstopMs: 14, cameraShakePx: 2.0, groundConform: false,
-          },
-        },
-      },
-      {
-        stageId: 'nm_phach_tuyet_stage_3', animKey: 'attack', animClipOverride: 'attack_nm_phach_tuyet_3',
-        animFrames: 28, animFps: 24, contactFrame: 10, chainStartFrame: 1,
-        stagePowerRatio: 1.25, stageCadenceSec: 0.6, breakDamage: 26, armorPierceFraction: 0.16,
+        animFrames: 91, animFps: 32, contactFrame: 7,
+        stagePowerRatio: 1.08, stageCadenceSec: 2.84, breakDamage: 18, armorPierceFraction: 0.16,
         knockbackPx: 26, staggerSec: 0.2,
+        targetHurtAnimClip: 'hurt_colong_l1', targetHeavyHurtAnimClip: 'hurt_colong_bighurt',
         repeatHitSpec: {
-          hitCount: 2, firstPulseDelaySec: 0.16, intervalSec: 0.22, suppressInitialStageHit: true,
-          perHitPowerRatio: 0.65, perHitBreakDamage: 14, applySealOnExtraHits: false,
+          hitCount: 6, firstPulseDelaySec: 0.22, intervalSec: 0.28, suppressInitialStageHit: true,
+          perHitPowerRatio: 0.58, perHitBreakDamage: 11, applySealOnExtraHits: false,
         },
-        targetingMode: 'melee_arc', arcAngleDeg: 170, forwardGroundOffsetPx: 44, defaultAoeRadiusPx: 118,
+        targetingMode: 'melee_arc', arcAngleDeg: 165, forwardGroundOffsetPx: 44, defaultAoeRadiusPx: 120,
         vfx: {
-          burstKind: 'nm_phach_tuyet_3', vfxPackId: 'vfx_wuxing_burst', vfxFps: 24, vfxStartFrame: 0, vfxPeakFrame: 10, vfxEndFrame: 28,
-          anchorPlane: 'body_25d', verticalOffsetPx: -16, worldScale: 1.68, audioId: 'q_hit',
+          burstKind: 'nm_phach_tuyet_full', vfxPackId: 'vfx_slash_basic', vfxFps: 32, vfxStartFrame: 0, vfxPeakFrame: 52, vfxEndFrame: 91,
+          anchorPlane: 'body_25d', verticalOffsetPx: -18, worldScale: 1.58, audioId: 'q_blade_voice',
           vfx3d: {
-            presetId: 'nm_phach_tuyet_3', meshKind: 'shockwave_ring', textureSlot: 'tex_nm_ember_sparks',
-            elementPalette: 'fire', hdrIntensity: 2.1, lightRadiusM: 5.5, lightColorHex: '#ff5233',
-            hitstopMs: 26, cameraShakePx: 3.5, groundConform: true, subUvRows: 2, subUvCols: 2,
+            presetId: 'nm_phach_tuyet_full', meshKind: 'slash_arc_wide', textureSlot: 'tex_nm_slash_trail_gold',
+            elementPalette: 'fire', hdrIntensity: 2.0, lightRadiusM: 5.0, lightColorHex: '#ffd04a', hitstopMs: 26, cameraShakePx: 3.5, groundConform: false,
           },
         },
       },
@@ -297,14 +264,14 @@ const RAW_NHIEN_MOC_EMPOWERED_SKILLS: readonly CombatSkillDefInput[] = [
     stages: [
       {
         stageId: 'nm_khai_thien_sky_cleave', animKey: 'attack', animClipOverride: 'skill_nm_khai_thien',
-        animFrames: 58, animFps: 24, contactFrame: 39, stagePowerRatio: 1.0, breakDamage: 48, staggerSec: 0.45,
+        animFrames: 69, animFps: 24, contactFrame: 39, stagePowerRatio: 1.0, breakDamage: 48, staggerSec: 0.45,
         suppressPrimaryMaxHpShred: true, dotOnHitSpec: KHAI_THIEN_BURN, targetingMode: 'ground_zone',
         secondaryProjectileSpec: {
           projectileSpec: {
             speedPxPerSec: 420, radiusPx: 26, maxRangePx: 360, pierceCount: 4,
             spreadCount: 5, spreadAngleDeg: 52, stopsAtObstacle: false,
           },
-          powerRatio: 0.2, breakDamage: 6, delaySec: 1.58, burstKind: 'nm_khai_thien_vertical_wave',
+          powerRatio: 0.2, breakDamage: 6, delaySec: 1.58, launchFromImpactPoint: true, burstKind: 'nm_khai_thien_vertical_wave',
           vfx3d: {
             presetId: 'nm_khai_thien_vertical_wave', meshKind: 'projectile_bolt', textureSlot: 'tex_nm_slash_trail_gold',
             elementPalette: 'fire', hdrIntensity: 2.2, lightRadiusM: 5.2, lightColorHex: '#ff6a1c',
@@ -319,7 +286,7 @@ const RAW_NHIEN_MOC_EMPOWERED_SKILLS: readonly CombatSkillDefInput[] = [
         forwardGroundOffsetPx: 48, defaultAoeRadiusPx: 128,
         vfx: {
           burstKind: 'nm_khai_thien_cleave', vfxPackId: 'vfx_wuxing_burst', vfxFps: 24,
-          vfxStartFrame: 0, vfxPeakFrame: 39, vfxEndFrame: 58,
+          vfxStartFrame: 0, vfxPeakFrame: 39, vfxEndFrame: 69,
           anchorPlane: 'ground_25d', verticalOffsetPx: 0, worldScale: 2.25, audioId: 'explode',
           vfx3d: {
             presetId: 'nm_khai_thien_cleave', meshKind: 'shockwave_ring', textureSlot: 'tex_nm_earth_fissure_gold',

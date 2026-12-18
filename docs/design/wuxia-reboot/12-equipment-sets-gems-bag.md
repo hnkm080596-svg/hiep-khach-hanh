@@ -1,86 +1,67 @@
-# Chương #12 — Trang Bị 7 Ô (+ Thú Cưỡi), 12 Bộ Tách Bậc & Bảo Thạch Tinh Gọn
+# 12 — `Chiến Bào Phổ` 6 Ô Đa Trang, `Mã Phu`, Thang Trang Bị 3 Bậc, Đồ Phổ (`12+12`) & `7` Khoáng Thạch (`Hướng 2B · v3.4`)
 
-- **Trạng thái:** ✅ Đã chốt — `v2.2 — Code-Aligned` (`2026-11-21` — bổ sung Ô #7 Thú Cưỡi, tách độc lập 12 Bộ khỏi Bậc trang bị & viết bảng 36 `activeBonuses` 2.5D, **bỏ hoàn toàn `GemCombatRuntime` / 10 Ngọc Ấn**)
-- **Baseline đối chiếu:** `master` commit `08e321d61` (`CURRENT_SAVE_VERSION = 99 → v100+`)
-- **Code gốc kiểm chứng trực tiếp trên `master`:** `src/core/equipment/{EquipmentTypes,EquipmentSlotManager,EquipmentSlotState,EnhanceCurve,EquipmentWash,EquipmentRefine,EquipmentDissolve,EquipmentBag,GemRegistry,EquipmentSystem}.ts`, `src/data/equipment/{equipment,affixes,equipmentSets}.ts`, `src/core/artisan/ArtisanSystem.ts`; **module gỡ bỏ hoàn toàn:** `src/core/talisman/*`, `src/core/formationMaster/*` (`97` file liên đới), **`src/core/equipment/{GemCombatRuntime,GemCombatTypes}.ts` (10 Ngọc Ấn)**; asset mount cũ cần dọn: `game/public/assets/world/mounts/*`
+> **Phiên bản:** `Hướng 2B (v3.4 Clean-Break)` | **Tham chiếu code:** `src/core/equipment/{EquipmentSystem,EquipmentV3Module,EquipmentV3Policy,RealForgingSystem,V3SubAffixCatalog,WorldUniqueContract}.ts`, `src/data/equipment/{blueprintsAndMineralsCatalog,gemsAndItemsCatalog}.ts`, `src/data/shops/starterMerchantCatalog.ts` | **Liên chương:** [08 — Chiến Đấu 2 Ô & Khóa Vũ Khí](./08-martial-arts-combat-heart-methods.md), [10 — Tốc Độ Đánh & Hệ Chỉ Số 7 Tầng](./10-combat-pipeline-stats-elements.md), [14 — Công Tượng & Chợ P2P](./14-professions-production-market.md).
 
----
-
-## 1. Khung Cốt Lõi Trang Bị: `7` Ô (Thêm Thú Cưỡi), Cường Hóa Theo Ô & Túi `100` Ô
-
-### 1.1. Bảy (`7`) Ô Trang Bị cố định (`EquipmentSlotManager.ts`)
-Giữ cấu trúc cường hóa theo ô và chuyển ngữ Võ Lâm, bổ sung **Ô thứ 7: Thú Cưỡi (`mount`)**:
-1. `weapon` → **Binh Khí** *(thay Đạo Khí)*
-2. `helmet` → **Mũ / Quan Mạo**
-3. `armor` → **Giáp / Y Phục**
-4. `boots` → **Giày / Hài**
-5. `ring` → **Nhẫn**
-6. `necklace` → **Ngọc Bội** *(thay Dây Chuyền)*
-7. `mount` → **Thú Cưỡi** *(Mới — Tuấn Mã / Thần Câu Võ Lâm)*
-   - **Thực trạng asset trên đĩa (`08e321d61`):** `game/public/assets/world/mounts/` hiện chỉ có asset Tiên Hiệp (`thanh-van-phi-kiem` và `thanh-lien-phap-dai.png`), còn vault pilot mới chỉ có model 3D tĩnh `props/horse_02lp/horse_02lp.obj` + `Horse01.wav`.
-   - **Cách vận hành:** Khởi đầu hoạt động như trang bị thuần túy cộng **Tốc Độ Di Chuyển (`moveSpeed`)**; khi hoàn thiện sprite 2D cưỡi ngựa 8 hướng chỉ cần gắn `mountVisualId` lên ô này để cưỡi trực quan. **Xóa sạch** Phi Kiếm & Liên Đài (Chương #4).
-
-### 1.2. Nguồn Sở Hữu Trang Bị Tuyệt Đối, Cường Hóa Ô & Túi Đồ
-- **Quy tắc tuyệt đối: *"Trang bị chỉ có thể được mua hoặc tạo ra."***
-  - **Không có trang bị rơi từ quái vật, Tinh Anh, Boss Thế Giới hay Phó Bản Bí Cảnh** (đồng bộ gỡ bỏ `equipmentRolls` ở Chương #11).
-  - Mọi món trang bị (gồm cả đồ Bộ `[2,4,6]` & Thú Cưỡi) chỉ đi qua **3 nguồn hợp pháp**: (1) **Chế tác từ Nghề Thiết Tượng (Kim)** (dùng Phôi hiếm / Bản vẽ Bộ cày được), (2) **Thương Hội NPC / Tiêu Cục**, (3) **Chợ Ký Gửi giữa người chơi** (Chương #14 & #16).
-- **Cường hóa gắn vào Ô (`EnhanceCurve.ts`), Tẩy/Tinh/Hòa Luyện (`EquipmentWash`, `EquipmentRefine`, `EquipmentDissolve`):** Giữ nguyên toàn bộ; scale chỉ số nền trang bị `×10` theo bậc để giữ tỷ trọng `40–45%` ngân sách sức mạnh (Chương #10).
-- **Túi Trang Bị (`EquipmentBag.ts`):** Giữ trần mềm `EQUIPMENT_BAG_SOFT_CAP = 100`, trần validation `500`, hàng chờ tràn `20`, và **bảo vệ tuyệt đối đồ Bộ theo `instanceId`** (`isSetPieceProtected`).
+> **Chốt Kiến Trúc Hướng 2B ("Giữ Vỏ Sạch — Thay Ruột Thuần Kiếm Hiệp"):**
+> - **Gỡ bỏ sạch `12` Bộ Trang Bị `[2/4/6]` & `10` Bảo Thạch `3→1` / Lỗ Khảm / Đá Trợ Rèn:** Không còn `EquipmentSetCombatRunner`, `GemTierSystem`, tab Hợp Ngọc thứ 3, cờ bảo vệ đồ Bộ hay ô khảm ngọc.
+> - **Giữ `SAVE_SCHEMA_VERSION = 3` (tương thích `firestore.rules`):** Clean-break — save cũ không hợp lệ reset sạch về mặc định khi nạp (`SessionRestoreHelper.ts`), đồng thời khóa `spritePackId = 'hero_mortal_auth'`.
 
 ---
 
-## 2. 12 Bộ Trang Bị Cao Võ Tách Độc Lập Khỏi Bậc (`Decoupled Set × EquipmentTier`)
+## 1. `Chiến Bào Phổ` (6 Ô Đa Trang), Túi Đồ & `Mã Phu`
 
-### 2.1. Quy tắc Tách Độc Lập Bộ × Bậc & Cộng Hưởng Xuyên Bậc (`equipmentSets.ts:1077`)
-- **Lưu ý code thật:** `resolveEquippedSets()` nằm trực tiếp tại `game/src/data/equipment/equipmentSets.ts:1077`; `EquipmentSystem.ts:1006-1019` hiện mới chỉ áp `passiveModifiers`, toàn bộ `36` hiệu ứng **`activeBonuses`** chưa từng chạy trong thực chiến.
-- **Tách 2 trục hoàn toàn (`Decoupled Set × Tier`):**
-  1. Gỡ bỏ trường khóa `realmBand` và nhóm 4 hệ cũ (`sword | spell | body | universal`) trên `EquipmentSetDefinition`.
-  2. **Mọi Bộ (`1..12`) đều có thể xuất hiện / rèn ra ở BẤT KỲ Bậc nào (`Hậu Thiên / Tiên Thiên / Tông Sư / Đại Tông Sư`):** Khi Thiết Tượng rèn đồ, **Bậc** quyết định chỉ số phẳng `×10` & dải dòng phụ, còn **Bộ** có thể ra ngẫu nhiên `1/12` (hoặc dùng **Bản Vẽ Bộ** để chốt đúng Bộ mong muốn).
-  3. **Cộng hưởng Bộ xuyên Bậc (`Cross-Tier Set Counting`):** Mặc lẫn các món cùng `setId` ở nhiều Bậc khác nhau (ví dụ `3` món *Lăng Ba* Tiên Thiên + `1` món *Lăng Ba* Tông Sư) **vẫn kích hoạt đủ mốc `[4]` *Lăng Ba***, giúp quá trình lên bậc đồ diễn ra mượt mà.
+### 1.1. Sáu (`6`) Ô Chiến Đấu Trên Mỗi Trang `Chiến Bào Phổ` (`Tầng 2 — ATT_TYPE_EQUIP`)
+1. `weapon` → **Binh Khí** *(quyết định `WeaponType ∈ {kiem, dao, con, quyen, amkhi, amluat}` cho **Khóa Vũ Khí lúc Cast** Ch. #08 và cung cấp **`Uy Lực Vũ Khí` (`WeaponWeiLi`)**; tay không mặc định `quyen` `65% WeaponWeiLi`).*
+2. `helmet` → **Mũ / Quan Mạo** *(HP nền, Cảnh Giác, Nội Phòng `[46]`)*
+3. `armor` → **Giáp / Y Phục** *(HP nền, Căn Cốt, Đỡ Đòn `GE_DANG`)*
+4. `boots` → **Giày / Hài** *(Thân Pháp, Khinh Công, Né Tránh)*
+5. `ring` → **Nhẫn** *(Tí Lực / Nội Lực, Trực Giác, Bạo Kích, Phá Chiêu `PO_ZHAO`)*
+6. `necklace` → **Ngọc Bội** *(Nội Lực, MP nền, điểm **5 Thiên Hướng**)*
 
-### 2.2. Bảng `12` Bộ Cân Bằng Ngang Sức (`36` Hiệu Ứng `activeBonuses` Chạy Thực Trong 2.5D Realtime)
-Toàn bộ `12` Bộ được cân bằng **cùng 1 mặt bằng sức mạnh**, khác nhau ở bản sắc lối chơi, dùng Rating (khớp $K_{\text{zone}}$ Chương #10) và thực thi thật qua `WorldCombatRuntime.ts` theo đồng hồ giây:
+### 1.2. Đa Trang `Chiến Bào Phổ`, Mở Rộng Túi & Điều Kiện Mặc Theo Lục Căn Tự Tu (`stat_requirement_unmet` — Phương Án 2 + 2B)
+- **Đa Trang `Chiến Bào Phổ` (tối đa `3` trang):** Trang 1 miễn phí; Trang 2 mở bằng **`10,000` Bạc + `genGu >= 35` hoặc `tiLi >= 35` tự tu**; Trang 3 mở bằng **`30,000` Bạc + `genGu >= 85` tự tu** (cần mở Trang 2; 0 khóa `realmId`). Đổi trang ngoài giao chiến (`inCombat === false`) giữ nguyên đồ trên từng trang.
+- **Túi Trang Bị (`40 → 160`) & Kho Trữ Vật (`70 → 280`):** Mở từng ô với chi phí `min(1,000,000, 500 × 2^n)` Bạc.
+- **Điều Kiện Mặc Theo Lục Căn Tự Tu (`stat_requirement_unmet`, Zero Gear Recursion):** Bỏ `realm_requirement_unmet` và bỏ `clampItemRealmToCharacterRealm` (`EquipmentV3Module.ts` giữ nguyên 100% `tierIndex` gốc của trang bị & khoáng thạch). Bậc `0` yêu cầu `0`; Bậc `1 / 2 / 3` yêu cầu **`[30, 75, 135]`** (Đồ Phổ Danh Phẩm `+15%`: **`[35, 86, 155]`**) chỉ số **tự tu** (`computeSelfCultivatedBaseStats` = L0 + L1 + L5, tuyệt đối **không tính L2 Trang Bị**):
+  - `saber / spear_staff / fist` → `tiLi` | `sword / hidden_weapon / boots` → `shenFa` | `instrument / ring / necklace` → `neiLi` | `helmet / armor` → `genGu`.
+- **Số Lần Rèn (`forgeUsesRemaining` — Xóa Bỏ Độ Bền `0..100`):** Giới hạn lượt Tẩy / Tinh Luyện theo phẩm chất: **Phàm `2` · Khá `3` · Hiếm `4` · Sử Thi `5` · Tuyệt `6`**. Khi về `0`, đồ vẫn dùng chiến đấu `100%` nhưng khóa Tẩy / Tinh Luyện vĩnh viễn.
+- **Ngựa (`Mount` — `Mã Phu`):** Hệ nâng cấp tuyến tính độc lập tại `Mã Phu`, không nằm trong Túi Trang Bị và không thể phân giải.
 
-| Phong cách | Tên Bộ | Bản sắc | Hiệu ứng `[2]` / `[4]` / `[6]` món (`WorldCombatRuntime.ts`, `seconds`) |
+---
+
+## 2. Thang Trang Bị Thuần Kiếm Hiệp 3 Bậc (Đều Có Cố Định + Ngẫu Nhiên)
+
+| Bậc (`tierOrigin`) | Nguồn Nhận | Thành Phần Cố Định (Deterministic) | Thành Phần Ngẫu Nhiên (Random) |
 |---|---|---|---|
-| **Thân Pháp · Bạo Kích** | **1. Kinh Phong** *(驚風)* | Tốc độ & Quét AoE | `[2]` Trúng đòn `+10%` Tốc Di Chuyển `4s` *(CD 5s)* · `[4]` Bạo kích chém thêm gió `50%` Ngoại Công *(CD 4.5s)* · `[6]` Mỗi `3` lần bạo kích nổ lốc AoE `80%` Ngoại Công + `+12%` Tốc Ra Đòn `4s` *(CD 5s)*. |
-| **Thân Pháp · Bạo Kích** | **2. Lăng Ba** *(凌波)* | Né đòn & Phản kích | `[2]` Dùng **Thân Pháp** `+15%` Né Tránh Rating `4s` *(CD 6s)* · `[4]` Đòn đầu sau khi né/Thân Pháp `+15%` Xuyên Giáp & thêm `55%` Ngoại Công *(CD 4.5s)* · `[6]` Bạo kích để lại tàn ảnh đánh bồi sau `0.5s` gây `85%` Ngoại Công *(CD 4.5s)*. |
-| **Thân Pháp · Bạo Kích** | **3. Tuyệt Ảnh** *(絕影)* | Dồn sát thương Boss | `[2]` Bạo kích `+12%` Bạo Kích Rating `4s` *(CD 6s)* · `[4]` Bạo kích gây *Liệt Thương* `55%` Ngoại Công trong `3s` *(CD 4.5s)* · `[6]` *Tuyệt Kỹ / Ngộ Kỹ* bạo kích phóng `3` kiếm ảnh khóa 1 mục tiêu (`85%` tổng Ngoại Công) + giảm `1s` hồi Thân Pháp *(CD 5s)*. |
-| **Nội Công · Ngũ Hành** | **4. Ngũ Khí** *(五氣)* | Hồi Nội Lực liên tục | `[2]` Tung chiêu chủ động hồi `6%` Nội Lực *(CD 5s)* · `[4]` Đòn mang Ấn Ngũ Hành thêm `50%` Nội Công *(CD 4.5s)* · `[6]` Kích **Phản Ứng Ngũ Hành** hồi `8%` Nội Lực & nổ sóng `80%` Nội Công *(CD 5s)*. |
-| **Nội Công · Ngũ Hành** | **5. Hàn Sương** *(寒霜)* | Khống chế & Làm chậm | `[2]` Tung chiêu `+12%` Cường Độ Ấn Rating `4s` *(CD 6s)* · `[4]` Chiêu trúng phóng hàn khí `50%` Nội Công làm chậm `25%` trong `2.5s` *(CD 5s)* · `[6]` Kích Phản Ứng tạo **vùng Hàn Sương** `3s` gây `80%` Nội Công theo nhịp & làm chậm `30%` *(CD 6s)*. |
-| **Nội Công · Ngũ Hành** | **6. Âm Dương** *(陰陽)* | Nổ Phản Ứng & Xuyên | `[2]` Xen kẽ chiêu Nội Lực & đánh thường hồi `5%` Nội Lực + `+10%` Nội Công `4s` *(CD 5s)* · `[4]` Kích Phản Ứng `+12%` Xuyên Kháng Ngũ Hành `5s` & thêm `55%` Nội Công *(CD 4.5s)* · `[6]` Mỗi `2` Phản Ứng liên tiếp nổ vòng Âm Dương `85%` Nội Công AoE + khựng `stagger` *(CD 5.5s)*. |
-| **Hộ Thể · Phản Chấn** | **7. Huyền Thiết** *(玄鐵)* | Giáp dày & Phản chấn | `[2]` Chịu đòn tạo Hộ Thể `9%` MaxHP `4s` *(CD 7s)* · `[4]` Chịu đòn `+15%` Giáp Rating `4s` *(CD 6s)* · `[6]` Chịu đòn khi có Hộ Thể phản chấn `75%` Ngoại Công + hồi `5%` MaxHP *(CD 5s)*. |
-| **Hộ Thể · Phản Chấn** | **8. Bàn Thạch** *(磐石)* | Khiên định kỳ & Nổ | `[2]` Chịu đòn tạo Hộ Thể `9%` MaxHP `4s` *(CD 7s)* · `[4]` Đòn cận chiến nứt đất gây thêm `50%` Ngoại Công & làm chậm `15%` `2s` *(CD 4.5s)* · `[6]` Mỗi `5s` tạo khiên `10%` MaxHP; khi khiên vỡ/hết hạn nổ xung kích `80%` Ngoại Công *(CD 6s)*. |
-| **Hộ Thể · Phản Chấn** | **9. Kim Cang** *(金剛)* | Chống sốc & Kháng CC | `[2]` Chịu đòn tạo Hộ Thể `9%` MaxHP + `+12%` Kháng Trạng Thái Rating `4s` *(CD 6.5s)* · `[4]` Khi có Hộ Thể, đòn cận chiến thêm `55%` Ngoại Công phá khiên địch *(CD 4.5s)* · `[6]` Chịu sát thương lớn (`>20%` MaxHP trong `3s`) phản chấn `85%` Ngoại Công AoE + hồi `6%` MaxHP + miễn khống chế `2s` *(CD 8s)*. |
-| **Giang Hồ · Toàn Năng** | **10. Du Hiệp** *(遊俠)* | Hồi phục & Bền bỉ | `[2]` Trúng đòn `+8%` Tốc Di Chuyển & `+10%` Chính Xác Rating `4s` *(CD 5s)* · `[4]` Đánh trúng thêm kình lực `50%` Công cao nhất *(Ngoại/Nội, CD 4.5s)* · `[6]` Đánh trúng hồi `5%` MaxHP & truy kích `75%` Công cao nhất *(CD 5s)*. |
-| **Giang Hồ · Toàn Năng** | **11. Phá Trận** *(破陣)* | Đọc chiêu & Ngắt Boss | `[2]` Trúng đòn `+10%` Né Tránh Rating & `+8%` Tốc Di Chuyển `4s` *(CD 5.5s)* · `[4]` **Phá Chiêu:** Đánh trúng địch đang tụ chiêu (`telegraph`) gây thêm `65%` Công cao nhất *(CD 4.5s)* · `[6]` Đánh trúng nổ xung kình `80%` Công cao nhất & `+12%` Công tổng `4s` *(CD 5s)*. |
-| **Giang Hồ · Toàn Năng** | **12. Càn Khôn** *(乾坤)* | Combo đa chiêu | `[2]` Trúng đòn `+10%` Tốc Ra Đòn & `+10%` Né Tránh Rating `4s` *(CD 5s)* · `[4]` Mỗi `3` kỹ năng/đòn đánh khác nhau nổ *Tứ Tượng Kình* `60%` Công cao nhất *(CD 4.5s)* · `[6]` Tung *Ngộ Kỹ* hoặc đánh trúng sau CD oanh kích AoE `85%` Công cao nhất + hồi `5%` MaxHP & `5%` Nội Lực *(CD 5.5s)*. |
+| **Tầng 1 — Thương Hội (`merchant`)** | Mua bằng Bạc tại Thương Hội NPC | Chỉ số nền thấp hơn đồ rèn ~`15%` (`0.85×`), `0` nội tại | Luôn phẩm chất **Phàm (`common`)**, roll biên độ nền **`±10%`** (`baseRollFactor ∈ [0.90, 1.10]`), **`1` dòng phụ nhỏ**, `2` lượt rèn |
+| **Tầng 2A — Đồ Phổ Phổ Thông (`basic_blueprint`)** | `12` Đồ Phổ (`weapon/armor/accessory × 4` cảnh giới) bán tại Thương Hội | `100%` chỉ số nền chuẩn cảnh giới + tùy chọn dung luyện `1` Khoáng Thạch Quý | Roll phẩm chất **`Phàm → Tuyệt`** (Công Tượng thấp vẫn có thể ra Phàm) + `1..4` dòng phụ `v3SubAffixes` |
+| **Tầng 2B — Đồ Phổ Danh Phẩm (`masterwork_blueprint`)** | `12` Đồ Phổ hiếm rơi từ `7` Bí Cảnh / `5` Thủ Lĩnh Thế Giới | Tên riêng + chỉ số nền **`+12%`** (`1.12×`) + **`1` Nội Tại cố định** (`blueprintPassiveId`) + tùy chọn Khoáng Thạch | Roll phẩm chất **`Phàm → Tuyệt`** + `2..4` dòng phụ `v3SubAffixes` |
+| **Tầng 3 — Thần Binh Độc Tôn (`world_unique`)** | Hợp đồng **Dormant** (`WorldUniqueContract.ts`, `0` drop bản này) | Khung `WorldUniqueRecord`, thiên mệnh cố định **`7–14` ngày**, danh sách live rỗng `[]` | Roll dòng phụ khóa cố định theo nhiệm kỳ sở hữu |
+
+### 2.1. Danh Sách 12 Đồ Phổ Danh Phẩm & Nội Tại Riêng (`blueprintsAndMineralsCatalog.ts`)
+1. `bp_mw_lan_bi_trien_thu` (**Lân Bì Triền Thủ Phổ**, `weapon/fist`, `postnatal`, `dungeon_tang_kinh_cac` / `dungeon_huyet_tri_luyen_cot`) → **Liên Hoàn Kình** (`+6%` `multiHitRate`)
+2. `bp_mw_tinh_tam_quan_mao` (**Tịnh Tâm Quan Mạo Phổ**, `helmet`, `postnatal`, `dungeon_tang_kinh_cac`) → **Minh Kính Chỉ Thủy** (`+10` `jingJue` & `+1%` `regenMpTurnPct`)
+3. `bp_mw_thanh_suong_kiem` (**Thanh Sương Kiếm Phổ**, `weapon/sword`, `innate`, `dungeon_co_lo_ren` / `boss_gold_water`) → **Khinh Kiếm Xuyên Hư** (`+8%` `armorPenRate`, tôn trọng sàn `0.25`)
+4. `bp_mw_nhan_linh_dao` (**Nhạn Linh Đao Phổ**, `weapon/saber`, `innate`, `dungeon_co_lo_ren` / `dungeon_huyet_tri_luyen_cot`) → **Trọng Đao Phá Thuẫn** (`+18` `breakBlockRating` & `+6%` `externalDamageBonusPct`)
+5. `bp_mw_tat_phong_ngoa` (**Tật Phong Khinh Ngoa Phổ**, `boots`, `innate`, `dungeon_duoc_vuong_coc` / `boss_gold_wood`) → **Lăng Không Bộ** (`+8%` `moveSpeedMultiplier` & `+5%` `dodgeRate`)
+6. `bp_mw_huyen_thiet_con` (**Huyền Thiết Tề Mi Côn Phổ**, `weapon/spear_staff`, `grandmaster`, `dungeon_tu_bao_son_trang` / `boss_gold_metal`) → **Trầm Côn Chấn Địa** (`+22` `blockRating` & `+5%` `neiDefenceAddRate`)
+7. `bp_mw_khong_tuoc_tram` (**Khổng Tước Linh Trâm Phổ**, `weapon/hidden_weapon`, `grandmaster`, `dungeon_duoc_vuong_coc` / `boss_gold_wood`) → **Tật Ảnh Đoạt Mệnh** (`+6%` `critRate` & `+6%` `attackSpeedPct`)
+8. `bp_mw_luc_khoi_cam` (**Lục Khởi Tiêu Cầm Phổ**, `weapon/instrument`, `grandmaster`, `dungeon_tu_bao_son_trang` / `dungeon_vo_lam_loi_dai_tuan`) → **Thanh Âm Tụ Khí** (`-8%` `mpCostReductionRate` & `+6%` `internalDamageBonusPct`)
+9. `bp_mw_o_kim_nhuyen_giap` (**Ô Kim Nhuyễn Giáp Phổ**, `armor`, `grandmaster`, `dungeon_tu_bao_son_trang` / `boss_gold_earth`) → **Hộ Tâm Nhuyễn Giáp** (`+8%` `neiDefenceAddRate` & `+12%` HP gốc trang bị)
+10. `bp_mw_huyen_ngoc_chi` (**Huyền Ngọc Hộ Chỉ Phổ**, `ring`, `grandmaster`, `dungeon_vo_lam_loi_dai_tuan` / `boss_gold_fire`) → **Nhất Kích Tất Trung** (`+18` `zhiJue` & `+5%` `accuracy`)
+11. `bp_mw_bang_tam_ngoc_boi` (**Băng Tằm Ngọc Bội Phổ**, `necklace`, `great_grandmaster`, `dungeon_tu_tuong_dai_boss`) → **Điều Hòa Kinh Mạch** (`+12%` `healingEffectiveness` & `+1.5%` `regenHpTurnPct`)
+12. `bp_mw_thien_cong_luyen_khi` (**Thiên Công Luyện Khí Phổ**, `armor` hoặc `weapon` tự chọn loại, `great_grandmaster`, `dungeon_tu_tuong_dai_boss`) → **Vô Song Tạo Nghệ** (`+1` `forgeUsesTotal`/`forgeUsesRemaining` ngay khi đúc & `+5%` `allDamageBonusPct`)
 
 ---
 
-## 3. Hệ Bảo Thạch Tinh Gọn: Bỏ `GemCombatRuntime` (10 Ngọc Ấn), Giữ Đúng 2 Tác Dụng Sẵn Có
+## 3. Rèn Đồ Bắt Buộc Theo Đồ Phổ (`100%` Blueprint-Gated) & `7` Khoáng Thạch Quý
 
-- **Quyết định cắt gọn (`2026-11-21`):** **Xóa hoàn toàn `GemCombatRuntime.ts`**, **`GemCombatTypes.ts`**, hệ thống chọn `3` Ngọc Ấn chủ lực, Cộng hưởng Ngũ Hành và trường `formationRole` (`Trận Nhãn`) trong `GemRegistry.ts` để tránh chồng chéo lớp hiệu ứng chiến đấu với Bộ Trang Bị, Thiên Phú, Bị Động và Cơ chế Môn Phái.
-- **Giữ nguyên 2 tác dụng đã chạy ổn định trên `master` (nối thẳng vào `ArtisanSystem.ts` & `EquipmentSystem.ts`):**
-  1. **Trợ Rèn (`forgeEffect` trong `ArtisanSystem.ts`):** Tiêu hao 1 viên Bảo Thạch khi Thiết Tượng rèn để định hướng kết quả (tạo nguồn tiêu thụ vĩnh viễn cho Chợ Ký Gửi giữa Tiêu Sư ↔ Thiết Tượng).
-  2. **Khảm lấy Chỉ Số Bản Năng (`resolveEffectiveSocketedGems` trên `6` ô chiến đấu):** Mỗi loại Bảo Thạch chỉ khảm được vào 2 ô chỉ định; khảm trùng nhiều viên cùng loại chỉ tính viên đầu tiên theo thứ tự ưu tiên; nâng nhẹ biên độ và **đổi `hpRegenPerTurn` của Sinh Mạch sang `hpRegenPerSecond`** + scale chỉ số phẳng theo `4` Đại Cảnh `×10`.
-
-| Hành | Tên Bảo Thạch | Ô Khảm (`6` ô) | Tác dụng 1: Trợ Rèn *(đốt khi rèn)* | Tác dụng 2: Khảm Bản Năng *(chỉ số trực tiếp)* |
-|---|---|---|---|---|
-| **Hỏa** | **Liệt Tâm** | Binh Khí / Nhẫn | Roll phẩm chất 2 lần lấy cao hơn | `+Sát Thương Kỹ Năng %` |
-| **Hỏa** | **Huyết Phách** | Binh Khí / Ngọc Bội | `×2` tỉ lệ dòng *Hút Máu / Ngoại Công / MaxHP* | `+Hút Máu %` |
-| **Thủy** | **Tụ Hải** | Giáp / Ngọc Bội | `×2` tỉ lệ dòng *Hộ Thể tối đa / Hồi Hộ Thể* | `+Hộ Thể Chân Khí tối đa` *(phẳng `×10`)* |
-| **Thủy** | **Tịnh Hồn** | Mũ / Ngọc Bội | `×2` tỉ lệ dòng *Kháng Trạng Thái / Kháng DoT* | `+Kháng Trạng Thái Rating` |
-| **Mộc** | **Sinh Mạch** | Giáp / Ngọc Bội | `×2` tỉ lệ dòng *MaxHP / Hồi HP/s / Thể* | `+hpRegenPerSecond` *(đổi từ perTurn)* |
-| **Mộc** | **Tật Ảnh** | Giày / Nhẫn | `×2` tỉ lệ dòng *Tốc độ / Né / Chính xác / Mẫn* | `+Né Tránh Rating` *(phẳng `×10`)* |
-| **Kim** | **Phá Quân** | Binh Khí / Nhẫn | `×2` tỉ lệ dòng *Bạo kích / ST Bạo / Chính xác / Xuyên* | `+Chính Xác Rating` *(phẳng `×10`)* |
-| **Kim** | **Tinh Nhận** | Binh Khí / Nhẫn | Kéo chỉ số chính lên nửa trên (`0.5`) | `+Bạo Kích Rating` |
-| **Thổ** | **Trấn Sơn** | Giáp / Mũ | `×2` tỉ lệ dòng *Giáp / Kháng Ngũ Hành / Giảm ST* | `+Giáp Rating` *(phẳng `×10`)* |
-| **Thổ** | **Bất Động** | Mũ / Giày | Kéo số dòng phụ lên mức cao hơn (`0.5`) | `+Hộ Thể Chân Khí tối đa` *(phẳng `×10`)* |
-
----
-
-## 4. Kế Hoạch Xóa Sạch Phù (`Talisman`) & Khắc Trận (`Formation`) (`97` File Liên Đới)
-
-- Audit code thật cho thấy `src/core/talisman/*` và `src/core/formationMaster/*` hiện liên kết qua **97 file `src/`** (`public._check_save_payload` bắt buộc mảng `'talismans'` & `'formations'`, `ArtisanSystem.ts:48-49,405` gọi `FormationEngravingService`, `StatCalculator.ts:16-17` giữ `'formation' | 'talisman'`).
-- **Quyết định v2.2:** Gỡ bỏ trọn vẹn 97 điểm neo Phù & Khắc Trận cùng `GemCombatRuntime`, đưa hệ thống trang bị về đúng **4 trụ cột thuần Kiếm Hiệp**: **Cường hóa theo 7 ô + Tẩy/Tinh luyện + Khảm Bảo Thạch 2 tác dụng + Cộng hưởng 12 Bộ tách Bậc `[2, 4, 6]`**.
+- **Cấm rèn mò không có Đồ Phổ (`RealForgingSystem.ts`):** Mọi lần rèn tại `CongTuongForgePanel.vue` (chỉ có 2 tab: **Rèn Đồ `craft`** & **Tôi Luyện `enhance`**) bắt buộc tiêu hao **`1` Đồ Phổ** từ `equipment.materials`, nguyên liệu cảnh giới, Bạc và Hoạt Lực (`+100/140/180/240` EXP Công Tượng; các thao tác hậu kỳ = `0` EXP).
+- **Khoáng Thạch Quý (1 Bậc Thống Nhất — KHÔNG ghép `3→1`):** Tùy chọn dung luyện ngay lúc đúc để khảm vĩnh viễn vào món đồ (`infusedMineralId`), tiêu hao theo cảnh giới Đồ Phổ (`postnatal: 1`, `innate: 2`, `grandmaster: 3`, `great_grandmaster: 5`), chỉ số scale theo bậc `0..3`:
+  1. `han_thiet` (**Hàn Thiết**): `+[3,6,9,12]` `yin` & `+[3,5,7.5,10]%` `accuracy`
+  2. `xich_viem_dong` (**Xích Viêm Đồng**): `+[3,6,9,12]` `yang` & `+[2,4,6,8]%` `allDamageBonusPct`
+  3. `huyen_thiet_khoang` (**Huyền Thiết Nguyên Khoáng**): `+[3,6,9,12]` `gang` & `+[8,13,19,25]` `breakBlockRating` (binh khí/trang sức) hoặc `blockRating` (giáp/mũ/giày)
+  4. `to_bang_tam` (**Tơ Băng Tằm**): `+[3,6,9,12]` `rou` & `+[1,1.5,2,3]%` `regenHpTurnPct` + `+[2,3,4.5,6]%` `dodgeRate`
+  5. `bich_lan_tinh` (**Bích Lân Khoáng**): `+[3,6,9,12]` `du` & `+[2,3,4.5,6]%` `leechRate`
+  6. `van_thiet_sa` (**Thiên Ngoại Vẫn Thiết**): trung tính, `+[2,4,6,8]%` `critRate` & kích hoạt nguồn Trọng Kích `×1.8`
+  7. `thanh_ngoc_tuy` (**Thanh Ngọc Tủy**): trung tính, `+[2,4,6,8]%` `attackSpeedPct` & `-[3,5,7.5,10]%` `mpCostReductionRate`
+- **Nguồn Rơi Hiếm (`SharedResourceWorld.ts` + `DungeonSystem.ts`):** Mạch thế giới vô hạn `0s` rơi Khoáng Thạch Quý `2–3%`; mạch tranh đoạt `90–120s` rơi `12–18%`; Bí Cảnh & Thủ Lĩnh Thế Giới rơi Khoáng Thạch Quý + Đồ Phổ Danh Phẩm ở mức `25–40%`.

@@ -1,5 +1,5 @@
 // Validates walkability, portal/safeSpawn/relay aggro clearance, zero completed gear rolls,
-// and 0-stamina 5-element Wu Xing resource nodes across the 11-zone core world.
+// and 0-stamina 5-element Wu Xing resource nodes across the 14-zone core world.
 
 import { describe, expect, it } from 'vitest'
 import { WorldMovementSystem } from '@/core/world/WorldMovementSystem'
@@ -14,7 +14,7 @@ const COMBAT_WORLD_ZONE_IDS = [
   'road_hiem_dia_tay_nam',
 ] as const
 
-describe('Data: 11-zone combat spawns and Wu Xing resource node safety invariants', () => {
+describe('Data: 14-zone combat spawns and Wu Xing resource node safety invariants', () => {
   it('keeps all combat zone spawns and patrol waypoints walkable and clear of safeSpawn, relay, and portal buffers', () => {
     for (const entry of DEFAULT_PRODUCTION_ZONE_ENTRIES) {
       if (!getWorldZone(entry.id)) {
@@ -62,7 +62,7 @@ describe('Data: 11-zone combat spawns and Wu Xing resource node safety invariant
     }
   })
 
-  it('wires walkable 0-stamina unlimited and contested resource nodes for all 5 Wu Xing elements across the 11 zones', () => {
+  it('wires walkable 0-stamina unlimited and contested resource nodes for all 5 Wu Xing elements across the 14 zones', () => {
     for (const entry of DEFAULT_PRODUCTION_ZONE_ENTRIES) {
       if (!getWorldZone(entry.id)) {
         registerProductionZone(entry.zoneDef, entry.groundManifest)

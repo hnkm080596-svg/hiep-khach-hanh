@@ -1,8 +1,10 @@
 // Declarative 4-cardinal directional Vital tracker, multi-charge slot state, and passive Ward aura helpers.
 // Zero sectId/skillId branching; all vitals mutations route strictly through EntityVitalsSystem.
 
+import { buildEntityAssembledStatsFromResolved, resolveWuxiaAuxBonusHit } from '../combat/assembledCombatAdapter'
 import { resolveEffectiveCooldownSec } from '../combat/CombatTiming'
 import type { EntityVitalsSystem } from '../combat/EntityVitalsSystem'
+import type { AssembledUnitStats } from '../stats/UnitStatAssembler'
 import type {
   CombatEntity, CombatSkillDef, DebuffVisualKind,
   SkillPassiveDirectionalVitalSpec, SkillPassiveWardAuraSpec, SkillSlotId, SkillStageDeliverySpec,
@@ -197,14 +199,22 @@ export function reducePlayerSlotCooldownOrCharge(player: ChargeSlotCarrier, slot
 }
 
 export function mergeEnemyDebuffVisuals(
-  base: readonly ActorDebuffVisual[], vital: ActorDebuffVisual | null,
+  base: readonly ActorDebuffVisual[],
+  ...extras: readonly (ActorDebuffVisual | readonly ActorDebuffVisual[] | null | undefined)[]
 ): readonly ActorDebuffVisual[] {
-  return vital ? [...base, vital] : base
+  const out: ActorDebuffVisual[] = [...base]
+  for (const item of extras) {
+    if (!item) continue
+    if (Array.isArray(item)) out.push(...item)
+    else out.push(item as ActorDebuffVisual)
+  }
+  return out
 }
 
 export interface VitalHitResolutionInput {
   readonly spec: SkillPassiveDirectionalVitalSpec | null
   readonly player: { readonly id: string; readonly position: WorldPoint; readonly combatEntity: CombatEntity }
+  readonly attackerStats?: AssembledUnitStats | null
   readonly target: WorldEnemyActor
   readonly stage?: SkillStageDeliverySpec
   readonly aimAngleRad: number
@@ -315,8 +325,20 @@ export class WorldDirectionalVitalTracker {
   ): void {
     const { player, target, vitals, timedStatuses, pushVfx, nextSeq } = input
     st.vitalMask &= ~(1 << q)
-    const vitalDmg = Math.max(1, Math.min(Math.round(target.combatEntity.maxHp * spec.vitalMaxHpCapFraction), Math.round(player.combatEntity.stats.might * spec.vitalBonusMightMultiplier)))
-    vitals.applyDirectDamage(target.combatEntity, vitalDmg, 'damage', player.id, input.minTargetHp)
+    const vitalAttacker = input.attackerStats ?? buildEntityAssembledStatsFromResolved(player.combatEntity, 'earth')
+    const vitalOutcome = resolveWuxiaAuxBonusHit({
+      attacker: vitalAttacker,
+      attackerEntity: player.combatEntity,
+      targetEntity: target.combatEntity,
+      targetElement: target.spawnSpec.element,
+      hitGroupId: `hg_vital_${nextSeq()}`,
+      element: 'earth',
+      skillId: spec.debuffId,
+      powerMultiplier: Math.max(0.1, spec.vitalBonusMightMultiplier),
+      minTargetHp: input.minTargetHp,
+      vitals,
+    })
+    const vitalDmg = vitalOutcome.hpDamage
 
     const baseWard = Math.round(player.combatEntity.maxHp * spec.wardRefillMaxHpFraction)
     const wardAmt = input.wasWindup ? baseWard * 2 : baseWard
@@ -349,8 +371,21 @@ export class WorldDirectionalVitalTracker {
       return
     }
     if (st.vitalMask === 0) {
-      const detDmg = Math.max(1, Math.round(player.combatEntity.stats.might * spec.grandArrayBonusMightMultiplier))
-      if (target.combatEntity.alive) vitals.applyDirectDamage(target.combatEntity, detDmg, 'damage', player.id, input.minTargetHp)
+      const detOutcome = target.combatEntity.alive
+        ? resolveWuxiaAuxBonusHit({
+            attacker: vitalAttacker,
+            attackerEntity: player.combatEntity,
+            targetEntity: target.combatEntity,
+            targetElement: target.spawnSpec.element,
+            hitGroupId: `hg_vital_det_${nextSeq()}`,
+            element: 'earth',
+            skillId: `${spec.debuffId}_detonate`,
+            powerMultiplier: Math.max(0.2, spec.grandArrayBonusMightMultiplier),
+            minTargetHp: input.minTargetHp,
+            vitals,
+          })
+        : null
+      const detDmg = detOutcome?.hpDamage ?? 0
       const detSeq = nextSeq()
       pushVfx({
         id: `vfx_vital_detonate_${detSeq}`, seq: detSeq, kind: 'skill_burst', burstKind: spec.grandArrayDetonateBurstKind, vfxPackId: 'vfx_wuxing_burst',

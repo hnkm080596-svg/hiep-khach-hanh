@@ -1,15 +1,17 @@
-// Presentation controller coordinating M2 HUD projection sync, drawer actions, and Breakthrough transitions.
+// Presentation controller coordinating M2 HUD projection sync and drawer actions.
 
-import { getEffectiveMainStatCap } from '@/core/body/StatCap'
-import type { BreakthroughArenaCommand } from '@/core/contracts/breakthrough'
+import { getActivePinia } from 'pinia'
+import { GLOBAL_LUC_CAN_TOTAL_CAP } from '@/core/stats/CompactRealmCaps'
 import type { SessionCoordinator } from '@/core/orchestration/SessionCoordinator'
 import type { MountedPhaserHost } from '@/game/PhaserHost'
+import { useUiNotificationStore } from '@/stores/uiNotificationStore'
 import type { M2DrawerId, useWorldHudStore } from '@/stores/worldHudStore'
 import {
   computeProfessionCooldownDaysLeft,
-  executeM2PanelAction,
+  executeM2PanelActionDetailed,
   type M2PanelAction,
 } from './dispatchM2Action'
+import { resolveM2ActionToast } from './dispatchM2Toast'
 
 type WorldHudStore = ReturnType<typeof useWorldHudStore>
 
@@ -19,6 +21,7 @@ export function createWorldM2Controller(deps: {
   readonly getPhaserHost: () => MountedPhaserHost | null
   readonly isDisposed: () => boolean
   readonly onSyncM4?: () => void
+  readonly onBlockedInCombat?: () => void
 }) {
   let m2ItemSeq = 0
 
@@ -27,12 +30,10 @@ export function createWorldM2Controller(deps: {
     if (!coordinator) return
     const slices = coordinator.getDetachedSlices()
     const prog = slices.progression
-    const hiddenCount = prog?.completedHiddenBodyRealms.length ?? 0
     deps.hudStore.syncM2State({
       slices,
-      eligibility: coordinator.getBreakthroughEligibility(),
-      effectiveStatCap: getEffectiveMainStatCap(slices.player.realmId, hiddenCount),
-      offlineMaxHours: prog?.selectedTalentIds.includes('hai_nap_bach_xuyen') ? 10 : 8,
+      effectiveStatCap: GLOBAL_LUC_CAN_TOTAL_CAP,
+      offlineMaxHours: 8,
       professionCooldownDaysLeft: computeProfessionCooldownDaysLeft(
         prog,
         coordinator.timeAuthority.now(),
@@ -44,73 +45,36 @@ export function createWorldM2Controller(deps: {
   }
 
   function toggleDrawer(drawerId: M2DrawerId): void {
-    syncM2Projection(false)
+    const isClosing = deps.hudStore.activeM2Drawer === drawerId
+    if (!isClosing) syncM2Projection(false)
     deps.hudStore.setActiveM2Drawer(drawerId)
   }
 
-  function dispatchPanelAction(action: M2PanelAction): void {
+  function dispatchPanelAction(action: M2PanelAction): boolean {
     const coordinator = deps.getCoordinator()
-    if (!coordinator) return
+    if (!coordinator) return false
     m2ItemSeq += 1
-    executeM2PanelAction(coordinator, action, m2ItemSeq)
-    coordinator.saveNow()
+    const outcome = executeM2PanelActionDetailed(coordinator, action, m2ItemSeq)
+    const toast = resolveM2ActionToast(action, outcome)
+    if (toast && getActivePinia()) {
+      useUiNotificationStore().pushToast(toast)
+    } else if (
+      !outcome.ok &&
+      coordinator.isInCombat() &&
+      action.kind !== 'buy_merchant_entry' &&
+      action.kind !== 'toggle_equipment_item_lock'
+    ) {
+      deps.onBlockedInCombat?.()
+    }
+    if (outcome.ok) coordinator.saveNowIfWritable()
     syncM2Projection()
     deps.onSyncM4?.()
-  }
-
-  async function startBreakthrough(equipmentSuppressed: boolean): Promise<void> {
-    const coordinator = deps.getCoordinator()
-    const phaserHost = deps.getPhaserHost()
-    if (!coordinator || !phaserHost) return
-    const entry = coordinator.enterBreakthroughArena({ equipmentSuppressed })
-    if (!entry.accepted) return
-    coordinator.saveNow()
-    deps.hudStore.setActiveM2Drawer(null)
-    await phaserHost.enterBreakthroughArenaScene((arenaSnap) => {
-      if (!deps.isDisposed()) deps.hudStore.setArenaSnapshot(arenaSnap)
-    })
-    const initialArena = coordinator.getBreakthroughArenaSnapshot()
-    if (!deps.isDisposed() && initialArena) deps.hudStore.setArenaSnapshot(initialArena)
-  }
-
-  function dispatchArenaCommand(cmd: BreakthroughArenaCommand): void {
-    const snap = deps.getPhaserHost()?.dispatchBreakthroughCommand(cmd)
-    if (snap) {
-      deps.hudStore.setArenaSnapshot(snap)
-      return
-    }
-    const outcome = deps.getCoordinator()?.getLastBreakthroughOutcome()
-    if (outcome && deps.hudStore.activeArenaSnapshot) {
-      deps.hudStore.setArenaSnapshot({ ...deps.hudStore.activeArenaSnapshot, outcome })
-    }
-  }
-
-  function confirmArenaExit(): void {
-    deps.getPhaserHost()?.exitBreakthroughArenaScene()
-    deps.hudStore.setArenaSnapshot(null)
-    deps.getCoordinator()?.saveNow()
-    syncM2Projection()
-  }
-
-  async function resumeArenaIfActive(): Promise<void> {
-    const coordinator = deps.getCoordinator()
-    const phaserHost = deps.getPhaserHost()
-    if (!coordinator || !phaserHost) return
-    const resumeArena = coordinator.getBreakthroughArenaSnapshot()
-    if (!resumeArena) return
-    await phaserHost.enterBreakthroughArenaScene((arenaSnap) => {
-      if (!deps.isDisposed()) deps.hudStore.setArenaSnapshot(arenaSnap)
-    })
-    if (!deps.isDisposed()) deps.hudStore.setArenaSnapshot(resumeArena)
+    return outcome.ok
   }
 
   return {
     syncM2Projection,
     toggleDrawer,
     dispatchPanelAction,
-    startBreakthrough,
-    dispatchArenaCommand,
-    confirmArenaExit,
-    resumeArenaIfActive,
   }
 }

@@ -1,5 +1,5 @@
 // Authoritative Cao Vo Achievement Evaluator, Receipt-Guarded Claims, and Title Equiper.
-// Evaluates realms, 5 professions, Natal Weapon, sects (0 sectId hardcoding), relays, market, and quests.
+// Evaluates realms, professions, gear/combat milestones, sects (0 sectId hardcoding), relays, market, and quests.
 
 import type { EquipmentSlice } from '../contracts/equipment'
 import type { NatalWeaponSlice } from '../contracts/natalWeapon'
@@ -8,6 +8,8 @@ import type { ProgressionSlice } from '../contracts/progression'
 import type { PlayerSlice, WorldSlice } from '../contracts/saveSlices'
 import type { SectSlice } from '../contracts/sect'
 import type { WuxiaContentSlice, WuxiaRewardBundle } from '../contracts/wuxiaContent'
+import type { SixArtsProgressMap } from '../six-arts/SixArtsSystem'
+import type { XinfaPersistedState } from '../xinfa/XinfaContracts'
 import { getRealmTierIndex } from '../foundation/realm'
 import { applyWuxiaRewards } from '../quest/WuxiaRewardApplier'
 
@@ -20,12 +22,34 @@ export interface AchievementEvalContext {
   readonly natalWeaponSlice: NatalWeaponSlice
   readonly economySlice: ProfessionEconomySlice
   readonly wuxiaSlice: WuxiaContentSlice
+  readonly sixArts?: Readonly<SixArtsProgressMap>
+  readonly xinfaState?: XinfaPersistedState
   readonly nowMs: number
+}
+
+function countTotalXinfaNodeLevels(xinfaState?: XinfaPersistedState): number {
+  if (!xinfaState) return 0
+  let total = 0
+  for (const graph of Object.values(xinfaState.scrollGraphsById)) {
+    for (const lv of Object.values(graph.nodeLevels ?? {})) {
+      if (typeof lv === 'number' && lv > 0) total += Math.floor(lv)
+    }
+  }
+  return total
+}
+
+function getMaxSixArtScore(sixArts?: Readonly<SixArtsProgressMap>): number {
+  if (!sixArts) return 0
+  let maxScore = 0
+  for (const entry of Object.values(sixArts)) {
+    if (entry && entry.score > maxScore) maxScore = entry.score
+  }
+  return Math.floor(maxScore)
 }
 
 export interface WuxiaAchievementDef {
   readonly achievementId: string
-  readonly category: 'realm' | 'profession' | 'natal_weapon' | 'sect' | 'exploration' | 'economy' | 'quest'
+  readonly category: 'realm' | 'profession' | 'combat' | 'sect' | 'exploration' | 'economy' | 'quest'
   readonly nameKey: string
   readonly descriptionKey: string
   readonly targetCount: number
@@ -52,7 +76,7 @@ export const WUXIA_ACHIEVEMENTS: readonly WuxiaAchievementDef[] = [
     nameKey: 'achievements.ach_realm_innate.name',
     descriptionKey: 'achievements.ach_realm_innate.desc',
     targetCount: 1,
-    rewards: { silver: 100, outfitTokens: 1, titleId: 'title_thanh_tu_tien_thien' },
+    rewards: { silver: 150, insightCurrent: 120, titleId: 'title_thanh_tu_tien_thien' },
     getProgress: (c) => (getRealmTierIndex(c.playerSlice.realmId) >= 1 ? 1 : 0),
   },
   {
@@ -61,7 +85,7 @@ export const WUXIA_ACHIEVEMENTS: readonly WuxiaAchievementDef[] = [
     nameKey: 'achievements.ach_realm_grandmaster.name',
     descriptionKey: 'achievements.ach_realm_grandmaster.desc',
     targetCount: 1,
-    rewards: { silver: 250, outfitTokens: 2, marketSlotBonusDelta: 1 },
+    rewards: { silver: 350, insightCurrent: 260, marketSlotBonusDelta: 1 },
     getProgress: (c) => (getRealmTierIndex(c.playerSlice.realmId) >= 2 ? 1 : 0),
   },
   {
@@ -70,7 +94,7 @@ export const WUXIA_ACHIEVEMENTS: readonly WuxiaAchievementDef[] = [
     nameKey: 'achievements.ach_realm_great_grandmaster.name',
     descriptionKey: 'achievements.ach_realm_great_grandmaster.desc',
     targetCount: 1,
-    rewards: { silver: 500, outfitTokens: 3, titleId: 'title_cao_vo_dai_tong_su' },
+    rewards: { silver: 700, insightCurrent: 500, titleId: 'title_cao_vo_dai_tong_su' },
     getProgress: (c) => (getRealmTierIndex(c.playerSlice.realmId) >= 3 ? 1 : 0),
   },
   {
@@ -79,7 +103,7 @@ export const WUXIA_ACHIEVEMENTS: readonly WuxiaAchievementDef[] = [
     nameKey: 'achievements.ach_relay_pioneer.name',
     descriptionKey: 'achievements.ach_relay_pioneer.desc',
     targetCount: 2,
-    rewards: { silver: 80, cosmeticSilk: 20 },
+    rewards: { silver: 120, insightCurrent: 80 },
     getProgress: (c) => c.worldSlice.unlockedRelayStationIds.length,
   },
   {
@@ -88,45 +112,35 @@ export const WUXIA_ACHIEVEMENTS: readonly WuxiaAchievementDef[] = [
     nameKey: 'achievements.ach_relay_explorer.name',
     descriptionKey: 'achievements.ach_relay_explorer.desc',
     targetCount: 4,
-    rewards: { silver: 160, outfitTokens: 1, marketSlotBonusDelta: 1 },
+    rewards: { silver: 220, insightCurrent: 160, marketSlotBonusDelta: 1 },
     getProgress: (c) => c.worldSlice.unlockedRelayStationIds.length,
   },
   {
-    achievementId: 'ach_prof_level_2',
+    achievementId: 'ach_six_arts_adept',
     category: 'profession',
-    nameKey: 'achievements.ach_prof_level_2.name',
-    descriptionKey: 'achievements.ach_prof_level_2.desc',
-    targetCount: 2,
-    rewards: { cosmeticSilk: 25, outfitTokens: 1 },
-    getProgress: (c) => Math.max(...Object.values(c.economySlice.professionLevels)),
+    nameKey: 'achievements.ach_six_arts_adept.name',
+    descriptionKey: 'achievements.ach_six_arts_adept.desc',
+    targetCount: 10,
+    rewards: { silver: 180, insightCurrent: 150 },
+    getProgress: (c) => getMaxSixArtScore(c.sixArts),
   },
   {
-    achievementId: 'ach_prof_five_crafts',
-    category: 'profession',
-    nameKey: 'achievements.ach_prof_five_crafts.name',
-    descriptionKey: 'achievements.ach_prof_five_crafts.desc',
+    achievementId: 'ach_xinfa_nodes_5',
+    category: 'combat',
+    nameKey: 'achievements.ach_xinfa_nodes_5.name',
+    descriptionKey: 'achievements.ach_xinfa_nodes_5.desc',
     targetCount: 5,
-    rewards: { silver: 120, marketSlotBonusDelta: 1 },
-    getProgress: (c) =>
-      Object.values(c.natalWeaponSlice.telemetry.professionCraftsByElement).reduce((a, b) => a + b, 0),
+    rewards: { silver: 150, insightCurrent: 120, marketSlotBonusDelta: 1 },
+    getProgress: (c) => countTotalXinfaNodeLevels(c.xinfaState),
   },
   {
-    achievementId: 'ach_natal_stage_3',
-    category: 'natal_weapon',
-    nameKey: 'achievements.ach_natal_stage_3.name',
-    descriptionKey: 'achievements.ach_natal_stage_3.desc',
+    achievementId: 'ach_gear_temper_3',
+    category: 'combat',
+    nameKey: 'achievements.ach_gear_temper_3.name',
+    descriptionKey: 'achievements.ach_gear_temper_3.desc',
     targetCount: 3,
-    rewards: { outfitTokens: 2, titleId: 'title_than_binh_ho_chu' },
-    getProgress: (c) => c.natalWeaponSlice.stage,
-  },
-  {
-    achievementId: 'ach_natal_mingji',
-    category: 'natal_weapon',
-    nameKey: 'achievements.ach_natal_mingji.name',
-    descriptionKey: 'achievements.ach_natal_mingji.desc',
-    targetCount: 1,
-    rewards: { cosmeticSilk: 50, outfitTokens: 1 },
-    getProgress: (c) => (c.natalWeaponSlice.inscribedCharacterId !== null ? 1 : 0),
+    rewards: { silver: 180, combatExp: 200, titleId: 'title_bach_luyen_vo_gia' },
+    getProgress: (c) => Math.max(0, ...Object.values(c.equipmentSlice.slotEnhanceLevels)),
   },
   {
     achievementId: 'ach_sect_disciple',
@@ -134,7 +148,7 @@ export const WUXIA_ACHIEVEMENTS: readonly WuxiaAchievementDef[] = [
     nameKey: 'achievements.ach_sect_disciple.name',
     descriptionKey: 'achievements.ach_sect_disciple.desc',
     targetCount: 1,
-    rewards: { silver: 90, outfitTokens: 1 },
+    rewards: { silver: 140, insightCurrent: 100 },
     getProgress: (c) => (c.sectSlice.activeSectId !== null || c.sectSlice.betrayalRecords.length > 0 ? 1 : 0),
   },
   {
@@ -144,7 +158,11 @@ export const WUXIA_ACHIEVEMENTS: readonly WuxiaAchievementDef[] = [
     descriptionKey: 'achievements.ach_market_merchant.desc',
     targetCount: 100,
     rewards: { silver: 100, marketSlotBonusDelta: 2, titleId: 'title_gian_thuong_ky_gui' },
-    getProgress: (c) => Math.trunc(c.economySlice.silverLedger.lifetimeMarketEarned),
+    getProgress: (c) =>
+      Math.trunc(
+        (c.economySlice.silverLedger.lifetimeMarketEarned ?? 0) +
+          (c.economySlice.silverLedger.lifetimeMerchantSpent ?? 0),
+      ),
   },
   {
     achievementId: 'ach_quest_chronicle',
@@ -152,16 +170,31 @@ export const WUXIA_ACHIEVEMENTS: readonly WuxiaAchievementDef[] = [
     nameKey: 'achievements.ach_quest_chronicle.name',
     descriptionKey: 'achievements.ach_quest_chronicle.desc',
     targetCount: 3,
-    rewards: { silver: 120, outfitTokens: 1, cosmeticSilk: 20 },
-    getProgress: (c) => Object.keys(c.wuxiaSlice.questReceipts).length,
+    rewards: { silver: 180, insightCurrent: 140 },
+    getProgress: (c) => {
+      const receipts = Object.keys(c.wuxiaSlice.questReceipts).length
+      const dailyTotal = Math.max(
+        c.wuxiaSlice.recurringSchedule.lifetimeDailyClaimedCount ?? 0,
+        c.wuxiaSlice.recurringSchedule.claimedDailyIds.length,
+      )
+      const weeklyTotal = Math.max(
+        c.wuxiaSlice.recurringSchedule.lifetimeWeeklyClaimedCount ?? 0,
+        c.wuxiaSlice.recurringSchedule.claimedWeeklyIds.length,
+      )
+      const commonEncTotal = Math.max(
+        c.wuxiaSlice.randomEncounters.lifetimeCommonClaimedCount ?? 0,
+        c.wuxiaSlice.randomEncounters.commonClaimedToday,
+      )
+      return receipts + dailyTotal + weeklyTotal + commonEncTotal
+    },
   },
   {
     achievementId: 'ach_combat_slayer',
-    category: 'natal_weapon',
+    category: 'combat',
     nameKey: 'achievements.ach_combat_slayer.name',
     descriptionKey: 'achievements.ach_combat_slayer.desc',
     targetCount: 10,
-    rewards: { combatExp: 150, outfitTokens: 1 },
+    rewards: { silver: 100, combatExp: 260 },
     getProgress: (c) => c.natalWeaponSlice.telemetry.killsTotal,
   },
 ]

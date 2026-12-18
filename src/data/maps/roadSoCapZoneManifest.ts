@@ -1,25 +1,25 @@
-// Static Quan Dao So Cap (104x68m -> 4784x1939px) derived from compiled WS 3D bundle.
+// Static Quan Dao So Cap manifest (104x68m -> 4784x1939px @ 46.0x28.52 px/m).
 
 import { adaptMcsCompiledBundle } from '@/core/world/mcsBundleAdapter'
 import type { WorldZoneDef, WorldZoneGroundManifestDef } from '@/core/world/WorldMapContract'
-import roadBundle from './road_so_cap_giang_nam.bundle.json'
+import compiledBundle from './road_so_cap_giang_nam.bundle.json'
+import { ROAD_SO_CAP_ZONE_ID } from './zoneIds'
 
-export const ROAD_SO_CAP_ZONE_ID = 'road_so_cap_giang_nam'
+export { ROAD_SO_CAP_ZONE_ID }
 
-const adaptedRoadBundle = adaptMcsCompiledBundle(roadBundle)
+const adaptedRoadBundle = adaptMcsCompiledBundle(compiledBundle)
 
 export const ROAD_SO_CAP_ZONE_DEF: WorldZoneDef = {
   id: ROAD_SO_CAP_ZONE_ID,
-  name: 'Quan Dao So Cap',
+  name: 'Truong Dinh Quan Dao',
   subtitle: 'Giang Nam -> Trung Nguyen - Tien Thien',
-  description:
-    'Novice 0-PvP valley highway linking Gia Hung Town, Songshan Shaolin, Wudang Peak, Beggar Sect Camp, and Luoyang Capital.',
+  description: 'Novice 0-PvP imperial valley highway with jade river stone bridge, roadside tea crossroads, Dich Tram, and 5 Co Long ambush camps.',
   isSafeZone: false,
   zoneTierIndex: 1,
   mapCoordinates: { x: 240, y: 210 },
   width: adaptedRoadBundle.zoneWidth,
   height: adaptedRoadBundle.zoneHeight,
-  pxPerMeter: 46,
+  pxPerMeter: 46.0,
   safeSpawn: adaptedRoadBundle.safeSpawn,
   defaultUnlocked: false,
   regionCategory: 'convoy_road',
@@ -27,72 +27,91 @@ export const ROAD_SO_CAP_ZONE_DEF: WorldZoneDef = {
   colliders: [],
   portals: [
     {
-      id: 'portal_road_to_gia_hung',
-      zoneId: ROAD_SO_CAP_ZONE_ID,
-      x: 2141,
-      y: 1166,
-      radius: 96,
-      label: 'portals.road_to_gia_hung',
-      targetZoneId: 'town_gia_hung',
-      targetSpawn: { x: 4291, y: 1212 },
-      arrowDirection: 'west',
-      portalVisualStyle: 'pathway',
+      "id": "portal_road_to_gia_hung",
+      "zoneId": "road_so_cap_giang_nam",
+      "x": 414,
+      "y": 1083,
+      "radius": 96,
+      "label": "portals.road_to_gia_hung",
+      "targetZoneId": "town_gia_hung",
+      "targetSpawn": {
+        "x": 4291,
+        "y": 1212
+      },
+      "arrowDirection": "west",
+      "portalVisualStyle": "pathway"
     },
     {
-      id: 'portal_road_to_thieu_lam',
-      zoneId: ROAD_SO_CAP_ZONE_ID,
-      x: 2900,
-      y: 953,
-      radius: 96,
-      label: 'portals.road_so_cap_to_thieu_lam',
-      targetZoneId: 'sect_tung_son_thieu_lam',
-      targetSpawn: { x: 2171, y: 1941 },
-      arrowDirection: 'north',
-      portalVisualStyle: 'pathway',
+      "id": "portal_road_to_vo_dang",
+      "zoneId": "road_so_cap_giang_nam",
+      "x": 1380,
+      "y": 270,
+      "radius": 96,
+      "label": "portals.road_so_cap_to_vo_dang",
+      "targetZoneId": "foot_vo_dang",
+      "targetSpawn": {
+        "x": 1564,
+        "y": 1426
+      },
+      "arrowDirection": "north",
+      "portalVisualStyle": "pathway"
     },
     {
-      id: 'portal_road_to_vo_dang',
-      zoneId: ROAD_SO_CAP_ZONE_ID,
-      x: 2578,
-      y: 824,
-      radius: 96,
-      label: 'portals.road_so_cap_to_vo_dang',
-      targetZoneId: 'sect_vo_dang',
-      targetSpawn: { x: 2435, y: 1823 },
-      arrowDirection: 'north',
-      portalVisualStyle: 'pathway',
+      "id": "portal_road_to_thieu_lam",
+      "zoneId": "road_so_cap_giang_nam",
+      "x": 3220,
+      "y": 270,
+      "radius": 96,
+      "label": "portals.road_so_cap_to_thieu_lam",
+      "targetZoneId": "foot_thieu_lam",
+      "targetSpawn": {
+        "x": 1564,
+        "y": 1426
+      },
+      "arrowDirection": "north",
+      "portalVisualStyle": "pathway"
     },
     {
-      id: 'portal_road_to_cai_bang',
-      zoneId: ROAD_SO_CAP_ZONE_ID,
-      x: 2647,
-      y: 1594,
-      radius: 96,
-      label: 'portals.road_so_cap_to_cai_bang',
-      targetZoneId: 'sect_cai_bang',
-      targetSpawn: { x: 2195, y: 1898 },
-      arrowDirection: 'south',
-      portalVisualStyle: 'pathway',
+      "id": "portal_road_to_cai_bang",
+      "zoneId": "road_so_cap_giang_nam",
+      "x": 1932,
+      "y": 1668,
+      "radius": 96,
+      "label": "portals.road_so_cap_to_cai_bang",
+      "targetZoneId": "sect_cai_bang",
+      "targetSpawn": {
+        "x": 2195,
+        "y": 1898
+      },
+      "arrowDirection": "south",
+      "requiredStoryFlag": "wave2_sect_cai_bang_open",
+      "portalVisualStyle": "pathway"
     },
     {
-      id: 'portal_road_to_lac_duong',
-      zoneId: ROAD_SO_CAP_ZONE_ID,
-      x: 3199,
-      y: 995,
-      radius: 96,
-      label: 'portals.road_to_lac_duong',
-      targetZoneId: 'town_lac_duong',
-      targetSpawn: { x: 307, y: 1008 },
-      arrowDirection: 'east',
-      portalVisualStyle: 'pathway',
-    },
+      "id": "portal_road_to_lac_duong",
+      "zoneId": "road_so_cap_giang_nam",
+      "x": 4370,
+      "y": 1083,
+      "radius": 96,
+      "label": "portals.road_to_lac_duong",
+      "targetZoneId": "town_lac_duong",
+      "targetSpawn": {
+        "x": 598,
+        "y": 1198
+      },
+      "arrowDirection": "east",
+      "portalVisualStyle": "pathway"
+    }
   ],
   relayStations: [
     {
-      id: 'relay_road_so_cap',
-      label: 'relay.stations.road_so_cap',
-      position: { x: 3176, y: 1723 },
-    },
+      "id": "relay_road_so_cap",
+      "label": "relay.stations.road_so_cap",
+      "position": {
+        "x": 3427,
+        "y": 1354
+      }
+    }
   ],
   npcPlacements: [],
 }

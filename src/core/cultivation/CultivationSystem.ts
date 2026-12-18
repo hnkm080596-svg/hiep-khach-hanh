@@ -1,7 +1,6 @@
 // Authoritative Cultivation realm sub-tier progression (1..12 + hidden extreme 13..18)
 // based strictly on monotonic totalInsightGained and long-grind offline durations (3d/7d/30d/365d).
 
-import type { BreakthroughGateEligibility } from '../contracts/breakthrough'
 import { DEFAULT_MAX_OFFLINE_SECONDS } from '../foundation/clock'
 import { LIVE_REALM_IDS, type RealmId } from '../foundation/realm'
 
@@ -56,7 +55,7 @@ export interface CultivationProgressSnapshot {
   readonly missingInsightForExtreme: number
 }
 
-export function getNextLiveRealmId(realmId: RealmId): RealmId | null {
+function getNextLiveRealmId(realmId: RealmId): RealmId | null {
   const idx = (LIVE_REALM_IDS as readonly string[]).indexOf(realmId)
   if (idx < 0 || idx >= LIVE_REALM_IDS.length - 1) return null
   return LIVE_REALM_IDS[idx + 1] ?? null
@@ -110,21 +109,5 @@ export function evaluateCultivationProgress(
     progressFractionToStandard: span > 0 ? Math.min(1, intoRealm / span) : 1,
     missingInsightForStandard: Math.max(0, standardTarget - safeTotal),
     missingInsightForExtreme: Math.max(0, extremeTarget - safeTotal),
-  }
-}
-
-export function evaluateBreakthroughGateEligibility(
-  realmId: RealmId,
-  totalInsightGained: number,
-): BreakthroughGateEligibility {
-  const snap = evaluateCultivationProgress(realmId, totalInsightGained)
-  return {
-    currentRealmId: realmId,
-    nextRealmId: snap.nextRealmId,
-    subTier: snap.subTier,
-    eligibleStandard: snap.nextRealmId !== null && snap.subTier >= STANDARD_MAX_SUB_TIER,
-    eligibleExtreme: snap.nextRealmId !== null && snap.subTier >= EXTREME_MAX_SUB_TIER,
-    staminaCost: 0,
-    missingInsight: snap.missingInsightForStandard,
   }
 }

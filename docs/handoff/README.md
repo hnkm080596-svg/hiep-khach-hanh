@@ -15,6 +15,7 @@
 | [consult_04_vo_dang_thai_cuc_vo_chieu.md](./consult_04_vo_dang_thai_cuc_vo_chieu.md) | Bản sao di động bảng tham vấn 1:1 gốc Cổ Long cho **Võ Đang Phái #1 (`Thái Cực Vô Chiêu`)** (đủ 29 kiếm `wp2001a..wp2029a` & mã chiêu `0A/0B`, `1A/1B`, `2A–2D`, `3A–3D`, `4A–4D`, `PE-A/PE-B`) |
 | [vo_dang_thai_cuc_manifest.json](./vo_dang_thai_cuc_manifest.json) | Manifest peak-frame & danh sách 9 GIF đối chiếu của Võ Đang #1 |
 | [CLOUD_CAPTURE_PLAYBOOK.md](./CLOUD_CAPTURE_PLAYBOOK.md) | Script quay live sân tập **Mộc Nhân Bất Tử** (Playwright + Pillow GIF packer) đã đổi sang chuẩn Linux/env-var để Cloud Agent chạy ngay ra bộ GIF v8 |
+| [COLONG_RIG_ANIM_COMPATIBILITY_NOTICE.md](./COLONG_RIG_ANIM_COMPATIBILITY_NOTICE.md) | Kiểm toán & Notice tương thích Rig/Animation Cổ Long (`3,892` clips, `39` GLBs, `236` avatars) phục vụ tách Modular 3D → Pixel HD-2D |
 
 ---
 

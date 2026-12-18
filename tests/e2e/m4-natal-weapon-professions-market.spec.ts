@@ -1,14 +1,28 @@
-// Playwright MS Edge E2E vertical slice for Milestone M4:
-// 4-Stage Natal Weapon + 13 Ming Ji real 2.5D combat telemetry,
-// 5 Wu Xing Professions (0 Stamina) + Slot 3 learn/equip + Shared Resource Nodes,
-// Consignment Market (2% deposit + 10% tax notice + buy offer), Save v1 / F5 reload parity,
-// and optional compressed visual proof capture when CAPTURE_M4_SCREENSHOT=1.
+// Playwright E2E vertical slice for Milestone M4 (Wuxia v3.4):
+// Equipment V3 + Hidden 13 Ming Ji combat telemetry, Real Forging (zero fake practice button),
+// 16 Real Herbs (0-Stamina world nodes + Van Te Dao Vuon Duoc planting),
+// Guest-Locked Online P2P Consignment Market (NPC-gated Commerce Hall, zero seeded fake offers),
+// and Save v3 / F5 reload parity.
 
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { enterWorldFromAuth } from './helpers/enterWorldFromAuth'
+import { reloadWithPendingGuestSave } from './helpers/guestSaveReload'
+import { closeHudDrawer, openHudDrawer, saveProgressViaSettings, waitForWorldReady } from './helpers/hudDockHelper'
+import {
+  interactVanTeDaoSpotWithE,
+  openMerchantCommerceHallViaNpc,
+  readWorldScenePlayerPos,
+  sailFromVanTeDaoToThuyVan,
+  toggleAutoCombatWithKeyG,
+  travelFromVanTeDaoToThachKhe,
+  walkWaypointsWithWasd,
+} from './helpers/qcbhWorldActions'
 
-const SAVE_STORAGE_KEY = 'hiep_khach_hanh.save.v1'
+const SAVE_STORAGE_KEY = 'hiep_khach_hanh.save.v1.guest'
 const LEAKED_I18N_RE =
-  /\b(?:natalWeapon|mingJi|professions|market|m4|heartMethods|sects|equipment)\.[a-zA-Z0-9_]+/
+  /\b(?:v3|mingJi|professions|market|m4|heartMethods|sects|equipment|skills|combat)\.[a-zA-Z0-9_]+/
+const RAW_MINGJI_KEY_RE =
+  /\b(?:tiLi|zhiJue|genGu|neiLi|wuXing|fuYuan|jingJue|breakBlockRating|multiHitRate|externalDamageBonusPct|neiDefenceAddRate|maxHp|maxMp)\b/
 const BROKEN_VALUE_RE = /\b(?:undefined|NaN)\b/
 
 interface SavedM4EnvelopeShape {
@@ -32,33 +46,18 @@ interface SavedM4EnvelopeShape {
     }
     equipment?: {
       silver: number
+      bag: Array<{ instanceId: string; origin?: string; tierOrigin?: string; blueprintId?: string; slotId: string }>
       materials: Record<string, number>
     }
-    natalWeapon?: {
-      weaponType: string
-      selectedPath: string
-      stage: number
-      level: number
-      exp: number
-      grade: string
-      telemetry: {
-        killsTotal: number
-        damageByElement: {
-          physical: number
-          metal: number
-          wood: number
-          water: number
-          fire: number
-          earth: number
-        }
-        professionCraftsByElement: {
-          metal: number
-          wood: number
-          water: number
-          fire: number
-          earth: number
-        }
-      }
+    sixArtsHomestead?: {
+      sixArts?: Record<string, { score: number; exp: number }>
+      plots?: Array<{ plotId: string; cropId: string | null }>
+    }
+    mingJi?: {
+      telemetryCountersByWord: Record<string, number>
+      unlockedWordIds: string[]
+      mainMingJiId: string | null
+      subMingJiIds: string[]
     }
     professionEconomy?: {
       professionLevels: Record<string, number>
@@ -105,26 +104,15 @@ async function assertCleanVietnamesePanel(locator: Locator): Promise<void> {
   const text = await locator.innerText()
   expect(text.trim().length).toBeGreaterThan(20)
   expect(text).not.toMatch(LEAKED_I18N_RE)
+  expect(text).not.toMatch(RAW_MINGJI_KEY_RE)
   expect(text).not.toMatch(BROKEN_VALUE_RE)
+  expect(text).not.toContain('{name}')
 }
 
-function sumDamageTelemetry(
-  damageByElement: NonNullable<SavedM4EnvelopeShape['slices']['natalWeapon']>['telemetry']['damageByElement'],
-): number {
-  return (
-    damageByElement.physical +
-    damageByElement.metal +
-    damageByElement.wood +
-    damageByElement.water +
-    damageByElement.fire +
-    damageByElement.earth
-  )
-}
-
-test('M4 vertical slice: Natal Weapon + 13 Ming Ji, 0-Stamina Wu Xing Professions + Shared Nodes, and Consignment Market', async ({
+test('M4 vertical slice: Equipment V3 + 13 Ming Ji, 0-Stamina Wu Xing Professions + Shared Nodes, and Consignment Market', async ({
   page,
 }) => {
-  test.setTimeout(90_000)
+  test.setTimeout(360_000)
 
   const errors: string[] = []
   const failedAssetRequests: string[] = []
@@ -144,244 +132,270 @@ test('M4 vertical slice: Natal Weapon + 13 Ming Ji, 0-Stamina Wu Xing Profession
     }
   })
 
-  // 1. Fresh boot readiness & live clock progression.
+  // 1. Fresh boot in Van Te Dao, take ferry to Thach Khe Thon, verify live clock & approach north road.
   await page.goto('/')
-  await expect(page.locator('.wuxia-status')).toHaveAttribute('data-ready', 'true')
+  await enterWorldFromAuth(page)
+  await waitForWorldReady(page, 45_000)
   await expect(page.getByTestId('hud-m2-toolbar')).toBeVisible()
+  await expect(page.getByTestId('btn-drawer-natal_weapon')).toHaveCount(0)
 
   const tickBefore = await readTickCount(page)
   await expect.poll(async () => readTickCount(page), { timeout: 10_000 }).toBeGreaterThan(tickBefore + 2)
 
-  // 2. Natal Weapon non-destructive switching & real 2.5D Son Tac kill -> EXP + Ming Ji telemetry.
-  await page.getByTestId('btn-drawer-natal_weapon').click()
-  const natalPanel = page.getByTestId('natal-weapon-panel')
-  await expect(natalPanel).toBeVisible()
-  await assertCleanVietnamesePanel(natalPanel)
+  // Walk to Van Te Dao Lo Ren Cong Tuong workbench + press [E] (zero fake practice button, Real Forging tab live).
+  await interactVanTeDaoSpotWithE(page, { x: 2555, y: 1443 }, 'cong-tuong-forge-panel')
+  await expect(page.getByTestId('btn-forge-practice-cong-tuong')).toHaveCount(0)
+  await expect(page.getByTestId('forge-source-equipped')).toBeVisible()
+  await expect(page.getByTestId('forge-source-bag')).toBeVisible()
+  await page.getByTestId('forge-mode-craft').click()
+  await expect(page.getByTestId('forge-craft-tab')).toBeVisible()
+  await expect(page.getByTestId('btn-forge-craft-equipment')).toBeVisible()
+  await closeHudDrawer(page)
 
-  await page.getByTestId('natal-type-blade').click()
-  await page.getByTestId('natal-type-sword').click()
-  await page.getByTestId('natal-path-control').click()
-  await expect(natalPanel).toContainText('Giai 1: Phôi Binh')
-  await expect(natalPanel).toContainText('Bậc 1 / 12')
-  await page.getByTestId('btn-close-m2-drawer').click()
+  await travelFromVanTeDaoToThachKhe(page)
+  await toggleAutoCombatWithKeyG(page, false)
+  await walkWaypointsWithWasd(page, [
+    { x: 2162, y: 1020, stopRadius: 24 },
+    { x: 2420, y: 825, stopRadius: 24 },
+    { x: 2540, y: 765, stopRadius: 24 },
+    { x: 3080, y: 765, stopRadius: 24 },
+    { x: 3100, y: 906, stopRadius: 24 },
+    { x: 3240, y: 906, stopRadius: 24 },
+    { x: 3384, y: 936, stopRadius: 28 },
+    { x: 3384, y: 1200, stopRadius: 34, timeoutMs: 16_000 },
+    { x: 3294, y: 1255, stopRadius: 38, timeoutMs: 16_000 },
+  ])
 
-  await page.getByTestId('btn-save-now').click()
-  await expect(page.getByTestId('btn-save-now')).toHaveText('Đã Lưu')
-  const afterSwitchSave = await readSavedM4Envelope(page)
-  expect(afterSwitchSave.slices.natalWeapon?.weaponType).toBe('sword')
-  expect(afterSwitchSave.slices.natalWeapon?.selectedPath).toBe('control')
-  expect(afterSwitchSave.slices.natalWeapon?.stage).toBe(1)
-  expect(afterSwitchSave.slices.natalWeapon?.level).toBe(1)
-  expect(afterSwitchSave.slices.natalWeapon?.exp).toBe(0)
+  // 2. Hidden 13 Ming Ji telemetry (zero UI tab inside Equipment [B]) + real 2.5D Son Tac kill -> Chien telemetry.
+  await openHudDrawer(page, 'equipment')
+  const eqPanel = page.getByTestId('equipment-panel')
+  await expect(eqPanel).toBeVisible()
+  await expect(page.getByTestId('btn-repair-all-v3')).toHaveCount(0)
+  await expect(page.getByTestId('eq-tab-mingji')).toHaveCount(0)
+  await expect(page.getByTestId('equipment-mingji-tab')).toHaveCount(0)
+  expect((await eqPanel.innerText()).toLowerCase()).not.toContain('natalweapon')
+  await closeHudDrawer(page)
 
-  // Engage real Son Tac combat via auto-combat until at least one enemy kill registers.
-  await page.getByTestId('btn-toggle-auto').click()
+  // Engage real Son Tac combat via [G] hotkey until at least one enemy kill registers in MingJi Chien telemetry.
+  await toggleAutoCombatWithKeyG(page, true)
   await expect(page.getByTestId('hud-target-frame')).toBeVisible({ timeout: 12_000 })
 
   await expect
     .poll(
       async () => {
-        await page.getByTestId('btn-save-now').click()
+        await saveProgressViaSettings(page)
         const snap = await readSavedM4Envelope(page)
-        const nw = snap.slices.natalWeapon
-        const kills = nw?.telemetry.killsTotal ?? 0
-        const dmg = nw ? sumDamageTelemetry(nw.telemetry.damageByElement) : 0
-        return (nw?.exp ?? 0) > 0 && kills >= 1 && dmg > 0
+        const chien = snap.slices.mingJi?.telemetryCountersByWord?.chien ?? 0
+        return snap.slices.player.combatExp > 0 && chien >= 2
       },
       { timeout: 30_000, intervals: [1200] },
     )
     .toBe(true)
 
-  await page.getByTestId('btn-toggle-auto').click()
-
-  await page.getByTestId('btn-drawer-natal_weapon').click()
-  await expect(natalPanel).toBeVisible()
-  const mingJiSection = page.getByTestId('natal-mingji-telemetry')
-  await expect(mingJiSection).toBeVisible()
-  await expect(mingJiSection).toContainText(/Hạ Địch:\s*[1-9]\d*/)
-  await assertCleanVietnamesePanel(natalPanel)
+  await toggleAutoCombatWithKeyG(page, false)
 
   const afterKillSave = await readSavedM4Envelope(page)
-  expect(afterKillSave.slices.natalWeapon?.weaponType).toBe('sword')
-  expect(afterKillSave.slices.natalWeapon?.selectedPath).toBe('control')
-  expect(afterKillSave.slices.natalWeapon?.exp ?? 0).toBeGreaterThan(0)
-  expect(afterKillSave.slices.natalWeapon?.telemetry.killsTotal ?? 0).toBeGreaterThanOrEqual(1)
-  expect(sumDamageTelemetry(afterKillSave.slices.natalWeapon!.telemetry.damageByElement)).toBeGreaterThan(0)
+  expect(afterKillSave.slices.player.combatExp).toBeGreaterThan(0)
+  expect(afterKillSave.slices.mingJi?.telemetryCountersByWord?.chien ?? 0).toBeGreaterThanOrEqual(2)
 
   if (process.env.CAPTURE_M4_SCREENSHOT === '1') {
-    await page.screenshot({ path: 'test-results/m4-natal-weapon-raw.png' })
+    await page.screenshot({ path: 'test-results/m4-mingji-v3-raw.png' })
   }
-  await page.getByTestId('btn-close-m2-drawer').click()
 
-  // 3. Pure fresh-save Moc (Lam Nong) Learn -> Equip -> Harvest -> Manual Craft + Finite Batch (0 Stamina).
-  await page.getByTestId('btn-save-now').click()
+  // Walk back inside sanctuary bridge, verify Guest-locked Consignment Market at village Merchant NPC, then harvest node_starter_bamboo_unlimited (1311, 1532).
+  await saveProgressViaSettings(page)
   const beforeProfessionSave = await readSavedM4Envelope(page)
   const staminaBefore = beforeProfessionSave.slices.player.staminaCurrent
   expect(staminaBefore).toBeGreaterThan(0)
-  expect(beforeProfessionSave.slices.progression?.equippedHeartMethods.professionId).toBeNull()
-  expect(beforeProfessionSave.slices.progression?.ownedProfessionHeartMethodIds).toEqual([])
 
-  await page.getByTestId('btn-drawer-heart_methods').click()
-  const hmPanel = page.getByTestId('heart-method-panel')
-  await expect(hmPanel).toBeVisible()
-  await page.getByTestId('hm-tab-profession').click()
-  await expect(hmPanel).toContainText('Chưa kích hoạt Tâm Pháp Nghề')
+  const posBeforeWalkToSanctuary = await readWorldScenePlayerPos(page)
+  const sanctuaryWaypoints: Array<{ x: number; y: number; stopRadius?: number }> = []
+  if (!posBeforeWalkToSanctuary || posBeforeWalkToSanctuary.x > 2900 || posBeforeWalkToSanctuary.y < 1260) {
+    sanctuaryWaypoints.push({ x: 3288, y: 1056, stopRadius: 24 })
+    sanctuaryWaypoints.push({ x: 3384, y: 936, stopRadius: 24 })
+    sanctuaryWaypoints.push({ x: 3240, y: 906, stopRadius: 22 })
+    sanctuaryWaypoints.push({ x: 3100, y: 906, stopRadius: 22 })
+    sanctuaryWaypoints.push({ x: 3035, y: 765, stopRadius: 22 })
+    sanctuaryWaypoints.push({ x: 2840, y: 765, stopRadius: 24 })
+    sanctuaryWaypoints.push({ x: 2540, y: 765, stopRadius: 24 })
+    sanctuaryWaypoints.push({ x: 2420, y: 825, stopRadius: 24 })
+    sanctuaryWaypoints.push({ x: 2162, y: 960, stopRadius: 24 })
+  }
+  await walkWaypointsWithWasd(page, sanctuaryWaypoints)
 
-  await page.getByTestId('btn-learn-profession-profession_moc_lam_nong').click()
-  const equipMocBtn = page.getByTestId('btn-equip-profession-profession_moc_lam_nong')
-  await expect(equipMocBtn).toBeVisible()
-  await equipMocBtn.click()
-  await expect(equipMocBtn).toBeDisabled()
-  await expect(hmPanel).not.toContainText('Chưa kích hoạt Tâm Pháp Nghề')
-  await assertCleanVietnamesePanel(hmPanel)
-  await page.getByTestId('btn-close-m2-drawer').click()
+  await openMerchantCommerceHallViaNpc(
+    page,
+    [
+      { x: 2162, y: 1020, stopRadius: 28, timeoutMs: 12_000 },
+      { x: 1960, y: 1000, stopRadius: 30, timeoutMs: 12_000 },
+      { x: 1900, y: 925, stopRadius: 38, timeoutMs: 12_000 },
+    ],
+    'consignment',
+  )
+  const pmBindPanel = page.getByTestId('profession-market-panel')
+  await expect(pmBindPanel).toBeVisible()
+  await expect(page.getByTestId('consignment-guest-lock-card')).toBeVisible()
+  await expect(page.getByTestId('btn-buy-listing-seed_listing_quang_sat')).toHaveCount(0)
+  await expect(page.getByTestId('btn-buy-listing-seed_listing_kinh_phong_blade')).toHaveCount(0)
+  await expect(page.getByTestId('btn-market-create-listing')).toHaveCount(0)
+  await expect(page.getByTestId('m4-tab-profession')).toHaveCount(0)
+  await expect(page.getByTestId('m4-tab-nodes')).toHaveCount(0)
+  await assertCleanVietnamesePanel(pmBindPanel)
+  await closeHudDrawer(page)
 
-  await page.getByTestId('btn-drawer-profession_market').click()
-  const pmPanel = page.getByTestId('profession-market-panel')
-  await expect(pmPanel).toBeVisible()
-  await expect(pmPanel).toContainText('0 Thể Lực')
-  await assertCleanVietnamesePanel(pmPanel)
+  await walkWaypointsWithWasd(page, [
+    { x: 1960, y: 1000, stopRadius: 32, timeoutMs: 12_000 },
+    { x: 2162, y: 1020, stopRadius: 32, timeoutMs: 12_000 },
+    { x: 2162, y: 1380, stopRadius: 36, timeoutMs: 14_000 },
+    { x: 1420, y: 1485, stopRadius: 36, timeoutMs: 16_000 },
+    { x: 1311, y: 1532, stopRadius: 48, timeoutMs: 14_000 },
+  ])
 
-  // Harvest node_starter_bamboo_unlimited (walks within 140px on out_of_range) until go_tho >= 6.
-  await page.getByTestId('m4-tab-nodes').click()
-  const harvestBambooBtn = page.getByTestId('btn-harvest-node-node_starter_bamboo_unlimited')
-  await expect(harvestBambooBtn).toBeVisible()
+  // Harvest node_starter_bamboo_unlimited directly via world [E] key until go_tho >= 6 & cam_thao >= 4 (0 Stamina + real Cam Thao herbs/seeds).
   await expect
     .poll(
       async () => {
-        await harvestBambooBtn.click()
+        await page.keyboard.press('KeyE')
+        await saveProgressViaSettings(page)
         const snap = await readSavedM4Envelope(page)
-        return snap.slices.equipment?.materials?.go_tho ?? 0
+        const goTho = snap.slices.equipment?.materials?.go_tho ?? 0
+        const camThao = snap.slices.equipment?.materials?.cam_thao ?? 0
+        return goTho >= 6 && camThao >= 4
       },
       { timeout: 20_000, intervals: [900] },
     )
-    .toBeGreaterThanOrEqual(6)
-
-  await page.getByTestId('m4-tab-profession').click()
-  await expect(pmPanel).toContainText('0 Thể Lực')
-  await expect(pmPanel).toContainText('Mộc · Lâm Nông')
+    .toBe(true)
 
   const afterHarvestSave = await readSavedM4Envelope(page)
-  const goThoBeforeCraft = afterHarvestSave.slices.equipment?.materials?.go_tho ?? 0
   expect(afterHarvestSave.slices.player.staminaCurrent).toBe(staminaBefore)
+  expect(afterHarvestSave.slices.equipment?.materials?.cam_thao ?? 0).toBeGreaterThanOrEqual(4)
 
-  // Execute 1 manual craft and start 1 finite timed batch job on wood_log_bamboo_lumber.
-  await page.getByTestId('btn-manual-craft-wood_log_bamboo_lumber').click()
-  await page.getByTestId('btn-start-job-wood_log_bamboo_lumber').click()
-  await assertCleanVietnamesePanel(pmPanel)
-
-  if (process.env.CAPTURE_M4_SCREENSHOT === '1') {
-    await page.getByTestId('m4-tab-profession').scrollIntoViewIfNeeded()
-    await page.screenshot({ path: 'test-results/m4-profession-craft-raw.png' })
-  }
-  await page.getByTestId('btn-close-m2-drawer').click()
-
-  await page.getByTestId('btn-save-now').click()
-  const afterCraftSave = await readSavedM4Envelope(page)
-  expect(afterCraftSave.slices.player.staminaCurrent).toBe(staminaBefore)
-  expect(afterCraftSave.slices.equipment?.materials?.go_tho ?? 0).toBe(goThoBeforeCraft - 4)
-  expect(afterCraftSave.slices.equipment?.materials?.go_than ?? 0).toBeGreaterThanOrEqual(2)
-  expect(afterCraftSave.slices.natalWeapon?.telemetry.professionCraftsByElement.wood ?? 0).toBeGreaterThanOrEqual(1)
-  expect(afterCraftSave.slices.professionEconomy?.activeJobs).toHaveLength(1)
-  expect(afterCraftSave.slices.professionEconomy?.activeJobs[0]?.recipeId).toBe('wood_log_bamboo_lumber')
-
-  // 4. Seed Silver cleanly in Save v1, verify F5 parity + Consignment Market (2% deposit + buy offer) + final F5 parity.
-  await page.evaluate((key) => {
+  // 4. Seed Silver & forge materials cleanly in Save v3, return to Du Tien Dao, run Real Forging + Real Vuon Duoc Match-2 UI, and verify F5 parity.
+  const seededM4Save = await page.evaluate((key) => {
     const raw = window.localStorage.getItem(key)
-    if (!raw) throw new Error('Missing save before M4 Silver seed')
-    const parsed = JSON.parse(raw) as SavedM4EnvelopeShape
+    if (!raw) throw new Error('Missing save before M4 forge seed')
+    const parsed = JSON.parse(raw) as SavedM4EnvelopeShape & {
+      slices: { unitStatsV3?: { silverBalance?: number } }
+    }
     if (!parsed.slices.equipment) throw new Error('Missing equipment slice')
     parsed.slices.equipment.silver = 500
-    window.localStorage.setItem(key, JSON.stringify(parsed))
+    if (parsed.slices.unitStatsV3) {
+      parsed.slices.unitStatsV3.silverBalance = 500
+    }
+    parsed.slices.equipment.materials = {
+      ...(parsed.slices.equipment.materials ?? {}),
+      quang_sat: 10,
+      than_cui: 10,
+      bp_basic_weapon_postnatal: 1,
+    }
+    return JSON.stringify(parsed)
   }, SAVE_STORAGE_KEY)
 
-  await page.reload()
-  await expect(page.locator('.wuxia-status')).toHaveAttribute('data-ready', 'true')
+  await reloadWithPendingGuestSave(page, seededM4Save)
+  await enterWorldFromAuth(page)
+  await waitForWorldReady(page, 45_000)
   await expect(page.getByTestId('offline-report-modal')).toHaveCount(0)
+  await expect(page.getByTestId('hud-zone')).toHaveText('Vân Tê Đảo')
 
   const afterSeedReload = await readSavedM4Envelope(page)
-  expect(afterSeedReload.slices.natalWeapon?.weaponType).toBe('sword')
-  expect(afterSeedReload.slices.natalWeapon?.selectedPath).toBe('control')
-  expect(afterSeedReload.slices.natalWeapon?.exp ?? 0).toBeGreaterThan(0)
-  expect(afterSeedReload.slices.progression?.equippedHeartMethods.professionId).toBe('profession_moc_lam_nong')
+  expect(afterSeedReload.slices.mingJi?.telemetryCountersByWord?.chien ?? 0).toBeGreaterThanOrEqual(2)
   expect(afterSeedReload.slices.equipment?.silver).toBe(500)
-  expect(afterSeedReload.slices.equipment?.materials?.go_than ?? 0).toBeGreaterThanOrEqual(2)
-  expect(afterSeedReload.slices.professionEconomy?.activeJobs).toHaveLength(1)
+  expect(afterSeedReload.slices.equipment?.materials?.go_tho ?? 0).toBeGreaterThanOrEqual(6)
+  expect(afterSeedReload.slices.equipment?.materials?.cam_thao ?? 0).toBeGreaterThanOrEqual(4)
+  const bagBeforeForge = afterSeedReload.slices.equipment?.bag.length ?? 0
 
-  await page.getByTestId('btn-drawer-profession_market').click()
-  await expect(pmPanel).toBeVisible()
-  await page.getByTestId('m4-tab-market').click()
-  await expect(pmPanel).toContainText(/Ô treo:\s*0\s*\/\s*10/)
-  await expect(page.getByTestId('btn-buy-listing-seed_listing_quang_sat')).toBeVisible()
-  await expect(page.getByTestId('btn-buy-listing-seed_listing_kinh_phong_blade')).toBeVisible()
+  // Already back on Van Te Dao after F5 reload -> walk to art_cong_tuong & press [E] for Real Forging.
+  await interactVanTeDaoSpotWithE(page, { x: 2555, y: 1443 }, 'cong-tuong-forge-panel')
+  await page.getByTestId('forge-mode-craft').click()
+  await expect(page.getByTestId('btn-forge-craft-equipment')).toBeVisible()
+  await page.getByTestId('btn-forge-craft-equipment').click()
+  await expect(page.getByTestId('forge-minigame-modal')).toBeVisible()
+  await page.getByTestId('btn-craft-start').click()
+  await expect(page.getByTestId('btn-forge-minigame-action')).toBeVisible({ timeout: 5_000 })
+  for (let blow = 0; blow < 6; blow += 1) {
+    await expect
+      .poll(async () => {
+        const raw = await page.getByTestId('forge-minigame-indicator').getAttribute('data-indicator')
+        const val = Number(raw ?? '0')
+        return val >= 0.3 && val <= 0.7
+      }, { timeout: 5_000, intervals: [25] })
+      .toBe(true)
+    await page.getByTestId('btn-forge-minigame-action').click()
+  }
+  await expect(page.getByTestId('btn-forge-minigame-claim')).toBeVisible({ timeout: 5_000 })
+  await page.getByTestId('btn-forge-minigame-claim').click()
+  await expect(page.getByTestId('forge-minigame-modal')).toHaveCount(0)
+  await closeHudDrawer(page)
 
-  // Create listing for 1 go_than at 100 Silver (2% upfront deposit = 2 Silver -> 498 Silver).
-  await page.getByTestId('select-listing-kind').selectOption('material')
-  await pmPanel.locator('select.mini-select').nth(1).selectOption('go_than')
-  await page.getByTestId('input-listing-qty').fill('1')
-  await page.getByTestId('input-listing-price').fill('100')
-  await page.getByTestId('btn-market-create-listing').click()
+  await saveProgressViaSettings(page)
+  const afterForgeSave = await readSavedM4Envelope(page)
+  expect(afterForgeSave.slices.equipment?.silver).toBe(420)
+  expect(afterForgeSave.slices.equipment?.materials?.quang_sat).toBe(7)
+  expect(afterForgeSave.slices.equipment?.materials?.than_cui).toBe(8)
+  expect(afterForgeSave.slices.equipment?.bag.length).toBe(bagBeforeForge + 1)
+  const craftedItem = afterForgeSave.slices.equipment?.bag[afterForgeSave.slices.equipment.bag.length - 1]
+  expect(craftedItem?.origin).toBe('crafted')
+  expect(craftedItem?.tierOrigin).toBe('basic_blueprint')
+  expect(craftedItem?.blueprintId).toBe('bp_basic_weapon_postnatal')
+  const congTuongProgress = afterForgeSave.slices.sixArtsHomestead?.sixArts?.cong_tuong
+  expect((congTuongProgress?.exp ?? 0) + (congTuongProgress?.score ?? 0)).toBeGreaterThan(0)
 
-  await expect(pmPanel).toContainText(/Ô treo:\s*1\s*\/\s*10/)
-  const afterListSave = await readSavedM4Envelope(page)
-  expect(afterListSave.slices.equipment?.silver).toBe(498)
-  const playerListing = afterListSave.slices.professionEconomy?.consignmentListings.find(
-    (entry) => entry.sellerId === 'local_player' && entry.status === 'active',
-  )
-  expect(playerListing?.materialId).toBe('go_than')
-  expect(playerListing?.quantity).toBe(1)
-  expect(playerListing?.totalPriceSilver).toBe(100)
-  expect(playerListing?.depositSilver).toBe(2)
-
-  // Buy seeded quang_sat listing (150 Silver -> 348 Silver, +10 quang_sat).
-  await page.getByTestId('btn-buy-listing-seed_listing_quang_sat').click()
-  await expect(page.getByTestId('btn-buy-listing-seed_listing_quang_sat')).toHaveCount(0)
-  await assertCleanVietnamesePanel(pmPanel)
-
-  const afterBuySave = await readSavedM4Envelope(page)
-  expect(afterBuySave.slices.equipment?.silver).toBe(348)
-  expect(afterBuySave.slices.equipment?.materials?.quang_sat ?? 0).toBeGreaterThanOrEqual(10)
+  // Open Van Te Dao Vuon Duoc Match-2 UI via [E] proximity (3 pools + 4x3 card modal), cancel cleanly with 0 HL loss.
+  await walkWaypointsWithWasd(page, [
+    { x: 2580, y: 1500, stopRadius: 36, timeoutMs: 12_000 },
+    { x: 2790, y: 1530, stopRadius: 36, timeoutMs: 14_000 },
+    { x: 3060, y: 1470, stopRadius: 36, timeoutMs: 14_000 },
+  ])
+  await interactVanTeDaoSpotWithE(page, { x: 3083, y: 1435 }, 'herb-garden-section')
+  await page.getByTestId('btn-garden-pool-crop_silk').click()
+  await page.getByTestId('btn-open-garden-match2').click()
+  await expect(page.getByTestId('garden-match2-modal')).toBeVisible()
+  await expect(page.locator('[data-testid^="garden-card-"]')).toHaveCount(12)
+  await page.getByTestId('btn-garden-match2-cancel').click()
+  await expect(page.getByTestId('garden-match2-modal')).toHaveCount(0)
+  await page.getByTestId('btn-close-island-station').click()
+  await expect(page.getByTestId('island-station-modal')).toHaveCount(0)
 
   if (process.env.CAPTURE_M4_SCREENSHOT === '1') {
     await page.screenshot({ path: 'test-results/m4-consignment-market-raw.png' })
   }
-  await page.getByTestId('btn-close-m2-drawer').click()
 
-  // Final Save v1 & F5 reload parity verification across Natal Weapon, Profession, and Consignment Market.
-  await page.getByTestId('btn-save-now').click()
+  // Final Save v3 & F5 reload parity verification across 13 Ming Ji, Real Forging, Real Herbs, and Guest-Locked Market.
+  await saveProgressViaSettings(page)
   const beforeFinalReload = await readSavedM4Envelope(page)
 
   await page.reload()
-  await expect(page.locator('.wuxia-status')).toHaveAttribute('data-ready', 'true')
+  await enterWorldFromAuth(page)
+  await waitForWorldReady(page, 45_000)
   await expect(page.getByTestId('offline-report-modal')).toHaveCount(0)
 
   const afterFinalReload = await readSavedM4Envelope(page)
-  expect(afterFinalReload.slices.natalWeapon?.weaponType).toBe(beforeFinalReload.slices.natalWeapon?.weaponType)
-  expect(afterFinalReload.slices.natalWeapon?.selectedPath).toBe(beforeFinalReload.slices.natalWeapon?.selectedPath)
-  expect(afterFinalReload.slices.natalWeapon?.exp).toBe(beforeFinalReload.slices.natalWeapon?.exp)
-  expect(afterFinalReload.slices.natalWeapon?.telemetry.killsTotal).toBe(
-    beforeFinalReload.slices.natalWeapon?.telemetry.killsTotal,
+  expect(afterFinalReload.slices.mingJi?.telemetryCountersByWord?.chien).toBe(
+    beforeFinalReload.slices.mingJi?.telemetryCountersByWord?.chien,
   )
-  expect(afterFinalReload.slices.equipment?.silver).toBe(348)
-  expect(afterFinalReload.slices.equipment?.materials?.quang_sat).toBe(
-    beforeFinalReload.slices.equipment?.materials?.quang_sat,
+  expect(afterFinalReload.slices.equipment?.silver).toBe(420)
+  expect(afterFinalReload.slices.equipment?.bag.length).toBe(bagBeforeForge + 1)
+  expect(afterFinalReload.slices.equipment?.materials?.cam_thao).toBe(
+    beforeFinalReload.slices.equipment?.materials?.cam_thao,
   )
-  expect(afterFinalReload.slices.professionEconomy?.activeJobs).toHaveLength(1)
-  expect(
-    afterFinalReload.slices.professionEconomy?.consignmentListings.some(
-      (entry) => entry.listingId === playerListing!.listingId && entry.status === 'active',
-    ),
-  ).toBe(true)
+  expect(afterFinalReload.slices.sixArtsHomestead?.plots ?? []).toEqual([])
 
-  await page.getByTestId('btn-drawer-natal_weapon').click()
-  await expect(page.getByTestId('natal-mingji-telemetry')).toContainText(/Hạ Địch:\s*[1-9]\d*/)
-  await assertCleanVietnamesePanel(natalPanel)
-  await page.getByTestId('btn-close-m2-drawer').click()
+  await openHudDrawer(page, 'equipment')
+  await expect(page.getByTestId('eq-tab-mingji')).toHaveCount(0)
+  await closeHudDrawer(page)
 
-  await page.getByTestId('btn-drawer-profession_market').click()
-  await page.getByTestId('m4-tab-market').click()
-  await expect(pmPanel).toContainText(/Ô treo:\s*1\s*\/\s*10/)
-  await expect(page.getByTestId(`btn-cancel-listing-${playerListing!.listingId}`)).toBeVisible()
+  await sailFromVanTeDaoToThuyVan(page)
+  await openMerchantCommerceHallViaNpc(
+    page,
+    [
+      { x: 534, y: 1204, stopRadius: 42 },
+      { x: 1237, y: 1204, stopRadius: 42 },
+      { x: 1237, y: 1125, stopRadius: 55 },
+    ],
+    'consignment',
+  )
+  const pmPanel = page.getByTestId('profession-market-panel')
+  await expect(page.getByTestId('consignment-guest-lock-card')).toBeVisible()
   await expect(page.getByTestId('btn-buy-listing-seed_listing_quang_sat')).toHaveCount(0)
   await assertCleanVietnamesePanel(pmPanel)
 

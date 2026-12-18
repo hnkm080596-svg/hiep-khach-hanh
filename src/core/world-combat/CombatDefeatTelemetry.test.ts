@@ -4,7 +4,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_FIVE_BASE_STATS } from '../contracts/stats'
 import { VO_MON_SKILL_BY_SLOT } from '../../data/martial-arts/voMonBasicKit'
-import { CANONICAL_REACTIONS } from '../../data/reaction/ReactionDefinitions'
 import { WAVE1_ENEMY_TEMPLATES } from '../../data/enemies/wave1Mobs'
 import { ROAD_HIEM_DIA_SPAWNS } from '../../data/enemies/wave4WorldSpawns'
 import {
@@ -134,7 +133,6 @@ describe('CombatDefeatTelemetry & RingBuffer(64)', () => {
       clockSeconds: () => 1,
       catalog: {
         skillsBySlot: VO_MON_SKILL_BY_SLOT,
-        reactionDefs: CANONICAL_REACTIONS,
         getSpawnsForZone: () => ROAD_HIEM_DIA_SPAWNS,
         getEnemyTemplate: (id) => WAVE1_ENEMY_TEMPLATES[id],
       },

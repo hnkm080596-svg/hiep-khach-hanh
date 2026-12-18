@@ -17,6 +17,8 @@ export function createDefaultRecurringSchedule(nowMs = 0): RecurringScheduleStat
   return {
     dailyBucket: getSafeUtcDayBucket(nowMs),
     claimedDailyIds: [],
+    dailyActivityPoints: 0,
+    claimedDailyChestThresholds: [],
     weeklyBucket: getSafeUtcWeekBucket(nowMs),
     claimedWeeklyIds: [],
   }
@@ -24,12 +26,14 @@ export function createDefaultRecurringSchedule(nowMs = 0): RecurringScheduleStat
 
 export function syncRecurringSchedule(schedule: RecurringScheduleState, nowMs: number): void {
   const day = getSafeUtcDayBucket(nowMs)
-  if (schedule.dailyBucket !== day) {
+  if (day > schedule.dailyBucket) {
     schedule.dailyBucket = day
     schedule.claimedDailyIds = []
+    schedule.dailyActivityPoints = 0
+    schedule.claimedDailyChestThresholds = []
   }
   const week = getSafeUtcWeekBucket(nowMs)
-  if (schedule.weeklyBucket !== week) {
+  if (week > schedule.weeklyBucket) {
     schedule.weeklyBucket = week
     schedule.claimedWeeklyIds = []
   }
@@ -55,8 +59,18 @@ export function markRecurringQuestClaimed(
 ): void {
   syncRecurringSchedule(schedule, nowMs)
   if (tier === 'recurring_daily') {
-    if (!schedule.claimedDailyIds.includes(questId)) schedule.claimedDailyIds.push(questId)
+    if (!schedule.claimedDailyIds.includes(questId)) {
+      schedule.claimedDailyIds.push(questId)
+      schedule.lifetimeDailyClaimedCount = Math.max(
+        schedule.lifetimeDailyClaimedCount ?? 0,
+        schedule.claimedDailyIds.length - 1,
+      ) + 1
+    }
   } else if (!schedule.claimedWeeklyIds.includes(questId)) {
     schedule.claimedWeeklyIds.push(questId)
+    schedule.lifetimeWeeklyClaimedCount = Math.max(
+      schedule.lifetimeWeeklyClaimedCount ?? 0,
+      schedule.claimedWeeklyIds.length - 1,
+    ) + 1
   }
 }

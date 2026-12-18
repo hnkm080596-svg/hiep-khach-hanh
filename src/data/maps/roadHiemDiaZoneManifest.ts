@@ -3,17 +3,18 @@
 import { adaptMcsCompiledBundle } from '@/core/world/mcsBundleAdapter'
 import type { WorldZoneDef, WorldZoneGroundManifestDef } from '@/core/world/WorldMapContract'
 import roadHiemDiaBundle from './road_hiem_dia_tay_nam.bundle.json'
+import { ROAD_HIEM_DIA_ZONE_ID } from './zoneIds'
 
-export const ROAD_HIEM_DIA_ZONE_ID = 'road_hiem_dia_tay_nam'
+export { ROAD_HIEM_DIA_ZONE_ID }
 
 const adaptedRoadHiemDiaBundle = adaptMcsCompiledBundle(roadHiemDiaBundle)
 
 export const ROAD_HIEM_DIA_ZONE_DEF: WorldZoneDef = {
   id: ROAD_HIEM_DIA_ZONE_ID,
-  name: 'Quan Dao Hiem Dia Tay Nam',
-  subtitle: 'Lac Duong -> Hac Thuy - Tong Su',
+  name: 'That Ban Son Dao',
+  subtitle: 'Trung Chau -> O Nham - Tong Su',
   description:
-    'Precipitous mountain canyon pass connecting Luoyang Capital, Peach Blossom Island, and Hac Thuy Black-Market Town under PvP convoy rules.',
+    'Precipitous mountain canyon pass connecting Zhongzhou City, Peach Blossom Island, and Blackcrag Frontier Town under convoy rules.',
   isSafeZone: false,
   zoneTierIndex: 2,
   mapCoordinates: { x: 320, y: 390 },
@@ -34,7 +35,7 @@ export const ROAD_HIEM_DIA_ZONE_DEF: WorldZoneDef = {
       radius: 96,
       label: 'portals.road_hiem_dia_to_lac_duong',
       targetZoneId: 'town_lac_duong',
-      targetSpawn: { x: 4373, y: 1238 },
+      targetSpawn: { x: 4186, y: 1198 },
       arrowDirection: 'west',
       portalVisualStyle: 'pathway',
     },
@@ -48,6 +49,7 @@ export const ROAD_HIEM_DIA_ZONE_DEF: WorldZoneDef = {
       targetZoneId: 'sect_dao_hoa_dao',
       targetSpawn: { x: 928, y: 1763 },
       arrowDirection: 'south',
+      requiredStoryFlag: 'wave2_sect_dao_hoa_open',
       portalVisualStyle: 'pathway',
     },
     {
@@ -60,6 +62,19 @@ export const ROAD_HIEM_DIA_ZONE_DEF: WorldZoneDef = {
       targetZoneId: 'town_hac_thuy',
       targetSpawn: { x: 200, y: 1248 },
       arrowDirection: 'east',
+      portalVisualStyle: 'pathway',
+    },
+    {
+      id: 'portal_road_hiem_dia_to_vo_luong_son',
+      zoneId: ROAD_HIEM_DIA_ZONE_ID,
+      x: 2125,
+      y: 455,
+      radius: 96,
+      label: 'portals.road_hiem_dia_to_vo_luong_son',
+      targetZoneId: 'vo_luong_son',
+      targetSpawn: { x: 2898, y: 2396 },
+      arrowDirection: 'north',
+      requiredStoryFlag: 'unlocked_vo_luong_son',
       portalVisualStyle: 'pathway',
     },
   ],

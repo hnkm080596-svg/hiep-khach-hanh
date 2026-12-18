@@ -3,10 +3,12 @@
 // uncontrollable 8-station Bagua barrages, and 8-trigram passive Bagua arrays.
 // Zero sectId/skillId/kitId branching; all vitals mutations route through EntityVitalsSystem.
 
+import { buildEntityAssembledStatsFromResolved, resolveWuxiaAuxBonusHit } from '../combat/assembledCombatAdapter'
 import type { CombatHitPipeline } from '../combat/CombatHitPipeline'
+import type { AssembledUnitStats } from '../stats/UnitStatAssembler'
 import type {
   BodyAuraKind, CombatEntity, CombatSkillDef, ElementOrPhysical, GroundAuraKind,
-  SkillCurrentMpDamageReductionSpec, SkillExtendedParryCounterSpec, SkillMpScaledMultiStageSpec,
+  SkillCurrentMpDamageReductionSpec, SkillMpScaledMultiStageSpec,
   SkillPassiveBaguaTrigramArraySpec, SkillPassiveDotAuraSpec, SkillPassiveYinYangCounterMarkSpec,
   SkillPreContactFootVisualSpec, SkillSlotId, SkillStageDeliverySpec, SkillUncontrollableBaguaBarrageSpec,
 } from '../contracts/combat'
@@ -97,7 +99,6 @@ function popcount8(mask: number): number {
 export class WorldBaguaAndYinYangTracker {
   pendingPreContactVisuals: PendingPreContactVisual[] = []
   pendingMpScaledStages: PendingMpScaledStage[] = []
-  activeExtendedParry: { readonly skill: CombatSkillDef; readonly spec: SkillExtendedParryCounterSpec } | null = null
   activeMpDrBuff: { readonly buffId: string; readonly maxReductionFraction: number; remainingSec: number; readonly bodyAuraKind?: BodyAuraKind } | null = null
   readonly tauntedEnemies = new Map<string, TauntedEnemyState>()
   readonly yinYangMarks = new Map<string, { yinLit: boolean; yangLit: boolean }>()
@@ -112,7 +113,7 @@ export class WorldBaguaAndYinYangTracker {
 
   reset(): void {
     this.pendingPreContactVisuals = []; this.pendingMpScaledStages = []
-    this.activeExtendedParry = null; this.activeMpDrBuff = null; this.activeBaguaBarrage = null
+    this.activeMpDrBuff = null; this.activeBaguaBarrage = null
     this.barrageRemainingSwords = null; this.barrageCastGroupId = null
     this.tauntedEnemies.clear(); this.yinYangMarks.clear(); this.targetBaguaMasks.clear()
     this.dotAuraAccumSec = 0
@@ -134,7 +135,7 @@ export class WorldBaguaAndYinYangTracker {
   }
 
   cancelActiveMotion(player: { uninterruptibleAnimRemainingSec: number; iFrameRemainingSec: number }): void {
-    this.pendingPreContactVisuals = []; this.pendingMpScaledStages = []; this.activeExtendedParry = null
+    this.pendingPreContactVisuals = []; this.pendingMpScaledStages = []
     this.barrageRemainingSwords = null; this.barrageCastGroupId = null
     if (this.activeBaguaBarrage) {
       this.activeBaguaBarrage = null
@@ -177,15 +178,7 @@ export class WorldBaguaAndYinYangTracker {
     return this.barrageRemainingSwords
   }
 
-  isBarrageParryCancelable(): boolean {
-    return Boolean(this.activeBaguaBarrage && !this.activeBaguaBarrage.skill.stages[0]?.uninterruptibleAnim)
-  }
-
   hasPendingMpScaledStages(): boolean { return this.pendingMpScaledStages.length > 0 }
-
-  syncExtendedParryWindow(parryWindowRemainingSec: number): void {
-    if (parryWindowRemainingSec <= 0) this.activeExtendedParry = null
-  }
 
   getIncomingMpDrMultiplier(player: { readonly combatEntity: CombatEntity }): number {
     if (!this.activeMpDrBuff || this.activeMpDrBuff.remainingSec <= 0) return 1
@@ -234,8 +227,10 @@ export class WorldBaguaAndYinYangTracker {
 
   applyYinYangCounterMark(input: {
     readonly player: { readonly id: string; readonly position: WorldPoint; readonly combatEntity: CombatEntity }
+    readonly attackerStats?: AssembledUnitStats | null
     readonly target: WorldEnemyActor; readonly hitPipeline: CombatHitPipeline; readonly minTargetHp: number
     readonly random?: () => number; readonly nextSeq: () => number; readonly pushVfx: (ev: SkillVfxEvent) => void
+    readonly applyDelegatedDamage?: (target: WorldEnemyActor, damage: number) => number
     readonly onCheckTargetDefeated: (target: WorldEnemyActor) => void
   }): void {
     const active = this.activeYinYangMark
@@ -263,13 +258,26 @@ export class WorldBaguaAndYinYangTracker {
 
     this.yinYangMarks.delete(target.id)
     const flatBonus = Math.round(player.combatEntity.maxHp * spec.coexistenceMaxHpRatio + player.combatEntity.maxMp * spec.coexistenceMaxMpRatio)
-    const detOutcome = hitPipeline.resolveActionHit(player.combatEntity, target.combatEntity, {
-      hitGroupId: `hg_yinyang_det_${nextSeq()}`, damageType: 'elemental',
-      components: [{ kind: 'element', element: 'earth', ratio: 1 }],
-      powerMultiplier: spec.coexistenceMightMultiplier, flatBonusDamage: flatBonus,
-      hitResolutionMode: 'aoe_guaranteed', spatialHitConfirmed: true, minTargetHp: input.minTargetHp,
+    const attacker = input.attackerStats ?? buildEntityAssembledStatsFromResolved(player.combatEntity, 'earth')
+    const useDelegate = Boolean(target.delegateDamageToActivityBridge && target.dynamicTag && input.applyDelegatedDamage)
+    const detOutcome = resolveWuxiaAuxBonusHit({
+      attacker,
+      attackerEntity: player.combatEntity,
+      targetEntity: target.combatEntity,
+      targetElement: target.spawnSpec.element,
+      skipVitalsApply: useDelegate,
+      hitGroupId: `hg_yinyang_det_${nextSeq()}`,
+      element: 'earth',
+      skillId: 'yin_yang_counter_detonate',
+      powerMultiplier: spec.coexistenceMightMultiplier,
+      flatBonus,
+      minTargetHp: input.minTargetHp,
+      vitals: hitPipeline.vitals,
     })
-    pushVfx(buildDeclarativeBurstVfx({ seq: nextSeq(), burstKind: spec.detonateBurstKind, x: target.position.x, y: target.position.y, fromX: player.position.x, fromY: player.position.y, rotationRad: 0, radiusPx: 128, element: 'earth', worldScale: 1.75, amount: detOutcome.hpDamage }))
+    const appliedDmg = useDelegate && detOutcome.finalDamage > 0
+      ? input.applyDelegatedDamage!(target, detOutcome.finalDamage)
+      : detOutcome.hpDamage
+    pushVfx(buildDeclarativeBurstVfx({ seq: nextSeq(), burstKind: spec.detonateBurstKind, x: target.position.x, y: target.position.y, fromX: player.position.x, fromY: player.position.y, rotationRad: 0, radiusPx: 128, element: 'earth', worldScale: 1.75, amount: appliedDmg }))
     input.onCheckTargetDefeated(target)
   }
 

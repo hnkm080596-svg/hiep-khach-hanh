@@ -4,7 +4,8 @@
 
 import * as THREE from 'three'
 import type { SkillVfxEvent } from '@/core/contracts/worldRuntime'
-import type { Ws3dAfterimageActorHandle } from './ws3dCelActorRenderer'
+import { swapWs3dMaterialMap } from './ws3dMaterialPolicy'
+import type { Ws3dAfterimageActorHandle } from './ws3dRig2dAfterimages'
 import type { HeroAfterimageSpawnerFn } from './ws3dSaberAfterimages'
 import { WS3D_VFX_MESH_KINDS, type Ws3dVfxAssetBank, type Ws3dVfxMeshKind } from './ws3dVfxAssetBank'
 import type { Ws3dVfxPools } from './ws3dVfxPools'
@@ -34,21 +35,38 @@ export const VO_DANG_QUYEN_PRESET_LAYERS: Readonly<Record<string, readonly VoDan
     { kind: 'flat_ground', anchor: 'hero', envelope: 'open_hold_fade', meshId: null, textureId: 'tex_vd_tai_chi_yinyang', colorHex: 0xfff0b5, alpha: 0.45, hdr: 1.0, blendMode: 'alpha', renderOrder: 25, rotSpeedRad: 1.8, scaleStart: [0.85, 1, 0.85], scaleEnd: [1.55, 1, 1.55], yOffset: 0.05, delaySec: 0, durationSec: 0.24 },
   ],
   vd_quyen_du_long_counter: [
-    { kind: 'flat_ground', anchor: 'origin', envelope: 'open_hold_fade', meshId: null, textureId: 'tex_vd_sand_smoke', colorHex: 0xd8b464, alpha: 0.65, hdr: 1.0, blendMode: 'alpha', renderOrder: 24, rotSpeedRad: 0.65, scaleStart: [0.6, 1, 0.6], scaleEnd: [1.25, 1, 1.25], yOffset: 0.045, delaySec: 0.28, durationSec: 0.24 },
-    { kind: 'flat_ground', anchor: 'target', envelope: 'open_hold_fade', meshId: null, textureId: 'tex_vd_sand_smoke', colorHex: 0xd8b464, alpha: 0.68, hdr: 1.0, blendMode: 'alpha', renderOrder: 24, rotSpeedRad: -0.65, scaleStart: [0.65, 1, 0.65], scaleEnd: [1.3, 1, 1.3], yOffset: 0.045, delaySec: 0.61, durationSec: 0.24 },
-    { kind: 'billboard', anchor: 'target', localOffset: [-0.36, 0, -0.14], envelope: 'linear', meshId: null, textureId: 'tex_vd_di_hoa_cloud', colorHex: 0xffe89e, alpha: 1.25, hdr: 1.12, blendMode: 'alpha', renderOrder: 26, rotSpeedRad: 0.45, scaleStart: [1.75, 1.45, 1.75], scaleEnd: [3.25, 2.55, 3.25], yOffset: 1.04, delaySec: 0.89, durationSec: 0.40 },
-    { kind: 'flat_ground', anchor: 'target', envelope: 'open_hold_fade', meshId: null, textureId: 'tex_vd_sand_smoke', colorHex: 0xd29c46, alpha: 1.55, hdr: 1.0, blendMode: 'alpha', renderOrder: 24, rotSpeedRad: -0.55, scaleStart: [1.35, 1, 1.35], scaleEnd: [3.15, 1, 3.15], yOffset: 0.05, delaySec: 0.91, durationSec: 0.52 },
-    { kind: 'mesh', anchor: 'target', envelope: 'linear', meshId: 'shockwave_ring', textureId: 'tex_vd_airflow_ring', colorHex: 0xf6e2a2, alpha: 1.15, hdr: 1.65, blendMode: 'alpha', renderOrder: 25, rotSpeedRad: -2.2, scaleStart: [0.85, 0.55, 0.85], scaleEnd: [2.45, 1.05, 2.45], yOffset: 0.96, delaySec: 0.93, durationSec: 0.26 },
+    { kind: 'flat_ground', anchor: 'origin', envelope: 'open_hold_fade', meshId: null, textureId: 'tex_vd_sand_smoke', colorHex: 0xd8b464, alpha: 0.65, hdr: 0.95, blendMode: 'alpha', renderOrder: 24, rotSpeedRad: 0.65, scaleStart: [0.6, 1, 0.6], scaleEnd: [1.25, 1, 1.25], yOffset: 0.045, delaySec: 0.28, durationSec: 0.24 },
+    { kind: 'flat_ground', anchor: 'target', envelope: 'open_hold_fade', meshId: null, textureId: 'tex_vd_sand_smoke', colorHex: 0xd8b464, alpha: 0.68, hdr: 0.95, blendMode: 'alpha', renderOrder: 24, rotSpeedRad: -0.65, scaleStart: [0.65, 1, 0.65], scaleEnd: [1.3, 1, 1.3], yOffset: 0.045, delaySec: 0.61, durationSec: 0.24 },
+    { kind: 'billboard', anchor: 'target', localOffset: [-0.36, 0, -0.14], envelope: 'linear', meshId: null, textureId: 'tex_vd_di_hoa_cloud', colorHex: 0xffe89e, alpha: 0.94, hdr: 0.96, blendMode: 'alpha', renderOrder: 26, rotSpeedRad: 0.45, scaleStart: [1.55, 1.3, 1.55], scaleEnd: [2.75, 2.15, 2.75], yOffset: 1.04, delaySec: 0.89, durationSec: 0.38 },
+    { kind: 'flat_ground', anchor: 'target', envelope: 'open_hold_fade', meshId: null, textureId: 'tex_vd_sand_smoke', colorHex: 0xd29c46, alpha: 0.95, hdr: 0.92, blendMode: 'alpha', renderOrder: 24, rotSpeedRad: -0.55, scaleStart: [1.3, 1, 1.3], scaleEnd: [3.25, 1, 3.25], yOffset: 0.05, delaySec: 0.91, durationSec: 0.48 },
+    { kind: 'mesh', anchor: 'target', envelope: 'linear', meshId: 'shockwave_ring', textureId: 'tex_vd_airflow_ring', colorHex: 0xf6e2a2, alpha: 0.92, hdr: 1.05, blendMode: 'alpha', renderOrder: 25, rotSpeedRad: -2.2, scaleStart: [0.65, 0.45, 0.65], scaleEnd: [1.68, 0.78, 1.68], yOffset: 0.96, delaySec: 0.93, durationSec: 0.26 },
   ],
   vd_quyen_du_than_counter: [
-    { kind: 'mesh', anchor: 'target', envelope: 'linear', meshId: 'palm_shock_cone', textureId: 'tex_slash_daoguang_ribbon', colorHex: 0xffeaa8, alpha: 1.65, hdr: 1.55, blendMode: 'alpha', renderOrder: 26, rotSpeedRad: 0, scaleStart: [1.15, 1.15, 1.25], scaleEnd: [1.95, 1.95, 2.35], yOffset: 1.0, delaySec: 0.35, durationSec: 0.18 },
-    { kind: 'billboard', anchor: 'target', envelope: 'linear', meshId: null, textureId: 'tex_vd_airflow_ring', colorHex: 0xf6e0a8, alpha: 1.25, hdr: 1.75, blendMode: 'alpha', renderOrder: 26, rotSpeedRad: 1.8, scaleStart: [0.85, 0.85, 0.85], scaleEnd: [2.05, 2.05, 2.05], yOffset: 1.02, delaySec: 0.36, durationSec: 0.16 },
-    { kind: 'mesh', anchor: 'target', envelope: 'linear', meshId: 'palm_shock_cone', textureId: 'tex_slash_daoguang_ribbon', colorHex: 0xffeaa8, alpha: 1.65, hdr: 1.55, blendMode: 'alpha', renderOrder: 26, rotSpeedRad: 0, tiltDeg: [6, 0, 14], scaleStart: [1.2, 1.2, 1.3], scaleEnd: [2.05, 2.05, 2.45], yOffset: 1.04, delaySec: 0.55, durationSec: 0.18 },
-    { kind: 'billboard', anchor: 'target', envelope: 'linear', meshId: null, textureId: 'tex_vd_airflow_ring', colorHex: 0xf6e0a8, alpha: 1.25, hdr: 1.75, blendMode: 'alpha', renderOrder: 26, rotSpeedRad: -1.8, scaleStart: [0.9, 0.9, 0.9], scaleEnd: [2.15, 2.15, 2.15], yOffset: 1.04, delaySec: 0.56, durationSec: 0.16 },
-    { kind: 'mesh', anchor: 'target', envelope: 'linear', meshId: 'thrust_cone', localOffset: [0, 0, -0.85], textureId: 'tex_vd_luu_van_ribbon', colorHex: 0xebf5ed, alpha: 1.2, hdr: 1.25, blendMode: 'alpha', renderOrder: 25, rotSpeedRad: 0, scaleStart: [0.65, 0.55, 1.3], scaleEnd: [1.05, 0.82, 2.6], yOffset: 1.08, delaySec: 0.64, durationSec: 0.16 },
-    { kind: 'mesh', anchor: 'target', localOffset: [0, 0, 0.22], envelope: 'linear', meshId: 'palm_shock_cone', textureId: 'tex_slash_daoguang_ribbon', colorHex: 0xffe9a0, alpha: 1.75, hdr: 1.5, blendMode: 'alpha', renderOrder: 26, rotSpeedRad: 0, scaleStart: [1.55, 1.55, 1.45], scaleEnd: [2.75, 2.55, 2.85], yOffset: 1.0, delaySec: 0.77, durationSec: 0.26 },
-    { kind: 'mesh', anchor: 'target', localOffset: [0, 0, 0.06], envelope: 'linear', meshId: 'palm_shock_cone', textureId: 'tex_vd_di_hoa_cloud', colorHex: 0xffe28c, alpha: 1.45, hdr: 1.15, blendMode: 'alpha', renderOrder: 25, rotSpeedRad: 0, scaleStart: [1.85, 1.85, 1.65], scaleEnd: [3.15, 2.85, 3.15], yOffset: 1.0, delaySec: 0.77, durationSec: 0.28 },
-    { kind: 'flat_ground', anchor: 'target', envelope: 'open_hold_fade', meshId: null, textureId: 'tex_vd_sand_smoke', colorHex: 0xdca44c, alpha: 1.45, hdr: 1.0, blendMode: 'alpha', renderOrder: 24, rotSpeedRad: -0.75, scaleStart: [1.35, 1, 1.35], scaleEnd: [3.1, 1, 3.1], yOffset: 0.05, delaySec: 0.79, durationSec: 0.40 },
+    { kind: 'mesh', anchor: 'target', envelope: 'linear', meshId: 'palm_shock_cone', textureId: 'tex_slash_daoguang_ribbon', colorHex: 0xffeaa8, alpha: 0.96, hdr: 1.05, blendMode: 'alpha', renderOrder: 26, rotSpeedRad: 0, scaleStart: [0.95, 0.95, 1.05], scaleEnd: [1.55, 1.55, 1.85], yOffset: 1.0, delaySec: 0.35, durationSec: 0.18 },
+    { kind: 'billboard', anchor: 'target', envelope: 'linear', meshId: null, textureId: 'tex_vd_airflow_ring', colorHex: 0xf6e0a8, alpha: 0.9, hdr: 1.05, blendMode: 'alpha', renderOrder: 26, rotSpeedRad: 1.8, scaleStart: [0.75, 0.75, 0.75], scaleEnd: [1.65, 1.65, 1.65], yOffset: 1.02, delaySec: 0.36, durationSec: 0.16 },
+    { kind: 'mesh', anchor: 'target', envelope: 'linear', meshId: 'palm_shock_cone', textureId: 'tex_slash_daoguang_ribbon', colorHex: 0xffeaa8, alpha: 0.96, hdr: 1.05, blendMode: 'alpha', renderOrder: 26, rotSpeedRad: 0, tiltDeg: [6, 0, 14], scaleStart: [1.0, 1.0, 1.1], scaleEnd: [1.62, 1.62, 1.92], yOffset: 1.04, delaySec: 0.55, durationSec: 0.18 },
+    { kind: 'billboard', anchor: 'target', envelope: 'linear', meshId: null, textureId: 'tex_vd_airflow_ring', colorHex: 0xf6e0a8, alpha: 0.9, hdr: 1.05, blendMode: 'alpha', renderOrder: 26, rotSpeedRad: -1.8, scaleStart: [0.8, 0.8, 0.8], scaleEnd: [1.72, 1.72, 1.72], yOffset: 1.04, delaySec: 0.56, durationSec: 0.16 },
+    { kind: 'mesh', anchor: 'target', envelope: 'linear', meshId: 'thrust_cone', localOffset: [0, 0, -0.85], textureId: 'tex_vd_luu_van_ribbon', colorHex: 0xebf5ed, alpha: 0.92, hdr: 1.0, blendMode: 'alpha', renderOrder: 25, rotSpeedRad: 0, scaleStart: [0.6, 0.52, 1.2], scaleEnd: [0.95, 0.75, 2.2], yOffset: 1.08, delaySec: 0.64, durationSec: 0.16 },
+    { kind: 'mesh', anchor: 'target', localOffset: [0, 0, 0.22], envelope: 'linear', meshId: 'palm_shock_cone', textureId: 'tex_slash_daoguang_ribbon', colorHex: 0xffe9a0, alpha: 0.98, hdr: 1.08, blendMode: 'alpha', renderOrder: 26, rotSpeedRad: 0, scaleStart: [1.25, 1.25, 1.2], scaleEnd: [2.15, 2.0, 2.45], yOffset: 1.0, delaySec: 0.77, durationSec: 0.26 },
+    { kind: 'mesh', anchor: 'target', localOffset: [0, 0, 0.06], envelope: 'linear', meshId: 'palm_shock_cone', textureId: 'tex_vd_di_hoa_cloud', colorHex: 0xffe28c, alpha: 0.9, hdr: 0.96, blendMode: 'alpha', renderOrder: 25, rotSpeedRad: 0, scaleStart: [1.4, 1.4, 1.3], scaleEnd: [2.35, 2.15, 2.6], yOffset: 1.0, delaySec: 0.77, durationSec: 0.28 },
+    { kind: 'flat_ground', anchor: 'target', envelope: 'open_hold_fade', meshId: null, textureId: 'tex_vd_sand_smoke', colorHex: 0xdca44c, alpha: 0.95, hdr: 0.92, blendMode: 'alpha', renderOrder: 24, rotSpeedRad: -0.75, scaleStart: [1.35, 1, 1.35], scaleEnd: [3.4, 1, 3.4], yOffset: 0.05, delaySec: 0.79, durationSec: 0.4 },
+  ],
+  // Crisp v3.4 Vo Dang fist/palm kits (1.8-2.4m Hero-anchored cones & sumi-e ink ground accents).
+  vd_quyen_mien_palm: [
+    { kind: 'mesh', anchor: 'origin', localOffset: [0, 0, 0.55], envelope: 'linear', meshId: 'palm_shock_cone', textureId: 'tex_vd_fluid_wave_lines', colorHex: 0x9edbff, alpha: 0.92, hdr: 0.9, blendMode: 'alpha', renderOrder: 26, rotSpeedRad: 0, scaleStart: [1.05, 1.05, 1.05], scaleEnd: [1.65, 1.55, 1.78], yOffset: 1.05, delaySec: 0, durationSec: 0.24 },
+    { kind: 'billboard', anchor: 'target', envelope: 'linear', meshId: null, textureId: 'tex_vd_airflow_ring', colorHex: 0xb4ecff, alpha: 0.8, hdr: 0.92, blendMode: 'alpha', renderOrder: 26, rotSpeedRad: 1.6, scaleStart: [0.65, 0.65, 0.65], scaleEnd: [1.35, 1.35, 1.35], yOffset: 1.06, delaySec: 0.04, durationSec: 0.22 },
+  ],
+  vd_quyen_bat_quai_palm: [
+    { kind: 'mesh', anchor: 'origin', localOffset: [0, 0, 0.55], envelope: 'linear', meshId: 'palm_shock_cone', textureId: 'tex_slash_daoguang_ribbon', colorHex: 0xffe49c, alpha: 0.92, hdr: 0.92, blendMode: 'alpha', renderOrder: 26, rotSpeedRad: 0, scaleStart: [1.1, 1.1, 1.12], scaleEnd: [1.72, 1.62, 1.86], yOffset: 1.05, delaySec: 0, durationSec: 0.24 },
+    { kind: 'flat_ground', anchor: 'target', envelope: 'open_hold_fade', meshId: null, textureId: 'tex_vd_bagua_8trigram', colorHex: 0xdce8f4, alpha: 0.62, hdr: 0.88, blendMode: 'alpha', renderOrder: 24, rotSpeedRad: 1.4, scaleStart: [0.95, 1, 0.95], scaleEnd: [1.95, 1, 1.95], yOffset: 0.05, delaySec: 0.02, durationSec: 0.34 },
+  ],
+  vd_bat_quai_yinyang_burst: [
+    { kind: 'flat_ground', anchor: 'target', envelope: 'open_hold_fade', meshId: null, textureId: 'tex_vd_tai_chi_yinyang', colorHex: 0xe6eef6, alpha: 0.82, hdr: 0.85, blendMode: 'alpha', renderOrder: 25, rotSpeedRad: 2.2, scaleStart: [1.1, 1, 1.1], scaleEnd: [2.4, 1, 2.4], yOffset: 0.05, delaySec: 0, durationSec: 0.44 },
+    { kind: 'mesh', anchor: 'target', envelope: 'linear', meshId: 'shockwave_ring', textureId: 'tex_vd_airflow_ring', colorHex: 0xffe8a6, alpha: 0.78, hdr: 0.95, blendMode: 'alpha', renderOrder: 26, rotSpeedRad: -1.8, scaleStart: [0.55, 0.4, 0.55], scaleEnd: [1.22, 0.65, 1.22], yOffset: 0.96, delaySec: 0, durationSec: 0.28 },
+  ],
+  vd_quyen_thai_cuc_palm: [
+    { kind: 'mesh', anchor: 'origin', localOffset: [0, 0, 0.55], envelope: 'linear', meshId: 'palm_shock_cone', textureId: 'tex_vd_luu_van_ribbon', colorHex: 0xd8e4ee, alpha: 0.88, hdr: 0.85, blendMode: 'alpha', renderOrder: 26, rotSpeedRad: 0, scaleStart: [1.12, 1.12, 1.15], scaleEnd: [1.78, 1.68, 1.92], yOffset: 1.05, delaySec: 0, durationSec: 0.26 },
+    { kind: 'flat_ground', anchor: 'target', envelope: 'open_hold_fade', meshId: null, textureId: 'tex_tho_taiji_ink', colorHex: 0xcfdbe6, alpha: 0.68, hdr: 0.82, blendMode: 'alpha', renderOrder: 25, rotSpeedRad: 1.5, scaleStart: [1.0, 1, 1.0], scaleEnd: [2.25, 1, 2.25], yOffset: 0.05, delaySec: 0.02, durationSec: 0.36 },
   ],
   vd_quyen_di_hoa_swirl: [
     { kind: 'flat_ground', anchor: 'hero', envelope: 'open_hold_fade', meshId: null, textureId: 'tex_vd_di_hoa_vortex', colorHex: 0xffffff, alpha: 0.98, hdr: 1.12, blendMode: 'alpha', renderOrder: 25, rotSpeedRad: 3.4, scaleStart: [3.6, 1, 3.6], scaleEnd: [6.2, 1, 6.2], yOffset: 0.055, delaySec: 0, durationSec: 1.06 },
@@ -86,6 +104,10 @@ const QUYEN_IMPULSES: Readonly<Record<string, { readonly hs: number; readonly sh
   vd_quyen_parry_stance: { hs: 0, sh: 0.8, hex: 0xfff0b5, rad: 3.0 },
   vd_quyen_du_long_counter: { hs: 20, sh: 2.6, hex: 0xfff0b5, rad: 4.2 },
   vd_quyen_du_than_counter: { hs: 30, sh: 3.8, hex: 0xfff3c4, rad: 4.8 },
+  vd_quyen_mien_palm: { hs: 10, sh: 1.2, hex: 0x9edbff, rad: 3.0 },
+  vd_quyen_bat_quai_palm: { hs: 12, sh: 1.5, hex: 0xffe49c, rad: 3.2 },
+  vd_bat_quai_yinyang_burst: { hs: 20, sh: 2.6, hex: 0xe6eef6, rad: 4.0 },
+  vd_quyen_thai_cuc_palm: { hs: 14, sh: 1.8, hex: 0xd8e4ee, rad: 3.4 },
   vd_quyen_di_hoa_swirl: { hs: 0, sh: 0.8, hex: 0xe8be68, rad: 3.8 },
   vd_quyen_di_hoa_taunt: { hs: 16, sh: 2.2, hex: 0xffe89e, rad: 4.6 },
   vd_quyen_stamp_yin: { hs: 6, sh: 0.8, hex: 0xf0ebd8, rad: 2.8 },
@@ -98,7 +120,10 @@ const QUYEN_IMPULSES: Readonly<Record<string, { readonly hs: number; readonly sh
 }
 
 interface QuyenLayerSlot {
-  readonly mesh: THREE.Mesh; readonly material: THREE.ShaderMaterial
+  readonly mesh: THREE.Mesh
+  readonly normalMaterial: THREE.ShaderMaterial
+  readonly additiveMaterial: THREE.ShaderMaterial
+  material: THREE.ShaderMaterial
   active: boolean; spec: VoDangVfxLayerSpec | null; delaySec: number; elapsedSec: number; durationSec: number
   ox: number; oy: number; oz: number; tx: number; ty: number; tz: number; yawRad: number
 }
@@ -126,10 +151,11 @@ export class Ws3dVoDangQuyenVfxController {
     this.root.name = 'WS3D_VoDangQuyenVfx'; this.root.raycast = NOOP_RAYCAST
     this.assetBank = assetBank; this.pools = pools; const fallback = assetBank.getFallbackTexture()
     for (let i = 0; i < LAYER_POOL_SIZE; i += 1) {
-      const material = createVoDangLayerMaterial(fallback)
-      const mesh = new THREE.Mesh(this.billboardGeo, material)
+      const normalMaterial = createVoDangLayerMaterial(fallback, THREE.NormalBlending)
+      const additiveMaterial = createVoDangLayerMaterial(fallback, THREE.AdditiveBlending)
+      const mesh = new THREE.Mesh(this.billboardGeo, normalMaterial)
       mesh.visible = false; mesh.renderOrder = 25; mesh.frustumCulled = false; mesh.raycast = NOOP_RAYCAST
-      this.slotPool.push({ mesh, material, active: false, spec: null, delaySec: 0, elapsedSec: 0, durationSec: 0.4, ox: 0, oy: 0, oz: 0, tx: 0, ty: 0, tz: 0, yawRad: 0 })
+      this.slotPool.push({ mesh, normalMaterial, additiveMaterial, material: normalMaterial, active: false, spec: null, delaySec: 0, elapsedSec: 0, durationSec: 0.4, ox: 0, oy: 0, oz: 0, tx: 0, ty: 0, tz: 0, yawRad: 0 })
       this.root.add(mesh)
     }
     for (let i = 0; i < ORB_POOL_SIZE; i += 1) {
@@ -138,7 +164,7 @@ export class Ws3dVoDangQuyenVfxController {
       this.orbPool.push({ mesh, mat, active: false, elapsedSec: 0, sx: 0, sy: 0, sz: 0 }); this.root.add(mesh)
     }
     const mkDisc = (color: number, order: number, scale: number): { mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial } => {
-      const mat = new THREE.MeshBasicMaterial({ map: fallback, color, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending, toneMapped: false })
+      const mat = new THREE.MeshBasicMaterial({ map: fallback, color, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.NormalBlending, toneMapped: false })
       const mesh = new THREE.Mesh(this.flatGeo, mat); mesh.scale.set(scale, 1, scale); mesh.renderOrder = order; mesh.raycast = NOOP_RAYCAST
       return { mesh, mat }
     }
@@ -203,8 +229,8 @@ export class Ws3dVoDangQuyenVfxController {
     s.active = true; s.spec = spec; s.delaySec = spec.delaySec; s.elapsedSec = 0; s.durationSec = Math.max(0.1, spec.durationSec)
     s.ox = ctx.heroWx; s.oy = ctx.heroY; s.oz = ctx.heroWz; s.tx = ctx.endWx; s.ty = ctx.endY; s.tz = ctx.endWz; s.yawRad = yawRad
     s.mesh.geometry = this.resolveGeo(spec); s.mesh.renderOrder = spec.renderOrder; s.mesh.visible = false
-    const blend = spec.blendMode === 'additive' ? THREE.AdditiveBlending : THREE.NormalBlending
-    if (s.material.blending !== blend) { s.material.blending = blend; s.material.needsUpdate = true }
+    const nextMat = spec.blendMode === 'additive' ? s.additiveMaterial : s.normalMaterial
+    if (s.material !== nextMat) { s.material = nextMat; s.mesh.material = nextMat }
     const u = s.material.uniforms
     ;(u.uUvTile!.value as THREE.Vector2).set(spec.uvTile?.[0] ?? 1, spec.uvTile?.[1] ?? 1)
     ;(u.uUvScroll!.value as THREE.Vector2).set(spec.uvScroll?.[0] ?? 0, spec.uvScroll?.[1] ?? 0)
@@ -269,8 +295,8 @@ export class Ws3dVoDangQuyenVfxController {
     if (!this.dotGroup.visible) return
     this.dotGroup.position.set(hx, hy + 0.04, hz)
     const baguaTex = this.assetBank.getTexture('tex_vd_bagua_8trigram').texture; const taijiTex = this.assetBank.getTexture('tex_vd_tai_chi_yinyang').texture
-    if (this.dotBaguaMat.map !== baguaTex) { this.dotBaguaMat.map = baguaTex; this.dotBaguaMat.needsUpdate = true }
-    if (this.dotTaijiMat.map !== taijiTex) { this.dotTaijiMat.map = taijiTex; this.dotTaijiMat.needsUpdate = true }
+    swapWs3dMaterialMap(this.dotBaguaMat, baguaTex)
+    swapWs3dMaterialMap(this.dotTaijiMat, taijiTex)
     this.dotBaguaMesh.rotation.y = this.clockSec * 0.58; this.dotTaijiMesh.rotation.y = -this.clockSec * 0.82
     this.dotBaguaMat.opacity = this.dotFade01 * 0.62; this.dotTaijiMat.opacity = this.dotFade01 * 0.58
   }
@@ -279,8 +305,8 @@ export class Ws3dVoDangQuyenVfxController {
     if (this.lockedRemainingSec <= 0) { this.lockedGroup.visible = false; return }
     this.lockedRemainingSec = Math.max(0, this.lockedRemainingSec - dt)
     const baguaTex = this.assetBank.getTexture('tex_vd_bagua_8trigram').texture; const taijiTex = this.assetBank.getTexture('tex_vd_tai_chi_yinyang').texture
-    if (this.lockedBaguaMat.map !== baguaTex) { this.lockedBaguaMat.map = baguaTex; this.lockedBaguaMat.needsUpdate = true }
-    if (this.lockedTaijiMat.map !== taijiTex) { this.lockedTaijiMat.map = taijiTex; this.lockedTaijiMat.needsUpdate = true }
+    swapWs3dMaterialMap(this.lockedBaguaMat, baguaTex)
+    swapWs3dMaterialMap(this.lockedTaijiMat, taijiTex)
     const fade = this.lockedRemainingSec < 0.3 ? this.lockedRemainingSec / 0.3 : 1
     this.lockedBaguaMesh.rotation.y = this.clockSec * 0.42; this.lockedTaijiMesh.rotation.y = -this.clockSec * 1.15
     this.lockedBaguaMat.opacity = 0.55 * fade; this.lockedTaijiMat.opacity = 0.44 * fade; this.lockedGroup.visible = fade > 0.01
@@ -355,7 +381,7 @@ export class Ws3dVoDangQuyenVfxController {
     this.disposed = true
     for (const g of this.activeGhosts) { g.handle?.dispose(); g.fallbackMesh?.parent?.remove(g.fallbackMesh); g.fallbackMat?.dispose() }
     this.activeGhosts.length = 0
-    for (const s of this.slotPool) s.material.dispose()
+    for (const s of this.slotPool) { s.normalMaterial.dispose(); s.additiveMaterial.dispose() }
     for (const o of this.orbPool) o.mat.dispose()
     this.dotBaguaMat.dispose(); this.dotTaijiMat.dispose(); this.lockedBaguaMat.dispose(); this.lockedTaijiMat.dispose()
     this.billboardGeo.dispose(); this.flatGeo.dispose(); this.orbGeo.dispose(); this.ghostFallbackGeo.dispose()

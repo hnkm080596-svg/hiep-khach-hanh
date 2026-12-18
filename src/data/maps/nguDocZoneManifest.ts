@@ -3,8 +3,9 @@
 import { adaptMcsCompiledBundle } from '@/core/world/mcsBundleAdapter'
 import type { WorldZoneDef, WorldZoneGroundManifestDef } from '@/core/world/WorldMapContract'
 import nguDocBundle from './sect_ngu_doc.bundle.json'
+import { NGU_DOC_ZONE_ID } from './zoneIds'
 
-export const NGU_DOC_ZONE_ID = 'sect_ngu_doc'
+export { NGU_DOC_ZONE_ID }
 
 const adaptedNguDocBundle = adaptMcsCompiledBundle(nguDocBundle)
 
@@ -22,6 +23,7 @@ export const NGU_DOC_ZONE_DEF: WorldZoneDef = {
   pxPerMeter: 31.9188,
   safeSpawn: adaptedNguDocBundle.safeSpawn,
   defaultUnlocked: false,
+  unlockStoryFlag: 'wave2_sect_ngu_doc_open',
   regionCategory: 'sect_hub',
   taxPunishExemptForEvilSect: true,
   colliders: [],

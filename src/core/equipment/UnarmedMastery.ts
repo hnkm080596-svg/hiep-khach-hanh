@@ -3,11 +3,11 @@
 
 import { MAX_SLOT_ENHANCE_LEVEL, type EquipmentSlice } from '../contracts/equipment'
 import type { FiveBaseStats, StatModifier } from '../contracts/stats'
-import { getRealmTierIndex, type RealmId } from '../foundation/realm'
+import type { RealmId } from '../foundation/realm'
+import { computeSmoothBareHandWeaponWeiLi } from '../stats/SelfCultivatedStats'
 
 export const UNARMED_NATURAL_ARMOR_PIERCE_BONUS = 0.12
 export const UNARMED_MOVE_SPEED_BONUS = 0.08
-export const UNARMED_PARRY_STAMINA_COST_MULT = 0.75
 
 export function isPlayerBareHanded(
   equipment: EquipmentSlice | undefined,
@@ -17,17 +17,23 @@ export function isPlayerBareHanded(
 }
 
 export function buildUnarmedMasteryStatModifiers(input: {
-  readonly realmId: RealmId
+  readonly realmId?: RealmId
   readonly baseStats: FiveBaseStats
   readonly weaponSlotEnhanceLevel: number
+  readonly quyenMastery?: number
+  readonly selfTiLi?: number
+  readonly selfNeiLi?: number
 }): StatModifier[] {
-  const realmTier = Math.min(3, Math.max(0, getRealmTierIndex(input.realmId)))
-  const baseUnarmedMight = Math.round(45 * Math.pow(10, realmTier))
+  const baseUnarmedMight = computeSmoothBareHandWeaponWeiLi(
+    input.quyenMastery ?? 0,
+    input.selfTiLi ?? input.baseStats.strength,
+    input.selfNeiLi ?? input.baseStats.attunement,
+  )
   const clampedLevel = Math.max(
     0,
     Math.min(MAX_SLOT_ENHANCE_LEVEL, Math.trunc(input.weaponSlotEnhanceLevel)),
   )
-  const enhanceScale = 1 + clampedLevel * 0.1
+  const enhanceScale = 1 + clampedLevel * 0.04
   const scaledMight = Math.round(baseUnarmedMight * enhanceScale)
   const statSynergyMight = Math.round(0.2 * (input.baseStats.strength + input.baseStats.vitality))
   return [

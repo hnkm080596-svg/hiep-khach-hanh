@@ -6,6 +6,7 @@
 import * as THREE from 'three'
 import type { SkillVfxEvent } from '@/core/contracts/worldRuntime'
 import { createGoldenCrescentBladeGeometry } from './ws3dGoldenCrescentMesh'
+import { swapWs3dMaterialMap } from './ws3dMaterialPolicy'
 import { Ws3dSaberAfterimageController, type HeroAfterimageSpawnerFn } from './ws3dSaberAfterimages'
 import { computeSubUvOffset, WS3D_VFX_MESH_KINDS, type Ws3dVfxAssetBank, type Ws3dVfxMeshKind } from './ws3dVfxAssetBank'
 import type { Ws3dVfxDecalManager } from './ws3dVfxDecals'
@@ -30,7 +31,10 @@ const HERO_FOLLOW_IMPULSE_PRESETS = new Set([
 ])
 
 interface PooledSaberSlot {
-  readonly mesh: THREE.Mesh; readonly material: THREE.ShaderMaterial
+  readonly mesh: THREE.Mesh
+  readonly additiveMaterial: THREE.ShaderMaterial
+  readonly normalMaterial: THREE.ShaderMaterial
+  material: THREE.ShaderMaterial
   active: boolean; spec: SaberVfxLayerSpec | null
   delayRemainingSec: number; elapsedSec: number; durationSec: number
   originX: number; originY: number; originZ: number; heroAimYawRad: number
@@ -80,11 +84,12 @@ export class Ws3dShaolinSaberVfxController {
 
     const fallback = assetBank.getFallbackTexture()
     for (let i = 0; i < LAYER_POOL_SIZE; i += 1) {
-      const material = createSaberLayerMaterial(fallback)
-      const mesh = new THREE.Mesh(this.billboardGeo, material)
+      const additiveMaterial = createSaberLayerMaterial(fallback, THREE.AdditiveBlending)
+      const normalMaterial = createSaberLayerMaterial(fallback, THREE.NormalBlending)
+      const mesh = new THREE.Mesh(this.billboardGeo, additiveMaterial)
       mesh.visible = false; mesh.renderOrder = 16; mesh.raycast = NOOP_RAYCAST
       this.slotPool.push({
-        mesh, material, active: false, spec: null, delayRemainingSec: 0, elapsedSec: 0, durationSec: 0.3,
+        mesh, additiveMaterial, normalMaterial, material: additiveMaterial, active: false, spec: null, delayRemainingSec: 0, elapsedSec: 0, durationSec: 0.3,
         originX: 0, originY: 0, originZ: 0, heroAimYawRad: 0, orbitIndex: 0, orbitTotal: 1, orbitRadiusM: 0,
       })
       this.root.add(mesh)
@@ -179,8 +184,8 @@ export class Ws3dShaolinSaberVfxController {
     slot.mesh.geometry = this.resolveGeo(spec.meshId)
     slot.mesh.renderOrder = isCrescent ? 19 : (spec.blendMode === 'alpha' ? 14 : 16)
     slot.mesh.visible = false
-    const nextBlend = spec.blendMode === 'additive' ? THREE.AdditiveBlending : THREE.NormalBlending
-    if (slot.material.blending !== nextBlend) { slot.material.blending = nextBlend; slot.material.needsUpdate = true }
+    const nextMaterial = spec.blendMode === 'additive' ? slot.additiveMaterial : slot.normalMaterial
+    if (slot.material !== nextMaterial) { slot.material = nextMaterial; slot.mesh.material = nextMaterial }
     const u = slot.material.uniforms
     ;(u.uUvTile!.value as THREE.Vector2).set(spec.uvTile?.[0] ?? 1, spec.uvTile?.[1] ?? 1)
     ;(u.uNoiseTile!.value as THREE.Vector2).set(spec.noiseTile?.[0] ?? 1, spec.noiseTile?.[1] ?? 1)
@@ -243,7 +248,7 @@ export class Ws3dShaolinSaberVfxController {
     pt.swastikaMesh.visible = pt.swastikaFade01 > 0.01
     if (pt.swastikaMesh.visible) {
       const swTex = this.assetBank.getTexture('tex_nm_swastika_aura').texture
-      if (pt.swastikaMat.map !== swTex) { pt.swastikaMat.map = swTex; pt.swastikaMat.needsUpdate = true }
+      if (pt.swastikaMat.map !== swTex) swapWs3dMaterialMap(pt.swastikaMat, swTex)
       pt.swastikaMesh.position.set(heroWx, heroY + 0.048, heroWz)
       pt.swastikaMesh.rotation.y = -pt.elapsedSec * 1.15
       const swPulse = 0.92 + 0.08 * Math.sin(pt.elapsedSec * 4.2)
@@ -257,9 +262,9 @@ export class Ws3dShaolinSaberVfxController {
     if (!pt.root.visible) return
 
     const scriptTex = this.assetBank.getTexture('tex_nm_buddha_script_ring').texture
-    if (pt.scriptRingMat.map !== scriptTex) { pt.scriptRingMat.map = scriptTex; pt.scriptRingMat.needsUpdate = true }
+    if (pt.scriptRingMat.map !== scriptTex) swapWs3dMaterialMap(pt.scriptRingMat, scriptTex)
     const wispTex = this.assetBank.getTexture('tex_nm_ember_sparks').texture
-    if (pt.wispMat.map !== wispTex) { pt.wispMat.map = wispTex; pt.wispMat.needsUpdate = true }
+    if (pt.wispMat.map !== wispTex) swapWs3dMaterialMap(pt.wispMat, wispTex)
 
     // Float delicate translucent Buddhist script halo right behind Hero on a strictly straight axis (0 yaw twist).
     pt.root.position.set(heroWx, heroY, heroWz)
@@ -381,7 +386,7 @@ export class Ws3dShaolinSaberVfxController {
     this.phapTuong.wispMat.dispose(); this.phapTuong.wispGeo.dispose()
     this.phapTuong.swastikaMat.dispose(); this.phapTuong.swastikaGeo.dispose()
     this.billboardGeo.dispose(); this.crescentGeo.dispose(); this.longCrescentGeo.dispose()
-    for (const s of this.slotPool) s.material.dispose()
+    for (const s of this.slotPool) { s.additiveMaterial.dispose(); s.normalMaterial.dispose() }
     for (const d of this.debrisPool) d.material.dispose()
     this.root.parent?.remove(this.root)
   }

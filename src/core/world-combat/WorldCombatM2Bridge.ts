@@ -1,20 +1,13 @@
 // Bridges M2 Progression (CombatBoxExecutor, NodeSystem, Shared Passives, Body, Talents)
-// and Equipment (7 slots, 10 Gems, 12 Cross-Tier Sets running in seconds) into WorldCombatRuntime.
+// and Equipment (7 slots, Blueprint Passives, Precious Minerals) into WorldCombatRuntime.
 
 import {
   BODY_REFINEMENT_TIERS,
   EIGHT_MERIDIANS,
   FIVE_ORGANS_LIST,
 } from '../../data/body/bodyProgressionCatalog'
-import {
-  COMBAT_HEART_METHODS,
-  getCombatHeartMethodById,
-  getProfessionHeartMethodById,
-} from '../../data/heart-methods/heartMethodsCatalog'
-import { VO_MON_SKILL_BY_SLOT } from '../../data/martial-arts/voMonBasicKit'
-import { ALL_TALENTS_BY_ID } from '../../data/talents/talentPoolCatalog'
+import { getCombatHeartMethodById, COMBAT_HEART_METHODS, getProfessionHeartMethodById } from '../../data/heart-methods/heartMethodsCatalog'
 import { aggregateBodyStatModifiers } from '../body/BodyProgressionSystem'
-import type { BreakthroughPlayerSkillPort } from '../contracts/breakthrough'
 import type { CombatSkillDef, ElementOrPhysical, SkillSlotId } from '../contracts/combat'
 import type { EquipmentSlice } from '../contracts/equipment'
 import type { NatalWeaponSlice } from '../contracts/natalWeapon'
@@ -22,24 +15,27 @@ import type { ProfessionEconomySlice } from '../contracts/professionEconomy'
 import type { ProgressionSlice } from '../contracts/progression'
 import type { WeaponQualificationKey } from '../contracts/qualifications'
 import type { CombatSlice, PlayerSlice } from '../contracts/saveSlices'
-import type { SectSlice } from '../contracts/sect'
+import type { SectCombatGaugeSnapshot, SectSlice } from '../contracts/sect'
 import type { ResolvedCombatStats, StatModifier } from '../contracts/stats'
-import { EquipmentSetCombatRunner } from '../equipment/EquipmentSetCombatRunner'
 import {
-  aggregateEquipmentStatModifiers,
-  resolveEffectiveSocketedGems,
-} from '../equipment/EquipmentSystem'
+  applyCombatModifiersToAssembledStats,
+  buildFallbackPlayerAssembledStats,
+  buildResolvedCombatStatsFromAssembled,
+} from '../combat/assembledCombatAdapter'
+import { aggregateEquipmentStatModifiers } from '../equipment/EquipmentSystem'
 import { buildUnarmedMasteryStatModifiers, isPlayerBareHanded } from '../equipment/UnarmedMastery'
 import type { ElementType } from '../foundation/element'
-import { applyDaCauQuyenScalingToSkill } from '../heart-method/DaCauQuyenMastery'
 import { aggregateAllCombatNodeAndPassiveModifiers, getCombatBoxExecutor } from '../nodes/CombatBoxExecutor'
-import { DualSealAffixRunner } from '../nodes/DualSealAffixRunner'
 import type { MartialSectRegistry } from '../sect/MartialSectRegistry'
+import { skillSlotIdToSlotKey } from '../combat/weaponKeyBridge'
+import { resolveStaticV3MartialSkill } from '../../data/xinfa/v3MartialSkillsCatalog'
+import { resolveV3MartialSkill } from '../xinfa/V3SkillAndPassiveRegistry'
+import { DEFAULT_STARTER_BASIC_SKILL_ID, type SkillSlotKey, type XinfaStaminaSpec } from '../xinfa/XinfaContracts'
 import {
   collectSectCombatStatModifiers,
   evaluateActiveSectCombatGauge,
 } from '../sect/MartialSectSystem'
-import { resolveCombatStats } from '../stats/StatCalculator'
+import type { AssembledUnitStats } from '../stats/UnitStatAssembler'
 import {
   aggregateStaticTalentStatModifiers,
   buildLowHpTalentStatModifiers,
@@ -47,12 +43,8 @@ import {
 } from '../talent/TalentSystem'
 import {
   applySectElementChannelOverride,
-  collectActiveDualSealAffixes,
   filterAllowedSectNodeLevels,
   grantKillWeaponQualification,
-  grantReactionElementQualification,
-  mergeDualSealIntoM2Output,
-  mergeDualSealOutcomes,
   resolveBridgeAttackQualifications,
   resolveBridgeDefenderWeaponQualification,
   resolveEquippedSharedPassives,
@@ -76,9 +68,74 @@ export interface WorldCombatM2Context {
   readonly natalWeapon?: NatalWeaponSlice
   readonly professionEconomy?: ProfessionEconomySlice
   readonly runtimeNowMs?: number
+  readonly getV3AssembledStats?: () => AssembledUnitStats
+  readonly v3MainScrollId?: string | null
+  readonly previewMainHeartScrollId?: string | null
+  readonly xinfaAutoActivePassiveIds?: readonly string[]
+  readonly xinfaLoadout?: Readonly<Partial<Record<SkillSlotKey, string | null>>>
+  readonly xinfaLearnedSkillIds?: readonly string[]
+  readonly xinfaSkillNodeLevels?: Readonly<Record<string, number>>
+  readonly xinfaStaminaSpec?: XinfaStaminaSpec
+  readonly onBonusCombatInsight?: (rawBonusInsight: number) => void
 }
 
-const GEM_SEAL_INJECTION_ICD_SEC = 4.0
+const PURGED_LEGACY_WUXING_VO_MON_SKILLS: ReadonlySet<string> = new Set([
+  'vo_mon_liem_hoa_chuong',
+  'vo_mon_lac_bo_than_phap',
+  'vo_mon_cuu_cung_chan_dia',
+])
+
+function makeEmptySlotPlaceholderSkill(slotId: SkillSlotId): CombatSkillDef {
+  return {
+    skillId: `empty_slot_${slotId}`,
+    slotId,
+    nameKey: 'hud.skillSlotLockedHint',
+    descriptionKey: 'hud.combatV3.tooltip.locked',
+    element: 'physical',
+    damageType: 'physical',
+    damageComponents: [{ kind: 'physical', ratio: 1 }],
+    powerMultiplier: 0,
+    mpCost: 0,
+    cooldownSec: 0,
+    engageRangePx: 1,
+    canTriggerReactions: false,
+    comboExecutionMode: 'per_cast_cycle',
+    stages: [
+      {
+        stageId: `empty_slot_${slotId}_stage`,
+        animKey: 'attack',
+        animFrames: 1,
+        animFps: 20,
+        contactFrame: 0,
+        stagePowerRatio: 0,
+        targetingMode: 'melee_arc',
+        forwardGroundOffsetPx: 0,
+        defaultAoeRadiusPx: 1,
+        vfx: {
+          burstKind: 'empty_slot_noop',
+          vfxPackId: 'vfx_slash_basic',
+          vfxFps: 24,
+          vfxStartFrame: 0,
+          vfxEndFrame: 1,
+          vfxPeakFrame: 0,
+          anchorPlane: 'body_25d',
+          verticalOffsetPx: 0,
+          worldScale: 0.1,
+        },
+      },
+    ],
+  }
+}
+
+export const NEUTRAL_EMPTY_SLOTS_DEFAULT: Readonly<Record<SkillSlotId, CombatSkillDef>> = {
+  auto:
+    resolveStaticV3MartialSkill(DEFAULT_STARTER_BASIC_SKILL_ID)?.combatSkillDef ??
+    makeEmptySlotPlaceholderSkill('auto'),
+  special: makeEmptySlotPlaceholderSkill('special'),
+  agile: makeEmptySlotPlaceholderSkill('agile'),
+  ultimate: makeEmptySlotPlaceholderSkill('ultimate'),
+}
+
 const EMPTY_M2_BONUS: M2CombatBonusOutput = {
   bonusDamage: 0,
   healHp: 0,
@@ -87,43 +144,93 @@ const EMPTY_M2_BONUS: M2CombatBonusOutput = {
   agileCooldownReduceSec: 0,
 }
 
+function buildEquippedSkillsCacheSig(
+  kitId: string,
+  kitLevel: number,
+  nodeLevels: Readonly<Record<string, number>>,
+  passiveIds: readonly string[],
+  sectId: string,
+  overrides: Partial<Readonly<Record<SkillSlotId, string>>> | undefined,
+  xinfa: Readonly<Partial<Record<SkillSlotKey, string | null>>> | undefined,
+): string {
+  const nKey = Object.entries(nodeLevels).map(([k, v]) => `${k}:${v}`).join(',')
+  const oKey = overrides ? `${overrides.auto ?? ''},${overrides.special ?? ''},${overrides.agile ?? ''},${overrides.ultimate ?? ''}` : ''
+  const xKey = xinfa ? `${xinfa.slot1 ?? ''},${xinfa.slot2 ?? ''},${xinfa.slot3 ?? ''},${xinfa.slot4 ?? ''},${xinfa.slotQ ?? ''}` : ''
+  return `${kitId}|${kitLevel}|${sectId}|${passiveIds.join(',')}|${nKey}|${oKey}|${xKey}`
+}
+
+function buildLiveModsSignature(mods: readonly StatModifier[]): string {
+  if (mods.length === 0) return ''
+  let sig = ''
+  for (let i = 0; i < mods.length; i += 1) {
+    const m = mods[i]!
+    if (i > 0) sig += ';'
+    sig += `${m.id}|${m.stat}|${m.flat ?? 0}|${m.percent ?? 0}|${m.multiplier ?? 1}|${m.stacks ?? 1}`
+  }
+  return sig
+}
+
 export class WorldCombatM2Bridge {
-  readonly setRunner = new EquipmentSetCombatRunner()
   readonly talentState = new TalentRealtimeCombatState()
-  readonly dualSealRunner = new DualSealAffixRunner()
   readonly m4Timers = createNatalWeaponCombatTimers()
-  private gemSealIcdRemainingSec = 0
-  private autoHitCounter = 0
+  private cachedSkillsSig = ''
+  private cachedSkillsResult: Readonly<Record<SkillSlotId, CombatSkillDef>> | null = null
+  private cachedTalentIdsRef: readonly string[] | null = null
+  private cachedTalentIdsLen = -1
+  private cachedTalentSet: ReadonlySet<string> = new Set()
+  private cachedAssembledInput: AssembledUnitStats | null = null
+  private cachedAssembledZoneTier = -1
+  private cachedLiveModsSig = ''
+  private cachedLiveAssembledStats: AssembledUnitStats | null = null
+  private cachedAssembledResolved: ResolvedCombatStats | null = null
+  private lastLiveAssembledStats: AssembledUnitStats | null = null
+
+  private getSelectedTalentSet(selectedTalentIds: readonly string[]): ReadonlySet<string> {
+    if (this.cachedTalentIdsRef === selectedTalentIds && this.cachedTalentIdsLen === selectedTalentIds.length) {
+      return this.cachedTalentSet
+    }
+    this.cachedTalentIdsRef = selectedTalentIds
+    this.cachedTalentIdsLen = selectedTalentIds.length
+    this.cachedTalentSet = new Set(selectedTalentIds)
+    return this.cachedTalentSet
+  }
+
+  getLastLiveAssembledStats(): AssembledUnitStats | null {
+    return this.lastLiveAssembledStats
+  }
 
   reset(): void {
     this.talentState.reset()
-    this.dualSealRunner.reset()
     resetNatalWeaponCombatTimers(this.m4Timers)
-    this.gemSealIcdRemainingSec = 0
-    this.autoHitCounter = 0
-  }
-
-  syncEquipmentSets(equipment: EquipmentSlice, suppressed = false): void {
-    if (suppressed) {
-      this.setRunner.syncFromEquipment({
-        silver: 0, slotEnhanceLevels: { weapon: 0, helmet: 0, armor: 0, boots: 0, ring: 0, necklace: 0, mount: 0 },
-        equipped: {}, bag: [], overflowQueue: [], materials: {}, ownedGems: {},
-      })
-      return
-    }
-    this.setRunner.syncFromEquipment(equipment)
+    this.cachedSkillsSig = ''
+    this.cachedSkillsResult = null
+    this.cachedTalentIdsRef = null
+    this.cachedTalentIdsLen = -1
+    this.cachedTalentSet = new Set()
+    this.cachedAssembledInput = null
+    this.cachedAssembledZoneTier = -1
+    this.cachedLiveModsSig = ''
+    this.cachedLiveAssembledStats = null
+    this.cachedAssembledResolved = null
+    this.lastLiveAssembledStats = null
   }
 
   resolveEquippedSkills(
     combatSlice: CombatSlice, progressionSlice: ProgressionSlice, _equipmentSlice: EquipmentSlice,
     _suppressed = false, sectRegistry?: MartialSectRegistry, sectSlice?: SectSlice,
     slotOverrideSkillIds?: Partial<Readonly<Record<SkillSlotId, string>>>,
+    xinfaLoadout?: Readonly<Partial<Record<SkillSlotKey, string | null>>>,
   ): Readonly<Record<SkillSlotId, CombatSkillDef>> {
     const kit =
       getCombatHeartMethodById(combatSlice.equippedCombatKitId) ??
       sectRegistry?.findCombatBox(combatSlice.equippedCombatKitId) ??
       COMBAT_HEART_METHODS[0]
-    if (!kit) return VO_MON_SKILL_BY_SLOT
+    if (!kit) return NEUTRAL_EMPTY_SLOTS_DEFAULT
+
+    const rawNodes = progressionSlice.combatTechniqueProgress[kit.id]?.nodeLevels ?? {}
+    const kitLevel = progressionSlice.combatTechniqueProgress[kit.id]?.level ?? 1
+    const sig = buildEquippedSkillsCacheSig(kit.id, kitLevel, rawNodes, progressionSlice.equippedPassiveIds, sectSlice?.activeSectId ?? '', slotOverrideSkillIds, xinfaLoadout)
+    if (this.cachedSkillsResult && sig === this.cachedSkillsSig) return this.cachedSkillsResult
 
     let effectiveKit = kit
     if (slotOverrideSkillIds && kit.empoweredSkills && kit.empoweredSkills.length > 0) {
@@ -136,49 +243,70 @@ export class WorldCombatM2Bridge {
       effectiveKit = { ...kit, skills: substituted }
     }
 
-    const nodeLevels = filterAllowedSectNodeLevels(progressionSlice.combatTechniqueProgress[kit.id]?.nodeLevels ?? {}, sectSlice, sectRegistry)
-    const kitLevel = progressionSlice.combatTechniqueProgress[kit.id]?.level ?? 1
+    const nodeLevels = filterAllowedSectNodeLevels(rawNodes, sectSlice, sectRegistry)
     const passives = resolveEquippedSharedPassives(progressionSlice.equippedPassiveIds, sectRegistry)
     const resolvedList = getCombatBoxExecutor(effectiveKit.archetype).resolveActiveSkills(effectiveKit, nodeLevels, passives, kitLevel, 0)
-    const bySlot: Record<SkillSlotId, CombatSkillDef> = { ...VO_MON_SKILL_BY_SLOT }
+    const hasFullXinfaLoadout = Boolean(
+      xinfaLoadout && ('slot2' in xinfaLoadout || 'slot3' in xinfaLoadout || 'slot4' in xinfaLoadout),
+    )
+    const fallbackV3Auto =
+      resolveStaticV3MartialSkill('skill_basic_quyen_phap')?.combatSkillDef ??
+      resolveStaticV3MartialSkill(DEFAULT_STARTER_BASIC_SKILL_ID)?.combatSkillDef ??
+      NEUTRAL_EMPTY_SLOTS_DEFAULT.auto
+    const bySlot: Record<SkillSlotId, CombatSkillDef> = hasFullXinfaLoadout
+      ? { ...NEUTRAL_EMPTY_SLOTS_DEFAULT, auto: fallbackV3Auto }
+      : { ...NEUTRAL_EMPTY_SLOTS_DEFAULT }
     for (const s of resolvedList) {
-      const scaled = applyDaCauQuyenScalingToSkill(s, progressionSlice)
-      bySlot[s.slotId] = applySectElementChannelOverride(scaled, sectRegistry, sectSlice)
+      if (PURGED_LEGACY_WUXING_VO_MON_SKILLS.has(s.skillId)) continue
+      if (hasFullXinfaLoadout) continue
+      bySlot[s.slotId] = applySectElementChannelOverride(s, sectRegistry, sectSlice)
     }
+    if (xinfaLoadout) {
+      this.applyXinfaLoadoutOverrides(bySlot, xinfaLoadout, resolvedList, sectRegistry, sectSlice)
+    }
+    this.cachedSkillsSig = sig
+    this.cachedSkillsResult = bySlot
     return bySlot
   }
 
-  tryConsumeGemSealInjection(
-    slotId: SkillSlotId,
-    equipment: EquipmentSlice,
-    suppressed = false,
-  ): ElementType | null {
-    if (suppressed || this.gemSealIcdRemainingSec > 0) return null
-    const triggerSlot = slotId === 'special' || slotId === 'ultimate'
-    if (slotId === 'auto') this.autoHitCounter += 1
-    if (!triggerSlot && !(slotId === 'auto' && this.autoHitCounter % 3 === 0)) return null
-    const gemEntry = resolveEffectiveSocketedGems(equipment).find(
-      (entry) => entry.slotId === 'weapon' || entry.slotId === 'ring',
-    )
-    if (!gemEntry) return null
-    this.gemSealIcdRemainingSec = GEM_SEAL_INJECTION_ICD_SEC
-    return gemEntry.gem.element
-  }
-
-  createBreakthroughSkillPort(
-    combatSlice: CombatSlice, progressionSlice: ProgressionSlice, equipmentSlice: EquipmentSlice,
-    equipmentSuppressed: boolean, sectRegistry?: MartialSectRegistry, sectSlice?: SectSlice,
-  ): BreakthroughPlayerSkillPort {
-    const skills = this.resolveEquippedSkills(combatSlice, progressionSlice, equipmentSlice, equipmentSuppressed, sectRegistry, sectSlice)
-    return {
-      getEquippedSkills: () => skills,
-      computeSkillDamageMultiplier: (skill) => skill.powerMultiplier,
+  private applyXinfaLoadoutOverrides(
+    bySlot: Record<SkillSlotId, CombatSkillDef>,
+    xinfaLoadout: Readonly<Partial<Record<SkillSlotKey, string | null>>>,
+    equippedKitSkills: readonly CombatSkillDef[],
+    sectRegistry?: MartialSectRegistry,
+    sectSlice?: SectSlice,
+  ): void {
+    for (const slotId of ['auto', 'special', 'agile', 'ultimate'] as const) {
+      const v3Id = xinfaLoadout[skillSlotIdToSlotKey(slotId)]
+      if (typeof v3Id !== 'string' || v3Id.length === 0 || PURGED_LEGACY_WUXING_VO_MON_SKILLS.has(v3Id)) continue
+      const existingId = bySlot[slotId]?.skillId
+      if (existingId === v3Id) continue
+      const def =
+        resolveV3MartialSkill(v3Id, sectRegistry)?.combatSkillDef ??
+        equippedKitSkills.find((s) => v3Id === s.skillId)
+      if (!def || def.slotId !== slotId) continue
+      bySlot[slotId] = applySectElementChannelOverride(def, sectRegistry, sectSlice)
     }
   }
 
+  getActiveSectCombatGauge(context: WorldCombatM2Context | null): SectCombatGaugeSnapshot | null {
+    if (!context?.sect || !context.sectRegistry) return null
+    return evaluateActiveSectCombatGauge(
+      context.sect,
+      context.progression,
+      context.sectRegistry,
+      context.xinfaAutoActivePassiveIds,
+    )
+  }
+
   getSkillHpDrainFraction(slotId: SkillSlotId, context: WorldCombatM2Context): number {
-    if ((slotId !== 'special' && slotId !== 'ultimate') || !context.sect || !context.sectRegistry) return 0
-    return evaluateActiveSectCombatGauge(context.sect, context.progression, context.sectRegistry).skillHpDrainFraction
+    if ((slotId !== 'auto' && slotId !== 'special' && slotId !== 'ultimate') || !context.sect || !context.sectRegistry) return 0
+    return evaluateActiveSectCombatGauge(
+      context.sect,
+      context.progression,
+      context.sectRegistry,
+      context.xinfaAutoActivePassiveIds,
+    ).skillHpDrainFraction
   }
 
   resolvePlayerStats(input: {
@@ -191,8 +319,51 @@ export class WorldCombatM2Bridge {
   }): ResolvedCombatStats {
     const { zoneTierIndex, playerSlice, combatSlice, context, playerHpFraction = 1 } = input
     const { progression, equipment, sect, sectRegistry, equipmentSuppressed } = context
-    const mods: StatModifier[] = []
+    const selectedTalentSet = this.getSelectedTalentSet(progression.selectedTalentIds)
+    const realtimeMods: StatModifier[] = [
+      ...buildLowHpTalentStatModifiers(selectedTalentSet, playerHpFraction),
+      ...this.talentState.getDynamicStatModifiers(),
+      ...(input.extraTimedModifiers ?? []),
+    ]
 
+    if (context.getV3AssembledStats) {
+      const assembled = context.getV3AssembledStats()
+      const liveV3Mods: StatModifier[] = [
+        ...realtimeMods,
+        ...collectSectCombatStatModifiers(sect, progression, sectRegistry, context.xinfaAutoActivePassiveIds).modifiers,
+        ...buildM4CombatStatModifiers({
+          professionEconomy: context.professionEconomy,
+          equipmentSuppressed,
+          nowMs: context.runtimeNowMs ?? 0,
+        }),
+      ]
+      const modsSig = buildLiveModsSignature(liveV3Mods)
+      if (
+        this.cachedAssembledResolved &&
+        this.cachedAssembledInput === assembled &&
+        this.cachedAssembledZoneTier === zoneTierIndex &&
+        this.cachedLiveModsSig === modsSig &&
+        this.cachedLiveAssembledStats !== null
+      ) {
+        this.lastLiveAssembledStats = this.cachedLiveAssembledStats
+        return this.cachedAssembledResolved
+      }
+      const liveAssembled = applyCombatModifiersToAssembledStats(assembled, liveV3Mods)
+      const resolved = buildResolvedCombatStatsFromAssembled({
+        assembled,
+        zoneTierIndex,
+        timedModifiers: liveV3Mods,
+      })
+      this.cachedAssembledInput = assembled
+      this.cachedAssembledZoneTier = zoneTierIndex
+      this.cachedLiveModsSig = modsSig
+      this.cachedLiveAssembledStats = liveAssembled
+      this.cachedAssembledResolved = resolved
+      this.lastLiveAssembledStats = liveAssembled
+      return resolved
+    }
+
+    const staticMods: StatModifier[] = []
     const combatKit =
       getCombatHeartMethodById(combatSlice.equippedCombatKitId) ??
       sectRegistry?.findCombatBox(combatSlice.equippedCombatKitId) ??
@@ -207,10 +378,7 @@ export class WorldCombatM2Bridge {
       const profKit = profId ? getProfessionHeartMethodById(profId) : undefined
       const profProg = profId ? progression.professionTechniqueProgress[profId] : undefined
       const equippedPassives = resolveEquippedSharedPassives(progression.equippedPassiveIds, sectRegistry)
-      this.dualSealRunner.syncActiveAffixes(
-        collectActiveDualSealAffixes(combatKit, combatNodeLevels, equippedPassives, sectRegistry),
-      )
-      mods.push(
+      staticMods.push(
         ...aggregateAllCombatNodeAndPassiveModifiers({
           combatKit,
           combatNodeLevels,
@@ -221,37 +389,29 @@ export class WorldCombatM2Bridge {
       )
     }
 
-    mods.push(
+    staticMods.push(
       ...aggregateBodyStatModifiers({
         progressionSlice: progression,
         refinementTiers: BODY_REFINEMENT_TIERS,
         meridians: EIGHT_MERIDIANS,
         organs: FIVE_ORGANS_LIST,
       }),
-      ...aggregateStaticTalentStatModifiers(progression, ALL_TALENTS_BY_ID),
-      ...buildLowHpTalentStatModifiers(new Set(progression.selectedTalentIds), playerHpFraction),
-      ...this.talentState.getDynamicStatModifiers(),
-      ...this.dualSealRunner.getActiveBuffModifiers(),
+      ...aggregateStaticTalentStatModifiers(progression),
       ...collectSectCombatStatModifiers(sect, progression, sectRegistry).modifiers,
-      ...(input.extraTimedModifiers ?? []),
     )
 
     if (!equipmentSuppressed) {
-      mods.push(
-        ...aggregateEquipmentStatModifiers(equipment),
-        ...this.setRunner.getActiveBuffModifiers(),
-      )
+      staticMods.push(...aggregateEquipmentStatModifiers(equipment))
     }
     if (isPlayerBareHanded(equipment, equipmentSuppressed)) {
-      mods.push(
+      staticMods.push(
         ...buildUnarmedMasteryStatModifiers({
-          realmId: playerSlice.realmId,
           baseStats: playerSlice.baseStats,
           weaponSlotEnhanceLevel: equipmentSuppressed ? 0 : equipment.slotEnhanceLevels.weapon,
         }),
       )
     }
-    mods.push(
+    staticMods.push(
       ...buildM4CombatStatModifiers({
         natalWeapon: context.natalWeapon,
         professionEconomy: context.professionEconomy,
@@ -260,7 +420,15 @@ export class WorldCombatM2Bridge {
       }),
     )
 
-    return resolveCombatStats(playerSlice.baseStats, mods, { zoneTierIndex })
+    const fallbackAssembled = buildFallbackPlayerAssembledStats({
+      realmId: playerSlice.realmId,
+      baseStats: playerSlice.baseStats,
+    })
+    return buildResolvedCombatStatsFromAssembled({
+      assembled: fallbackAssembled,
+      zoneTierIndex,
+      timedModifiers: [...staticMods, ...realtimeMods],
+    })
   }
 
   resolveAttackQualifications(
@@ -288,25 +456,17 @@ export class WorldCombatM2Bridge {
     return resolveBridgeDefenderWeaponQualification(progression, weaponKey)
   }
 
-  tick(dtSeconds: number, stats: ResolvedCombatStats, suppressed = false): M2CombatBonusOutput {
+  tick(dtSeconds: number, _stats: ResolvedCombatStats, _suppressed = false): M2CombatBonusOutput {
     this.talentState.tick(dtSeconds)
-    this.dualSealRunner.tick(dtSeconds)
-    this.gemSealIcdRemainingSec = Math.max(0, this.gemSealIcdRemainingSec - dtSeconds)
-    if (suppressed) return EMPTY_M2_BONUS
-    return this.setRunner.step(dtSeconds, stats)
+    return EMPTY_M2_BONUS
   }
 
   onSkillCast(
-    slotId: SkillSlotId, stats: ResolvedCombatStats, progression: ProgressionSlice,
-    suppressed = false, targetSealStacks: Partial<Readonly<Record<ElementType, number>>> = {},
+    slotId: SkillSlotId, _stats: ResolvedCombatStats, progression: ProgressionSlice,
+    _suppressed = false, _targetSealStacks: Partial<Readonly<Record<ElementType, number>>> = {},
   ): M2CombatBonusOutput {
-    if (slotId === 'agile') this.talentState.recordEvadeOrAgileSkill(new Set(progression.selectedTalentIds))
-    const castOutcome = this.dualSealRunner.evaluateEvent({ event: 'on_skill_cast', targetSealStacks, stats, qualifications: progression.qualifications })
-    const ds = slotId === 'agile'
-      ? mergeDualSealOutcomes(castOutcome, this.dualSealRunner.evaluateEvent({ event: 'on_agile_cast', targetSealStacks, stats, qualifications: progression.qualifications }))
-      : castOutcome
-    const setRes = suppressed ? EMPTY_M2_BONUS : this.setRunner.onSkillCast(slotId, stats)
-    return mergeDualSealIntoM2Output(setRes, ds)
+    if (slotId === 'agile') this.talentState.recordEvadeOrAgileSkill(this.getSelectedTalentSet(progression.selectedTalentIds))
+    return EMPTY_M2_BONUS
   }
 
   onPlayerHit(input: {
@@ -314,46 +474,18 @@ export class WorldCombatM2Bridge {
     readonly targetMpRatio?: number; readonly targetTelegraphing: boolean; readonly playerHasWard: boolean; readonly playerHpFraction: number
     readonly stats: ResolvedCombatStats; readonly progression: ProgressionSlice; readonly suppressed?: boolean
   }): M2CombatBonusOutput & { readonly extraFinalDamageMult: number; readonly extraPenetration: number } {
-    const talentSet = new Set(input.progression.selectedTalentIds)
+    const talentSet = this.getSelectedTalentSet(input.progression.selectedTalentIds)
     this.talentState.recordPlayerHitLanded(talentSet)
     const talentBonus = this.talentState.consumeHitDamageBonuses(talentSet, { targetHasSealsOrLowHp: input.targetHasSeal, playerHpFraction: input.playerHpFraction })
-    const hitDs = this.dualSealRunner.evaluateEvent({
-      event: 'on_hit', targetSealStacks: input.targetSealStacks ?? {}, stats: input.stats,
-      qualifications: input.progression.qualifications, targetMpRatio: input.targetMpRatio,
-    })
-    const ds = input.isCrit
-      ? mergeDualSealOutcomes(hitDs, this.dualSealRunner.evaluateEvent({
-          event: 'on_crit', targetSealStacks: input.targetSealStacks ?? {}, stats: input.stats,
-          qualifications: input.progression.qualifications, targetMpRatio: input.targetMpRatio,
-        }))
-      : hitDs
-    const setRes = input.suppressed ? EMPTY_M2_BONUS : this.setRunner.onHit({
-      isCrit: input.isCrit, targetHasSeal: input.targetHasSeal, targetTelegraphing: input.targetTelegraphing,
-      playerHasWard: input.playerHasWard, stats: input.stats,
-    })
-    return { ...mergeDualSealIntoM2Output(setRes, ds), extraFinalDamageMult: 1 + talentBonus.finalDamageBonus, extraPenetration: talentBonus.extraPenetration }
-  }
-
-  onReactionTriggered(
-    stats: ResolvedCombatStats, suppressed = false, progression?: ProgressionSlice,
-    targetSealStacks: Partial<Readonly<Record<ElementType, number>>> = {}, triggerElement?: ElementType, playerSlice?: PlayerSlice,
-  ): M2CombatBonusOutput {
-    if (progression && playerSlice && triggerElement) grantReactionElementQualification({ playerSlice, progression, triggerElement })
-    const ds = this.dualSealRunner.evaluateEvent({ event: 'on_reaction_triggered', targetSealStacks, stats, qualifications: progression?.qualifications })
-    return mergeDualSealIntoM2Output(suppressed ? EMPTY_M2_BONUS : this.setRunner.onReactionTriggered(stats), ds)
+    return { ...EMPTY_M2_BONUS, extraFinalDamageMult: 1 + talentBonus.finalDamageBonus, extraPenetration: talentBonus.extraPenetration }
   }
 
   onEnemyKilled(
     expGained: number, playerSlice: PlayerSlice, progression: ProgressionSlice,
     context?: WorldCombatM2Context, killElement?: ElementOrPhysical, skillWeaponQualification?: WeaponQualificationKey,
   ): void {
-    const talentSet = new Set(progression.selectedTalentIds)
+    const talentSet = this.getSelectedTalentSet(progression.selectedTalentIds)
     this.talentState.recordPlayerKill(talentSet)
-    if (talentSet.has('di_chien_duong_vo') && expGained > 0) {
-      const bonusInsight = Number((expGained * 0.15).toFixed(4))
-      playerSlice.insightCurrent = Number((playerSlice.insightCurrent + bonusInsight).toFixed(4))
-      playerSlice.totalInsightGained = Number((playerSlice.totalInsightGained + bonusInsight).toFixed(4))
-    }
     if (expGained > 0 && context) {
       grantKillWeaponQualification({
         equippedCombatKitId: context.equippedCombatKitId, sectRegistry: context.sectRegistry,
@@ -367,17 +499,9 @@ export class WorldCombatM2Bridge {
     readonly stats: ResolvedCombatStats; readonly progression: ProgressionSlice
     readonly targetSealStacks?: Partial<Readonly<Record<ElementType, number>>>; readonly suppressed?: boolean
   }): M2CombatBonusOutput {
-    const talentSet = new Set(input.progression.selectedTalentIds)
+    const talentSet = this.getSelectedTalentSet(input.progression.selectedTalentIds)
     const wardShieldProc = this.talentState.recordPlayerDamaged(talentSet, input.wardBrokeNow)
-    const dsDmg = this.dualSealRunner.evaluateEvent({
-      event: 'on_damage_taken', targetSealStacks: input.targetSealStacks ?? {}, stats: input.stats, qualifications: input.progression.qualifications,
-    })
-    const setRes = input.suppressed ? EMPTY_M2_BONUS : this.setRunner.onDamageTaken(input.damageTaken, input.playerHasWard, input.stats)
-    const merged = mergeDualSealIntoM2Output(setRes, dsDmg, wardShieldProc ? Math.round(input.stats.maxHp * 0.1) : 0)
-    if (!input.wardBrokeNow) return merged
-    const dsBreak = this.dualSealRunner.evaluateEvent({
-      event: 'on_ward_break', targetSealStacks: input.targetSealStacks ?? {}, stats: input.stats, qualifications: input.progression.qualifications,
-    })
-    return mergeDualSealIntoM2Output(merged, dsBreak)
+    if (!wardShieldProc) return EMPTY_M2_BONUS
+    return { ...EMPTY_M2_BONUS, shieldWard: Math.round(input.stats.maxHp * 0.1) }
   }
 }

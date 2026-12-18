@@ -3,15 +3,19 @@
 
 import type { CombatSkillDef, SkillStageDeliverySpec } from '../contracts/combat'
 import type { SkillVfxEvent } from '../contracts/worldRuntime'
-import { WORLD_25D_GROUND_Y_RATIO, type WorldPoint } from '../foundation/spatial25d'
+import type { WorldPoint } from '../foundation/spatial25d'
 import { deriveSkillStageTiming, type DerivedSkillStageTiming } from '../combat/CombatTiming'
 import type { WorldCollisionWorld, WorldSpatialActor } from './spatial/WorldCollisionWorld'
-
-function compute25dGroundDistancePx(a: WorldPoint, b: WorldPoint): number {
-  const dx = a.x - b.x
-  const dy = a.y - b.y
-  return Math.min(Math.hypot(dx, dy), Math.hypot(dx, dy / WORLD_25D_GROUND_Y_RATIO))
-}
+import {
+  logicalAngleToWorldDir,
+  metersToPx46,
+  px46ToMeters,
+  worldAngleOffsetLogicalPoint,
+  worldDirToLogicalDeltaPx,
+  worldGroundDeltaMeters,
+  worldGroundDistanceMeters,
+  worldSegmentCapsuleDistanceMeters,
+} from './spatial/worldCombatMeters'
 
 export interface ResolveSkillDeliveryInput<TActor extends WorldSpatialActor> {
   readonly skill: CombatSkillDef
@@ -21,7 +25,9 @@ export interface ResolveSkillDeliveryInput<TActor extends WorldSpatialActor> {
   readonly enemies: readonly TActor[]
   readonly collisionWorld: WorldCollisionWorld
   readonly aimPoint?: WorldPoint | null
+  readonly lockImpactPoint?: boolean
   readonly overrideAimAngleRad?: number
+  readonly animTimeScale?: number
 }
 
 export interface ResolvedSkillDelivery<TActor extends WorldSpatialActor> {
@@ -33,6 +39,7 @@ export interface ResolvedSkillDelivery<TActor extends WorldSpatialActor> {
   readonly dashDestination: WorldPoint | null
   readonly aimAngleRad: number
   readonly effectiveAoeRadiusPx: number
+  readonly attackSpeedScale?: number
 }
 
 function isAliveTarget(actor: WorldSpatialActor | null | undefined): boolean {
@@ -44,35 +51,35 @@ function queryActorsAlongSegmentCapsule<TActor extends WorldSpatialActor>(
   to: WorldPoint,
   radiusPx: number,
   enemies: readonly TActor[],
+  zonePxPerMeter: number,
 ): TActor[] {
-  const dx = to.x - from.x
-  const dy = to.y - from.y
-  const lenSq = dx * dx + dy * dy
+  const radiusM = px46ToMeters(radiusPx)
   const hits: { actor: TActor; distSq: number }[] = []
   for (const enemy of enemies) {
     if (!isAliveTarget(enemy)) continue
-    const t = lenSq > 1e-6 ? Math.max(0, Math.min(1, ((enemy.position.x - from.x) * dx + (enemy.position.y - from.y) * dy) / lenSq)) : 0
-    const dist = Math.hypot(enemy.position.x - (from.x + dx * t), enemy.position.y - (from.y + dy * t))
-    if (dist <= radiusPx + enemy.bodyRadiusPx) {
-      const odx = enemy.position.x - from.x
-      const ody = enemy.position.y - from.y
-      hits.push({ actor: enemy, distSq: odx * odx + ody * ody })
+    const cap = worldSegmentCapsuleDistanceMeters(from, to, enemy.position, zonePxPerMeter)
+    if (cap.distToSegmentM <= radiusM + px46ToMeters(enemy.bodyRadiusPx)) {
+      hits.push({ actor: enemy, distSq: cap.distSqFromOriginM })
     }
   }
   hits.sort((a, b) => a.distSq - b.distSq)
   return hits.map((h) => h.actor)
 }
 
+function hasLiveMoveVector(caster: { readonly moveDirX?: number; readonly moveDirY?: number }): boolean {
+  return Math.hypot(caster.moveDirX ?? 0, caster.moveDirY ?? 0) > 0.01
+}
+
 function resolveFreeDashAimAngleRad(
   caster: WorldSpatialActor & { readonly moveDirX?: number; readonly moveDirY?: number },
   aimPoint: WorldPoint | null | undefined,
 ): number {
-  if (aimPoint && Math.hypot(aimPoint.x - caster.position.x, aimPoint.y - caster.position.y) > 8) {
-    return Math.atan2(aimPoint.y - caster.position.y, aimPoint.x - caster.position.x)
-  }
   const mx = caster.moveDirX ?? 0
   const my = caster.moveDirY ?? 0
   if (Math.hypot(mx, my) > 0.01) return Math.atan2(my, mx)
+  if (aimPoint && Math.hypot(aimPoint.x - caster.position.x, aimPoint.y - caster.position.y) > 8) {
+    return Math.atan2(aimPoint.y - caster.position.y, aimPoint.x - caster.position.x)
+  }
   return caster.aimAngleRad
 }
 
@@ -81,21 +88,24 @@ function findPrimaryTarget<TActor extends WorldSpatialActor>(
   lockedTarget: TActor | null,
   enemies: readonly TActor[],
   rangePx: number,
+  zonePxPerMeter: number,
 ): TActor | null {
+  const rangeM = px46ToMeters(rangePx)
+  const casterBodyM = px46ToMeters(caster.bodyRadiusPx)
   if (lockedTarget && isAliveTarget(lockedTarget)) {
-    const reach = rangePx + caster.bodyRadiusPx + lockedTarget.bodyRadiusPx
-    if (compute25dGroundDistancePx(caster.position, lockedTarget.position) <= reach) {
+    const reachM = rangeM + casterBodyM + px46ToMeters(lockedTarget.bodyRadiusPx)
+    if (worldGroundDistanceMeters(caster.position, lockedTarget.position, zonePxPerMeter) <= reachM) {
       return lockedTarget
     }
   }
   let best: TActor | null = null
-  let bestDist = Number.POSITIVE_INFINITY
+  let bestDistM = Number.POSITIVE_INFINITY
   for (const enemy of enemies) {
     if (!isAliveTarget(enemy)) continue
-    const d = compute25dGroundDistancePx(caster.position, enemy.position)
-    const reach = rangePx + caster.bodyRadiusPx + enemy.bodyRadiusPx
-    if (d <= reach && d < bestDist) {
-      bestDist = d
+    const dM = worldGroundDistanceMeters(caster.position, enemy.position, zonePxPerMeter)
+    const reachM = rangeM + casterBodyM + px46ToMeters(enemy.bodyRadiusPx)
+    if (dM <= reachM && dM < bestDistM) {
+      bestDistM = dM
       best = enemy
     }
   }
@@ -109,37 +119,59 @@ function resolveGroundImpactPoint<TActor extends WorldSpatialActor>(
   aimAngleRad: number,
   rangePx: number,
   stage: SkillStageDeliverySpec,
+  zonePxPerMeter: number,
 ): WorldPoint {
   if (primaryTarget) {
     return { x: primaryTarget.position.x, y: primaryTarget.position.y }
   }
   if (aimPoint) {
-    const dx = aimPoint.x - caster.position.x
-    const dy = aimPoint.y - caster.position.y
-    const dist = Math.hypot(dx, dy)
-    const clamped = Math.min(rangePx, Math.max(stage.forwardGroundOffsetPx * 0.5, dist))
-    const a = dist > 1e-3 ? Math.atan2(dy, dx) : aimAngleRad
-    return { x: caster.position.x + Math.cos(a) * clamped, y: caster.position.y + Math.sin(a) * clamped }
+    const delta = worldGroundDeltaMeters(
+      aimPoint.x - caster.position.x,
+      aimPoint.y - caster.position.y,
+      zonePxPerMeter,
+    )
+    const clampedM = Math.min(
+      px46ToMeters(rangePx),
+      Math.max(px46ToMeters(stage.forwardGroundOffsetPx) * 0.5, delta.distM),
+    )
+    const dir =
+      delta.distM > 1e-4
+        ? { dirWx: delta.dwx / delta.distM, dirWz: delta.dwz / delta.distM }
+        : logicalAngleToWorldDir(aimAngleRad)
+    const offset = worldDirToLogicalDeltaPx(dir.dirWx, dir.dirWz, clampedM, zonePxPerMeter)
+    return { x: caster.position.x + offset.dxPx, y: caster.position.y + offset.dyPx }
   }
-  return {
-    x: caster.position.x + Math.cos(aimAngleRad) * stage.forwardGroundOffsetPx,
-    y: caster.position.y + Math.sin(aimAngleRad) * stage.forwardGroundOffsetPx * WORLD_25D_GROUND_Y_RATIO,
-  }
+  return worldAngleOffsetLogicalPoint(caster.position, aimAngleRad, stage.forwardGroundOffsetPx, zonePxPerMeter)
 }
 
 export function resolveSkillStageDelivery<TActor extends WorldSpatialActor>(
   input: ResolveSkillDeliveryInput<TActor>,
 ): ResolvedSkillDelivery<TActor> {
+  const safeScale = Number.isFinite(input.animTimeScale) ? Math.max(0.5, Math.min(2.5, input.animTimeScale!)) : 1
+  return { ...resolveSkillStageDeliveryCore(input, safeScale), attackSpeedScale: safeScale }
+}
+
+function resolveSkillStageDeliveryCore<TActor extends WorldSpatialActor>(
+  input: ResolveSkillDeliveryInput<TActor>,
+  animTimeScale: number,
+): ResolvedSkillDelivery<TActor> {
   const { skill, stage, caster, lockedTarget, enemies, collisionWorld, aimPoint } = input
-  const timing = deriveSkillStageTiming(stage)
+  const zonePxPerMeter = collisionWorld.getZonePxPerMeter()
+  const timing = deriveSkillStageTiming(stage, animTimeScale)
+  const liveWasdSteer = Boolean(stage.freeDirectionalDash && hasLiveMoveVector(caster))
+  const effectiveRangePx =
+    stage.targetingMode === 'projectile'
+      ? Math.max(skill.engageRangePx, stage.projectileSpec?.maxRangePx ?? 0)
+      : skill.engageRangePx
+  const lockedGroundImpact = Boolean(input.lockImpactPoint && aimPoint)
   const primary =
-    stage.freeDirectionalDash && !stage.dashBackward
+    lockedGroundImpact || (stage.freeDirectionalDash && (!stage.dashBackward || liveWasdSteer))
       ? null
-      : findPrimaryTarget(caster, lockedTarget, enemies, skill.engageRangePx)
+      : findPrimaryTarget(caster, lockedTarget, enemies, effectiveRangePx, zonePxPerMeter)
   const refPt = primary?.position ?? aimPoint ?? null
   const aimAngleRad =
     input.overrideAimAngleRad ??
-    (stage.freeDirectionalDash && !stage.dashBackward
+    (stage.freeDirectionalDash && (!stage.dashBackward || liveWasdSteer)
       ? resolveFreeDashAimAngleRad(caster, aimPoint)
       : refPt
         ? Math.atan2(refPt.y - caster.position.y, refPt.x - caster.position.x)
@@ -148,7 +180,7 @@ export function resolveSkillStageDelivery<TActor extends WorldSpatialActor>(
 
   switch (stage.targetingMode) {
     case 'single_target': {
-      const impact = resolveGroundImpactPoint(caster, primary, aimPoint, aimAngleRad, skill.engageRangePx, stage)
+      const impact = resolveGroundImpactPoint(caster, primary, aimPoint, aimAngleRad, skill.engageRangePx, stage, zonePxPerMeter)
       return {
         stage,
         timing,
@@ -161,8 +193,10 @@ export function resolveSkillStageDelivery<TActor extends WorldSpatialActor>(
       }
     }
     case 'ground_target': {
-      const impact = resolveGroundImpactPoint(caster, primary, aimPoint, aimAngleRad, skill.engageRangePx, stage)
-      const hitTargets = collisionWorld.queryActorsInCircle(impact, radius, enemies)
+      const impact = lockedGroundImpact && aimPoint
+        ? { x: aimPoint.x, y: aimPoint.y }
+        : resolveGroundImpactPoint(caster, primary, aimPoint, aimAngleRad, skill.engageRangePx, stage, zonePxPerMeter)
+      const hitTargets = collisionWorld.queryActorsInCircle(impact, radius, enemies, zonePxPerMeter)
       return {
         stage,
         timing,
@@ -176,7 +210,7 @@ export function resolveSkillStageDelivery<TActor extends WorldSpatialActor>(
     }
     case 'self_aoe': {
       const origin = { x: caster.position.x, y: caster.position.y }
-      const hitTargets = collisionWorld.queryActorsInCircle(origin, radius, enemies)
+      const hitTargets = collisionWorld.queryActorsInCircle(origin, radius, enemies, zonePxPerMeter)
       return {
         stage,
         timing,
@@ -196,8 +230,9 @@ export function resolveSkillStageDelivery<TActor extends WorldSpatialActor>(
         stage.arcAngleDeg ?? 120,
         enemies,
         stage.forwardGroundOffsetPx,
+        zonePxPerMeter,
       )
-      const impact = resolveGroundImpactPoint(caster, hitTargets[0] ?? primary, aimPoint, aimAngleRad, skill.engageRangePx, stage)
+      const impact = resolveGroundImpactPoint(caster, hitTargets[0] ?? primary, aimPoint, aimAngleRad, skill.engageRangePx, stage, zonePxPerMeter)
       return {
         stage,
         timing,
@@ -216,8 +251,10 @@ export function resolveSkillStageDelivery<TActor extends WorldSpatialActor>(
         Math.max(radius, skill.engageRangePx),
         stage.lineWidthPx ?? 48,
         enemies,
+        undefined,
+        zonePxPerMeter,
       )
-      const impact = resolveGroundImpactPoint(caster, hitTargets[0] ?? primary, aimPoint, aimAngleRad, skill.engageRangePx, stage)
+      const impact = resolveGroundImpactPoint(caster, hitTargets[0] ?? primary, aimPoint, aimAngleRad, skill.engageRangePx, stage, zonePxPerMeter)
       return {
         stage,
         timing,
@@ -235,11 +272,13 @@ export function resolveSkillStageDelivery<TActor extends WorldSpatialActor>(
         : collisionWorld.queryActorsInLinePierce(
             caster.position,
             aimAngleRad,
-            Math.max(radius, skill.engageRangePx),
+            Math.max(radius, effectiveRangePx),
             stage.lineWidthPx ?? 48,
             enemies,
+            undefined,
+            zonePxPerMeter,
           )
-      const impact = resolveGroundImpactPoint(caster, hitTargets[0] ?? primary, aimPoint, aimAngleRad, skill.engageRangePx, stage)
+      const impact = resolveGroundImpactPoint(caster, hitTargets[0] ?? primary, aimPoint, aimAngleRad, effectiveRangePx, stage, zonePxPerMeter)
       return {
         stage,
         timing,
@@ -252,9 +291,9 @@ export function resolveSkillStageDelivery<TActor extends WorldSpatialActor>(
       }
     }
     case 'ground_zone': {
-      const impact = resolveGroundImpactPoint(caster, primary, aimPoint, aimAngleRad, skill.engageRangePx, stage)
+      const impact = resolveGroundImpactPoint(caster, primary, aimPoint, aimAngleRad, skill.engageRangePx, stage, zonePxPerMeter)
       const zoneRadius = stage.groundZoneSpec?.radiusPx ?? radius
-      const hitTargets = collisionWorld.queryActorsInCircle(impact, zoneRadius, enemies)
+      const hitTargets = collisionWorld.queryActorsInCircle(impact, zoneRadius, enemies, zonePxPerMeter)
       return {
         stage,
         timing,
@@ -268,11 +307,11 @@ export function resolveSkillStageDelivery<TActor extends WorldSpatialActor>(
     }
     case 'dash_strike': {
       if (stage.dashBehindTargetOffsetPx !== undefined) {
-        const impact = resolveGroundImpactPoint(caster, primary, aimPoint, aimAngleRad, skill.engageRangePx, stage)
+        const impact = resolveGroundImpactPoint(caster, primary, aimPoint, aimAngleRad, skill.engageRangePx, stage, zonePxPerMeter)
         const hitTargets =
           radius <= 0
             ? []
-            : collisionWorld.queryActorsInCircle(impact, Math.max(radius, stage.dashBehindTargetOffsetPx), enemies)
+            : collisionWorld.queryActorsInCircle(impact, Math.max(radius, stage.dashBehindTargetOffsetPx), enemies, zonePxPerMeter)
         return {
           stage,
           timing,
@@ -286,30 +325,36 @@ export function resolveSkillStageDelivery<TActor extends WorldSpatialActor>(
       }
       const stopBeforeTarget = Boolean(stage.dashStopBeforeTarget)
       const maxDash = stage.dashDistancePx ?? skill.engageRangePx
-      const primaryDist = primary ? Math.hypot(primary.position.x - caster.position.x, primary.position.y - caster.position.y) : maxDash
-      const effectiveDash = stopBeforeTarget && primary && !stage.dashBackward ? Math.max(0, Math.min(maxDash, primaryDist - 36)) : maxDash
-      const sweepAngleRad = stage.dashBackward ? aimAngleRad + Math.PI : aimAngleRad
+      const primaryDistPx46 = primary
+        ? metersToPx46(worldGroundDistanceMeters(caster.position, primary.position, zonePxPerMeter))
+        : maxDash
+      const useBackStep = Boolean(stage.dashBackward && !liveWasdSteer)
+      const effectiveDash = stopBeforeTarget && primary && !useBackStep ? Math.max(0, Math.min(maxDash, primaryDistPx46 - 36)) : maxDash
+      const sweepAngleRad = useBackStep ? aimAngleRad + Math.PI : aimAngleRad
       const sweep = collisionWorld.sweepDashStrike(
         caster.position,
         sweepAngleRad,
         effectiveDash,
         stage.defaultAoeRadiusPx,
-        !stopBeforeTarget || Boolean(stage.dashBackward),
+        !stopBeforeTarget || useBackStep,
         enemies,
         14,
+        zonePxPerMeter,
       )
-      const impact = stopBeforeTarget && !stage.dashBackward
-        ? {
-            x: sweep.destination.x + Math.cos(aimAngleRad) * Math.min(36, stage.forwardGroundOffsetPx),
-            y: sweep.destination.y + Math.sin(aimAngleRad) * Math.min(36, stage.forwardGroundOffsetPx),
-          }
+      const impact = stopBeforeTarget && !useBackStep
+        ? worldAngleOffsetLogicalPoint(
+            sweep.destination,
+            aimAngleRad,
+            Math.min(36, stage.forwardGroundOffsetPx),
+            zonePxPerMeter,
+          )
         : sweep.destination
       const hitTargets = radius <= 0
         ? []
-        : stopBeforeTarget
-          ? collisionWorld.queryActorsInCircle(impact, radius, enemies)
+        : stage.dashLandingAoe || stopBeforeTarget
+          ? collisionWorld.queryActorsInCircle(impact, radius, enemies, zonePxPerMeter)
           : stage.freeDirectionalDash
-            ? queryActorsAlongSegmentCapsule(caster.position, sweep.destination, radius, enemies)
+            ? queryActorsAlongSegmentCapsule(caster.position, sweep.destination, radius, enemies, zonePxPerMeter)
             : sweep.hitActors
       return {
         stage,
@@ -332,18 +377,24 @@ export function resolveDashBehindTargetPlacement(input: {
   readonly collisionWorld: WorldCollisionWorld
 }): { readonly destination: WorldPoint; readonly behindAimAngleRad: number } {
   const { caster, target, offsetPx, collisionWorld } = input
-  const dx = target.position.x - caster.position.x
-  const dy = target.position.y - caster.position.y
-  const dist = Math.hypot(dx, dy)
-  const ux = dist > 1e-4 ? dx / dist : Math.cos(caster.aimAngleRad)
-  const uy = dist > 1e-4 ? dy / dist : Math.sin(caster.aimAngleRad)
-  const desired = { x: target.position.x + ux * offsetPx, y: target.position.y + uy * offsetPx }
+  const zonePxPerMeter = collisionWorld.getZonePxPerMeter()
+  const delta = worldGroundDeltaMeters(
+    target.position.x - caster.position.x,
+    target.position.y - caster.position.y,
+    zonePxPerMeter,
+  )
+  const dir =
+    delta.distM > 1e-4
+      ? { dirWx: delta.dwx / delta.distM, dirWz: delta.dwz / delta.distM }
+      : logicalAngleToWorldDir(caster.aimAngleRad)
+  const offsetDelta = worldDirToLogicalDeltaPx(dir.dirWx, dir.dirWz, px46ToMeters(offsetPx), zonePxPerMeter)
+  const desired = { x: target.position.x + offsetDelta.dxPx, y: target.position.y + offsetDelta.dyPx }
   const destination = !collisionWorld.isPointBlocked(desired.x, desired.y, caster.bodyRadiusPx)
     ? desired
     : collisionWorld.clampWalkableStep(target.position, desired, caster.bodyRadiusPx)
   const backDx = target.position.x - destination.x
   const backDy = target.position.y - destination.y
-  const behindAimAngleRad = Math.hypot(backDx, backDy) > 1e-3 ? Math.atan2(backDy, backDx) : Math.atan2(-uy, -ux)
+  const behindAimAngleRad = Math.hypot(backDx, backDy) > 1e-3 ? Math.atan2(backDy, backDx) : Math.atan2(-offsetDelta.dyPx, -offsetDelta.dxPx)
   return { destination, behindAimAngleRad }
 }
 
@@ -379,6 +430,8 @@ export function buildSkillVfxEvent(input: {
         ? Math.round(delivery.stage.channelSpec.durationSec * 1000)
         : delivery.timing.animDurationMs,
     ),
+    contactDelayMs: delivery.timing.contactDelayMs,
+    ...(delivery.attackSpeedScale !== undefined ? { attackSpeedScale: delivery.attackSpeedScale } : {}),
     hasBellWardVisual: vfx.hasBellWardVisual ?? false,
     ...(vfx.vfx3d ? { vfx3d: vfx.vfx3d } : {}),
   }

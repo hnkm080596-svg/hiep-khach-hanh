@@ -1,16 +1,29 @@
 // Composes M2, M3, M4, and M5 presentation controllers for WorldViewport.vue
 // while keeping viewport shell size and cognitive complexity well below limits.
 
+import { IN_COMBAT_LOCK_REASON } from '@/core/combat/CombatActionGuard'
 import type { CombatCommand } from '@/core/contracts/combat'
+import type { V3KernelAction } from '@/core/contracts/v3Actions'
+import type { KernelCommandResult } from '@/core/kernel/GameModule'
 import type { SessionCoordinator } from '@/core/orchestration/SessionCoordinator'
+import { isDungeonInstanceZoneId } from '@/core/world/dungeonInstanceZones'
 import type { MountedPhaserHost } from '@/game/PhaserHost'
+import { useWorldTransitionDirector } from '@/composables/useWorldTransitionDirector'
 import type { M2DrawerId, useWorldHudStore } from '@/stores/worldHudStore'
+import {
+  areConvoyEscortSnapshotsEqual,
+  areDungeonArenaSnapshotsEqual,
+  areSectExitTrialSnapshotsEqual,
+} from '@/stores/worldHudSyncHelpers'
 import { createWorldM2Controller } from './useWorldM2Controller'
 import { createWorldM3Controller } from './useWorldM3Controller'
 import { createWorldM4Controller } from './useWorldM4Controller'
 import { createWorldM5Controller } from './useWorldM5Controller'
 import { createWorldM6Controller } from './useWorldM6Controller'
 import { createWorldM7Controller } from './useWorldM7Controller'
+import { createWorldHomesteadController } from './useWorldHomesteadController'
+import { emitHomesteadActionSuccessFeedback, type HomesteadTranslateFn } from './useWorldHomesteadFeedbackHelper'
+import { createWorldKyNgoController } from './useWorldKyNgoController'
 
 type WorldHudStore = ReturnType<typeof useWorldHudStore>
 
@@ -19,18 +32,38 @@ export function createWorldViewportControllers(deps: {
   readonly getCoordinator: () => SessionCoordinator | null
   readonly getPhaserHost: () => MountedPhaserHost | null
   readonly isDisposed: () => boolean
+  readonly isOverlayBlockingWorld?: () => boolean
   readonly dispatchWorldCommand: (cmd: CombatCommand) => void
+  readonly onBlockedInCombat?: () => void
+  readonly translate?: HomesteadTranslateFn
 }) {
+  let lastPeriodicSyncSec = -1
+  let lastV3BackgroundSyncSec = -1
+  let lastM5BackgroundSyncSec = -1
+  let lastKyNgoPollSec = -1
+  let lastDrawerSyncKey = ''
+
+  const transition = useWorldTransitionDirector({
+    hudStore: deps.hudStore,
+    getCoordinator: deps.getCoordinator,
+    getPhaserHost: deps.getPhaserHost,
+    dispatchWorldCommand: deps.dispatchWorldCommand,
+    isOverlayBlockingWorld: deps.isOverlayBlockingWorld,
+    onAfterWorldCommit: () => syncAllProjections(),
+  })
+
   const m2 = createWorldM2Controller({
     hudStore: deps.hudStore,
     getCoordinator: deps.getCoordinator,
     getPhaserHost: deps.getPhaserHost,
     isDisposed: deps.isDisposed,
+    onBlockedInCombat: deps.onBlockedInCombat,
     onSyncM4: () => {
       m4.syncM4Projection()
       m5.syncM5Projection()
       m6.syncM6Projection()
       m7.syncM7Projection()
+      homestead.syncV3Projection()
       syncM9Guidance(false)
     },
   })
@@ -44,6 +77,7 @@ export function createWorldViewportControllers(deps: {
       m5.syncM5Projection()
       m6.syncM6Projection()
       m7.syncM7Projection()
+      homestead.syncV3Projection()
       syncM9Guidance(false)
     },
   })
@@ -52,14 +86,19 @@ export function createWorldViewportControllers(deps: {
     hudStore: deps.hudStore,
     getCoordinator: deps.getCoordinator,
     dispatchWorldCommand: deps.dispatchWorldCommand,
+    transitionDirector: transition,
     onSyncM2: () => {
       m2.syncM2Projection(false)
       m5.syncM5Projection()
       m6.syncM6Projection()
       m7.syncM7Projection()
+      homestead.syncV3Projection()
       syncM9Guidance(true)
     },
-    onOpenProfessionMarket: () => m4.openProfessionMarketExclusive(),
+    onOpenProfessionMarket: () => handleToggleDrawer('cong_tuong_forge'),
+    onPrepareCommerce: () => m4.prepareMarketForDrawer(),
+    onSyncM7: () => m7.syncM7Projection(),
+    onClearGuidingWind: () => selectGuidingTarget(null),
   })
 
   const m5 = createWorldM5Controller({
@@ -70,6 +109,7 @@ export function createWorldViewportControllers(deps: {
       m4.syncM4Projection()
       m6.syncM6Projection()
       m7.syncM7Projection()
+      homestead.syncV3Projection()
       syncM9Guidance(false)
     },
   })
@@ -77,11 +117,13 @@ export function createWorldViewportControllers(deps: {
   const m6 = createWorldM6Controller({
     hudStore: deps.hudStore,
     getCoordinator: deps.getCoordinator,
+    getPhaserHost: deps.getPhaserHost,
     onAfterMutation: () => {
       m2.syncM2Projection(false)
       m4.syncM4Projection()
       m5.syncM5Projection()
       m7.syncM7Projection()
+      homestead.syncV3Projection()
       syncM9Guidance(false)
     },
   })
@@ -95,44 +137,45 @@ export function createWorldViewportControllers(deps: {
       m4.syncM4Projection()
       m5.syncM5Projection()
       m6.syncM6Projection()
+      homestead.syncV3Projection()
       syncM9Guidance(false)
     },
   })
 
-  function syncM9Guidance(refreshRoute: boolean): void {
+  const homestead = createWorldHomesteadController({
+    hudStore: deps.hudStore,
+    getCoordinator: deps.getCoordinator,
+    dispatchWorldCommand: deps.dispatchWorldCommand,
+    onAfterMutation: () => {
+      m2.syncM2Projection(false)
+      m4.syncM4Projection()
+      m5.syncM5Projection()
+      m6.syncM6Projection()
+      m7.syncM7Projection()
+      syncM9Guidance(false)
+    },
+    onOpenBoatMap: () => m3.openBoatMapModal(),
+    onSelectBgmTrack: (trackId) => deps.getPhaserHost()?.setBgmOverride?.(trackId),
+    translate: deps.translate,
+  })
+
+  function syncM9Guidance(_refreshRoute: boolean): void {
     const coord = deps.getCoordinator()
     if (!coord) return
     deps.hudStore.syncM9Guidance({
-      bottlenecks: coord.getProgressionBottlenecks(),
+      bottlenecks: [],
       defeatReport: coord.getLastDefeatTelemetryReport(),
     })
-    if (!refreshRoute || !deps.hudStore.guidedZoneId) return
-    const route = coord.getZoneGuidanceRoute(deps.hudStore.guidedZoneId)
-    if (!route.found || route.alreadyInZone) {
+    if (deps.hudStore.guidedZoneId) {
       deps.hudStore.setGuidingGuidance(null, null)
       deps.getPhaserHost()?.setGuidingWindTarget(null)
-      return
     }
-    deps.hudStore.setGuidingGuidance(deps.hudStore.guidedZoneId, route)
-    deps.getPhaserHost()?.setGuidingWindTarget(route.nextPortalPoint)
   }
 
-  function selectGuidingTarget(zoneId: string | null): void {
-    const coord = deps.getCoordinator()
-    if (!coord || !zoneId) {
-      deps.hudStore.setGuidingGuidance(null, null)
-      deps.getPhaserHost()?.setGuidingWindTarget(null)
-      return
-    }
-    const route = coord.getZoneGuidanceRoute(zoneId)
-    if (!route.found || route.alreadyInZone) {
-      deps.hudStore.setGuidingGuidance(null, null)
-      deps.getPhaserHost()?.setGuidingWindTarget(null)
-      return
-    }
-    deps.hudStore.setGuidingGuidance(zoneId, route)
-    deps.hudStore.setRelayModalOpen(false)
-    deps.getPhaserHost()?.setGuidingWindTarget(route.nextPortalPoint)
+  function selectGuidingTarget(_zoneId: string | null, _targetNpcId?: string | null): void {
+    // Guiding wind disabled under A2 zero-handholding: keep state cleared.
+    deps.hudStore.setGuidingGuidance(null, null)
+    deps.getPhaserHost()?.setGuidingWindTarget(null)
   }
 
   function dismissDefeatReport(): void {
@@ -145,6 +188,33 @@ export function createWorldViewportControllers(deps: {
     handleToggleDrawer(drawerId)
   }
 
+  function handleV3Action(cmd: V3KernelAction): KernelCommandResult {
+    const coordinator = deps.getCoordinator()
+    if (!coordinator) return { ok: false, reason: 'coordinator_unavailable' }
+    const res = coordinator.dispatchV3Action(cmd)
+    if (res.ok) {
+      if (cmd.kind === 'six_arts_homestead_v3.start_island_activity') {
+        deps.dispatchWorldCommand({ kind: 'stop_move' })
+        deps.hudStore.setActiveIslandStationSpotId(null)
+        deps.hudStore.setActiveM2Drawer(null)
+      } else if (cmd.kind === 'six_arts_homestead_v3.consume_food_wine') {
+        emitHomesteadActionSuccessFeedback({
+          coordinator,
+          action: { kind: 'consume_food_wine', itemId: cmd.itemId },
+          data: res.data,
+          audioMuted: deps.hudStore.audioMuted,
+          translate: deps.translate,
+        })
+      }
+      coordinator.saveNowIfWritable()
+    } else if (res.reason === IN_COMBAT_LOCK_REASON || res.reason === 'locked_in_combat') {
+      deps.onBlockedInCombat?.()
+    }
+    syncAllProjections()
+    deps.hudStore.applySnapshot(coordinator.getSnapshot())
+    return res
+  }
+
   function syncAllProjections(): void {
     m2.syncM2Projection(false)
     m3.syncM3Projection()
@@ -152,12 +222,33 @@ export function createWorldViewportControllers(deps: {
     m5.syncM5Projection()
     m6.syncM6Projection()
     m7.syncM7Projection()
+    homestead.syncV3Projection()
+    kyNgo.syncProjection()
     syncM9Guidance(true)
   }
 
+  const kyNgo = createWorldKyNgoController({
+    hudStore: deps.hudStore,
+    getCoordinator: deps.getCoordinator,
+    getPhaserHost: deps.getPhaserHost,
+    onAfterMutation: () => syncAllProjections(),
+    selectGuidingZone: (zoneId) => selectGuidingTarget(zoneId),
+  })
+
   function handleToggleDrawer(drawerId: M2DrawerId): void {
-    if (drawerId === 'natal_weapon' || drawerId === 'profession_market') {
-      m4.openOrToggleDrawer(drawerId)
+    const isClosing = deps.hudStore.activeM2Drawer === drawerId
+    if (drawerId === 'merchant') {
+      if (!isClosing) {
+        m3.syncM3Projection()
+        m4.prepareMarketForDrawer()
+        homestead.syncV3Projection()
+      }
+      m2.toggleDrawer('merchant')
+      return
+    }
+    if (drawerId === 'cong_tuong_forge') {
+      if (!isClosing) homestead.syncV3Projection()
+      m2.toggleDrawer('cong_tuong_forge')
       return
     }
     if (drawerId === 'jianghu_chronicle') {
@@ -168,40 +259,115 @@ export function createWorldViewportControllers(deps: {
       m6.openDungeonDrawer()
       return
     }
-    if (drawerId === 'multiplayer_hub') {
-      m7.openMultiplayerDrawer()
-      return
-    }
+    if (!isClosing) homestead.syncV3Projection()
     m2.toggleDrawer(drawerId)
+  }
+
+  function syncPeriodicProjections(drawer: M2DrawerId | null): boolean {
+    const nowSec = Math.floor((deps.getCoordinator()?.timeAuthority.now() ?? 0) / 1000)
+    if (nowSec === lastPeriodicSyncSec) return false
+    lastPeriodicSyncSec = nowSec
+    const needsFastV3Sync =
+      Boolean(drawer) ||
+      Boolean(deps.hudStore.activeIslandStationSpotId) ||
+      Boolean(deps.hudStore.v3Contracts?.sixArtsHomestead?.activeIslandActivity) ||
+      Boolean(deps.hudStore.v3Contracts?.hudHeaderAndPools?.isCultivatingChuThien)
+    const activeEcon = deps.hudStore.m4Snapshot?.professionEconomy
+    const activePav = deps.hudStore.v3Contracts?.sixArtsHomestead?.musicChessPavilion as
+      | { readonly activeSongBuffId?: string | null }
+      | undefined
+    const hasLiveTimedBuff = Boolean(
+      (activeEcon?.activeConsumableBuffs?.length ?? 0) > 0 || activePav?.activeSongBuffId,
+    )
+    if (hasLiveTimedBuff && !drawer) {
+      m4.syncM4Projection()
+    }
+    if (needsFastV3Sync || nowSec - lastV3BackgroundSyncSec >= 5) {
+      lastV3BackgroundSyncSec = nowSec
+      homestead.syncV3Projection()
+    }
+    if (drawer === 'jianghu_chronicle' || nowSec - lastM5BackgroundSyncSec >= 5) {
+      lastM5BackgroundSyncSec = nowSec
+      m5.syncM5Projection()
+    }
+    if (nowSec - lastKyNgoPollSec >= 15) {
+      lastKyNgoPollSec = nowSec
+      void kyNgo.pollSpawn()
+    }
+    if (
+      deps.hudStore.escortModalOpen ||
+      drawer === 'dungeon_bestiary' ||
+      drawer === 'sect' ||
+      deps.hudStore.activeEscortConvoy !== null ||
+      deps.hudStore.activeDungeonArena !== null ||
+      deps.hudStore.activeSectExitTrial !== null
+    ) {
+      m6.syncLiveActivityStates()
+    }
+    return true
+  }
+
+  function syncDrawerSlices(
+    drawer: M2DrawerId | null,
+    realmChanged: boolean,
+    zoneChanged: boolean,
+  ): void {
+    m2.syncM2Projection(false)
+    if (zoneChanged || drawer === 'sect' || drawer === 'merchant') m3.syncM3Projection()
+    if (realmChanged || zoneChanged || drawer === 'merchant') {
+      m4.syncM4Projection()
+    }
+    if (realmChanged || zoneChanged || drawer === 'jianghu_chronicle') m5.syncM5Projection()
+    if (realmChanged || zoneChanged || drawer === 'dungeon_bestiary') m6.syncM6Projection()
+    if (zoneChanged) m6.syncLiveActivityStates()
+    if (realmChanged || zoneChanged) {
+      m7.syncM7Projection()
+      if (zoneChanged && !isDungeonInstanceZoneId(deps.hudStore.currentZoneId)) void kyNgo.pollSpawn()
+      syncM9Guidance(zoneChanged)
+    }
   }
 
   function syncDrawersOnTick(
     realmChanged: boolean,
     zoneChanged: boolean,
     playerDead = false,
+    restChanged = false,
   ): void {
+    homestead.checkPendingSpotArrival()
+    homestead.pollUiFeedback()
+    if (restChanged) homestead.syncV3Projection()
+    kyNgo.syncCombatTrialSettlement()
+    const coord = deps.getCoordinator()
+    if (
+      coord &&
+      (deps.hudStore.activeEscortConvoy?.status === 'in_progress' ||
+        deps.hudStore.activeDungeonArena !== null ||
+        deps.hudStore.activeSectExitTrial?.status === 'active')
+    ) {
+      const arena = coord.getActiveDungeonArena()
+      const escort = coord.getActiveEscortConvoy()
+      const trial = coord.getActiveSectExitTrial()
+      if (
+        !areDungeonArenaSnapshotsEqual(deps.hudStore.activeDungeonArena, arena) ||
+        !areConvoyEscortSnapshotsEqual(deps.hudStore.activeEscortConvoy, escort) ||
+        !areSectExitTrialSnapshotsEqual(deps.hudStore.activeSectExitTrial, trial)
+      ) {
+        m6.syncLiveActivityStates()
+      }
+    }
     const drawer = deps.hudStore.activeM2Drawer
+    const wholeSecTicked = syncPeriodicProjections(drawer)
     if (playerDead && !deps.hudStore.defeatReport) {
       syncM9Guidance(false)
     }
-    if (!drawer && !realmChanged && !zoneChanged) return
-    m2.syncM2Projection(false)
-    if (zoneChanged || drawer === 'sect') m3.syncM3Projection()
-    if (realmChanged || zoneChanged || drawer === 'natal_weapon' || drawer === 'profession_market') {
-      m4.syncM4Projection()
+    if (!drawer && !realmChanged && !zoneChanged) {
+      lastDrawerSyncKey = ''
+      return
     }
-    if (realmChanged || zoneChanged || drawer === 'jianghu_chronicle') {
-      m5.syncM5Projection()
-    }
-    if (realmChanged || zoneChanged || drawer === 'dungeon_bestiary') {
-      m6.syncM6Projection()
-    }
-    if (realmChanged || zoneChanged || drawer === 'multiplayer_hub') {
-      m7.syncM7Projection()
-    }
-    if (realmChanged || zoneChanged) {
-      syncM9Guidance(zoneChanged)
-    }
+    const drawerKey = `${drawer ?? ''}:${deps.hudStore.projectedCombatExp}:${deps.hudStore.insightPool}:${deps.hudStore.activeRealmId}:${deps.hudStore.currentZoneId}:${deps.hudStore.activeSectId ?? ''}`
+    if (!realmChanged && !zoneChanged && !wholeSecTicked && drawerKey === lastDrawerSyncKey) return
+    lastDrawerSyncKey = drawerKey
+    syncDrawerSlices(drawer, realmChanged, zoneChanged)
   }
 
   return {
@@ -211,6 +377,9 @@ export function createWorldViewportControllers(deps: {
     m5,
     m6,
     m7,
+    homestead,
+    kyNgo,
+    transition,
     syncAllProjections,
     handleToggleDrawer,
     syncDrawersOnTick,
@@ -218,5 +387,6 @@ export function createWorldViewportControllers(deps: {
     selectGuidingTarget,
     dismissDefeatReport,
     openDrawerExclusiveOrToggle,
+    handleV3Action,
   }
 }

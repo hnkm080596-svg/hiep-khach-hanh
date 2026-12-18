@@ -14,6 +14,7 @@ import {
 
 const FORBIDDEN_BARE_IMPORT_RE = [
   { label: 'phaser', re: /^phaser(?:\/.*)?$/ },
+  { label: 'three', re: /^three(?:\/.*)?$/ },
   { label: 'vue/pinia/i18n', re: /^(?:vue|pinia|vue-i18n)(?:\/.*)?$/ },
   { label: 'supabase', re: /^@supabase\// },
 ]

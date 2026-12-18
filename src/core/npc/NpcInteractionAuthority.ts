@@ -9,7 +9,7 @@ import type { WorldNpcPlacementDef, WorldZoneDef } from '../world/WorldMapContra
 export interface NpcInteractionContext {
   readonly satKhi: number
   readonly activeSectId: MartialSectId
-  readonly inBreakthroughArena: boolean
+  readonly interactionMode?: 'service' | 'nhan_du'
   readonly merchantPriceHook?: SectMerchantPriceHook
   readonly sectState?: Record<string, unknown>
 }
@@ -18,11 +18,11 @@ export type NpcInteractionOutcome =
   | {
       readonly ok: false
       readonly reason:
-        | 'in_breakthrough_arena'
         | 'npc_not_found'
         | 'out_of_range'
         | 'sat_khi_locked'
         | 'sect_restricted'
+        | 'npc_parked'
     }
   | {
       readonly ok: true
@@ -70,6 +70,18 @@ export type NpcInteractionOutcome =
       readonly dialogKey: string
       readonly kind: 'open_magistrate'
     }
+  | {
+      readonly ok: true
+      readonly npcId: string
+      readonly dialogKey: string
+      readonly kind: 'open_relay_station'
+    }
+  | {
+      readonly ok: true
+      readonly npcId: string
+      readonly dialogKey: string
+      readonly kind: 'open_nhan_du'
+    }
 
 function buildNpcOutcome(
   npc: WorldNpcPlacementDef,
@@ -100,6 +112,9 @@ function buildNpcOutcome(
   if (npc.role === 'beggar_intel') {
     return { ok: true, npcId: npc.npcId, dialogKey: npc.dialogKey, kind: 'open_beggar_intel' }
   }
+  if (npc.role === 'relay_station') {
+    return { ok: true, npcId: npc.npcId, dialogKey: npc.dialogKey, kind: 'open_relay_station' }
+  }
   return { ok: true, npcId: npc.npcId, dialogKey: npc.dialogKey, kind: 'open_magistrate' }
 }
 
@@ -109,17 +124,18 @@ export function interactWithZoneNpc(
   npcId: string,
   ctx: NpcInteractionContext,
 ): NpcInteractionOutcome {
-  if (ctx.inBreakthroughArena) {
-    return { ok: false, reason: 'in_breakthrough_arena' }
-  }
   const npc = (zone.npcPlacements ?? []).find((entry) => entry.npcId === npcId)
   if (!npc || world.currentZoneId !== zone.id) {
     return { ok: false, reason: 'npc_not_found' }
   }
 
   const dist = Math.hypot(world.position.x - npc.position.x, world.position.y - npc.position.y)
-  if (dist > npc.interactRadiusPx) {
+  if (dist > Math.max(120, npc.interactRadiusPx)) {
     return { ok: false, reason: 'out_of_range' }
+  }
+  // Narrative NPC gifting and affinity outings (Nhan Du) are parked cleanly until the NPC phase (#7).
+  if (ctx.interactionMode === 'nhan_du') {
+    return { ok: false, reason: 'npc_parked' }
   }
   if (npc.requiredSectId && ctx.activeSectId !== npc.requiredSectId) {
     return { ok: false, reason: 'sect_restricted' }

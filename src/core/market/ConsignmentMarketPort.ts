@@ -7,7 +7,6 @@ import type {
   ProfessionEconomySlice,
 } from '../contracts/professionEconomy'
 import type { SectSlice } from '../contracts/sect'
-import type { RealmId } from '../foundation/realm'
 import type { MartialSectRegistry } from '../sect/MartialSectRegistry'
 
 export interface ConsignmentMarketActionResult {
@@ -22,8 +21,12 @@ export interface ConsignmentMarketActionResult {
     | 'listing_not_active'
     | 'cannot_buy_own_listing'
     | 'buyer_bag_full'
+    | 'bag_full'
     | 'not_listing_owner'
     | 'mail_not_found_or_expired'
+    | 'not_mail_recipient'
+    | 'homestead_export_quota_exceeded'
+    | 'mount_cannot_be_listed'
   readonly listing?: ConsignmentListing
   readonly mail?: MarketMailItem
   readonly creditedSilver?: number
@@ -51,6 +54,7 @@ export interface ConsignmentMarketPort {
     readonly sectSlice?: SectSlice
     readonly sectRegistry?: MartialSectRegistry
     readonly reputation?: number
+    readonly originId?: string | null
   }): ConsignmentMarketActionResult
   buyListing(input: {
     readonly listingId: string
@@ -70,8 +74,9 @@ export interface ConsignmentMarketPort {
   expireListings(economySlice: ProfessionEconomySlice, nowMs: number): number
   claimMail(input: {
     readonly mailId: string
+    readonly claimerId?: string
     readonly nowMs: number
-    readonly realmId: RealmId
+    readonly selfLucCanSum?: number
     readonly equipmentSlice: EquipmentSlice
     readonly economySlice: ProfessionEconomySlice
   }): ConsignmentMarketActionResult

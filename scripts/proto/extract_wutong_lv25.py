@@ -32,7 +32,7 @@ import struct
 import zlib
 from collections import Counter, deque
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
 import numpy as np
 from PIL import Image
@@ -1844,7 +1844,7 @@ def build_landscape_and_extract_all(proof_dir: Path) -> None:
                     "distance": round(min(22.0, max(6.0, att * 1.6)), 2),
                 }
             )
-        elif cn in ("BlockingVolume", "JHBlockingVolume"):
+        elif cn == "BlockingVolume":
             pr = get_export_props(ex["idx"])
             bc = pr.get("BrushComponent")
             if isinstance(bc, int) and bc > 0:
@@ -2378,7 +2378,6 @@ SOLID_PROP_TOKENS = (
     "zhalan",
     "qiang",
     "mutong",
-    "jiutanzi",
     "muxiang",
     "aimuxiangzi",
     "muchai",
@@ -2399,17 +2398,25 @@ SOLID_PROP_TOKENS = (
     "peng",
 )
 
+WALKABLE_PLATFORM_TOKENS = ("pingtai", "taijie", "qiao", "bridge")
+SOLID_GATE_OR_TREE_TOKENS = ("shanzhai_meng", "xsc_meng", "shineizhuzi", "yjdashu")
+
 
 def classify_obstacle_slot(slot: str, category: str) -> Optional[str]:
-    """Return 'rock', 'prop', 'building', or None for collision blocking."""
+    """Return 'rock', 'prop', or None for torso-height obstacle rasterization (platforms stay walkable)."""
     sl = slot.lower()
     if sl.startswith(("jhcliff_", "jhroad_", "sm_bjb")):
         return None
-    if category == "building":
-        return "building"
+    if any(tok in sl for tok in WALKABLE_PLATFORM_TOKENS) and "weilan" not in sl:
+        return None
     if any(tok in sl for tok in ROCK_OBSTACLE_TOKENS):
         return "rock"
-    if category == "wall_fence" or any(tok in sl for tok in SOLID_PROP_TOKENS):
+    if (
+        category == "building"
+        or category == "wall_fence"
+        or any(tok in sl for tok in SOLID_PROP_TOKENS)
+        or any(tok in sl for tok in SOLID_GATE_OR_TREE_TOKENS)
+    ):
         return "prop"
     return None
 
@@ -2569,6 +2576,476 @@ def extract_ue_volume_boxes(
             rot_m = quat_to_rot3(quat).astype(np.float64)
             boxes.append((rot_m.T, np.array(pos, dtype=np.float64), np.abs(np.array(scl, dtype=np.float64))))
     return boxes
+
+
+def extract_nocollision_actor_ids(
+    pak: PakReader,
+    map_pak_key: str,
+    id_prefix: str = "",
+) -> Set[str]:
+    """Return StaticMeshComponent actor IDs explicitly flagged NoCollision or OverlapAll in UE4."""
+    ua = pak.read_entry(map_pak_key)
+    ue = pak.read_entry(map_pak_key.replace(".umap", ".uexp"))
+    if not ua or not ue:
+        return set()
+    pkg = UEPackage(ua, ue)
+    out: Set[str] = set()
+    for ex in pkg.exports:
+        if ex["class_name"] != "StaticMeshComponent":
+            continue
+        pr, _ = pkg.read_properties(ue, ex["uexp_offset"], ex["uexp_offset"] + ex["serial_size"])
+        bi = pr.get("BodyInstance")
+        if not isinstance(bi, dict):
+            continue
+        ce = str(bi.get("CollisionEnabled", ""))
+        cp = str(bi.get("CollisionProfileName", ""))
+        if "NoCollision" in ce or cp in ("NoCollision", "OverlapAll", "OverlapAllDynamic"):
+            outer = pkg.exports[ex["outer_idx"] - 1]["obj_name"] if ex["outer_idx"] > 0 else ex["obj_name"]
+            out.add(f"{id_prefix}{outer}_{ex['idx']}")
+    return out
+
+
+def _point_to_seg_dist2_xz(px: float, pz: float, ax: float, az: float, bx: float, bz: float) -> float:
+    vx = bx - ax
+    vz = bz - az
+    len2 = vx * vx + vz * vz
+    if len2 <= 1e-8:
+        return (px - ax) * (px - ax) + (pz - az) * (pz - az)
+    t = max(0.0, min(1.0, ((px - ax) * vx + (pz - az) * vz) / len2))
+    dx = px - (ax + t * vx)
+    dz = pz - (az + t * vz)
+    return dx * dx + dz * dz
+
+
+def solve_layered_walkable_heightfield(
+    *,
+    rows: int,
+    cols: int,
+    hf_min_x: float,
+    hf_max_x: float,
+    hf_min_z: float,
+    hf_max_z: float,
+    cell_m: float,
+    heights: np.ndarray,
+    aux_h: np.ndarray,
+    is_stair_cell: np.ndarray,
+    is_stair_ramp_core: np.ndarray,
+    is_road_cell: np.ndarray,
+    nav_tris: Sequence[Tuple[np.ndarray, np.ndarray, np.ndarray]],
+    obstacle_meshes: Sequence[Tuple[str, np.ndarray, np.ndarray]],
+    volumes: Sequence[Tuple[np.ndarray, np.ndarray, np.ndarray]],
+    water_planes: Sequence[Dict[str, Any]],
+    min_playable_y: float,
+    step_base: float,
+    step_stair: float,
+    seed_points: Sequence[Tuple[float, float, float]],
+    real_npcs_th: Sequence[Sequence[float]],
+    ps_th: Sequence[float],
+    ps_ground_y: Optional[float] = None,
+    npc_ground_offset: float = 0.85,
+    require_near_nav_for_road: bool = False,
+    single_seed_mode: bool = False,
+) -> Dict[str, Any]:
+    """Solve 3D-layered UE4 RecastNavMesh + Stair/Road + Torso-Band Obstacles + Wall-Only BlockingVolumes."""
+    in_recast = np.zeros((rows, cols), dtype=bool)
+    rc_layers: Dict[Tuple[int, int], List[float]] = {}
+
+    for a, b, c in nav_tris:
+        ax, ay, az = float(a[0]), float(a[1]), float(a[2])
+        bx, by, bz = float(b[0]), float(b[1]), float(b[2])
+        cx, cy, cz = float(c[0]), float(c[1]), float(c[2])
+        if max(ay, by, cy) < min_playable_y:
+            continue
+        if max(ax, bx, cx) < hf_min_x or min(ax, bx, cx) > hf_max_x or max(az, bz, cz) < hf_min_z or min(az, bz, cz) > hf_max_z:
+            continue
+        x0 = max(0, int(math.floor((min(ax, bx, cx) - hf_min_x) / cell_m)))
+        x1 = min(cols - 1, int(math.ceil((max(ax, bx, cx) - hf_min_x) / cell_m)))
+        z0 = max(0, int(math.floor((min(az, bz, cz) - hf_min_z) / cell_m)))
+        z1 = min(rows - 1, int(math.ceil((max(az, bz, cz) - hf_min_z) / cell_m)))
+        denom = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz)
+        if abs(denom) < 1e-7:
+            continue
+        inv_d = 1.0 / denom
+        for rz in range(z0, z1 + 1):
+            pz = hf_min_z + rz * cell_m
+            for c_i in range(x0, x1 + 1):
+                px = hf_min_x + c_i * cell_m
+                w0 = ((bz - cz) * (px - cx) + (cx - bx) * (pz - cz)) * inv_d
+                if w0 < -0.02:
+                    continue
+                w1 = ((cz - az) * (px - cx) + (ax - cx) * (pz - cz)) * inv_d
+                if w1 < -0.02:
+                    continue
+                w2 = 1.0 - w0 - w1
+                if w2 < -0.02:
+                    continue
+                hy = w0 * ay + w1 * by + w2 * cy
+                if hy < min_playable_y:
+                    continue
+                in_recast[rz, c_i] = True
+                key = (rz, c_i)
+                existing = rc_layers.get(key)
+                if existing is None:
+                    rc_layers[key] = [hy]
+                elif all(abs(v - hy) > 0.35 for v in existing):
+                    existing.append(hy)
+
+    pad_st = np.pad(is_stair_cell, 1, mode="constant", constant_values=False)
+    near_stair = is_stair_cell | pad_st[:-2, 1:-1] | pad_st[2:, 1:-1] | pad_st[1:-1, :-2] | pad_st[1:-1, 2:]
+    is_stair_core = is_stair_ramp_core | (near_stair & in_recast)
+
+    nav_seed = in_recast | is_stair_ramp_core
+    if require_near_nav_for_road:
+        pad_rn = np.pad(nav_seed, 1, mode="constant", constant_values=False)
+        near_nav = (
+            nav_seed
+            | pad_rn[:-2, 1:-1] | pad_rn[2:, 1:-1] | pad_rn[1:-1, :-2] | pad_rn[1:-1, 2:]
+            | pad_rn[:-2, :-2] | pad_rn[:-2, 2:] | pad_rn[2:, :-2] | pad_rn[2:, 2:]
+        )
+        road_bridge_mask = is_road_cell & near_nav
+    else:
+        road_bridge_mask = is_road_cell
+
+    aux_ys, aux_xs = np.nonzero(is_stair_ramp_core | road_bridge_mask)
+    for idx_k in range(len(aux_ys)):
+        rz = int(aux_ys[idx_k])
+        c_i = int(aux_xs[idx_k])
+        ay_val = float(aux_h[rz, c_i])
+        if ay_val < min_playable_y:
+            continue
+        key = (rz, c_i)
+        existing = rc_layers.get(key)
+        if existing is None:
+            rc_layers[key] = [ay_val]
+        elif all(abs(v - ay_val) > 0.75 for v in existing):
+            existing.append(ay_val)
+
+    has_layer = np.zeros((rows, cols), dtype=bool)
+    layer_min = np.full((rows, cols), 999.0, dtype=np.float32)
+    layer_max = np.full((rows, cols), -999.0, dtype=np.float32)
+    cell_layers: Dict[Tuple[int, int], Tuple[float, ...]] = {}
+    cell_reasons: Dict[Tuple[int, int], List[int]] = {}
+    for key, vals in rc_layers.items():
+        vals.sort()
+        tup = tuple(vals)
+        cell_layers[key] = tup
+        cell_reasons[key] = [0] * len(tup)
+        rz, c_i = key
+        has_layer[rz, c_i] = True
+        layer_min[rz, c_i] = vals[0]
+        layer_max[rz, c_i] = vals[-1]
+
+    if cell_layers:
+        global_min_y = float(layer_min[has_layer].min())
+        global_max_y = float(layer_max[has_layer].max())
+    else:
+        global_min_y, global_max_y = -10.0, 20.0
+
+    seg_pad2 = (cell_m * 0.65) ** 2
+    for obs_kind, verts, tris in obstacle_meshes:
+        if len(verts) == 0 or len(tris) == 0:
+            continue
+        if (
+            float(verts[:, 0].max()) < hf_min_x
+            or float(verts[:, 0].min()) > hf_max_x
+            or float(verts[:, 2].max()) < hf_min_z
+            or float(verts[:, 2].min()) > hf_max_z
+            or float(verts[:, 1].max()) <= global_min_y + 0.38
+            or float(verts[:, 1].min()) >= global_max_y + 1.52
+        ):
+            continue
+        bit = 1 if obs_kind == "rock" else 2
+        v0 = verts[tris[:, 0]]
+        v1 = verts[tris[:, 1]]
+        v2 = verts[tris[:, 2]]
+        t_min_x = np.minimum(np.minimum(v0[:, 0], v1[:, 0]), v2[:, 0])
+        t_max_x = np.maximum(np.maximum(v0[:, 0], v1[:, 0]), v2[:, 0])
+        t_min_z = np.minimum(np.minimum(v0[:, 2], v1[:, 2]), v2[:, 2])
+        t_max_z = np.maximum(np.maximum(v0[:, 2], v1[:, 2]), v2[:, 2])
+        t_min_y_arr = np.minimum(np.minimum(v0[:, 1], v1[:, 1]), v2[:, 1])
+        t_max_y_arr = np.maximum(np.maximum(v0[:, 1], v1[:, 1]), v2[:, 1])
+        keep = (
+            (t_max_x >= hf_min_x)
+            & (t_min_x <= hf_max_x)
+            & (t_max_z >= hf_min_z)
+            & (t_min_z <= hf_max_z)
+            & (t_max_y_arr > global_min_y + 0.38)
+            & (t_min_y_arr < global_max_y + 1.52)
+        )
+        for ti in np.nonzero(keep)[0]:
+            x0 = max(0, int(math.floor((float(t_min_x[ti]) - hf_min_x) / cell_m)))
+            x1 = min(cols - 1, int(math.ceil((float(t_max_x[ti]) - hf_min_x) / cell_m)))
+            z0 = max(0, int(math.floor((float(t_min_z[ti]) - hf_min_z) / cell_m)))
+            z1 = min(rows - 1, int(math.ceil((float(t_max_z[ti]) - hf_min_z) / cell_m)))
+            if not np.any(has_layer[z0 : z1 + 1, x0 : x1 + 1]):
+                continue
+            t_min_y = float(t_min_y_arr[ti])
+            t_max_y = float(t_max_y_arr[ti])
+            sub_min = float(layer_min[z0 : z1 + 1, x0 : x1 + 1].min())
+            sub_max = float(layer_max[z0 : z1 + 1, x0 : x1 + 1].max())
+            if t_max_y <= sub_min + 0.38 or t_min_y >= sub_max + 1.52:
+                continue
+
+            ax, ay, az = float(v0[ti, 0]), float(v0[ti, 1]), float(v0[ti, 2])
+            bx, by, bz = float(v1[ti, 0]), float(v1[ti, 1]), float(v1[ti, 2])
+            cx, cy, cz = float(v2[ti, 0]), float(v2[ti, 1]), float(v2[ti, 2])
+            denom = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz)
+            if abs(denom) < 1e-5:
+                for rz in range(z0, z1 + 1):
+                    pz = hf_min_z + rz * cell_m
+                    for c_i in range(x0, x1 + 1):
+                        if not has_layer[rz, c_i] or is_stair_core[rz, c_i]:
+                            continue
+                        px = hf_min_x + c_i * cell_m
+                        d2 = min(
+                            _point_to_seg_dist2_xz(px, pz, ax, az, bx, bz),
+                            _point_to_seg_dist2_xz(px, pz, bx, bz, cx, cz),
+                            _point_to_seg_dist2_xz(px, pz, cx, cz, ax, az),
+                        )
+                        if d2 > seg_pad2:
+                            continue
+                        lys = cell_layers[(rz, c_i)]
+                        rsn = cell_reasons[(rz, c_i)]
+                        for li, ly in enumerate(lys):
+                            if t_max_y > ly + 0.40 and t_min_y < ly + 1.50:
+                                rsn[li] |= bit
+                continue
+
+            inv_d = 1.0 / denom
+            for rz in range(z0, z1 + 1):
+                pz = hf_min_z + rz * cell_m
+                for c_i in range(x0, x1 + 1):
+                    if not has_layer[rz, c_i] or is_stair_core[rz, c_i]:
+                        continue
+                    px = hf_min_x + c_i * cell_m
+                    w0 = ((bz - cz) * (px - cx) + (cx - bx) * (pz - cz)) * inv_d
+                    if w0 < -0.04:
+                        continue
+                    w1 = ((cz - az) * (px - cx) + (ax - cx) * (pz - cz)) * inv_d
+                    if w1 < -0.04:
+                        continue
+                    w2 = 1.0 - w0 - w1
+                    if w2 < -0.04:
+                        continue
+                    hy = w0 * ay + w1 * by + w2 * cy
+                    lys = cell_layers[(rz, c_i)]
+                    rsn = cell_reasons[(rz, c_i)]
+                    for li, ly in enumerate(lys):
+                        if ly + 0.40 < hy < ly + 1.50:
+                            rsn[li] |= bit
+
+    min_vol_half = cell_m * 0.72
+    for inv_r, b_ctr, b_half in volumes:
+        pad_x = max(0.05, min_vol_half - float(b_half[0])) if b_half[0] < min_vol_half else 0.05
+        pad_z = max(0.05, min_vol_half - float(b_half[2])) if b_half[2] < min_vol_half else 0.05
+        hx_raw, hy_vol, hz_raw = float(b_half[0]), float(b_half[1]), float(b_half[2])
+        hx_pad, hz_pad = hx_raw + pad_x, hz_raw + pad_z
+        # Exact world AABB vertical span without inflating height onto nearby bridges.
+        extent_y = abs(float(inv_r[0, 1])) * hx_pad + abs(float(inv_r[1, 1])) * hy_vol + abs(float(inv_r[2, 1])) * hz_pad
+        vol_max_y = float(b_ctr[1]) + extent_y
+        vol_min_y = float(b_ctr[1]) - extent_y
+        rad_xz = (
+            abs(float(inv_r[0, 0])) * hx_pad
+            + abs(float(inv_r[1, 0])) * hy_vol
+            + abs(float(inv_r[2, 0])) * hz_pad
+        )
+        rad_zz = (
+            abs(float(inv_r[0, 2])) * hx_pad
+            + abs(float(inv_r[1, 2])) * hy_vol
+            + abs(float(inv_r[2, 2])) * hz_pad
+        )
+        c0 = max(0, int(math.floor((float(b_ctr[0]) - rad_xz - hf_min_x) / cell_m)))
+        c1 = min(cols - 1, int(math.ceil((float(b_ctr[0]) + rad_xz - hf_min_x) / cell_m)))
+        r0 = max(0, int(math.floor((float(b_ctr[2]) - rad_zz - hf_min_z) / cell_m)))
+        r1 = min(rows - 1, int(math.ceil((float(b_ctr[2]) + rad_zz - hf_min_z) / cell_m)))
+        if c0 > c1 or r0 > r1 or not np.any(has_layer[r0 : r1 + 1, c0 : c1 + 1]):
+            continue
+        b_cx, b_cy, b_cz = float(b_ctr[0]), float(b_ctr[1]), float(b_ctr[2])
+        r00, r01, r02 = float(inv_r[0, 0]), float(inv_r[0, 1]), float(inv_r[0, 2])
+        r10, r11, r12 = float(inv_r[1, 0]), float(inv_r[1, 1]), float(inv_r[1, 2])
+        r20, r21, r22 = float(inv_r[2, 0]), float(inv_r[2, 1]), float(inv_r[2, 2])
+        for rz in range(r0, r1 + 1):
+            pz = hf_min_z + rz * cell_m
+            dz = pz - b_cz
+            for c_i in range(c0, c1 + 1):
+                if not has_layer[rz, c_i]:
+                    continue
+                on_stair = bool(is_stair_core[rz, c_i])
+                hx = hx_raw if on_stair else hx_pad
+                hz = hz_raw if on_stair else hz_pad
+                px = hf_min_x + c_i * cell_m
+                dx = px - b_cx
+                lys = cell_layers[(rz, c_i)]
+                rsn = cell_reasons[(rz, c_i)]
+                for li, ly in enumerate(lys):
+                    if vol_max_y <= ly + 0.38 or vol_min_y >= ly + 1.55:
+                        continue
+                    dy = (ly + 0.90) - b_cy
+                    if abs(r00 * dx + r01 * dy + r02 * dz) > hx:
+                        continue
+                    if abs(r10 * dx + r11 * dy + r12 * dz) > hy_vol:
+                        continue
+                    if abs(r20 * dx + r21 * dy + r22 * dz) > hz:
+                        continue
+                    rsn[li] |= 4
+
+    for wp in water_planes:
+        wx0, wx1 = float(wp["center"][0] - wp["size"][0] * 0.5), float(wp["center"][0] + wp["size"][0] * 0.5)
+        wz0, wz1 = float(wp["center"][2] - wp["size"][1] * 0.5), float(wp["center"][2] + wp["size"][1] * 0.5)
+        water_cut = float(wp["waterY"]) - 0.12
+        c0 = max(0, int(math.floor((wx0 - hf_min_x) / cell_m)))
+        c1 = min(cols - 1, int(math.ceil((wx1 - hf_min_x) / cell_m)))
+        r0 = max(0, int(math.floor((wz0 - hf_min_z) / cell_m)))
+        r1 = min(rows - 1, int(math.ceil((wz1 - hf_min_z) / cell_m)))
+        for rz in range(r0, r1 + 1):
+            for c_i in range(c0, c1 + 1):
+                if not has_layer[rz, c_i] or is_stair_core[rz, c_i]:
+                    continue
+                lys = cell_layers[(rz, c_i)]
+                rsn = cell_reasons[(rz, c_i)]
+                for li, ly in enumerate(lys):
+                    if ly < water_cut:
+                        rsn[li] |= 8
+
+    free_layers: Dict[Tuple[int, int], List[Tuple[int, float]]] = {}
+    blocked_rock = np.zeros((rows, cols), dtype=bool)
+    blocked_prop = np.zeros((rows, cols), dtype=bool)
+    blocked_vol = np.zeros((rows, cols), dtype=bool)
+    for key, lys in cell_layers.items():
+        rsn = cell_reasons[key]
+        avail = [(li, ly) for li, (ly, rmask) in enumerate(zip(lys, rsn)) if rmask == 0]
+        if avail:
+            free_layers[key] = avail
+        else:
+            rz, c_i = key
+            best_i = min(range(len(lys)), key=lambda idx_l: abs(lys[idx_l] - float(heights[rz, c_i])))
+            rmask = rsn[best_i]
+            if rmask & 1:
+                blocked_rock[rz, c_i] = True
+            if rmask & 2:
+                blocked_prop[rz, c_i] = True
+            if rmask & 4:
+                blocked_vol[rz, c_i] = True
+
+    out_heights = heights.copy()
+    global_seen: Set[Tuple[int, int, int]] = set()
+    best_comp = np.zeros((rows, cols), dtype=bool)
+    best_vis_y: Dict[Tuple[int, int], float] = {}
+    best_score = -1.0
+
+    def find_seed_cell(sx: float, sz: float, ty: float) -> Optional[Tuple[int, int, int, float]]:
+        sc0 = max(0, min(cols - 1, int(round((sx - hf_min_x) / cell_m))))
+        sr0 = max(0, min(rows - 1, int(round((sz - hf_min_z) / cell_m))))
+        for max_dh in (1.5, 1e9):
+            for rad in range(0, 16):
+                best_cand = None
+                best_dist = 1e9
+                for dr in range(-rad, rad + 1):
+                    for dc in range(-rad, rad + 1):
+                        if rad > 0 and abs(dr) != rad and abs(dc) != rad:
+                            continue
+                        nr, nc = sr0 + dr, sc0 + dc
+                        avail_n = free_layers.get((nr, nc))
+                        if not avail_n:
+                            continue
+                        cands = [pair for pair in avail_n if abs(pair[1] - ty) <= max_dh]
+                        if not cands:
+                            continue
+                        li, ly = min(cands, key=lambda pair: abs(pair[1] - ty))
+                        d = dr * dr + dc * dc + abs(ly - ty) * 0.5
+                        if d < best_dist:
+                            best_dist = d
+                            best_cand = (nc, nr, li, ly)
+                if best_cand is not None:
+                    return best_cand
+        return None
+
+    ps_c = max(0, min(cols - 1, int(round((float(ps_th[0]) - hf_min_x) / cell_m))))
+    ps_r = max(0, min(rows - 1, int(round((float(ps_th[2]) - hf_min_z) / cell_m))))
+
+    for seed_idx, (sx, sz, ty) in enumerate(seed_points):
+        if single_seed_mode and seed_idx > 0:
+            break
+        start = find_seed_cell(sx, sz, ty)
+        if start is None:
+            continue
+        sc0, sr0, li0, ly0 = start
+        if (sc0, sr0, li0) in global_seen:
+            continue
+        comp = np.zeros((rows, cols), dtype=bool)
+        vis_y: Dict[Tuple[int, int], float] = {}
+        q: deque[Tuple[int, int, int, float]] = deque([(sc0, sr0, li0, ly0)])
+        global_seen.add((sc0, sr0, li0))
+        comp[sr0, sc0] = True
+        vis_y[(sr0, sc0)] = ly0
+        cnt = 0
+        while q:
+            cc, cr, _cli, cy = q.popleft()
+            cnt += 1
+            for dc, dr in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                nc, nr = cc + dc, cr + dr
+                avail_n = free_layers.get((nr, nc))
+                if not avail_n:
+                    continue
+                lim = step_stair if (is_stair_core[nr, nc] or is_stair_core[cr, cc]) else step_base
+                nli, ny = min(avail_n, key=lambda pair: abs(pair[1] - cy))
+                if abs(ny - cy) > lim:
+                    continue
+                if (nc, nr, nli) in global_seen:
+                    continue
+                global_seen.add((nc, nr, nli))
+                q.append((nc, nr, nli, ny))
+                comp[nr, nc] = True
+                if (nr, nc) not in vis_y:
+                    vis_y[(nr, nc)] = ny
+
+        ps_target_y = float(ps_ground_y) if ps_ground_y is not None else float(ps_th[1])
+        road_hits = sum(
+            1
+            for (rr, cc), vy in vis_y.items()
+            if is_road_cell[rr, cc] and abs(vy - float(aux_h[rr, cc])) <= 1.2
+        )
+        stair_hits = sum(
+            1
+            for (rr, cc), vy in vis_y.items()
+            if is_stair_core[rr, cc] and abs(vy - float(aux_h[rr, cc])) <= 1.5
+        )
+        ps_hit = 0
+        for dr in range(-2, 3):
+            for dc in range(-2, 3):
+                vy = vis_y.get((ps_r + dr, ps_c + dc))
+                if vy is not None and abs(vy - ps_target_y) <= 1.5:
+                    ps_hit = 1
+                    break
+            if ps_hit:
+                break
+        npc_hits = 0
+        for npt in real_npcs_th:
+            nr = int(round((float(npt[2]) - hf_min_z) / cell_m))
+            nc = int(round((float(npt[0]) - hf_min_x) / cell_m))
+            vy_n = vis_y.get((nr, nc))
+            if vy_n is not None and abs(vy_n - (float(npt[1]) - npc_ground_offset)) <= 2.0:
+                npc_hits += 1
+        score = ps_hit * 25000 + npc_hits * 1200 + road_hits * 8 + stair_hits * 120 + min(cnt, 12000)
+        if score > best_score:
+            best_score = score
+            best_comp = comp
+            best_vis_y = vis_y
+        if single_seed_mode:
+            break
+
+    for (rz, c_i), vy in best_vis_y.items():
+        out_heights[rz, c_i] = vy
+
+    return {
+        "walkable": best_comp,
+        "heights": out_heights,
+        "in_recast": in_recast,
+        "is_stair_core": is_stair_core,
+        "blocked_rock": blocked_rock,
+        "blocked_prop": blocked_prop,
+        "blocked_vol": blocked_vol,
+    }
 
 
 def extract_recast_navmesh_tris(
@@ -2758,8 +3235,13 @@ def run_collision_only(proof_dir: Path) -> None:
     nav_tris = extract_recast_navmesh_tris(pak, map_p_key, origin_offset_m)
     vol_s2 = extract_ue_volume_boxes(pak, map_s2_key, origin_offset_m, ("BlockingVolume",))
     vol_p = extract_ue_volume_boxes(pak, map_p_key, origin_offset_m, ("NavModifierVolume",))
+    nocollision_ids = extract_nocollision_actor_ids(pak, map_s2_key)
     all_volumes = vol_s2
-    print(f"[VOLUMES] Loaded {len(vol_s2)} LV_25_S2 BlockingVolumes (applied) + {len(vol_p)} LV_25_P NavModifierVolumes (via RecastNavMesh)")
+    print(
+        f"[VOLUMES] Loaded {len(vol_s2)} LV_25_S2 BlockingVolumes (applied), "
+        f"{len(nocollision_ids)} NoCollision actors excluded, "
+        f"+ {len(vol_p)} LV_25_P NavModifierVolumes (via RecastNavMesh)"
+    )
 
     # 2. Load local mesh geometry from existing GLBs (strictly read-only!)
     glb_cache: Dict[str, Tuple[np.ndarray, np.ndarray]] = {}
@@ -2784,14 +3266,10 @@ def run_collision_only(proof_dir: Path) -> None:
     hf_max_z = round(hf_min_z + (rows - 1) * cell_m, 3)
 
     heights = np.full((rows, cols), -999.0, dtype=np.float32)
+    aux_h = np.full((rows, cols), -999.0, dtype=np.float32)
     is_stair_cell = np.zeros((rows, cols), dtype=bool)
+    is_stair_ramp_core = np.zeros((rows, cols), dtype=bool)
     is_road_cell = np.zeros((rows, cols), dtype=bool)
-    in_recast = np.zeros((rows, cols), dtype=bool)
-    nav_h_matched = np.full((rows, cols), -999.0, dtype=np.float32)
-    rock_min_y = np.full((rows, cols), 999.0, dtype=np.float32)
-    rock_max_y = np.full((rows, cols), -999.0, dtype=np.float32)
-    prop_min_y = np.full((rows, cols), 999.0, dtype=np.float32)
-    prop_max_y = np.full((rows, cols), -999.0, dtype=np.float32)
 
     def rasterize_floor(verts: np.ndarray, tris: np.ndarray, mark_stair: bool = False, mark_road: bool = False) -> None:
         if len(verts) == 0 or len(tris) == 0:
@@ -2834,78 +3312,24 @@ def run_collision_only(proof_dir: Path) -> None:
                         heights[rz, c_i] = hy
                     if mark_stair:
                         is_stair_cell[rz, c_i] = True
+                        if hy > aux_h[rz, c_i]:
+                            aux_h[rz, c_i] = hy
                     if mark_road:
                         is_road_cell[rz, c_i] = True
+                        if hy > aux_h[rz, c_i]:
+                            aux_h[rz, c_i] = hy
 
-    def rasterize_obstacle(verts: np.ndarray, tris: np.ndarray, min_arr: np.ndarray, max_arr: np.ndarray, pad_m: float = 0.0) -> None:
-        if len(verts) == 0 or len(tris) == 0:
-            return
-        if (
-            float(verts[:, 0].max()) + pad_m < hf_min_x
-            or float(verts[:, 0].min()) - pad_m > hf_max_x
-            or float(verts[:, 2].max()) + pad_m < hf_min_z
-            or float(verts[:, 2].min()) - pad_m > hf_max_z
-        ):
-            return
-        v0 = verts[tris[:, 0]]
-        v1 = verts[tris[:, 1]]
-        v2 = verts[tris[:, 2]]
-        # Rasterize ALL triangles (both top and side faces!) to capture full 3D obstacle silhouette
-        for ti in range(len(tris)):
-            ax, ay, az = float(v0[ti, 0]), float(v0[ti, 1]), float(v0[ti, 2])
-            bx, by, bz = float(v1[ti, 0]), float(v1[ti, 1]), float(v1[ti, 2])
-            cx, cy, cz = float(v2[ti, 0]), float(v2[ti, 1]), float(v2[ti, 2])
-            if max(ax, bx, cx) + pad_m < hf_min_x or min(ax, bx, cx) - pad_m > hf_max_x or max(az, bz, cz) + pad_m < hf_min_z or min(az, bz, cz) - pad_m > hf_max_z:
-                continue
-            x0 = max(0, int(math.floor((min(ax, bx, cx) - pad_m - hf_min_x) / cell_m)))
-            x1 = min(cols - 1, int(math.ceil((max(ax, bx, cx) + pad_m - hf_min_x) / cell_m)))
-            z0 = max(0, int(math.floor((min(az, bz, cz) - pad_m - hf_min_z) / cell_m)))
-            z1 = min(rows - 1, int(math.ceil((max(az, bz, cz) + pad_m - hf_min_z) / cell_m)))
-            denom = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz)
-            t_min_y = min(ay, by, cy)
-            t_max_y = max(ay, by, cy)
-            if abs(denom) < 1e-5:
-                # Nearly vertical triangle: stamp its projected XZ segment cells!
-                for rz in range(z0, z1 + 1):
-                    for c_i in range(x0, x1 + 1):
-                        if t_min_y < min_arr[rz, c_i]:
-                            min_arr[rz, c_i] = t_min_y
-                        if t_max_y > max_arr[rz, c_i]:
-                            max_arr[rz, c_i] = t_max_y
-                continue
-            inv_d = 1.0 / denom
-            eps = -0.05 if pad_m == 0.0 else -0.18
-            for rz in range(z0, z1 + 1):
-                pz = hf_min_z + rz * cell_m
-                for c_i in range(x0, x1 + 1):
-                    px = hf_min_x + c_i * cell_m
-                    w0 = ((bz - cz) * (px - cx) + (cx - bx) * (pz - cz)) * inv_d
-                    if w0 < eps:
-                        continue
-                    w1 = ((cz - az) * (px - cx) + (ax - cx) * (pz - cz)) * inv_d
-                    if w1 < eps:
-                        continue
-                    w2 = 1.0 - w0 - w1
-                    if w2 < eps:
-                        continue
-                    hy = w0 * ay + w1 * by + w2 * cy
-                    if hy < min_arr[rz, c_i]:
-                        min_arr[rz, c_i] = hy
-                    if hy > max_arr[rz, c_i]:
-                        max_arr[rz, c_i] = hy
-
-    # 4. Rasterize ONLY genuine walkable floors: Landscape + JHCliff_GrassTops + JHRoad + Stairs/Bridges!
+    # 4. Rasterize walkable floors & collect solid static obstacle meshes (honoring UE4 NoCollision).
     rasterize_floor(ls_pos, ls_tris)
     valid_h = heights > -900.0
     fallback_h = float(np.median(heights[valid_h])) if np.any(valid_h) else 0.0
     heights[~valid_h] = fallback_h
 
-    building_footprints_xz: List[Tuple[float, float, float, float]] = []
     rock_actor_count = 0
     prop_actor_count = 0
+    obstacle_meshes: List[Tuple[str, np.ndarray, np.ndarray]] = []
+    blocked_bldg = np.zeros((rows, cols), dtype=bool)
 
-    # Solid sloped central stair ramp for SM_jzc_taijie002 (climb X: +1->-1, width Z inset to [-0.55..+0.55]!)
-    # Prevents 1cm riser cracks & never touches flanking boulders outside the central stone steps!
     STAIR_RAMP_V = np.array(
         [
             [1.05, 0.0, -0.55],
@@ -2916,9 +3340,10 @@ def run_collision_only(proof_dir: Path) -> None:
         dtype=np.float32,
     )
     STAIR_RAMP_T = np.array([[0, 1, 2], [0, 2, 3]], dtype=np.uint32)
-    is_stair_ramp_core = np.zeros((rows, cols), dtype=bool)
 
     for act in scene["staticActors"]:
+        if act["id"] in nocollision_ids:
+            continue
         slot = act["meshSlot"]
         mdef = scene["meshes"].get(slot)
         if not mdef:
@@ -2938,7 +3363,6 @@ def run_collision_only(proof_dir: Path) -> None:
             rasterize_floor(wv, t_loc, mark_stair=True, mark_road=False)
             if "taijie" in slot.lower():
                 rwv = (STAIR_RAMP_V * scl_arr) @ rot_m.T + pos_arr
-                # Rasterize solid smooth ramp directly into heights + is_stair_ramp_core!
                 v0_r, v1_r, v2_r = rwv[STAIR_RAMP_T[:, 0]], rwv[STAIR_RAMP_T[:, 1]], rwv[STAIR_RAMP_T[:, 2]]
                 for ti in range(len(STAIR_RAMP_T)):
                     ax, ay, az = float(v0_r[ti, 0]), float(v0_r[ti, 1]), float(v0_r[ti, 2])
@@ -2968,23 +3392,19 @@ def run_collision_only(proof_dir: Path) -> None:
                             hy = w0 * ay + w1 * by + w2 * cy
                             if hy > heights[rz, c_i]:
                                 heights[rz, c_i] = hy
+                            if hy > aux_h[rz, c_i]:
+                                aux_h[rz, c_i] = hy
                             is_stair_cell[rz, c_i] = True
                             is_stair_ramp_core[rz, c_i] = True
         else:
             obs_kind = classify_obstacle_slot(slot, cat)
-            if obs_kind == "building":
-                bx0, bx1 = float(wv[:, 0].min()) + 0.45, float(wv[:, 0].max()) - 0.45
-                bz0, bz1 = float(wv[:, 2].min()) + 0.45, float(wv[:, 2].max()) - 0.45
-                if bx1 > bx0 and bz1 > bz0:
-                    building_footprints_xz.append((bx0, bx1, bz0, bz1))
-            elif obs_kind == "rock":
+            if obs_kind == "rock":
                 rock_actor_count += 1
-                rasterize_obstacle(wv, t_loc, rock_min_y, rock_max_y, pad_m=0.0)
+                obstacle_meshes.append((obs_kind, wv, t_loc))
             elif obs_kind == "prop":
                 prop_actor_count += 1
-                rasterize_obstacle(wv, t_loc, prop_min_y, prop_max_y, pad_m=0.0)
+                obstacle_meshes.append((obs_kind, wv, t_loc))
 
-    # Rasterize ONLY BP_Lu_JN road batches (`JHRoad_*`) into walkable floors (NOT vertical JHCliff walls!)
     for batch in scene["instancedBatches"]:
         slot = batch["meshSlot"]
         if not slot.startswith("JHRoad_"):
@@ -3000,163 +3420,43 @@ def run_collision_only(proof_dir: Path) -> None:
             wv = (v_loc * np.array(tf[7:10], dtype=np.float32)) @ rot_m.T + np.array(tf[0:3], dtype=np.float32)
             rasterize_floor(wv, t_loc, mark_stair=False, mark_road=True)
 
-    # 5. Rasterize decoded UE4 RecastNavMesh triangles (`hy >= -1.8m`, rejecting building roofs & boulder tops!)
-    gx_arr = hf_min_x + np.arange(cols, dtype=np.float64)[None, :] * cell_m
-    gz_arr = hf_min_z + np.arange(rows, dtype=np.float64)[:, None] * cell_m
-
-    blocked_bldg = np.zeros((rows, cols), dtype=bool)
-    for bx0, bx1, bz0, bz1 in building_footprints_xz:
-        blocked_bldg |= (gx_arr >= bx0) & (gx_arr <= bx1) & (gz_arr >= bz0) & (gz_arr <= bz1) & (~is_stair_cell)
-
-    for a, b, c in nav_tris:
-        ax, ay, az = float(a[0]), float(a[1]), float(a[2])
-        bx, by, bz = float(b[0]), float(b[1]), float(b[2])
-        cx, cy, cz = float(c[0]), float(c[1]), float(c[2])
-        if max(ay, by, cy) < -1.8:
-            continue
-        if max(ax, bx, cx) < hf_min_x or min(ax, bx, cx) > hf_max_x or max(az, bz, cz) < hf_min_z or min(az, bz, cz) > hf_max_z:
-            continue
-        x0 = max(0, int(math.floor((min(ax, bx, cx) - hf_min_x) / cell_m)))
-        x1 = min(cols - 1, int(math.ceil((max(ax, bx, cx) - hf_min_x) / cell_m)))
-        z0 = max(0, int(math.floor((min(az, bz, cz) - hf_min_z) / cell_m)))
-        z1 = min(rows - 1, int(math.ceil((max(az, bz, cz) - hf_min_z) / cell_m)))
-        denom = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz)
-        if abs(denom) < 1e-7:
-            continue
-        inv_d = 1.0 / denom
-        for rz in range(z0, z1 + 1):
-            pz = hf_min_z + rz * cell_m
-            for c_i in range(x0, x1 + 1):
-                if blocked_bldg[rz, c_i]:
-                    continue
-                px = hf_min_x + c_i * cell_m
-                w0 = ((bz - cz) * (px - cx) + (cx - bx) * (pz - cz)) * inv_d
-                if w0 < -0.02:
-                    continue
-                w1 = ((cz - az) * (px - cx) + (ax - cx) * (pz - cz)) * inv_d
-                if w1 < -0.02:
-                    continue
-                w2 = 1.0 - w0 - w1
-                if w2 < -0.02:
-                    continue
-                hy = w0 * ay + w1 * by + w2 * cy
-                if hy < -1.8:
-                    continue
-                # Reject isolated Recast polygons sitting on top of a decorative boulder (`rock_max_y` > floor + 0.30)!
-                fh = float(heights[rz, c_i])
-                if (not is_stair_cell[rz, c_i]) and (not is_road_cell[rz, c_i]) and rock_max_y[rz, c_i] > -900.0 and hy > fh + 0.95 and abs(hy - float(rock_max_y[rz, c_i])) < 0.75:
-                    continue
-                in_recast[rz, c_i] = True
-                prev_nh = float(nav_h_matched[rz, c_i])
-                if prev_nh <= -900.0:
-                    nav_h_matched[rz, c_i] = hy
-                elif fh > -1.8:
-                    # Prefer Recast triangle matching local floor tier (never jump onto +5.8m cliff overhang above +4.0m road!)
-                    if abs(hy - fh) < abs(prev_nh - fh):
-                        nav_h_matched[rz, c_i] = hy
-                elif hy > prev_nh:
-                    nav_h_matched[rz, c_i] = hy
-
-    # Adopt exact UE4 RecastNavMesh elevation on stair corridors, landings & walkable paths where floor had a <1m seam!
-    # Never let an under-cliff Recast triangle (-0.9m) pull down a real stair ramp!
-    nav_has_h = in_recast & (nav_h_matched > -900.0)
-    adopt_nav = nav_has_h & (
-        (is_stair_cell & (np.abs(nav_h_matched - heights) <= 0.85))
-        | ((~is_stair_ramp_core) & (heights < -1.8))
-        | (np.abs(nav_h_matched - heights) <= 0.65)
+    # 5. Solve 3D-layered UE4 RecastNavMesh + per-triangle torso obstacles + wall-only BlockingVolumes.
+    sp_anc = scene["anchors"]["spawn"]
+    npc_pts = [n["pos"] for n in scene["anchors"]["npcs"]]
+    solved = solve_layered_walkable_heightfield(
+        rows=rows,
+        cols=cols,
+        hf_min_x=hf_min_x,
+        hf_max_x=hf_max_x,
+        hf_min_z=hf_min_z,
+        hf_max_z=hf_max_z,
+        cell_m=cell_m,
+        heights=heights,
+        aux_h=aux_h,
+        is_stair_cell=is_stair_cell,
+        is_stair_ramp_core=is_stair_ramp_core,
+        is_road_cell=is_road_cell,
+        nav_tris=nav_tris,
+        obstacle_meshes=obstacle_meshes,
+        volumes=all_volumes,
+        water_planes=scene["waterPlanes"],
+        min_playable_y=-2.6,
+        step_base=0.62,
+        step_stair=1.05,
+        seed_points=[(float(sp_anc[0]), float(sp_anc[2]), float(sp_anc[1]))],
+        real_npcs_th=npc_pts,
+        ps_th=sp_anc,
+        ps_ground_y=float(sp_anc[1]),
+        npc_ground_offset=0.0,
+        require_near_nav_for_road=True,
+        single_seed_mode=True,
     )
-    heights[adopt_nav] = nav_h_matched[adopt_nav]
-
-    # Narrow stair core: central inset 1.1m stone steps (`is_stair_ramp_core`) OR stair cells confirmed in UE4 RecastNavMesh!
-    pad_st = np.pad(is_stair_cell, 1, mode="constant", constant_values=False)
-    near_stair = is_stair_cell | pad_st[:-2, 1:-1] | pad_st[2:, 1:-1] | pad_st[1:-1, :-2] | pad_st[1:-1, 2:]
-    is_stair_core = is_stair_ramp_core | (near_stair & in_recast)
-
-    # 6. Combine ALL exact UE4 blocking layers!
-    blocked_rock = (rock_max_y > heights + 0.30) & (rock_min_y < heights + 1.80) & (~is_stair_core)
-    blocked_prop = (prop_max_y > heights + 0.30) & (prop_min_y < heights + 1.80) & (~is_stair_core)
-
-    blocked_vol = np.zeros((rows, cols), dtype=bool)
-    for inv_r, b_ctr, b_half in all_volumes:
-        # Ensure thin 4cm BlockingVolume invisible walls never slip between 0.50m cells without pinching 1m stairs!
-        pad_x = max(0.06, 0.22 - float(b_half[0])) if b_half[0] < 0.22 else 0.06
-        pad_z = max(0.06, 0.22 - float(b_half[2])) if b_half[2] < 0.22 else 0.06
-        hx = float(b_half[0]) + pad_x
-        hy = float(b_half[1]) + 0.35
-        hz = float(b_half[2]) + pad_z
-        rad = math.sqrt(hx * hx + hy * hy + hz * hz)
-        c0 = max(0, int(math.floor((b_ctr[0] - rad - hf_min_x) / cell_m)))
-        c1 = min(cols - 1, int(math.ceil((b_ctr[0] + rad - hf_min_x) / cell_m)))
-        r0 = max(0, int(math.floor((b_ctr[2] - rad - hf_min_z) / cell_m)))
-        r1 = min(rows - 1, int(math.ceil((b_ctr[2] + rad - hf_min_z) / cell_m)))
-        if c0 > c1 or r0 > r1:
-            continue
-        sub_x = gx_arr[0, c0 : c1 + 1][None, :]
-        sub_z = gz_arr[r0 : r1 + 1, 0][:, None]
-        sub_y = heights[r0 : r1 + 1, c0 : c1 + 1] + 0.85
-        dx = sub_x - b_ctr[0]
-        dy = sub_y - b_ctr[1]
-        dz = sub_z - b_ctr[2]
-        lx = inv_r[0, 0] * dx + inv_r[0, 1] * dy + inv_r[0, 2] * dz
-        ly = inv_r[1, 0] * dx + inv_r[1, 1] * dy + inv_r[1, 2] * dz
-        lz = inv_r[2, 0] * dx + inv_r[2, 1] * dy + inv_r[2, 2] * dz
-        hit = (np.abs(lx) <= hx) & (np.abs(ly) <= hy) & (np.abs(lz) <= hz) & (~is_stair_core[r0 : r1 + 1, c0 : c1 + 1])
-        blocked_vol[r0 : r1 + 1, c0 : c1 + 1] |= hit
-
-    blocked_water = np.zeros((rows, cols), dtype=bool)
-    for wp in scene["waterPlanes"]:
-        wx0, wx1 = wp["center"][0] - wp["size"][0] * 0.5, wp["center"][0] + wp["size"][0] * 0.5
-        wz0, wz1 = wp["center"][2] - wp["size"][1] * 0.5, wp["center"][2] + wp["size"][1] * 0.5
-        blocked_water |= (gx_arr >= wx0) & (gx_arr <= wx1) & (gz_arr >= wz0) & (gz_arr <= wz1) & (heights < wp["waterY"] - 0.12) & (~is_stair_core)
-
-    # Intersect UE4 RecastNavMesh (+ central stone stair ramps + unblocked painted JHRoad links) with ALL blockers!
-    nav_or_path = in_recast | is_stair_ramp_core | is_road_cell
-    walkable = (
-        valid_h
-        & nav_or_path
-        & (~blocked_rock)
-        & (~blocked_prop)
-        & (~blocked_vol)
-        & (~blocked_bldg)
-        & (~blocked_water)
-        & ((heights >= -1.8) | is_stair_core)
-    )
-
-    # 7. 4-neighbor BFS from spawn so ONLY genuine connected village cells remain walkable!
-    sp_x, _, sp_z = scene["anchors"]["spawn"]
-    sc0 = max(0, min(cols - 1, int(round((sp_x - hf_min_x) / cell_m))))
-    sr0 = max(0, min(rows - 1, int(round((sp_z - hf_min_z) / cell_m))))
-    if not walkable[sr0, sc0]:
-        # Find nearest walkable cell to spawn
-        best_s = None
-        best_d = 1e9
-        for rad in range(1, 16):
-            for dr in range(-rad, rad + 1):
-                for dc in range(-rad, rad + 1):
-                    nr, nc = sr0 + dr, sc0 + dc
-                    if 0 <= nr < rows and 0 <= nc < cols and walkable[nr, nc]:
-                        d = dr * dr + dc * dc
-                        if d < best_d:
-                            best_d = d
-                            best_s = (nc, nr)
-            if best_s:
-                sc0, sr0 = best_s
-                break
-
-    comp = np.zeros((rows, cols), dtype=bool)
-    q: deque[Tuple[int, int]] = deque([(sc0, sr0)])
-    comp[sr0, sc0] = True
-    while q:
-        cc, cr = q.popleft()
-        ch = float(heights[cr, cc])
-        for dc, dr in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            nc, nr = cc + dc, cr + dr
-            if 0 <= nc < cols and 0 <= nr < rows and walkable[nr, nc] and not comp[nr, nc]:
-                step_lim = 0.95 if (is_stair_core[nr, nc] or is_stair_core[cr, cc]) else 0.58
-                if abs(float(heights[nr, nc]) - ch) <= step_lim:
-                    comp[nr, nc] = True
-                    q.append((nc, nr))
-    walkable = comp
+    walkable = solved["walkable"]
+    heights = solved["heights"]
+    is_stair_core = solved["is_stair_core"]
+    blocked_rock = solved["blocked_rock"]
+    blocked_prop = solved["blocked_prop"]
+    blocked_vol = solved["blocked_vol"]
 
     # 8. Verify 14/14 gameplay anchors have >= 0.50m clearance from any blocked boulder/barrel/wall!
     # A cell has >= 0.50m clearance when all 8 immediate 0.50m neighbors are walkable.
@@ -3226,7 +3526,20 @@ def run_collision_only(proof_dir: Path) -> None:
         return [round(wx, 3), sample_y(wx, wz), round(wz, 3)]
 
     anc = scene["anchors"]
-    anc["spawn"] = ensure_clear_anchor(anc["spawn"], "spawn", prefer_road=True)
+    prev_spawn = list(anc["spawn"]) if isinstance(anc.get("spawn"), list) and len(anc["spawn"]) >= 3 else None
+    prev_pb = dict(anc["playableBoundsM"]) if isinstance(anc.get("playableBoundsM"), dict) else None
+
+    def _is_point_walkable(pos: list[float]) -> bool:
+        gx = int(round((float(pos[0]) - hf_min_x) / cell_m))
+        gz = int(round((float(pos[2]) - hf_min_z) / cell_m))
+        if gz < 0 or gz >= walkable.shape[0] or gx < 0 or gx >= walkable.shape[1]:
+            return False
+        return bool(walkable[gz, gx])
+
+    if prev_spawn is not None and _is_point_walkable(prev_spawn):
+        anc["spawn"] = prev_spawn
+    else:
+        anc["spawn"] = ensure_clear_anchor(anc["spawn"], "spawn", prefer_road=True)
     anc["shrine"] = ensure_clear_anchor(anc["shrine"], "shrine")
     anc["banditZone"]["gatePos"] = ensure_clear_anchor(anc["banditZone"]["gatePos"], "banditZone.gatePos", prefer_road=True)
     anc["banditZone"]["center"] = ensure_clear_anchor(anc["banditZone"]["center"], "banditZone.center")
@@ -3237,13 +3550,16 @@ def run_collision_only(proof_dir: Path) -> None:
     for g_item in anc["gatherNodes"]:
         g_item["pos"] = ensure_clear_anchor(g_item["pos"], f"gather:{g_item['id']}")
 
-    wr_ys, wr_xs = np.nonzero(walkable)
-    anc["playableBoundsM"] = {
-        "minX": round(float(hf_min_x + wr_xs.min() * cell_m), 2),
-        "maxX": round(float(hf_min_x + wr_xs.max() * cell_m), 2),
-        "minZ": round(float(hf_min_z + wr_ys.min() * cell_m), 2),
-        "maxZ": round(float(hf_min_z + wr_ys.max() * cell_m), 2),
-    }
+    if prev_pb is not None and all(k in prev_pb for k in ("minX", "maxX", "minZ", "maxZ")):
+        anc["playableBoundsM"] = prev_pb
+    else:
+        wr_ys, wr_xs = np.nonzero(walkable)
+        anc["playableBoundsM"] = {
+            "minX": round(float(hf_min_x + wr_xs.min() * cell_m), 2),
+            "maxX": round(float(hf_min_x + wr_xs.max() * cell_m), 2),
+            "minZ": round(float(hf_min_z + wr_ys.min() * cell_m), 2),
+            "maxZ": round(float(hf_min_z + wr_ys.max() * cell_m), 2),
+        }
 
     # 9. Write compact 0.50m `heightfield.json` (2-decimal heights keep file well under 1.2 MB!)
     hf_json = {
@@ -3361,7 +3677,18 @@ def refresh_landscape_embedded_albedo() -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--proof-dir", type=str, default=str(REPO_ROOT / "tmp_proofs"))
+    parser.add_argument(
+        "--proof-dir",
+        type=str,
+        default=str(
+            Path.home()
+            / ".gemini"
+            / "antigravity"
+            / "brain"
+            / "1f8d1254-7ab6-4fae-9122-49e60cef4872"
+            / "scratch"
+        ),
+    )
     parser.add_argument("--collision-only", action="store_true", help="Rebuild only 0.50m heightfield.json & anchor clearances (never touches textures/meshes)")
     parser.add_argument("--refresh-landscape-tex", action="store_true", help="Refresh embedded landscape_albedo.png inside landscape.glb from textures/landscape_albedo.png")
     args = parser.parse_args()

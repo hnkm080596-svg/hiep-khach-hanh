@@ -6,6 +6,7 @@ import { z } from 'zod'
 import type { SectCombatGaugeSnapshot } from '../../../contracts/sect'
 import type { ElementType } from '../../../foundation/element'
 import {
+  resolveSectWeekBucket,
   tryConsumeDailyChantDayBucket,
   type MartialSectModule,
   type SectModuleDutyContext,
@@ -22,8 +23,6 @@ import {
   DAO_HOA_TRIAL_QUEST_IDS,
 } from './daoHoaCatalog'
 
-const MS_PER_WEEK = 7 * 86_400_000
-
 const REVERSE_ELEMENT_CYCLE: Readonly<Record<ElementType, ElementType>> = {
   metal: 'fire',
   wood: 'metal',
@@ -35,7 +34,8 @@ const REVERSE_ELEMENT_CYCLE: Readonly<Record<ElementType, ElementType>> = {
 export const daoHoaPersistedStateSchema = z
   .object({
     sectElement: z.literal('water'),
-    masteredProfessionCount: z.number().int().min(0).max(5),
+    // Aligned with Unified 6 Six Arts (0..6 mastered arts at >= 100 score).
+    masteredProfessionCount: z.number().int().min(0).max(6),
     jiuHuaPillsBoundCount: z.number().int().min(0),
     martialPathMasteryFlags: z
       .object({
@@ -65,14 +65,17 @@ function buildDaoHoaCombatGauge(state: DaoHoaPersistedState): SectCombatGaugeSna
         : 'dieu_hoa',
     primaryValue: state.masteredProfessionCount,
     secondaryValue: state.jiuHuaPillsBoundCount,
-    capValue: 5,
+    capValue: 6,
     marginValue: state.masteredProfessionCount * 20,
     damageReductionFraction: highResonance ? 0.05 : 0,
     healingEffectivenessMultiplier: state.doanCanLenhActive ? 0.85 : 1,
     critDamagePenaltyFraction: 0,
     skillHpDrainFraction: 0,
     blocksAlcoholConsumables: false,
+    blocksMeatConsumables: false,
     blocksConvoyPk: false,
+    // Decision 3A: Bagua Sheng/Kai Gate enables EXCHANGE_PIANXIANG under high resonance.
+    grantsExchangePianxiang: highResonance,
   }
 }
 
@@ -101,13 +104,10 @@ function handleDaoHoaDuty(
   ctx: SectModuleDutyContext,
 ): SectModuleDutyResult {
   if (dutyId === 'weekly_chore') {
-    const weekBucket =
-      typeof params.utcWeekBucket === 'number'
-        ? Math.trunc(params.utcWeekBucket)
-        : Math.floor(Math.max(0, ctx.wallNowMs) / MS_PER_WEEK)
+    const weekBucket = resolveSectWeekBucket(params, ctx.wallNowMs)
     if (state.lastWeeklyChoreBucket >= weekBucket) return { ok: false, reason: 'weekly_chore_already_done' }
     state.lastWeeklyChoreBucket = weekBucket
-    state.masteredProfessionCount = Math.min(5, state.masteredProfessionCount + 1)
+    state.masteredProfessionCount = Math.min(6, state.masteredProfessionCount + 1)
     return { ok: true, contributionDelta: 120 }
   }
   if (dutyId === 'chant') {
@@ -135,7 +135,7 @@ function handleDaoHoaDuty(
   if (dutyId === 'sync_hundred_arts') {
     const count =
       typeof params.masteredCount === 'number' && Number.isFinite(params.masteredCount)
-        ? Math.max(0, Math.min(5, Math.trunc(params.masteredCount)))
+        ? Math.max(0, Math.min(6, Math.trunc(params.masteredCount)))
         : state.masteredProfessionCount
     state.masteredProfessionCount = count
     return { ok: true }
@@ -150,7 +150,9 @@ export const daoHoaModule: MartialSectModule<DaoHoaPersistedState> = {
   identity: {
     sectId: DAO_HOA_SECT_ID,
     sectElement: 'water',
+    sectNatures: ['yin', 'rou'],
     alignment: 'neutral',
+    availability: 'locked_coming_soon',
     hubZoneId: 'sect_dao_hoa_dao',
     keyNpcIds: [
       'npc_dao_hoa_hoang_duoc_su',
@@ -164,6 +166,7 @@ export const daoHoaModule: MartialSectModule<DaoHoaPersistedState> = {
   heartMethods: {
     cultivationHeartMethodIds: DAO_HOA_CULTIVATION_METHODS.map((m) => m.id),
     combatHeartMethodIds: DAO_HOA_COMBAT_BOXES.map((b) => b.id),
+    canonicalV3ScrollIds: ['dao_hoa_bich_hai_trieu_sinh'],
     sectExclusive: true,
   },
   betrayalPolicy: { rejoinCooldownDays: 7, hostilesOnEnter: true },
@@ -205,6 +208,21 @@ export const daoHoaModule: MartialSectModule<DaoHoaPersistedState> = {
         return parsed.success
           ? buildDaoHoaCombatGauge(parsed.data)
           : buildDaoHoaCombatGauge(daoHoaModule.createDefaultState())
+      },
+    },
+    pianxiangChannelHook: {
+      resolvePianxiangOverride(baseNature, state) {
+        const parsed = daoHoaPersistedStateSchema.safeParse(state)
+        if (!parsed.success || parsed.data.masteredProfessionCount < 1) return baseNature
+        if (baseNature === 'yin') return 'yang'
+        if (baseNature === 'yang') return 'yin'
+        if (baseNature === 'gang') return 'rou'
+        if (baseNature === 'rou') return 'gang'
+        return baseNature
+      },
+      onChannelOpposedStatCheck(casterNeiLi, targetNeiLi) {
+        const ratio = (casterNeiLi - targetNeiLi) / Math.max(20, Math.abs(targetNeiLi) + 20)
+        return Math.round(Math.max(0.75, Math.min(1.35, 1 + ratio * 0.25)) * 1000) / 1000
       },
     },
     elementChannelHook: {

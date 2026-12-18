@@ -88,6 +88,7 @@ const RAW_CHAN_VO_THAT_TIET_SKILLS: readonly CombatSkillDefInput[] = [
     nameKey: 'skills.lang_khong_luc_kiem_chi.name',
     descriptionKey: 'skills.lang_khong_luc_kiem_chi.desc',
     weaponQualification: 'sword',
+    battleStanceId: 'sword_spirit',
     element: 'earth',
     damageType: 'elemental',
     damageComponents: EARTH_SWORD_SPLIT,

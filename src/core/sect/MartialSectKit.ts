@@ -12,15 +12,17 @@ import type { ElementType } from '../foundation/element'
 import type { SectId, SkillId, ZoneId } from '../foundation/ids'
 import type { RealmId } from '../foundation/realm'
 import type { SaveSliceValidationResult } from '../foundation/saveContracts'
+import { utcDayBucket, utcWeekBucket } from '../idle/GameClock'
+import type { PianxiangId } from '../pianxiang/pianxiang'
 
 export type MartialSectId = SectId | null
 
 export type SectAlignment = 'orthodox' | 'unorthodox' | 'neutral'
 
-// Canonical list of 8 narrow ports defined in Architecture Law 6 / Rule A13.
+// Canonical list of 8 narrow ports defined in Architecture Law 6 / Rule A13 (v3.1.1).
 export const MARTIAL_SECT_KIT_PORT_NAMES = [
   'combatGaugeHook',
-  'elementChannelHook',
+  'pianxiangChannelHook',
   'passiveWeightHook',
   'merchantPriceHook',
   'pkComplianceHook',
@@ -31,10 +33,14 @@ export const MARTIAL_SECT_KIT_PORT_NAMES = [
 
 export type MartialSectKitPortName = (typeof MARTIAL_SECT_KIT_PORT_NAMES)[number]
 
+export type SectAvailability = 'live' | 'locked_coming_soon'
+
 export interface SectIdentity {
   readonly sectId: SectId
   readonly sectElement: ElementType
+  readonly sectNatures?: readonly PianxiangId[]
   readonly alignment: SectAlignment
+  readonly availability?: SectAvailability
   readonly hubZoneId: ZoneId
   readonly keyNpcIds: readonly string[]
 }
@@ -50,9 +56,18 @@ export interface SectRankDuty {
   readonly branch?: string
 }
 
+export interface SectV3ScrollCodexEntry {
+  readonly scrollId: string
+  readonly requiredRankIndex: number
+  readonly contributionCost: number
+  readonly requiredBranch?: string
+}
+
 export interface SectHeartMethodGrant {
   readonly cultivationHeartMethodIds: readonly SkillId[]
   readonly combatHeartMethodIds: readonly SkillId[]
+  readonly canonicalV3ScrollIds?: readonly string[]
+  readonly v3CodexScrolls?: readonly SectV3ScrollCodexEntry[]
   readonly sectExclusive: true
 }
 
@@ -65,13 +80,20 @@ export interface SectBetrayalPolicy {
 export interface SectCombatGaugeHook {
   onCombatTick?(dtSeconds: number, state: Record<string, unknown>): void
   onHitResolved?(damageDealt: number, state: Record<string, unknown>): number
+  onAutoDutyClaimed?(period: 'daily' | 'weekly', state: Record<string, unknown>): void
   evaluateCombatGauge?(
     state: Record<string, unknown>,
-    ctx: { readonly satKhi: number; readonly activePassiveWeight: number },
+    ctx: { readonly satKhi: number; readonly activePassiveWeight: number; readonly wallNowMs?: number },
   ): SectCombatGaugeSnapshot
 }
 
-// Port 2: Dynamic Element Override & Channeling Opposed-Stat hook.
+// Port 2: Dynamic 5-Nature Pianxiang Override & Channeling Opposed-Stat hook (v3.1.1).
+export interface SectPianxiangChannelHook {
+  resolvePianxiangOverride?(baseNature: PianxiangId, state: Record<string, unknown>): PianxiangId
+  onChannelOpposedStatCheck?(casterNeiLi: number, targetNeiLi: number): number
+}
+
+// Legacy compatibility alias during M2->M3 transition.
 export interface SectElementChannelHook {
   resolveElementOverride?(baseElement: ElementType, state: Record<string, unknown>): ElementType
   onChannelOpposedStatCheck?(casterSpirit: number, targetSpirit: number): number
@@ -97,6 +119,8 @@ export interface SectPkComplianceHook {
 // Port 6: Offline Chu Thien Settlement hook.
 export interface SectOfflineSettlementContext {
   readonly cultivationId: string
+  readonly mainHeartMethodId?: string | null
+  readonly rankId?: string | null
   readonly satKhi: number
   readonly realmId: RealmId
 }
@@ -123,6 +147,7 @@ export interface SectMarketIntelHook {
 
 export interface MartialSectKitPorts {
   readonly combatGaugeHook?: SectCombatGaugeHook
+  readonly pianxiangChannelHook?: SectPianxiangChannelHook
   readonly elementChannelHook?: SectElementChannelHook
   readonly passiveWeightHook?: SectPassiveWeightHook
   readonly merchantPriceHook?: SectMerchantPriceHook
@@ -136,6 +161,10 @@ export interface SectModuleDutyContext {
   readonly satKhi: number
   readonly wallNowMs: number
   readonly rankId: string | null
+  readonly currentRankIndex?: number
+  readonly contribution?: number
+  readonly availableActivityEnergy?: number
+  readonly ownedV3ScrollIds?: readonly string[]
   readonly unlockedPassiveIds: readonly string[]
   readonly equippedPassiveIds: readonly string[]
 }
@@ -144,6 +173,10 @@ export interface SectModuleDutyResult {
   readonly ok: boolean
   readonly reason?: string
   readonly contributionDelta?: number
+  readonly contributionSpent?: number
+  readonly moodRecoveryDelta?: number
+  readonly activityEnergyCost?: number
+  readonly unlockedV3ScrollId?: string
   readonly unlockedCultivationId?: string
   readonly unlockedCombatKitId?: string
   readonly unlockedPassiveId?: string
@@ -177,7 +210,13 @@ export interface MartialSectModule<TPersisted = Record<string, unknown>> {
   ): SectModuleDutyResult
 }
 
-const MS_PER_UTC_DAY = 86_400_000
+// Resolves canonical Monday 00:00 UTC+0 week bucket across all 5 isolated Rule A13 sect modules.
+export function resolveSectWeekBucket(params: Record<string, unknown>, wallNowMs: number): number {
+  if (typeof params.utcWeekBucket === 'number' && Number.isFinite(params.utcWeekBucket)) {
+    return Math.trunc(params.utcWeekBucket)
+  }
+  return utcWeekBucket(wallNowMs)
+}
 
 // Enforces once-per-UTC-day chant cap across isolated Rule A13 sect modules.
 export function tryConsumeDailyChantDayBucket(
@@ -188,7 +227,7 @@ export function tryConsumeDailyChantDayBucket(
   const dayBucket =
     typeof params.utcDayBucket === 'number' && Number.isFinite(params.utcDayBucket)
       ? Math.trunc(params.utcDayBucket)
-      : Math.floor(Math.max(0, wallNowMs) / MS_PER_UTC_DAY)
+      : utcDayBucket(Math.max(0, wallNowMs))
   if (state.lastDailyChantDayBucket >= dayBucket) {
     return false
   }

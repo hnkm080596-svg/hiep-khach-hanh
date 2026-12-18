@@ -3,6 +3,7 @@
 // with Hau Phat Che Nhan windup amplification (scale * 1.14) and Tu Phuong Hu Thuc inner Taiji ring.
 
 import * as THREE from 'three'
+import { swapWs3dMaterialMap } from './ws3dMaterialPolicy'
 import type { WorldActorVisualState } from '@/core/contracts/worldRuntime'
 import type { Ws3dCoordMapper } from './ws3dProtoSchema'
 import type { Ws3dVfxAssetBank } from './ws3dVfxAssetBank'
@@ -50,6 +51,7 @@ function createNormalGroundMesh(
     opacity: 0,
     depthWrite: false,
     side: THREE.DoubleSide,
+    forceSinglePass: true,
     blending: THREE.NormalBlending,
     toneMapped: false,
   })
@@ -253,11 +255,11 @@ export class Ws3dTaiChiVitalPool {
       n.yinMesh.visible = n.yinFade01 > 0.01
       n.yangMesh.visible = n.yangFade01 > 0.01
       if (n.yinMesh.visible) {
-        if (n.yinMat.map !== yinTex) { n.yinMat.map = yinTex; n.yinMat.needsUpdate = true }
+        if (n.yinMat.map !== yinTex) swapWs3dMaterialMap(n.yinMat, yinTex)
         n.yinMat.opacity = n.yinFade01 * 0.95; n.yinMesh.rotation.set(0, spin, 0); n.yinMesh.scale.setScalar((0.88 + 0.12 * n.yinFade01) * pulse)
       }
       if (n.yangMesh.visible) {
-        if (n.yangMat.map !== yangTex) { n.yangMat.map = yangTex; n.yangMat.needsUpdate = true }
+        if (n.yangMat.map !== yangTex) swapWs3dMaterialMap(n.yangMat, yangTex)
         n.yangMat.opacity = n.yangFade01 * 0.95; n.yangMesh.rotation.set(0, spin, 0); n.yangMesh.scale.setScalar((0.88 + 0.12 * n.yangFade01) * pulse)
       }
       n.root.visible = n.yinMesh.visible || n.yangMesh.visible
@@ -281,7 +283,7 @@ export class Ws3dTaiChiVitalPool {
       slot.mesh.visible = vis
       if (!vis) continue
       anyVisible = true
-      if (slot.material.map !== vitalTex) { slot.material.map = vitalTex; slot.material.needsUpdate = true }
+      if (slot.material.map !== vitalTex) swapWs3dMaterialMap(slot.material, vitalTex)
       if (amp) slot.material.color.setRGB(1.34, 1.26, 1.04)
       else slot.material.color.setHex(0xffffff)
       slot.material.opacity = Math.min(1, slot.fade01 * (amp ? 0.99 : 0.92))
@@ -298,7 +300,7 @@ export class Ws3dTaiChiVitalPool {
     const innerVis = node.completedFade01 > 0.01
     node.innerTaijiMesh.visible = innerVis
     if (innerVis) {
-      if (node.innerTaijiMat.map !== taijiTex) { node.innerTaijiMat.map = taijiTex; node.innerTaijiMat.needsUpdate = true }
+      if (node.innerTaijiMat.map !== taijiTex) swapWs3dMaterialMap(node.innerTaijiMat, taijiTex)
       node.innerTaijiMesh.rotation.set(0, node.elapsedSec * 0.85, 0)
       node.innerTaijiMesh.scale.setScalar(0.92 + 0.08 * node.completedFade01)
       node.innerTaijiMat.opacity = node.completedFade01 * 0.58

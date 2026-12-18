@@ -2,6 +2,7 @@
 
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { z } from 'zod'
 import type { Ws3dAssetCache } from './ws3dAssets'
 import { parseGlbBuffer } from './ws3dOcclusion'
@@ -209,10 +210,12 @@ export class Ws3dVfxAssetBank {
   private readonly textureMetaById = new Map<string, Ws3dVfxTextureEntry>()
   private manifest: Ws3dVfxManifest | null = null
   private manifestPromise: Promise<Ws3dVfxManifest | null> | null = null
+  private onTextureLoaded: ((tex: THREE.Texture) => void) | null = null
   private disposed = false
 
   constructor(assetCache?: Ws3dAssetCache | null) {
     this.assetCache = assetCache ?? null
+    this.gltfLoader.setMeshoptDecoder(MeshoptDecoder)
     this.customFallbackGeos.set('buddha_palm_sky', new THREE.BoxGeometry(0.95, 0.22, 1.25))
     this.customFallbackGeos.set('rock_chunk_gold', new THREE.DodecahedronGeometry(0.22, 0))
     this.customFallbackGeos.set('cyclone_funnel_wide', new THREE.CylinderGeometry(1.0, 0.72, 0.71, 20, 1, true))
@@ -225,6 +228,11 @@ export class Ws3dVfxAssetBank {
     this.customFallbackGeos.set('saber_wave_crescent', new THREE.RingGeometry(0.55, 1.0, 14, 1, -1.25, 2.5).rotateY(Math.PI * 0.5))
     this.customFallbackGeos.set('saber_flurry_arc', new THREE.RingGeometry(0.45, 0.88, 16, 1, -1.25, 2.5).rotateX(-Math.PI / 2))
     this.customFallbackGeos.set('flying_sword_dao', createFallbackFlyingSwordDaoGeometry())
+    this.customFallbackGeos.set('palm_shock_cone', new THREE.ConeGeometry(0.65, 1.4, 16, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.7))
+  }
+
+  public setOnTextureLoaded(cb: ((tex: THREE.Texture) => void) | null): void {
+    this.onTextureLoaded = cb
   }
 
   public preloadCorePack(): void {
@@ -235,21 +243,7 @@ export class Ws3dVfxAssetBank {
       const preloadTexIds = [
         'tex_slash_sword_light', 'tex_slash_sweep_arc', 'tex_slash_daoguang_ribbon',
         'tex_hit_flash_burst', 'tex_hit_spark_cross', 'tex_hit_flashes_7x4',
-        'tex_util_radial_glow', 'tex_util_ink_splash', 'tex_trail_qi_ribbon',
-        'tex_kim_vajra_ring', 'tex_kim_bell_wave', 'tex_kim_shield_hex',
-        'tex_kim_swastika', 'tex_kim_decal_seal',
-        'tex_tho_crater_line', 'tex_fx_caustics_gold', 'tex_fx_fog_dust_8x8',
-        'tex_vd_ink_dissolve_noise', 'tex_vd_cyclone_flow', 'tex_vd_cyclone_smoke',
-        'tex_vd_spin_ribbon', 'tex_vd_sand_powder_2x2', 'tex_vd_sand_smoke',
-        'tex_vd_hit_flashes_3x3', 'tex_vd_hit_shock_burst', 'tex_vd_airflow_ring', 'tex_vd_fluid_wave_lines',
-        'tex_nm_slash_trail_gold', 'tex_nm_fire_blade_aura', 'tex_nm_buddha_script_ring',
-        'tex_nm_earth_fissure_gold', 'tex_nm_x_flash_beam', 'tex_nm_ember_sparks',
-        'tex_nm_swastika_aura', 'tex_nm_lotus_petal',
-        'tex_vd_tai_chi_yinyang', 'tex_vd_taiji_half_yin', 'tex_vd_taiji_half_yang',
-        'tex_vd_bagua_8trigram', 'tex_vd_di_hoa_lotus', 'tex_vd_flying_sword_d',
-        'tex_vd_luu_van_ribbon', 'tex_vd_pha_chieu_vital',
-        'tex_dc_flak_w', 'tex_dc_line_ray_w', 'tex_dc_pale_hook_arc',
-        'tex_dc_electric_absorb', 'tex_dc_thunderball_w', 'tex_dc_shield_ring_w', 'tex_kim_thunder_arc',
+        'tex_util_radial_glow', 'tex_util_ink_splash', 'tex_trail_qi_ribbon', 'tex_util_qinggong_streak',
       ]
       for (const texId of preloadTexIds) this.requestTextureLoad(texId)
     })
@@ -323,6 +317,7 @@ export class Ws3dVfxAssetBank {
         tex.wrapT = isTiling && textureSlot !== 'tex_vd_di_hoa_rays' ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping
         tex.needsUpdate = true
         this.loadedTextures.set(textureSlot, tex)
+        this.onTextureLoaded?.(tex)
       })
   }
 
@@ -356,6 +351,10 @@ export class Ws3dVfxAssetBank {
     return this.fallbackTex
   }
 
+  public getAssetCache(): Ws3dAssetCache | null {
+    return this.assetCache
+  }
+
   public getStats(): { readonly meshPackLoaded: boolean; readonly totalNativeMeshes: number; readonly totalNativeTextures: number } {
     return {
       meshPackLoaded: this.manifest !== null && this.loadedGeos.size > 0,
@@ -378,6 +377,7 @@ export class Ws3dVfxAssetBank {
     this.pendingGeos.clear()
     this.pendingTextures.clear()
     this.textureMetaById.clear()
+    this.onTextureLoaded = null
     this.assetCache?.disposeByPrefix('ws3d_vfx_tex:')
   }
 }

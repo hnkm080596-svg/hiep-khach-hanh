@@ -19,7 +19,6 @@ import type { ProfessionEconomySlice } from '../contracts/professionEconomy'
 import type { SectSlice } from '../contracts/sect'
 import { creditSilver } from '../economy/SilverLedger'
 import type { ZoneId } from '../foundation/ids'
-import type { RealmId } from '../foundation/realm'
 import type { MartialSectRegistry } from '../sect/MartialSectRegistry'
 import { changeSectKillingIntent } from '../sect/MartialSectSystem'
 import type { WorldZoneDef } from '../world/WorldMapContract'
@@ -85,7 +84,7 @@ export function deliverManualConvoy(input: {
   readonly multiplayer: MultiplayerSlice
   readonly equipment: EquipmentSlice
   readonly profession: ProfessionEconomySlice
-  readonly realmId: RealmId
+  readonly selfLucCanSum?: number
   readonly nowMs: number
 }): ConvoyDeliverOutcome {
   const convoy = input.multiplayer.activeConvoy
@@ -107,7 +106,7 @@ export function deliverManualConvoy(input: {
     input.profession.silverLedger,
     rawCargoReward,
     'convoy',
-    input.realmId,
+    input.selfLucCanSum ?? 0,
     input.nowMs,
   )
   input.multiplayer.activeConvoy = null

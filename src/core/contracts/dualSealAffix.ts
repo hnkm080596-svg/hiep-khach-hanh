@@ -20,7 +20,6 @@ const DUAL_SEAL_TRIGGER_EVENTS = [
 ] as const
 
 const dualSealTriggerEventSchema = z.enum(DUAL_SEAL_TRIGGER_EVENTS)
-export type DualSealTriggerEvent = z.infer<typeof dualSealTriggerEventSchema>
 
 const dualSealPayoffSchema = z
   .object({

@@ -1,5 +1,5 @@
-// Data-driven M1 Vo Mon Vo Phai combat skill kit (4 slots: auto, special, agile, ultimate).
-// Includes Wu Xing element tags so M1 players can trigger Sinh and Khac reactions without pathway locks.
+// Data-driven Vo Mon starter combat skill kit (4 slots: auto, special, agile, ultimate).
+// Provides neutral Wuxia starter techniques before joining a Martial Sect.
 
 import { combatSkillDefSchema, type CombatSkillDef, type CombatSkillDefInput, type SkillSlotId } from '../../core/contracts/combat'
 
@@ -17,7 +17,7 @@ const CHINH_KICH_L_VFX = {
   anchorPlane: 'body_25d' as const,
   verticalOffsetPx: -18,
   worldScale: 1.0,
-  audioId: 'q_punch',
+  audioId: 'sfx_fist_strike',
   vfx3d: {
     presetId: 'colong_133_chinh_kich_l',
     meshKind: 'thrust_cone' as const,
@@ -47,7 +47,7 @@ const CAU_QUYEN_R_VFX = {
   anchorPlane: 'body_25d' as const,
   verticalOffsetPx: -18,
   worldScale: 1.05,
-  audioId: 'gl_skill_empty_002',
+  audioId: 'sfx_fist_strike',
   vfx3d: {
     presetId: 'colong_134_cau_quyen_r',
     meshKind: 'slash_arc_wide' as const,
@@ -74,6 +74,7 @@ const RAW_VO_MON_BASIC_SKILLS: readonly CombatSkillDefInput[] = [
     nameKey: 'skills.vo_mon_tam_bo_quyen.name',
     descriptionKey: 'skills.vo_mon_tam_bo_quyen.desc',
     weaponQualification: 'fist',
+    battleStanceId: 'fist_brawler',
     element: 'physical',
     damageType: 'physical',
     damageComponents: [{ kind: 'physical', ratio: 1.0 }],
@@ -87,12 +88,11 @@ const RAW_VO_MON_BASIC_SKILLS: readonly CombatSkillDefInput[] = [
     meleeContactStandoffM: 2.08,
     meleeGapCloseRangeM: 3.2,
     canTriggerReactions: false,
-    scalesWithDaCauQuyen: true,
     comboExecutionMode: 'per_cast_cycle',
-    audioId: 'gl_skill_empty_001',
+    audioId: 'sfx_fist_strike',
     stages: [
       {
-        stageId: 'da_cau_quyen_1',
+        stageId: 'vo_mon_tam_bo_1',
         animKey: 'attack',
         animClipOverride: 'attack_dc_chinh_kich_l',
         targetHurtAnimClip: 'hurt_colong_l1',
@@ -131,7 +131,7 @@ const RAW_VO_MON_BASIC_SKILLS: readonly CombatSkillDefInput[] = [
         vfx: CHINH_KICH_L_VFX,
       },
       {
-        stageId: 'da_cau_quyen_2',
+        stageId: 'vo_mon_tam_bo_2',
         animKey: 'attack',
         animClipOverride: 'attack_dc_cau_quyen_r',
         targetHurtAnimClip: 'hurt_colong_t1',
@@ -170,7 +170,7 @@ const RAW_VO_MON_BASIC_SKILLS: readonly CombatSkillDefInput[] = [
         vfx: CAU_QUYEN_R_VFX,
       },
       {
-        stageId: 'da_cau_quyen_3',
+        stageId: 'vo_mon_tam_bo_3',
         animKey: 'attack',
         animClipOverride: 'attack_dc_tan_phach_3',
         targetHurtAnimClip: 'hurt_colong_l1',
@@ -260,7 +260,7 @@ const RAW_VO_MON_BASIC_SKILLS: readonly CombatSkillDefInput[] = [
     sealElement: 'fire',
     sealStacksToAdd: 2,
     canTriggerReactions: true,
-    audioId: 'gl_skill_empty_003',
+    audioId: 'sfx_palm_qi',
     stages: [
       {
         stageId: 'vo_mon_hoa_chuong_arc',
@@ -282,7 +282,7 @@ const RAW_VO_MON_BASIC_SKILLS: readonly CombatSkillDefInput[] = [
           anchorPlane: 'body_25d',
           verticalOffsetPx: -14,
           worldScale: 1.4,
-          audioId: 'gl_skill_empty_003',
+          audioId: 'sfx_palm_qi',
         },
       },
     ],
@@ -306,7 +306,7 @@ const RAW_VO_MON_BASIC_SKILLS: readonly CombatSkillDefInput[] = [
     sealStacksToAdd: 2,
     canTriggerReactions: true,
     moveSpeedMultiplier: 1.45,
-    audioId: 'q_blade_voice',
+    audioId: 'sfx_qinggong_dash',
     stages: [
       {
         stageId: 'vo_mon_than_phap_dash',
@@ -329,7 +329,7 @@ const RAW_VO_MON_BASIC_SKILLS: readonly CombatSkillDefInput[] = [
           anchorPlane: 'ground_25d',
           verticalOffsetPx: 0,
           worldScale: 1.35,
-          audioId: 'q_blade_voice',
+          audioId: 'sfx_qinggong_dash',
         },
       },
     ],

@@ -6,10 +6,17 @@ import {
   computeGroundDistanceMeters,
   DEFAULT_WORLD_PX_PER_METER,
   resolveStandoffPointFromTarget,
+  WORLD_25D_GROUND_Y_RATIO,
   type CompassDirection,
   type WorldPoint,
 } from '../foundation/spatial25d'
 import type { WorldCollisionWorld, WorldSpatialActor } from './spatial/WorldCollisionWorld'
+import {
+  metersToPx46,
+  px46ToMeters,
+  resolveZonePxPerMeter,
+  worldGroundDistanceMeters,
+} from './spatial/worldCombatMeters'
 
 const OCTANT_DIRECTIONS: Readonly<Record<number, CompassDirection>> = {
   0: 'east',
@@ -23,13 +30,74 @@ const OCTANT_DIRECTIONS: Readonly<Record<number, CompassDirection>> = {
   [-1]: 'north-east',
 }
 
-const BASE_PLAYER_MOVE_SPEED_PX_PER_SEC = 172
-const TANGENT_ANGLES_RAD = [Math.PI / 3, -Math.PI / 3, Math.PI / 2, -Math.PI / 2]
+const COMPASS_CENTER_ANGLE_RAD: Readonly<Record<CompassDirection, number>> = {
+  east: 0,
+  'south-east': Math.PI * 0.25,
+  south: Math.PI * 0.5,
+  'south-west': Math.PI * 0.75,
+  west: Math.PI,
+  'north-west': -Math.PI * 0.75,
+  north: -Math.PI * 0.5,
+  'north-east': -Math.PI * 0.25,
+}
+
+const BASE_PLAYER_MOVE_SPEED_PX_PER_SEC = 212
+export const WALK_TO_RUN_SPEED_THRESHOLD_PX_PER_SEC = 160
+export const ENEMY_WALK_TO_RUN_SPEED_THRESHOLD_PX_PER_SEC = 90
+const FORWARD_TANGENT_ANGLES_RAD = [Math.PI / 3, -Math.PI / 3] as const
+const PERP_SKIRT_ANGLES_RAD = [Math.PI / 2, -Math.PI / 2] as const
+const MAX_PERP_SKIRT_LOCKS = 32
+
+interface ActivePerpSkirtLock {
+  readonly targetX: number
+  readonly targetY: number
+  lastX: number
+  lastY: number
+  readonly blockedAngleRad: number
+  readonly skirtAngleRad: number
+}
+
+const activePerpSkirtByKey = new Map<string, ActivePerpSkirtLock>()
+
+/** Classify locomotion clip strictly by actual movement speed rather than combat stance state. */
+export function resolveLocomotionPoseFromSpeed(
+  actualSpeedPxPerSec: number,
+  thresholdPxPerSec = WALK_TO_RUN_SPEED_THRESHOLD_PX_PER_SEC,
+): 'walk' | 'run' {
+  return actualSpeedPxPerSec >= thresholdPxPerSec ? 'run' : 'walk'
+}
+
+export function compassDirectionToAngleRad(direction: CompassDirection): number {
+  return COMPASS_CENTER_ANGLE_RAD[direction] ?? Math.PI * 0.5
+}
 
 export function angleToWorldDirection(angleRad: number): CompassDirection {
   if (!Number.isFinite(angleRad)) return 'south'
   const octant = Math.round((angleRad * 4) / Math.PI)
   return OCTANT_DIRECTIONS[octant] ?? 'south'
+}
+
+function wrapAnglePi(rad: number): number {
+  let a = rad
+  while (a <= -Math.PI) a += Math.PI * 2
+  while (a > Math.PI) a -= Math.PI * 2
+  return a
+}
+
+/** Apply angular deadband hysteresis around 22.5 deg octant boundaries to prevent facing chatter. */
+export function resolveStableCompassDirection(
+  angleRad: number,
+  currentFacing?: CompassDirection,
+  deadbandRad = 0.09,
+): CompassDirection {
+  if (!Number.isFinite(angleRad)) return currentFacing ?? 'south'
+  if (currentFacing) {
+    const center = COMPASS_CENTER_ANGLE_RAD[currentFacing]
+    if (Math.abs(wrapAnglePi(angleRad - center)) <= Math.PI / 8 + deadbandRad) {
+      return currentFacing
+    }
+  }
+  return angleToWorldDirection(angleRad)
 }
 
 export function velocityToCompassDirection(
@@ -53,16 +121,17 @@ export function computePlayerAgilityMoveProfile(input: {
   readonly speedStat?: number
   readonly skillMoveSpeedMultiplier?: number
 }): PlayerAgilityMoveProfile {
-  const safeDex = Math.max(10, Number.isFinite(input.dexterity) ? input.dexterity! : 10)
-  const safeSpeed = Math.max(20, Number.isFinite(input.speedStat) ? input.speedStat! : 100)
-  const skillMult = Math.max(
-    0.25,
-    Number.isFinite(input.skillMoveSpeedMultiplier) ? input.skillMoveSpeedMultiplier! : 1,
-  )
-
-  const dexLogBonus = Math.log10(safeDex / 10) * 0.22
-  const speedBonus = Math.max(-0.2, (safeSpeed - 100) * 0.0025)
-  const moveSpeedMultiplier = Math.min(2.4, Math.max(0.25, (1 + dexLogBonus + speedBonus) * skillMult))
+  const hasExplicitMult =
+    typeof input.skillMoveSpeedMultiplier === 'number' && Number.isFinite(input.skillMoveSpeedMultiplier)
+  let rawMult: number
+  if (hasExplicitMult) {
+    // V3 UnitStatAssembler already folds shenFa, mount, and speed modifiers into moveSpeedMultiplier once.
+    rawMult = input.skillMoveSpeedMultiplier!
+  } else {
+    const safeDex = Math.max(10, Number.isFinite(input.dexterity) ? input.dexterity! : 10)
+    rawMult = 1 + Math.min(0.35, safeDex / 3000)
+  }
+  const moveSpeedMultiplier = Math.min(2.4, Math.max(0.25, rawMult))
   const agilityNormalizedRatio = Math.min(1, Math.max(0, (moveSpeedMultiplier - 1) / 1.4))
   return {
     moveSpeedMultiplier,
@@ -79,10 +148,11 @@ export function stepActorMoveVector(
   dtSeconds: number,
   collisionWorld: WorldCollisionWorld,
   padding = 14,
+  currentFacing?: CompassDirection,
 ): { readonly moved: boolean; readonly facing: CompassDirection; readonly aimAngleRad: number } {
   const len = Math.hypot(dx, dy)
   if (len <= 1e-4 || speedPxPerSec <= 0 || dtSeconds <= 0) {
-    return { moved: false, facing: 'south', aimAngleRad: 0 }
+    return { moved: false, facing: currentFacing ?? 'south', aimAngleRad: 0 }
   }
   const ndx = dx / len
   const ndy = dy / len
@@ -99,9 +169,155 @@ export function stepActorMoveVector(
   const angle = Math.atan2(ndy, ndx)
   return {
     moved: Math.hypot(next.x - prevX, next.y - prevY) >= 0.15,
-    facing: angleToWorldDirection(angle),
+    facing: resolveStableCompassDirection(angle, currentFacing),
     aimAngleRad: angle,
   }
+}
+
+function tryContinueLockedPerpSkirt(input: {
+  readonly cacheKey: string
+  readonly pos: WorldPoint
+  readonly prevX: number
+  readonly prevY: number
+  readonly steerTarget: WorldPoint
+  readonly stepPx: number
+  readonly padding: number
+  readonly collisionWorld: WorldCollisionWorld
+}): WorldPoint | null {
+  const { cacheKey, pos, prevX, prevY, steerTarget, stepPx, padding, collisionWorld } = input
+  const lock = activePerpSkirtByKey.get(cacheKey)
+  if (!lock) return null
+  const sameTarget = Math.hypot(steerTarget.x - lock.targetX, steerTarget.y - lock.targetY) <= 20
+  const contiguousPos = Math.hypot(prevX - lock.lastX, prevY - lock.lastY) <= 2
+  const probeDist = Math.max(stepPx, 8)
+  const wallCleared = !collisionWorld.isPointBlocked(
+    prevX + Math.cos(lock.blockedAngleRad) * probeDist,
+    prevY + Math.sin(lock.blockedAngleRad) * probeDist,
+    padding,
+  )
+  if (!sameTarget || !contiguousPos || wallCleared) {
+    activePerpSkirtByKey.delete(cacheKey)
+    return null
+  }
+  const alt = collisionWorld.clampWalkableStep(
+    pos,
+    { x: prevX + Math.cos(lock.skirtAngleRad) * stepPx, y: prevY + Math.sin(lock.skirtAngleRad) * stepPx },
+    padding,
+  )
+  if (Math.hypot(alt.x - prevX, alt.y - prevY) >= stepPx * 0.25) {
+    lock.lastX = alt.x
+    lock.lastY = alt.y
+    return alt
+  }
+  activePerpSkirtByKey.delete(cacheKey)
+  return null
+}
+
+function tryForwardTangentRecovery(input: {
+  readonly pos: WorldPoint
+  readonly prevX: number
+  readonly prevY: number
+  readonly initialNext: WorldPoint
+  readonly steerTarget: WorldPoint
+  readonly angle: number
+  readonly stepPx: number
+  readonly padding: number
+  readonly collisionWorld: WorldCollisionWorld
+}): WorldPoint {
+  const { pos, prevX, prevY, steerTarget, angle, stepPx, padding, collisionWorld } = input
+  let next = input.initialNext
+  let bestAltDist = Math.hypot(steerTarget.x - next.x, steerTarget.y - next.y)
+  for (const offset of FORWARD_TANGENT_ANGLES_RAD) {
+    const a = angle + offset
+    const alt = collisionWorld.clampWalkableStep(
+      pos,
+      { x: prevX + Math.cos(a) * stepPx, y: prevY + Math.sin(a) * stepPx },
+      padding,
+    )
+    const altMoved = Math.hypot(alt.x - prevX, alt.y - prevY)
+    const altRem = Math.hypot(steerTarget.x - alt.x, steerTarget.y - alt.y)
+    if (altMoved >= stepPx * 0.35 && altRem < bestAltDist) {
+      bestAltDist = altRem
+      next = alt
+    }
+  }
+  return next
+}
+
+function tryPerpSkirtRecovery(input: {
+  readonly cacheKey: string
+  readonly pos: WorldPoint
+  readonly prevX: number
+  readonly prevY: number
+  readonly currentNext: WorldPoint
+  readonly steerTarget: WorldPoint
+  readonly angle: number
+  readonly stepPx: number
+  readonly padding: number
+  readonly collisionWorld: WorldCollisionWorld
+}): WorldPoint {
+  const { cacheKey, pos, prevX, prevY, steerTarget, angle, stepPx, padding, collisionWorld } = input
+  let next = input.currentNext
+  let bestPerpDist = Number.POSITIVE_INFINITY
+  let bestAngleRad: number | null = null
+  for (const offset of PERP_SKIRT_ANGLES_RAD) {
+    const a = angle + offset
+    const alt = collisionWorld.clampWalkableStep(
+      pos,
+      { x: prevX + Math.cos(a) * stepPx, y: prevY + Math.sin(a) * stepPx },
+      padding,
+    )
+    const altMoved = Math.hypot(alt.x - prevX, alt.y - prevY)
+    const altRem = Math.hypot(steerTarget.x - alt.x, steerTarget.y - alt.y)
+    if (altMoved >= stepPx * 0.25 && altRem < bestPerpDist) {
+      bestPerpDist = altRem
+      bestAngleRad = a
+      next = alt
+    }
+  }
+  if (bestAngleRad !== null) {
+    if (activePerpSkirtByKey.size >= MAX_PERP_SKIRT_LOCKS) activePerpSkirtByKey.clear()
+    activePerpSkirtByKey.set(cacheKey, {
+      targetX: steerTarget.x,
+      targetY: steerTarget.y,
+      lastX: next.x,
+      lastY: next.y,
+      blockedAngleRad: angle,
+      skirtAngleRad: bestAngleRad,
+    })
+  }
+  return next
+}
+
+function resolveTangentRecoveryStep(input: {
+  readonly cacheKey: string
+  readonly pos: WorldPoint
+  readonly prevX: number
+  readonly prevY: number
+  readonly initialNext: WorldPoint
+  readonly steerTarget: WorldPoint
+  readonly angle: number
+  readonly stepPx: number
+  readonly padding: number
+  readonly collisionWorld: WorldCollisionWorld
+}): WorldPoint {
+  const { prevX, prevY, initialNext, stepPx } = input
+  if (stepPx <= 0.05) return initialNext
+  const locked = tryContinueLockedPerpSkirt(input)
+  if (locked) return locked
+
+  if (Math.hypot(initialNext.x - prevX, initialNext.y - prevY) >= stepPx * 0.4) {
+    return initialNext
+  }
+
+  // Trigger forward tangent recovery (+/-60 deg) when progress is < 40% of intended step.
+  const next = tryForwardTangentRecovery(input)
+  // When blocked head-on by a flat wall, perpendicular +/-90 deg initially increases
+  // straight-line distance sqrt(D^2 + s^2) > D; skirt along the closer perpendicular edge.
+  if (Math.hypot(next.x - prevX, next.y - prevY) < stepPx * 0.25) {
+    return tryPerpSkirtRecovery({ ...input, currentNext: next })
+  }
+  return next
 }
 
 export function stepActorMoveToward(
@@ -113,6 +329,7 @@ export function stepActorMoveToward(
   collisionWorld: WorldCollisionWorld,
   padding = 14,
   cacheKey = 'default',
+  currentFacing?: CompassDirection,
 ): {
   readonly arrived: boolean
   readonly moved: boolean
@@ -125,7 +342,7 @@ export function stepActorMoveToward(
   const dy = steerTarget.y - pos.y
   const dist = Math.hypot(dx, dy)
   const angle = dist > 1e-4 ? Math.atan2(dy, dx) : 0
-  const facing = angleToWorldDirection(angle)
+  const facing = dist > 1e-4 ? resolveStableCompassDirection(angle, currentFacing) : (currentFacing ?? 'south')
 
   if (finalDist <= arrivalRadiusPx) {
     return { arrived: true, moved: false, facing, aimAngleRad: angle }
@@ -138,36 +355,30 @@ export function stepActorMoveToward(
 
   const prevX = pos.x
   const prevY = pos.y
-  let next = collisionWorld.clampWalkableStep(
+  const directNext = collisionWorld.clampWalkableStep(
     pos,
     { x: prevX + (dx / dist) * stepPx, y: prevY + (dy / dist) * stepPx },
     padding,
   )
-  // Trigger tangent recovery when forward progress is less than 40% of intended step
-  // so axis-sliding grazes (<1px) never trap actors in a wall oscillation loop.
-  if (Math.hypot(next.x - prevX, next.y - prevY) < stepPx * 0.4 && stepPx > 0.5) {
-    let bestAltDist = Math.hypot(steerTarget.x - next.x, steerTarget.y - next.y)
-    for (const offset of TANGENT_ANGLES_RAD) {
-      const a = angle + offset
-      const alt = collisionWorld.clampWalkableStep(
-        pos,
-        { x: prevX + Math.cos(a) * stepPx, y: prevY + Math.sin(a) * stepPx },
-        padding,
-      )
-      const altMoved = Math.hypot(alt.x - prevX, alt.y - prevY)
-      const altRem = Math.hypot(steerTarget.x - alt.x, steerTarget.y - alt.y)
-      if (altMoved >= stepPx * 0.35 && altRem < bestAltDist) {
-        bestAltDist = altRem
-        next = alt
-      }
-    }
-  }
+  const next = resolveTangentRecoveryStep({
+    cacheKey,
+    pos,
+    prevX,
+    prevY,
+    initialNext: directNext,
+    steerTarget,
+    angle,
+    stepPx,
+    padding,
+    collisionWorld,
+  })
   pos.x = next.x
   pos.y = next.y
   const movedDist = Math.hypot(next.x - prevX, next.y - prevY)
+  const minMovedPx = Math.min(0.15, stepPx * 0.25)
   return {
     arrived: Math.hypot(target.x - pos.x, target.y - pos.y) <= arrivalRadiusPx,
-    moved: movedDist >= 0.15,
+    moved: movedDist >= minMovedPx,
     facing,
     aimAngleRad: angle,
   }
@@ -180,34 +391,28 @@ export function isWithinMeleeEngageStandoff(
   pxPerMeter = DEFAULT_WORLD_PX_PER_METER,
   toleranceM = 0.05,
 ): boolean {
+  const distM = worldGroundDistanceMeters(playerPos, targetPos, pxPerMeter)
   if (skill.meleeContactStandoffM !== undefined) {
-    return computeGroundDistanceMeters(playerPos, targetPos, pxPerMeter) <= skill.meleeContactStandoffM + toleranceM
+    return distM <= skill.meleeContactStandoffM + toleranceM
   }
-  return Math.hypot(targetPos.x - playerPos.x, targetPos.y - playerPos.y) <= skill.engageRangePx
+  return distM <= px46ToMeters(skill.engageRangePx)
 }
 
-export function isWithinMeleeCastReach(
+export function resolveMeleeEngageTargetPoint(
   playerPos: WorldPoint,
-  target: { readonly position: WorldPoint; readonly bodyRadiusPx: number },
-  skill: CombatSkillDef,
-  pxPerMeter = DEFAULT_WORLD_PX_PER_METER,
-): boolean {
-  if (skill.meleeContactStandoffM !== undefined) {
-    const maxM = skill.meleeGapCloseRangeM ?? skill.meleeContactStandoffM + 0.15
-    return computeGroundDistanceMeters(playerPos, target.position, pxPerMeter) <= maxM
-  }
-  return Math.hypot(target.position.x - playerPos.x, target.position.y - playerPos.y) <= skill.engageRangePx + target.bodyRadiusPx + 32
-}
-
-export function computeMeleeEngageArrivalRadiusPx(
+  targetPos: WorldPoint,
   skill: CombatSkillDef,
   pxPerMeter = DEFAULT_WORLD_PX_PER_METER,
   factor = 0.96,
-): number {
-  if (skill.meleeContactStandoffM !== undefined) {
-    return Math.max(8, skill.meleeContactStandoffM * pxPerMeter * factor)
+): { readonly point: WorldPoint; readonly arrivalRadiusPx: number } {
+  const safePx = resolveZonePxPerMeter(pxPerMeter)
+  const targetStandoffM = skill.meleeContactStandoffM ?? px46ToMeters(skill.engageRangePx)
+  const marginM = 8 / (safePx * WORLD_25D_GROUND_Y_RATIO)
+  const aimStandoffM = Math.max(0.5, targetStandoffM * factor - marginM)
+  return {
+    point: resolveStandoffPointFromTarget(playerPos, targetPos, aimStandoffM, safePx),
+    arrivalRadiusPx: 4,
   }
-  return skill.engageRangePx * factor
 }
 
 export function findNearestEnemyWithinMeleeGapClose<TActor extends WorldSpatialActor>(
@@ -250,9 +455,18 @@ export function applyMeleeContactStandoffAssist(input: {
   let moved = false
   if (distM > standoffM + 0.04) {
     const dest = resolveStandoffPointFromTarget(player.position, target.position, standoffM, pxPerMeter)
-    const stepPx = Math.hypot(dest.x - player.position.x, dest.y - player.position.y)
+    const stepDistM = worldGroundDistanceMeters(player.position, dest, pxPerMeter)
     const stepAngle = Math.atan2(dest.y - player.position.y, dest.x - player.position.x)
-    const sweep = collisionWorld.sweepDashStrike(player.position, stepAngle, stepPx, 0, true, [], 14)
+    const sweep = collisionWorld.sweepDashStrike(
+      player.position,
+      stepAngle,
+      metersToPx46(stepDistM),
+      0,
+      true,
+      [],
+      14,
+      pxPerMeter,
+    )
     player.position.x = sweep.destination.x
     player.position.y = sweep.destination.y
     moved = true

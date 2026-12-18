@@ -111,47 +111,74 @@ export interface SaberPresetImpulseSpec {
 }
 
 function buildPhachTuyetFlurry(scaleMul: number): readonly SaberVfxLayerSpec[] {
-  // Non-overlapping Slash A (0.11..0.24s Imperial Gold \) -> Slash B (0.33..0.47s Crimson /) + alternating Left-High / Right-Low cross-sparks.
-  const sA0 = 1.98 * scaleMul; const sA1 = 2.32 * scaleMul
-  const sB0 = 2.04 * scaleMul; const sB1 = 2.38 * scaleMul
+  // Compact 2.1m-2.5m Hero-anchored crescent flurry: Slash A (0.11..0.24s Gold) -> Slash B (0.33..0.47s Crimson).
+  const sA0 = 0.98 * scaleMul; const sA1 = 1.15 * scaleMul
+  const sB0 = 1.0 * scaleMul; const sB1 = 1.16 * scaleMul
   return [
     {
       kind: 'mesh', anchor: 'hero', meshId: 'golden_crescent_blade_long', textureId: 'tex_nm_fire_blade_aura', noiseTextureId: 'tex_nm_fire_blade_aura',
-      colorHex: 0xffe048, edgeHex: 0xff9a18, coreHex: 0xffffdf, alpha: 0.98, hdr: 1.0, blendMode: 'alpha',
-      startYawRad: -0.92, endYawRad: 0.88, rotSpeedRad: 13.8, localOffset: [0.18, 0, 0.58], tiltDeg: [0, 0, -12],
+      colorHex: 0xffe048, edgeHex: 0xff9a18, coreHex: 0xffffdf, alpha: 0.96, hdr: 1.0, blendMode: 'alpha',
+      startYawRad: -0.92, endYawRad: 0.88, rotSpeedRad: 13.8, localOffset: [0.14, 0, 0.4], tiltDeg: [0, 0, -12],
       scaleStart: [sA0, 1.0, sA0], scaleEnd: [sA1, 1.0, sA1], yOffset: 1.24, delaySec: 0.11, durationSec: 0.13,
     },
     {
       kind: 'billboard', anchor: 'target', meshId: null, textureId: 'tex_hit_spark_cross',
-      colorHex: 0xfff088, alpha: 0.96, hdr: 2.0, blendMode: 'additive', rotSpeedRad: 1.4, localOffset: [-0.52, 0, 0],
-      scaleStart: [1.5 * scaleMul, 1.5 * scaleMul, 1.5 * scaleMul], scaleEnd: [2.4 * scaleMul, 2.4 * scaleMul, 2.4 * scaleMul],
+      colorHex: 0xfff088, alpha: 0.92, hdr: 1.32, blendMode: 'additive', rotSpeedRad: 1.4, localOffset: [-0.46, 0, 0],
+      scaleStart: [0.65 * scaleMul, 0.65 * scaleMul, 0.65 * scaleMul], scaleEnd: [1.02 * scaleMul, 1.02 * scaleMul, 1.02 * scaleMul],
       yOffset: 1.38, delaySec: 0.15, durationSec: 0.15,
     },
     {
       kind: 'billboard', anchor: 'target', meshId: null, textureId: 'tex_hit_flashes_7x4', subuv: [7, 4],
-      colorHex: 0xffe47a, alpha: 0.95, hdr: 1.95, blendMode: 'additive', rotSpeedRad: 0, localOffset: [-0.52, 0, 0],
-      scaleStart: [1.4 * scaleMul, 1.4 * scaleMul, 1.4 * scaleMul], scaleEnd: [2.1 * scaleMul, 2.1 * scaleMul, 2.1 * scaleMul],
+      colorHex: 0xffe47a, alpha: 0.9, hdr: 1.28, blendMode: 'additive', rotSpeedRad: 0, localOffset: [-0.46, 0, 0],
+      scaleStart: [0.62 * scaleMul, 0.62 * scaleMul, 0.62 * scaleMul], scaleEnd: [0.96 * scaleMul, 0.96 * scaleMul, 0.96 * scaleMul],
       yOffset: 1.38, delaySec: 0.15, durationSec: 0.15,
     },
     {
       kind: 'mesh', anchor: 'hero', meshId: 'golden_crescent_blade_long', textureId: 'tex_nm_fire_blade_aura', noiseTextureId: 'tex_nm_fire_blade_aura',
-      colorHex: 0xff4214, edgeHex: 0xb81404, coreHex: 0xffd278, alpha: 0.96, hdr: 1.0, blendMode: 'alpha',
-      startYawRad: 0.92, endYawRad: -0.88, rotSpeedRad: -12.8, localOffset: [-0.18, 0, 0.58], tiltDeg: [0, 0, 12],
+      colorHex: 0xff4214, edgeHex: 0xb81404, coreHex: 0xffd278, alpha: 0.95, hdr: 1.0, blendMode: 'alpha',
+      startYawRad: 0.92, endYawRad: -0.88, rotSpeedRad: -12.8, localOffset: [-0.14, 0, 0.4], tiltDeg: [0, 0, 12],
       scaleStart: [sB0, 1.0, sB0], scaleEnd: [sB1, 1.0, sB1], yOffset: 0.96, delaySec: 0.33, durationSec: 0.14,
     },
     {
       kind: 'billboard', anchor: 'target', meshId: null, textureId: 'tex_hit_spark_cross',
-      colorHex: 0xff5e22, alpha: 0.96, hdr: 2.0, blendMode: 'additive', rotSpeedRad: -1.4, localOffset: [0.52, 0, 0],
-      scaleStart: [1.6 * scaleMul, 1.6 * scaleMul, 1.6 * scaleMul], scaleEnd: [2.6 * scaleMul, 2.6 * scaleMul, 2.6 * scaleMul],
+      colorHex: 0xff5e22, alpha: 0.92, hdr: 1.32, blendMode: 'additive', rotSpeedRad: -1.4, localOffset: [0.46, 0, 0],
+      scaleStart: [0.68 * scaleMul, 0.68 * scaleMul, 0.68 * scaleMul], scaleEnd: [1.06 * scaleMul, 1.06 * scaleMul, 1.06 * scaleMul],
       yOffset: 0.92, delaySec: 0.37, durationSec: 0.16,
     },
     {
       kind: 'billboard', anchor: 'target', meshId: null, textureId: 'tex_hit_flashes_7x4', subuv: [7, 4],
-      colorHex: 0xff8833, alpha: 0.95, hdr: 1.95, blendMode: 'additive', rotSpeedRad: -0.8, localOffset: [0.52, 0, 0],
-      scaleStart: [1.5 * scaleMul, 1.5 * scaleMul, 1.5 * scaleMul], scaleEnd: [2.2 * scaleMul, 2.2 * scaleMul, 2.2 * scaleMul],
+      colorHex: 0xff8833, alpha: 0.9, hdr: 1.28, blendMode: 'additive', rotSpeedRad: -0.8, localOffset: [0.46, 0, 0],
+      scaleStart: [0.64 * scaleMul, 0.64 * scaleMul, 0.64 * scaleMul], scaleEnd: [0.98 * scaleMul, 0.98 * scaleMul, 0.98 * scaleMul],
       yOffset: 0.92, delaySec: 0.37, durationSec: 0.16,
     },
   ]
+}
+
+function buildPhachTuyetFullLayers(): readonly SaberVfxLayerSpec[] {
+  return [0, 1, 2, 3, 4, 5].flatMap((i): SaberVfxLayerSpec[] => {
+    const even = i % 2 === 0
+    const mul = 0.96 + (i >> 1) * 0.05
+    const sc0 = 0.98 * mul; const sc1 = 1.14 * mul
+    const dSlash = Number((0.18 + i * 0.28).toFixed(2))
+    const dSpark = Number((0.22 + i * 0.28).toFixed(2))
+    return [
+      {
+        kind: 'mesh', anchor: 'hero', meshId: 'golden_crescent_blade_long', textureId: 'tex_nm_fire_blade_aura', noiseTextureId: 'tex_nm_fire_blade_aura',
+        colorHex: even ? 0xffe048 : 0xff4214, edgeHex: even ? 0xff9a18 : 0xb81404, coreHex: even ? 0xffffdf : 0xffd278,
+        alpha: 0.96, hdr: 1.0, blendMode: 'alpha',
+        startYawRad: even ? -0.92 : 0.92, endYawRad: even ? 0.88 : -0.88, rotSpeedRad: even ? 13.8 : -12.8,
+        localOffset: [even ? 0.14 : -0.14, 0, 0.4], tiltDeg: [0, 0, even ? -12 : 12],
+        scaleStart: [sc0, 1.0, sc0], scaleEnd: [sc1, 1.0, sc1], yOffset: even ? 1.24 : 0.96, delaySec: dSlash, durationSec: 0.14,
+      },
+      {
+        kind: 'billboard', anchor: 'target', meshId: null, textureId: 'tex_hit_spark_cross',
+        colorHex: even ? 0xfff088 : 0xff5e22, alpha: 0.92, hdr: 1.32, blendMode: 'additive', rotSpeedRad: even ? 1.4 : -1.4,
+        localOffset: [even ? -0.46 : 0.46, 0, 0],
+        scaleStart: [0.66 * mul, 0.66 * mul, 0.66 * mul], scaleEnd: [1.04 * mul, 1.04 * mul, 1.04 * mul],
+        yOffset: even ? 1.38 : 0.92, delaySec: dSpark, durationSec: 0.16,
+      },
+    ]
+  })
 }
 
 const KHAI_THIEN_LAYERS: readonly SaberVfxLayerSpec[] = [
@@ -175,53 +202,60 @@ const TU_BI_ROAR_LAYERS: readonly SaberVfxLayerSpec[] = [
 ]
 
 export const SABER_PRESET_LAYERS: Readonly<Record<string, readonly SaberVfxLayerSpec[]>> = {
-  // v11 contactFrame-synced uniform crescent moon slashes (scaleX === scaleZ, 0 downward pitch, chest-level y_min >= +0.76m, 0% ground clip).
+  // Compact 2.1m-2.5m Hero-anchored crescent slashes (scaleX === scaleZ, 0 downward pitch, chest-level).
   nm_tu_bi_slash_1: [
-    { kind: 'mesh', anchor: 'hero', meshId: 'golden_crescent_blade_long', textureId: 'tex_nm_fire_blade_aura', noiseTextureId: 'tex_nm_fire_blade_aura', colorHex: 0xffd442, edgeHex: 0xff8218, coreHex: 0xfff8c8, alpha: 0.96, hdr: 1.0, blendMode: 'alpha', startYawRad: -0.84, endYawRad: 0.56, rotSpeedRad: 7.0, localOffset: [-0.21, 0, 0.62], tiltDeg: [0, 0, -9], scaleStart: [2.02, 1.0, 2.02], scaleEnd: [2.36, 1.0, 2.36], yOffset: 1.15, delaySec: 0.19, durationSec: 0.2 },
-    { kind: 'billboard', anchor: 'target', meshId: null, textureId: 'tex_nm_ember_sparks', subuv: [2, 2], colorHex: 0xffa62e, alpha: 0.94, hdr: 1.9, blendMode: 'additive', rotSpeedRad: 0.4, scaleStart: [1.25, 1.25, 1.25], scaleEnd: [1.75, 1.75, 1.75], yOffset: 1.12, delaySec: 0.28, durationSec: 0.24 },
+    { kind: 'mesh', anchor: 'hero', meshId: 'golden_crescent_blade_long', textureId: 'tex_nm_fire_blade_aura', noiseTextureId: 'tex_nm_fire_blade_aura', colorHex: 0xffd442, edgeHex: 0xff8218, coreHex: 0xfff8c8, alpha: 0.96, hdr: 1.0, blendMode: 'alpha', startYawRad: -0.84, endYawRad: 0.56, rotSpeedRad: 7.0, localOffset: [-0.14, 0, 0.42], tiltDeg: [0, 0, -9], scaleStart: [0.96, 1.0, 0.96], scaleEnd: [1.14, 1.0, 1.14], yOffset: 1.15, delaySec: 0.23, durationSec: 0.2 },
+    { kind: 'billboard', anchor: 'target', meshId: null, textureId: 'tex_nm_ember_sparks', subuv: [2, 2], colorHex: 0xffa62e, alpha: 0.9, hdr: 1.25, blendMode: 'additive', rotSpeedRad: 0.4, scaleStart: [0.62, 0.62, 0.62], scaleEnd: [0.95, 0.95, 0.95], yOffset: 1.12, delaySec: 0.32, durationSec: 0.22 },
   ],
   nm_tu_bi_slash_2: [
-    { kind: 'mesh', anchor: 'hero', meshId: 'golden_crescent_blade_long', textureId: 'tex_nm_fire_blade_aura', noiseTextureId: 'tex_nm_fire_blade_aura', colorHex: 0xffa424, edgeHex: 0xff5a12, coreHex: 0xfff4c2, alpha: 0.96, hdr: 1.0, blendMode: 'alpha', startYawRad: 0.8, endYawRad: -0.66, rotSpeedRad: -7.6, localOffset: [0.32, 0, 0.56], tiltDeg: [0, 0, 10], scaleStart: [1.96, 1.0, 1.96], scaleEnd: [2.3, 1.0, 2.3], yOffset: 1.16, delaySec: 0.09, durationSec: 0.18 },
-    { kind: 'billboard', anchor: 'target', meshId: null, textureId: 'tex_hit_flashes_7x4', subuv: [7, 4], colorHex: 0xffd466, alpha: 0.92, hdr: 1.85, blendMode: 'additive', rotSpeedRad: 0, scaleStart: [1.35, 1.35, 1.35], scaleEnd: [1.85, 1.85, 1.85], yOffset: 1.1, delaySec: 0.16, durationSec: 0.22 },
+    { kind: 'mesh', anchor: 'hero', meshId: 'golden_crescent_blade_long', textureId: 'tex_nm_fire_blade_aura', noiseTextureId: 'tex_nm_fire_blade_aura', colorHex: 0xffa424, edgeHex: 0xff5a12, coreHex: 0xfff4c2, alpha: 0.96, hdr: 1.0, blendMode: 'alpha', startYawRad: 0.8, endYawRad: -0.66, rotSpeedRad: -7.6, localOffset: [0.18, 0, 0.4], tiltDeg: [0, 0, 10], scaleStart: [0.94, 1.0, 0.94], scaleEnd: [1.12, 1.0, 1.12], yOffset: 1.16, delaySec: 0.27, durationSec: 0.18 },
+    { kind: 'billboard', anchor: 'target', meshId: null, textureId: 'tex_hit_flashes_7x4', subuv: [7, 4], colorHex: 0xffd466, alpha: 0.88, hdr: 1.25, blendMode: 'additive', rotSpeedRad: 0, scaleStart: [0.65, 0.65, 0.65], scaleEnd: [0.98, 0.98, 0.98], yOffset: 1.1, delaySec: 0.36, durationSec: 0.2 },
   ],
   nm_tu_bi_slash_3: [
-    { kind: 'mesh', anchor: 'hero', meshId: 'golden_crescent_blade_long', textureId: 'tex_nm_fire_blade_aura', noiseTextureId: 'tex_nm_fire_blade_aura', colorHex: 0xffd442, edgeHex: 0xff7814, coreHex: 0xfff8c8, alpha: 0.98, hdr: 1.0, blendMode: 'alpha', startYawRad: -0.91, endYawRad: 0.98, rotSpeedRad: 7.9, localOffset: [-0.15, 0, 0.62], tiltDeg: [0, 0, -5], scaleStart: [2.1, 1.0, 2.1], scaleEnd: [2.46, 1.0, 2.46], yOffset: 1.08, delaySec: 0.15, durationSec: 0.22 },
-    { kind: 'mesh', anchor: 'hero', meshId: 'golden_crescent_blade_long', textureId: 'tex_nm_fire_blade_aura', noiseTextureId: 'tex_nm_fire_blade_aura', colorHex: 0xff5a16, edgeHex: 0xd92e08, coreHex: 0xffd666, alpha: 0.88, hdr: 1.0, blendMode: 'alpha', startYawRad: -1.0, endYawRad: 0.88, rotSpeedRad: 7.6, localOffset: [-0.15, 0, 0.62], tiltDeg: [0, 0, -5], scaleStart: [2.18, 1.0, 2.18], scaleEnd: [2.54, 1.0, 2.54], yOffset: 1.04, delaySec: 0.17, durationSec: 0.22 },
-    { kind: 'orbit_billboards', anchor: 'target', meshId: null, textureId: 'tex_nm_ember_sparks', subuv: [2, 2], colorHex: 0xff8c22, alpha: 0.96, hdr: 1.98, blendMode: 'additive', rotSpeedRad: 3.4, scaleStart: [1.4, 1.4, 1.4], scaleEnd: [2.15, 2.15, 2.15], yOffset: 0.98, delaySec: 0.24, durationSec: 0.32, orbitCount: 3, orbitRadiusM: 0.78 },
-    { kind: 'billboard', anchor: 'target', meshId: null, textureId: 'tex_fx_fog_dust_8x8', subuv: [8, 8], colorHex: 0xffc983, alpha: 0.38, hdr: 1.0, blendMode: 'alpha', rotSpeedRad: 0.35, scaleStart: [1.3, 1.3, 1.3], scaleEnd: [1.9, 1.9, 1.9], yOffset: 0.35, delaySec: 0.24, durationSec: 0.58 },
+    { kind: 'mesh', anchor: 'hero', meshId: 'golden_crescent_blade_long', textureId: 'tex_nm_fire_blade_aura', noiseTextureId: 'tex_nm_fire_blade_aura', colorHex: 0xffd442, edgeHex: 0xff7814, coreHex: 0xfff8c8, alpha: 0.97, hdr: 1.0, blendMode: 'alpha', startYawRad: -0.91, endYawRad: 0.98, rotSpeedRad: 7.9, localOffset: [-0.1, 0, 0.42], tiltDeg: [0, 0, -5], scaleStart: [1.02, 1.0, 1.02], scaleEnd: [1.22, 1.0, 1.22], yOffset: 1.08, delaySec: 0.3, durationSec: 0.22 },
+    { kind: 'mesh', anchor: 'hero', meshId: 'golden_crescent_blade_long', textureId: 'tex_nm_fire_blade_aura', noiseTextureId: 'tex_nm_fire_blade_aura', colorHex: 0xff5a16, edgeHex: 0xd92e08, coreHex: 0xffd666, alpha: 0.86, hdr: 1.0, blendMode: 'alpha', startYawRad: -1.0, endYawRad: 0.88, rotSpeedRad: 7.6, localOffset: [-0.1, 0, 0.42], tiltDeg: [0, 0, -5], scaleStart: [1.06, 1.0, 1.06], scaleEnd: [1.25, 1.0, 1.25], yOffset: 1.04, delaySec: 0.32, durationSec: 0.22 },
+    { kind: 'orbit_billboards', anchor: 'target', meshId: null, textureId: 'tex_nm_ember_sparks', subuv: [2, 2], colorHex: 0xff8c22, alpha: 0.9, hdr: 1.28, blendMode: 'additive', rotSpeedRad: 3.4, scaleStart: [0.65, 0.65, 0.65], scaleEnd: [1.0, 1.0, 1.0], yOffset: 0.98, delaySec: 0.4, durationSec: 0.28, orbitCount: 3, orbitRadiusM: 0.55 },
+    { kind: 'billboard', anchor: 'target', meshId: null, textureId: 'tex_fx_fog_dust_8x8', subuv: [8, 8], colorHex: 0xffc983, alpha: 0.34, hdr: 0.95, blendMode: 'alpha', rotSpeedRad: 0.35, scaleStart: [0.7, 0.7, 0.7], scaleEnd: [1.05, 1.05, 1.05], yOffset: 0.35, delaySec: 0.4, durationSec: 0.46 },
   ],
+  // Tran regular swing for tl_tam_gioi_quy_thien: Hero-anchored ~2.5m flame saber arc (0 giant ground mandala).
+  tl_tam_gioi_cleave: [
+    { kind: 'mesh', anchor: 'hero', meshId: 'golden_crescent_blade_long', textureId: 'tex_nm_fire_blade_aura', noiseTextureId: 'tex_nm_fire_blade_aura', colorHex: 0xff7d24, edgeHex: 0xc82808, coreHex: 0xffe488, alpha: 0.96, hdr: 1.05, blendMode: 'alpha', startYawRad: -0.95, endYawRad: 0.95, rotSpeedRad: 8.2, localOffset: [0, 0, 0.42], tiltDeg: [0, 0, -8], scaleStart: [1.05, 1.0, 1.05], scaleEnd: [1.26, 1.0, 1.26], yOffset: 1.12, delaySec: 0.04, durationSec: 0.22 },
+    { kind: 'mesh', anchor: 'hero', meshId: 'golden_crescent_blade_long', textureId: 'tex_nm_fire_blade_aura', noiseTextureId: 'tex_nm_fire_blade_aura', colorHex: 0xffc83c, edgeHex: 0xff6218, coreHex: 0xfff6c0, alpha: 0.85, hdr: 1.0, blendMode: 'alpha', startYawRad: -0.88, endYawRad: 0.86, rotSpeedRad: 7.8, localOffset: [0, 0, 0.42], tiltDeg: [0, 0, -5], scaleStart: [0.96, 1.0, 0.96], scaleEnd: [1.18, 1.0, 1.18], yOffset: 1.16, delaySec: 0.06, durationSec: 0.2 },
+    { kind: 'billboard', anchor: 'target', meshId: null, textureId: 'tex_nm_ember_sparks', subuv: [2, 2], colorHex: 0xffa634, alpha: 0.9, hdr: 1.28, blendMode: 'additive', rotSpeedRad: 0.6, scaleStart: [0.65, 0.65, 0.65], scaleEnd: [1.05, 1.05, 1.05], yOffset: 1.1, delaySec: 0.08, durationSec: 0.22 },
+  ],
+  nm_phach_tuyet_full: buildPhachTuyetFullLayers(),
   nm_phach_tuyet_1: buildPhachTuyetFlurry(0.96),
   nm_phach_tuyet_2: buildPhachTuyetFlurry(1.02),
-  nm_phach_tuyet_3: buildPhachTuyetFlurry(1.1),
-  // Normal [2] W Stage 1 & 2: waist-level horizontal (yOffset=0.96, tiltDeg[0]=0) + symmetric twin-wave release pulse!
+  nm_phach_tuyet_3: buildPhachTuyetFlurry(1.08),
+  // Normal [2] W Stage 1 & 2: waist-level horizontal compact cleave + tiny hilt flash on wave release (0 chest disc!).
   nm_bat_phuong_charge_slash_1: [
-    { kind: 'mesh', anchor: 'hero', meshId: 'fluid_shock_disc', textureId: 'tex_nm_buddha_script_ring', uvTile: [1, 1], colorHex: 0xffc83c, alpha: 0.88, hdr: 1.85, blendMode: 'additive', rotSpeedRad: -2.6, scaleStart: [2.05, 1, 2.05], scaleEnd: [0.85, 1, 0.85], yOffset: 0.08, delaySec: 0.02, durationSec: 0.56 },
-    { kind: 'mesh', anchor: 'hero', meshId: 'saber_flurry_arc', textureId: 'tex_nm_fire_blade_aura', uvTile: [2, 1], colorHex: 0xff9e24, alpha: 0.82, hdr: 1.75, blendMode: 'additive', uvScroll: [0.5, -1.8], rotSpeedRad: 5.4, scaleStart: [1.45, 0.55, 1.45], scaleEnd: [0.95, 1.05, 0.95], yOffset: 0.72, delaySec: 0.02, durationSec: 0.56 },
-    { kind: 'orbit_billboards', anchor: 'hero', meshId: null, textureId: 'tex_nm_ember_sparks', subuv: [2, 2], colorHex: 0xffd24c, alpha: 0.94, hdr: 1.9, blendMode: 'additive', rotSpeedRad: 5.4, scaleStart: [0.95, 0.95, 0.95], scaleEnd: [1.45, 1.45, 1.45], yOffset: 0.98, delaySec: 0.04, durationSec: 0.56, orbitCount: 4, orbitRadiusM: 1.05 },
-    { kind: 'mesh', anchor: 'hero', meshId: 'golden_crescent_blade_long', textureId: 'tex_nm_fire_blade_aura', noiseTextureId: 'tex_nm_fire_blade_aura', colorHex: 0xffc826, edgeHex: 0xff7d14, coreHex: 0xfff8c8, alpha: 0.98, hdr: 1.0, blendMode: 'alpha', startYawRad: 0.7, endYawRad: -0.77, rotSpeedRad: -6.7, localOffset: [0.22, 0, 0.58], tiltDeg: [0, 0, -2], scaleStart: [2.05, 1.0, 2.05], scaleEnd: [2.42, 1.0, 2.42], yOffset: 0.96, delaySec: 0.58, durationSec: 0.2 },
-    { kind: 'billboard', anchor: 'hero', meshId: null, textureId: 'tex_nm_ember_sparks', subuv: [2, 2], colorHex: 0xffd24c, alpha: 0.88, hdr: 1.75, blendMode: 'additive', rotSpeedRad: 0, localOffset: [0, 0, 1.85], scaleStart: [1.15, 1.15, 1.15], scaleEnd: [1.75, 1.75, 1.75], yOffset: 0.96, delaySec: 0.66, durationSec: 0.2 },
+    { kind: 'mesh', anchor: 'hero', meshId: 'fluid_shock_disc', textureId: 'tex_nm_buddha_script_ring', uvTile: [1, 1], colorHex: 0xffc83c, alpha: 0.82, hdr: 1.15, blendMode: 'additive', rotSpeedRad: -2.6, scaleStart: [1.35, 1, 1.35], scaleEnd: [0.65, 1, 0.65], yOffset: 0.08, delaySec: 0.02, durationSec: 0.56 },
+    { kind: 'mesh', anchor: 'hero', meshId: 'saber_flurry_arc', textureId: 'tex_nm_fire_blade_aura', uvTile: [2, 1], colorHex: 0xff9e24, alpha: 0.78, hdr: 1.15, blendMode: 'additive', uvScroll: [0.5, -1.8], rotSpeedRad: 5.4, scaleStart: [1.18, 0.55, 1.18], scaleEnd: [0.85, 0.95, 0.85], yOffset: 0.72, delaySec: 0.02, durationSec: 0.56 },
+    { kind: 'orbit_billboards', anchor: 'hero', meshId: null, textureId: 'tex_nm_ember_sparks', subuv: [2, 2], colorHex: 0xffd24c, alpha: 0.88, hdr: 1.25, blendMode: 'additive', rotSpeedRad: 5.4, scaleStart: [0.65, 0.65, 0.65], scaleEnd: [1.0, 1.0, 1.0], yOffset: 0.98, delaySec: 0.04, durationSec: 0.56, orbitCount: 4, orbitRadiusM: 0.85 },
+    { kind: 'mesh', anchor: 'hero', meshId: 'golden_crescent_blade_long', textureId: 'tex_nm_fire_blade_aura', noiseTextureId: 'tex_nm_fire_blade_aura', colorHex: 0xffc826, edgeHex: 0xff7d14, coreHex: 0xfff8c8, alpha: 0.96, hdr: 1.0, blendMode: 'alpha', startYawRad: 0.7, endYawRad: -0.77, rotSpeedRad: -6.7, localOffset: [0.16, 0, 0.42], tiltDeg: [0, 0, -2], scaleStart: [1.02, 1.0, 1.02], scaleEnd: [1.24, 1.0, 1.24], yOffset: 0.96, delaySec: 0.58, durationSec: 0.2 },
+    { kind: 'billboard', anchor: 'hero', meshId: null, textureId: 'tex_nm_ember_sparks', subuv: [2, 2], colorHex: 0xffd24c, alpha: 0.84, hdr: 1.22, blendMode: 'additive', rotSpeedRad: 0, localOffset: [0, 0, 1.1], scaleStart: [0.65, 0.65, 0.65], scaleEnd: [0.95, 0.95, 0.95], yOffset: 0.96, delaySec: 0.66, durationSec: 0.2 },
   ],
   nm_bat_phuong_melee_cleave: [
-    { kind: 'mesh', anchor: 'hero', meshId: 'golden_crescent_blade_long', textureId: 'tex_nm_fire_blade_aura', noiseTextureId: 'tex_nm_fire_blade_aura', colorHex: 0xffc826, edgeHex: 0xff7d14, coreHex: 0xfff8c8, alpha: 0.98, hdr: 1.0, blendMode: 'alpha', startYawRad: -0.91, endYawRad: 0.98, rotSpeedRad: 7.9, localOffset: [-0.15, 0, 0.58], tiltDeg: [0, 0, 2], scaleStart: [2.05, 1.0, 2.05], scaleEnd: [2.42, 1.0, 2.42], yOffset: 0.96, delaySec: 0.13, durationSec: 0.2 },
-    { kind: 'billboard', anchor: 'hero', meshId: null, textureId: 'tex_nm_ember_sparks', subuv: [2, 2], colorHex: 0xffc842, alpha: 0.88, hdr: 1.75, blendMode: 'additive', rotSpeedRad: 0, localOffset: [0, 0, 1.85], scaleStart: [1.15, 1.15, 1.15], scaleEnd: [1.8, 1.8, 1.8], yOffset: 0.96, delaySec: 0.2, durationSec: 0.22 },
+    { kind: 'mesh', anchor: 'hero', meshId: 'golden_crescent_blade_long', textureId: 'tex_nm_fire_blade_aura', noiseTextureId: 'tex_nm_fire_blade_aura', colorHex: 0xffc826, edgeHex: 0xff7d14, coreHex: 0xfff8c8, alpha: 0.96, hdr: 1.0, blendMode: 'alpha', startYawRad: -0.91, endYawRad: 0.98, rotSpeedRad: 7.9, localOffset: [-0.12, 0, 0.42], tiltDeg: [0, 0, 2], scaleStart: [1.02, 1.0, 1.02], scaleEnd: [1.24, 1.0, 1.24], yOffset: 0.96, delaySec: 0.26, durationSec: 0.2 },
+    { kind: 'billboard', anchor: 'hero', meshId: null, textureId: 'tex_nm_ember_sparks', subuv: [2, 2], colorHex: 0xffc842, alpha: 0.84, hdr: 1.22, blendMode: 'additive', rotSpeedRad: 0, localOffset: [0, 0, 1.1], scaleStart: [0.65, 0.65, 0.65], scaleEnd: [0.95, 0.95, 0.95], yOffset: 0.96, delaySec: 0.34, durationSec: 0.2 },
   ],
   nm_bat_phuong_wave: [
-    { kind: 'mesh', anchor: 'hero', meshId: 'fluid_shock_disc', textureId: 'tex_nm_slash_trail_gold', uvTile: [1, 1], colorHex: 0xffd244, alpha: 0.88, hdr: 1.85, blendMode: 'additive', rotSpeedRad: 0, tiltDeg: [0, 0, 0], scaleStart: [0.85, 1, 0.85], scaleEnd: [2.15, 1, 2.15], yOffset: 0.96, delaySec: 0, durationSec: 0.18 },
-    { kind: 'billboard', anchor: 'hero', meshId: null, textureId: 'tex_nm_ember_sparks', subuv: [2, 2], colorHex: 0xffcc44, alpha: 0.88, hdr: 1.75, blendMode: 'additive', rotSpeedRad: 0, scaleStart: [1.15, 1.15, 1.15], scaleEnd: [1.8, 1.8, 1.8], yOffset: 0.96, delaySec: 0.02, durationSec: 0.22 },
+    // Compact <= 0.88m hilt flash on wave release (4.30m chest fluid_shock_disc removed).
+    { kind: 'billboard', anchor: 'hero', meshId: null, textureId: 'tex_nm_ember_sparks', subuv: [2, 2], colorHex: 0xffcc44, alpha: 0.82, hdr: 1.2, blendMode: 'additive', rotSpeedRad: 0, localOffset: [0, 0, 0.45], scaleStart: [0.55, 0.55, 0.55], scaleEnd: [0.88, 0.88, 0.88], yOffset: 0.96, delaySec: 0, durationSec: 0.16 },
   ],
   nm_bat_phuong_wave_hit: [
-    { kind: 'billboard', anchor: 'target', meshId: null, textureId: 'tex_hit_flashes_7x4', subuv: [7, 4], colorHex: 0xffe47a, alpha: 0.94, hdr: 1.95, blendMode: 'additive', rotSpeedRad: 0, scaleStart: [1.5, 1.5, 1.5], scaleEnd: [2.35, 2.35, 2.35], yOffset: 1.04, delaySec: 0, durationSec: 0.22 },
-    { kind: 'billboard', anchor: 'target', meshId: null, textureId: 'tex_hit_spark_cross', colorHex: 0xff9a28, alpha: 0.94, hdr: 1.95, blendMode: 'additive', rotSpeedRad: 0.8, scaleStart: [1.45, 1.45, 1.45], scaleEnd: [2.4, 2.4, 2.4], yOffset: 1.04, delaySec: 0, durationSec: 0.22 },
+    { kind: 'billboard', anchor: 'target', meshId: null, textureId: 'tex_hit_flashes_7x4', subuv: [7, 4], colorHex: 0xffe47a, alpha: 0.9, hdr: 1.3, blendMode: 'additive', rotSpeedRad: 0, scaleStart: [0.65, 0.65, 0.65], scaleEnd: [1.05, 1.05, 1.05], yOffset: 1.04, delaySec: 0, durationSec: 0.2 },
+    { kind: 'billboard', anchor: 'target', meshId: null, textureId: 'tex_hit_spark_cross', colorHex: 0xff9a28, alpha: 0.9, hdr: 1.3, blendMode: 'additive', rotSpeedRad: 0.8, scaleStart: [0.62, 0.62, 0.62], scaleEnd: [1.08, 1.08, 1.08], yOffset: 1.04, delaySec: 0, durationSec: 0.2 },
   ],
   // Agile [3] E: waist-level horizontal reappear slash + wave -> dramatic multi-layer face-on + 3D X-explosion on final hit!
   nm_nhat_thiem_reappear_slash: [
-    { kind: 'mesh', anchor: 'hero', meshId: 'fluid_shock_disc', textureId: 'tex_nm_buddha_script_ring', uvTile: [1, 1], colorHex: 0xffe47a, alpha: 0.94, hdr: 1.95, blendMode: 'additive', rotSpeedRad: -4.2, scaleStart: [0.75, 1, 0.75], scaleEnd: [2.45, 1, 2.45], yOffset: 0.12, delaySec: 0, durationSec: 0.3 },
-    { kind: 'orbit_billboards', anchor: 'hero', meshId: null, textureId: 'tex_nm_ember_sparks', subuv: [2, 2], colorHex: 0xffd24c, alpha: 0.96, hdr: 1.95, blendMode: 'additive', rotSpeedRad: -4.8, scaleStart: [0.95, 0.95, 0.95], scaleEnd: [1.65, 1.65, 1.65], yOffset: 1.02, delaySec: 0, durationSec: 0.32, orbitCount: 3, orbitRadiusM: 0.62 },
-    { kind: 'mesh', anchor: 'hero', meshId: 'golden_crescent_blade', textureId: 'tex_nm_fire_blade_aura', noiseTextureId: 'tex_nm_fire_blade_aura', colorHex: 0xffc826, edgeHex: 0xff7d14, coreHex: 0xfff8c8, alpha: 0.98, hdr: 1.0, blendMode: 'alpha', startYawRad: 0.7, endYawRad: -0.77, rotSpeedRad: -6.7, localOffset: [0.22, 0, 0.42], tiltDeg: [0, 0, -2], scaleStart: [1.85, 1.0, 1.85], scaleEnd: [2.25, 1.0, 2.25], yOffset: 0.96, delaySec: 0.18, durationSec: 0.22 },
+    { kind: 'mesh', anchor: 'hero', meshId: 'fluid_shock_disc', textureId: 'tex_nm_buddha_script_ring', uvTile: [1, 1], colorHex: 0xffe47a, alpha: 0.88, hdr: 1.2, blendMode: 'additive', rotSpeedRad: -4.2, scaleStart: [0.6, 1, 0.6], scaleEnd: [1.35, 1, 1.35], yOffset: 0.12, delaySec: 0, durationSec: 0.28 },
+    { kind: 'orbit_billboards', anchor: 'hero', meshId: null, textureId: 'tex_nm_ember_sparks', subuv: [2, 2], colorHex: 0xffd24c, alpha: 0.9, hdr: 1.25, blendMode: 'additive', rotSpeedRad: -4.8, scaleStart: [0.65, 0.65, 0.65], scaleEnd: [1.05, 1.05, 1.05], yOffset: 1.02, delaySec: 0, durationSec: 0.28, orbitCount: 3, orbitRadiusM: 0.55 },
+    { kind: 'mesh', anchor: 'hero', meshId: 'golden_crescent_blade', textureId: 'tex_nm_fire_blade_aura', noiseTextureId: 'tex_nm_fire_blade_aura', colorHex: 0xffc826, edgeHex: 0xff7d14, coreHex: 0xfff8c8, alpha: 0.96, hdr: 1.0, blendMode: 'alpha', startYawRad: 0.7, endYawRad: -0.77, rotSpeedRad: -6.7, localOffset: [0.16, 0, 0.38], tiltDeg: [0, 0, -2], scaleStart: [0.96, 1.0, 0.96], scaleEnd: [1.18, 1.0, 1.18], yOffset: 0.96, delaySec: 0.18, durationSec: 0.22 },
   ],
   nm_nhat_thiem_wave: [
-    { kind: 'mesh', anchor: 'hero', meshId: 'golden_crescent_blade', textureId: 'tex_nm_fire_blade_aura', noiseTextureId: 'tex_nm_fire_blade_aura', colorHex: 0xffd244, edgeHex: 0xff7d14, coreHex: 0xfff8c8, alpha: 0.92, hdr: 1.0, blendMode: 'alpha', startYawRad: 0.55, endYawRad: -0.6, rotSpeedRad: -5.8, localOffset: [0.22, 0, 0.42], tiltDeg: [0, 0, -2], scaleStart: [1.85, 1.0, 1.85], scaleEnd: [2.25, 1.0, 2.25], yOffset: 0.96, delaySec: 0, durationSec: 0.2 },
-    { kind: 'billboard', anchor: 'hero', meshId: null, textureId: 'tex_nm_ember_sparks', subuv: [2, 2], colorHex: 0xffcc44, alpha: 0.88, hdr: 1.75, blendMode: 'additive', rotSpeedRad: 0.4, scaleStart: [1.15, 1.15, 1.15], scaleEnd: [1.8, 1.8, 1.8], yOffset: 0.96, delaySec: 0.02, durationSec: 0.22 },
+    { kind: 'mesh', anchor: 'hero', meshId: 'golden_crescent_blade', textureId: 'tex_nm_fire_blade_aura', noiseTextureId: 'tex_nm_fire_blade_aura', colorHex: 0xffd244, edgeHex: 0xff7d14, coreHex: 0xfff8c8, alpha: 0.92, hdr: 1.0, blendMode: 'alpha', startYawRad: 0.55, endYawRad: -0.6, rotSpeedRad: -5.8, localOffset: [0.16, 0, 0.38], tiltDeg: [0, 0, -2], scaleStart: [0.96, 1.0, 0.96], scaleEnd: [1.18, 1.0, 1.18], yOffset: 0.96, delaySec: 0, durationSec: 0.2 },
+    { kind: 'billboard', anchor: 'hero', meshId: null, textureId: 'tex_nm_ember_sparks', subuv: [2, 2], colorHex: 0xffcc44, alpha: 0.84, hdr: 1.22, blendMode: 'additive', rotSpeedRad: 0.4, scaleStart: [0.6, 0.6, 0.6], scaleEnd: [0.92, 0.92, 0.92], yOffset: 0.96, delaySec: 0.02, durationSec: 0.18 },
   ],
   nm_nhat_thiem_detonate: [
     { kind: 'billboard', anchor: 'target', meshId: null, textureId: 'tex_hoa_fire_burst', subuv: [8, 8], colorHex: 0xff6a1e, alpha: 0.98, hdr: 2.1, blendMode: 'additive', rotSpeedRad: 0, scaleStart: [2.1, 2.1, 2.1], scaleEnd: [4.1, 4.1, 4.1], yOffset: 1.25, delaySec: 0, durationSec: 0.44 },
@@ -243,14 +277,16 @@ export const SABER_PRESET_LAYERS: Readonly<Record<string, readonly SaberVfxLayer
 }
 
 export const SABER_PRESET_IMPULSES: Readonly<Record<string, SaberPresetImpulseSpec>> = {
-  nm_tu_bi_slash_1: { delaySec: 0.28, hitstopMs: 0, shakePx: 0, lightHex: 0xffd24c, lightRadiusM: 3.4, lightIntensity: 1.4 },
-  nm_tu_bi_slash_2: { delaySec: 0.16, hitstopMs: 12, shakePx: 1.5, lightHex: 0xff9c24, lightRadiusM: 3.6, lightIntensity: 1.45 },
-  nm_tu_bi_slash_3: { delaySec: 0.24, hitstopMs: 24, shakePx: 2.8, lightHex: 0xffd859, lightRadiusM: 4.6, lightIntensity: 1.6 },
+  nm_tu_bi_slash_1: { delaySec: 0.32, hitstopMs: 0, shakePx: 0, lightHex: 0xffd24c, lightRadiusM: 3.4, lightIntensity: 1.4 },
+  nm_tu_bi_slash_2: { delaySec: 0.36, hitstopMs: 12, shakePx: 1.5, lightHex: 0xff9c24, lightRadiusM: 3.6, lightIntensity: 1.45 },
+  nm_tu_bi_slash_3: { delaySec: 0.4, hitstopMs: 24, shakePx: 2.8, lightHex: 0xffd859, lightRadiusM: 4.6, lightIntensity: 1.6 },
+  tl_tam_gioi_cleave: { delaySec: 0.08, hitstopMs: 20, shakePx: 2.6, lightHex: 0xff7d24, lightRadiusM: 4.0, lightIntensity: 1.25 },
+  nm_phach_tuyet_full: { delaySec: 0.22, hitstopMs: 26, shakePx: 3.5, lightHex: 0xffd04a, lightRadiusM: 5.2, lightIntensity: 1.72 },
   nm_phach_tuyet_1: { delaySec: 0.15, hitstopMs: 10, shakePx: 1.6, lightHex: 0xffd04a, lightRadiusM: 4.4, lightIntensity: 1.55 },
   nm_phach_tuyet_2: { delaySec: 0.15, hitstopMs: 14, shakePx: 2.0, lightHex: 0xff8b25, lightRadiusM: 4.8, lightIntensity: 1.62 },
   nm_phach_tuyet_3: { delaySec: 0.15, hitstopMs: 26, shakePx: 3.5, lightHex: 0xff5233, lightRadiusM: 5.4, lightIntensity: 1.72 },
   nm_bat_phuong_charge_slash_1: { delaySec: 0.66, hitstopMs: 18, shakePx: 2.4, lightHex: 0xffd24c, lightRadiusM: 5.0, lightIntensity: 1.6 },
-  nm_bat_phuong_melee_cleave: { delaySec: 0.2, hitstopMs: 24, shakePx: 3.0, lightHex: 0xffd24c, lightRadiusM: 5.4, lightIntensity: 1.65 },
+  nm_bat_phuong_melee_cleave: { delaySec: 0.34, hitstopMs: 24, shakePx: 3.0, lightHex: 0xffd24c, lightRadiusM: 5.4, lightIntensity: 1.65 },
   nm_bat_phuong_wave: { delaySec: 0.02, hitstopMs: 14, shakePx: 1.8, lightHex: 0xff9a1c, lightRadiusM: 4.8, lightIntensity: 1.45 },
   nm_bat_phuong_wave_hit: { delaySec: 0, hitstopMs: 14, shakePx: 2.0, lightHex: 0xffad24, lightRadiusM: 4.6, lightIntensity: 1.7 },
   nm_nhat_thiem_reappear_slash: { delaySec: 0.18, hitstopMs: 14, shakePx: 2.0, lightHex: 0xffe07a, lightRadiusM: 4.8, lightIntensity: 1.75 },
@@ -268,7 +304,10 @@ export interface PhapTuongRig {
   fade01: number; swastikaFade01: number; elapsedSec: number
 }
 
-export function createSaberLayerMaterial(fallbackTex: THREE.Texture): THREE.ShaderMaterial {
+export function createSaberLayerMaterial(
+  fallbackTex: THREE.Texture,
+  blending: THREE.Blending = THREE.AdditiveBlending,
+): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
       uMap: { value: fallbackTex }, uNoiseMap: { value: fallbackTex }, uNoiseMode: { value: 0 },
@@ -280,7 +319,7 @@ export function createSaberLayerMaterial(fallbackTex: THREE.Texture): THREE.Shad
       uAlpha: { value: 0 }, uDissolve: { value: 0 }, uTime: { value: 0 },
     },
     vertexShader: NHIEN_MOC_VFX_VERT, fragmentShader: NHIEN_MOC_VFX_FRAG,
-    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending, toneMapped: false,
   })
 }
 
@@ -293,7 +332,7 @@ export function createPhapTuongRig(assetBank: Ws3dVfxAssetBank): PhapTuongRig {
   const scriptRingMat = new THREE.MeshBasicMaterial({
     map: assetBank.getTexture('tex_nm_buddha_script_ring').texture,
     color: 0xe8a82c, transparent: true, opacity: 0,
-    depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: true,
+    depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.AdditiveBlending, toneMapped: true,
   })
   const scriptRingMesh = new THREE.Mesh(scriptRingGeo, scriptRingMat)
   scriptRingMesh.position.set(0, 1.65, -0.35); scriptRingMesh.renderOrder = 15; scriptRingMesh.raycast = NOOP_RAYCAST
@@ -304,7 +343,7 @@ export function createPhapTuongRig(assetBank: Ws3dVfxAssetBank): PhapTuongRig {
   const wispMat = new THREE.MeshBasicMaterial({
     map: assetBank.getTexture('tex_nm_ember_sparks').texture,
     color: 0xffb838, transparent: true, opacity: 0,
-    depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: true,
+    depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.AdditiveBlending, toneMapped: true,
   })
   const wispMeshes: THREE.Mesh[] = []
   for (let i = 0; i < 5; i += 1) {
@@ -318,7 +357,7 @@ export function createPhapTuongRig(assetBank: Ws3dVfxAssetBank): PhapTuongRig {
   const swastikaMat = new THREE.MeshBasicMaterial({
     map: assetBank.getTexture('tex_nm_swastika_aura').texture,
     color: 0xffd24c, transparent: true, opacity: 0,
-    depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: true,
+    depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.AdditiveBlending, toneMapped: true,
   })
   const swastikaMesh = new THREE.Mesh(swastikaGeo, swastikaMat)
   swastikaMesh.visible = false; swastikaMesh.renderOrder = 11; swastikaMesh.raycast = NOOP_RAYCAST

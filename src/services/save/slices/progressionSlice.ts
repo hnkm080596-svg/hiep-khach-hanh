@@ -9,7 +9,11 @@ export { createDefaultProgressionSlice }
 export const progressionSliceValidator: SaveSliceValidator<ProgressionSlice> = {
   sliceKey: 'progression',
   validate(raw: unknown): SaveSliceValidationResult<ProgressionSlice> {
-    const parsed = progressionSliceSchema.safeParse(raw)
+    const cleaned =
+      raw && typeof raw === 'object' && !Array.isArray(raw) && 'daCauQuyen' in raw
+        ? Object.fromEntries(Object.entries(raw as Record<string, unknown>).filter(([k]) => k !== 'daCauQuyen'))
+        : raw
+    const parsed = progressionSliceSchema.safeParse(cleaned)
     if (!parsed.success) {
       return {
         ok: false,
@@ -20,9 +24,13 @@ export const progressionSliceValidator: SaveSliceValidator<ProgressionSlice> = {
         ),
       }
     }
+    const value = structuredClone(parsed.data)
+    // Breakthrough talents purged in v3.2: clear legacy talent fields on load/migration.
+    value.selectedTalentIds = []
+    value.pendingBreakthroughTalentChoices = []
     return {
       ok: true,
-      value: structuredClone(parsed.data),
+      value,
       errors: [],
     }
   },

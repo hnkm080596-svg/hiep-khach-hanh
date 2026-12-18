@@ -1,10 +1,12 @@
-// Local authoritative implementation of ConsignmentMarketPort (10% tax, 2% upfront deposit,
-// 48h listing TTL, 7d mail expiry, 10-15 slot cap via marketIntelHook, uncapped market_sale Silver).
+// Local pure P2P rule engine implementing ConsignmentMarketPort (10% tax, 2% deposit or 0% for Thuong Gia,
+// 48h listing TTL, 7d mail expiry, 10-17 slot cap via marketIntelHook, uncapped market_sale Silver).
+// Zero NPC-seeded fake offers and zero local self-rebate mail bug (v3.2 #2 + A6).
 
-import { SEEDED_LOCAL_MARKET_OFFERS } from '../../data/professions/wuXingWorldNodes'
+import { getOriginPassiveModifiers } from '../../data/character/originsCatalog'
 import type { EquipmentItemInstance, EquipmentSlice } from '../contracts/equipment'
 import {
   BASE_CONSIGNMENT_SLOTS,
+  CONSIGNMENT_DEPOSIT_RATE,
   CONSIGNMENT_LISTING_TTL_MS,
   CONSIGNMENT_TAX_RATE,
   MARKET_MAIL_TTL_MS,
@@ -14,26 +16,26 @@ import {
   type ProfessionEconomySlice,
 } from '../contracts/professionEconomy'
 import type { SectSlice } from '../contracts/sect'
-import type { RealmId } from '../foundation/realm'
 import { creditSilver } from '../economy/SilverLedger'
+import { isItemEquippedOnAnyPage } from '../equipment/ChienBaoPhoSystem'
 import { addEquipmentToBag } from '../equipment/EquipmentSystem'
+import { consumeHomesteadExportQuota, type SixArtsHomesteadState } from '../homestead/HomesteadSystem'
 import type { MartialSectRegistry } from '../sect/MartialSectRegistry'
 import { computeReputationMarketBenefits } from '../stats/JianghuProfile'
 import type { ConsignmentMarketActionResult, ConsignmentMarketPort } from './ConsignmentMarketPort'
 
-export class LocalConsignmentMarket implements ConsignmentMarketPort {
-  seedDefaultListingsIfEmpty(economySlice: ProfessionEconomySlice, nowMs: number): void {
-    if (economySlice.consignmentListings.length > 0) return
-    const safeNow = Number.isFinite(nowMs) && nowMs >= 0 ? Math.trunc(nowMs) : 0
-    for (const offer of SEEDED_LOCAL_MARKET_OFFERS) {
-      economySlice.consignmentListings.push({
-        ...structuredClone(offer),
-        createdAtMs: safeNow,
-        expiresAtMs: safeNow + CONSIGNMENT_LISTING_TTL_MS,
-      })
-    }
-  }
+export function computeConsignmentDepositSilver(
+  totalPriceSilver: number,
+  originId?: string | null,
+): number {
+  const safeTotal = Math.max(0, Math.trunc(Number.isFinite(totalPriceSilver) ? totalPriceSilver : 0))
+  if (safeTotal <= 0) return 0
+  const depositMult = Math.max(0, getOriginPassiveModifiers(originId).consignmentDepositRateMultiplier)
+  if (depositMult <= 0) return 0
+  return Math.max(1, Math.ceil(safeTotal * CONSIGNMENT_DEPOSIT_RATE * depositMult))
+}
 
+export class LocalConsignmentMarket implements ConsignmentMarketPort {
   getMaxSlots(
     economySlice: ProfessionEconomySlice,
     sectSlice?: SectSlice,
@@ -47,18 +49,62 @@ export class LocalConsignmentMarket implements ConsignmentMarketPort {
       sectDelta = Math.trunc(mod?.ports.marketIntelHook?.getConsignmentSlotDelta?.(state) ?? 0)
     }
     const repBonusSlots = computeReputationMarketBenefits(reputation).bonusSlots
-    return Math.max(
-      1,
-      Math.min(
-        MAX_CONSIGNMENT_SLOTS,
-        BASE_CONSIGNMENT_SLOTS + economySlice.bonusConsignmentSlots + sectDelta + repBonusSlots,
-      ),
+    const baseCap = Math.min(
+      MAX_CONSIGNMENT_SLOTS,
+      BASE_CONSIGNMENT_SLOTS + economySlice.bonusConsignmentSlots + repBonusSlots,
     )
+    return Math.max(BASE_CONSIGNMENT_SLOTS, Math.min(MAX_CONSIGNMENT_SLOTS, baseCap + sectDelta))
   }
 
   listActiveListings(economySlice: ProfessionEconomySlice, nowMs: number): readonly ConsignmentListing[] {
     this.expireListings(economySlice, nowMs)
     return economySlice.consignmentListings.filter((l) => l.status === 'active')
+  }
+
+  private reserveListingAsset(input: {
+    readonly itemKind: 'material' | 'equipment'
+    readonly materialId?: string
+    readonly quantity: number
+    readonly equipmentInstanceId?: string
+    readonly equipmentSlice: EquipmentSlice
+    readonly totalPriceSilver: number
+    readonly safeNow: number
+    readonly homesteadState?: SixArtsHomesteadState
+    readonly isHomesteadProduct?: boolean
+  }):
+    | { readonly ok: false; readonly reason: ConsignmentMarketActionResult['reason'] }
+    | { readonly ok: true; readonly listedEquipment?: EquipmentItemInstance } {
+    if (input.itemKind === 'material') {
+      if (input.materialId?.startsWith('bound_')) return { ok: false, reason: 'item_bound_untradable' }
+      if (!input.materialId || (input.equipmentSlice.materials[input.materialId] ?? 0) < input.quantity) {
+        return { ok: false, reason: 'insufficient_materials' }
+      }
+      if (input.isHomesteadProduct && input.homesteadState) {
+        if (!consumeHomesteadExportQuota(input.homesteadState, input.totalPriceSilver, input.safeNow).ok) {
+          return { ok: false, reason: 'homestead_export_quota_exceeded' }
+        }
+      }
+      input.equipmentSlice.materials[input.materialId]! -= input.quantity
+      return { ok: true }
+    }
+
+    if (
+      input.equipmentInstanceId &&
+      isItemEquippedOnAnyPage(input.equipmentSlice, input.equipmentInstanceId)
+    ) {
+      return { ok: false, reason: 'item_not_in_bag' }
+    }
+    const idx = input.equipmentSlice.bag.findIndex((i) => i.instanceId === input.equipmentInstanceId)
+    if (idx < 0) return { ok: false, reason: 'item_not_in_bag' }
+    const target = input.equipmentSlice.bag[idx]!
+    if (target.slotId === 'mount') return { ok: false, reason: 'mount_cannot_be_listed' }
+    if (target.isBound) return { ok: false, reason: 'item_bound_untradable' }
+    if (input.isHomesteadProduct && input.homesteadState) {
+      if (!consumeHomesteadExportQuota(input.homesteadState, input.totalPriceSilver, input.safeNow).ok) {
+        return { ok: false, reason: 'homestead_export_quota_exceeded' }
+      }
+    }
+    return { ok: true, listedEquipment: input.equipmentSlice.bag.splice(idx, 1)[0] }
   }
 
   createListing(input: {
@@ -75,10 +121,12 @@ export class LocalConsignmentMarket implements ConsignmentMarketPort {
     readonly sectSlice?: SectSlice
     readonly sectRegistry?: MartialSectRegistry
     readonly reputation?: number
+    readonly originId?: string | null
+    readonly homesteadState?: SixArtsHomesteadState
+    readonly isHomesteadProduct?: boolean
   }): ConsignmentMarketActionResult {
     this.expireListings(input.economySlice, input.nowMs)
-    const rep = input.reputation ?? 0
-    const maxSlots = this.getMaxSlots(input.economySlice, input.sectSlice, input.sectRegistry, rep)
+    const maxSlots = this.getMaxSlots(input.economySlice, input.sectSlice, input.sectRegistry, input.reputation ?? 0)
     const activeOwned = input.economySlice.consignmentListings.filter(
       (l) => l.status === 'active' && l.sellerId === input.sellerId,
     ).length
@@ -90,36 +138,31 @@ export class LocalConsignmentMarket implements ConsignmentMarketPort {
       return { ok: false, reason: 'invalid_price_or_quantity' }
     }
     const totalPriceSilver = unitPrice * qty
-    const depositRate = computeReputationMarketBenefits(rep).depositRate
-    const depositSilver = Math.max(1, Math.round(totalPriceSilver * depositRate))
-    if (input.equipmentSlice.silver < depositSilver) {
-      return { ok: false, reason: 'insufficient_silver' }
-    }
+    const depositSilver = computeConsignmentDepositSilver(totalPriceSilver, input.originId)
+    if (input.equipmentSlice.silver < depositSilver) return { ok: false, reason: 'insufficient_silver' }
 
-    let listedEquipment: EquipmentItemInstance | undefined
-    if (input.itemKind === 'material') {
-      if (input.materialId?.startsWith('bound_')) {
-        return { ok: false, reason: 'item_bound_untradable' }
-      }
-      if (!input.materialId || (input.equipmentSlice.materials[input.materialId] ?? 0) < qty) {
-        return { ok: false, reason: 'insufficient_materials' }
-      }
-      input.equipmentSlice.materials[input.materialId]! -= qty
-    } else {
-      const idx = input.equipmentSlice.bag.findIndex((i) => i.instanceId === input.equipmentInstanceId)
-      if (idx < 0) return { ok: false, reason: 'item_not_in_bag' }
-      listedEquipment = input.equipmentSlice.bag.splice(idx, 1)[0]
-    }
+    const safeNow = Number.isFinite(input.nowMs) && input.nowMs >= 0 ? Math.trunc(input.nowMs) : 0
+    const reserved = this.reserveListingAsset({
+      itemKind: input.itemKind,
+      materialId: input.materialId,
+      quantity: qty,
+      equipmentInstanceId: input.equipmentInstanceId,
+      equipmentSlice: input.equipmentSlice,
+      totalPriceSilver,
+      safeNow,
+      homesteadState: input.homesteadState,
+      isHomesteadProduct: input.isHomesteadProduct,
+    })
+    if (!reserved.ok) return { ok: false, reason: reserved.reason }
 
     input.equipmentSlice.silver -= depositSilver
-    const safeNow = Number.isFinite(input.nowMs) && input.nowMs >= 0 ? Math.trunc(input.nowMs) : 0
     const listing: ConsignmentListing = {
       listingId: input.listingId,
       sellerId: input.sellerId,
       itemKind: input.itemKind,
       ...(input.materialId ? { materialId: input.materialId } : {}),
       quantity: qty,
-      ...(listedEquipment ? { equipmentItem: listedEquipment } : {}),
+      ...(reserved.listedEquipment ? { equipmentItem: reserved.listedEquipment } : {}),
       unitPriceSilver: unitPrice,
       totalPriceSilver,
       depositSilver,
@@ -162,9 +205,9 @@ export class LocalConsignmentMarket implements ConsignmentMarketPort {
     const safeNow = Number.isFinite(input.nowMs) && input.nowMs >= 0 ? Math.trunc(input.nowMs) : 0
     const taxSilver = Math.round(listing.totalPriceSilver * CONSIGNMENT_TAX_RATE)
     const saleNetSilver = Math.max(0, listing.totalPriceSilver - taxSilver)
-    const sellerBox = input.sellerEconomySlice ?? input.economySlice
     const mail: MarketMailItem = {
       mailId: `mail_sold_${listing.listingId}_${safeNow}`,
+      recipientId: listing.sellerId,
       kind: 'sale_proceeds',
       silverAmount: saleNetSilver,
       refundDepositSilver: listing.depositSilver,
@@ -173,7 +216,12 @@ export class LocalConsignmentMarket implements ConsignmentMarketPort {
       expiresAtMs: safeNow + MARKET_MAIL_TTL_MS,
       claimed: false,
     }
-    sellerBox.marketMail.push(mail)
+    // Never credit a foreign seller's proceeds into the local solo buyer's mailbox (prevents 92% self-rebate).
+    if (input.sellerEconomySlice) {
+      input.sellerEconomySlice.marketMail.push(mail)
+    } else if (input.buyerId !== 'local_player') {
+      input.economySlice.marketMail.push(mail)
+    }
     return { ok: true, listing, mail }
   }
 
@@ -188,13 +236,14 @@ export class LocalConsignmentMarket implements ConsignmentMarketPort {
     if (!listing || listing.status !== 'active') return { ok: false, reason: 'listing_not_active' }
     if (listing.sellerId !== input.sellerId) return { ok: false, reason: 'not_listing_owner' }
 
-    listing.status = 'cancelled'
     if (listing.itemKind === 'equipment' && listing.equipmentItem) {
-      addEquipmentToBag(input.equipmentSlice, structuredClone(listing.equipmentItem))
+      const added = addEquipmentToBag(input.equipmentSlice, structuredClone(listing.equipmentItem))
+      if (!added.ok) return { ok: false, reason: 'bag_full' }
     } else if (listing.materialId) {
       input.equipmentSlice.materials[listing.materialId] =
         (input.equipmentSlice.materials[listing.materialId] ?? 0) + listing.quantity
     }
+    listing.status = 'cancelled'
     return { ok: true, listing }
   }
 
@@ -207,6 +256,7 @@ export class LocalConsignmentMarket implements ConsignmentMarketPort {
         expiredCount += 1
         economySlice.marketMail.push({
           mailId: `mail_exp_${listing.listingId}_${safeNow}`,
+          recipientId: listing.sellerId,
           kind: 'expired_return',
           silverAmount: 0,
           refundDepositSilver: 0,
@@ -224,14 +274,26 @@ export class LocalConsignmentMarket implements ConsignmentMarketPort {
 
   claimMail(input: {
     readonly mailId: string
+    readonly claimerId?: string
     readonly nowMs: number
-    readonly realmId: RealmId
+    readonly selfLucCanSum?: number
     readonly equipmentSlice: EquipmentSlice
     readonly economySlice: ProfessionEconomySlice
   }): ConsignmentMarketActionResult {
     const safeNow = Number.isFinite(input.nowMs) && input.nowMs >= 0 ? Math.trunc(input.nowMs) : 0
     const mail = input.economySlice.marketMail.find((m) => m.mailId === input.mailId && !m.claimed)
     if (!mail || safeNow > mail.expiresAtMs) return { ok: false, reason: 'mail_not_found_or_expired' }
+    if (mail.recipientId && input.claimerId && mail.recipientId !== input.claimerId) {
+      return { ok: false, reason: 'not_mail_recipient' }
+    }
+
+    if (mail.equipmentItem) {
+      const added = addEquipmentToBag(input.equipmentSlice, structuredClone(mail.equipmentItem))
+      if (!added.ok) return { ok: false, reason: 'bag_full' }
+    } else if (mail.materialId && mail.quantity > 0) {
+      input.equipmentSlice.materials[mail.materialId] =
+        (input.equipmentSlice.materials[mail.materialId] ?? 0) + mail.quantity
+    }
 
     mail.claimed = true
     let creditedSilver = 0
@@ -241,7 +303,7 @@ export class LocalConsignmentMarket implements ConsignmentMarketPort {
         input.economySlice.silverLedger,
         mail.silverAmount,
         'market_sale',
-        input.realmId,
+        input.selfLucCanSum ?? 0,
         safeNow,
       ).credited
     }
@@ -251,15 +313,9 @@ export class LocalConsignmentMarket implements ConsignmentMarketPort {
         input.economySlice.silverLedger,
         mail.refundDepositSilver,
         'market_refund',
-        input.realmId,
+        input.selfLucCanSum ?? 0,
         safeNow,
       ).credited
-    }
-    if (mail.equipmentItem) {
-      addEquipmentToBag(input.equipmentSlice, structuredClone(mail.equipmentItem))
-    } else if (mail.materialId && mail.quantity > 0) {
-      input.equipmentSlice.materials[mail.materialId] =
-        (input.equipmentSlice.materials[mail.materialId] ?? 0) + mail.quantity
     }
     return { ok: true, mail, creditedSilver }
   }

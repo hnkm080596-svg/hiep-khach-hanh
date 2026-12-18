@@ -1,17 +1,29 @@
 // CombatEntity factory and zone encounter spawn synchronization for 2.5D world combat.
+// Applies V3.2 Realm-scaled enemy stats, JX1 auras, regional raw drop tables, and 2-phase boss AI state.
 
 import type { CombatEntity, ElementOrPhysical } from '../contracts/combat'
+import type { Jx1AuraAffixId } from '../contracts/dungeonReward'
 import type { WeaponQualificationKey } from '../contracts/qualifications'
 import type { WorldSlice } from '../contracts/saveSlices'
-import type { FiveBaseStats, StatModifier } from '../contracts/stats'
-import type { WorldEnemySpawnSpec } from '../contracts/worldRuntime'
-import { WUXING_OVERCOMING, type ElementType } from '../foundation/element'
+import type { FiveBaseStats } from '../contracts/stats'
+import type { WorldEnemySpawnSpec, WorldEnemyTier } from '../contracts/worldRuntime'
 import { asCombatEntityId } from '../foundation/ids'
-import { getRealmTierIndex } from '../foundation/realm'
-import { resolveCombatStats } from '../stats/StatCalculator'
+import { getRealmTierIndex, REALM_IDS, type RealmId } from '../foundation/realm'
+import {
+  buildFallbackPlayerAssembledStats,
+  buildResolvedCombatStatsFromAssembled,
+} from '../combat/assembledCombatAdapter'
+import {
+  buildV3EnemyResolvedStats,
+  type EnemyArchetypeRole,
+} from '../combat/EnemyStatsV3'
 import type { WorldZoneDef } from '../world/WorldMapContract'
+import {
+  createEnemyCombatAiState,
+  resolveDefaultJx1AurasForTier,
+  type EnemyAttackStyle,
+} from './EnemySkillAndPhaseAi'
 import type { WorldCollisionWorld } from './spatial/WorldCollisionWorld'
-import { resolveMaxBreakGaugeForTier } from './WorldCombatActionRules'
 import type { WorldEnemyActor } from './WorldCombatEnemyAi'
 
 export interface EnemyTemplateEntry {
@@ -23,50 +35,12 @@ export interface EnemyTemplateEntry {
   readonly combatExpReward: number
   readonly isImmortalDummy: boolean
   readonly weaponQualification?: WeaponQualificationKey
-}
-
-const RESISTANCE_STAT_BY_ELEMENT: Readonly<
-  Record<ElementType, 'woodResistance' | 'fireResistance' | 'earthResistance' | 'metalResistance' | 'waterResistance'>
-> = {
-  wood: 'woodResistance',
-  fire: 'fireResistance',
-  earth: 'earthResistance',
-  metal: 'metalResistance',
-  water: 'waterResistance',
-}
-
-function getCounteringElement(defenderElement: ElementType): ElementType {
-  for (const [attacker, defender] of Object.entries(WUXING_OVERCOMING) as [ElementType, ElementType][]) {
-    if (defender === defenderElement) return attacker
-  }
-  return defenderElement
-}
-
-function buildEnemyNaturalResistanceMods(
-  id: string,
-  element: ElementOrPhysical | undefined,
-  isElite: boolean | undefined,
-  isBoss: boolean | undefined,
-): StatModifier[] {
-  if (!element || element === 'physical') return []
-  const nativeRes = isBoss ? 35 : isElite ? 25 : 15
-  const weaknessElem = getCounteringElement(element)
-  return [
-    {
-      id: `${id}_native_res`,
-      sourceId: id,
-      sourceType: 'realm',
-      stat: RESISTANCE_STAT_BY_ELEMENT[element],
-      flat: nativeRes,
-    },
-    {
-      id: `${id}_weak_res`,
-      sourceId: id,
-      sourceType: 'realm',
-      stat: RESISTANCE_STAT_BY_ELEMENT[weaknessElem],
-      flat: -10,
-    },
-  ]
+  readonly attackStyle?: EnemyAttackStyle
+  readonly archetypeRole?: EnemyArchetypeRole
+  readonly jx1Auras?: readonly Jx1AuraAffixId[]
+  readonly hpBandFactor?: number
+  readonly projectileSpeedPxPerSec?: number
+  readonly skillKitId?: string
 }
 
 export function createInitialCombatEntity(input: {
@@ -77,31 +51,54 @@ export function createInitialCombatEntity(input: {
   readonly baseStats: FiveBaseStats
   readonly zoneTierIndex: number
   readonly realmIndex: number
+  readonly realmId?: RealmId
+  readonly tier?: WorldEnemyTier
+  readonly zoneId?: string
   readonly element?: ElementOrPhysical
+  readonly archetypeRole?: EnemyArchetypeRole
+  readonly jx1Auras?: readonly Jx1AuraAffixId[]
+  readonly hpBandFactor?: number
   readonly maxHpBonus?: number
   readonly speedOverride?: number
   readonly undefeatable?: boolean
   readonly isElite?: boolean
   readonly isBoss?: boolean
+  readonly isStarterZoneBand?: boolean
 }): CombatEntity {
-  const mods: StatModifier[] =
-    (input.maxHpBonus ?? 0) > 0
-      ? [
-          {
-            id: 'tpl_hp',
-            sourceId: input.id,
-            sourceType: 'realm',
-            stat: 'maxHp',
-            flat: input.maxHpBonus,
-          },
-        ]
-      : []
-  if (input.type === 'enemy') {
-    mods.push(...buildEnemyNaturalResistanceMods(input.id, input.element, input.isElite, input.isBoss))
-  }
-  const resolved = resolveCombatStats(input.baseStats, mods, { zoneTierIndex: input.zoneTierIndex })
+  const realmId: RealmId =
+    input.realmId ?? REALM_IDS[Math.max(0, Math.min(5, input.realmIndex))] ?? 'postnatal'
+  const resolvedTier: WorldEnemyTier =
+    input.tier ?? (input.isBoss ? 'boss' : input.isElite ? 'elite' : 'normal')
+
+  const resolved =
+    input.type === 'enemy'
+      ? buildV3EnemyResolvedStats({
+          realmId,
+          tier: resolvedTier,
+          zoneTierIndex: input.zoneTierIndex,
+          zoneId: input.zoneId,
+          element: input.element,
+          archetypeRole: input.archetypeRole,
+          jx1Auras: input.jx1Auras,
+          hpBandFactor: input.hpBandFactor,
+          maxHpBonus: input.maxHpBonus,
+          speedOverride: input.speedOverride,
+          isImmortalDummy: input.undefeatable,
+          isStarterZoneBand: input.isStarterZoneBand,
+        }).stats
+      : buildResolvedCombatStatsFromAssembled({
+          assembled: buildFallbackPlayerAssembledStats({ realmId, baseStats: input.baseStats }),
+          zoneTierIndex: input.zoneTierIndex,
+          timedModifiers:
+            (input.maxHpBonus ?? 0) > 0
+              ? [{ id: 'tpl_hp', sourceId: input.id, sourceType: 'realm', stat: 'maxHp', flat: input.maxHpBonus }]
+              : [],
+        })
   const finalStats =
-    input.speedOverride !== undefined ? { ...resolved, speed: Math.max(10, input.speedOverride) } : resolved
+    input.speedOverride !== undefined && input.type === 'player'
+      ? { ...resolved, speed: Math.max(10, input.speedOverride) }
+      : resolved
+
   return {
     id: asCombatEntityId(input.id),
     templateId: input.templateId,
@@ -179,6 +176,26 @@ function buildSpawnedEnemyActor(
       ? 'Đầu Mục Lục Lâm'
       : (tpl?.displayName ?? spec.templateId)
   const actorId = `${spec.spawnId}__${index}`
+  const jx1Auras = resolveDefaultJx1AurasForTier(spec.tier, spec.templateId, tpl?.jx1Auras)
+  const attackStyle: EnemyAttackStyle = tpl?.attackStyle ?? (spec.attackRangePx >= 150 ? 'ranged' : 'melee')
+  const isStarterZoneBand =
+    spec.zoneId === 'zone_starter_courtyard' && spec.tier === 'normal' && spec.realmId === 'postnatal'
+
+  const v3Profile = buildV3EnemyResolvedStats({
+    realmId: spec.realmId,
+    tier: spec.tier,
+    zoneTierIndex: spec.zoneTierIndex,
+    zoneId: spec.zoneId,
+    element: spec.element,
+    archetypeRole: tpl?.archetypeRole,
+    jx1Auras,
+    hpBandFactor: tpl?.hpBandFactor,
+    maxHpBonus: tpl?.maxHpBonus ?? 0,
+    speedOverride: tpl?.speed,
+    isImmortalDummy: spec.isImmortalDummy,
+    isStarterZoneBand,
+  })
+
   const entity = createInitialCombatEntity({
     id: actorId,
     templateId: spec.templateId,
@@ -193,17 +210,32 @@ function buildSpawnedEnemyActor(
     },
     zoneTierIndex: spec.zoneTierIndex,
     realmIndex: getRealmTierIndex(spec.realmId),
+    realmId: spec.realmId,
+    tier: spec.tier,
+    zoneId: spec.zoneId,
     element: spec.element,
+    archetypeRole: tpl?.archetypeRole,
+    jx1Auras,
+    hpBandFactor: tpl?.hpBandFactor,
     maxHpBonus: tpl?.maxHpBonus ?? 0,
     speedOverride: tpl?.speed,
     undefeatable: spec.isImmortalDummy,
     isElite: spec.tier === 'elite',
     isBoss: spec.tier === 'boss',
+    isStarterZoneBand,
   })
 
   const tierQualBonus = spec.tier === 'boss' ? 45 : spec.tier === 'elite' ? 20 : 0
   const weaponQualificationValue = 20 + spec.zoneTierIndex * 40 + tierQualBonus
-  const maxBreakGauge = spec.isImmortalDummy ? 0 : resolveMaxBreakGaugeForTier(spec.tier)
+  const maxBreakGauge = spec.isImmortalDummy ? 0 : v3Profile.maxBreakGauge
+  const aiState = createEnemyCombatAiState({
+    tier: spec.tier,
+    templateId: spec.templateId,
+    attackStyle,
+    jx1Auras,
+    skillKitId: tpl?.skillKitId,
+    element: spec.element,
+  })
 
   return {
     id: actorId,
@@ -211,11 +243,16 @@ function buildSpawnedEnemyActor(
     spawnSpec: spec,
     weaponQualification: tpl?.weaponQualification ?? 'fist',
     weaponQualificationValue,
+    attackStyle,
+    jx1Auras,
+    projectileSpeedPxPerSec: tpl?.projectileSpeedPxPerSec ?? 360,
+    dropTable: v3Profile.dropTable,
+    combatExpReward: v3Profile.combatExpReward,
     homePosition: { ...pos },
     position: { ...pos },
     patrolWaypoints,
     displayName,
-    bodyRadiusPx: 16,
+    bodyRadiusPx: spec.tier === 'boss' ? 20 : 16,
     facing: 'south',
     aimAngleRad: Math.PI / 2,
     actorState: 'idle',
@@ -238,6 +275,9 @@ function buildSpawnedEnemyActor(
     maxBreakGauge,
     breakRegenDelayRemainingSec: 0,
     brokenRemainingSec: 0,
+    aiState,
+    activeTelegraphKind: null,
+    activeSkillId: null,
   }
 }
 

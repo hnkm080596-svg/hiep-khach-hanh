@@ -3,6 +3,7 @@ import { createDefaultCombatSlice } from '../../../../services/save/slices/comba
 import { createDefaultPlayerSlice } from '../../../../services/save/slices/playerSlice'
 import { createDefaultProgressionSlice } from '../../../heart-method/HeartMethodSystem'
 import { createDefaultMartialSectRegistry } from '../../defaultSectRegistry'
+import { MartialSectRegistry } from '../../MartialSectRegistry'
 import {
   adjustSectMerchantPrice,
   advanceSectEntryTrial,
@@ -17,9 +18,18 @@ import {
 } from '../../MartialSectSystem'
 import { nguDocModule, nguDocPersistedStateSchema } from './nguDocModule'
 
+
+function createUnlockedTestRegistry(): MartialSectRegistry {
+  const reg = new MartialSectRegistry()
+  reg.register({ ...nguDocModule, identity: { ...nguDocModule.identity, availability: 'live' } })
+  return reg
+}
+
 describe('Sect #3: Ngu Doc Giao (Rule A13 isolated module)', () => {
   it('allows enrollment with satKhi > 0, exempts red-name cave relay, and charges +20% town merchant tax', () => {
-    const registry = createDefaultMartialSectRegistry()
+    const defaultRegistry = createDefaultMartialSectRegistry()
+    expect(defaultRegistry.get('ngu_doc')?.identity.availability).toBe('locked_coming_soon')
+    const registry = createUnlockedTestRegistry()
     const player = createDefaultPlayerSlice()
     const progression = createDefaultProgressionSlice()
     const combat = createDefaultCombatSlice()
@@ -33,7 +43,7 @@ describe('Sect #3: Ngu Doc Giao (Rule A13 isolated module)', () => {
       combatSlice: combat,
       sectSlice: sect,
       registry,
-      sectId: 'ngu_doc',
+      sectId: 'ngu_doc', currentZoneId: 'sect_ngu_doc',
       nowMs: 1_000,
     })
 
@@ -47,7 +57,7 @@ describe('Sect #3: Ngu Doc Giao (Rule A13 isolated module)', () => {
   })
 
   it('manages Natal Bug selection/feeding, weekly chore idempotency, and lawful exit vs betrayal', () => {
-    const registry = createDefaultMartialSectRegistry()
+    const registry = createUnlockedTestRegistry()
     const player = createDefaultPlayerSlice()
     const progression = createDefaultProgressionSlice()
     const combat = createDefaultCombatSlice()
@@ -61,7 +71,7 @@ describe('Sect #3: Ngu Doc Giao (Rule A13 isolated module)', () => {
         combatSlice: combat,
         sectSlice: sect,
         registry,
-        sectId: 'ngu_doc',
+        sectId: 'ngu_doc', currentZoneId: 'sect_ngu_doc',
         nowMs: 1_000,
       }).ok,
     ).toBe(true)
@@ -155,14 +165,14 @@ describe('Sect #3: Ngu Doc Giao (Rule A13 isolated module)', () => {
   })
 
   it('caps daily chant duty to once per UTC day and unlocks cleanly next UTC day', () => {
-    const registry = createDefaultMartialSectRegistry()
+    const registry = createUnlockedTestRegistry()
     const player = createDefaultPlayerSlice()
     const progression = createDefaultProgressionSlice()
     const combat = createDefaultCombatSlice()
     const sect = createDefaultSectSlice()
 
     advanceSectEntryTrial(sect, registry, 'ngu_doc', 3)
-    enrollIntoSect({ playerSlice: player, progressionSlice: progression, combatSlice: combat, sectSlice: sect, registry, sectId: 'ngu_doc', nowMs: 1_000 })
+    enrollIntoSect({ playerSlice: player, progressionSlice: progression, combatSlice: combat, sectSlice: sect, registry, sectId: 'ngu_doc', currentZoneId: 'sect_ngu_doc', nowMs: 1_000 })
 
     expect(performActiveSectDuty({ dutyId: 'chant', params: {}, playerSlice: player, progressionSlice: progression, sectSlice: sect, registry, wallNowMs: 86_400_000 + 1_000 }).ok).toBe(true)
     expect(performActiveSectDuty({ dutyId: 'chant', params: {}, playerSlice: player, progressionSlice: progression, sectSlice: sect, registry, wallNowMs: 86_400_000 + 5_000 })).toEqual({ ok: false, reason: 'daily_chant_already_done' })

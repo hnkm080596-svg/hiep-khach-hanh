@@ -1,99 +1,69 @@
-# Chương #17 — Hệ Thống Môn Phái Võ Lâm (Kim Dung)
+# 17 — Hệ Thống Môn Phái Võ Lâm (Kim Dung), Trận Pháp Xuất Sư 3D & Cô Lập Luật A13 (`v3.3`)
 
-- **Trạng thái:** ✅ Đã chốt — `v2.6 — Code-Aligned` (`2026-11-21` — **HOÀN TẤT `5/5` BỘ NGŨ HÀNH MÔN PHÁI MỞ MÀN**: Kim Thiếu Lâm [`17B`], Mộc Ngũ Độc [`17D`], Thủy Đào Hoa Đảo [`17E`], Hỏa Cái Bang [`17F`], Thổ Võ Đang [`17C`])
-- **Baseline đối chiếu:** `master` commit `08e321d61` (`CURRENT_SAVE_VERSION = 99 → v100+`)
-- **Code gốc trên `master` cần thay thế / tiến hóa:** `src/data/world/WorldSectCatalog.ts` (`ngu_uan`, `kiem_tong`, `tran_nhac` & bảng map `HOME_SECT_BY_PATH`), `src/core/player/{CultivationPathKit,CultivationPathSystem,CultivationPathRegistry}.ts`, `src/core/quest/NpcInteractionAuthority.ts` (`HOME_SECT_LIST`), `game/tests/architecture/cultivationPathIsolation.test.ts`
+> **Phiên bản:** `v3.3 — Playable World & Combat (Wave 36)` | **Tham chiếu code:** `src/core/sect/`, `src/core/sect/SectExitTrialRuntime.ts`, `src/core/combat/EntityVitalsSystem.ts`, `src/components/sect/{SectCodexCard,SectSanctumTab}.vue`, `tests/architecture/martialSectIsolation.test.ts` | **Liên chương:** [05 — `16` Tâm Pháp DAG `v3.3`](./05-cultivation-realms-heart-methods.md), [08 — Võ Học Tự Do & Khóa Thực Chiến](./08-martial-arts-combat-heart-methods.md), [08A — Port *Giang Hồ Truyện 1*](./08a-jianghu1-xinfa-skills-complete-port.md), [08B — Bách Khoa Kim Dung](./08b-kim-dung-complete-martial-arts-compendium.md), [09 — Cây DAG & Tán Công `80%`](./09-node-tree-hanhdao-talents.md), [10 — 5 Thiên Hướng & Sát Thương 9 Bước](./10-combat-pipeline-stats-elements.md), [17A — Bách Khoa 15 Bộ Kim Dung](./17a-kim-dung-sects-encyclopedia.md).
 
 ---
 
-## 1. Định Vị: Môn Phái Là Cái Gốc & Điểm Đặc Sắc Nhất Của Game
+## 1. Định Vị & Phạm Vi Live `v3.2` (`#13 & A7`)
 
-- **Tinh thần Kim Dung Truyện:** Lấy cảm hứng từ hệ thống môn phái kinh điển trong tiểu thuyết Kim Dung (Thiếu Lâm, Võ Đang, Hoa Sơn, Cái Bang, Nga Mi, Nhật Nguyệt Thần Giáo… — không dùng 3 tiên tông rập khuôn `Ngũ Uẩn / Kiếm Tông / Trấn Nhạc` của `WorldSectCatalog.ts`).
-- **Làm từng phái một, không rập khuôn công nghiệp:**
-  - Tuyệt đối không tạo hàng loạt môn phái giống hệt nhau chỉ đổi tên chiêu thức và màu sắc.
-  - Mỗi Môn Phái được phát triển **từ từ theo lộ trình từng phái một**: mỗi phái sở hữu **bộ Sơn Môn 2.5D riêng**, **câu chuyện nhập môn riêng**, **hệ thống / tài nguyên đặc trưng riêng biệt** mang dấu ấn phái đó, và **Tâm Pháp Trấn Phái độc quyền**.
-
----
-
-## 2. Vòng Đời Gia Nhập & Phản Phái (Luật Đã Chốt)
-
-### 2.1. Khởi đầu: 100% Nhân Vật Là `Vô Môn Vô Phái` (Tán Tu)
-- Mọi nhân vật khi mới tạo **đều xuất phát ở trạng thái `Vô Môn Vô Phái` (`martialSectId = null`)**.
-- Giai đoạn Vô Môn Vô Phái, người chơi tự do phiêu bạt bản đồ 2.5D, học các bộ võ học / Tâm Pháp Tán Tu / Giang Hồ cơ bản (Chương #5 & #8), rèn Ngũ Căn và chọn 1 trong 5 Nghề Ngũ Hành trước khi quyết định bái nhập sơn môn nào.
-
-### 2.2. Gia nhập 1 Môn Phái duy nhất & Điều kiện Khảo Nghiệm
-- Tại một thời điểm, một nhân vật **chỉ được phép gia nhập duy nhất `1` Môn Phái**.
-- Việc nhập môn diễn ra trực tiếp tại **Sơn Môn / NPC Trưởng Lão / Chưởng Môn** thông qua **chuỗi khảo nghiệm nhập môn riêng** của phái đó (có thể yêu cầu phẩm hạnh/danh tiếng, vượt thử thách thực chiến hoặc hoàn thành ủy thác sơn môn — chi tiết thiết kế riêng theo từng phái).
-
-### 2.3. Luật `Phản Phái` (Phản Sư / Ly Phái)
-Người chơi **có thể Phản Phái** (chủ động phản sư để rời phái hoặc bị trục xuất vì phạm trọng giới môn quy), đi kèm hậu quả và kịch tính chuẩn Kim Dung:
-1. **Mất toàn bộ quyền lợi môn phái cũ:**
-   - Rơi về trạng thái không thuộc phái đó, xóa bỏ chức vị (Ngoại Môn / Nội Môn / Chân Truyền / Hộ Pháp) và điểm cống hiến sơn môn cũ.
-   - **Khóa quyền sử dụng toàn bộ Tâm Pháp Trấn Phái (`sectExclusive: true`), Bị Động Trấn Phái & Hệ thống đặc trưng** của phái cũ *(giữ lại kỹ năng Giang Hồ/Tán Tu chung)*.
-2. **Trừng phạt & Truy Sát Nội Môn:**
-   - Gắn trạng thái **Phản Đồ (`betrayalRecord`)**: NPC / hộ pháp sơn môn cũ chuyển sang thái độ thù địch hoặc phát lệnh **truy sát nội môn / thanh danh biến động** khi đặt chân vào địa bàn phái đó.
-   - Áp dụng **thời gian chờ (`cooldown`) hoặc điều kiện chuộc lỗi / khảo nghiệm nghi ngờ** trước khi một Môn Phái mới dám thu nạp kẻ từng phản sư.
-3. **Lưu dấu vĩnh viễn trong đời hiện tại:** Lịch sử Phản Phái được khắc thẳng vào **Minh Ký / Sử sách đời đó**.
-
-### 2.4. Không có Trọng Tu — Chuyển Phái Duy Nhất Qua Con Đường `Phản Phái`
-- Vì đã **bỏ hoàn toàn Vẫn Đạo tử vong / Trọng Tu** (Chương #7), quyết định chọn Môn Phái mang sức nặng thật: muốn rời phái cũ sang phái mới, người chơi bắt buộc đi qua quy trình **Phản Phái** (chịu khóa Trấn Phái cũ, truy sát nội môn và thử thách tẩy oan/cooldown trước khi bái sư phái mới).
+- **Tinh thần Kim Dung Truyện (Rule A13) & Tách Rời `100%` Khỏi `Xinfa` (`v3.2`):** Từng môn phái sở hữu **Sơn Môn WS3D riêng**, **`signatureMechanic` độc bản**, **Tàng Kinh Các** truyền thụ Tâm Pháp V3, và **Võ Kỹ Rời** (lắp tự do vào `[1..4][Q]`, kiểm tra Khóa Vũ Khí lúc cast; ô `[Q]` chỉ hiện khi lắp chiêu `parry`). **Quan trọng:** Quan hệ gia nhập/rời phái tách rời **`100%`** khỏi `Xinfa` (`0` khóa môn phái trong `Xinfa` — rời/phản phái không bao giờ khóa hay xóa bí kíp đã học!).
+- **Phạm Vi Mở Cửa Trong Bản Live `v3.2` (`Bảo Toàn Nguyên Vẹn Đặc Tả 5 Phái`):**
+  - **Live Đầy Đủ (`2` Đại Phái):** **`Thiếu Lâm Tự`** (`sect_thieu_lam` — [17B](./17b-sect-01-thieu-lam.md)) và **`Võ Đang Phái`** (`sect_vo_dang` — [17C](./17c-sect-02-vo-dang.md)) được dựng lại sạch 100% gắn trực tiếp với Tâm Pháp DAG `v3.2` và Sơn Môn thật!
+  - **Tạm Khóa `"Chưa Mở"` Trên UI Live (`3` Phái):** **`Ngũ Độc Giáo`** ([17D](./17d-sect-03-ngu-doc.md)), **`Đào Hoa Đảo`** ([17E](./17e-sect-04-dao-hoa-dao.md)), và **`Cái Bang`** ([17F](./17f-sect-05-cai-bang.md)) hiển thị trạng thái **`"Chưa Mở"`** trong `SectPanel.vue`; toàn bộ tài liệu đặc tả cơ chế `17A–17F` được **bảo toàn nguyên vẹn** để mở tiếp ở đợt sau.
+- **Trạng thái `Sát Khí` (`1A`):** Toàn bộ `Sát Khí > 0` & `Phạt Mức A` giữ trạng thái **Dormant (`dormantSatKhi = 0`)** trong bản `100% PvE`.
 
 ---
 
-## 3. Kho Dữ Liệu Nguồn 15 Bộ Kim Dung & Kiến Trúc `MartialSectKit` / `MartialSectSystem` (Tiến Hóa Luật A13)
+## 2. Vòng Đời Gia Nhập, Công Vụ Thật, `Lĩnh Hội` & Phản Phái (`v3.2`)
 
-- **Bách Khoa Toàn Thư 15 Bộ Tiểu Thuyết Kim Dung:** Toàn bộ danh mục, sử liệu Việt–Hán, đính chính ngoại truyện, diễn biến 6 đại phái xuyên thời đại, võ học–binh khí và gợi ý `signatureMechanic` cho từng môn phái / bang hội / thế gia từ *Việt Nữ Kiếm* đến *Uyên Ương Đao* đã được tổng hợp đầy đủ tại **[Phụ Lục 17A — 17a-kim-dung-sects-encyclopedia.md](./17a-kim-dung-sects-encyclopedia.md)**, phân loại sẵn theo **2 trục** (6 Hệ Hình Thế Lực × 3 Hạng Vai Trò Triển Khai: *Phái Người Chơi Chính / Phái Phụ–Kỳ Ngộ / Thế Lực NPC*).
+1. **Khởi đầu (`Vô Môn Vô Phái` — `martialSectId = null`):**
+   - Nhân vật xuất phát với `6 Xuất Thân` (`Lục Căn = 0 + Xuất Thân`) tại **Vân Tê Đảo**, tự do luyện Dưỡng Thành, `6` Lục Nghệ và học Tâm Pháp Tân Thủ Cơ Bản trước khi chọn bái nhập sơn môn (hoặc Tán Tu tự do).
+2. **Bắt Buộc Đến Tận Sơn Môn Để `Bái Nhập` (`0` Nút Khảo Nghiệm Giả Từ Xa, Khóa Khi Chiến Đấu):**
+   - **Xóa sạch cơ chế click 3 lần `advance_trial` từ xa!** `enrollSect` và `performSectAction` đều bị khóa (`locked_in_combat`) khi đang giao tranh.
+   - Để `Bái Nhập` **Thiếu Lâm**, nhân vật bắt buộc phải trực tiếp di chuyển vào bản đồ **`sect_tung_son_thieu_lam`** (Tung Sơn Thiếu Lâm Tự); để `Bái Nhập` **Võ Đang**, bắt buộc đứng trong bản đồ **`sect_vo_dang`** (Võ Đang Sơn) — nút `Bái Nhập` chỉ khả dụng tại đúng Sơn Môn (nếu ở vùng khác sẽ dẫn đường tới Sơn Môn).
+   - **Tách rời hoàn toàn Gia Nhập ↔ `Xinfa`:** `enrollSect` không tự chèn bí kíp vào `Xinfa`; sau khi bái nhập, người chơi nhận **quyển Tâm Pháp V3 khởi đầu (`requiredRankIndex: 0`, `contributionCost: 0`)** trực tiếp qua **`Tàng Kinh Các`** (`unlock_v3_scroll` → `SessionCoordinator.impartHeartMethodScroll`)!
+   - Mỗi thời điểm chỉ gia nhập tối đa **`1`** Môn Phái.
+3. **Công Vụ Tự Động Ngày / Tuần Thật (Xóa `3` Nút Công Vụ `0`-Phí) & `Tàng Kinh Các`:**
+   - **Xóa sạch `3` nút bấm `0`-phí (`weekly_chore`, `chant`, `penance`) khỏi `SectSanctumTab.vue`:** Chỉ giữ **Bảng Công Vụ Tự Động Ngày/Tuần (`SECT_AUTO_DUTY_CATALOG`: `3` nhiệm vụ ngày + `2` nhiệm vụ tuần)** tự đếm từ hành động thật (đánh quái, điều tức, chế tác/luyện tập). Khi nhận thưởng công vụ tự động (`claim_auto_duty`), hệ thống cộng `Cống Hiến` đồng thời gọi port **`combatGaugeHook.onAutoDutyClaimed`** (không nhánh `sectId`): cộng **`phatPhapPoints`** cho Thiếu Lâm (`+4` Ngày / `+12` Tuần Xuất Gia / `+8` Tuần Tục Gia) và **`hiepNghiaTam`** cho Võ Đang (`+10` Ngày / `+25` Tuần). Chỉ giữ lại 2 nút nghi lễ chuyển nhánh/hoàn thành rời phái (`convert_to_xuat_gia` & `clear_lawful_exit`).
+   - **`Tàng Kinh Các` (`SectSanctumTab.vue` / `SectCodexCard.vue`, `unlock_v3_scroll` → `impartHeartMethodScroll`):** Chỉ hiển thị & truyền thụ **Tâm Pháp DAG V3** (hiển thị bìa sách thư pháp Ông Đồ riêng; **xóa sạch hoàn toàn `combatBoxes` rời ngoài Tâm Pháp**). Tiêu tốn đúng **`Cống Hiến`** (`0` cho quyển khởi đầu Bậc 0) + kiểm tra **`Phẩm Cấp`** (`rankId`) & nhánh (`branch`, vd *Dịch Cân Kinh* cho Xuất Gia) để truyền thụ trực tiếp vào `xinfa_v3`.
+   - **Cổng Offline & `Lệ Khí` V3 (`#C6, #C10.2`):**
+     - **`settleOfflineSectHooks` chỉ chạy khi có Chủ Tâm Pháp và `report.insightGained > 0`.**
+     - **Võ Đang (`offlineSettlementHook`):** Đọc đúng `xinfaDeck.mainScrollId` của V3 để tích `cleanPerfectChuThienCount` (mở trọn giảm thương `0.16`).
+     - **Thiếu Lâm (`offlineSettlementHook` & `Lệ Khí`):** Tính sàn Phật Pháp theo đúng `rankId`; tính tải **`Lệ Khí`** trực tiếp từ `autoActivePassiveIds` của các Tâm Pháp V3 (`passive_tl_*`). Giới luật **Thiếu Lâm Xuất Gia** chặn cả **Rượu** lẫn **Cá (`isMeat: true` — `sect_precept_blocks_meat`)**.
+4. **Luật Rời Phái Hợp Pháp — `2` Trận Pháp Xuất Sư 3D (`SectExitTrialRuntime.ts`, Rule A13) & Phản Phái (`v3.3`):**
+   - **Trận Pháp Xuất Sư 3D (Rule A13 thuần dữ liệu — `0` nhánh `if (sectId === ...)`):** Khai báo tập trung trong `SECT_EXIT_FORMATIONS` tại `src/core/sect/SectExitTrialRuntime.ts`, khởi chạy qua `SessionCoordinator.startSectExitTrial(formationId)` và ghi toàn bộ sinh lực qua `EntityVitalsSystem`:
+     - **`Thập Bát Đồng Nhân Trận` (`thap_bat_dong_nhan` — Thiếu Lâm `sect_tung_son_thieu_lam`):** `3` đợt × `6` La Hán Đồng Nhân (`18` mục tiêu, `mob_moc_nhan_za001`), **`25%` phản chấn cận chiến** (`reflectRate: 0.25`), không chia sát thương (`sharedDamageLink: false`).
+     - **`Chân Võ Thất Tiệt Trận` (`chan_vo_that_tiet` — Võ Đang `sect_vo_dang`):** `1` đợt × `7` Kiếm Khách Thất Tiệt liên kết (`boss_tam_ma_tong_su`), **chia đều `1/7` sát thương toàn trận** qua `EntityVitalsSystem.applySharedGroupDamage` (`sharedDamageLink: true`) + **`10%` phản chấn** (`reflectRate: 0.10`).
+   - **Không bao giờ khóa hay xóa Tâm Pháp V3 đã học (`0` Sect-Lock trong `Xinfa`):** Vượt Trận Pháp Xuất Sư (Rời Phái Hợp Pháp) hay Phản Phái đều giữ nguyên quyền dùng toàn bộ Tâm Pháp V3 & Võ Kỹ trong `xinfa_v3`. **Chỉ `Tán Công` (`80%` `netPaidInsight` & `netPaidCombatExp`) mới quên bí kíp!**
+   - **Phản Phái** mất chức vị & cống hiến môn phái, ghi `betrayalRecord`, và chịu thời gian chờ nhập phái mới (`7 ngày`) kiểm tra đơn điệu bằng **`rejoinCooldownUntilMs > nowMs`**.
 
-Thay thế `WorldSectCatalog.ts` và nâng cấp triết lý cô lập của **Luật A13** từ 4 Hệ Tu Luyện cố định sang **Hệ thống Môn Phái**:
+---
 
-1. **Tách độc lập Môn Phái khỏi Tâm Pháp Chiến Đấu (Chương #8):**
-   - `WorldSectCatalog.ts` trên `master` đang ép cứng `HOME_SECT_BY_PATH` (`spell -> ngu_uan`, `sword -> kiem_tong`, `body -> tran_nhac`).
-   - Sang v2: **`MartialSectId | null` độc lập hoàn toàn với 4 Executor hộp Tâm Pháp Chiến Đấu**. Một đệ tử Thiếu Lâm vẫn có thể đổi hộp Tâm Pháp Chiến Đấu linh hoạt để phối chiêu thực chiến, trong khi bản sắc sâu nhất đến từ **Cơ chế đặc trưng của Môn Phái + Bộ Trấn Phái `sectExclusive: true`**.
-2. **Hợp đồng `MartialSectModule` (Đăng ký qua `MartialSectRegistry`):**
-   - Lõi game (`Core`, `WorldCombatRuntime`, `SaveSystem`) **TUYỆT ĐỐI không được `if (sectId === '...')`**; từng Môn Phái là 1 thư mục module hoàn toàn độc lập, không import chéo lẫn nhau:
+## 3. Kho Sử Liệu 15 Bộ Kim Dung & Kiến Trúc Cô Lập Luật A13 (`MartialSectKit`)
 
-| Thành phần trong `MartialSectModule` | Nhiệm vụ bắt buộc cho mỗi phái |
-|---|---|
-| **`identity`** | `sectId`, **`sectElement` (`metal \| wood \| water \| fire \| earth`)**, tên phái, phe phái (*Chính Đạo / Tà Phái / Trung Lập*), `hubZoneId` (Sơn Môn 2.5D), danh sách NPC chủ chốt. |
-| **`entryTrial`** | Điều kiện gia nhập từ `Vô Môn Vô Phái`, chuỗi nhiệm vụ / thí luyện nhập môn đặc thù. |
-| **`signatureMechanic`** | **Hệ thống & tài nguyên đặc trưng chỉ phái này sở hữu** (hooks vào `WorldCombatRuntime` / giao diện / hoạt động Sơn Môn). |
-| **`ranksAndDuties`** | Hệ thống cấp bậc chức vị (*Ngoại Môn → Nội Môn → Chân Truyền → Hộ Pháp*), nhiệm vụ tuần / cống hiến sơn môn. |
-| **`heartMethods`** | Các bộ Tâm Pháp Tu Luyện & Tâm Pháp Chiến Đấu mang cờ `sectExclusive: true` (tự động khóa khi Phản Phái). |
-| **`betrayalPolicy`** | Quy tắc Phản Phái, mức phạt truy sát NPC phái cũ, điều kiện hòa giải / cooldown bái sư phái mới. |
-| **`validatePersistedState`** | Validator riêng kiểm tra slice trạng thái đặc thù của phái ở biên `public._check_save_payload` (`v100+`). |
+- Kho sử liệu 15 bộ tiểu thuyết tổng hợp tại **[Phụ Lục 17A](./17a-kim-dung-sects-encyclopedia.md)** và toàn bộ võ học 15 bộ tổng hợp tại **[Phụ Lục 08B](./08b-kim-dung-complete-martial-arts-compendium.md)**.
+- **Tích hợp Động Cơ Tâm Pháp DAG `v3.2` (`1 Chủ 100% + 1..3 Phụ 33.3%` + `100%` `Thiên Phú Tâm Pháp`):**
+  - Đệ tử vận công Tâm Pháp ở Ô Chủ hoặc Ô Phụ tự động kích hoạt **`100%`** các **`Thiên Phú Tâm Pháp`** đã mở trên quyển đó (`XinfaCombatEffectsV3.ts` + `6 Quán Thông`), phối tự do cùng Tâm Pháp Giang Hồ để kích **`GuantongRegistry`** và **`AoyiRegistry`** mà **không bị sect-lock**.
+  - Nếu `skill.pianxiangType !== GetMainPianxiang()` chịu phạt **`×0.67`**, hóa giải qua **`EXCHANGE_PIANXIANG`** ($\sum \text{Base}_i \times R_p \times 0.85$) từ `Thiên Phú Tâm Pháp` của *Thái Cực*, *Dịch Cân Kinh*, hoặc *Bát Quái Sinh Môn*.
+- **Hợp đồng `MartialSectModule` & `8` Ports `MartialSectKit` (Rule A13):**
+  - Core (`src/core/combat/**`, `SaveSystem`) **tuyệt đối `0` nhánh `if (sectId === ...)`** (`tests/architecture/martialSectIsolation.test.ts` & `.dependency-cruiser.cjs`).
+  - Mỗi phái sống trong `src/core/sect/modules/<sect>/`, đăng ký qua `MartialSectRegistry`, tự validate state và nối qua **`8` port chuẩn**: `combatGaugeHook` *(gồm `onAutoDutyClaimed`)*, `pianxiangChannelHook`, `passiveWeightHook` *(đọc trực tiếp trên `autoActivePassiveIds` V3)*, `merchantPriceHook`, `pkComplianceHook`, `offlineSettlementHook`, `professionSynergyHook`, `marketIntelHook`.
 
-### Khung Ngũ Hành `5` Môn Phái Mở Màn *(Hoàn tất `5/5`: `3 Chính · 1 Trung · 1 Tà` — Đã chốt toàn bộ đặc tả `17B–17F`)*
+---
 
-| Hành Ngũ Hành | Môn Phái | Phe Phái | Cơ Chế Đặc Trưng Riêng | Trạng Thái |
+## 4. Năm Môn Phái Theo `5 Thiên Hướng` (`2` Live · `3` Tạm Khóa `"Chưa Mở"` — Bảo Toàn 5/5 Đặc Tả)
+
+| Thiên Hướng Chủ Đạo | Môn Phái | Trạng Thái UI Live `v3.2` | Cơ Chế Đặc Trưng Riêng (Rule A13) | Đặc Tả Chi Tiết |
 |---|---|---|---|---|
-| **Kim (金)** | **Thiếu Lâm Tự** | Chính Đạo | `Phật Pháp vs Lệ Khí` (Luật Tảo Địa Tăng), 3 Đường Quyền–Côn–Đao (*La Hán Bàn Nhược · Vi Đà Phục Ma · Nhiên Mộc Từ Bi*), cán cân **Xuất Gia vs Tục Gia** & *Thập Bát Đồng Nhân Hạng*. | ✅ Đã chốt ([17B](./17b-sect-01-thieu-lam.md)) |
-| **Mộc (木)** | **Ngũ Độc Giáo** *(Ngũ Tiên Giáo)* | **Tà Phái** *(Độc Tông Miêu Cương)* | **Ngũ Cổ Độc Dẫn**, nuôi **`Bản Mệnh Cổ`** tại Vạn Độc Quật, thanh hai lưỡi **`Độc Chướng Nội Thân`** (`30–75` Vùng Ngọt vs `> 80` Phản Thệ Chủ), 3 Hộp (*Kim Xà Tỏa Hồn · Hàm Sa Xạ Ảnh · Vạn Cổ Thực Tâm*), trú ẩn `relay` tên Đỏ. | ✅ Đã chốt ([17D](./17d-sect-03-ngu-doc.md)) |
-| **Thủy (水)** | **Đào Hoa Đảo** *(Đông Hải)* | **Trung Lập** *(Kỳ Môn Ẩn Thế)* | **Bát Quái Bát Môn** & **Nghịch Chuyển Ngũ Hành**, âm công **`Bích Hải`** so `Thần` đốt Nội Lực / phá Tâm Thần *(rủi ro `Âm Khí Phản Phệ`)*, **`Bách Nghệ Nhập Đạo`** + *Cửu Hoa Ngọc Lộ Hoàn*, án **`Đoạn Cân Lệnh`**. | ✅ Đã chốt ([17E](./17e-sect-04-dao-hoa-dao.md)) |
-| **Hỏa (火)** | **Cái Bang** *(Thiên Hạ Đệ Nhất Bang)* | Chính / Giang Hồ | Mạng lưới **Khất Cái `1→9` Túi** (`Tình Báo` mỏ/Boss/Truy Nã), đối xứng **Ô Y vs Tịnh Y**, **Hào Khí Phần Thiên & Túy Hào** (*Kiệt Khí*), *Hỗn Thiên Công → Thiên Long Thần Công*, 3 Hộp (*Hàng Long Thập Bát · Đả Cẩu Bổng Pháp · Túy Hỏa Liên Hoa*), án **`Huyết Sát Lệnh`**. | ✅ Đã chốt ([17F](./17f-sect-05-cai-bang.md)) |
-| **Thổ (土)** | **Võ Đang Phái** | Chính Đạo | Vòng động **`Thái Cực Lưỡng Nghi`** (`Âm ↔ Dương`), **`Tá Lực Đả Lực`**, **Độ Thuần Hậu Kỳ** (*Thuần Dương Vô Cực*), 3 Đường Kiếm–Quyền–Khí Trận (*Thái Cực Vô Chiêu · Lưỡng Nghi Hóa Kình · Chân Võ Thất Tiệt*), giữ thiết luật Sát Khí. | ✅ Đã chốt ([17C](./17c-sect-02-vo-dang.md)) |
-
-#### Vòng Tương Khắc Cơ Chế Thực Chiến `5` Phái Ngũ Hành
-- **Hỏa (`Cái Bang`) → khắc Kim (`Thiếu Lâm`):** *Long Ngâm Bộc Hỏa* & *Hàng Long Thập Bát* dồn sát thương chí dương xuyên Giáp Ngoại Gia / *Kim Chung Tráo* của Tăng Nhân bền bỉ.
-- **Kim (`Thiếu Lâm`) → khắc Mộc (`Ngũ Độc`):** *Đại Lực Kim Cang* / *Nhiên Mộc* áp sát dứt điểm nhanh vào thân mỏng ("Giấy") và *Tẩy Tủy* của Dịch Cân Kinh kháng Cổ Độc của Ngũ Độc.
-- **Mộc (`Ngũ Độc`) → khắc Thổ (`Võ Đang`):** *Băng Tàm Cổ* cắt `-50%` hồi phục và DoT 5 Cổ xuyên Giáp phá thế đánh dài hơi tích *Thái Cực Ý* của Võ Đang.
-- **Thổ (`Võ Đang`) → khắc Thủy (`Đào Hoa Đảo`):** Độ dày `Thần` + Thổ Giáp của Võ Đang kháng sóng *Bích Hải*, còn *Thê Vân Đạp Không* 2 nhịp áp sát cắt Kênh Dẫn ép *Âm Khí Phản Phệ*.
-- **Thủy (`Đào Hoa Đảo`) → khắc Hỏa (`Cái Bang`):** Âm công *Bích Hải* đốt trực tiếp Nội Lực vốn tiêu hao cực nặng của *Hàng Long Thập Bát*, đẩy Cái Bang rơi vào trạng thái **`Kiệt Khí`** & phá thế `Túy Hào`.
-
-> *(Ghi chú định hướng mở rộng sau Bộ 5 Ngũ Hành từ kho `17A`: **Hoa Sơn** — phân tranh Khí Tông vs Kiếm Tông; **Minh Giáo / Nhật Nguyệt**...; chi tiết sẽ mở thêm khi bổ sung #6..N.)*
+| **`Cương · Dương`** (`gang`, `yang`) | **Thiếu Lâm Tự** | **✅ Live** *(Bái Nhập tại `sect_tung_son_thieu_lam`)* | `Phật Pháp vs Lệ Khí` (trên `autoActivePassiveIds` V3 `passive_tl_*`), **Xuất Gia vs Tục Gia** (`Xuất Gia` cấm rượu & cá `isMeat: true`), `Dịch Cân Kinh` (`EXCHANGE_PIANXIANG`), `5` Tâm Pháp DAG (quyển đầu `0` Cống Hiến qua `Tàng Kinh Các`) + `[Q]` *Kim Chung Phản Chấn*. | [17B](./17b-sect-01-thieu-lam.md) |
+| **`Nhu · Dương`** (`rou`, `yang`) + **`EXCHANGE_PIANXIANG`** | **Võ Đang Phái** | **✅ Live** *(Bái Nhập tại `sect_vo_dang`)* | Vòng **`Thái Cực Lưỡng Nghi`** (`Thái Cực Ý >= 3` → `EXCHANGE_PIANXIANG` `3A`), **`[2] W` `1.0s` Tá Lực** + **`[Q]`** *Tá Lực Đả Lực / Thái Cực Hóa Kình*, Độ Thuần *Thuần Dương Vô Cực* (tích qua `mainScrollId` khi `insightGained > 0`), `5` Tâm Pháp DAG (quyển đầu `0` Cống Hiến qua `Tàng Kinh Các`). | [17C](./17c-sect-02-vo-dang.md) |
+| **`Độc · Âm`** (`du`, `yin`) | **Ngũ Độc Giáo** | **🔒 Khóa (`"Chưa Mở"`)** *(Bảo toàn đặc tả)* | **`Ngũ Cổ Độc Dẫn`**, linh trùng **`Bản Mệnh Cổ`**, thanh **`Độc Chướng Nội Thân`**, **Độc Thuật (`0..200`)** + Độc Vực `150`. | [17D](./17d-sect-03-ngu-doc.md) |
+| **`Âm · Nhu`** (`yin`, `rou`) + **`EXCHANGE_PIANXIANG`** | **Đào Hoa Đảo** *(Đông Hải)* | **🔒 Khóa (`"Chưa Mở"`)** *(Bảo toàn đặc tả)* | **`Bát Quái Bát Môn`** (`EXCHANGE_PIANXIANG`), âm công **`Bích Hải`** (`amluat`), **`Lục Nghệ Nhập Đạo`**, **`Đoạn Cân Lệnh`**. | [17E](./17e-sect-04-dao-hoa-dao.md) |
+| **`Cương · Dương · Nhu`** (`gang`, `yang`, `rou`) | **Cái Bang** | **🔒 Khóa (`"Chưa Mở"`)** *(Bảo toàn đặc tả)* | **`Khất Cái 1→9 Túi`** (`Tình Báo`), **`Ô Y vs Tịnh Y`** (`8..17` ô Chợ P2P), **`Hào Khí & Túy Hào`**, **`Huyết Sát Lệnh`**. | [17F](./17f-sect-05-cai-bang.md) |
 
 ---
 
-## 4. Lộ Trình Triển Khai Từng Phái Một (Incremental Rollout)
+## 5. Lộ Trình Triển Khai (`v3.3 -> Kế Tiếp`)
 
-- **Giai đoạn 0 — Nền móng (`Đợt 2 / 4`):**
-  1. Dỡ bỏ 3 tiên tông cũ (`ngu_uan`, `kiem_tong`, `tran_nhac`) khỏi `WorldSectCatalog.ts` và gỡ alias cứng trong `NpcInteractionAuthority.ts` (Chương #15).
-  2. Xây dựng `MartialSectSystem`, `MartialSectRegistry`, trạng thái **Vô Môn Vô Phái (Tán Tu)** hoàn chỉnh, giao diện Môn Phái nền, khung **Phản Phái** và kiểm thử cô lập **`martialSectIsolation.test.ts`** (kế thừa từ `cultivationPathIsolation.test.ts` ở Chương #8).
-- **Giai đoạn 1 → N — Làm lần lượt từng Môn Phái Kim Dung (`Vertical Slice`):**
-  - Mỗi đợt mở thêm đúng **`1` Môn Phái hoàn chỉnh** gồm: **Sơn Môn 2.5D (Map Studio)** + **NPC & Chuỗi Nhiệm vụ Nhập Môn** + **1 Hệ thống Đặc trưng riêng biệt** + **Tâm Pháp Trấn Phái** + **Kịch bản & Hình phạt Phản Phái** + **Thành Tựu / Danh Hiệu phái**.
-  - **Bộ `5` Ngũ Hành Mở Màn (✅ Đã chốt trọn bộ đặc tả `5/5`):**
-    1. **Thiếu Lâm Tự** (`Hành Kim · Chính Đạo`) — [17b-sect-01-thieu-lam.md](./17b-sect-01-thieu-lam.md)
-    2. **Võ Đang Phái** (`Hành Thổ · Chính Đạo`) — [17c-sect-02-vo-dang.md](./17c-sect-02-vo-dang.md)
-    3. **Ngũ Độc Giáo** (`Hành Mộc · Tà Phái`) — [17d-sect-03-ngu-doc.md](./17d-sect-03-ngu-doc.md)
-    4. **Đào Hoa Đảo** (`Hành Thủy · Trung Lập`) — [17e-sect-04-dao-hoa-dao.md](./17e-sect-04-dao-hoa-dao.md)
-    5. **Cái Bang** (`Hành Hỏa · Chính / Giang Hồ`) — [17f-sect-05-cai-bang.md](./17f-sect-05-cai-bang.md)
-  - *(Các đợt mở rộng tiếp theo `#6..N` tiếp tục bám kho sử liệu [17a-kim-dung-sects-encyclopedia.md](./17a-kim-dung-sects-encyclopedia.md)).*
+1. **Đợt Live `v3.2–v3.3` (`Thiếu Lâm` & `Võ Đang`):** Hoàn thiện Bái Nhập tại Sơn Môn, `5` Công Khóa Tự Động (`0` nút công vụ 0-phí), `Tàng Kinh Các` mở thẳng Tâm Pháp DAG V3 (`0` sect-lock), `offlineSettlementHook`, và **`2` Trận Pháp Xuất Sư 3D** (`Thập Bát Đồng Nhân Trận` & `Chân Võ Thất Tiệt Trận` qua `SectExitTrialRuntime.ts`). Ba phái còn lại (**Ngũ Độc, Đào Hoa Đảo, Cái Bang**) giữ nguyên khóa `"Chưa Mở"` (bản đồ vẫn mở tham quan + ngoại vi có bãi quái & Đại Boss Hoàng Kim).
+2. **Đợt Kế Tiếp (`17D → 17F`):** Lần lượt mở khóa **Ngũ Độc Giáo**, **Đào Hoa Đảo**, và **Cái Bang** theo đúng các tài liệu đặc tả đã bảo toàn nguyên vẹn (`17D`, `17E`, `17F`) và mở rộng thêm phái từ [17A](./17a-kim-dung-sects-encyclopedia.md) & [08B](./08b-kim-dung-complete-martial-arts-compendium.md).

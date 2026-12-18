@@ -5,6 +5,13 @@ import type { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import type { Ws3dDayNightController } from './ws3dDayNight'
 import type { Ws3dCategoryKey, Ws3dPlacementDef } from './ws3dSchema'
 
+export interface Ws3dOccluderFadeBinding {
+  readonly mesh: THREE.Mesh
+  readonly sharedMaterial: THREE.Material
+  readonly createFadeMaterial: () => THREE.Material
+  fadeMaterial?: THREE.Material | null
+}
+
 export interface Ws3dOccluderGroup {
   readonly id: string
   readonly meshes: THREE.Mesh[]
@@ -12,6 +19,8 @@ export interface Ws3dOccluderGroup {
   readonly minFadeAlpha: number
   currentOpacity: number
   targetOpacity: number
+  readonly fadeBindings?: Ws3dOccluderFadeBinding[]
+  isFadingMaterials?: boolean
 }
 
 export interface KitMeshPart {
@@ -142,6 +151,40 @@ export function tryRegisterWs3dPlacementGlow(
   })
 }
 
+function refreshOccluderTargets(
+  groups: readonly Ws3dOccluderGroup[],
+  occluderMeshes: readonly THREE.Mesh[],
+  raycaster: THREE.Raycaster,
+  rayDir: THREE.Vector3,
+  chestHelper: THREE.Vector3,
+  cameraPos: THREE.Vector3,
+  heroPos: THREE.Vector3,
+  cachedGroupById?: ReadonlyMap<string, Ws3dOccluderGroup>,
+): void {
+  let groupById = cachedGroupById
+  if (!groupById) {
+    const built = new Map<string, Ws3dOccluderGroup>()
+    for (const g of groups) built.set(g.id, g)
+    groupById = built
+  }
+  for (const g of groups) g.targetOpacity = 1
+
+  chestHelper.set(heroPos.x, heroPos.y + 1.25, heroPos.z)
+  rayDir.subVectors(chestHelper, cameraPos)
+  const dist = rayDir.length()
+  if (dist <= 0.6 || occluderMeshes.length === 0) return
+
+  raycaster.set(cameraPos, rayDir.normalize())
+  raycaster.far = dist - 0.35
+  const hits = raycaster.intersectObjects(occluderMeshes as THREE.Mesh[], false)
+  for (const hit of hits) {
+    const hitGroupId = hit.object.userData.occluderGroupId as string | undefined
+    const matched = hitGroupId ? groupById.get(hitGroupId) : groups.find((g) => g.meshes.includes(hit.object as THREE.Mesh))
+    if (matched) matched.targetOpacity = matched.minFadeAlpha
+  }
+  raycaster.far = Infinity
+}
+
 export function stepWs3dOccluderGroups(
   groups: readonly Ws3dOccluderGroup[],
   occluderMeshes: readonly THREE.Mesh[],
@@ -151,37 +194,72 @@ export function stepWs3dOccluderGroups(
   cameraPos: THREE.Vector3,
   heroPos: THREE.Vector3,
   dtSec: number,
+  cachedGroupById?: ReadonlyMap<string, Ws3dOccluderGroup>,
+  skipRaycast = false,
 ): number {
-  const groupById = new Map<string, Ws3dOccluderGroup>()
-  for (const g of groups) {
-    g.targetOpacity = 1
-    groupById.set(g.id, g)
-  }
-
-  chestHelper.set(heroPos.x, heroPos.y + 1.25, heroPos.z)
-  rayDir.subVectors(chestHelper, cameraPos)
-  const dist = rayDir.length()
-  if (dist > 0.6 && occluderMeshes.length > 0) {
-    raycaster.set(cameraPos, rayDir.normalize())
-    raycaster.far = dist - 0.35
-    const hits = raycaster.intersectObjects([...occluderMeshes], false)
-    for (const hit of hits) {
-      const hitGroupId = hit.object.userData.occluderGroupId as string | undefined
-      const matched = hitGroupId ? groupById.get(hitGroupId) : groups.find((g) => g.meshes.includes(hit.object as THREE.Mesh))
-      if (matched) matched.targetOpacity = matched.minFadeAlpha
-    }
-    raycaster.far = Infinity
+  if (!skipRaycast) {
+    refreshOccluderTargets(groups, occluderMeshes, raycaster, rayDir, chestHelper, cameraPos, heroPos, cachedGroupById)
   }
 
   const blend = Math.min(1, Math.max(0.05, dtSec * 10))
   let minAlpha = 1
   for (const g of groups) {
     g.currentOpacity += (g.targetOpacity - g.currentOpacity) * blend
+    if (g.targetOpacity >= 0.999 && g.currentOpacity > 0.995) g.currentOpacity = 1.0
     const alpha = g.currentOpacity
     if (g.bayerUniform) g.bayerUniform.value = alpha
+    const wantsFade = alpha < 0.999
+    if (g.fadeBindings && g.fadeBindings.length > 0 && Boolean(g.isFadingMaterials) !== wantsFade) {
+      g.isFadingMaterials = wantsFade
+      for (const binding of g.fadeBindings) {
+        if (wantsFade) {
+          binding.fadeMaterial ??= binding.createFadeMaterial()
+          binding.mesh.material = binding.fadeMaterial
+        } else {
+          binding.mesh.material = binding.sharedMaterial
+        }
+      }
+    }
     if (alpha < minAlpha) minAlpha = alpha
   }
   return Math.round(minAlpha * 100) / 100
+}
+
+function hitTestSegment(
+  meshes: readonly THREE.Mesh[],
+  raycaster: THREE.Raycaster,
+  rayDir: THREE.Vector3,
+  origin: THREE.Vector3,
+  target: THREE.Vector3,
+  farPadM: number,
+): boolean {
+  rayDir.subVectors(target, origin)
+  const dist = rayDir.length()
+  if (dist <= 0.15) return false
+  raycaster.set(origin, rayDir.divideScalar(dist))
+  raycaster.far = Math.max(0.05, dist + farPadM)
+  const hits = raycaster.intersectObjects(meshes as THREE.Mesh[], false)
+  raycaster.far = Infinity
+  return hits.length > 0
+}
+
+export function probeWs3dHeadSilhouette(
+  silhouetteMeshes: readonly THREE.Mesh[],
+  raycaster: THREE.Raycaster,
+  rayDir: THREE.Vector3,
+  probeStart: THREE.Vector3,
+  probeEnd: THREE.Vector3,
+  cameraPos: THREE.Vector3,
+  heroPos: THREE.Vector3,
+): boolean {
+  if (silhouetteMeshes.length === 0) return false
+  // Probe camera-to-tilted-head and camera-to-upper-chest sightlines so front eaves/walls/gates trigger X-Ray without false back-wall hits.
+  probeEnd.set(heroPos.x, heroPos.y + 1.78, heroPos.z - 0.50)
+  if (hitTestSegment(silhouetteMeshes, raycaster, rayDir, cameraPos, probeEnd, -0.14)) {
+    return true
+  }
+  probeStart.set(heroPos.x, heroPos.y + 1.45, heroPos.z - 0.30)
+  return hitTestSegment(silhouetteMeshes, raycaster, rayDir, cameraPos, probeStart, -0.12)
 }
 
 function createContactAoTexture(): THREE.DataTexture {

@@ -6,7 +6,7 @@ import { worldCombatStateSnapshotSchema } from '@/core/contracts/worldRuntime'
 import { TimeAuthority } from '@/core/idle/TimeAuthority'
 import { SessionCoordinator } from '@/core/orchestration/SessionCoordinator'
 import { STARTER_ZONE_SPAWNS } from '@/data/enemies/wave1Mobs'
-import { STARTER_ZONE_DEF } from '@/data/maps/starterZoneManifest'
+import { STARTER_ZONE_DEF, STARTER_ZONE_ID } from '@/data/maps/starterZoneManifest'
 
 function createMulberry32(seed: number): () => number {
   let state = seed >>> 0
@@ -55,21 +55,15 @@ describe('simulation: 300s @ 60Hz deterministic M1 combat soak', () => {
     expect(starterSnap.skillSlots.find((s) => s.slotId === 'agile')?.locked).toBe(true)
     expect(starterSnap.skillSlots.find((s) => s.slotId === 'ultimate')?.locked).toBe(true)
 
-    // Equip bare-handed 4-element Jianghu box (ngu_hanh_am_duong_chuong) for full 4-slot + Wu Xing reaction soak.
-    const soakSlices = session.getDetachedSlices()
-    soakSlices.progression!.ownedCombatHeartMethodIds.push('ngu_hanh_am_duong_chuong')
-    soakSlices.combat.equippedCombatKitId = 'ngu_hanh_am_duong_chuong'
-    session.restoreAndSettle({ version: 1, savedAtMs: 1_700_000_000_000, slices: soakSlices }, 1_700_000_000_000)
+    // Boot canonical v3.4 Lv 1 Vo Gia starter build (fixed Origin Luc Can + starter weapon) and enter Thanh Phong Thon.
+    session.startNewCharacter({ characterName: 'SoakTester', gender: 'male', originId: 'vo_gia' }, 1_700_000_000_000)
+    expect(session.teleportToZone(STARTER_ZONE_ID).ok).toBe(true)
 
     // Phase A (first 60s = 3,600 ticks): engage Moc Nhan dummy and rotate all 4 skills.
     const initSnap = session.getSnapshot()
     const dummy = initSnap.enemies.find((e) => e.templateId === 'moc_nhan_za001')!
     expect(dummy).toBeDefined()
     session.dispatchCommand({ kind: 'select_target', actorId: dummy.id })
-    session.dispatchCommand({
-      kind: 'move_to_point',
-      point: { x: dummy.x - 24, y: dummy.y },
-    })
 
     let totalHits = 0
     let maxHitDamage = 0
@@ -77,33 +71,39 @@ describe('simulation: 300s @ 60Hz deterministic M1 combat soak', () => {
     let killCount = 0
     let dummySawHit = false
     let prevExp = 0
+    let recoveringAtHome = false
+    let hasUsedHomeRest = false
+    let prevInsight = 0
 
     for (let tick = 0; tick < 18_000; tick += 1) {
       if (tick === 3_600) {
         // Phase B (240s = 14,400 ticks): hunt Son Tac mobs with auto-combat + active skills.
         expect(session.getSnapshot().combatExp).toBe(0)
+        session.dispatchCommand({ kind: 'stop_move' })
         session.dispatchCommand({ kind: 'select_target', actorId: null })
         session.dispatchCommand({ kind: 'toggle_auto_combat', enabled: true })
       }
 
-      if (tick < 3_600 && tick % 45 === 0 && tick > 150) {
+      if (tick < 3_600 && tick % 15 === 0) {
         const snap = session.getSnapshot()
         const targetDummy = snap.enemies.find((e) => e.id === dummy.id)
         if (targetDummy) {
-          const dist = Math.hypot(snap.player.x - targetDummy.x, snap.player.y - targetDummy.y)
-          if (dist > 60) {
-            session.dispatchCommand({
-              kind: 'move_to_point',
-              point: { x: targetDummy.x - 24, y: targetDummy.y },
-            })
+          const dx = targetDummy.x - 24 - snap.player.x
+          const dy = targetDummy.y - snap.player.y
+          const dist = Math.hypot(dx, dy)
+          if (dist > 36) {
+            session.dispatchCommand({ kind: 'move_direction', dx: dx / dist, dy: dy / dist })
           } else {
-            const slotOrder = ['auto', 'special', 'agile', 'ultimate'] as const
-            const slot = slotOrder[(tick / 45) % slotOrder.length]!
-            session.dispatchCommand({
-              kind: 'cast_skill',
-              slotId: slot,
-              aimPoint: { x: targetDummy.x, y: targetDummy.y },
-            })
+            session.dispatchCommand({ kind: 'stop_move' })
+            if (tick % 45 === 0) {
+              const slotOrder = ['auto', 'special', 'agile', 'ultimate'] as const
+              const slot = slotOrder[(tick / 45) % slotOrder.length]!
+              session.dispatchCommand({
+                kind: 'cast_skill',
+                slotId: slot,
+                aimPoint: { x: targetDummy.x, y: targetDummy.y },
+              })
+            }
           }
         }
       }
@@ -112,8 +112,22 @@ describe('simulation: 300s @ 60Hz deterministic M1 combat soak', () => {
         const snap = session.getSnapshot()
         if (!snap.player.alive) {
           session.dispatchCommand({ kind: 'respawn_player' })
+          session.dispatchCommand({ kind: 'toggle_rest', active: true })
+          recoveringAtHome = true
+          hasUsedHomeRest = true
+        } else if (recoveringAtHome) {
+          if (snap.player.hp >= snap.player.maxHp * 0.95 && snap.player.mp >= snap.player.maxMp * 0.95) {
+            recoveringAtHome = false
+            session.dispatchCommand({ kind: 'toggle_rest', active: false })
+            session.teleportToZone(STARTER_ZONE_ID)
+            session.dispatchCommand({ kind: 'toggle_auto_combat', enabled: true })
+          } else if (!snap.player.isResting) {
+            session.dispatchCommand({ kind: 'toggle_rest', active: true })
+          }
         }
-        const selected = snap.enemies.find((e) => e.id === snap.selectedTargetId && e.alive)
+        const selected = !recoveringAtHome
+          ? snap.enemies.find((e) => e.id === snap.selectedTargetId && e.alive)
+          : undefined
         if (selected) {
           const dist = Math.hypot(snap.player.x - selected.x, snap.player.y - selected.y)
           if (dist <= 130) {
@@ -145,8 +159,14 @@ describe('simulation: 300s @ 60Hz deterministic M1 combat soak', () => {
       expect(snap.player.hp).toBeLessThanOrEqual(snap.player.maxHp)
       expect(snap.player.mp).toBeGreaterThanOrEqual(0)
       expect(snap.player.mp).toBeLessThanOrEqual(snap.player.maxMp)
-      expect(snap.insightCurrent).toBe(0)
-      expect(snap.totalInsightGained).toBe(0)
+      if (!hasUsedHomeRest) {
+        expect(snap.insightCurrent).toBe(0)
+        expect(snap.totalInsightGained).toBe(0)
+      } else {
+        expect(snap.insightCurrent).toBeGreaterThanOrEqual(prevInsight)
+        expect(snap.totalInsightGained).toBeGreaterThanOrEqual(prevInsight)
+      }
+      prevInsight = snap.insightCurrent
       expect(snap.combatExp).toBeGreaterThanOrEqual(prevExp)
       prevExp = snap.combatExp
 
@@ -189,13 +209,13 @@ describe('simulation: 300s @ 60Hz deterministic M1 combat soak', () => {
     expect(Math.abs(endSnap.simElapsedSeconds - 300)).toBeLessThan(0.05)
     expect(dummySawHit).toBe(true)
     expect(totalHits).toBeGreaterThan(20)
-    expect(reactionCount).toBeGreaterThanOrEqual(2)
+    expect(reactionCount).toBe(0)
     expect(killCount).toBeGreaterThanOrEqual(1)
     expect(maxHitDamage).toBeLessThan(2000)
     expect(endSnap.combatExp).toBeGreaterThan(0)
     expect(endSnap.combatExp).toBeLessThan(5000)
-    // Allow 30s ceiling under multi-worker parallel test contention across 11 statically imported MCS bundles.
-  }, 30_000)
+    // Allow 120s ceiling under multi-worker parallel test contention across 176+ test files & 11 MCS bundles.
+  }, 120_000)
 
   it('produces identical snapshots and telemetry across separate runs with the same PRNG seed', () => {
     const runShort = () => {

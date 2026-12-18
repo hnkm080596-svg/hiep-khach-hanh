@@ -18,7 +18,7 @@ import type { StatKey } from '../../../contracts/stats'
 import type { RealmId } from '../../../foundation/realm'
 import type { SectRankDuty } from '../../MartialSectKit'
 import { CHAN_VO_THAT_TIET_SKILLS } from './chanVoThatTietSkills'
-import { LUONG_NGHI_HOA_KINH_SKILLS } from './luongNghiHoaKinhSkills'
+import { LUONG_NGHI_HOA_KINH_SKILLS, THAI_CUC_HOA_KINH_PARRY_SKILL } from './luongNghiHoaKinhSkills'
 import { THAI_CUC_VO_CHIEU_SKILLS } from './thaiCucVoChieuSkills'
 
 export const VO_DANG_SECT_ID = 'vo_dang'
@@ -28,12 +28,6 @@ export const VO_DANG_RANKS: readonly SectRankDuty[] = [
   { rankId: 'wd_tu_tieu_dao_si', requiredContribution: 300 },
   { rankId: 'wd_chan_vo_ho_phap', requiredContribution: 900 },
   { rankId: 'wd_chan_truyen_chap_su', requiredContribution: 2_000 },
-]
-
-export const VO_DANG_TRIAL_QUEST_IDS: readonly string[] = [
-  'wd_trial_rescue_foot',
-  'wd_trial_zhenwu_45s',
-  'wd_trial_seven_heroes_oath',
 ]
 
 export const VO_DANG_PURITY_CAP_BY_REALM: Readonly<Record<RealmId, number>> = {
@@ -122,6 +116,7 @@ function makeWudangBox(
   skills: readonly CombatSkillDef[],
   nodes: readonly HeartMethodNodeDef[],
   stanceVisualMode?: HeroStanceVisualMode,
+  parryCounterSkills?: readonly CombatSkillDef[],
 ): CombatHeartMethodDef {
   return combatHeartMethodDefSchema.parse({
     id,
@@ -135,6 +130,7 @@ function makeWudangBox(
     requiredSectId: VO_DANG_SECT_ID,
     maxLevel: 20,
     skills: [...skills],
+    ...(parryCounterSkills && parryCounterSkills.length > 0 ? { parryCounterSkills: [...parryCounterSkills] } : {}),
     nodes: [...nodes],
   })
 }
@@ -146,8 +142,8 @@ export const VO_DANG_COMBAT_BOXES: readonly CombatHeartMethodDef[] = [
     'sword',
     THAI_CUC_VO_CHIEU_SKILLS,
     [
-      makeWudangNode('wd_tc_equilibrium', 'maxEarthArmor', 110, [], 'auto'),
-      makeWudangNode('wd_tc_earth_pierce', 'earthPenetration', 6, ['wd_tc_equilibrium'], 'agile'),
+      makeWudangNode('wd_tc_equilibrium', 'wardMax', 110, [], 'auto'),
+      makeWudangNode('wd_tc_earth_pierce', 'neiResistanceIgnorePct', 0.06, ['wd_tc_equilibrium'], 'agile'),
       makeWudangPassiveNode('wd_tc_unlock_the_van', 'wd_the_van_nhe_than', ['wd_tc_equilibrium']),
     ],
   ),
@@ -158,7 +154,7 @@ export const VO_DANG_COMBAT_BOXES: readonly CombatHeartMethodDef[] = [
     LUONG_NGHI_HOA_KINH_SKILLS,
     [
       {
-        ...makeWudangNode('wd_ln_mien_kinh', 'defense', 26, [], 'auto'),
+        ...makeWudangNode('wd_ln_mien_kinh', 'defense', 26, [], 'special'),
         statModifiers: [
           { id: 'mod_wd_ln_mien_kinh', sourceId: 'wd_ln_mien_kinh', sourceType: 'sect', stat: 'defense', flat: 26 },
           { id: 'mod_wd_ln_mien_guard', sourceId: 'wd_ln_mien_kinh', sourceType: 'sect', stat: 'guardRating', flat: 40 },
@@ -167,6 +163,8 @@ export const VO_DANG_COMBAT_BOXES: readonly CombatHeartMethodDef[] = [
       makeWudangNode('wd_ln_earth_armor', 'armorRating', 75, ['wd_ln_mien_kinh'], 'special'),
       makeWudangPassiveNode('wd_ln_unlock_mien_ly', 'wd_mien_ly_tang_cham', ['wd_ln_mien_kinh']),
     ],
+    undefined,
+    [THAI_CUC_HOA_KINH_PARRY_SKILL],
   ),
   makeWudangBox(
     'wudang_chan_vo_that_tiet',
@@ -221,11 +219,11 @@ export const VO_DANG_DUAL_SEAL_AFFIXES: readonly DualSealAffixDef[] = [
     icdSeconds: 5,
     qualificationRequirement: { element: 'earth', minElement: 80 },
     payoff: {
-      cooldownReduceSlot: 'ultimate',
+      cooldownReduceSlot: 'agile',
       cooldownReduceSec: 1.5,
       buffDurationSec: 4,
       buffModifiers: [
-        { id: 'ds_wd_epen', sourceId: 'affix_sect_vo_dang_luong_nghi_kiem', sourceType: 'sect', stat: 'earthPenetration', flat: 14 },
+        { id: 'ds_wd_neipen', sourceId: 'affix_sect_vo_dang_luong_nghi_kiem', sourceType: 'sect', stat: 'neiResistanceIgnorePct', flat: 0.14 },
         { id: 'ds_wd_cdmg', sourceId: 'affix_sect_vo_dang_luong_nghi_kiem', sourceType: 'sect', stat: 'critDamageRating', flat: 90 },
       ],
     },
@@ -234,9 +232,9 @@ export const VO_DANG_DUAL_SEAL_AFFIXES: readonly DualSealAffixDef[] = [
 
 export const VO_DANG_PASSIVES: readonly SharedPassiveDef[] = [
   makeWudangPassive('wd_the_van_nhe_than', 1, 'moveSpeedMultiplier', 0.08, ['agility']),
-  makeWudangPassive('wd_mien_ly_tang_cham', 1, 'earthPenetration', 7, ['offense', 'earth']),
+  makeWudangPassive('wd_mien_ly_tang_cham', 1, 'neiResistanceIgnorePct', 0.07, ['offense']),
   makeWudangPassive('wd_than_mon_thap_tam', 3, 'critRating', 85, ['offense'], ['affix_sect_vo_dang_luong_nghi_kiem']),
-  makeWudangPassive('wd_bat_quai_ho_the', 2, 'maxEarthArmor', 220, ['defense', 'earth']),
+  makeWudangPassive('wd_bat_quai_ho_the', 2, 'wardMax', 220, ['defense']),
   makeWudangPassive('wd_thuan_duong_hoi_khi', 2, 'mpRegenPerSecond', 4.5, ['cultivation']),
   makeWudangPassive('wd_that_tiet_dong_tam', 3, 'reactionEffectPercent', 0.14, ['reaction']),
 ]

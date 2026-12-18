@@ -9,11 +9,9 @@
     "type": true
   },
   "ignoreDependencies": [
-    "@floating-ui/vue",
     "ajv",
     "ajv-formats",
     "cross-env",
-    "tone",
     "typescript-eslint"
   ]
 }

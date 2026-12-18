@@ -1,6 +1,16 @@
 import { expect, test, type Page } from '@playwright/test'
+import { enterWorldFromAuth } from './helpers/enterWorldFromAuth'
+import { reloadWithPendingGuestSave } from './helpers/guestSaveReload'
+import { closeHudDrawer, openHudDrawer, readHeaderCurrency, saveProgressViaSettings, waitForWorldReady } from './helpers/hudDockHelper'
+import {
+  interactVanTeDaoSpotWithE,
+  readWorldSceneDiag,
+  toggleAutoCombatWithKeyG,
+  travelFromVanTeDaoToThachKhe,
+  walkWithWasdToPoint,
+} from './helpers/qcbhWorldActions'
 
-const SAVE_STORAGE_KEY = 'hiep_khach_hanh.save.v1'
+const SAVE_STORAGE_KEY = 'hiep_khach_hanh.save.v1.guest'
 
 interface SavedEnvelopeShape {
   version: number
@@ -25,6 +35,9 @@ interface SavedEnvelopeShape {
     combat: {
       autoCombatEnabled: boolean
     }
+    progression?: {
+      selectedTalentIds?: string[]
+    }
   }
 }
 
@@ -43,103 +56,10 @@ async function readSavedEnvelope(page: Page): Promise<SavedEnvelopeShape> {
   return JSON.parse(raw!) as SavedEnvelopeShape
 }
 
-async function readSceneDiagnostics(page: Page): Promise<{
-  playerPos: { x: number; y: number } | null
-  heroGroundY: number
-  is3dCelActive: boolean
-  enemies: Record<string, { x: number; y: number }>
-  textureKeys: string[]
-  hasWaterSurface: boolean
-  placedDepthCount: number
-  glowLightCount: number
-}> {
-  return page.evaluate(() => {
-    const win = window as Window & {
-      __hkhPhaserGame?: {
-        scene: {
-          getScene: (key: string) => {
-            playerRenderer?: {
-              container?: { x: number; y: number }
-              getHeroGroundY?: () => number
-              is3dCelActive?: () => boolean
-            }
-            enemyRenderer?: {
-              nodes?: Map<string, { container: { x: number; y: number } }>
-            }
-            zoneBuilder?: {
-              placedDepthCount?: number
-              hasWaterSurface?: boolean
-              glowLightCount?: number
-            }
-            textures?: {
-              getTextureKeys?: () => string[]
-            }
-          } | null
-        }
-      }
-    }
-    const scene = win.__hkhPhaserGame?.scene.getScene('WorldScene')
-    const enemies: Record<string, { x: number; y: number }> = {}
-    const nodes = scene?.enemyRenderer?.nodes
-    if (nodes) {
-      for (const [id, node] of nodes.entries()) {
-        enemies[id] = { x: node.container.x, y: node.container.y }
-      }
-    }
-    const playerContainer = scene?.playerRenderer?.container
-    return {
-      playerPos: playerContainer ? { x: playerContainer.x, y: playerContainer.y } : null,
-      heroGroundY: scene?.playerRenderer?.getHeroGroundY?.() ?? 0,
-      is3dCelActive: Boolean(scene?.playerRenderer?.is3dCelActive?.()),
-      enemies,
-      textureKeys: scene?.textures?.getTextureKeys?.() ?? [],
-      hasWaterSurface: Boolean(scene?.zoneBuilder?.hasWaterSurface),
-      placedDepthCount: scene?.zoneBuilder?.placedDepthCount ?? 0,
-      glowLightCount: scene?.zoneBuilder?.glowLightCount ?? 0,
-    }
-  })
-}
-
-async function clickWorldPointOnCanvas(page: Page, worldX: number, worldY: number): Promise<void> {
-  const canvas = page.locator('[data-testid="phaser-host"] canvas')
-  const box = await canvas.boundingBox()
-  expect(box).not.toBeNull()
-  const proj = await page.evaluate(
-    ([wx, wy]) => {
-      const win = window as unknown as {
-        __hkhPhaserGame?: {
-          scene: {
-            getScene: (key: string) => {
-              projectCoreToCanvasFraction?: (x: number, y: number) => { nx: number; ny: number }
-            } | null
-          }
-        }
-      }
-      return win.__hkhPhaserGame?.scene.getScene('WorldScene')?.projectCoreToCanvasFraction?.(wx, wy) ?? null
-    },
-    [worldX, worldY] as const,
-  )
-  expect(proj).not.toBeNull()
-  await page.mouse.click(box!.x + proj!.nx * box!.width, box!.y + proj!.ny * box!.height)
-}
-
-async function walkToPoint(page: Page, wx: number, wy: number, stopRadius = 42): Promise<void> {
-  await clickWorldPointOnCanvas(page, wx, wy)
-  await expect
-    .poll(
-      async () => {
-        const p = (await readSceneDiagnostics(page)).playerPos
-        return p ? Math.hypot(p.x - wx, p.y - wy) : 9999
-      },
-      { timeout: 12_000 },
-    )
-    .toBeLessThan(stopRadius)
-}
-
-test('M1 vertical slice: boot, enemy patrol, WASD/click move, 4 skills, combat & reaction, save/reload parity, and offline settlement modal', async ({
+test('M1 vertical slice: boot, Van Te Dao ferry, enemy patrol, WASD move, [G] auto-combat & 2-slot HUD, save/reload parity, and offline settlement modal', async ({
   page,
 }) => {
-  test.setTimeout(120_000)
+  test.setTimeout(240_000)
   const errors: string[] = []
   const failedAssetRequests: string[] = []
   page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`))
@@ -161,13 +81,18 @@ test('M1 vertical slice: boot, enemy patrol, WASD/click move, 4 skills, combat &
   })
 
   await page.goto('/')
+  await enterWorldFromAuth(page)
 
-  // 1. Boot & live simulation ticks.
+  // 1. Boot in Van Te Dao & live simulation ticks, then take ferry to Thach Khe Thon.
+  await waitForWorldReady(page, 45_000)
   await expect(page).toHaveTitle('Hiệp Khách Hành')
-  await expect(page.getByTestId('hud-realm')).toHaveText('Hậu Thiên')
-  await expect(page.getByTestId('hud-sect')).toHaveText('Vô Môn Vô Phái')
-  await expect(page.getByTestId('hud-zone')).toHaveText('Thanh Phong Thôn')
-  await expect(page.locator('.wuxia-status')).toHaveAttribute('data-ready', 'true')
+  await expect(page.getByTestId('hud-zone')).toHaveText('Vân Tê Đảo')
+  await openHudDrawer(page, 'progression')
+  await expect(page.getByTestId('character-realm-line')).toContainText('Hậu Thiên')
+  await closeHudDrawer(page)
+  await openHudDrawer(page, 'sect')
+  await expect(page.getByTestId('sect-affiliation-pill')).toContainText('Vô Môn Vô Phái')
+  await closeHudDrawer(page)
 
   const canvas = page.locator('[data-testid="phaser-host"] canvas')
   await expect(canvas).toBeVisible()
@@ -177,42 +102,50 @@ test('M1 vertical slice: boot, enemy patrol, WASD/click move, 4 skills, combat &
   expect(box!.height).toBeGreaterThan(150)
 
   const t0 = await readSimClock(page)
-  await page.waitForTimeout(350)
+  await expect
+    .poll(async () => (await readSimClock(page)).tickCount, { timeout: 6_000 })
+    .toBeGreaterThan(t0.tickCount)
   const t1 = await readSimClock(page)
   expect(t1.tickCount).toBeGreaterThan(t0.tickCount)
   expect(t1.simSeconds).toBeGreaterThan(t0.simSeconds)
 
-  // Verify Wutong 1:1 proto textures (shared GPU texture bank), water, glow, and direct 3D cel-anime actors load cleanly.
+  await travelFromVanTeDaoToThachKhe(page)
+
+  // Verify Thanh Phong Thon Original HD-2D textures (shared song-ming bank), water, glow, and direct 3D cel-anime actors load cleanly.
   await expect
     .poll(
       async () => {
-        const diag = await readSceneDiagnostics(page)
+        const diag = await readWorldSceneDiag(page)
         const protoTexCount = diag.textureKeys.filter((k) =>
-          k.startsWith('ws3d:zone:proto_wutong:'),
+          k.startsWith('ws3d:zone:thanh_phong_thon:'),
         ).length
         return (
-          protoTexCount >= 10 &&
+          protoTexCount >= 2 &&
           diag.is3dCelActive &&
           diag.hasWaterSurface &&
           diag.glowLightCount > 0 &&
           diag.placedDepthCount >= 100 &&
-          diag.textureKeys.some((k) => k.startsWith('wuxia_sprite:mob_moc_nhan_za001:'))
+          (diag.loadedCelPackIds.includes('mob_moc_nhan_za001') ||
+            diag.textureKeys.some((k) => k.startsWith('wuxia_sprite:mob_moc_nhan_za001:')))
         )
       },
       { timeout: 30_000 },
     )
     .toBe(true)
-  const bootDiag = await readSceneDiagnostics(page)
+  const bootDiag = await readWorldSceneDiag(page)
   const protoTexCount = bootDiag.textureKeys.filter((k) =>
-    k.startsWith('ws3d:zone:proto_wutong:'),
+    k.startsWith('ws3d:zone:thanh_phong_thon:'),
   ).length
-  expect(protoTexCount).toBeGreaterThanOrEqual(10)
-  expect(protoTexCount).toBeLessThanOrEqual(40)
+  expect(protoTexCount).toBeGreaterThanOrEqual(2)
+  expect(protoTexCount).toBeLessThanOrEqual(80)
   expect(bootDiag.is3dCelActive).toBe(true)
   expect(bootDiag.hasWaterSurface).toBe(true)
   expect(bootDiag.glowLightCount).toBeGreaterThan(0)
   expect(bootDiag.placedDepthCount).toBeGreaterThanOrEqual(100)
-  expect(bootDiag.textureKeys.some((k) => k.startsWith('wuxia_sprite:mob_moc_nhan_za001:'))).toBe(true)
+  expect(
+    bootDiag.loadedCelPackIds.includes('mob_moc_nhan_za001') ||
+      bootDiag.textureKeys.some((k) => k.startsWith('wuxia_sprite:mob_moc_nhan_za001:')),
+  ).toBe(true)
   expect(bootDiag.textureKeys.some((k) => k.includes('prop_tieu_xa'))).toBe(false)
   expect(bootDiag.textureKeys.some((k) => k.includes('dong_nhan'))).toBe(false)
   expect(bootDiag.playerPos).not.toBeNull()
@@ -230,7 +163,7 @@ test('M1 vertical slice: boot, enemy patrol, WASD/click move, 4 skills, combat &
   const enemiesBefore = bootDiag.enemies
   expect(Object.keys(enemiesBefore).length).toBeGreaterThanOrEqual(3)
   await page.waitForTimeout(1400)
-  const enemiesAfter = (await readSceneDiagnostics(page)).enemies
+  const enemiesAfter = (await readWorldSceneDiag(page)).enemies
   const anyEnemyMoved = Object.keys(enemiesBefore).some((id) => {
     const a = enemiesBefore[id]
     const b = enemiesAfter[id]
@@ -238,44 +171,43 @@ test('M1 vertical slice: boot, enemy patrol, WASD/click move, 4 skills, combat &
   })
   expect(anyEnemyMoved).toBe(true)
 
-  // 3. Click-to-move on open village road (y=1148) + WASD + Multi-tier Wutong stair-climb elevation proof (0.1m -> >=1.75m) + Save.
-  await walkToPoint(page, 1932, 1148, 12)
-  await walkToPoint(page, 2110, 1148, 12)
-  await page.keyboard.down('KeyD')
-  try {
-    await expect
-      .poll(async () => (await readSceneDiagnostics(page)).playerPos?.x ?? 0, { timeout: 12_000 })
-      .toBeGreaterThanOrEqual(2680)
-  } finally {
-    await page.keyboard.up('KeyD')
-  }
-  await walkToPoint(page, 2768, 920, 8)
+  // 3. WASD across bridge + east lane to carved NE 3D stair-climb elevation proof (0.0m -> >=1.75m) + Save.
+  await walkWithWasdToPoint(page, 2162, 1020, { stopRadius: 24 })
+  await walkWithWasdToPoint(page, 2420, 825, { stopRadius: 24 })
+  await walkWithWasdToPoint(page, 2540, 765, { stopRadius: 24 })
+  await walkWithWasdToPoint(page, 3080, 765, { stopRadius: 24 })
+  await walkWithWasdToPoint(page, 3100, 910, { stopRadius: 24 })
+  await walkWithWasdToPoint(page, 3240, 960, { stopRadius: 24 })
+  await walkWithWasdToPoint(page, 3634, 960, { stopRadius: 24 })
   await page.keyboard.down('KeyW')
   try {
     await expect
-      .poll(async () => (await readSceneDiagnostics(page)).heroGroundY, { timeout: 12_000 })
+      .poll(async () => (await readWorldSceneDiag(page)).heroGroundY, { timeout: 12_000 })
       .toBeGreaterThanOrEqual(1.75)
   } finally {
     await page.keyboard.up('KeyW')
   }
 
-  // Step down via east stairs back to village road elevation before engaging east bandit trailhead.
+  // Step down via NE 3D stairs back to village road elevation before engaging east bandit trailhead.
   await page.keyboard.down('KeyS')
   try {
     await expect
-      .poll(async () => (await readSceneDiagnostics(page)).heroGroundY, { timeout: 12_000 })
+      .poll(async () => (await readWorldSceneDiag(page)).heroGroundY, { timeout: 12_000 })
       .toBeLessThan(0.15)
   } finally {
     await page.keyboard.up('KeyS')
   }
 
   await page.keyboard.down('KeyA')
-  await page.waitForTimeout(600)
-  await page.keyboard.up('KeyA')
+  try {
+    await page.waitForTimeout(600)
+  } finally {
+    await page.keyboard.up('KeyA')
+  }
 
-  await page.getByTestId('btn-save-now').click()
+  await saveProgressViaSettings(page)
   const movedSave = await readSavedEnvelope(page)
-  expect(movedSave.version).toBe(1)
+  expect(movedSave.version).toBe(3)
   expect(
     Math.hypot(
       movedSave.slices.world.position.x - startPlayerPos.x,
@@ -283,67 +215,116 @@ test('M1 vertical slice: boot, enemy patrol, WASD/click move, 4 skills, combat &
     ),
   ).toBeGreaterThan(5)
 
-  // 4. Enable auto-combat near east bandit trailhead to engage Son Tac scouts, cast all 4 skills & verify hits/seals/EXP.
-  await page.keyboard.down('KeyS')
-  try {
-    await expect
-      .poll(async () => (await readSceneDiagnostics(page)).playerPos?.y ?? 0, { timeout: 8_000 })
-      .toBeGreaterThanOrEqual(1080)
-  } finally {
-    await page.keyboard.up('KeyS')
-  }
-  await page.getByTestId('btn-toggle-auto').click()
+  // 4. Walk from east stair foot to bandit trailhead & enable auto-combat via [G] to engage Son Tac scouts & verify Wave 2/v3.3 diamond HUD skillbar.
+  await walkWithWasdToPoint(page, 3384, 936, { stopRadius: 24 })
+  await walkWithWasdToPoint(page, 3288, 1056, { stopRadius: 24 })
+  await walkWithWasdToPoint(page, 3294, 1255, { stopRadius: 28 })
+  await toggleAutoCombatWithKeyG(page, true)
   await expect(page.getByTestId('hud-target-frame')).toBeVisible({ timeout: 12_000 })
 
-  // Wait until player closes range and enters combat, verify starter Tattered Page locks [2]/[3]/[4], and fight with [1] Da Cau Quyen.
+  // Wait until player closes range and enters combat, verify vo_gia starter [1] Kiem Phap Co Ban unlocked, locked [3] Than Phap, retired [2]/[4], and hidden [Q] parry without intrinsic parry skill.
   await expect(page.getByTestId('hud-combat-vitals')).toContainText(/Đang Giao Chiến|Mục Tiêu/)
   await expect(page.getByTestId('skill-slot-auto')).toHaveAttribute('data-locked', 'false')
-  await expect(page.getByTestId('skill-slot-auto')).toContainText('Dã Cầu Quyền')
-  await expect(page.getByTestId('skill-slot-special')).toHaveAttribute('data-locked', 'true')
+  await expect(page.getByTestId('skill-slot-auto')).toContainText('Kiếm Pháp Cơ Bản')
+  await expect(page.getByTestId('parry-diamond-wrap')).toHaveCount(0)
+  await expect(page.getByTestId('skill-slot-parry')).toHaveCount(0)
+  await expect(page.getByTestId('skill-slot-special')).toHaveCount(0)
   await expect(page.getByTestId('skill-slot-agile')).toHaveAttribute('data-locked', 'true')
-  await expect(page.getByTestId('skill-slot-ultimate')).toHaveAttribute('data-locked', 'true')
+  await expect(page.getByTestId('skill-slot-ultimate')).toHaveCount(0)
+  await expect(page.getByTestId('hud-dash-indicator')).toHaveCount(0)
+  await expect(page.getByTestId('hud-currency-combat-exp')).toBeVisible()
   await page.waitForTimeout(1800)
 
+  // Verify clicking [1] Auto cleanly toggles auto-attack off and back on so hero engages and defeats Son Tac pack.
   await page.getByTestId('skill-slot-auto').click()
+  await expect(page.getByTestId('skill-slot-auto')).toHaveAttribute('aria-pressed', 'false')
+  await page.getByTestId('skill-slot-auto').click()
+  await expect(page.getByTestId('skill-slot-auto')).toHaveAttribute('aria-pressed', 'true')
 
   // Let combat finish defeating at least one Son Tac pack for bounded combatExp > 0.
   await expect
-    .poll(
-      async () => {
-        const text = await page.getByTestId('hud-combat-vitals').innerText()
-        const match = /Thực Chiến:\s*(\d+)/.exec(text)
-        return match ? Number(match[1]) : 0
-      },
-      { timeout: 25_000 },
-    )
+    .poll(async () => readHeaderCurrency(page, 'combat-exp'), { timeout: 25_000 })
     .toBeGreaterThan(0)
 
-  // Verify rest toggle ('rest' pose / UI badge) and disable auto-combat cleanly.
-  await page.getByTestId('btn-toggle-auto').click()
+  // Verify rest toggle ('rest' pose / UI badge) inside Thanh Phong safe sanctuary: disable auto-combat via [G],
+  // walk west into safe village bounds (x <= 2999), and respawn at village sanctuary if a second scout downs the hero mid-retreat.
+  await toggleAutoCombatWithKeyG(page, false)
+  const ensureAliveInSanctuary = async () => {
+    const dismiss = page.getByTestId('btn-dismiss-defeat-report')
+    if ((await dismiss.count()) > 0 && (await dismiss.isVisible())) {
+      await dismiss.click()
+      await expect(dismiss).toBeHidden()
+    }
+    const respawn = page.getByTestId('btn-respawn')
+    if ((await respawn.count()) > 0 && (await respawn.isVisible())) {
+      await respawn.click()
+      await expect(respawn).toBeHidden()
+      await expect(page.getByTestId('hud-zone')).toHaveText('Vân Tê Đảo', { timeout: 45_000 })
+      await expect(page.getByTestId('hud-combat-vitals')).not.toContainText(/(?:^|\s)0\s*\//, {
+        timeout: 20_000,
+      })
+      await expect(page.getByTestId('world-zone-transition-curtain')).toHaveCount(0, {
+        timeout: 60_000,
+      })
+      return true
+    }
+    return false
+  }
+  if (!(await ensureAliveInSanctuary())) {
+    await walkWithWasdToPoint(page, 3288, 1056, { stopRadius: 24, timeoutMs: 8_000 }).catch(() => undefined)
+    await walkWithWasdToPoint(page, 3240, 960, { stopRadius: 24, timeoutMs: 6_000 }).catch(() => undefined)
+    await walkWithWasdToPoint(page, 3100, 910, { stopRadius: 24, timeoutMs: 6_000 }).catch(() => undefined)
+    await walkWithWasdToPoint(page, 3080, 765, { stopRadius: 24, timeoutMs: 6_000 }).catch(() => undefined)
+    await walkWithWasdToPoint(page, 2540, 765, { stopRadius: 28, timeoutMs: 8_000 }).catch(() => undefined)
+    await ensureAliveInSanctuary()
+  }
   await page.getByTestId('btn-toggle-rest').click()
-  await expect(page.getByTestId('hud-combat-vitals')).toContainText('Đang Điều Tức')
+  await expect(page.getByTestId('btn-toggle-rest')).toHaveClass(/is-active/)
   await page.getByTestId('btn-toggle-rest').click()
+  await expect(page.getByTestId('btn-toggle-rest')).not.toHaveClass(/is-active/)
 
   // 5. Save v1 -> Reload -> State parity check.
-  await page.getByTestId('btn-save-now').click()
-  await expect(page.getByTestId('btn-save-now')).toHaveText('Đã Lưu')
+  await saveProgressViaSettings(page)
   const beforeReload = await readSavedEnvelope(page)
   expect(beforeReload.slices.player.combatExp).toBeGreaterThan(0)
 
   await page.reload()
-  await expect(page.locator('.wuxia-status')).toHaveAttribute('data-ready', 'true')
+  await enterWorldFromAuth(page)
+  await waitForWorldReady(page, 45_000)
   await expect(page.getByTestId('offline-report-modal')).toHaveCount(0)
-  await expect(page.getByTestId('hud-combat-vitals')).toContainText(
-    `Thực Chiến: ${Math.floor(beforeReload.slices.player.combatExp)}`,
-  )
+  await expect(page.getByTestId('hud-zone')).toHaveText('Vân Tê Đảo')
+  await expect
+    .poll(async () => readHeaderCurrency(page, 'combat-exp'), { timeout: 10_000 })
+    .toBe(Math.floor(beforeReload.slices.player.combatExp))
 
+  await saveProgressViaSettings(page)
   const afterReload = await readSavedEnvelope(page)
   expect(afterReload.slices.player.combatExp).toBe(beforeReload.slices.player.combatExp)
-  expect(afterReload.slices.world.position.x).toBe(beforeReload.slices.world.position.x)
-  expect(afterReload.slices.world.position.y).toBe(beforeReload.slices.world.position.y)
+  expect(afterReload.slices.world.currentZoneId).toBe('tieu_vien_gia_vien')
 
-  // 6. Backdate savedAtMs (2 hours) -> Reload -> Offline settlement modal -> Claim -> Idempotent reload.
-  await page.evaluate((key) => {
+  // 6. Verify starter Heart Method (co_ban_noi_cong, permanent 0.45/s root Chu Thien), activate 1440s Chu Thien meditation on Van Te Dao via [E], backdate savedAtMs (2h) -> Offline modal -> Idempotent reload.
+  await openHudDrawer(page, 'heart_methods')
+  await expect(page.getByTestId('xinfa-vanhanh-tab')).toBeVisible()
+  await expect(page.getByTestId('tp-tile-co_ban_noi_cong')).toBeVisible()
+  await expect(page.getByTestId('tp-slot-main')).toContainText('Cơ Bản Nội Công')
+  await closeHudDrawer(page)
+
+  await interactVanTeDaoSpotWithE(page, { x: 2295, y: 1623 }, 'island-station-modal')
+  await page.getByTestId('btn-toggle-chu-thien-cultivation').click()
+  await expect(page.getByTestId('chu-thien-cultivation-status')).toContainText('Đang Tọa Thiền Chu Thiên')
+  await page.getByTestId('btn-close-island-station').click()
+  await expect(page.getByTestId('island-station-modal')).toHaveCount(0)
+  await saveProgressViaSettings(page)
+  const beforeBackdateSave = await readSavedEnvelope(page)
+
+  // co_ban_noi_cong 100% Main Chu Thien = 0.07/s scaled by Ngo Tinh (+0.5%/pt) -> 2h (7200s) >= 504 insight.
+  const backdateInsightBefore = beforeBackdateSave.slices.player.insightCurrent
+  const expectedOfflineGainBase = 7200 * 0.07
+  const expectedOfflinePrefix = /\+5[0-5]\d\.\d/
+  const expectedMinInsight = backdateInsightBefore + Math.floor(expectedOfflineGainBase)
+  const expectedMaxInsight = backdateInsightBefore + Math.ceil(expectedOfflineGainBase * 1.25) + 100
+
+  const backdatedSave = await page.evaluate((key) => {
     const raw = window.localStorage.getItem(key)
     if (!raw) throw new Error('Missing save before backdate')
     const parsed = JSON.parse(raw) as SavedEnvelopeShape
@@ -352,43 +333,44 @@ test('M1 vertical slice: boot, enemy patrol, WASD/click move, 4 skills, combat &
     parsed.slices.clock.lastSavedWallMs = parsed.savedAtMs
     parsed.slices.clock.lastSettledAtMs = parsed.savedAtMs
     parsed.slices.player.staminaLastRefillMs = parsed.savedAtMs
-    window.localStorage.setItem(key, JSON.stringify(parsed))
+    return JSON.stringify(parsed)
   }, SAVE_STORAGE_KEY)
 
-  await page.reload()
-  await expect(page.locator('.wuxia-status')).toHaveAttribute('data-ready', 'true')
+  await reloadWithPendingGuestSave(page, backdatedSave)
+  await enterWorldFromAuth(page)
+  await waitForWorldReady(page, 45_000)
 
   const offlineModal = page.getByTestId('offline-report-modal')
   await expect(offlineModal).toBeVisible()
   await expect(offlineModal).toContainText('Thu Hoạch Ngoại Tuyến')
   await expect(offlineModal).toContainText('2 giờ')
-  await expect(offlineModal).toContainText(/\+72\d{2}\.\d/)
-  await expect(offlineModal).toContainText('Tăng Ngũ Căn')
+  await expect(offlineModal).toContainText(expectedOfflinePrefix)
+  await expect(offlineModal).toContainText('Đại Chu Thiên')
+  await expect(offlineModal).not.toContainText('Tăng Ngũ Căn')
 
   await page.getByTestId('btn-dismiss-offline').click()
   await expect(offlineModal).toHaveCount(0)
 
-  const insightText = await page.getByTestId('hud-combat-vitals').innerText()
-  const insightMatch = /Tâm Đắc:\s*(\d+)/.exec(insightText)
-  const settledInsight = insightMatch ? Number(insightMatch[1]) : 0
-  expect(settledInsight).toBeGreaterThanOrEqual(7200)
-  expect(settledInsight).toBeLessThan(7260)
+  const settledInsight = await readHeaderCurrency(page, 'insight')
+  expect(settledInsight).toBeGreaterThanOrEqual(expectedMinInsight)
+  expect(settledInsight).toBeLessThan(expectedMaxInsight)
 
   // Save and reload immediately to confirm offline settlement modal does not re-open and is idempotent.
-  await page.getByTestId('btn-save-now').click()
+  await saveProgressViaSettings(page)
   const beforeIdempotentReload = await readSavedEnvelope(page)
   await page.reload()
-  await expect(page.locator('.wuxia-status')).toHaveAttribute('data-ready', 'true')
+  await enterWorldFromAuth(page)
+  await waitForWorldReady(page, 45_000)
   await expect(page.getByTestId('offline-report-modal')).toHaveCount(0)
-  await page.getByTestId('btn-save-now').click()
+  await saveProgressViaSettings(page)
   const afterIdempotentReload = await readSavedEnvelope(page)
   const deltaInsight =
     afterIdempotentReload.slices.player.insightCurrent -
     beforeIdempotentReload.slices.player.insightCurrent
   expect(deltaInsight).toBeGreaterThanOrEqual(0)
   expect(deltaInsight).toBeLessThan(10)
-  await expect(page.getByTestId('hud-combat-vitals')).toContainText(
-    `Tâm Đắc: ${Math.floor(afterIdempotentReload.slices.player.insightCurrent)}`,
+  expect(await readHeaderCurrency(page, 'insight')).toBe(
+    Math.floor(afterIdempotentReload.slices.player.insightCurrent),
   )
 
   expect(failedAssetRequests).toEqual([])

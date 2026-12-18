@@ -3,6 +3,7 @@ import { createDefaultCombatSlice } from '../../../../services/save/slices/comba
 import { createDefaultPlayerSlice } from '../../../../services/save/slices/playerSlice'
 import { createDefaultProgressionSlice } from '../../../heart-method/HeartMethodSystem'
 import { createDefaultMartialSectRegistry } from '../../defaultSectRegistry'
+import { MartialSectRegistry } from '../../MartialSectRegistry'
 import {
   advanceSectEntryTrial,
   betraySect,
@@ -16,9 +17,18 @@ import {
 import { DAO_HOA_BOUND_PILL_RECIPE_ID } from './daoHoaCatalog'
 import { daoHoaModule, daoHoaPersistedStateSchema } from './daoHoaModule'
 
+
+function createUnlockedTestRegistry(): MartialSectRegistry {
+  const reg = new MartialSectRegistry()
+  reg.register({ ...daoHoaModule, identity: { ...daoHoaModule.identity, availability: 'live' } })
+  return reg
+}
+
 describe('Sect #4: Dao Hoa Dao (Rule A13 isolated module)', () => {
   it('supports neutral enrollment with satKhi > 0, elementChannelHook, and professionSynergyHook', () => {
-    const registry = createDefaultMartialSectRegistry()
+    const defaultRegistry = createDefaultMartialSectRegistry()
+    expect(defaultRegistry.get('dao_hoa_dao')?.identity.availability).toBe('locked_coming_soon')
+    const registry = createUnlockedTestRegistry()
     const player = createDefaultPlayerSlice()
     const progression = createDefaultProgressionSlice()
     const combat = createDefaultCombatSlice()
@@ -33,7 +43,7 @@ describe('Sect #4: Dao Hoa Dao (Rule A13 isolated module)', () => {
         combatSlice: combat,
         sectSlice: sect,
         registry,
-        sectId: 'dao_hoa_dao',
+        sectId: 'dao_hoa_dao', currentZoneId: 'sect_dao_hoa_dao',
         nowMs: 1_000,
       }).ok,
     ).toBe(true)
@@ -78,7 +88,7 @@ describe('Sect #4: Dao Hoa Dao (Rule A13 isolated module)', () => {
   })
 
   it('enforces lawful exit trial before leaving and revokes sect assets on betrayal', () => {
-    const registry = createDefaultMartialSectRegistry()
+    const registry = createUnlockedTestRegistry()
     const player = createDefaultPlayerSlice()
     const progression = createDefaultProgressionSlice()
     const combat = createDefaultCombatSlice()
@@ -92,7 +102,7 @@ describe('Sect #4: Dao Hoa Dao (Rule A13 isolated module)', () => {
         combatSlice: combat,
         sectSlice: sect,
         registry,
-        sectId: 'dao_hoa_dao',
+        sectId: 'dao_hoa_dao', currentZoneId: 'sect_dao_hoa_dao',
         nowMs: 1_000,
       }).ok,
     ).toBe(true)
@@ -136,7 +146,7 @@ describe('Sect #4: Dao Hoa Dao (Rule A13 isolated module)', () => {
         combatSlice: combat,
         sectSlice: sect,
         registry,
-        sectId: 'dao_hoa_dao',
+        sectId: 'dao_hoa_dao', currentZoneId: 'sect_dao_hoa_dao',
         nowMs: 3_000,
       }).ok,
     ).toBe(true)
@@ -157,14 +167,14 @@ describe('Sect #4: Dao Hoa Dao (Rule A13 isolated module)', () => {
   })
 
   it('caps daily chant duty to once per UTC day and unlocks cleanly next UTC day', () => {
-    const registry = createDefaultMartialSectRegistry()
+    const registry = createUnlockedTestRegistry()
     const player = createDefaultPlayerSlice()
     const progression = createDefaultProgressionSlice()
     const combat = createDefaultCombatSlice()
     const sect = createDefaultSectSlice()
 
     advanceSectEntryTrial(sect, registry, 'dao_hoa_dao', 3)
-    enrollIntoSect({ playerSlice: player, progressionSlice: progression, combatSlice: combat, sectSlice: sect, registry, sectId: 'dao_hoa_dao', nowMs: 1_000 })
+    enrollIntoSect({ playerSlice: player, progressionSlice: progression, combatSlice: combat, sectSlice: sect, registry, sectId: 'dao_hoa_dao', currentZoneId: 'sect_dao_hoa_dao', nowMs: 1_000 })
 
     expect(performActiveSectDuty({ dutyId: 'chant', params: {}, playerSlice: player, progressionSlice: progression, sectSlice: sect, registry, wallNowMs: 86_400_000 + 1_000 }).ok).toBe(true)
     expect(performActiveSectDuty({ dutyId: 'chant', params: {}, playerSlice: player, progressionSlice: progression, sectSlice: sect, registry, wallNowMs: 86_400_000 + 5_000 })).toEqual({ ok: false, reason: 'daily_chant_already_done' })

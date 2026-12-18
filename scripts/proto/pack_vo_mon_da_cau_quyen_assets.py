@@ -54,10 +54,11 @@ def resolve_ready_lib_root() -> Path:
 
 
 class UnifiedReadyLibStore:
-    """Reads Co Long 24-FPS NPZ clip chunks from either _wuxia_ready_library or flat Cloud layout."""
+    """Reads Co Long or Ha Lac 24-FPS NPZ clip chunks from either _wuxia_ready_library or flat Cloud layout."""
 
-    def __init__(self, lib_dir: Path, carrier_nodes: list[dict[str, Any]]) -> None:
+    def __init__(self, lib_dir: Path, carrier_nodes: list[dict[str, Any]], game: str = "colong") -> None:
         self.lib_dir = lib_dir
+        self.game = game
         self.carrier_by_name = {nd.get("name", ""): i for i, nd in enumerate(carrier_nodes)}
         self.rest_r = {
             i: pk.qnorm(np.array(nd.get("rotation", [0.0, 0.0, 0.0, 1.0]), dtype=np.float64))
@@ -65,16 +66,16 @@ class UnifiedReadyLibStore:
         }
         self.pelv_ci = self.carrier_by_name["Bip001 Pelvis"]
         self.q_bip = pk.qnorm(np.array([0.50000036, -0.49999964, 0.49999964, 0.50000036], dtype=np.float64))
-        self.is_nested = (lib_dir / "colong" / "anims_index.json").is_file()
-        idx_path = (lib_dir / "colong" / "anims_index.json") if self.is_nested else (lib_dir / "colong_anims_index.json")
+        self.is_nested = (lib_dir / game / "anims_index.json").is_file()
+        idx_path = (lib_dir / game / "anims_index.json") if self.is_nested else (lib_dir / f"{game}_anims_index.json")
         self.cl_meta = json.loads(idx_path.read_text(encoding="utf-8"))["clips"]
         self._npz_cache: dict[str, Any] = {}
         self._clip_cache: dict[str, dict[str, Any]] = {}
 
     def _chunk_path(self, meta: dict[str, Any]) -> Path:
         if self.is_nested:
-            return self.lib_dir / "colong" / str(meta["chunkFile"])
-        return self.lib_dir / "chunks" / "colong" / f"{meta['chunk']}.npz"
+            return self.lib_dir / self.game / str(meta["chunkFile"])
+        return self.lib_dir / "chunks" / self.game / f"{meta['chunk']}.npz"
 
     def get_clip(self, clip_name: str) -> dict[str, Any]:
         if clip_name in self._clip_cache:

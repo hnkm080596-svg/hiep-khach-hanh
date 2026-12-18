@@ -4,11 +4,14 @@
 
 import { z } from 'zod'
 import type { SectCombatGaugeSnapshot } from '../../../contracts/sect'
+import { utcDayBucket } from '../../../idle/GameClock'
 import {
+  resolveSectWeekBucket,
   tryConsumeDailyChantDayBucket,
   type MartialSectModule,
   type SectModuleDutyContext,
   type SectModuleDutyResult,
+  type SectV3ScrollCodexEntry,
 } from '../../MartialSectKit'
 import {
   THIEU_LAM_ALL_RANKS,
@@ -38,6 +41,8 @@ export const shaolinPersistedStateSchema = z
     tangKinhCacFrozen: z.boolean(),
     lastWeeklyChoreBucket: z.number().int().min(-1),
     lastDailyChantDayBucket: z.number().int().min(-1).default(-1),
+    lastSutraChantMoodDayBucket: z.number().int().min(-1).default(-1),
+    sutraChantMoodCountToday: z.number().int().min(0).max(10).default(0),
     woodenDummyCleared: z.boolean(),
     eighteenBronzeCleared: z.boolean(),
     lawfulExitCleared: z.boolean(),
@@ -56,9 +61,22 @@ export const shaolinPersistedStateSchema = z
 
 export type ShaolinPersistedState = z.infer<typeof shaolinPersistedStateSchema>
 
-const PASSIVE_WEIGHT_BY_ID = new Map(
-  THIEU_LAM_PASSIVES.map((p) => [p.passiveId, p.passiveWeight ?? 0]),
-)
+const SHAOLIN_V3_PASSIVE_LE_KHI_WEIGHTS: Readonly<Record<string, number>> = {
+  passive_tl_thien_tam_khi_lieu: 1,
+  passive_tl_la_han_dinh_than: 1,
+  passive_tl_hoanh_luyen_kim_chung: 1,
+  passive_tl_kim_cang_no_muc: 2,
+  passive_tl_thanh_phong_phat_son: 1,
+  passive_tl_lang_gia_cuu_duong: 2,
+  passive_tl_dich_can_tay_tuy: 2,
+  passive_tl_ban_nhuoc_pha_chuong: 3,
+  passive_tl_tay_tuy_bat_hoai: 2,
+}
+
+const PASSIVE_WEIGHT_BY_ID = new Map<string, number>([
+  ...THIEU_LAM_PASSIVES.map((p): [string, number] => [p.passiveId, p.passiveWeight ?? 0]),
+  ...Object.entries(SHAOLIN_V3_PASSIVE_LE_KHI_WEIGHTS),
+])
 const RANK_FLOOR_PHAT_PHAP: Readonly<Record<string, number>> = {
   tl_sa_di: 25,
   tl_tang_nhan_la_han: 45,
@@ -74,12 +92,18 @@ export function evaluateShaolinPhatPhapGauge(
   state: ShaolinPersistedState,
   satKhi: number,
   activeLeKhiWeight: number,
+  wallNowMs?: number,
 ): SectCombatGaugeSnapshot {
   const capValue = state.branch === 'xuat_gia' ? 100 : 45
   const clampedPhatPhap = Math.min(capValue, Math.max(0, state.phatPhapPoints))
   const leKhiLoad = Math.max(0, activeLeKhiWeight) * 15
   const margin = Math.round((clampedPhatPhap - leKhiLoad) * 100) / 100
   const isXuatGia = state.branch === 'xuat_gia'
+  const todayBucket = wallNowMs !== undefined ? utcDayBucket(wallNowMs) : state.lastSutraChantMoodDayBucket
+  const sutraMoodUsed =
+    state.lastSutraChantMoodDayBucket >= 0 && state.lastSutraChantMoodDayBucket === todayBucket
+      ? Math.min(3, Math.max(0, state.sutraChantMoodCountToday ?? 0))
+      : 0
 
   let stateId: 'phat_quang_ho_the' | 'dieu_hoa' | 'le_khi_phan_phe' = 'dieu_hoa'
   let damageReductionFraction = 0
@@ -115,7 +139,87 @@ export function evaluateShaolinPhatPhapGauge(
     critDamagePenaltyFraction: isXuatGia ? 0.15 : 0,
     skillHpDrainFraction,
     blocksAlcoholConsumables: isXuatGia,
+    blocksMeatConsumables: isXuatGia,
     blocksConvoyPk: isXuatGia,
+    grantsExchangePianxiang: stateId === 'phat_quang_ho_the',
+    sutraChantMood: {
+      dailyUsed: sutraMoodUsed,
+      dailyCap: 3,
+      hoatLucCost: 15,
+      moodGain: isXuatGia ? 22 : 16,
+    },
+  }
+}
+
+const THIEU_LAM_V3_CODEX_SCROLLS: readonly SectV3ScrollCodexEntry[] = [
+  // 4 Thieu Lam Heart Methods (Tam Phap Noi Cong)
+  { scrollId: 'thieu_lam_thien_tong_van_thu', requiredRankIndex: 0, contributionCost: 0 },
+  { scrollId: 'thieu_lam_kim_chung_trao', requiredRankIndex: 1, contributionCost: 300 },
+  { scrollId: 'thieu_lam_cuu_duong_cong', requiredRankIndex: 2, contributionCost: 750 },
+  { scrollId: 'thieu_lam_dich_can_kinh', requiredRankIndex: 3, contributionCost: 1400, requiredBranch: 'xuat_gia' },
+  // 10 Thieu Lam Bi Kip Vo Hoc (Dao 3, Quyen 3, Con 3, Than Phap 1)
+  { scrollId: 'bk_tl_phuc_ma_dao', requiredRankIndex: 0, contributionCost: 80 },
+  { scrollId: 'bk_tl_thien_truc_tuyet_dao', requiredRankIndex: 1, contributionCost: 260 },
+  { scrollId: 'bk_tl_tam_gioi_quy_thien', requiredRankIndex: 3, contributionCost: 1100 },
+  { scrollId: 'bk_tl_la_han_quyen', requiredRankIndex: 0, contributionCost: 80 },
+  { scrollId: 'bk_tl_dai_luc_kim_cang_chuong', requiredRankIndex: 1, contributionCost: 260 },
+  { scrollId: 'bk_tl_ban_nhuoc_chuong', requiredRankIndex: 3, contributionCost: 1100 },
+  { scrollId: 'bk_tl_vi_da_con', requiredRankIndex: 0, contributionCost: 80 },
+  { scrollId: 'bk_tl_phong_ma_truong', requiredRankIndex: 1, contributionCost: 260 },
+  { scrollId: 'bk_tl_phuc_ma_thap_bat_con', requiredRankIndex: 3, contributionCost: 1100 },
+  { scrollId: 'bk_tl_nhat_vi_do_giang', requiredRankIndex: 1, contributionCost: 220 },
+]
+
+function unlockShaolinV3Scroll(
+  params: Record<string, unknown>,
+  state: ShaolinPersistedState,
+  ctx: SectModuleDutyContext,
+): SectModuleDutyResult {
+  if (state.tangKinhCacFrozen) return { ok: false, reason: 'tang_kinh_cac_frozen' }
+  const scrollId = typeof params.scrollId === 'string' ? params.scrollId : ''
+  const entry = THIEU_LAM_V3_CODEX_SCROLLS.find((s) => s.scrollId === scrollId)
+  if (!entry) return { ok: false, reason: 'unknown_sect_item' }
+  if (ctx.ownedV3ScrollIds?.includes(entry.scrollId)) {
+    return { ok: false, reason: 'already_unlocked' }
+  }
+  if (entry.requiredBranch && state.branch !== entry.requiredBranch) {
+    return { ok: false, reason: 'branch_locked' }
+  }
+  if ((ctx.currentRankIndex ?? 0) < entry.requiredRankIndex) {
+    return { ok: false, reason: 'insufficient_sect_rank' }
+  }
+  if ((ctx.contribution ?? 0) < entry.contributionCost) {
+    return { ok: false, reason: 'insufficient_contribution' }
+  }
+  return {
+    ok: true,
+    unlockedV3ScrollId: entry.scrollId,
+    contributionSpent: entry.contributionCost,
+  }
+}
+
+function handleShaolinSutraChantMood(
+  params: Record<string, unknown>,
+  state: ShaolinPersistedState,
+  ctx: SectModuleDutyContext,
+  cap: number,
+): SectModuleDutyResult {
+  const dayBucket = utcDayBucket(ctx.wallNowMs)
+  const currentUsed = state.lastSutraChantMoodDayBucket === dayBucket ? state.sutraChantMoodCountToday : 0
+  if (currentUsed >= 3) {
+    return { ok: false, reason: 'daily_sutra_chant_mood_cap_reached' }
+  }
+  const energy = Number(ctx.availableActivityEnergy ?? params.availableActivityEnergy ?? 0)
+  if (!Number.isFinite(energy) || energy + 1e-6 < 15) {
+    return { ok: false, reason: 'insufficient_activity_energy' }
+  }
+  state.lastSutraChantMoodDayBucket = dayBucket
+  state.sutraChantMoodCountToday = currentUsed + 1
+  state.phatPhapPoints = Math.min(cap, state.phatPhapPoints + 2)
+  return {
+    ok: true,
+    activityEnergyCost: 15,
+    moodRecoveryDelta: state.branch === 'xuat_gia' ? 22 : 16,
   }
 }
 
@@ -127,7 +231,7 @@ function handleShaolinDuty(
 ): SectModuleDutyResult {
   const cap = state.branch === 'xuat_gia' ? 100 : 45
   if (dutyId === 'weekly_chore') {
-    const weekBucket = typeof params.utcWeekBucket === 'number' ? Math.trunc(params.utcWeekBucket) : 0
+    const weekBucket = resolveSectWeekBucket(params, ctx.wallNowMs)
     if (state.lastWeeklyChoreBucket >= weekBucket) return { ok: false, reason: 'weekly_chore_already_done' }
     state.lastWeeklyChoreBucket = weekBucket
     state.phatPhapPoints = Math.min(cap, state.phatPhapPoints + (state.branch === 'xuat_gia' ? 12 : 8))
@@ -138,7 +242,10 @@ function handleShaolinDuty(
       return { ok: false, reason: 'daily_chant_already_done' }
     }
     state.phatPhapPoints = Math.min(cap, state.phatPhapPoints + 4)
-    return { ok: true, contributionDelta: 25 }
+    return { ok: true, contributionDelta: 25, moodRecoveryDelta: state.branch === 'xuat_gia' ? 20 : 14 }
+  }
+  if (dutyId === 'sutra_chant_mood') {
+    return handleShaolinSutraChantMood(params, state, ctx, cap)
   }
   if (dutyId === 'penance') {
     state.penanceRemainingSeconds = 0
@@ -157,6 +264,9 @@ function handleShaolinDuty(
     else state.woodenDummyCleared = true
     state.lawfulExitCleared = true
     return { ok: true }
+  }
+  if (dutyId === 'unlock_v3_scroll') {
+    return unlockShaolinV3Scroll(params, state, ctx)
   }
   if (dutyId === 'unlock_sect_item') {
     return unlockShaolinCatalogItem(params, state)
@@ -197,15 +307,19 @@ export const thieuLamModule: MartialSectModule<ShaolinPersistedState> = {
   identity: {
     sectId: THIEU_LAM_SECT_ID,
     sectElement: 'metal',
+    sectNatures: ['gang', 'yang'],
     alignment: 'orthodox',
+    availability: 'live',
     hubZoneId: 'sect_tung_son_thieu_lam',
     keyNpcIds: ['npc_gia_hung_thieu_lam_envoy', 'npc_huyen_tu', 'npc_tao_dia_tang'],
   },
-  entryTrial: { minRealmId: 'postnatal', trialQuestIds: ['tl_trial_tam_van', 'tl_trial_dien_vo', 'tl_trial_quy_y'] },
+  entryTrial: { minRealmId: 'postnatal', trialQuestIds: [] },
   ranksAndDuties: THIEU_LAM_ALL_RANKS,
   heartMethods: {
     cultivationHeartMethodIds: THIEU_LAM_CULTIVATION_METHODS.map((m) => m.id),
     combatHeartMethodIds: THIEU_LAM_COMBAT_BOXES.map((b) => b.id),
+    canonicalV3ScrollIds: THIEU_LAM_V3_CODEX_SCROLLS.map((s) => s.scrollId),
+    v3CodexScrolls: THIEU_LAM_V3_CODEX_SCROLLS,
     sectExclusive: true,
   },
   betrayalPolicy: { rejoinCooldownDays: 7, hostilesOnEnter: true },
@@ -231,6 +345,8 @@ export const thieuLamModule: MartialSectModule<ShaolinPersistedState> = {
       tangKinhCacFrozen: false,
       lastWeeklyChoreBucket: -1,
       lastDailyChantDayBucket: -1,
+      lastSutraChantMoodDayBucket: -1,
+      sutraChantMoodCountToday: 0,
       woodenDummyCleared: false,
       eighteenBronzeCleared: false,
       lawfulExitCleared: false,
@@ -246,10 +362,16 @@ export const thieuLamModule: MartialSectModule<ShaolinPersistedState> = {
   handleModuleDuty: handleShaolinDuty,
   ports: {
     combatGaugeHook: {
+      onAutoDutyClaimed(period, state) {
+        const s = state as unknown as ShaolinPersistedState
+        const cap = s.branch === 'xuat_gia' ? 100 : 45
+        const gain = period === 'weekly' ? (s.branch === 'xuat_gia' ? 12 : 8) : 4
+        s.phatPhapPoints = Math.min(cap, Math.max(0, (s.phatPhapPoints ?? 0) + gain))
+      },
       evaluateCombatGauge(state, ctx) {
         const parsed = shaolinPersistedStateSchema.safeParse(state)
         const s = parsed.success ? parsed.data : thieuLamModule.createDefaultState()
-        return evaluateShaolinPhatPhapGauge(s, ctx.satKhi, ctx.activePassiveWeight)
+        return evaluateShaolinPhatPhapGauge(s, ctx.satKhi, ctx.activePassiveWeight, ctx.wallNowMs)
       },
     },
     passiveWeightHook: {
@@ -285,14 +407,17 @@ export const thieuLamModule: MartialSectModule<ShaolinPersistedState> = {
       },
     },
     offlineSettlementHook: {
-      onOfflineChuThienSettled(offlineSeconds, state) {
+      onOfflineChuThienSettled(offlineSeconds, state, ctx) {
         const s = state as unknown as ShaolinPersistedState
         if (s.penanceRemainingSeconds > 0) {
           s.penanceRemainingSeconds = Math.max(0, s.penanceRemainingSeconds - offlineSeconds)
           if (s.penanceRemainingSeconds === 0) s.tangKinhCacFrozen = false
         }
         if (s.branch === 'xuat_gia') {
-          const rankFloor = RANK_FLOOR_PHAT_PHAP.tl_sa_di ?? 25
+          const rankFloor =
+            (ctx?.rankId ? RANK_FLOOR_PHAT_PHAP[ctx.rankId] : undefined) ??
+            RANK_FLOOR_PHAT_PHAP.tl_sa_di ??
+            25
           s.phatPhapPoints = Math.max(rankFloor, s.phatPhapPoints - Math.floor(offlineSeconds / 28_800))
         }
       },

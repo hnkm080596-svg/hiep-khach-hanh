@@ -1,13 +1,12 @@
 // Comprehensive unit and runtime integration tests for 3D Action Combat mechanics,
-// 4-tier stat fixes, projectile/ground-zone physics, 0-CD stamina parry, Posture Break,
-// Backstab, Glancing no-proc rule, force-cancel + I-frames, and 10 Wu Xing payoffs.
+// Wuxia v3.2 9-Step Damage Pipeline, projectile/ground-zone physics, 0-CD stamina parry,
+// Posture Break, Backstab, force-cancel + I-frames, and bare-handed weapon locks.
 
 import { describe, expect, it } from 'vitest'
 import { STARTER_ZONE_DEF, STARTER_ZONE_GROUND_MANIFEST, STARTER_ZONE_ID } from '../../data/maps/starterZoneManifest'
 import { STARTER_ZONE_SPAWNS, WAVE1_ENEMY_TEMPLATES } from '../../data/enemies/wave1Mobs'
-import { createEquipmentItemInstance, WU_XING_GEM_CATALOG } from '../../data/equipment/gemsAndItemsCatalog'
+import { createEquipmentItemInstance } from '../../data/equipment/gemsAndItemsCatalog'
 import { VO_MON_BASIC_KIT_ID, VO_MON_SKILL_BY_SLOT } from '../../data/martial-arts/voMonBasicKit'
-import { CANONICAL_REACTIONS } from '../../data/reaction/ReactionDefinitions'
 import { CombatHitPipeline, type CombatPipelineEventMap } from '../combat/CombatHitPipeline'
 import {
   basicAttackIntervalSeconds,
@@ -15,43 +14,39 @@ import {
   MIN_BASIC_ATTACK_INTERVAL_SEC,
   resolvePlayerAutoCadenceSec,
 } from '../combat/CombatTiming'
+import { resolveWuxiaDamageHit } from '../combat/WuxiaDamagePipeline'
 import type { CombatEntity, CombatSkillDef, SkillSlotId, SkillStageDeliverySpec } from '../contracts/combat'
 import { resolveQualificationProfile } from '../contracts/qualifications'
 import type { CombatSlice, PlayerSlice, WorldSlice } from '../contracts/saveSlices'
-import { DEFAULT_FIVE_BASE_STATS, type StatModifier } from '../contracts/stats'
+import { DEFAULT_FIVE_BASE_STATS } from '../contracts/stats'
 import type { WorldEnemySpawnSpec } from '../contracts/worldRuntime'
 import {
   buyFromStarterMerchant,
   createDefaultEquipmentSlice,
   equipItemFromBag,
-  resolveEquippedSets,
   resolveEquippedWeaponQualification,
   unequipSlotToBag,
   washEquipmentSubAffixes,
 } from '../equipment/EquipmentSystem'
-import { UNARMED_MOVE_SPEED_BONUS, UNARMED_PARRY_STAMINA_COST_MULT } from '../equipment/UnarmedMastery'
+import { UNARMED_MOVE_SPEED_BONUS } from '../equipment/UnarmedMastery'
 import { EventBus } from '../foundation/eventBus'
 import { createDefaultProgressionSlice } from '../heart-method/HeartMethodSystem'
 import { getMaxPassiveQiBudget } from '../nodes/NodeSystem'
 import { createDefaultProfessionEconomySlice, executeManualProfessionCraft } from '../profession/WuXingProfessionSystem'
-import { ALL_WUXING_REACTION_CAPABILITY } from '../reaction/ReactionCapabilities'
-import { createDefaultSealProvenance } from '../reaction/ReactionProvenance'
-import { RealtimeReactionAdapter } from '../reaction/RealtimeReactionAdapter'
 import { createDefaultMartialSectRegistry } from '../sect/defaultSectRegistry'
 import { createDefaultSectSlice } from '../sect/MartialSectSystem'
 import { daoHoaModule } from '../sect/modules/dao_hoa_dao/daoHoaModule'
-import { resolveCombatStats } from '../stats/StatCalculator'
+import {
+  buildFallbackPlayerAssembledStats,
+  buildResolvedCombatStatsFromAssembled,
+} from '../combat/assembledCombatAdapter'
 import { registerProductionZone } from '../world/WorldZoneRegistry'
 import { WorldMovementSystem } from '../world/WorldMovementSystem'
 import { WorldCollisionWorld } from './spatial/WorldCollisionWorld'
-import {
-  MAX_COMBAT_STAMINA,
-  PARRY_STAMINA_COST,
-  PARRY_SUCCESS_REFUND_RATIO,
-} from './WorldCombatActionRules'
+import { DEFAULT_MAX_BATTLE_STAMINA } from './WorldCombatActionRules'
+import { WALK_TO_RUN_SPEED_THRESHOLD_PX_PER_SEC } from './WorldNavSteering'
 import type { WorldEnemyActor } from './WorldCombatEnemyAi'
 import { WorldCombatRuntime } from './WorldCombatRuntime'
-import type { PlayerVisualSource } from './WorldCombatSnapshot'
 import { createInitialCombatEntity } from './WorldCombatSpawnSync'
 import { WorldGroundZoneSystem } from './WorldGroundZoneSystem'
 import {
@@ -59,7 +54,6 @@ import {
   SHOTGUN_SUBSEQUENT_DAMAGE_SCALE,
   WorldProjectileSystem,
 } from './WorldProjectileSystem'
-import { executeWuXingReactionPayoff } from './WorldReactionPayoffExecutor'
 import { WorldTimedStatusSystem } from './WorldTimedStatusSystem'
 
 registerProductionZone(STARTER_ZONE_DEF, STARTER_ZONE_GROUND_MANIFEST)
@@ -105,7 +99,7 @@ function makeSlices() {
   }
   const combatSlice: CombatSlice = {
     equippedCombatKitId: VO_MON_BASIC_KIT_ID,
-    skillLevels: { vo_mon_tam_bo_quyen: 1 },
+    skillLevels: { skill_starter_thai_to_truong_quyen: 1 },
     autoCombatEnabled: false,
     autoCastBySlot: { auto: true, special: true, agile: true, ultimate: true },
     lastHpRatio: 1,
@@ -129,22 +123,16 @@ function makeCustomSpawn(overrides: Partial<WorldEnemySpawnSpec> = {}): WorldEne
   }
 }
 
-function makeEntityWithMods(
+function makeEntityWithWard(
   id: string,
   type: 'player' | 'enemy',
   baseStats = DEFAULT_FIVE_BASE_STATS,
-  extraModifiers: readonly StatModifier[] = [],
+  wardMax = 0,
 ): CombatEntity {
   const entity = createInitialCombatEntity({ id, templateId: id, name: id, type, baseStats, zoneTierIndex: 0, realmIndex: 0 })
-  if (extraModifiers.length > 0) {
-    const nextStats = resolveCombatStats(baseStats, extraModifiers, { zoneTierIndex: 0 })
-    entity.stats = nextStats
-    entity.baseStats = nextStats
-    entity.maxHp = nextStats.maxHp
-    entity.currentHp = nextStats.maxHp
-    entity.maxMp = nextStats.maxMp
-    entity.currentMp = nextStats.maxMp
-    entity.maxEarthArmor = nextStats.maxEarthArmor
+  if (wardMax > 0) {
+    entity.stats = { ...entity.stats, wardMax }
+    entity.baseStats = entity.stats
   }
   return entity
 }
@@ -161,7 +149,6 @@ function makeRuntime(opts?: {
     clockSeconds: () => simClock++,
     catalog: {
       skillsBySlot: opts?.skillsBySlot ?? VO_MON_SKILL_BY_SLOT,
-      reactionDefs: CANONICAL_REACTIONS,
       getSpawnsForZone: (zoneId) => (zoneId === STARTER_ZONE_ID ? (opts?.spawns ?? [makeCustomSpawn()]) : []),
       getEnemyTemplate: (id) => {
         const base = WAVE1_ENEMY_TEMPLATES[id]
@@ -197,6 +184,7 @@ function makeDummyEnemyActor(id: string, x: number, y: number, tier: 'normal' | 
     basicCooldownRemainingSec: 0,
     windupElapsedSec: 0,
     windupDurationSec: 0.45,
+    telegraphEmitted: false,
     attackRecoverySec: 0,
     lastPathProgressAtMs: 0,
     lastProgressDistPx: 0,
@@ -206,79 +194,48 @@ function makeDummyEnemyActor(id: string, x: number, y: number, tier: 'normal' | 
   }
 }
 
-describe('Action 3D Combat Mechanics & 4-Tier Stat Runtime Wiring', () => {
-  it('mitigates physical hits using armorRating and armorShredFraction rather than defense', () => {
-    const bus = new EventBus<CombatPipelineEventMap>()
-    const pipeline = new CombatHitPipeline(bus, () => 1)
-    pipeline.setRandomSource(() => 0.99)
-
-    const attacker = makeEntityWithMods('att', 'player', { ...DEFAULT_FIVE_BASE_STATS, strength: 120 })
-    const lowArmor = makeEntityWithMods('def_low', 'enemy')
-    const highArmor = makeEntityWithMods('def_high', 'enemy', DEFAULT_FIVE_BASE_STATS, [
-      { id: 'm_armor', sourceId: 'gear', sourceType: 'equipment', stat: 'armorRating', flat: 300 },
-    ])
-
-    const dmgLow = pipeline.resolveActionHit(attacker, lowArmor, {
-      hitGroupId: 'h1', damageType: 'physical', components: [{ kind: 'physical', ratio: 1 }],
-      powerMultiplier: 1, hitResolutionMode: 'aoe_guaranteed',
+describe('Action 3D Combat Mechanics & Wuxia v3.2 9-Step Runtime Wiring', () => {
+  it('mitigates external hits via Can Cot neiDefenceMultiplier and increases damage with extraArmorPenRate', () => {
+    const attacker = buildFallbackPlayerAssembledStats({
+      realmId: 'innate',
+      baseStats: { ...DEFAULT_FIVE_BASE_STATS, strength: 90, dexterity: 60, vitality: 60 },
     })
-    const dmgHigh = pipeline.resolveActionHit(attacker, highArmor, {
-      hitGroupId: 'h2', damageType: 'physical', components: [{ kind: 'physical', ratio: 1 }],
-      powerMultiplier: 1, hitResolutionMode: 'aoe_guaranteed',
+    const lowDef = buildFallbackPlayerAssembledStats({
+      realmId: 'postnatal',
+      baseStats: { ...DEFAULT_FIVE_BASE_STATS, vitality: 10 },
     })
-    const dmgShred = pipeline.resolveActionHit(attacker, highArmor, {
-      hitGroupId: 'h3', damageType: 'physical', components: [{ kind: 'physical', ratio: 1 }],
-      powerMultiplier: 1, hitResolutionMode: 'aoe_guaranteed', armorShredFraction: 0.25,
+    const highDef = buildFallbackPlayerAssembledStats({
+      realmId: 'innate',
+      baseStats: { ...DEFAULT_FIVE_BASE_STATS, vitality: 120 },
+    })
+    const rolls = { hit01: 0, block01: 0.99, crit01: 0.99, critTier01: 0.5 }
+    const baseSkill = {
+      skillId: 'test_ext',
+      damageType: 'external' as const,
+      pianxiang: 'gang' as const,
+      baseValue: 10_000,
+    }
+    const dmgLow = resolveWuxiaDamageHit({ attacker, defender: lowDef, skill: baseSkill, rolls })
+    const dmgHigh = resolveWuxiaDamageHit({ attacker, defender: highDef, skill: baseSkill, rolls })
+    const dmgPierce = resolveWuxiaDamageHit({
+      attacker,
+      defender: highDef,
+      skill: { ...baseSkill, extraArmorPenRate: 0.3 },
+      rolls,
     })
 
     expect(dmgHigh.hpDamage).toBeLessThan(dmgLow.hpDamage)
-    expect(dmgShred.hpDamage).toBeGreaterThan(dmgHigh.hpDamage)
+    expect(dmgPierce.hpDamage).toBeGreaterThan(dmgHigh.hpDamage)
   })
 
-  it('enforces delivery-aware hit modes: melee glancing skips ALL on-hit procs/debuffs/seals, projectile can miss, aoe guarantees hit', () => {
-    const bus = new EventBus<CombatPipelineEventMap>()
-    const pipeline = new CombatHitPipeline(bus, () => 1)
-    pipeline.setRandomSource(() => 0.99)
-
-    const lowAcc = makeEntityWithMods('att', 'player')
-    const highEva = makeEntityWithMods('def', 'enemy', { ...DEFAULT_FIVE_BASE_STATS, dexterity: 300, vitality: 150 }, [
-      { id: 'm_eva', sourceId: 't', sourceType: 'heart_method', stat: 'evasionRating', flat: 600 },
-    ])
-
-    const meleeGlance = pipeline.resolveActionHit(lowAcc, highEva, {
-      hitGroupId: 'g1', damageType: 'physical', components: [{ kind: 'physical', ratio: 1 }],
-      powerMultiplier: 1, hitResolutionMode: 'melee_glancing',
-    })
-    expect(meleeGlance.outcome).toBe('taken')
-    expect(meleeGlance.glancing).toBe(true)
-    expect(meleeGlance.critical).toBe(false)
-
-    const projMiss = pipeline.resolveActionHit(lowAcc, highEva, {
-      hitGroupId: 'g2', damageType: 'physical', components: [{ kind: 'physical', ratio: 1 }],
-      powerMultiplier: 1, hitResolutionMode: 'projectile_evadable',
-    })
-    expect(projMiss.outcome).toBe('miss')
-    expect(projMiss.hpDamage).toBe(0)
-
-    const aoeHit = pipeline.resolveActionHit(lowAcc, highEva, {
-      hitGroupId: 'g3', damageType: 'physical', components: [{ kind: 'physical', ratio: 1 }],
-      powerMultiplier: 1, hitResolutionMode: 'aoe_guaranteed',
-    })
-    expect(aoeHit.outcome).toBe('taken')
-    expect(aoeHit.glancing).toBeFalsy()
-    expect(aoeHit.hpDamage).toBeGreaterThan(meleeGlance.hpDamage)
-
-    // Runtime verification: glancing melee skill must NOT apply DoT, slow, or elemental seals.
+  it('skips on-hit DoT/slow when melee hit is dodged/evaded in WorldCombatRuntime', () => {
     const poisonMeleeSkill: CombatSkillDef = {
       ...VO_MON_SKILL_BY_SLOT.special,
-      skillId: 'test_glancing_melee',
+      skillId: 'test_evaded_melee',
       slotId: 'special',
       element: 'wood',
       damageType: 'elemental',
       damageComponents: [{ kind: 'element', element: 'wood', ratio: 1 }],
-      sealElement: 'wood',
-      sealStacksToAdd: 2,
-      canTriggerReactions: true,
       mpCost: 0,
       cooldownSec: 1,
       stages: [{
@@ -295,7 +252,6 @@ describe('Action 3D Combat Mechanics & 4-Tier Stat Runtime Wiring', () => {
       spawns: [makeCustomSpawn({ position: { x: STARTER_ZONE_DEF.safeSpawn.x + 36, y: STARTER_ZONE_DEF.safeSpawn.y } })],
     })
     const { playerSlice, worldSlice, combatSlice } = makeSlices()
-    combatSlice.equippedCombatKitId = 'kim_cang_ban_thach_cong'
     runtime.resetZoneRuntime(STARTER_ZONE_DEF, playerSlice, worldSlice, combatSlice, 1000)
     const snapBefore = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 0, elapsedSimSeconds: 0 }, 1000, false)
     const targetId = snapBefore.enemies[0]!.id
@@ -306,15 +262,13 @@ describe('Action 3D Combat Mechanics & 4-Tier Stat Runtime Wiring', () => {
 
     runtime.tick(0.25, playerSlice, worldSlice, combatSlice, 1270)
     const snapAfter = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 2, elapsedSimSeconds: 0.25 }, 1270, true)
-    expect(snapAfter.vfxEvents.some((ev) => ev.burstKind === 'glancing')).toBe(true)
-    expect(snapAfter.enemies[0]!.breakGauge).toBe(breakBefore) // Glancing deals 0 Break damage.
-    expect(runtime.reactionAdapter.getActiveSealBadges(targetId)).toEqual([])
+    expect(snapAfter.enemies[0]!.hp).toBe(snapBefore.enemies[0]!.hp)
+    expect(snapAfter.enemies[0]!.breakGauge).toBe(breakBefore)
     expect(runtime.timedStatuses.getSlowFraction(targetId)).toBe(0)
-    // Advancing 1.0s must not apply any DoT damage from a glancing strike.
-    const hpRightAfterGlance = snapAfter.enemies[0]!.hp
+    const hpRightAfterEvade = snapAfter.enemies[0]!.hp
     runtime.tick(1.0, playerSlice, worldSlice, combatSlice, 2270)
     const hpAfterTick = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 3, elapsedSimSeconds: 1.25 }, 2270, false).enemies[0]!.hp
-    expect(hpAfterTick).toBe(hpRightAfterGlance)
+    expect(hpAfterTick).toBe(hpRightAfterEvade)
   })
 
   it('uses fixed weapon auto cadence (unaffected by speed) and never tier-scales speed on equipment wash', () => {
@@ -346,7 +300,7 @@ describe('Action 3D Combat Mechanics & 4-Tier Stat Runtime Wiring', () => {
     }
   })
 
-  it('supports force-cancel via [3] agile, per-skill Khinh Cong i-frames, and rear-cone Backstab (+15%)', () => {
+  it('supports force-cancel via [3] agile, per-skill Khinh Cong i-frames, and rear-cone Backstab (x1.2)', () => {
     const multiHitSpecial: CombatSkillDef = {
       ...VO_MON_SKILL_BY_SLOT.special,
       skillId: 'test_3hit',
@@ -385,29 +339,25 @@ describe('Action 3D Combat Mechanics & 4-Tier Stat Runtime Wiring', () => {
     expect(snapAgileCast.player.iFrameRemainingSec).toBeGreaterThan(0.2)
     expect(snapAgileCast.enemies[0]!.hp).toBe(snap0.enemies[0]!.hp)
 
-    // Step 0.2s so agile's own contactFrame (3/20 = 0.15s) resolves its single dash strike.
     runtime.tick(0.2, playerSlice, worldSlice, combatSlice, 1230)
     const hpAfterAgileContact = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 3, elapsedSimSeconds: 0.23 }, 1230, false).enemies[0]!.hp
     expect(hpAfterAgileContact).toBeLessThan(snap0.enemies[0]!.hp)
 
-    // Advance 1.2s past stage 2 & 3 delays: canceled trailing stages must NOT land extra damage.
     runtime.tick(1.2, playerSlice, worldSlice, combatSlice, 2430)
     const hpAfterCancel = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 4, elapsedSimSeconds: 1.43 }, 2430, false).enemies[0]!.hp
     expect(hpAfterCancel).toBe(hpAfterAgileContact)
 
-    // Backstab check in CombatHitPipeline (+15% & backstab=true).
-    const bus = new EventBus<CombatPipelineEventMap>()
-    const pipe = new CombatHitPipeline(bus, () => 1)
-    pipe.setRandomSource(() => 0.99)
-    const src = makeEntityWithMods('p', 'player', { ...DEFAULT_FIVE_BASE_STATS, strength: 100 })
-    const dst = makeEntityWithMods('e', 'enemy', { ...DEFAULT_FIVE_BASE_STATS, vitality: 200 })
-    const front = pipe.resolveActionHit(src, dst, { hitGroupId: 'b1', damageType: 'physical', components: [{ kind: 'physical', ratio: 1 }], powerMultiplier: 1, hitResolutionMode: 'aoe_guaranteed', isBackstab: false })
-    const back = pipe.resolveActionHit(src, dst, { hitGroupId: 'b2', damageType: 'physical', components: [{ kind: 'physical', ratio: 1 }], powerMultiplier: 1, hitResolutionMode: 'aoe_guaranteed', isBackstab: true })
-    expect(back.backstab).toBe(true)
+    // Backstab check in 9-step WuxiaDamagePipeline (back x1.2 vs front x1.0).
+    const src = buildFallbackPlayerAssembledStats({ realmId: 'innate', baseStats: { ...DEFAULT_FIVE_BASE_STATS, strength: 100 } })
+    const dst = buildFallbackPlayerAssembledStats({ realmId: 'postnatal', baseStats: { ...DEFAULT_FIVE_BASE_STATS, vitality: 100 } })
+    const rolls = { hit01: 0, block01: 0.99, crit01: 0.99, critTier01: 0.5 }
+    const spec = { skillId: 'back_test', damageType: 'external' as const, pianxiang: 'gang' as const, baseValue: 10_000 }
+    const front = resolveWuxiaDamageHit({ attacker: src, defender: dst, skill: spec, facing: 'front', rolls })
+    const back = resolveWuxiaDamageHit({ attacker: src, defender: dst, skill: spec, facing: 'back', rolls })
     expect(back.hpDamage).toBeGreaterThan(front.hpDamage)
   })
 
-  it('runs 0-CD Combat Stamina Melee Parry ([Q]) with 75% stamina refund, Riposte, Posture Break, and hidden_flute block', () => {
+  it('retires active [Q] Parry cleanly while keeping Boss breakGauge intact under normal combat', () => {
     const runtime = makeRuntime({
       random: () => 0.1,
       enemyHpBonus: 3000,
@@ -417,55 +367,21 @@ describe('Action 3D Combat Mechanics & 4-Tier Stat Runtime Wiring', () => {
     const progression = createDefaultProgressionSlice()
     const equipment = createDefaultEquipmentSlice()
     const sectRegistry = createDefaultMartialSectRegistry()
-    runtime.setM2Context({ progression, equipment, equippedCombatKitId: VO_MON_BASIC_KIT_ID, sectRegistry })
+    runtime.setM2Context({
+      progression,
+      equipment,
+      equippedCombatKitId: VO_MON_BASIC_KIT_ID,
+      sectRegistry,
+      xinfaLoadout: { slot1: 'vo_dang_thai_cuc_quyen', slotQ: null },
+      xinfaLearnedSkillIds: ['vo_dang_thai_cuc_quyen'],
+    })
     runtime.resetZoneRuntime(STARTER_ZONE_DEF, playerSlice, worldSlice, combatSlice, 1000)
 
     const initialStaminaPool = playerSlice.staminaCurrent
     const snap0 = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 0, elapsedSimSeconds: 0 }, 1000, false)
-    expect(snap0.player.parryAvailable).toBe(true)
-    expect(snap0.player.combatStamina).toBe(MAX_COMBAT_STAMINA)
-
-    // Switch to hidden_flute kit (daohoa_bich_hai_trieu_sinh): melee parry must be unavailable.
-    combatSlice.equippedCombatKitId = 'daohoa_bich_hai_trieu_sinh'
-    const snapFlute = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 1, elapsedSimSeconds: 0.01 }, 1010, false)
-    expect(snapFlute.player.parryAvailable).toBe(false)
-    runtime.dispatchCommand({ kind: 'parry' }, playerSlice, worldSlice, combatSlice, 1020)
-    expect(runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 2, elapsedSimSeconds: 0.02 }, 1020, false).player.combatStamina).toBe(MAX_COMBAT_STAMINA)
-
-    // Switch back to melee fist kit (bare-handed -> Vo Khi Quyen Y -25% Parry stamina cost = 18.75).
-    combatSlice.equippedCombatKitId = VO_MON_BASIC_KIT_ID
-    const bareParryCost = PARRY_STAMINA_COST * UNARMED_PARRY_STAMINA_COST_MULT
-    runtime.dispatchCommand({ kind: 'parry' }, playerSlice, worldSlice, combatSlice, 1030)
-    const snapParrying = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 3, elapsedSimSeconds: 0.03 }, 1030, false)
-    expect(snapParrying.player.combatStamina).toBeCloseTo(MAX_COMBAT_STAMINA - bareParryCost, 1)
-    expect(snapParrying.player.parryCooldownSec).toBe(0)
-    // ClaimResourcePool 24h stamina is strictly untouched.
+    expect(snap0.player.battleStamina).toBe(DEFAULT_MAX_BATTLE_STAMINA)
+    expect('parryAvailable' in snap0.player).toBe(false)
     expect(playerSlice.staminaCurrent).toBe(initialStaminaPool)
-
-    let sawParryClash = false
-    let bossAutoExecuted = false
-    let bossBreakAfterParry = 300
-    let nowMs = 1030
-    for (let i = 0; i < 40; i += 1) {
-      nowMs += 50
-      runtime.dispatchCommand({ kind: 'parry' }, playerSlice, worldSlice, combatSlice, nowMs)
-      const staminaBeforeStrike = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: i + 4, elapsedSimSeconds: (i + 4) * 0.05 }, nowMs, false).player.combatStamina ?? 0
-      runtime.tick(0.05, playerSlice, worldSlice, combatSlice, nowMs)
-      const snap = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: i + 4, elapsedSimSeconds: (i + 4) * 0.05 }, nowMs, true)
-      if (snap.vfxEvents.some((ev) => ev.kind === 'parry_clash')) {
-        sawParryClash = true
-        bossAutoExecuted = snap.vfxEvents.some((ev) => ev.burstKind === 'parry_riposte_finisher')
-        bossBreakAfterParry = snap.enemies[0]?.breakGauge ?? 300
-        const refund = (snap.player.combatStamina ?? 0) - staminaBeforeStrike
-        expect(refund).toBeGreaterThanOrEqual(bareParryCost * 0.5 - 0.5)
-        expect(refund).toBeLessThanOrEqual(bareParryCost * PARRY_SUCCESS_REFUND_RATIO + 2)
-        break
-      }
-    }
-    expect(sawParryClash).toBe(true)
-    // Boss Break Bar drains on Parry and Boss is NEVER executed.
-    expect(bossBreakAfterParry).toBeLessThan(300)
-    expect(bossAutoExecuted).toBe(false)
   })
 
   it('simulates WorldProjectileSystem flight, obstacle stop, cap 32, and 100%/35% shotgun falloff', () => {
@@ -514,7 +430,6 @@ describe('Action 3D Combat Mechanics & 4-Tier Stat Runtime Wiring', () => {
     expect(hitEvents[1]).toEqual({ scale: SHOTGUN_SUBSEQUENT_DAMAGE_SCALE, allowSeal: false })
     expect(hitEvents[2]).toEqual({ scale: SHOTGUN_SUBSEQUENT_DAMAGE_SCALE, allowSeal: false })
 
-    // Verify hard cap of MAX_ACTIVE_PROJECTILES (32).
     for (let i = 0; i < 15; i += 1) {
       projectiles.spawnFromStage({
         ownerId: 'player', skill: projSkill, stage: spreadStage,
@@ -532,9 +447,7 @@ describe('Action 3D Combat Mechanics & 4-Tier Stat Runtime Wiring', () => {
     const collisionWorld = new WorldCollisionWorld(new WorldMovementSystem())
     collisionWorld.rebuildZone(STARTER_ZONE_DEF, {})
 
-    const caster = makeEntityWithMods('player', 'player', { ...DEFAULT_FIVE_BASE_STATS, vitality: 120, strength: 100 }, [
-      { id: 'wmax', sourceId: 'g', sourceType: 'heart_method', stat: 'wardMax', flat: 200 },
-    ])
+    const caster = makeEntityWithWard('player', 'player', { ...DEFAULT_FIVE_BASE_STATS, vitality: 120, strength: 100 }, 200)
     caster.currentWard = 50
     const center = { ...STARTER_ZONE_DEF.safeSpawn }
     const mob = makeDummyEnemyActor('m_gz', center.x + 20, center.y)
@@ -580,13 +493,12 @@ describe('Action 3D Combat Mechanics & 4-Tier Stat Runtime Wiring', () => {
     expect(timed.getSlowFraction(mob.id)).toBe(0.35)
     expect(timed.getArmorShredFraction(mob.id)).toBe(0.25)
 
-    // Stepping timed statuses applies DoT damage through CombatHitPipeline.
     const hpBeforeDot = mob.combatEntity.currentHp
     timed.tick({ dtSeconds: 1.0, enemies: [mob], playerEntity: caster, hitPipeline: pipe })
     expect(mob.combatEntity.currentHp).toBeLessThan(hpBeforeDot)
   })
 
-  it('wires 4-tier stats: liet_tam single-application, Dao Hoa elementChannelHook, Gem Seal Injection (4s ICD), craft elementDeltas, and all 10 Wu Xing payoffs', () => {
+  it('wires 4-tier stats: Dao Hoa elementChannelHook, liet_tam, craft elementDeltas, and Wuxia nature counter', () => {
     const runtime = makeRuntime()
     const { playerSlice, combatSlice } = makeSlices()
     const progression = createDefaultProgressionSlice()
@@ -601,27 +513,42 @@ describe('Action 3D Combat Mechanics & 4-Tier Stat Runtime Wiring', () => {
     const skills = runtime.m2Bridge.resolveEquippedSkills(combatSlice, progression, equipment, false, sectRegistry, sect)
     expect(skills.special.element).toBe('earth')
 
-    // 2) liet_tam must NOT double-dip baseStats (applied once via aggregateStaticTalentStatModifiers).
+    // 2) liet_tam applies cleanly without exploding critRate.
     progression.selectedTalentIds = ['liet_tam']
     const withLietTam = runtime.m2Bridge.resolvePlayerStats({
       zoneTierIndex: 0, playerSlice, combatSlice,
       context: { progression, equipment, equippedCombatKitId: VO_MON_BASIC_KIT_ID, sectRegistry },
     })
-    const baseline = resolveCombatStats(playerSlice.baseStats, [], { zoneTierIndex: 0 })
+    const baseline = buildResolvedCombatStatsFromAssembled({
+      assembled: buildFallbackPlayerAssembledStats({ realmId: playerSlice.realmId, baseStats: playerSlice.baseStats }),
+      zoneTierIndex: 0,
+    })
     expect(withLietTam.criticalRate - baseline.criticalRate).toBeLessThan(0.15)
 
-    // 3) Gem Elemental Seal Injection on special with 4.0s ICD.
-    const fireGem = WU_XING_GEM_CATALOG.find((g) => g.element === 'fire')!
-    const gemWeapon = createEquipmentItemInstance({
-      instanceId: 'w_gem', templateId: 'tpl_w', nameKey: 'items.w',
-      slotId: 'weapon', rarity: 'rare', tierIndex: 0, origin: 'crafted',
+    // 3) Blueprint passive & Precious Mineral bonuses apply cleanly through resolvePlayerStats without gem ICD.
+    const mwWeapon = createEquipmentItemInstance({
+      instanceId: 'w_mw',
+      templateId: 'mw_khong_tuoc_tram_t2',
+      nameKey: 'equipment.items.mw_khong_tuoc_tram.name',
+      slotId: 'weapon',
+      weaponType: 'hidden_flute',
+      tierIndex: 2,
+      rarity: 'rare',
+      origin: 'crafted',
+      tierOrigin: 'masterwork_blueprint',
+      blueprintId: 'bp_mw_khong_tuoc_tram',
+      blueprintPassiveId: 'tat_anh_doat_menh',
+      infusedMineralId: 'van_thiet_sa',
     })
-    gemWeapon.socketedGemId = fireGem.gemId
-    equipment.equipped.weapon = gemWeapon
-    expect(runtime.m2Bridge.tryConsumeGemSealInjection('special', equipment, false)).toBe('fire')
-    expect(runtime.m2Bridge.tryConsumeGemSealInjection('special', equipment, false)).toBeNull()
-    runtime.m2Bridge.tick(4.1, withLietTam, false)
-    expect(runtime.m2Bridge.tryConsumeGemSealInjection('special', equipment, false)).toBe('fire')
+    equipment.equipped.weapon = mwWeapon
+    const withMineralAndPassive = runtime.m2Bridge.resolvePlayerStats({
+      zoneTierIndex: 0,
+      playerSlice,
+      combatSlice,
+      context: { progression, equipment, equippedCombatKitId: VO_MON_BASIC_KIT_ID, sectRegistry },
+    })
+    expect(withMineralAndPassive.criticalRate).toBeGreaterThan(withLietTam.criticalRate)
+    expect(withMineralAndPassive.attackSpeed ?? 1).toBeGreaterThan(withLietTam.attackSpeed ?? 1)
 
     // 4) Profession craft grants elementDeltas on progression.qualifications.
     const profEcon = createDefaultProfessionEconomySlice()
@@ -642,67 +569,27 @@ describe('Action 3D Combat Mechanics & 4-Tier Stat Runtime Wiring', () => {
     expect(craftRes.ok).toBe(true)
     expect(resolveQualificationProfile(progression.qualifications).elements.metal).toBeGreaterThan(beforeMetal)
 
-    // 5) All 10 Wu Xing reactions execute payoffs cleanly via RealtimeReactionAdapter + executeWuXingReactionPayoff.
-    const bus = new EventBus<CombatPipelineEventMap>()
-    const pipe = new CombatHitPipeline(bus, () => 1)
-    const timed = new WorldTimedStatusSystem()
-    const adapter = new RealtimeReactionAdapter({ reactions: CANONICAL_REACTIONS })
-    const pEnt = makeEntityWithMods('p_rx', 'player', { ...DEFAULT_FIVE_BASE_STATS, strength: 100, vitality: 100, attunement: 100 }, [
-      { id: 'wmax_rx', sourceId: 't', sourceType: 'heart_method', stat: 'wardMax', flat: 300 },
-      { id: 'ea_rx', sourceId: 't', sourceType: 'heart_method', stat: 'maxEarthArmor', flat: 300 },
-    ])
-    pEnt.currentHp = Math.round(pEnt.maxHp * 0.5)
-    pEnt.currentMp = Math.round(pEnt.maxMp * 0.5)
-    const playerSrc: PlayerVisualSource = {
-      id: 'p_rx', kind: 'player', bodyRadiusPx: 16, actorState: 'idle',
-      combatEntity: pEnt, position: { x: 1000, y: 746 }, facing: 'east',
-      aimAngleRad: 0, isMoving: false, isResting: false,
-      attackPoseRemainingSec: 0, hurtFlashRemainingMs: 0, cooldownBySlot: new Map<SkillSlotId, number>(),
+    // 5) Wuxia one-way counter (Rou > Gang and Yang > Yin in 1.0..1.45).
+    const rouAttacker = {
+      ...buildFallbackPlayerAssembledStats({ realmId: 'innate', baseStats: playerSlice.baseStats }),
+      pianxiang: { yin: 0, rou: 120, yang: 0, gang: 0, du: 0 },
     }
-    const mob = makeDummyEnemyActor('m_rx', 1050, 746)
-    let hitCounter = 0
-    for (const def of CANONICAL_REACTIONS) {
-      adapter.reset()
-      const firstElem = def.relation === 'sinh' ? def.elements.parent! : def.elements.defender!
-      const triggerElem = def.relation === 'sinh' ? def.elements.child! : def.elements.attacker!
-      const prov = createDefaultSealProvenance(pEnt.id, `rx_test_${hitCounter}`)
-      adapter.applySeal({ targetId: mob.id, element: firstElem, stacks: 3, provenance: prov })
-      const res = adapter.resolveHitPhase({
-        targetId: mob.id,
-        appliedStacks: 3,
-        provenance: prov,
-        phase: {
-          hitGroupId: `hg_rx_${++hitCounter}`,
-          phaseIndex: 0,
-          element: triggerElem,
-          sourceId: pEnt.id,
-          capability: ALL_WUXING_REACTION_CAPABILITY,
-        },
-      })
-      expect(res.triggeredReaction?.reactionId).toBe(def.id)
-      const dmg = executeWuXingReactionPayoff({
-        rx: res.triggeredReaction!,
-        player: playerSrc,
-        target: mob,
-        hitPipeline: pipe,
-        timedStatuses: timed,
-        attackerElementQualification: 90,
-      })
-      if (def.relation === 'khac') expect(dmg).toBeGreaterThan(0)
+    const gangDefender = {
+      ...buildFallbackPlayerAssembledStats({ realmId: 'innate', baseStats: playerSlice.baseStats }),
+      mainPianxiang: 'gang' as const,
+      pianxiang: { yin: 0, rou: 0, yang: 0, gang: 120, du: 0 },
     }
-    expect(pEnt.currentHp).toBeGreaterThan(Math.round(pEnt.maxHp * 0.5))
-    expect(pEnt.currentMp).toBeGreaterThan(Math.round(pEnt.maxMp * 0.5))
-    expect(pEnt.currentEarthArmor).toBeGreaterThan(0)
-    expect(timed.getActiveCasterStatModifiers(pEnt.id).some((m) => m.stat === 'metalPenetration')).toBe(true)
-    expect(timed.getArmorShredFraction(mob.id)).toBeGreaterThan(0)
-    expect(timed.getAttackSlowFraction(mob.id)).toBeGreaterThan(0)
-    expect(timed.isStaggered(mob.id)).toBe(true)
-    const hpBeforeBleedTick = mob.combatEntity.currentHp
-    timed.tick({ dtSeconds: 1.0, enemies: [mob], playerEntity: pEnt, hitPipeline: pipe })
-    expect(mob.combatEntity.currentHp).toBeLessThan(hpBeforeBleedTick)
+    const counterHit = resolveWuxiaDamageHit({
+      attacker: rouAttacker,
+      defender: gangDefender,
+      skill: { skillId: 'rou_palm', damageType: 'internal', pianxiang: 'rou', baseValue: 10_000 },
+      rolls: { hit01: 0, block01: 0.99, crit01: 0.99, critTier01: 0.5 },
+    })
+    expect(counterHit.oneWayCounterMultiplier).toBeGreaterThan(1)
+    expect(counterHit.oneWayCounterMultiplier).toBeLessThanOrEqual(1.45)
   })
 
-  it('enforces bare-handed Vo Khi Quyen Y (all 6 pillars), strict weapon gate, and 3-stage Da Cau Quyen', () => {
+  it('enforces bare-handed Vo Khi Quyen Y and strict weapon gate on fist skills', () => {
     const runtime = makeRuntime({
       random: () => 0.1,
       enemyHpBonus: 20_000,
@@ -727,31 +614,34 @@ describe('Action 3D Combat Mechanics & 4-Tier Stat Runtime Wiring', () => {
     expect(snap0.player.equippedWeaponType).toBe('fist')
     runtime.dispatchCommand({ kind: 'select_target', actorId: targetId }, playerSlice, worldSlice, combatSlice, 1010)
 
-    // Pillar 1 & 3: Bare-handed Vo Khi Quyen Y grants realm-scaled unarmed might (with weapon slot enhance + 0.2*(str+vit)) and +8% moveSpeed.
     const bareStats = runtime.m2Bridge.resolvePlayerStats({
       zoneTierIndex: 0, playerSlice, combatSlice,
       context: { progression, equipment, equippedCombatKitId: VO_MON_BASIC_KIT_ID, sectRegistry },
     })
-    const rawBaseline = resolveCombatStats(playerSlice.baseStats, [], { zoneTierIndex: 0 })
+    const rawBaseline = buildResolvedCombatStatsFromAssembled({
+      assembled: buildFallbackPlayerAssembledStats({ realmId: playerSlice.realmId, baseStats: playerSlice.baseStats }),
+      zoneTierIndex: 0,
+    })
     const expectedUnarmedMight = Math.round(45 * 1.5) + Math.round(0.2 * (playerSlice.baseStats.strength + playerSlice.baseStats.vitality))
     expect(bareStats.might).toBeGreaterThanOrEqual(rawBaseline.might + expectedUnarmedMight)
     expect(bareStats.moveSpeedMultiplier - rawBaseline.moveSpeedMultiplier).toBeCloseTo(UNARMED_MOVE_SPEED_BONUS, 3)
 
-    // Pillar 5: Bare-handed grants +1 Passive Qi Budget.
     expect(getMaxPassiveQiBudget('postnatal', 'pham', true)).toBe(getMaxPassiveQiBudget('postnatal', 'pham', false) + 1)
 
-    // Pillar 6: 5 non-weapon set pieces activate 6-piece set bonus when bare-handed, but revert to 4pc once any weapon is equipped.
     const nonWeaponSlots = ['helmet', 'armor', 'boots', 'ring', 'necklace'] as const
     for (const s of nonWeaponSlots) {
       equipment.equipped[s] = createEquipmentItemInstance({
-        instanceId: `set5_${s}`, templateId: `tpl_${s}`, nameKey: 'n',
-        slotId: s, tierIndex: 0, rarity: 'rare', origin: 'crafted', setId: 'huyen_thiet',
+        instanceId: `arm_${s}`,
+        templateId: `tpl_${s}`,
+        nameKey: 'n',
+        slotId: s,
+        tierIndex: 0,
+        rarity: 'rare',
+        origin: 'crafted',
       })
     }
-    const bareSetSummary = resolveEquippedSets(equipment)
-    expect(bareSetSummary.activeSets[0]!.unlockedBonuses.some((b) => b.threshold === 6)).toBe(true)
 
-    // 1) Equip starter saber (iron_dao_t0) -> blocks fist skills (Da Cau Quyen & special) without spending MP/CD, and disables 5->6 set bonus.
+    // Equip starter saber -> blocks fist skills without spending MP/CD.
     const buyDao = buyFromStarterMerchant({
       slice: equipment, entryId: 'shop_postnatal_weapon_iron_blade', playerRealmId: 'postnatal', instanceId: 'dao_1',
     })
@@ -760,10 +650,8 @@ describe('Action 3D Combat Mechanics & 4-Tier Stat Runtime Wiring', () => {
     expect(equipItemFromBag(equipment, 'dao_1').ok).toBe(true)
     expect(resolveEquippedWeaponQualification(equipment, false)).toBe('saber')
     expect(resolveEquippedWeaponQualification(equipment, true)).toBe('fist')
-    expect(resolveEquippedSets(equipment).activeSets[0]!.unlockedBonuses.some((b) => b.threshold === 6)).toBe(false)
 
     const mpBeforeBlocked = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 1, elapsedSimSeconds: 0.01 }, 1015, false).player.mp
-    // On starter Tattered Page, [1] auto is unlocked but blocked by saber (wrong_weapon); second rapid attempt is throttled.
     runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, playerSlice, worldSlice, combatSlice, 1020)
     runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, playerSlice, worldSlice, combatSlice, 1050)
     const snapBlocked = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 2, elapsedSimSeconds: 0.05 }, 1050, true)
@@ -772,72 +660,17 @@ describe('Action 3D Combat Mechanics & 4-Tier Stat Runtime Wiring', () => {
     expect(snapBlocked.skillSlots.find((s) => s.slotId === 'special')!.locked).toBe(true)
     expect(snapBlocked.vfxEvents.filter((ev) => ev.burstKind === 'wrong_weapon')).toHaveLength(1)
 
-    // 2) Unequip saber back to bare-handed -> unlocks Da Cau Quyen!
+    // Unequip saber back to bare-handed -> fist skills cast cleanly and damage enemy!
     expect(unequipSlotToBag(equipment, 'weapon').ok).toBe(true)
     expect(resolveEquippedWeaponQualification(equipment, false)).toBe('fist')
-
-    // At Tier 6 (60,000 punches), all 3 stages unlock at full 1:1 Co Long durations (28f/29f/41f @ 24fps) with target hurt clips & +1 punch per cast!
-    progression.daCauQuyen = { punchCount: 60_000, tatteredPageForfeited: false, thaiHuyenQuestHookUnlocked: true }
-    const enemyXBefore = snapBlocked.enemies[0]!.x
+    const hpBeforeBare = snapBlocked.enemies[0]!.hp
     runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, playerSlice, worldSlice, combatSlice, 2000)
-    const snapHit1 = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 3, elapsedSimSeconds: 1.0 }, 2000, true)
-    expect(snapHit1.player.equippedWeaponType).toBe('fist')
-    expect(['attack_dc_chinh_kich_l', 'attack_dc_chinh_kich_r', 'attack_dc_cau_quyen_l', 'attack_dc_cau_quyen_r']).toContain(snapHit1.player.activeAnimClip)
-    expect(snapHit1.vfxEvents.some((ev) => ['colong_133_chinh_kich_l', 'colong_133_chinh_kich_r', 'colong_134_cau_quyen_l', 'colong_134_cau_quyen_r'].includes(ev.vfx3d?.presetId ?? ''))).toBe(true)
-
-    // At t=+0.50s (after f9=0.375s contact): contact landed with Co Long target hurt, Hero still finishing full 1:1 recovery.
-    runtime.tick(0.5, playerSlice, worldSlice, combatSlice, 2500)
-    const snapMid1 = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 4, elapsedSimSeconds: 1.5 }, 2500, false)
-    expect(snapMid1.player.activeAnimClip).toBe(snapHit1.player.activeAnimClip)
-    expect(snapMid1.enemies[0]!.pose).toBe('hurt')
-    expect(snapMid1.enemies[0]!.hurtAnimSeq).toBe(1)
-    expect(['hurt_colong_l1', 'hurt_colong_r1', 'hurt_colong_t1']).toContain(snapMid1.enemies[0]!.activeHurtClip)
-    expect(progression.daCauQuyen.punchCount).toBe(60_001)
-
-    // Finish full 1.167-1.208s clip duration -> clean idle transition.
-    runtime.tick(0.8, playerSlice, worldSlice, combatSlice, 3300)
-    expect(runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 5, elapsedSimSeconds: 2.3 }, 3300, false).player.activeAnimClip).toBeUndefined()
-
-    runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, playerSlice, worldSlice, combatSlice, 3310)
-    const snapHit2 = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 6, elapsedSimSeconds: 2.31 }, 3310, true)
-    expect(['attack_dc_chinh_kich_l', 'attack_dc_chinh_kich_r', 'attack_dc_cau_quyen_l', 'attack_dc_cau_quyen_r']).toContain(snapHit2.player.activeAnimClip)
-    // Opposite hand alternation: if Hit 1 ended with _l then Hit 2 ends with _r (and vice versa)
-    expect(snapHit2.player.activeAnimClip!.slice(-2)).not.toBe(snapHit1.player.activeAnimClip!.slice(-2))
-
-    runtime.tick(1.3, playerSlice, worldSlice, combatSlice, 4610)
-    expect(progression.daCauQuyen.punchCount).toBe(60_002)
-
-    // Cast Stage 3: 1:1 Co Long 091 Tan Phach Hoi Sinh (full 41f / 1.708s, Hit 1 @ 0.667s, Hit 2 @ 0.917s, total +1 punch count).
-    runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, playerSlice, worldSlice, combatSlice, 4620)
-    const snapHit3 = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 7, elapsedSimSeconds: 3.62 }, 4620, true)
-    expect(snapHit3.player.activeAnimClip).toBe('attack_dc_tan_phach_3')
-    expect(snapHit3.vfxEvents.some((ev) => ev.vfx3d?.presetId === 'colong_091_tan_phach_cast')).toBe(true)
-    expect(snapHit3.enemies[0]!.x).toBe(enemyXBefore)
-
-    runtime.tick(0.5, playerSlice, worldSlice, combatSlice, 5120)
-    runtime.tick(0.22, playerSlice, worldSlice, combatSlice, 5340)
-    const snapAfterHit3Phase1 = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 8, elapsedSimSeconds: 4.34 }, 5340, true)
-    expect(snapAfterHit3Phase1.player.activeAnimClip).toBe('attack_dc_tan_phach_3')
-    expect(snapAfterHit3Phase1.enemies[0]!.pose).toBe('hurt')
-    expect(snapAfterHit3Phase1.enemies[0]!.hurtAnimSeq).toBe(3)
-    expect(snapAfterHit3Phase1.enemies[0]!.activeHurtClip).toBe('hurt_colong_l1')
-    expect(progression.daCauQuyen.punchCount).toBe(60_003)
-
-    runtime.tick(0.15, playerSlice, worldSlice, combatSlice, 5490)
-    runtime.tick(0.15, playerSlice, worldSlice, combatSlice, 5640)
-    const snapAfterHit3Phase2 = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 9, elapsedSimSeconds: 4.64 }, 5640, true)
-    expect(snapAfterHit3Phase2.vfxEvents.some((ev) => ev.vfx3d?.presetId === 'colong_091_tan_phach_hit2')).toBe(true)
-    expect(snapAfterHit3Phase2.enemies[0]!.hurtAnimSeq).toBe(4)
-    expect(['hurt_colong_t1', 'hurt_colong_bighurt']).toContain(snapAfterHit3Phase2.enemies[0]!.activeHurtClip)
-    expect(snapAfterHit3Phase2.enemies[0]!.x).toBeGreaterThan(enemyXBefore + 8)
-    // 2-hit 091 cast still counts as +1 Da Cau Quyen punch per cast, not +2.
-    expect(progression.daCauQuyen.punchCount).toBe(60_003)
-
-    runtime.tick(0.85, playerSlice, worldSlice, combatSlice, 6490)
-    expect(runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 10, elapsedSimSeconds: 5.49 }, 6490, false).player.activeAnimClip).toBeUndefined()
+    runtime.tick(0.6, playerSlice, worldSlice, combatSlice, 2600)
+    const hpAfterBare = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 4, elapsedSimSeconds: 1.6 }, 2600, false).enemies[0]!.hp
+    expect(hpAfterBare).toBeLessThan(hpBeforeBare)
   })
 
-  it('preserves unbroken Boss windup super-armor when hit before playing Co Long bighurt on Posture Break', () => {
+  it('preserves unbroken Boss windup super-armor when hit before Posture Break and emits telegraph even on slow frames', () => {
     const runtime = makeRuntime({
       random: () => 0.99,
       enemyHpBonus: 50_000,
@@ -858,15 +691,16 @@ describe('Action 3D Combat Mechanics & 4-Tier Stat Runtime Wiring', () => {
     runtime.setM2Context({ progression, equipment, equippedCombatKitId: VO_MON_BASIC_KIT_ID, sectRegistry })
     runtime.resetZoneRuntime(STARTER_ZONE_DEF, playerSlice, worldSlice, combatSlice, 1000)
 
-    // Step at 0.02s ticks until boss emits windup telegraph (entered 0.55s windup), then land punch inside windup.
+    // Step at slow 0.05s ticks (50ms > 17.5ms) -> per-windup skill telegraphEmitted MUST still fire once skill cooldown is ready!
     let windupTimeMs = 1000
     let sawTelegraph = false
-    for (let t = 1; t <= 60; t += 1) {
-      windupTimeMs += 20
-      runtime.tick(0.02, playerSlice, worldSlice, combatSlice, windupTimeMs)
-      const snapTick = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: t, elapsedSimSeconds: t * 0.02 }, windupTimeMs, true)
+    for (let t = 1; t <= 70; t += 1) {
+      windupTimeMs += 50
+      runtime.tick(0.05, playerSlice, worldSlice, combatSlice, windupTimeMs)
+      const snapTick = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: t, elapsedSimSeconds: t * 0.05 }, windupTimeMs, true)
       if (snapTick.vfxEvents.some((ev) => ev.kind === 'telegraph')) {
         sawTelegraph = true
+        expect(snapTick.enemies[0]!.windupProgressPct ?? 0).toBeGreaterThan(0)
         break
       }
     }
@@ -881,5 +715,376 @@ describe('Action 3D Combat Mechanics & 4-Tier Stat Runtime Wiring', () => {
     const midWindup = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 65, elapsedSimSeconds: 1.4 }, windupTimeMs + 410, false).enemies[0]!
     expect(midWindup.isBroken).toBe(false)
     expect(midWindup.activeHurtClip).toBeUndefined()
+  })
+
+  it('determines walk vs run strictly by movement speed thresholds and cancels empty-air attack pose/stance immediately on movement', () => {
+    const runtime = makeRuntime({
+      spawns: [makeCustomSpawn({ position: { x: STARTER_ZONE_DEF.safeSpawn.x + 280, y: STARTER_ZONE_DEF.safeSpawn.y }, aggroRadiusPx: 0, attackRangePx: 1 })],
+    })
+    const { playerSlice, worldSlice, combatSlice } = makeSlices()
+    const progression = createDefaultProgressionSlice()
+    const equipment = createDefaultEquipmentSlice()
+    const sectRegistry = createDefaultMartialSectRegistry()
+    runtime.setM2Context({ progression, equipment, equippedCombatKitId: VO_MON_BASIC_KIT_ID, sectRegistry })
+    runtime.resetZoneRuntime(STARTER_ZONE_DEF, playerSlice, worldSlice, combatSlice, 1000)
+
+    const boot = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 1, elapsedSimSeconds: 0.1 }, 1000, false)
+    expect(boot.player.inCombat).toBe(false)
+    expect(boot.player.battleStanceId).toBe('fist_brawler')
+
+    runtime.dispatchCommand({ kind: 'move_direction', dx: 1, dy: 0 }, playerSlice, worldSlice, combatSlice, 1070)
+    runtime.tick(0.05, playerSlice, worldSlice, combatSlice, 1120)
+    const oocRunSnap = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 3, elapsedSimSeconds: 0.2 }, 1120, false)
+    expect(oocRunSnap.player.pose).toBe('run')
+    expect(oocRunSnap.player.currentMoveSpeedPxPerSec).toBeGreaterThanOrEqual(WALK_TO_RUN_SPEED_THRESHOLD_PX_PER_SEC)
+
+    runtime.timedStatuses.applyCasterTempBuff({
+      casterId: 'player',
+      buffId: 'test_slow_trail',
+      durationSec: 3,
+      moveSpeedMultiplier: 0.55,
+    })
+    runtime.tick(0.05, playerSlice, worldSlice, combatSlice, 1170)
+    const oocDebuffedSnap = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 4, elapsedSimSeconds: 0.25 }, 1170, false)
+    expect(oocDebuffedSnap.player.inCombat).toBe(false)
+    expect(oocDebuffedSnap.player.pose).toBe('walk')
+    expect(oocDebuffedSnap.player.currentMoveSpeedPxPerSec).toBeLessThan(WALK_TO_RUN_SPEED_THRESHOLD_PX_PER_SEC)
+
+    runtime.timedStatuses.clearCasterTempBuff('player', 'test_slow_trail')
+    runtime.dispatchCommand({ kind: 'stop_move' }, playerSlice, worldSlice, combatSlice, 1190)
+    runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto', aimPoint: { x: STARTER_ZONE_DEF.safeSpawn.x + 80, y: STARTER_ZONE_DEF.safeSpawn.y } }, playerSlice, worldSlice, combatSlice, 1200)
+    const castSnap = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 5, elapsedSimSeconds: 0.3 }, 1200, false)
+    expect(castSnap.player.pose).toBe('attack')
+    runtime.dispatchCommand({ kind: 'move_direction', dx: -1, dy: 0 }, playerSlice, worldSlice, combatSlice, 1240)
+    runtime.tick(0.05, playerSlice, worldSlice, combatSlice, 1290)
+    const afterOocMove = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 6, elapsedSimSeconds: 0.35 }, 1290, false)
+    expect(afterOocMove.player.inCombat).toBe(false)
+    expect(afterOocMove.player.pose).toBe('run')
+    expect(afterOocMove.player.activeAnimClip).toBeUndefined()
+    expect(afterOocMove.player.facing).toBe('west')
+
+    const enemyId = boot.enemies[0]!.id
+    runtime.dispatchCommand({ kind: 'stop_move' }, playerSlice, worldSlice, combatSlice, 1300)
+    runtime.tick(1.2, playerSlice, worldSlice, combatSlice, 2500)
+    runtime.dispatchCommand({ kind: 'select_target', actorId: enemyId }, playerSlice, worldSlice, combatSlice, 2510)
+    runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto', aimPoint: { x: boot.enemies[0]!.x, y: boot.enemies[0]!.y } }, playerSlice, worldSlice, combatSlice, 2520)
+    runtime.tick(0.8, playerSlice, worldSlice, combatSlice, 3320)
+    runtime.dispatchCommand({ kind: 'move_direction', dx: 1, dy: 0 }, playerSlice, worldSlice, combatSlice, 3330)
+    runtime.tick(0.05, playerSlice, worldSlice, combatSlice, 3380)
+    const inCombatFast = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 7, elapsedSimSeconds: 2.4 }, 3380, false)
+    const oocRunSpeed = afterOocMove.player.currentMoveSpeedPxPerSec ?? 0
+    expect(inCombatFast.player.inCombat).toBe(true)
+    expect(oocRunSpeed).toBeGreaterThan(0)
+    expect(inCombatFast.player.currentMoveSpeedPxPerSec).toBeLessThan(oocRunSpeed * 0.56)
+    expect(inCombatFast.player.currentMoveSpeedPxPerSec).toBeGreaterThan(oocRunSpeed * 0.44)
+    expect(inCombatFast.player.pose).toBe('walk')
+
+    const internalPlayer = (runtime as unknown as { playerActor: { hurtFlashRemainingMs: number } }).playerActor
+    internalPlayer.hurtFlashRemainingMs = 200
+    runtime.dispatchCommand({ kind: 'move_direction', dx: -1, dy: 0 }, playerSlice, worldSlice, combatSlice, 3390)
+    runtime.tick(0.05, playerSlice, worldSlice, combatSlice, 3440)
+    const hurtMovingSnap = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 8, elapsedSimSeconds: 2.45 }, 3440, false)
+    expect(hurtMovingSnap.player.pose).toBe('walk')
+    expect(hurtMovingSnap.player.facing).toBe('east')
+    expect(hurtMovingSnap.player.isBackpedaling).toBe(true)
+    internalPlayer.hurtFlashRemainingMs = 0
+
+    runtime.timedStatuses.applyCasterTempBuff({
+      casterId: 'player',
+      buffId: 'test_combat_slow',
+      durationSec: 4,
+      moveSpeedMultiplier: 0.55,
+    })
+    runtime.tick(0.05, playerSlice, worldSlice, combatSlice, 3490)
+    const inCombatSlow = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 9, elapsedSimSeconds: 2.5 }, 3490, false)
+    expect(inCombatSlow.player.inCombat).toBe(true)
+    expect(inCombatSlow.player.currentMoveSpeedPxPerSec).toBeLessThan(WALK_TO_RUN_SPEED_THRESHOLD_PX_PER_SEC)
+    expect(inCombatSlow.player.pose).toBe('walk')
+    expect(inCombatSlow.player.facing).toBe('east')
+    expect(inCombatSlow.player.isBackpedaling).toBe(true)
+
+    runtime.timedStatuses.clearCasterTempBuff('player', 'test_combat_slow')
+    runtime.dispatchCommand({ kind: 'stop_move' }, playerSlice, worldSlice, combatSlice, 3500)
+    runtime.tick(0.2, playerSlice, worldSlice, combatSlice, 3710)
+    runtime.dispatchCommand({ kind: 'select_target', actorId: null }, playerSlice, worldSlice, combatSlice, 3720)
+    runtime.dispatchCommand({ kind: 'move_direction', dx: -1, dy: 0 }, playerSlice, worldSlice, combatSlice, 3730)
+    runtime.tick(0.05, playerSlice, worldSlice, combatSlice, 3780)
+    const exitedCombat = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 12, elapsedSimSeconds: 2.8 }, 3780, false)
+    expect(exitedCombat.player.inCombat).toBe(false)
+    expect(exitedCombat.player.pose).toBe('run')
+    expect(exitedCombat.player.facing).toBe('west')
+    expect(exitedCombat.player.isBackpedaling).toBeFalsy()
+  })
+
+  it('locks player facing onto combat target and flags isBackpedaling when walking away vs forward or perpendicular', () => {
+    const runtime = makeRuntime({
+      enemyHpBonus: 1_500,
+      spawns: [makeCustomSpawn({ position: { x: STARTER_ZONE_DEF.safeSpawn.x + 140, y: STARTER_ZONE_DEF.safeSpawn.y }, aggroRadiusPx: 0, attackRangePx: 1 })],
+    })
+    const { playerSlice, worldSlice, combatSlice } = makeSlices()
+    const progression = createDefaultProgressionSlice()
+    const equipment = createDefaultEquipmentSlice()
+    const sectRegistry = createDefaultMartialSectRegistry()
+    runtime.setM2Context({ progression, equipment, equippedCombatKitId: VO_MON_BASIC_KIT_ID, sectRegistry })
+    runtime.resetZoneRuntime(STARTER_ZONE_DEF, playerSlice, worldSlice, combatSlice, 1000)
+
+    const enemyId = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 0, elapsedSimSeconds: 0 }, 1000, false).enemies[0]!.id
+    runtime.dispatchCommand({ kind: 'select_target', actorId: enemyId }, playerSlice, worldSlice, combatSlice, 1010)
+    runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto', aimPoint: { x: STARTER_ZONE_DEF.safeSpawn.x + 140, y: STARTER_ZONE_DEF.safeSpawn.y } }, playerSlice, worldSlice, combatSlice, 1020)
+    runtime.tick(0.7, playerSlice, worldSlice, combatSlice, 1720)
+
+    // Backpedal west while east enemy is locked and combat stance active.
+    runtime.dispatchCommand({ kind: 'move_direction', dx: -1, dy: 0 }, playerSlice, worldSlice, combatSlice, 1730)
+    runtime.tick(0.05, playerSlice, worldSlice, combatSlice, 1780)
+    const backSnap = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 1, elapsedSimSeconds: 0.75 }, 1780, false)
+    expect(backSnap.player.isMoving).toBe(true)
+    expect(backSnap.player.facing).toBe('east')
+    expect(backSnap.player.isBackpedaling).toBe(true)
+
+    // Perpendicular strafe north keeps east facing without backpedal flag.
+    runtime.dispatchCommand({ kind: 'move_direction', dx: 0, dy: -1 }, playerSlice, worldSlice, combatSlice, 1800)
+    runtime.tick(0.05, playerSlice, worldSlice, combatSlice, 1850)
+    const strafeSnap = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 2, elapsedSimSeconds: 0.8 }, 1850, false)
+    expect(strafeSnap.player.isMoving).toBe(true)
+    expect(strafeSnap.player.facing).toBe('east')
+    expect(strafeSnap.player.isBackpedaling).toBeFalsy()
+
+    // Advancing east toward enemy keeps east facing and clears isBackpedaling.
+    runtime.dispatchCommand({ kind: 'move_direction', dx: 1, dy: 0 }, playerSlice, worldSlice, combatSlice, 1870)
+    runtime.tick(0.05, playerSlice, worldSlice, combatSlice, 1920)
+    const fwdSnap = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 3, elapsedSimSeconds: 0.85 }, 1920, false)
+    expect(fwdSnap.player.isMoving).toBe(true)
+    expect(['east', 'south-east']).toContain(fwdSnap.player.facing)
+    expect(fwdSnap.player.isBackpedaling).toBeFalsy()
+  })
+
+  it('enforces xinfaStaminaSpec maxBattleStamina, auto-attack stamina debit/gating, and stamina regen recovery', () => {
+    const runtime = makeRuntime({
+      enemyHpBonus: 1_500,
+      spawns: [makeCustomSpawn({ position: { x: STARTER_ZONE_DEF.safeSpawn.x + 56, y: STARTER_ZONE_DEF.safeSpawn.y }, attackRangePx: 1 })],
+    })
+    const { playerSlice, worldSlice, combatSlice } = makeSlices()
+    const progression = createDefaultProgressionSlice()
+    const equipment = createDefaultEquipmentSlice()
+    const sectRegistry = createDefaultMartialSectRegistry()
+    runtime.setM2Context({
+      progression,
+      equipment,
+      equippedCombatKitId: VO_MON_BASIC_KIT_ID,
+      sectRegistry,
+      xinfaStaminaSpec: {
+        maxBattleStamina: 60,
+        regenPerSec: 10,
+        autoAttackCost: 45,
+      },
+    })
+    runtime.resetZoneRuntime(STARTER_ZONE_DEF, playerSlice, worldSlice, combatSlice, 1000)
+
+    const boot = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 0, elapsedSimSeconds: 0 }, 1000, false)
+    expect(boot.player.maxBattleStamina).toBe(60)
+    expect(boot.player.battleStamina).toBe(60)
+    expect(boot.player.battleStaminaRegenPerSec).toBe(10)
+    const targetId = boot.enemies[0]!.id
+    const startEnemyHp = boot.enemies[0]!.hp
+
+    runtime.dispatchCommand({ kind: 'select_target', actorId: targetId }, playerSlice, worldSlice, combatSlice, 1010)
+    runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, playerSlice, worldSlice, combatSlice, 1020)
+    const afterFirstAuto = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 1, elapsedSimSeconds: 0.02 }, 1020, false)
+    expect(afterFirstAuto.player.battleStamina).toBe(15)
+    runtime.tick(1.25, playerSlice, worldSlice, combatSlice, 2270)
+    const hpAfterFirstHit = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 2, elapsedSimSeconds: 1.27 }, 2270, false).enemies[0]!.hp
+    expect(hpAfterFirstHit).toBeLessThan(startEnemyHp)
+
+    // Cooldown is 0 but stamina is still below 45: second auto-attack must be gated by stamina without consuming cooldown or hitting.
+    const lowStamSnap = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 3, elapsedSimSeconds: 1.27 }, 2270, false)
+    expect(lowStamSnap.skillSlots.find((s) => s.slotId === 'auto')?.remainingCooldownSec).toBe(0)
+    expect(lowStamSnap.player.battleStamina).toBeLessThan(45)
+    runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, playerSlice, worldSlice, combatSlice, 2280)
+    runtime.tick(0.35, playerSlice, worldSlice, combatSlice, 2630)
+    const skippedSnap = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 4, elapsedSimSeconds: 1.62 }, 2630, false)
+    expect(skippedSnap.enemies[0]!.hp).toBe(hpAfterFirstHit)
+    expect(skippedSnap.skillSlots.find((s) => s.slotId === 'auto')?.remainingCooldownSec).toBe(0)
+
+    // After stamina regenerates >= 45, auto-attack fires cleanly and lands damage.
+    runtime.tick(3.0, playerSlice, worldSlice, combatSlice, 5630)
+    const regenSnap = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 5, elapsedSimSeconds: 4.62 }, 5630, false)
+    expect(regenSnap.player.battleStamina).toBeGreaterThanOrEqual(45)
+    runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, playerSlice, worldSlice, combatSlice, 5640)
+    runtime.tick(0.6, playerSlice, worldSlice, combatSlice, 6240)
+    expect(runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 6, elapsedSimSeconds: 5.22 }, 6240, false).enemies[0]!.hp).toBeLessThan(hpAfterFirstHit)
+  })
+
+  it('routes orphan hostile projectiles and 2.0s periodic turn effects via WuxiaDamagePipeline, and activates data-driven NPC slotQ parry counters', () => {
+    const runtime = makeRuntime({
+      random: () => 0.25,
+      spawns: [makeCustomSpawn({ position: { x: STARTER_ZONE_DEF.safeSpawn.x + 42, y: STARTER_ZONE_DEF.safeSpawn.y }, attackRangePx: 80 })],
+    })
+    const { playerSlice, worldSlice, combatSlice } = makeSlices()
+    const progression = createDefaultProgressionSlice()
+    const equipment = createDefaultEquipmentSlice()
+    const sectRegistry = createDefaultMartialSectRegistry()
+    const baseAssembled = buildFallbackPlayerAssembledStats({ realmId: 'postnatal', baseStats: playerSlice.baseStats })
+    const customAssembled = {
+      ...baseAssembled,
+      pianxiangResonance: {
+        ...baseAssembled.pianxiangResonance,
+        regenHpPerTurn: 18,
+        regenMpPerTurn: 7,
+        poisonAuraDamagePerTurn: 15,
+      },
+    }
+    runtime.setM2Context({
+      progression,
+      equipment,
+      equippedCombatKitId: VO_MON_BASIC_KIT_ID,
+      sectRegistry,
+      getV3AssembledStats: () => customAssembled,
+      xinfaAutoActivePassiveIds: ['psv_co_ban', 'psv_boi_nguyen'],
+      xinfaLoadout: { slot1: 'vo_dang_thai_cuc_quyen', slotQ: 'vo_dang_thai_cuc_quyen' },
+      xinfaLearnedSkillIds: ['vo_dang_thai_cuc_quyen'],
+    })
+    runtime.resetZoneRuntime(STARTER_ZONE_DEF, playerSlice, worldSlice, combatSlice, 1000)
+
+    const playerInternal = (runtime as unknown as {
+      playerActor: { combatEntity: { currentHp: number; maxHp: number; currentMp: number; maxMp: number }; position: { x: number; y: number } }
+    }).playerActor
+    const pEnt = playerInternal.combatEntity
+    runtime.hitPipeline.vitals.applyDirectDamage(pEnt as never, 40, 'damage', 'test_setup')
+    runtime.hitPipeline.vitals.spendMp(pEnt as never, 20, 'test_setup')
+    const hpBeforeTurn = pEnt.currentHp
+    const mpBeforeTurn = pEnt.currentMp
+    const enemyHpBeforeTurn = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 0, elapsedSimSeconds: 0 }, 1000, false).enemies[0]!.hp
+
+    runtime.tick(2.0, playerSlice, worldSlice, combatSlice, 3000)
+    // Resonance (18 HP / 7 MP) + psv_co_ban (+10 HP + 1% MaxHP) & psv_boi_nguyen (+6 MP + 1.5% MaxMP) restore vitals cleanly on combat tick!
+    expect(pEnt.currentHp).toBeGreaterThanOrEqual(hpBeforeTurn + 28)
+    expect(pEnt.currentMp).toBeGreaterThanOrEqual(mpBeforeTurn + 13)
+    expect(runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 1, elapsedSimSeconds: 2.0 }, 3000, false).enemies[0]!.hp).toBeLessThan(enemyHpBeforeTurn)
+
+    const hpBeforeProj = pEnt.currentHp
+    const mpBeforeProj = pEnt.currentMp
+    runtime.projectiles.spawnHostileProjectile({
+      ownerId: 'dead_shooter_99',
+      element: 'fire',
+      origin: { x: playerInternal.position.x + 26, y: playerInternal.position.y },
+      aimAngleRad: Math.PI,
+      speedPxPerSec: 220,
+      radiusPx: 14,
+      maxRangePx: 200,
+      baseDamage: 45,
+    })
+    runtime.tick(0.05, playerSlice, worldSlice, combatSlice, 3050)
+    expect(pEnt.currentHp).toBeLessThan(hpBeforeProj)
+    expect(pEnt.currentMp).toBeGreaterThanOrEqual(mpBeforeProj)
+
+    // Direct damage reflection (Phan Sat Thuong) via passive_vd_tinh_cong_hu_thuc damages attacker on hit taken without active [Q] parry.
+    runtime.setM2Context({
+      progression,
+      equipment,
+      equippedCombatKitId: VO_MON_BASIC_KIT_ID,
+      sectRegistry,
+      getV3AssembledStats: () => customAssembled,
+      xinfaAutoActivePassiveIds: ['psv_co_ban', 'psv_boi_nguyen', 'passive_vd_tinh_cong_hu_thuc'],
+      xinfaLoadout: { slot1: 'vo_dang_thai_cuc_quyen', slotQ: null },
+      xinfaLearnedSkillIds: ['vo_dang_thai_cuc_quyen'],
+    })
+    const enemiesInternal = (runtime as unknown as { enemies: Array<{ actorState: string; windupDurationSec: number; windupElapsedSec: number }> }).enemies
+    const enemyHpBeforeReflect = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 2, elapsedSimSeconds: 2.05 }, 3050, false).enemies[0]!.hp
+    enemiesInternal[0]!.actorState = 'windup'
+    enemiesInternal[0]!.windupDurationSec = 0.1
+    enemiesInternal[0]!.windupElapsedSec = 0.08
+    runtime.tick(0.05, playerSlice, worldSlice, combatSlice, 3110)
+    expect(runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 3, elapsedSimSeconds: 2.1 }, 3110, false).enemies[0]!.hp).toBeLessThan(enemyHpBeforeReflect)
+  })
+
+  it('commits pre-contact melee hits while holding WASD or click-to-move, resumes running right on contact, and cancels OOC empty-air swings & parry stance immediately', () => {
+    const runtime = makeRuntime({
+      random: () => 0.4,
+      enemyHpBonus: 1500,
+      spawns: [
+        makeCustomSpawn({
+          behaviorType: 'passive',
+          position: { x: STARTER_ZONE_DEF.safeSpawn.x + 48, y: STARTER_ZONE_DEF.safeSpawn.y },
+        }),
+      ],
+    })
+    const { playerSlice, worldSlice, combatSlice } = makeSlices()
+    const progression = createDefaultProgressionSlice()
+    const equipment = createDefaultEquipmentSlice()
+    const sectRegistry = createDefaultMartialSectRegistry()
+    runtime.setM2Context({
+      progression,
+      equipment,
+      equippedCombatKitId: VO_MON_BASIC_KIT_ID,
+      sectRegistry,
+      xinfaLoadout: { slotQ: 'vo_dang_thai_cuc_quyen' },
+      xinfaLearnedSkillIds: ['vo_dang_thai_cuc_quyen'],
+    })
+    runtime.resetZoneRuntime(STARTER_ZONE_DEF, playerSlice, worldSlice, combatSlice, 1000)
+
+    const snap0 = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 0, elapsedSimSeconds: 0 }, 1000, false)
+    const enemy = snap0.enemies[0]!
+    const hpStart = enemy.hp
+
+    runtime.dispatchCommand({ kind: 'select_target', actorId: enemy.id }, playerSlice, worldSlice, combatSlice, 1005)
+    runtime.dispatchCommand({ kind: 'move_direction', dx: 0, dy: -1 }, playerSlice, worldSlice, combatSlice, 1010)
+    runtime.tick(0.016, playerSlice, worldSlice, combatSlice, 1026)
+    runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto', aimPoint: { x: enemy.x, y: enemy.y } }, playerSlice, worldSlice, combatSlice, 1030)
+
+    let tMs = 1030
+    for (let f = 1; f <= 30; f += 1) {
+      tMs += 16
+      runtime.dispatchCommand({ kind: 'move_direction', dx: 0, dy: -1 }, playerSlice, worldSlice, combatSlice, tMs)
+      runtime.tick(0.016, playerSlice, worldSlice, combatSlice, tMs)
+    }
+    const snapAfterHoldAttack = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 31, elapsedSimSeconds: 0.5 }, tMs, false)
+    expect(snapAfterHoldAttack.enemies[0]!.hp).toBeLessThan(hpStart)
+    expect(snapAfterHoldAttack.player.pose).toBe('walk')
+    expect(snapAfterHoldAttack.player.isMoving).toBe(true)
+    expect(snapAfterHoldAttack.player.activeAnimClip).toBeUndefined()
+
+    runtime.dispatchCommand({ kind: 'stop_move' }, playerSlice, worldSlice, combatSlice, tMs + 10)
+    runtime.tick(1.3, playerSlice, worldSlice, combatSlice, tMs + 1310)
+    tMs += 1310
+    const hpBeforeMoveToCast = runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 32, elapsedSimSeconds: 1.8 }, tMs, false).enemies[0]!.hp
+    runtime.dispatchCommand({ kind: 'move_to', target: { x: enemy.x - 10, y: enemy.y + 40 }, stopRadiusPx: 12 }, playerSlice, worldSlice, combatSlice, tMs + 5)
+    runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto', aimPoint: { x: enemy.x, y: enemy.y } }, playerSlice, worldSlice, combatSlice, tMs + 10)
+    for (let f = 1; f <= 30; f += 1) {
+      tMs += 16
+      runtime.tick(0.016, playerSlice, worldSlice, combatSlice, tMs)
+    }
+    expect(runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: 62, elapsedSimSeconds: 2.3 }, tMs, false).enemies[0]!.hp).toBeLessThan(hpBeforeMoveToCast)
+
+    const oocRuntime = makeRuntime({ random: () => 0.4, spawns: [] })
+    const oocSlices = makeSlices()
+    oocRuntime.setM2Context({
+      progression: createDefaultProgressionSlice(),
+      equipment: createDefaultEquipmentSlice(),
+      equippedCombatKitId: VO_MON_BASIC_KIT_ID,
+      sectRegistry,
+      xinfaLoadout: { slotQ: 'vo_dang_thai_cuc_quyen' },
+      xinfaLearnedSkillIds: ['vo_dang_thai_cuc_quyen'],
+    })
+    oocRuntime.resetZoneRuntime(STARTER_ZONE_DEF, oocSlices.playerSlice, oocSlices.worldSlice, oocSlices.combatSlice, 1000)
+    oocRuntime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, oocSlices.playerSlice, oocSlices.worldSlice, oocSlices.combatSlice, 1010)
+    oocRuntime.dispatchCommand({ kind: 'move_direction', dx: 1, dy: 0 }, oocSlices.playerSlice, oocSlices.worldSlice, oocSlices.combatSlice, 1020)
+    oocRuntime.tick(0.016, oocSlices.playerSlice, oocSlices.worldSlice, oocSlices.combatSlice, 1036)
+    const oocRunSnap = oocRuntime.buildDetachedSnapshot(oocSlices.playerSlice, oocSlices.worldSlice, oocSlices.combatSlice, { tickCount: 1, elapsedSimSeconds: 0.016 }, 1036, false)
+    expect(oocRunSnap.player.pose).toBe('run')
+    expect(oocRunSnap.player.inCombat).toBe(false)
+    expect(oocRunSnap.player.activeAnimClip).toBeUndefined()
+
+    oocRuntime.dispatchCommand({ kind: 'stop_move' }, oocSlices.playerSlice, oocSlices.worldSlice, oocSlices.combatSlice, 1050)
+    oocRuntime.dispatchCommand({ kind: 'move_direction', dx: 0, dy: 1 }, oocSlices.playerSlice, oocSlices.worldSlice, oocSlices.combatSlice, 1070)
+    oocRuntime.tick(0.016, oocSlices.playerSlice, oocSlices.worldSlice, oocSlices.combatSlice, 1086)
+    const oocMoveSnap = oocRuntime.buildDetachedSnapshot(oocSlices.playerSlice, oocSlices.worldSlice, oocSlices.combatSlice, { tickCount: 2, elapsedSimSeconds: 0.032 }, 1086, false)
+    expect(oocMoveSnap.player.pose).toBe('run')
+    expect(oocMoveSnap.player.inCombat).toBe(false)
+
+    const spawnSlices = makeSlices()
+    spawnSlices.worldSlice.facing = 'south'
+    oocRuntime.resetZoneRuntime(STARTER_ZONE_DEF, spawnSlices.playerSlice, spawnSlices.worldSlice, spawnSlices.combatSlice, 2000)
+    const spawnSnap = oocRuntime.buildDetachedSnapshot(spawnSlices.playerSlice, spawnSlices.worldSlice, spawnSlices.combatSlice, { tickCount: 0, elapsedSimSeconds: 0 }, 2000, false)
+    expect(spawnSnap.player.aimAngleRad).toBeCloseTo(Math.PI * 0.5, 4)
   })
 })

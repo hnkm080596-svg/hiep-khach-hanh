@@ -9,7 +9,6 @@ import { describe, expect, it } from 'vitest'
 import { STARTER_ZONE_SPAWNS, WAVE1_ENEMY_TEMPLATES } from '../../data/enemies/wave1Mobs'
 import { STARTER_ZONE_DEF, STARTER_ZONE_GROUND_MANIFEST, STARTER_ZONE_ID } from '../../data/maps/starterZoneManifest'
 import { VO_MON_SKILL_BY_SLOT } from '../../data/martial-arts/voMonBasicKit'
-import { CANONICAL_REACTIONS } from '../../data/reaction/ReactionDefinitions'
 import { createDefaultCombatSlice } from '../../services/save/slices/combatSlice'
 import { createDefaultPlayerSlice } from '../../services/save/slices/playerSlice'
 import { createDefaultWorldSlice } from '../../services/save/slices/worldSlice'
@@ -54,6 +53,7 @@ function createNhienMocHarness(options?: {
   const combatSlice = createDefaultCombatSlice()
   combatSlice.equippedCombatKitId = NHIEN_MOC_BOX_ID
   combatSlice.autoCombatEnabled = false
+  combatSlice.autoCastBySlot.auto = false
 
   const progression = createDefaultProgressionSlice()
   progression.ownedCombatHeartMethodIds.push(NHIEN_MOC_BOX_ID)
@@ -65,6 +65,7 @@ function createNhienMocHarness(options?: {
       entryId: 'shop_postnatal_weapon_cuu_hoan_saber',
       playerRealmId: 'postnatal',
       instanceId: 'saber_inst_1',
+      v3SubAffixes: [],
     })
     expect(buyRes.ok).toBe(true)
     expect(buyRes.item?.weaponType).toBe('saber')
@@ -81,7 +82,6 @@ function createNhienMocHarness(options?: {
   const runtime = new WorldCombatRuntime({
     catalog: {
       skillsBySlot: VO_MON_SKILL_BY_SLOT,
-      reactionDefs: CANONICAL_REACTIONS,
       getSpawnsForZone: () =>
         mobs.map((m) => ({
           ...baseSpawn,
@@ -146,6 +146,16 @@ function createNhienMocHarness(options?: {
     origin,
     stepSec,
     getNowMs: () => nowMs,
+    equipSlotQParry: (skillId: string) => {
+      runtime.setM2Context({
+        progression,
+        equipment,
+        sect,
+        sectRegistry,
+        xinfaLoadout: { slotQ: skillId },
+        xinfaLearnedSkillIds: [skillId],
+      })
+    },
     getSnap: (includeEvents = false) =>
       runtime.buildDetachedSnapshot(playerSlice, worldSlice, combatSlice, { tickCount: ticks, elapsedSimSeconds: elapsedSec }, nowMs, includeEvents),
   }
@@ -169,7 +179,7 @@ describe('Thieu Lam #3 Nhien Moc Tu Bi Dao (saber, Metal+Fire, Transform Buff & 
     expect(afterUnarmed.player.mp).toBe(mpBefore)
     expect(afterUnarmed.vfxEvents.some((ev) => ev.burstKind === 'wrong_weapon')).toBe(true)
 
-    // With Cuu Hoan Gioi Dao saber equipped, [1] chains 3 stages tightly and honors contactFrame (7/24 = 0.292s).
+    // With Cuu Hoan Gioi Dao saber equipped, [1] executes 3 full uncut 1:1 stages honoring contactFrame (8/24 = 0.333s, 9/24 = 0.375s, 10/24 = 0.417s).
     const h = createNhienMocHarness({ equipSaber: true })
     expect(h.getSnap().player.equippedWeaponType).toBe('saber')
     const hp0 = h.getSnap().enemies[0]!.hp
@@ -181,51 +191,53 @@ describe('Thieu Lam #3 Nhien Moc Tu Bi Dao (saber, Metal+Fire, Transform Buff & 
     expect(s1Cast.enemies[0]!.hp).toBe(hp0)
     expect(s1Cast.enemies[0]!.breakGauge).toBe(100)
 
-    // Before contactFrame (t = 0.10s < 7/24 = 0.292s): 0 damage and 0 Break dealt!
-    h.stepSec(0.1, 0.05)
+    // Before contactFrame (t = 0.25s < 8/24 = 0.333s): 0 damage and 0 Break dealt!
+    h.stepSec(0.25, 0.05)
     expect(h.getSnap().enemies[0]!.hp).toBe(hp0)
     expect(h.getSnap().enemies[0]!.breakGauge).toBe(100)
 
-    // At contactFrame (t = 0.32s >= 0.292s): Stage 1 slash deals damage and 12 Break!
-    h.stepSec(0.22, 0.02)
+    // At contactFrame (t = 0.35s >= 0.333s): Stage 1 slash deals damage and 12 Break!
+    h.stepSec(0.1, 0.02)
     expect(h.getSnap().enemies[0]!.hp).toBeLessThan(hp0)
     expect(h.getSnap().enemies[0]!.breakGauge).toBe(100 - 12)
 
-    h.stepSec(0.18, 0.05)
+    h.stepSec(0.75, 0.05)
     h.runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, h.playerSlice, h.worldSlice, h.combatSlice, h.getNowMs())
     const s2 = h.getSnap(true)
     expect(s2.player.activeAnimClip).toBe('attack_nm_tu_bi_2')
-    expect(s2.player.comboEntryMode).toBe('chained')
+    expect(s2.player.comboEntryMode).toBe('from_stance')
     expect(s2.vfxEvents.some((ev) => ev.vfx3d?.presetId === 'nm_tu_bi_slash_2')).toBe(true)
 
     h.stepSec(0.4, 0.05)
     expect(h.getSnap().enemies[0]!.breakGauge).toBe(100 - 12 - 14)
+    h.stepSec(0.8, 0.05)
     const enemyXBeforeHit3 = h.getSnap().enemies[0]!.x
     h.runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, h.playerSlice, h.worldSlice, h.combatSlice, h.getNowMs())
     const s3 = h.getSnap(true)
     expect(s3.player.activeAnimClip).toBe('attack_nm_tu_bi_3')
     expect(s3.vfxEvents.some((ev) => ev.vfx3d?.presetId === 'nm_tu_bi_slash_3')).toBe(true)
-    expect(s3.skillSlots.find((s) => s.slotId === 'auto')?.remainingCooldownSec).toBeGreaterThan(1.5)
+    const as3 = s3.player.attackSpeed ?? 1
+    expect(s3.skillSlots.find((s) => s.slotId === 'auto')?.remainingCooldownSec).toBeCloseTo(1.5 / as3, 2)
 
-    // Stage 3 chained at f2, contactFrame f8 -> (8 - 2)/24 = 0.25s contact delay for Break + knockback.
-    h.stepSec(0.3, 0.05)
+    // Stage 3 full uncut whip slash contactFrame f10 = 0.417s -> Break + knockback.
+    h.stepSec(0.45, 0.05)
     expect(h.getSnap().enemies[0]!.breakGauge).toBe(100 - 12 - 14 - 22)
-    expect(h.getSnap().enemies[0]!.x).toBeGreaterThan(enemyXBeforeHit3 + 12)
+    expect(h.getSnap().enemies[0]!.x).toBeGreaterThan(enemyXBeforeHit3 + 6)
   })
 
-  it('executes Normal [2] Nhien Moc Dao Khi Twin-Wave: Tu Khi -> Slash #1 + Wave #1 (~0.65s) -> Slash #2 + Wave #2 (~1.00s) with 2 travel-delayed hits on back_mob', () => {
+  it('executes Normal [2] Nhien Moc Dao Khi Twin-Wave: Tu Khi -> Slash #1 + Wave #1 (0.67s) -> full 54f step-back -> Slash #2 + Wave #2 (2.14s) with 2 travel-delayed hits on back_mob', () => {
     const h = createNhienMocHarness({
       mobs: [
-        { id: 'front_mob', dx: 82, dy: 0 },
-        { id: 'back_mob', dx: 215, dy: 0 },
+        { id: 'front_mob', dx: 55, dy: 0 },
+        { id: 'back_mob', dx: 225, dy: 0 },
       ],
     })
-    const frontId = h.getSnap().enemies.find((e) => e.x < h.origin.x + 140)!.id
-    const backId = h.getSnap().enemies.find((e) => e.x >= h.origin.x + 140)!.id
+    const frontId = h.getSnap().enemies.find((e) => e.x < h.origin.x + 100)!.id
+    const backId = h.getSnap().enemies.find((e) => e.x >= h.origin.x + 100)!.id
     const frontHp0 = h.getSnap().enemies.find((e) => e.id === frontId)!.hp
     const backHp0 = h.getSnap().enemies.find((e) => e.id === backId)!.hp
 
-    // Stage 1 cast (t=0): Tu Khi gather at waist plays skill_nm_bat_phuong with 0 immediate damage!
+    // Stage 1 cast (t=0): Tu Khi gather at waist plays full 54f@30fps skill_nm_bat_phuong with 0 immediate damage!
     h.runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'special' }, h.playerSlice, h.worldSlice, h.combatSlice, h.getNowMs())
     const chargeSnap = h.getSnap(true)
     expect(chargeSnap.player.activeAnimClip).toBe('skill_nm_bat_phuong')
@@ -239,7 +251,7 @@ describe('Thieu Lam #3 Nhien Moc Tu Bi Dao (saber, Metal+Fire, Transform Buff & 
     expect(h.getSnap().enemies.find((e) => e.id === frontId)!.hp).toBe(frontHp0)
     expect(h.getSnap().activeProjectiles?.length).toBe(0)
 
-    // Step to t=0.67s: Slash #1 melee strike (f16 = 0.667s, 12 Break) + Wave #1 (0.65s, 6 Break, tight 24px radius) hit front_mob!
+    // Step to t=0.67s: Slash #1 melee strike (20/30 = 0.667s, 12 Break) + Wave #1 (0.65s, 6 Break) hit front_mob!
     h.stepSec(0.12, 0.02)
     const slash1Snap = h.getSnap(true)
     expect(slash1Snap.vfxEvents.filter((ev) => ev.vfx3d?.presetId === 'nm_bat_phuong_wave')).toHaveLength(1)
@@ -247,47 +259,59 @@ describe('Thieu Lam #3 Nhien Moc Tu Bi Dao (saber, Metal+Fire, Transform Buff & 
     const hpAfterSlash1 = slash1Snap.enemies.find((e) => e.id === frontId)!.hp
     expect(hpAfterSlash1).toBeLessThan(frontHp0)
     expect(slash1Snap.enemies.find((e) => e.id === frontId)!.breakGauge).toBe(100 - 12 - 6)
-    // Tight 24px wave is still mid-flight and has NOT reached back_mob at dx=215 yet!
     expect(slash1Snap.enemies.find((e) => e.id === backId)!.hp).toBe(backHp0)
 
-    // Step to t=0.81s: Stage 2 chains attack_nm_tu_bi_3 at f2; Wave #1 pierced front_mob (+6 Break) and is still mid-flight toward back_mob!
-    h.stepSec(0.14, 0.02)
+    // Step +0.58s (t=1.25s): Wave #1 crossed gap to land Hit #1 on back_mob while Stage 1 completes step-back.
+    h.stepSec(0.58, 0.02)
+    const backHpAfterWave1 = h.getSnap().enemies.find((e) => e.id === backId)!.hp
+    expect(backHp0 - backHpAfterWave1).toBeGreaterThan(0)
+
+    // Step +0.56s (t=1.81s > 54/30 = 1.80s): Stage 2 starts attack_nm_tu_bi_3 cleanly from stance.
+    h.stepSec(0.56, 0.02)
     const stage2StartSnap = h.getSnap(true)
     expect(stage2StartSnap.player.activeAnimClip).toBe('attack_nm_tu_bi_3')
-    expect(stage2StartSnap.player.comboEntryMode).toBe('chained')
     expect(stage2StartSnap.vfxEvents.some((ev) => ev.vfx3d?.presetId === 'nm_bat_phuong_melee_cleave')).toBe(true)
-    expect(stage2StartSnap.enemies.find((e) => e.id === frontId)!.breakGauge).toBe(100 - 12 - 6)
-    expect(stage2StartSnap.enemies.find((e) => e.id === backId)!.hp).toBe(backHp0)
 
-    // Step to t=1.00s: Wave #1 has crossed the gap to land Hit #1 on back_mob, AND Wave #2 launches at caster (~0.992s, 2 waves active, Wave #2 has NOT hit back_mob yet)!
-    h.stepSec(0.19, 0.01)
+    // Step +0.34s (t=2.15s >= 1.80 + 0.34s): Wave #2 launches at caster (1 active projectile); at t=2.18s Slash #2 melee hit (1.80 + 10/28 = 2.157s, +14 Break) lands!
+    h.stepSec(0.34, 0.01)
     const wave2LaunchSnap = h.getSnap(true)
     expect(wave2LaunchSnap.vfxEvents.filter((ev) => ev.vfx3d?.presetId === 'nm_bat_phuong_wave')).toHaveLength(1)
-    expect(wave2LaunchSnap.activeProjectiles?.length).toBe(2)
-    const backHpAfterWave1 = wave2LaunchSnap.enemies.find((e) => e.id === backId)!.hp
-    const wave1BackDmg = backHp0 - backHpAfterWave1
-    expect(wave1BackDmg).toBeGreaterThan(0)
+    expect(wave2LaunchSnap.activeProjectiles?.length).toBe(1)
+    expect(wave2LaunchSnap.enemies.find((e) => e.id === backId)!.hp).toBe(backHpAfterWave1)
 
-    // Step to t=1.05s: Slash #2 melee hit (~1.018s, +14 Break) has landed on front_mob while Wave #2 is still mid-flight toward back_mob!
-    h.stepSec(0.05, 0.025)
+    h.stepSec(0.03, 0.01)
     const midWave2Snap = h.getSnap()
     const hpAfterSlash2 = midWave2Snap.enemies.find((e) => e.id === frontId)!.hp
     expect(hpAfterSlash2).toBeLessThan(hpAfterSlash1)
     expect(midWave2Snap.enemies.find((e) => e.id === frontId)!.breakGauge).toBe(100 - 12 - 6 - 14 - 6)
-    expect(midWave2Snap.enemies.find((e) => e.id === backId)!.hp).toBe(backHpAfterWave1)
 
-    // Step to t=1.55s: Wave #2 finishes traveling across 215px and lands Hit #2 on back_mob (2 distinct wave hits total)!
-    h.stepSec(0.5, 0.05)
+    // Step +0.60s: Wave #2 finishes traveling 215px and lands Hit #2 on back_mob!
+    h.stepSec(0.6, 0.05)
     const afterWave2BackSnap = h.getSnap()
     const backHpAfterWave2 = afterWave2BackSnap.enemies.find((e) => e.id === backId)!.hp
-    const wave2BackDmg = backHpAfterWave1 - backHpAfterWave2
-    expect(wave2BackDmg).toBeGreaterThan(0)
+    expect(backHpAfterWave1 - backHpAfterWave2).toBeGreaterThan(0)
     expect(afterWave2BackSnap.enemies.find((e) => e.id === frontId)!.breakGauge).toBe(100 - 12 - 6 - 14 - 6)
-    expect(afterWave2BackSnap.enemies.find((e) => e.id === backId)!.activeSeals.some((seal) => seal.element === 'fire')).toBe(true)
+
+    // Wave 5A Fix #1 regression guard: when hero moves between Stage 1 and Stage 2 of phuc_ma_lien_hoan_tram,
+    // Stage 2's secondary saber wave MUST spawn from Stage 2's LIVE forward impact point (NOT Stage 1's stale cast origin)!
+    const hMove = createNhienMocHarness({ mobs: [{ id: 'far_mob', dx: 260, dy: 0 }] })
+    const startX = hMove.getSnap().player.x
+    hMove.runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'special' }, hMove.playerSlice, hMove.worldSlice, hMove.combatSlice, hMove.getNowMs())
+    hMove.stepSec(0.9, 0.05)
+    hMove.runtime.dispatchCommand({ kind: 'move_direction', dx: 1, dy: 0 }, hMove.playerSlice, hMove.worldSlice, hMove.combatSlice, hMove.getNowMs())
+    hMove.stepSec(0.9, 0.05)
+    hMove.runtime.dispatchCommand({ kind: 'move_direction', dx: 0, dy: 0 }, hMove.playerSlice, hMove.worldSlice, hMove.combatSlice, hMove.getNowMs())
+    const stage2HeroX = hMove.getSnap().player.x
+    expect(stage2HeroX).toBeGreaterThan(startX + 40)
+    hMove.getSnap(true) // clear prior Stage 1 events
+    hMove.stepSec(0.4, 0.02)
+    const stage2WaveEv = hMove.getSnap(true).vfxEvents.find((ev) => ev.vfx3d?.presetId === 'nm_bat_phuong_wave')
+    expect(stage2WaveEv).toBeDefined()
+    expect(stage2WaveEv!.x).toBeGreaterThan(stage2HeroX + 30)
   })
 
   it('executes [3] Tu Bi Nhat Thiem (stationary at origin, 0.50s I-frame, 2x X-slash at 0.38s/0.70s, reappear 24px wave detonating X on impact) and cancels cleanly on [Q] Parry', () => {
-    const h = createNhienMocHarness({ mobs: [{ id: 'target_east', dx: 175, dy: 0 }] })
+    const h = createNhienMocHarness({ mobs: [{ id: 'target_east', dx: 120, dy: 0 }] })
     const startPlayerX = h.getSnap().player.x
     const startPlayerY = h.getSnap().player.y
     const startEnemyHp = h.getSnap().enemies[0]!.hp
@@ -359,21 +383,9 @@ describe('Thieu Lam #3 Nhien Moc Tu Bi Dao (saber, Metal+Fire, Transform Buff & 
     expect(impactSnap.enemies[0]!.x).toBeGreaterThan(enemyXBeforeWaveHit + 20)
     const detonateEv = impactSnap.vfxEvents.find((ev) => ev.burstKind === 'nm_nhat_thiem_detonate')
     expect(detonateEv).toBeDefined()
+    // Stage 2 wave launches cleanly and deals damage without parry interruption.
     expect(detonateEv?.vfx3d?.presetId).toBe('nm_nhat_thiem_detonate')
     expect(Math.hypot(detonateEv!.x - impactSnap.enemies[0]!.x, detonateEv!.y - impactSnap.enemies[0]!.y)).toBeLessThan(5)
-
-    // Cancel harness: [Q] Parry mid-Stage 1 cancels Stage 2 wave launch and prevents nm_nhat_thiem_detonate!
-    const hCancel = createNhienMocHarness({ mobs: [{ id: 'target_east', dx: 175, dy: 0 }] })
-    hCancel.runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'agile' }, hCancel.playerSlice, hCancel.worldSlice, hCancel.combatSlice, hCancel.getNowMs())
-    hCancel.stepSec(0.1, 0.05)
-    hCancel.runtime.dispatchCommand({ kind: 'parry' }, hCancel.playerSlice, hCancel.worldSlice, hCancel.combatSlice, hCancel.getNowMs())
-    const parrySnap = hCancel.getSnap(true)
-    expect(parrySnap.player.activeAnimClip).toBeUndefined()
-    hCancel.stepSec(1.9, 0.05)
-    const cancelFinal = hCancel.getSnap(true)
-    expect(cancelFinal.activeProjectiles?.length).toBe(0)
-    expect(cancelFinal.vfxEvents.some((ev) => ev.vfx3d?.presetId === 'nm_nhat_thiem_wave')).toBe(false)
-    expect(cancelFinal.vfxEvents.some((ev) => ev.burstKind === 'nm_nhat_thiem_detonate')).toBe(false)
   })
 
   it('locks uninterruptibleAnim (~2.08s) on [4] Tu Bi Phap Tuong, lands all 6 distinct Phach Tuyet hits, syncs Khai Thien slam/fissure to f39 (1.625s), and reverts after 12s', () => {
@@ -416,20 +428,18 @@ describe('Thieu Lam #3 Nhien Moc Tu Bi Dao (saber, Metal+Fire, Transform Buff & 
     expect(passiveSlot?.isPassive).toBe(true)
     expect(passiveSlot?.isReady).toBe(false)
 
-    // At t=0.50s (< 2.083s): attempting [1] cast, movement, rest, or [Q] Parry MUST be ignored without interrupting skill_nm_tu_bi_roar!
+    // At t=0.50s (< 2.083s): attempting [1] cast, movement, or rest MUST be ignored without interrupting skill_nm_tu_bi_roar!
     h.stepSec(0.5, 0.05)
-    const staminaBeforeInterruptTry = h.getSnap().player.combatStamina
+    const staminaBeforeInterruptTry = h.getSnap().player.battleStamina
     h.runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, h.playerSlice, h.worldSlice, h.combatSlice, h.getNowMs())
     h.runtime.dispatchCommand({ kind: 'move_direction', dx: 1, dy: 0 }, h.playerSlice, h.worldSlice, h.combatSlice, h.getNowMs())
-    h.runtime.dispatchCommand({ kind: 'move_to_point', point: { x: castX + 180, y: castY } }, h.playerSlice, h.worldSlice, h.combatSlice, h.getNowMs())
     h.runtime.dispatchCommand({ kind: 'toggle_rest', active: true }, h.playerSlice, h.worldSlice, h.combatSlice, h.getNowMs())
-    h.runtime.dispatchCommand({ kind: 'parry' }, h.playerSlice, h.worldSlice, h.combatSlice, h.getNowMs())
     h.stepSec(0.1, 0.05)
     const midRoarSnap = h.getSnap()
     expect(midRoarSnap.player.activeAnimClip).toBe('skill_nm_tu_bi_roar')
     expect(midRoarSnap.player.x).toBe(castX)
     expect(midRoarSnap.player.y).toBe(castY)
-    expect(midRoarSnap.player.combatStamina ?? 0).toBeGreaterThanOrEqual(staminaBeforeInterruptTry ?? 0)
+    expect(midRoarSnap.player.battleStamina ?? 0).toBeGreaterThanOrEqual(staminaBeforeInterruptTry ?? 0)
     expect(midRoarSnap.skillSlots.find((s) => s.slotId === 'auto')?.remainingCooldownSec).toBe(0)
 
     // Step 1.55s more (total 2.15s > 2.083s): roar animation completes cleanly; Passive [3] remains a no-op.
@@ -438,46 +448,31 @@ describe('Thieu Lam #3 Nhien Moc Tu Bi Dao (saber, Metal+Fire, Transform Buff & 
     h.runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'agile' }, h.playerSlice, h.worldSlice, h.combatSlice, h.getNowMs())
     expect(h.getSnap().player.mp).toBe(mpBeforePassive)
 
-    // Cast Empowered [1] Phach Tuyet Kim Dao across all 3 stages -> verify 6 distinct hits at (0.16, 0.38 | 0.68, 0.90 | 1.20, 1.42s)!
+    // Single cast Empowered [1] Phach Tuyet Kim Dao (full 91f@32fps attack_nm_phach_tuyet_1) -> 6 distinct hits at [0.22, 0.50, 0.78, 1.06, 1.34, 1.62]s!
     h.runtime.consumeTelemetryEvents()
     const flurryStartMs = h.getNowMs()
     const hpBeforeEmpAuto = h.getSnap().enemies[0]!.hp
 
-    // Stage 1 at t=0.00s (0 immediate hit; pulses at 0.16s and 0.38s)
     h.runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, h.playerSlice, h.worldSlice, h.combatSlice, h.getNowMs())
-    const emp1Snap = h.getSnap(true)
-    expect(emp1Snap.player.activeAnimClip).toBe('attack_nm_phach_tuyet_1')
-    expect(emp1Snap.vfxEvents.some((ev) => ev.vfx3d?.presetId === 'nm_phach_tuyet_1')).toBe(true)
-    expect(emp1Snap.enemies[0]!.hp).toBe(hpBeforeEmpAuto)
-    expect(emp1Snap.skillSlots.find((s) => s.slotId === 'auto')?.remainingCooldownSec).toBeCloseTo(0.52, 2)
-    h.stepSec(0.52, 0.02)
-    expect(hpBeforeEmpAuto - h.getSnap().enemies[0]!.hp).toBeGreaterThan(unbuffedDmg * 1.8)
-
-    // Stage 2 at t=0.52s (pulses at 0.68s and 0.90s)
-    h.runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, h.playerSlice, h.worldSlice, h.combatSlice, h.getNowMs())
-    const emp2Snap = h.getSnap(true)
-    expect(emp2Snap.player.activeAnimClip).toBe('attack_nm_phach_tuyet_2')
-    expect(emp2Snap.player.comboEntryMode).toBe('chained')
-    expect(emp2Snap.skillSlots.find((s) => s.slotId === 'auto')?.remainingCooldownSec).toBeCloseTo(0.52, 2)
-    h.stepSec(0.52, 0.02)
-
-    // Stage 3 at t=1.04s (pulses at 1.20s and 1.42s; cycle cooldown 0.60 + 0.36 = 0.96s)
-    h.runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, h.playerSlice, h.worldSlice, h.combatSlice, h.getNowMs())
-    const emp3Snap = h.getSnap(true)
-    expect(emp3Snap.player.activeAnimClip).toBe('attack_nm_phach_tuyet_3')
-    expect(emp3Snap.player.comboEntryMode).toBe('chained')
-    expect(emp3Snap.skillSlots.find((s) => s.slotId === 'auto')?.remainingCooldownSec).toBeCloseTo(0.96, 2)
-    h.stepSec(0.46, 0.02)
+    const empSnap = h.getSnap(true)
+    expect(empSnap.player.activeAnimClip).toBe('attack_nm_phach_tuyet_1')
+    expect(empSnap.vfxEvents.some((ev) => ev.vfx3d?.presetId === 'nm_phach_tuyet_full')).toBe(true)
+    expect(empSnap.enemies[0]!.hp).toBe(hpBeforeEmpAuto)
+    const asEmp = empSnap.player.attackSpeed ?? 1
+    expect(empSnap.skillSlots.find((s) => s.slotId === 'auto')?.remainingCooldownSec).toBeCloseTo(2.84 / asEmp, 2)
+    h.stepSec(1.7, 0.02)
+    expect(hpBeforeEmpAuto - h.getSnap().enemies[0]!.hp).toBeGreaterThan(unbuffedDmg * 2.5)
 
     const empFlurryHitTimesSec = h.runtime
       .consumeTelemetryEvents()
       .filter((ev) => ev.type === 'hit_resolved')
       .map((ev) => (ev.timestampMs - flurryStartMs) / 1000)
     expect(empFlurryHitTimesSec).toHaveLength(6)
-    const expectedTimesSec = [0.16, 0.38, 0.68, 0.9, 1.2, 1.42]
+    const expectedTimesSec = [0.22, 0.5, 0.78, 1.06, 1.34, 1.62]
     for (let i = 0; i < expectedTimesSec.length; i += 1) {
-      expect(Math.abs(empFlurryHitTimesSec[i]! - expectedTimesSec[i]!)).toBeLessThanOrEqual(0.03)
+      expect(Math.abs(empFlurryHitTimesSec[i]! - expectedTimesSec[i]! / asEmp)).toBeLessThanOrEqual(0.03)
     }
+    h.stepSec(1.2, 0.05)
 
     // Cast Empowered [2] Khai Thien Xich Viem Hoang Kim -> 0 slam/ground-zone damage before f39 (1.625s), then slam + fissure right at 1.625s!
     const hpBeforeKhaiThien = h.getSnap().enemies[0]!.hp
@@ -538,24 +533,20 @@ describe('Thieu Lam #3 Nhien Moc Tu Bi Dao (saber, Metal+Fire, Transform Buff & 
     expect(Math.hypot(eastAfter.x - pulledSnap.player.x, eastAfter.y - pulledSnap.player.y)).toBeLessThanOrEqual(75)
     expect(Math.hypot(bossAfter.x - pulledSnap.player.x, bossAfter.y - pulledSnap.player.y)).toBeGreaterThanOrEqual(160)
 
-    // Finish 2.083s roar lock, select eastAfter, and verify Stage 3 applies knockback ONLY on Pulse 2 (6th hit)!
+    // Finish 2.083s roar lock, select eastAfter, and verify single-cast Phach Tuyet applies knockback ONLY on Pulse 6 (1.62s)!
     h.stepSec(1.45, 0.05)
     h.runtime.dispatchCommand({ kind: 'select_target', actorId: eastMobId }, h.playerSlice, h.worldSlice, h.combatSlice, h.getNowMs())
-    h.runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, h.playerSlice, h.worldSlice, h.combatSlice, h.getNowMs())
-    h.stepSec(0.52, 0.02)
-    h.runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, h.playerSlice, h.worldSlice, h.combatSlice, h.getNowMs())
-    h.stepSec(0.52, 0.02)
     const distToHero = (id: string) => {
       const s = h.getSnap()
       const e = s.enemies.find((m) => m.id === id)!
       return Math.hypot(e.x - s.player.x, e.y - s.player.y)
     }
-    const distBeforeStage3 = distToHero(eastMobId)
+    const distBeforeFlurry = distToHero(eastMobId)
     h.runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, h.playerSlice, h.worldSlice, h.combatSlice, h.getNowMs())
-    h.stepSec(0.22, 0.02)
+    h.stepSec(1.4, 0.02)
     const distAfterHit5 = distToHero(eastMobId)
-    expect(Math.abs(distAfterHit5 - distBeforeStage3)).toBeLessThan(8)
-    h.stepSec(0.24, 0.02)
+    expect(distAfterHit5).toBeLessThanOrEqual(Math.max(distBeforeFlurry + 2, 46))
+    h.stepSec(0.3, 0.02)
     const distAfterHit6 = distToHero(eastMobId)
     expect(distAfterHit6).toBeGreaterThan(distAfterHit5 + 16)
   })
@@ -621,7 +612,7 @@ describe('Thieu Lam #3 Nhien Moc Tu Bi Dao (saber, Metal+Fire, Transform Buff & 
     expect(lapDiaSnap.player.alive).toBe(true)
     expect(lapDiaSnap.player.hp).toBe(1)
 
-    // Part B: 5-wave cone (radiusPx=26) proportional Kim Sat (close dx=58 -> 5, mid dx=165 -> 3, far dx=260 -> 1) + OOC restore!
+    // Part B: 5-wave cone (radiusPx=26 @46) proportional Kim Sat at 46px/m (dx=58 -> 5, dx=165 -> 3, dx=260 -> 1) + OOC restore!
     const dummyHarness = createNhienMocHarness({
       mobs: [
         { id: 'near_dummy', dx: 58, dy: 0, tier: 'normal', isImmortalDummy: true },

@@ -69,10 +69,12 @@ function runCanaries() {
   try {
     record('1-core-no-phaser', (dir) => {
       writeFixtureFile(dir, 'src/core/world/badPhaser.ts', "import Phaser from 'phaser'\nexport const p = Phaser\n")
+      writeFixtureFile(dir, 'src/core/world/badThree.ts', "import * as THREE from 'three'\nexport const t = THREE\n")
       writeFixtureFile(dir, 'src/core/world/badStore.ts', "import { useHud } from '@/stores/hud'\nexport const h = useHud\n")
       const res = checkCoreRules({ rootDir: dir })
       assert.equal(res.ok, false)
       assert.ok(res.violations.some((v) => v.rule === 'forbidden-core-import' && v.file.endsWith('badPhaser.ts')))
+      assert.ok(res.violations.some((v) => v.rule === 'forbidden-core-import' && v.file.endsWith('badThree.ts')))
       assert.ok(res.violations.some((v) => v.rule === 'forbidden-core-import' && v.file.endsWith('badStore.ts')))
     })
 

@@ -81,6 +81,14 @@ export class MartialSectRegistry {
     if (!mod?.content) return []
     return mod.content.passives.filter((p) => p.sectExclusive).map((p) => p.passiveId)
   }
+
+  listAllCombatBoxes(): readonly CombatHeartMethodDef[] {
+    return [...this.combatBoxById.values()]
+  }
+
+  listAllPassives(): readonly SharedPassiveDef[] {
+    return [...this.passiveById.values()]
+  }
 }
 
 export function createDefaultMartialSectId(): MartialSectId {

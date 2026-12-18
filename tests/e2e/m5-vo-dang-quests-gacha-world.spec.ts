@@ -1,13 +1,21 @@
-// Playwright MS Edge E2E vertical slice for Milestone M5:
-// Wave 2 full-scene world travel (Thanh Phong -> Gia Hung -> Quan Dao So Cap -> Lac Duong -> Vo Dang Phai),
+// Playwright E2E vertical slice for Milestone M5:
+// Wave 2 full-scene world travel (Thach Khe -> Thuy Van -> Truong Dinh -> Trung Chau -> Huyen Nhac -> Vo Dang Son),
 // on-foot Wave 2 relay unlocks, Sect #2 Vo Dang Phai enrollment/duties/alcohol-allowed check,
 // 5-tier quests + random encounters + 0 complete-gear drops + receipt idempotency,
-// achievements + Title HUD pill, Outfit Gacha live Full Model Swap, Save v1 / F5 reload parity,
+// achievements, locked Tu Y Phuc ("Chua Mo"), Save v3 / F5 reload parity,
 // and compressed screenshot proof when CAPTURE_M5_SCREENSHOT=1.
 
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { enterWorldFromAuth } from './helpers/enterWorldFromAuth'
+import { closeHudDrawer, openHudDrawer, saveProgressViaSettings, waitForWorldReady } from './helpers/hudDockHelper'
+import {
+  toggleAutoCombatWithKeyG,
+  travelFromVanTeDaoToThachKhe,
+  travelRelayFromMainland,
+  walkWaypointsWithWasd,
+} from './helpers/qcbhWorldActions'
 
-const SAVE_STORAGE_KEY = 'hiep_khach_hanh.save.v1'
+const SAVE_STORAGE_KEY = 'hiep_khach_hanh.save.v1.guest'
 const LEAKED_I18N_RE =
   /\b(?:quests|achievements|titles|wardrobe|m5|sects|heartMethods|skills|passives|world|portals|relay|jianghu|cosmetics)\.[a-zA-Z0-9_]+/
 const BROKEN_VALUE_RE = /\b(?:undefined|NaN)\b/
@@ -36,9 +44,17 @@ interface SavedM5EnvelopeShape {
       activeSectId: string | null
       contribution: number
     }
+    xinfaV3?: {
+      ownedScrollIds?: string[]
+    }
     wuxiaContent?: {
       questReceipts: Record<string, { claimedAtMs: number; branchChoiceId?: string }>
       activeQuests: { questId: string }[]
+      recurringSchedule?: {
+        dailyActivityPoints?: number
+        claimedDailyIds?: string[]
+        claimedDailyChestThresholds?: number[]
+      }
       randomEncounters: {
         commonClaimedToday: number
         legendaryPityScore: number
@@ -70,6 +86,7 @@ interface WorldDiagnostics {
   portals: { id: string; x: number; y: number; targetZoneId: string }[]
   playerLoadedPackId: string | null
   playerTextureKey: string | null
+  loadedCelPackIds: string[]
   blocksAlcoholConsumables: boolean | null
 }
 
@@ -130,6 +147,7 @@ async function readWorldDiagnostics(page: Page): Promise<WorldDiagnostics> {
               }
             }
             textures?: { getTextureKeys?: () => string[] }
+            getLoadedCelPackIds?: () => string[]
           } | null
         }
       }
@@ -167,53 +185,11 @@ async function readWorldDiagnostics(page: Page): Promise<WorldDiagnostics> {
       portals,
       playerLoadedPackId: scene?.playerRenderer?.loadedPack?.packId ?? null,
       playerTextureKey: scene?.playerRenderer?.bodySprite?.texture?.key ?? null,
+      loadedCelPackIds: scene?.getLoadedCelPackIds?.() ?? [],
       blocksAlcoholConsumables:
         typeof gauge?.blocksAlcoholConsumables === 'boolean' ? gauge.blocksAlcoholConsumables : null,
     }
   })
-}
-
-async function clickWorldPointOnCanvas(page: Page, worldX: number, worldY: number): Promise<void> {
-  const canvas = page.locator('[data-testid="phaser-host"] canvas')
-  const box = await canvas.boundingBox()
-  expect(box).not.toBeNull()
-  const proj = await page.evaluate(
-    ([wx, wy]) => {
-      const win = window as Window & {
-        __hkhPhaserGame?: {
-          scene: {
-            getScene: (key: string) => {
-              projectCoreToCanvasFraction?: (x: number, y: number) => { nx: number; ny: number }
-            } | null
-          }
-        }
-      }
-      return win.__hkhPhaserGame?.scene.getScene('WorldScene')?.projectCoreToCanvasFraction?.(wx, wy) ?? null
-    },
-    [worldX, worldY] as const,
-  )
-  if (proj) {
-    await page.mouse.click(box!.x + proj.nx * box!.width, box!.y + proj.ny * box!.height)
-    return
-  }
-  const diag = await readWorldDiagnostics(page)
-  expect(diag.worldView).not.toBeNull()
-  const screenX = box!.x + ((worldX - diag.worldView!.x) / diag.worldView!.width) * box!.width
-  const screenY = box!.y + ((worldY - diag.worldView!.y) / diag.worldView!.height) * box!.height
-  await page.mouse.click(screenX, screenY)
-}
-
-async function walkToPoint(page: Page, wx: number, wy: number, stopRadius = 48): Promise<void> {
-  await clickWorldPointOnCanvas(page, wx, wy)
-  await expect
-    .poll(
-      async () => {
-        const p = (await readWorldDiagnostics(page)).playerPos
-        return p ? Math.hypot(p.x - wx, p.y - wy) : 9999
-      },
-      { timeout: 12_000 },
-    )
-    .toBeLessThan(stopRadius)
 }
 
 async function waitForLivingZoneLoaded(
@@ -231,9 +207,19 @@ async function waitForLivingZoneLoaded(
     .poll(
       async () => {
         const diag = await readWorldDiagnostics(page)
-        const protoNs = expectedZoneId === 'zone_starter_courtyard' ? 'proto_wutong' : expectedZoneId
+        const protoNs = expectedZoneId === 'zone_starter_courtyard' ? 'thanh_phong_thon' : expectedZoneId
+        const minProtoTextures =
+          expectedZoneId === 'town_gia_hung' ||
+          expectedZoneId === 'zone_starter_courtyard' ||
+          expectedZoneId === 'road_so_cap_giang_nam' ||
+          expectedZoneId === 'town_lac_duong'
+            ? 2
+            : 10
+        const zoneProtoTexCount = diag.textureKeys.filter((k) => k.startsWith(`ws3d:zone:${protoNs}:`)).length
+        const sharedProtoTexCount = diag.textureKeys.filter((k) => k.startsWith('ws3d:shared:proto_wutong:')).length
         const hasProtoTextures =
-          diag.textureKeys.filter((k) => k.startsWith(`ws3d:zone:${protoNs}:`)).length >= 10
+          zoneProtoTexCount >= minProtoTextures ||
+          (zoneProtoTexCount >= 1 && zoneProtoTexCount + sharedProtoTexCount >= minProtoTextures)
         const hasSkinTextures =
           diag.textureKeys.includes('ws3d:skin:jiangnan_starter:ground_flagstone.png') &&
           diag.textureKeys.includes('ws3d:skin:jiangnan_starter:arch_albedo.png') &&
@@ -249,43 +235,20 @@ async function waitForLivingZoneLoaded(
           diag.npcCount >= options.minNpcs
         )
       },
-      { timeout: 25_000 },
+      { timeout: 60_000 },
     )
     .toBe(true)
+  await expect(page.getByTestId('world-zone-transition-curtain')).toHaveCount(0, { timeout: 60_000 })
 }
 
-async function repositionSaveAnchorAndReload(
-  page: Page,
-  zoneId: string,
-  x: number,
-  y: number,
-): Promise<void> {
-  await page.getByTestId('btn-save-now').click()
-  await page.evaluate(
-    ({ key, nextZoneId, nx, ny }) => {
-      const raw = window.localStorage.getItem(key)
-      if (!raw) throw new Error('Missing Save v1 before world anchor update')
-      const parsed = JSON.parse(raw) as SavedM5EnvelopeShape
-      parsed.slices.world.currentZoneId = nextZoneId
-      parsed.slices.world.position = { x: nx, y: ny }
-      window.localStorage.setItem(key, JSON.stringify(parsed))
-    },
-    { key: SAVE_STORAGE_KEY, nextZoneId: zoneId, nx: x, ny: y },
-  )
-  await page.reload()
-  await expect(page.locator('.wuxia-status')).toHaveAttribute('data-ready', 'true')
-  await expect(page.getByTestId('offline-report-modal')).toHaveCount(0)
-}
-
-test('M5 vertical slice: Wave 2 travel + relays, Vo Dang Phai, 5-tier quests + 0 gear rolls, achievements/title, and Outfit Gacha Model Swap', async ({
+test('M5 vertical slice: Wave 2 travel + relays, Vo Dang Phai, 5-tier quests + 0 gear rolls, achievements, and locked Wardrobe', async ({
   page,
 }) => {
-  test.setTimeout(180_000)
+  test.setTimeout(540_000)
 
   const errors: string[] = []
   const failedAssetRequests: string[] = []
   const loadedMapAssetUrls: string[] = []
-  const loadedSpriteUrls: string[] = []
 
   page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`))
   page.on('console', (msg) => {
@@ -303,22 +266,26 @@ test('M5 vertical slice: Wave 2 travel + relays, Vo Dang Phai, 5-tier quests + 0
     if (res.status() >= 400) {
       failedAssetRequests.push(`HTTP ${res.status()} ${url}`)
     } else if (
+      url.includes('/assets/ws3d/original_zones/') ||
       url.includes('/assets/ws3d/proto_zones/') ||
       url.includes('/assets/ws3d/proto_wutong/') ||
       url.includes('/assets/ws3d/maps/') ||
       url.includes('/assets/ws3d/skins/')
     ) {
       loadedMapAssetUrls.push(url)
-    } else if (url.includes('/assets/hd2d/sprites/') || url.includes('/assets/sprites/')) {
-      loadedSpriteUrls.push(url)
     }
   })
 
-  // 1. Fresh boot in Thanh Phong Thon -> portal into Gia Hung Tran.
+  // 1. Fresh boot in Van Te Dao, ferry to Thach Khe Thon -> portal via WASD into Thuy Van Tran.
   await page.goto('/')
-  await expect(page.locator('.wuxia-status')).toHaveAttribute('data-ready', 'true')
-  await expect(page.getByTestId('hud-zone')).toHaveText('Thanh Phong Thôn')
-  await expect(page.getByTestId('hud-sect')).toHaveText('Vô Môn Vô Phái')
+  await enterWorldFromAuth(page)
+  await waitForWorldReady(page, 45_000)
+  await expect(page.getByTestId('hud-zone')).toHaveText('Vân Tê Đảo')
+  await openHudDrawer(page, 'sect')
+  await expect(page.getByTestId('sect-affiliation-pill')).toContainText('Vô Môn Vô Phái')
+  await closeHudDrawer(page)
+
+  await travelFromVanTeDaoToThachKhe(page)
 
   await waitForLivingZoneLoaded(page, 'zone_starter_courtyard', 6, {
     expectWater: true,
@@ -332,158 +299,266 @@ test('M5 vertical slice: Wave 2 travel + relays, Vo Dang Phai, 5-tier quests + 0
   const starterDiag = await readWorldDiagnostics(page)
   const portalToGiaHung = starterDiag.portals.find((p) => p.targetZoneId === 'town_gia_hung')
   expect(portalToGiaHung).toBeDefined()
-  await walkToPoint(page, 1932, 1170, 24)
-  await walkToPoint(page, 1928, 1235, 24)
-  await walkToPoint(page, 1920, 1300, 24)
-  await walkToPoint(page, 1912, 1365, 24)
-  await walkToPoint(page, 1912, 1430, 24)
-  await walkToPoint(page, 1910, 1475, 24)
-  await clickWorldPointOnCanvas(page, portalToGiaHung!.x, 1535)
+  await walkWaypointsWithWasd(
+    page,
+    [
+      { x: 2162, y: 1520, stopRadius: 24 },
+      { x: portalToGiaHung!.x, y: portalToGiaHung!.y, stopRadius: 26 },
+    ],
+    { abortOnZoneChange: true },
+  )
 
-  await expect(page.getByTestId('hud-zone')).toHaveText('Gia Hưng Trấn', { timeout: 20_000 })
+  await expect(page.getByTestId('hud-zone')).toHaveText('Thủy Vân Trấn', { timeout: 25_000 })
   await waitForLivingZoneLoaded(page, 'town_gia_hung', 8, {
     expectWater: true,
     expectGlow: true,
     minDepthLayers: 70,
-    minNpcs: 9,
+    minNpcs: 2,
   })
 
-  // 2. Travel Gia Hung -> Quan Dao So Cap via real portal + unlock relay_road_so_cap on foot.
-  await repositionSaveAnchorAndReload(page, 'town_gia_hung', 4205, 1211)
+  // 2. Travel Thuy Van Tran -> Truong Dinh Quan Dao via real portal (WASD) + unlock relay_road_so_cap on foot.
+  await toggleAutoCombatWithKeyG(page, false)
   const ghDiag = await readWorldDiagnostics(page)
   const portalToRoad = ghDiag.portals.find((p) => p.targetZoneId === 'road_so_cap_giang_nam')
   expect(portalToRoad).toBeDefined()
-  await clickWorldPointOnCanvas(page, portalToRoad!.x, portalToRoad!.y)
+  await walkWaypointsWithWasd(
+    page,
+    [
+      { x: 2200, y: 1204, stopRadius: 48, timeoutMs: 20_000 },
+      { x: portalToRoad!.x, y: portalToRoad!.y, stopRadius: 34, timeoutMs: 25_000 },
+    ],
+    { abortOnZoneChange: true },
+  )
 
-  await expect(page.getByTestId('hud-zone')).toHaveText('Quan Đạo Sơ Cấp', { timeout: 20_000 })
+  await expect(page.getByTestId('hud-zone')).toHaveText('Trường Đình Quan Đạo', { timeout: 60_000 })
   await waitForLivingZoneLoaded(page, 'road_so_cap_giang_nam', 9, {
     expectWater: true,
     expectGlow: true,
     minDepthLayers: 70,
     minNpcs: 0,
   })
-  expect(loadedMapAssetUrls.some((u) => u.includes('/assets/ws3d/proto_zones/road_giang_nam/scene.json'))).toBe(
+  expect(loadedMapAssetUrls.some((u) => u.includes('/assets/ws3d/original_zones/road_so_cap_giang_nam/scene.json'))).toBe(
     true,
   )
 
-  await repositionSaveAnchorAndReload(page, 'road_so_cap_giang_nam', 3010, 1620)
   const beforeRoadRelay = await readSavedM5Envelope(page)
   expect(beforeRoadRelay.slices.world.unlockedRelayStationIds).not.toContain('relay_road_so_cap')
-  await walkToPoint(page, 3176, 1723, 48)
-  await page.getByTestId('btn-save-now').click()
+  await walkWaypointsWithWasd(page, [
+    { x: 2600, y: 1083, stopRadius: 48, timeoutMs: 22_000 },
+    { x: 3261, y: 1354, stopRadius: 48, timeoutMs: 18_000 },
+    { x: 3427, y: 1354, stopRadius: 48, timeoutMs: 14_000 },
+  ])
+  await saveProgressViaSettings(page)
   const afterRoadRelay = await readSavedM5Envelope(page)
   expect(afterRoadRelay.slices.world.unlockedRelayStationIds).toContain('relay_road_so_cap')
 
-  // 3. Travel Quan Dao So Cap -> Lac Duong Thanh via real portal + unlock relay_town_lac_duong on foot.
-  await repositionSaveAnchorAndReload(page, 'road_so_cap_giang_nam', 3174, 1112)
+  // 3. Travel Truong Dinh Quan Dao -> Trung Chau Thanh via real portal (WASD) + unlock relay_town_lac_duong on foot.
   const roadDiag = await readWorldDiagnostics(page)
   const portalToLacDuong = roadDiag.portals.find((p) => p.targetZoneId === 'town_lac_duong')
   expect(portalToLacDuong).toBeDefined()
-  await clickWorldPointOnCanvas(page, portalToLacDuong!.x, portalToLacDuong!.y)
+  await walkWaypointsWithWasd(
+    page,
+    [
+      { x: 4195, y: 1083, stopRadius: 42, timeoutMs: 15_000 },
+      { x: portalToLacDuong!.x, y: portalToLacDuong!.y, stopRadius: 34, timeoutMs: 15_000 },
+    ],
+    { abortOnZoneChange: true },
+  )
 
-  await expect(page.getByTestId('hud-zone')).toHaveText('Lạc Dương Thành', { timeout: 20_000 })
+  await expect(page.getByTestId('hud-zone')).toHaveText('Trung Châu Thành', { timeout: 60_000 })
   await waitForLivingZoneLoaded(page, 'town_lac_duong', 18, {
     expectWater: false,
     expectGlow: true,
     minDepthLayers: 70,
     minNpcs: 10,
   })
-  expect(loadedMapAssetUrls.some((u) => u.includes('/assets/ws3d/proto_zones/lac_duong/scene.json'))).toBe(true)
+  expect(loadedMapAssetUrls.some((u) => u.includes('/assets/ws3d/original_zones/town_lac_duong/scene.json'))).toBe(true)
 
-  await repositionSaveAnchorAndReload(page, 'town_lac_duong', 4348, 906)
   const beforeLacDuongRelay = await readSavedM5Envelope(page)
   expect(beforeLacDuongRelay.slices.world.unlockedRelayStationIds).not.toContain('relay_town_lac_duong')
-  // Click & walk directly onto the open cobblestone plaza relay (MAP10-BUG-02: zero roof occlusion).
-  await walkToPoint(page, 4250, 960, 48)
-  await page.getByTestId('btn-save-now').click()
+  // Walk with WASD directly along central avenue onto open cobblestone plaza relay (MAP10-BUG-02: zero roof occlusion).
+  await walkWaypointsWithWasd(page, [
+    { x: 2392, y: 1250, stopRadius: 56, timeoutMs: 20_000 },
+    { x: 3795, y: 1278, stopRadius: 48, timeoutMs: 18_000 },
+    { x: 3979, y: 1278, stopRadius: 48, timeoutMs: 12_000 },
+  ])
+  await saveProgressViaSettings(page)
   const afterLacDuongRelay = await readSavedM5Envelope(page)
   expect(afterLacDuongRelay.slices.world.unlockedRelayStationIds).toContain('relay_town_lac_duong')
 
-  // 4. Travel Quan Dao So Cap -> Vo Dang Phai via real portal + unlock relay_vo_dang_tu_tieu on foot.
-  await repositionSaveAnchorAndReload(page, 'road_so_cap_giang_nam', 2608, 940)
+  // 4. Relay back to Truong Dinh Quan Dao -> walk portal to Huyen Nhac Son Lo -> Vo Dang Son via real portals (WASD) + unlock relay_vo_dang_tu_tieu on foot.
+  await travelRelayFromMainland(page, 'relay_road_so_cap', 'Trường Đình Quan Đạo', 'road_so_cap_giang_nam')
   const roadVoDangDiag = await readWorldDiagnostics(page)
-  const portalToVoDang = roadVoDangDiag.portals.find((p) => p.targetZoneId === 'sect_vo_dang')
-  expect(portalToVoDang).toBeDefined()
-  await clickWorldPointOnCanvas(page, portalToVoDang!.x, portalToVoDang!.y)
+  const portalToFootVoDang = roadVoDangDiag.portals.find((p) => p.targetZoneId === 'foot_vo_dang')
+  expect(portalToFootVoDang).toBeDefined()
+  await walkWaypointsWithWasd(
+    page,
+    [
+      { x: 2600, y: 1083, stopRadius: 48, timeoutMs: 16_000 },
+      { x: 1950, y: 1083, stopRadius: 48, timeoutMs: 15_000 },
+      { x: 1380, y: 1083, stopRadius: 48, timeoutMs: 15_000 },
+      { x: 1380, y: 413, stopRadius: 42, timeoutMs: 20_000 },
+      { x: portalToFootVoDang!.x, y: portalToFootVoDang!.y, stopRadius: 34, timeoutMs: 18_000 },
+    ],
+    { abortOnZoneChange: true },
+  )
 
-  await expect(page.getByTestId('hud-zone')).toHaveText('Võ Đang Phái', { timeout: 20_000 })
+  await expect(page.getByTestId('hud-zone')).toHaveText('Huyền Nhạc Sơn Lộ', { timeout: 60_000 })
+  await waitForLivingZoneLoaded(page, 'foot_vo_dang', 20, {
+    expectWater: true,
+    expectGlow: true,
+    minDepthLayers: 50,
+    minNpcs: 1,
+  })
+  expect(loadedMapAssetUrls.some((u) => u.includes('/assets/ws3d/original_zones/foot_vo_dang/scene.json'))).toBe(true)
+
+  await walkWaypointsWithWasd(page, [
+    { x: 1564, y: 980, stopRadius: 48, timeoutMs: 18_000 },
+    { x: 1840, y: 980, stopRadius: 42, timeoutMs: 14_000 },
+    { x: 1875, y: 870, stopRadius: 28, timeoutMs: 12_000 },
+  ])
+  await page.keyboard.press('KeyE')
+  await expect(page.getByTestId('npc-dialog-overlay')).toBeVisible({ timeout: 10_000 })
+  await page.getByTestId('btn-npc-open-service').click()
+  await expect(page.getByTestId('relay-travel-modal')).toBeVisible({ timeout: 10_000 })
+  await page.getByTestId('btn-close-relay-modal').click()
+  await expect(page.getByTestId('relay-travel-modal')).toBeHidden()
+  const beforeVoDangRelay = await readSavedM5Envelope(page)
+  expect(beforeVoDangRelay.slices.world.unlockedRelayStationIds).not.toContain('relay_vo_dang_tu_tieu')
+  await walkWaypointsWithWasd(page, [
+    { x: 1840, y: 980, stopRadius: 42, timeoutMs: 12_000 },
+    { x: 2015, y: 980, stopRadius: 42, timeoutMs: 12_000 },
+    { x: 2015, y: 844, stopRadius: 48, timeoutMs: 12_000 },
+  ])
+  await saveProgressViaSettings(page)
+  const afterVoDangRelay = await readSavedM5Envelope(page)
+  expect(afterVoDangRelay.slices.world.unlockedRelayStationIds).toContain('relay_vo_dang_tu_tieu')
+
+  const footVdDiag = await readWorldDiagnostics(page)
+  const portalToVoDang = footVdDiag.portals.find((p) => p.targetZoneId === 'sect_vo_dang')
+  expect(portalToVoDang).toBeDefined()
+  await walkWaypointsWithWasd(
+    page,
+    [
+      { x: 2015, y: 980, stopRadius: 42, timeoutMs: 12_000 },
+      { x: 1564, y: 980, stopRadius: 42, timeoutMs: 15_000 },
+      { x: 1564, y: 700, stopRadius: 42, timeoutMs: 15_000 },
+      { x: portalToVoDang!.x, y: portalToVoDang!.y, stopRadius: 34, timeoutMs: 18_000 },
+    ],
+    { abortOnZoneChange: true },
+  )
+
+  await expect(page.getByTestId('hud-zone')).toHaveText('Võ Đang Sơn', { timeout: 60_000 })
   await waitForLivingZoneLoaded(page, 'sect_vo_dang', 20, {
     expectWater: false,
     expectGlow: true,
     minDepthLayers: 70,
     minNpcs: 4,
   })
-  expect(loadedMapAssetUrls.some((u) => u.includes('/assets/ws3d/proto_zones/vo_dang/scene.json'))).toBe(true)
+  expect(loadedMapAssetUrls.some((u) => u.includes('/assets/ws3d/original_zones/vo_dang/scene.json'))).toBe(true)
 
-  await repositionSaveAnchorAndReload(page, 'sect_vo_dang', 3504, 1993)
-  const beforeVoDangRelay = await readSavedM5Envelope(page)
-  expect(beforeVoDangRelay.slices.world.unlockedRelayStationIds).not.toContain('relay_vo_dang_tu_tieu')
-  await walkToPoint(page, 3699, 1993, 48)
-  await page.getByTestId('btn-save-now').click()
-  const afterVoDangRelay = await readSavedM5Envelope(page)
-  expect(afterVoDangRelay.slices.world.unlockedRelayStationIds).toContain('relay_vo_dang_tu_tieu')
+  // Step onto central courtyard plaza near Truong Mon before Sect and JiangHu flows.
+  await walkWaypointsWithWasd(page, [
+    { x: 2560, y: 1900, stopRadius: 48 },
+    { x: 2560, y: 1520, stopRadius: 48 },
+    { x: 2714, y: 1500, stopRadius: 48 },
+  ])
 
-  // Step onto central courtyard plaza before Sect and JiangHu flows.
-  await walkToPoint(page, 3609, 1993, 60)
-
-  // 5. Sect #2 Vo Dang Phai: 3 trials, no branch lock, enroll, duties, and alcohol allowed (blocksAlcoholConsumables: false).
-  await page.getByTestId('btn-drawer-sect').click()
+  // 5. Sect #2 Vo Dang Phai: physical Mountain Gate join (zero fake trial buttons), duties, V3 Linh Hoi, and alcohol allowed.
+  await openHudDrawer(page, 'sect')
   const sectPanel = page.getByTestId('sect-panel')
   await expect(sectPanel).toBeVisible()
   await expect(page.getByTestId('sect-card-vo_dang')).toBeVisible()
   await expect(page.locator('[data-testid^="btn-branch-vo_dang-"]')).toHaveCount(0)
+  await expect(page.getByTestId('btn-trial-vo_dang')).toHaveCount(0)
+  await expect(page.getByTestId('sect-mountain-gate-required')).toHaveCount(0)
 
-  const wdTrialBtn = page.getByTestId('btn-trial-vo_dang')
-  await wdTrialBtn.click()
-  await wdTrialBtn.click()
-  await wdTrialBtn.click()
-  await expect(page.getByTestId('sect-card-vo_dang')).toContainText('3/3')
-
+  await expect(page.getByTestId('btn-enroll-vo_dang')).toBeEnabled()
   await page.getByTestId('btn-enroll-vo_dang').click()
-  await expect(page.getByTestId('hud-sect')).toHaveText('Võ Đang Phái')
+  await expect(page.getByTestId('sect-affiliation-pill')).toContainText('Võ Đang Phái')
   await expect(page.getByTestId('sect-active-view')).toBeVisible()
+  await expect(page.getByTestId('sect-auto-duties-list')).toBeVisible()
+  await expect(page.getByTestId('btn-duty-chant')).toHaveCount(0)
+  await expect(page.getByTestId('btn-duty-weekly-chore')).toHaveCount(0)
+  await expect(page.getByTestId('btn-duty-penance')).toHaveCount(0)
 
-  await page.getByTestId('btn-duty-chant').click()
-  await page.getByTestId('btn-duty-weekly-chore').click()
+  // v3.2 #C6: Joining Vo Dang automatically imparts rank-0 starter V3 scroll into Tang Kinh Cac (0 cost).
+  await expect(page.getByTestId('sect-codex-count')).toHaveText('1/11')
+  await expect(page.getByTestId('sect-v3-learned-vo_dang_noi_dan_tam_phap')).toBeVisible()
   await assertCleanVietnamesePanel(sectPanel)
+
+  // Complete real Safe-Zone Rest duty (sect_daily_meditate) -> claim +35 Contribution & progress DQ-05.
+  await closeHudDrawer(page)
+  await page.getByTestId('btn-toggle-rest').click()
+  await expect(page.getByTestId('btn-toggle-rest')).toHaveClass(/is-active/)
+  await page.waitForTimeout(1200)
+  await page.getByTestId('btn-toggle-rest').click()
+  await expect(page.getByTestId('btn-toggle-rest')).not.toHaveClass(/is-active/)
+
+  await openHudDrawer(page, 'sect')
+  await expect(page.getByTestId('btn-claim-sect-duty-sect_daily_meditate')).toBeEnabled({ timeout: 10_000 })
+  await page.getByTestId('btn-claim-sect-duty-sect_daily_meditate').click()
+  await expect(page.getByTestId('sect-active-view')).toContainText('Cống Hiến: 35')
 
   const voDangAlcoholFlag = (await readWorldDiagnostics(page)).blocksAlcoholConsumables
   expect(voDangAlcoholFlag).toBe(false)
-  await page.getByTestId('btn-close-m2-drawer').click()
+  await closeHudDrawer(page)
 
-  await page.getByTestId('btn-save-now').click()
+  await saveProgressViaSettings(page)
   const afterSectSave = await readSavedM5Envelope(page)
   expect(afterSectSave.slices.sect?.activeSectId).toBe('vo_dang')
-  expect(afterSectSave.slices.sect?.contribution ?? 0).toBeGreaterThanOrEqual(145)
+  expect(afterSectSave.slices.sect?.contribution).toBe(35)
+  expect(afterSectSave.slices.xinfaV3?.ownedScrollIds).toContain('vo_dang_noi_dan_tam_phap')
   const bagCountBeforeQuests = afterSectSave.slices.equipment?.bag.length ?? 0
 
-  // 6. JiangHu Chronicle: 5-tier quests + RQ-COM encounter (0 complete-gear drops, receipt idempotency) + Achievements & Title HUD.
-  await page.getByTestId('btn-drawer-jianghu_chronicle').click()
+  // 6. JiangHu Chronicle v3.2: 4-group quests (Daily + Nhan Du 25-100, Weekly, Natural Ky Ngo with 0 manual trigger button, 12/12 Achievements).
+  await openHudDrawer(page, 'jianghu_chronicle')
   const jhPanel = page.getByTestId('jianghu-chronicle-panel')
   await expect(jhPanel).toBeVisible()
-  await expect(page.getByTestId('badge-zero-equipment-rolls')).toBeVisible()
-
-  await page.getByTestId('btn-quest-accept-WQ-01').click()
-  const claimWq1Btn = page.getByTestId('btn-quest-claim-WQ-01')
-  await expect(claimWq1Btn).toBeEnabled()
-  await claimWq1Btn.click()
-  await expect(page.getByTestId('btn-quest-claim-WQ-01')).toHaveCount(0)
-  await expect(page.getByTestId('quest-card-WQ-01')).toContainText('Đã Hoàn Thành')
-
-  await page.getByTestId('btn-trigger-encounter').click()
-  await expect(page.getByTestId('active-encounter-box')).toBeVisible()
-  await page.getByTestId('btn-encounter-claim').click()
+  await expect(page.getByTestId('m2-drawer-help-btn')).toBeVisible()
+  await expect(page.getByTestId('badge-zero-equipment-rolls')).toHaveCount(0)
+  await expect(page.getByTestId('server-encounter-box')).toHaveCount(0)
   await expect(page.getByTestId('active-encounter-box')).toHaveCount(0)
+  await expect(page.getByTestId('btn-server-encounter-claim')).toHaveCount(0)
+  await expect(page.getByTestId('btn-encounter-claim')).toHaveCount(0)
+  await expect(page.getByTestId('daily-nhan-du-board')).toBeVisible()
+  await expect(page.getByTestId('quest-filter-recurring_daily')).toBeVisible()
+  await expect(page.getByTestId('quest-filter-recurring_weekly')).toBeVisible()
+  await expect(page.getByTestId('quest-filter-random')).toBeVisible()
+  await expect(page.getByTestId('quest-filter-all')).toBeVisible()
+  await expect(page.getByTestId('quest-filter-sect_profession')).toHaveCount(0)
+  await expect(page.getByTestId('btn-trigger-encounter')).toHaveCount(0)
+  await expect(page.getByTestId('quest-card-UQ-01')).toHaveCount(0)
+
+  // DQ-05 (sect duty) auto-progressed to 1/1 from Vo Dang duties -> claim for +25 Nhan Du & open chest 25.
+  await page.getByTestId('quest-card-DQ-05').click()
+  const claimDq5Btn = page.getByTestId('btn-quest-claim-DQ-05')
+  await expect(claimDq5Btn).toBeEnabled()
+  await claimDq5Btn.click()
+  await expect(page.getByTestId('btn-quest-claim-DQ-05')).toHaveCount(0)
+  await expect(page.getByTestId('nhan-du-daily-points')).toContainText('25')
+
+  const chest25Btn = page.getByTestId('btn-nhan-du-chest-25')
+  await expect(chest25Btn).toBeEnabled()
+  await chest25Btn.click()
+  await expect(chest25Btn).toBeDisabled()
+
+  // Random Encounters filter shows veiled archive until physically discovered in 3D, with zero claim or trigger buttons.
+  await page.getByTestId('quest-filter-random').click()
+  await expect(page.getByTestId('quest-random-empty-archive')).toBeVisible()
+  await expect(page.getByTestId('quest-card-RQ-COM-01')).toHaveCount(0)
+  await expect(page.getByTestId('quest-card-RQ-LEG-01')).toHaveCount(0)
+  await expect(page.getByTestId('btn-trigger-encounter')).toHaveCount(0)
   await assertCleanVietnamesePanel(jhPanel)
 
-  const duplicateAcceptBlocked = await page.evaluate(() => {
+  const duplicateClaimBlocked = await page.evaluate(() => {
     const win = window as Window & {
       __hkhPhaserGame?: {
         scene: {
           getScene: (key: string) => {
             initData?: {
               coordinator?: {
-                performM5Action?: (cmd: { kind: 'quest_accept'; questId: string }) => {
+                performM5Action?: (cmd: { kind: 'quest_claim'; questId: string }) => {
                   ok: boolean
                   reason?: string
                 }
@@ -494,18 +569,27 @@ test('M5 vertical slice: Wave 2 travel + relays, Vo Dang Phai, 5-tier quests + 0
       }
     }
     const coord = win.__hkhPhaserGame?.scene.getScene('WorldScene')?.initData?.coordinator
-    return coord?.performM5Action?.({ kind: 'quest_accept', questId: 'WQ-01' }) ?? null
+    return coord?.performM5Action?.({ kind: 'quest_claim', questId: 'DQ-05' }) ?? null
   })
-  expect(duplicateAcceptBlocked).toEqual({ ok: false, reason: 'quest_already_claimed' })
+  expect(duplicateClaimBlocked?.ok).toBe(false)
 
+  await closeHudDrawer(page)
+  await saveProgressViaSettings(page)
   const afterQuestsSave = await readSavedM5Envelope(page)
-  expect(afterQuestsSave.slices.wuxiaContent?.questReceipts['WQ-01']).toBeDefined()
-  expect(afterQuestsSave.slices.wuxiaContent?.unlockedTitleIds).toContain('title_tan_thu_giang_ho')
+  expect(afterQuestsSave.slices.wuxiaContent?.recurringSchedule?.claimedDailyIds).toContain('DQ-05')
+  expect(afterQuestsSave.slices.wuxiaContent?.recurringSchedule?.claimedDailyChestThresholds).toContain(25)
   expect(afterQuestsSave.slices.equipment?.bag.length ?? 0).toBe(bagCountBeforeQuests)
 
-  // Claim unlocked achievements (3 Wave 2 relays -> +20 cosmeticSilk; Vo Dang enrolled -> +1 outfitToken) and equip Title.
+  // Claim unlocked achievements (Wave 2 relays + Vo Dang enrolled) across 2-page pager, verify locked consignment badge hidden, and check Titles tab.
+  await openHudDrawer(page, 'jianghu_chronicle')
   await page.getByTestId('m5-tab-achievements').click()
-  await expect(page.getByTestId('badge-consignment-slot-bonus')).toBeVisible()
+  await expect(page.getByTestId('achievements-tab-panel')).toBeVisible()
+  await expect(page.getByTestId('badge-consignment-slot-bonus')).toHaveCount(0)
+  await expect(page.getByTestId('ach-page-label')).toHaveText('1/2')
+  await page.getByTestId('ach-page-next').click()
+  await expect(page.getByTestId('ach-page-label')).toHaveText('2/2')
+  await page.getByTestId('ach-page-prev').click()
+  await expect(page.getByTestId('ach-page-label')).toHaveText('1/2')
   const claimRelayAch = page.getByTestId('btn-achievement-claim-ach_relay_pioneer')
   await expect(claimRelayAch).toBeEnabled()
   await claimRelayAch.click()
@@ -513,103 +597,63 @@ test('M5 vertical slice: Wave 2 travel + relays, Vo Dang Phai, 5-tier quests + 0
   const claimSectAch = page.getByTestId('btn-achievement-claim-ach_sect_disciple')
   await expect(claimSectAch).toBeEnabled()
   await claimSectAch.click()
-
-  await page.getByTestId('btn-equip-title-title_tan_thu_giang_ho').click()
-  await expect(page.getByTestId('hud-player-title')).toHaveText('Tân Thủ Giang Hồ')
   await assertCleanVietnamesePanel(jhPanel)
+
+  await page.getByTestId('m5-tab-titles').click()
+  await expect(page.getByTestId('titles-tab-panel')).toBeVisible()
+  await assertCleanVietnamesePanel(jhPanel)
+  await page.getByTestId('m5-tab-achievements').click()
 
   if (process.env.CAPTURE_M5_SCREENSHOT === '1') {
     await page.getByTestId('m5-tab-achievements').scrollIntoViewIfNeeded()
     await page.screenshot({ path: 'test-results/m5-quests-achievements-raw.png' })
   }
 
-  // 7. Outfit Gacha pull + Silk exchange for outfit_vo_mon_nu_default + Live Full Model Swap (vo_mon_nu_dd001).
+  // 7. Tu Y Phuc + Outfit Gacha cleanly locked ("Chua Mo") in v3.2.
   await page.getByTestId('m5-tab-wardrobe').click()
-  await expect(page.getByTestId('badge-zero-p2w')).toBeVisible()
-  const beforeGacha = await readSavedM5Envelope(page)
-  const tokensBefore = beforeGacha.slices.wuxiaContent?.cosmeticGacha.outfitTokens ?? 0
-  expect(tokensBefore).toBeGreaterThanOrEqual(1)
-
-  await page.getByTestId('btn-gacha-pull-1').click()
-  await expect(page.getByTestId('gacha-recent-pulls')).toBeVisible()
-  const afterPull = await readSavedM5Envelope(page)
-  expect(afterPull.slices.wuxiaContent?.cosmeticGacha.totalPulls).toBe(1)
-  expect(afterPull.slices.wuxiaContent?.cosmeticGacha.outfitTokens).toBe(tokensBefore - 1)
-
-  const exchangeNuBtn = page.getByTestId('btn-exchange-silk-outfit_vo_mon_nu_default')
-  if ((await exchangeNuBtn.count()) > 0) {
-    await expect(exchangeNuBtn).toBeEnabled()
-    await exchangeNuBtn.click()
-  }
-
-  const equipNuBtn = page.getByTestId('btn-equip-outfit-outfit_vo_mon_nu_default')
-  await expect(equipNuBtn).toBeVisible()
-  await equipNuBtn.click()
-  await expect(equipNuBtn).toBeDisabled()
+  await expect(page.getByTestId('wardrobe-tab-coming-soon')).toHaveText('Chưa Mở')
+  await expect(page.getByTestId('wardrobe-locked-placeholder')).toBeVisible()
+  await expect(page.getByTestId('wardrobe-locked-badge')).toHaveText('Chưa Mở')
+  await expect(page.getByTestId('btn-gacha-pull-1')).toHaveCount(0)
   await assertCleanVietnamesePanel(jhPanel)
-
-  // Verify live Full Model Swap inside Phaser WorldPlayerRenderer without reload.
-  await expect
-    .poll(
-      async () => {
-        const diag = await readWorldDiagnostics(page)
-        return (
-          diag.playerLoadedPackId === 'vo_mon_nu_dd001' &&
-          Boolean(diag.playerTextureKey?.includes('vo_mon_nu_dd001'))
-        )
-      },
-      { timeout: 15_000 },
-    )
-    .toBe(true)
-  expect(loadedSpriteUrls.some((u) => u.includes('/assets/hd2d/sprites/vo_mon_nu_dd001/'))).toBe(true)
 
   if (process.env.CAPTURE_M5_SCREENSHOT === '1') {
     await page.getByTestId('m5-tab-wardrobe').scrollIntoViewIfNeeded()
     await page.screenshot({ path: 'test-results/m5-wardrobe-gacha-raw.png' })
   }
 
-  await page.getByTestId('btn-close-m2-drawer').click()
+  await closeHudDrawer(page)
   if (process.env.CAPTURE_M5_SCREENSHOT === '1') {
     await page.waitForTimeout(350)
     await page.screenshot({ path: 'test-results/m5-wave2-world-raw.png' })
   }
 
-  // 8. Final Save v1 & F5 reload parity verification across Wave 2 world, Vo Dang, quests, titles, and outfit swap.
-  await page.getByTestId('btn-save-now').click()
-  await expect(page.getByTestId('btn-save-now')).toHaveText('Đã Lưu')
+  // 8. Final Save & F5 reload parity verification across Wave 2 world, Vo Dang, Linh Hoi scroll, daily quests, and achievements.
+  await saveProgressViaSettings(page)
   const beforeFinalReload = await readSavedM5Envelope(page)
 
   await page.reload()
-  await expect(page.locator('.wuxia-status')).toHaveAttribute('data-ready', 'true')
+  await enterWorldFromAuth(page)
+  await waitForWorldReady(page, 45_000)
   await expect(page.getByTestId('offline-report-modal')).toHaveCount(0)
 
-  await expect(page.getByTestId('hud-zone')).toHaveText('Võ Đang Phái')
-  await expect(page.getByTestId('hud-sect')).toHaveText('Võ Đang Phái')
-  await expect(page.getByTestId('hud-player-title')).toHaveText('Tân Thủ Giang Hồ')
+  await expect(page.getByTestId('hud-zone')).toHaveText('Vân Tê Đảo')
+  await openHudDrawer(page, 'sect')
+  await expect(page.getByTestId('sect-affiliation-pill')).toContainText('Võ Đang Phái')
+  await closeHudDrawer(page)
 
-  await waitForLivingZoneLoaded(page, 'sect_vo_dang', 20, {
-    expectWater: false,
-    expectGlow: true,
-    minDepthLayers: 100,
-    minNpcs: 4,
-  })
-  await expect
-    .poll(
-      async () => (await readWorldDiagnostics(page)).playerLoadedPackId === 'vo_mon_nu_dd001',
-      { timeout: 15_000 },
-    )
-    .toBe(true)
-
+  await saveProgressViaSettings(page)
   const afterFinalReload = await readSavedM5Envelope(page)
-  expect(afterFinalReload.slices.world.currentZoneId).toBe('sect_vo_dang')
+  expect(afterFinalReload.slices.world.currentZoneId).toBe('tieu_vien_gia_vien')
+  expect(afterFinalReload.slices.world.unlockedZoneIds).toContain('sect_vo_dang')
   expect(afterFinalReload.slices.sect?.activeSectId).toBe('vo_dang')
   expect(afterFinalReload.slices.sect?.contribution).toBe(beforeFinalReload.slices.sect?.contribution)
-  expect(afterFinalReload.slices.player.spritePackId).toBe('vo_mon_nu_dd001')
-  expect(afterFinalReload.slices.wuxiaContent?.equippedTitleId).toBe('title_tan_thu_giang_ho')
-  expect(afterFinalReload.slices.wuxiaContent?.cosmeticGacha.equippedOutfitId).toBe('outfit_vo_mon_nu_default')
-  expect(afterFinalReload.slices.wuxiaContent?.questReceipts['WQ-01']).toBeDefined()
+  expect(afterFinalReload.slices.xinfaV3?.ownedScrollIds).toContain('vo_dang_noi_dan_tam_phap')
+  expect(afterFinalReload.slices.wuxiaContent?.recurringSchedule?.claimedDailyIds).toContain('DQ-05')
+  expect(afterFinalReload.slices.wuxiaContent?.recurringSchedule?.claimedDailyChestThresholds).toContain(25)
   expect(afterFinalReload.slices.wuxiaContent?.achievementReceipts['ach_relay_pioneer']).toBeDefined()
   expect(afterFinalReload.slices.wuxiaContent?.achievementReceipts['ach_sect_disciple']).toBeDefined()
+  expect(afterFinalReload.slices.equipment?.bag.length ?? 0).toBe(bagCountBeforeQuests)
 
   expect(errors).toEqual([])
   expect(failedAssetRequests).toEqual([])

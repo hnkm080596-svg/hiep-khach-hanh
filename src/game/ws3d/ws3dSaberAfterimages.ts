@@ -4,7 +4,7 @@
 
 import * as THREE from 'three'
 import type { SkillVfxEvent } from '@/core/contracts/worldRuntime'
-import type { Ws3dAfterimageActorHandle } from './ws3dCelActorRenderer'
+import type { Ws3dAfterimageActorHandle } from './ws3dRig2dAfterimages'
 import type { Ws3dVfxAssetBank } from './ws3dVfxAssetBank'
 import type { Ws3dVfxPools } from './ws3dVfxPools'
 import type { ShaolinVfxDispatchContext } from './ws3dVfxShaolinBursts'
@@ -13,7 +13,11 @@ import {
   NHIEN_MOC_NHAT_THIEM_VANISH_SEC,
 } from './ws3dVfxShaolinSaberRecipes'
 
-export type HeroAfterimageSpawnerFn = (clipName: string, tintHex: number) => Ws3dAfterimageActorHandle | null
+export type HeroAfterimageSpawnerFn = (
+  clipName: string,
+  tintHex: number,
+  style?: 'afterimage' | 'phap_tuong',
+) => Ws3dAfterimageActorHandle | null
 
 const NOOP_RAYCAST = (): void => undefined
 const DIAG_OFFSET_RAD = 42 * (Math.PI / 180)
@@ -61,7 +65,7 @@ function createProgressiveXBeamMaterial(tex: THREE.Texture, colorHex: number, hd
   return new THREE.ShaderMaterial({
     uniforms: { uMap: { value: tex }, uColor: { value: new THREE.Color(colorHex).multiplyScalar(hdr) }, uOpacity: { value: 0 }, uReveal: { value: 0 } },
     vertexShader: X_BEAM_VERT, fragmentShader: X_BEAM_FRAG,
-    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.AdditiveBlending, toneMapped: false,
   })
 }
 
