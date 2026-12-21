@@ -81,16 +81,65 @@ export function createWorldKyNgoController(deps: {
     deps.hudStore.setKyNgoCombatTrialActive(Boolean(coord.getActiveKyNgoCombatTrial()))
   }
 
-  async function pollSpawn(): Promise<void> {
-    const coord = deps.getCoordinator()
-    if (!coord || pollInFlight || remoteSettlementInFlight) return
-    if (
+  function buildZoneUnlockFlagMap(zones: readonly { id: string; unlockStoryFlag?: string }[]): Record<string, string | undefined> {
+    const unlockFlagById: Record<string, string | undefined> = {}
+    for (const z of zones) {
+      if (z.unlockStoryFlag) unlockFlagById[z.id] = z.unlockStoryFlag
+    }
+    return unlockFlagById
+  }
+
+  function buildSixArtScoreMap(slices: ReturnType<SessionCoordinator['getDetachedSlices']>): Partial<Record<SixArtKey, number>> {
+    const sixArtScores: Partial<Record<SixArtKey, number>> = {}
+    for (const [k, entry] of Object.entries(slices.sixArtsHomestead?.sixArts ?? {})) {
+      if (entry && typeof entry.score === 'number') sixArtScores[k as SixArtKey] = entry.score
+    }
+    return sixArtScores
+  }
+
+  function isPollBlocked(coord: SessionCoordinator): boolean {
+    return (
       deps.hudStore.kyNgoModalOpen ||
       deps.hudStore.isKyNgoChallengeOpen ||
       Boolean(coord.getActiveKyNgoCombatTrial())
-    ) {
-      return
-    }
+    )
+  }
+
+  async function pollRemoteSpawn(
+    coord: SessionCoordinator,
+    kyNgoSnap: ReturnType<SessionCoordinator['getKyNgoSnapshot']>,
+    nowMs: number,
+  ): Promise<void> {
+    const slices = coord.getDetachedSlices()
+    const zones = deps.hudStore.travelZones
+    const res = await defaultKyNgoService.rollOrFetchSpawn({
+      worldMode: kyNgoSnap.worldMode,
+      slice: kyNgoSnap.slice,
+      userId: deps.hudStore.onlineUserId || 'guest',
+      nowMs,
+      currentZoneId: slices.world.currentZoneId,
+      availableZoneIds: zones.map((z) => z.id),
+      zoneUnlockFlagById: buildZoneUnlockFlagMap(zones),
+      storyFlags: slices.world.storyFlags,
+      clockState: resolveWorldClockState({
+        worldTimeOfDay01: slices.clock.worldTimeOfDay01,
+        worldDayCount: slices.clock.worldDayCount,
+      }),
+      weather: deps.getPhaserHost()?.getSimulationEnvironmentState?.()?.weather ?? 'clear',
+      playerRealmId: slices.player.realmId,
+      selfCultivatedNeiLi: kyNgoSnap.layer0NeiLi,
+      sixArtScores: buildSixArtScoreMap(slices),
+      permanentFuYuan: kyNgoSnap.permanentFuYuan,
+      getSaveEnvelopeForCloudFlush: () => (coord.isSaveQuarantined() ? null : coord.saveNow()),
+    })
+    coord.syncRemoteKyNgoActiveSpawn(res.activeSpawn, kyNgoSnap.slice.nextRollEligibleAtMs)
+    syncProjection()
+  }
+
+  async function pollSpawn(): Promise<void> {
+    const coord = deps.getCoordinator()
+    if (!coord || pollInFlight || remoteSettlementInFlight) return
+    if (isPollBlocked(coord)) return
     const nowMs = coord.timeAuthority.now()
     if (lastPollMs >= 0 && nowMs >= lastPollMs && nowMs - lastPollMs < 10_000) return
     if (coord.shouldSkipKyNgoPoll?.()) return
@@ -106,38 +155,7 @@ export function createWorldKyNgoController(deps: {
         syncProjection()
         return
       }
-      const slices = coord.getDetachedSlices()
-      const zones = deps.hudStore.travelZones
-      const unlockFlagById: Record<string, string | undefined> = {}
-      for (const z of zones) {
-        if (z.unlockStoryFlag) unlockFlagById[z.id] = z.unlockStoryFlag
-      }
-      const sixArtScores: Partial<Record<SixArtKey, number>> = {}
-      for (const [k, entry] of Object.entries(slices.sixArtsHomestead?.sixArts ?? {})) {
-        if (entry && typeof entry.score === 'number') sixArtScores[k as SixArtKey] = entry.score
-      }
-      const res = await defaultKyNgoService.rollOrFetchSpawn({
-        worldMode: kyNgoSnap.worldMode,
-        slice: kyNgoSnap.slice,
-        userId: deps.hudStore.onlineUserId || 'guest',
-        nowMs,
-        currentZoneId: slices.world.currentZoneId,
-        availableZoneIds: zones.map((z) => z.id),
-        zoneUnlockFlagById: unlockFlagById,
-        storyFlags: slices.world.storyFlags,
-        clockState: resolveWorldClockState({
-          worldTimeOfDay01: slices.clock.worldTimeOfDay01,
-          worldDayCount: slices.clock.worldDayCount,
-        }),
-        weather: deps.getPhaserHost()?.getSimulationEnvironmentState?.()?.weather ?? 'clear',
-        playerRealmId: slices.player.realmId,
-        selfCultivatedNeiLi: kyNgoSnap.layer0NeiLi,
-        sixArtScores,
-        permanentFuYuan: kyNgoSnap.permanentFuYuan,
-        getSaveEnvelopeForCloudFlush: () => (coord.isSaveQuarantined() ? null : coord.saveNow()),
-      })
-      coord.syncRemoteKyNgoActiveSpawn(res.activeSpawn, kyNgoSnap.slice.nextRollEligibleAtMs)
-      syncProjection()
+      await pollRemoteSpawn(coord, kyNgoSnap, nowMs)
     } finally {
       pollInFlight = false
     }

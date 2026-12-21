@@ -393,6 +393,132 @@ function drawVolumetricGodRays(
   ctx.restore()
 }
 
+function drawColumnMistAura(
+  ctx: CanvasRenderingContext2D,
+  col: RainColumnInstance,
+  x: number,
+  headY: number,
+  tailY: number,
+  h: number,
+  colAlpha: number,
+  spineCenterY: number,
+): void {
+  const beamTop = Math.max(-24, tailY - col.pitch * 0.9)
+  const beamBot = Math.min(h + 24, headY + col.fontSize * 2.2)
+  const beamH = Math.max(40, beamBot - beamTop)
+  const beamMidY = beamTop + beamH * 0.52
+
+  ctx.save()
+  ctx.translate(x, beamMidY)
+  ctx.scale(col.fontSize * 1.15, beamH * 0.56)
+  const wideMist = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
+  wideMist.addColorStop(0, `rgba(246, 198, 86, ${(0.13 * colAlpha).toFixed(3)})`)
+  wideMist.addColorStop(0.45, `rgba(242, 186, 72, ${(0.065 * colAlpha).toFixed(3)})`)
+  wideMist.addColorStop(1, 'rgba(242, 186, 72, 0)')
+  ctx.fillStyle = wideMist
+  ctx.fillRect(-1.1, -1.1, 2.2, 2.2)
+  ctx.restore()
+
+  ctx.save()
+  ctx.translate(x, spineCenterY)
+  ctx.scale(col.fontSize * 0.56, Math.max(col.fontSize * 1.8, col.pitch * 2.8))
+  const innerSpine = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
+  innerSpine.addColorStop(0, `rgba(255, 244, 198, ${(0.18 * colAlpha).toFixed(3)})`)
+  innerSpine.addColorStop(0.48, `rgba(250, 212, 108, ${(0.08 * colAlpha).toFixed(3)})`)
+  innerSpine.addColorStop(1, 'rgba(248, 200, 88, 0)')
+  ctx.fillStyle = innerSpine
+  ctx.fillRect(-1.1, -1.1, 2.2, 2.2)
+  ctx.restore()
+}
+
+function drawColumnPulseHalo(
+  ctx: CanvasRenderingContext2D,
+  col: RainColumnInstance,
+  x: number,
+  pulsePos: number,
+  pulseY: number,
+  count: number,
+  h: number,
+  colAlpha: number,
+): void {
+  const inRange = pulsePos >= -0.8 && pulsePos <= count - 0.2 && pulseY >= -24 && pulseY <= h + 24
+  if (!inRange) return
+  ctx.save()
+  ctx.translate(x, pulseY)
+  ctx.scale(0.68, 1.35)
+  const haloR = col.fontSize * (col.isZenith ? 1.18 : 1.05)
+  const surgeHalo = ctx.createRadialGradient(0, 0, 0, 0, 0, haloR)
+  surgeHalo.addColorStop(0, `rgba(255, 246, 206, ${(0.24 * colAlpha).toFixed(3)})`)
+  surgeHalo.addColorStop(0.5, `rgba(246, 196, 84, ${(0.09 * colAlpha).toFixed(3)})`)
+  surgeHalo.addColorStop(1, 'rgba(246, 196, 84, 0)')
+  ctx.fillStyle = surgeHalo
+  ctx.fillRect(-haloR, -haloR, haloR * 2, haloR * 2)
+  ctx.restore()
+}
+
+function applyColumnGlyphStyle(
+  ctx: CanvasRenderingContext2D,
+  col: RainColumnInstance,
+  waveGlow: number,
+): void {
+  if (waveGlow > 0.65) {
+    ctx.fillStyle = '#fffef4'
+    ctx.shadowColor = 'rgba(255, 222, 118, 0.96)'
+    ctx.shadowBlur = col.fontSize * 0.44
+    return
+  }
+  if (waveGlow > 0.28) {
+    ctx.fillStyle = '#ffec9e'
+    ctx.shadowColor = 'rgba(248, 198, 86, 0.72)'
+    ctx.shadowBlur = col.fontSize * 0.24
+    return
+  }
+  ctx.fillStyle = col.depth === 'far' ? '#cfa048' : '#e6ba62'
+  ctx.shadowColor = 'rgba(220, 164, 58, 0.36)'
+  ctx.shadowBlur = col.depth === 'near' ? 5 : 2
+}
+
+function drawColumnGlyphs(
+  ctx: CanvasRenderingContext2D,
+  col: RainColumnInstance,
+  x: number,
+  headY: number,
+  h: number,
+  count: number,
+  pulsePos: number,
+  colAlpha: number,
+): void {
+  ctx.save()
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.font = `400 ${col.fontSize.toFixed(1)}px ${FONT_STACK}`
+  const strokeOutline = col.depth !== 'far'
+  const baseFloor = col.depth === 'far' ? 0.22 : 0.28
+
+  for (let i = 0; i < count; i++) {
+    const wy = headY - i * col.pitch
+    if (wy < -30 || wy > h + 30) continue
+    const word = col.words[i]!
+    const dist = i - pulsePos
+    const sigma = dist >= 0 ? 0.68 : 1.55
+    const waveGlow = Math.exp(-(dist * dist) / (2 * sigma * sigma))
+    const wordAlpha = Math.min(1, colAlpha * (baseFloor + 0.86 * waveGlow))
+
+    ctx.globalAlpha = wordAlpha
+    if (strokeOutline) {
+      ctx.shadowBlur = 0
+      ctx.strokeStyle = 'rgba(8, 12, 14, 0.62)'
+      ctx.lineWidth = col.depth === 'near' ? 2.2 : 1.5
+      ctx.lineJoin = 'round'
+      ctx.strokeText(word, x, wy)
+    }
+
+    applyColumnGlyphStyle(ctx, col, waveGlow)
+    ctx.fillText(word, x, wy)
+  }
+  ctx.restore()
+}
+
 function drawColumnStream(
   ctx: CanvasRenderingContext2D,
   col: RainColumnInstance,
@@ -421,91 +547,12 @@ function drawColumnStream(
   // Soft diffused golden vertical mist aura behind the column tracking the ascending light pulse.
   ctx.save()
   ctx.globalCompositeOperation = 'lighter'
-
-  const beamTop = Math.max(-24, tailY - col.pitch * 0.9)
-  const beamBot = Math.min(h + 24, headY + col.fontSize * 2.2)
-  const beamH = Math.max(40, beamBot - beamTop)
-  const beamMidY = beamTop + beamH * 0.52
-
-  ctx.save()
-  ctx.translate(x, beamMidY)
-  ctx.scale(col.fontSize * 1.15, beamH * 0.56)
-  const wideMist = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
-  wideMist.addColorStop(0, `rgba(246, 198, 86, ${(0.13 * colAlpha).toFixed(3)})`)
-  wideMist.addColorStop(0.45, `rgba(242, 186, 72, ${(0.065 * colAlpha).toFixed(3)})`)
-  wideMist.addColorStop(1, 'rgba(242, 186, 72, 0)')
-  ctx.fillStyle = wideMist
-  ctx.fillRect(-1.1, -1.1, 2.2, 2.2)
-  ctx.restore()
-
-  ctx.save()
-  ctx.translate(x, spineCenterY)
-  ctx.scale(col.fontSize * 0.56, Math.max(col.fontSize * 1.8, col.pitch * 2.8))
-  const innerSpine = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
-  innerSpine.addColorStop(0, `rgba(255, 244, 198, ${(0.18 * colAlpha).toFixed(3)})`)
-  innerSpine.addColorStop(0.48, `rgba(250, 212, 108, ${(0.08 * colAlpha).toFixed(3)})`)
-  innerSpine.addColorStop(1, 'rgba(248, 200, 88, 0)')
-  ctx.fillStyle = innerSpine
-  ctx.fillRect(-1.1, -1.1, 2.2, 2.2)
-  ctx.restore()
-
-  if (pulsePos >= -0.8 && pulsePos <= count - 0.2 && pulseY >= -24 && pulseY <= h + 24) {
-    ctx.save()
-    ctx.translate(x, pulseY)
-    ctx.scale(0.68, 1.35)
-    const haloR = col.fontSize * (col.isZenith ? 1.18 : 1.05)
-    const surgeHalo = ctx.createRadialGradient(0, 0, 0, 0, 0, haloR)
-    surgeHalo.addColorStop(0, `rgba(255, 246, 206, ${(0.24 * colAlpha).toFixed(3)})`)
-    surgeHalo.addColorStop(0.5, `rgba(246, 196, 84, ${(0.09 * colAlpha).toFixed(3)})`)
-    surgeHalo.addColorStop(1, 'rgba(246, 196, 84, 0)')
-    ctx.fillStyle = surgeHalo
-    ctx.fillRect(-haloR, -haloR, haloR * 2, haloR * 2)
-    ctx.restore()
-  }
+  drawColumnMistAura(ctx, col, x, headY, tailY, h, colAlpha, spineCenterY)
+  drawColumnPulseHalo(ctx, col, x, pulsePos, pulseY, count, h, colAlpha)
   ctx.restore()
 
   // Crisp Vietnamese UTM OngDoGia glyphs illuminated dynamically by the rising upward pulse.
-  ctx.save()
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.font = `400 ${col.fontSize.toFixed(1)}px ${FONT_STACK}`
-  const strokeOutline = col.depth !== 'far'
-  const baseFloor = col.depth === 'far' ? 0.22 : 0.28
-
-  for (let i = 0; i < count; i++) {
-    const wy = headY - i * col.pitch
-    if (wy < -30 || wy > h + 30) continue
-    const word = col.words[i]!
-    const dist = i - pulsePos
-    const sigma = dist >= 0 ? 0.68 : 1.55
-    const waveGlow = Math.exp(-(dist * dist) / (2 * sigma * sigma))
-    const wordAlpha = Math.min(1, colAlpha * (baseFloor + 0.86 * waveGlow))
-
-    ctx.globalAlpha = wordAlpha
-    if (strokeOutline) {
-      ctx.shadowBlur = 0
-      ctx.strokeStyle = 'rgba(8, 12, 14, 0.62)'
-      ctx.lineWidth = col.depth === 'near' ? 2.2 : 1.5
-      ctx.lineJoin = 'round'
-      ctx.strokeText(word, x, wy)
-    }
-
-    if (waveGlow > 0.65) {
-      ctx.fillStyle = '#fffef4'
-      ctx.shadowColor = 'rgba(255, 222, 118, 0.96)'
-      ctx.shadowBlur = col.fontSize * 0.44
-    } else if (waveGlow > 0.28) {
-      ctx.fillStyle = '#ffec9e'
-      ctx.shadowColor = 'rgba(248, 198, 86, 0.72)'
-      ctx.shadowBlur = col.fontSize * 0.24
-    } else {
-      ctx.fillStyle = col.depth === 'far' ? '#cfa048' : '#e6ba62'
-      ctx.shadowColor = 'rgba(220, 164, 58, 0.36)'
-      ctx.shadowBlur = col.depth === 'near' ? 5 : 2
-    }
-    ctx.fillText(word, x, wy)
-  }
-  ctx.restore()
+  drawColumnGlyphs(ctx, col, x, headY, h, count, pulsePos, colAlpha)
 }
 
 function drawDustLayer(ctx: CanvasRenderingContext2D, state: HonNguyenRainState, frontOnly: boolean, timeSec: number): void {

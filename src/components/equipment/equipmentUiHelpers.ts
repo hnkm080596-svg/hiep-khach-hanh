@@ -378,19 +378,10 @@ function collectSlotStatsV3(
   }
 }
 
-export function summarizeEquippedStatsV3(
-  equipment: EquipmentSlice,
-  bareHandContext?: { readonly quyenMastery?: number; readonly selfTiLi?: number; readonly selfNeiLi?: number },
-): readonly V3StatDisplayRow[] {
-  const totals = new Map<string, { kind: 'flat' | 'pct'; value: number }>()
-  const entries: EquippedMineralAndPassiveEntry[] = []
-  if (!equipment.equipped.weapon) {
-    const bareWeiLi = resolveBareHandWeaponFallback(bareHandContext).weaponWeiLi
-    if (bareWeiLi > 0) accumulateEquippedV3Entry(totals, 'weaponWeiLi', 'flat', bareWeiLi)
-  }
-  for (const slotId of SOCKETABLE_COMBAT_SLOTS) {
-    collectSlotStatsV3(slotId, equipment, totals, entries)
-  }
+function accumulateLayer2Contributions(
+  totals: Map<string, { kind: 'flat' | 'pct'; value: number }>,
+  entries: readonly EquippedMineralAndPassiveEntry[],
+): void {
   for (const contrib of buildBlueprintAndMineralLayer2Contributions(entries)) {
     for (const [k, v] of Object.entries(contrib.flatStats ?? {})) {
       if (typeof v === 'number') accumulateEquippedV3Entry(totals, k, 'flat', v)
@@ -404,11 +395,31 @@ export function summarizeEquippedStatsV3(
       }
     }
   }
-  const mountTier = resolveMountState(equipment).tier
-  const mountSpeed = getMountMoveSpeedBonusByTier(mountTier)
-  if (mountSpeed > 0) {
-    accumulateEquippedV3Entry(totals, 'mountMoveSpeedBonus', 'pct', mountSpeed)
+}
+
+function accumulateMountSpeedBonus(
+  totals: Map<string, { kind: 'flat' | 'pct'; value: number }>,
+  equipment: EquipmentSlice,
+): void {
+  const mountSpeed = getMountMoveSpeedBonusByTier(resolveMountState(equipment).tier)
+  if (mountSpeed > 0) accumulateEquippedV3Entry(totals, 'mountMoveSpeedBonus', 'pct', mountSpeed)
+}
+
+export function summarizeEquippedStatsV3(
+  equipment: EquipmentSlice,
+  bareHandContext?: { readonly quyenMastery?: number; readonly selfTiLi?: number; readonly selfNeiLi?: number },
+): readonly V3StatDisplayRow[] {
+  const totals = new Map<string, { kind: 'flat' | 'pct'; value: number }>()
+  const entries: EquippedMineralAndPassiveEntry[] = []
+  if (!equipment.equipped.weapon) {
+    const bareWeiLi = resolveBareHandWeaponFallback(bareHandContext).weaponWeiLi
+    if (bareWeiLi > 0) accumulateEquippedV3Entry(totals, 'weaponWeiLi', 'flat', bareWeiLi)
   }
+  for (const slotId of SOCKETABLE_COMBAT_SLOTS) {
+    collectSlotStatsV3(slotId, equipment, totals, entries)
+  }
+  accumulateLayer2Contributions(totals, entries)
+  accumulateMountSpeedBonus(totals, equipment)
   return [...totals.entries()]
     .map(([statKey, entry]) => ({
       statKey,

@@ -132,22 +132,26 @@ function validateOptionalSliceEntry(
   return res
 }
 
-function validateSaveSlicesBundle(rawSlices: SaveV1SlicesBundle): {
-  readonly ok: boolean
-  readonly bundle?: SaveV1SlicesBundle
-  readonly errors: readonly string[]
-} {
-  const clockRes = clockSliceValidator.validate(rawSlices.clock)
-  const playerRes = playerSliceValidator.validate(rawSlices.player)
-  const worldRes = worldSliceValidator.validate(rawSlices.world)
-  const combatRes = combatSliceValidator.validate(rawSlices.combat)
+function validateXinfaSliceWithOrigin(
+  rawVal: unknown,
+  optionalOut: Record<string, unknown>,
+  playerRes: { readonly ok: boolean; readonly value?: { readonly originId?: string } },
+  errors: string[],
+): void {
+  const parsedEquipment = optionalOut.equipment as ReturnType<typeof createDefaultEquipmentSlice> | undefined
+  const originBasicSkillId = parsedEquipment?.equipped.weapon
+    ? getOriginStarterKit(playerRes.value?.originId ?? DEFAULT_ORIGIN_ID).autoSkillId
+    : DEFAULT_STARTER_BASIC_SKILL_ID
+  const xinfaRes = validateXinfaV3Slice(rawVal, originBasicSkillId)
+  if (!xinfaRes.ok) errors.push(...xinfaRes.errors)
+  else if (xinfaRes.value !== undefined) optionalOut.xinfaV3 = xinfaRes.value
+}
 
-  const errors: string[] = [
-    ...clockRes.errors,
-    ...playerRes.errors,
-    ...worldRes.errors,
-    ...combatRes.errors,
-  ]
+function validateOptionalSlices(
+  rawSlices: SaveV1SlicesBundle,
+  playerRes: { readonly ok: boolean; readonly value?: { readonly originId?: string } },
+  errors: string[],
+): Record<string, unknown> {
   const optionalOut: Record<string, unknown> = {}
   const state = { equipmentReset: false }
   const optValidators = [
@@ -165,13 +169,7 @@ function validateSaveSlicesBundle(rawSlices: SaveV1SlicesBundle): {
     const rawVal = rawSlices[key]
     if (rawVal === undefined) continue
     if (key === 'xinfaV3') {
-      const parsedEquipment = optionalOut.equipment as ReturnType<typeof createDefaultEquipmentSlice> | undefined
-      const originBasicSkillId = parsedEquipment?.equipped.weapon
-        ? getOriginStarterKit(playerRes.value?.originId ?? DEFAULT_ORIGIN_ID).autoSkillId
-        : DEFAULT_STARTER_BASIC_SKILL_ID
-      const xinfaRes = validateXinfaV3Slice(rawVal, originBasicSkillId)
-      if (!xinfaRes.ok) errors.push(...xinfaRes.errors)
-      else if (xinfaRes.value !== undefined) optionalOut[key] = xinfaRes.value
+      validateXinfaSliceWithOrigin(rawVal, optionalOut, playerRes, errors)
       continue
     }
     const res = validateOptionalSliceEntry(key, rawVal, validator as SaveSliceValidator<unknown>, state)
@@ -181,6 +179,14 @@ function validateSaveSlicesBundle(rawSlices: SaveV1SlicesBundle): {
   if (state.equipmentReset && 'equipmentV3' in optionalOut) {
     optionalOut.equipmentV3 = createInitialEquipmentV3State()
   }
+  return optionalOut
+}
+
+function reconcileValidatedSliceFields(
+  rawSlices: SaveV1SlicesBundle,
+  optionalOut: Record<string, unknown>,
+  playerRes: { readonly ok: boolean; readonly value?: { spritePackId?: string } },
+): void {
   if ('equipment' in optionalOut && 'unitStatsV3' in optionalOut) {
     const eq = optionalOut.equipment as ReturnType<typeof createDefaultEquipmentSlice>
     const stats = optionalOut.unitStatsV3 as UnitStatsLayer0State
@@ -194,6 +200,26 @@ function validateSaveSlicesBundle(rawSlices: SaveV1SlicesBundle): {
       optionalOut.wuxiaContent as SaveV1SlicesBundle['wuxiaContent'],
     )
   }
+}
+
+function validateSaveSlicesBundle(rawSlices: SaveV1SlicesBundle): {
+  readonly ok: boolean
+  readonly bundle?: SaveV1SlicesBundle
+  readonly errors: readonly string[]
+} {
+  const clockRes = clockSliceValidator.validate(rawSlices.clock)
+  const playerRes = playerSliceValidator.validate(rawSlices.player)
+  const worldRes = worldSliceValidator.validate(rawSlices.world)
+  const combatRes = combatSliceValidator.validate(rawSlices.combat)
+
+  const errors: string[] = [
+    ...clockRes.errors,
+    ...playerRes.errors,
+    ...worldRes.errors,
+    ...combatRes.errors,
+  ]
+  const optionalOut = validateOptionalSlices(rawSlices, playerRes, errors)
+  reconcileValidatedSliceFields(rawSlices, optionalOut, playerRes)
 
   if (errors.length > 0 || !clockRes.ok || !playerRes.ok || !worldRes.ok || !combatRes.ok) {
     return { ok: false, errors }

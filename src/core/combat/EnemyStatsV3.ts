@@ -292,6 +292,76 @@ function resolveEnemyRole(input: BuildV3EnemyStatsInput): EnemyArchetypeRole {
   return input.tier === 'elite' || input.tier === 'leader' ? 'elite_champion' : 'melee_bruiser'
 }
 
+const COMPACT_ENEMY_K_BY_REALM: Readonly<Record<string, number>> = {
+  postnatal: 110,
+  innate: 220,
+  grandmaster: 360,
+  great_grandmaster: 480,
+  martial_sovereign: 620,
+}
+
+function resolveCompactEnemyK(realmId: string): number {
+  return COMPACT_ENEMY_K_BY_REALM[realmId] ?? 800
+}
+
+function resolveElementalResistanceBoost(tier: BuildV3EnemyStatsInput['tier']): number {
+  if (tier === 'boss') return 25
+  if (tier === 'leader' || tier === 'elite') return 18
+  return 12
+}
+
+function buildEnemyElementalPowers(
+  elem: BuildV3EnemyStatsInput['element'],
+  attunement: number,
+  elemPowerBoost: number,
+): Pick<ResolvedCombatStats, 'woodPower' | 'firePower' | 'earthPower' | 'metalPower' | 'waterPower'> {
+  return {
+    woodPower: elem === 'wood' ? elemPowerBoost : attunement,
+    firePower: elem === 'fire' ? elemPowerBoost : attunement,
+    earthPower: elem === 'earth' ? elemPowerBoost : attunement,
+    metalPower: elem === 'metal' ? elemPowerBoost : attunement,
+    waterPower: elem === 'water' ? elemPowerBoost : attunement,
+  }
+}
+
+function buildEnemyElementalResistances(
+  elem: BuildV3EnemyStatsInput['element'],
+  uniformAuraRes: number,
+  elemResBoost: number,
+): Pick<ResolvedCombatStats, 'woodResistance' | 'fireResistance' | 'earthResistance' | 'metalResistance' | 'waterResistance'> {
+  return {
+    woodResistance: uniformAuraRes + (elem === 'wood' ? elemResBoost : 0),
+    fireResistance: uniformAuraRes + (elem === 'fire' ? elemResBoost : 0),
+    earthResistance: uniformAuraRes + (elem === 'earth' ? elemResBoost : 0),
+    metalResistance: uniformAuraRes + (elem === 'metal' ? elemResBoost : 0),
+    waterResistance: uniformAuraRes + (elem === 'water' ? elemResBoost : 0),
+  }
+}
+
+function buildEnemyHyperbolicRates(input: {
+  readonly armorRating: number
+  readonly vitality: number
+  readonly intelligence: number
+  readonly attunement: number
+  readonly compactEnemyK: number
+}): Pick<
+  ResolvedCombatStats,
+  | 'armorMitigationPercent'
+  | 'criticalAvoidance'
+  | 'critDamageReductionPercent'
+  | 'ailmentResistPercent'
+  | 'ailmentPotencyPercent'
+> {
+  const { armorRating, vitality, intelligence, attunement, compactEnemyK } = input
+  return {
+    armorMitigationPercent: clamp(computeHyperbolicRate(armorRating, 0.72, compactEnemyK), 0, 0.72),
+    criticalAvoidance: clamp(computeHyperbolicRate(vitality * 0.7, 0.4, compactEnemyK), 0, 0.45),
+    critDamageReductionPercent: clamp(computeHyperbolicRate(vitality * 0.7, 0.35, compactEnemyK), 0, 0.4),
+    ailmentResistPercent: clamp(computeHyperbolicRate(intelligence * 0.8, 0.65, compactEnemyK), 0, 0.7),
+    ailmentPotencyPercent: clamp(computeHyperbolicRate(attunement * 0.8, 1.0, compactEnemyK), 0, 1.2),
+  }
+}
+
 export function buildV3EnemyResolvedStats(input: BuildV3EnemyStatsInput): V3EnemyResolvedProfile {
   const band = REALM_ENEMY_SCALING_TABLE[input.realmId] ?? REALM_ENEMY_SCALING_TABLE.postnatal
   const roleMult = ARCHETYPE_MULTIPLIERS[resolveEnemyRole(input)]
@@ -312,23 +382,12 @@ export function buildV3EnemyResolvedStats(input: BuildV3EnemyStatsInput): V3Enem
   const intelligence = clamp(Math.round(attunement * 0.9), 10, 14_000)
   const speed = Math.max(10, Math.round((input.speedOverride ?? 96) * roleMult.speedMult * (1 + auraBonuses.speedBonusPct)))
   const zoneScale = buildZoneRatingScale(input.zoneTierIndex, DEFAULT_RATING_BASE_K)
-  const compactEnemyK: number =
-    input.realmId === 'postnatal'
-      ? 110
-      : input.realmId === 'innate'
-        ? 220
-        : input.realmId === 'grandmaster'
-          ? 360
-          : input.realmId === 'great_grandmaster'
-            ? 480
-            : input.realmId === 'martial_sovereign'
-              ? 620
-              : 800
+  const compactEnemyK = resolveCompactEnemyK(input.realmId)
   const armorRating = Math.max(0, defense * 1.25)
   const uniformAuraRes = auraBonuses.resistanceBonus
   const elem = input.element
   const elemPowerBoost = Math.round(attunement * 1.25)
-  const elemResBoost = input.tier === 'boss' ? 25 : input.tier === 'leader' || input.tier === 'elite' ? 18 : 12
+  const elemResBoost = resolveElementalResistanceBoost(input.tier)
 
   const stats: ResolvedCombatStats = {
     strength, dexterity, intelligence, attunement, vitality, maxHp, maxMp: Math.max(0, Math.round(120 + intelligence * 2)),
@@ -336,29 +395,17 @@ export function buildV3EnemyResolvedStats(input: BuildV3EnemyStatsInput): V3Enem
     hpRegenPerSecond: Math.max(0, Number((1 + vitality * 0.04).toFixed(2))),
     mpRegenPerSecond: Math.max(0, Number((3 + intelligence * 0.08).toFixed(2))),
     speed, moveSpeedMultiplier: clamp(1 + auraBonuses.speedBonusPct * 0.8, 0.5, 2.0), might, defense,
-    woodPower: elem === 'wood' ? elemPowerBoost : attunement,
-    firePower: elem === 'fire' ? elemPowerBoost : attunement,
-    earthPower: elem === 'earth' ? elemPowerBoost : attunement,
-    metalPower: elem === 'metal' ? elemPowerBoost : attunement,
-    waterPower: elem === 'water' ? elemPowerBoost : attunement,
+    ...buildEnemyElementalPowers(elem, attunement, elemPowerBoost),
     primordialPower: 0,
-    woodResistance: uniformAuraRes + (elem === 'wood' ? elemResBoost : 0),
-    fireResistance: uniformAuraRes + (elem === 'fire' ? elemResBoost : 0),
-    earthResistance: uniformAuraRes + (elem === 'earth' ? elemResBoost : 0),
-    metalResistance: uniformAuraRes + (elem === 'metal' ? elemResBoost : 0),
-    waterResistance: uniformAuraRes + (elem === 'water' ? elemResBoost : 0),
+    ...buildEnemyElementalResistances(elem, uniformAuraRes, elemResBoost),
     woodPenetration: 0, firePenetration: 0, earthPenetration: 0, metalPenetration: 0, waterPenetration: 0,
     accuracyRating: Math.round(dexterity * 1.4), evasionRating: Math.round(dexterity * 0.65), armorRating,
     critRating: Math.round(dexterity * 0.9), critDamageRating: Math.round(strength * 0.8),
     critAvoidanceRating: Math.round(vitality * 0.75), guardRating: Math.round(vitality * 0.65),
     ailmentResistRating: Math.round(intelligence * 0.9), ailmentPotencyRating: Math.round(attunement * 0.9),
-    armorMitigationPercent: clamp(computeHyperbolicRate(armorRating, 0.72, compactEnemyK), 0, 0.72),
+    ...buildEnemyHyperbolicRates({ armorRating, vitality, intelligence, attunement, compactEnemyK }),
     criticalRate: clamp(0.05 + roleMult.critBonus + auraBonuses.critRateBonus, 0, 0.75),
     criticalDamage: input.tier === 'boss' ? 1.7 : 1.5,
-    criticalAvoidance: clamp(computeHyperbolicRate(vitality * 0.7, 0.4, compactEnemyK), 0, 0.45),
-    critDamageReductionPercent: clamp(computeHyperbolicRate(vitality * 0.7, 0.35, compactEnemyK), 0, 0.4),
-    ailmentResistPercent: clamp(computeHyperbolicRate(intelligence * 0.8, 0.65, compactEnemyK), 0, 0.7),
-    ailmentPotencyPercent: clamp(computeHyperbolicRate(attunement * 0.8, 1.0, compactEnemyK), 0, 1.2),
     blockChance: input.tier === 'boss' ? 0.1 : 0.05, blockEffectiveness: 0.35,
     enduranceThreshold: Math.round(vitality * 0.5), endurancePercent: 0.2,
     manaShieldPercent: 0, wardBreakDamagePercent: 0, leechPercent: 0, healingEffectivenessPercent: 0,
