@@ -124,7 +124,7 @@ function resolveActivePulse(nowMs: number): NguKhiSpiralPulse | null {
 }
 
 function triggerOrganFlash(organId: OrganId): void {
-  const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now()
+  const nowMs = typeof performance !== 'undefined' ? performance.now() : 0
   activePulseOrganId = organId
   activePulseStartMs = nowMs
   flashingOrganId.value = organId

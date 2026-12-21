@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Right column (33%) of Luyen The panel (v3.6):
 // Anchored strictly to active progression frontier + merged 4-group grand total across all 5 chapters.
-// Generous inset padding keeps all typography clear of WuxiaCard's 15px 9-slice border frame.
+// Generous inset padding keeps all typography clear of the WuxiaCard 15px 9-slice border frame.
 
 import { computed, inject, onBeforeUnmount, onDeactivated, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
