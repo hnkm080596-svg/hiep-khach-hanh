@@ -57,6 +57,8 @@ describe('simulation: 300s @ 60Hz deterministic M1 combat soak', () => {
 
     // Boot canonical v3.4 Lv 1 Vo Gia starter build (fixed Origin Luc Can + starter weapon) and enter Thanh Phong Thon.
     session.startNewCharacter({ characterName: 'SoakTester', gender: 'male', originId: 'vo_gia' }, 1_700_000_000_000)
+    // Island departure requires boat travel to a harbor zone first.
+    expect(session.teleportViaBoat('town_gia_hung').ok).toBe(true)
     expect(session.teleportToZone(STARTER_ZONE_ID).ok).toBe(true)
 
     // Phase A (first 60s = 3,600 ticks): engage Moc Nhan dummy and rotate all 4 skills.
@@ -119,6 +121,8 @@ describe('simulation: 300s @ 60Hz deterministic M1 combat soak', () => {
           if (snap.player.hp >= snap.player.maxHp * 0.95 && snap.player.mp >= snap.player.maxMp * 0.95) {
             recoveringAtHome = false
             session.dispatchCommand({ kind: 'toggle_rest', active: false })
+            // Respawn lands on the home island; boat to a harbor zone before returning to the starter zone.
+            session.teleportViaBoat('town_gia_hung')
             session.teleportToZone(STARTER_ZONE_ID)
             session.dispatchCommand({ kind: 'toggle_auto_combat', enabled: true })
           } else if (!snap.player.isResting) {

@@ -169,12 +169,19 @@ function resolveKnockbackAngle(
   targetPos: WorldPoint,
   stage: SkillStageDeliverySpec,
   aimAngleRad: number,
+  targetFacingRad?: number,
 ): number {
   const isRadial = Boolean(stage.radialKnockback || (stage.radialKnockbackPx ?? 0) > 0)
   if (!isRadial || !originPos) return aimAngleRad
   const rdx = targetPos.x - originPos.x
   const rdy = targetPos.y - originPos.y
-  return rdx * rdx + rdy * rdy > 1e-4 ? Math.atan2(rdy, rdx) : aimAngleRad
+  if (rdx * rdx + rdy * rdy > 1e-4) return Math.atan2(rdy, rdx)
+  // Target is standing on the origin: push it back along its own approach direction
+  // (the enemy faces the player) instead of the caster aim angle.
+  if (typeof targetFacingRad === 'number' && Number.isFinite(targetFacingRad)) {
+    return Math.atan2(-Math.sin(targetFacingRad), -Math.cos(targetFacingRad))
+  }
+  return aimAngleRad
 }
 
 export function applyStageOnHitEffects(input: {
@@ -212,7 +219,13 @@ export function applyStageOnHitEffects(input: {
   }
   const kbPx = stage.radialKnockbackPx ?? stage.knockbackPx ?? 0
   if (kbPx > 0 && collisionWorld) {
-    const pushAngle = resolveKnockbackAngle(input.knockbackOrigin ?? player.position, target.position, stage, aimAngleRad)
+    const pushAngle = resolveKnockbackAngle(
+      input.knockbackOrigin ?? player.position,
+      target.position,
+      stage,
+      aimAngleRad,
+      target.aimAngleRad,
+    )
     timedStatuses.applyKnockback({ target, aimAngleRad: pushAngle, knockbackPx: kbPx, collisionWorld, meterSpace: stage.radialKnockbackPx !== undefined })
   }
   if ((stage.staggerSec ?? 0) > 0) {

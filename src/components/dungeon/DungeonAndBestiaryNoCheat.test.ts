@@ -211,7 +211,8 @@ describe('DungeonRunTab & BestiaryBossTab no-1-click enforcement + EscortAgencyM
     mounted.state.arenaSnapshot = arena.getSnapshot()
     await nextTick()
     expect(mounted.host.querySelector('[data-testid="dungeon-cleared-banner"]')).not.toBeNull()
-    expect(mounted.host.querySelector('[data-testid="dungeon-bonus-scroll-pill"]')).not.toBeNull()
+    // R10-A: the bonus Tan Tu scroll rolls only when the Stamina chest is claimed, not on victory.
+    expect(mounted.host.querySelector('[data-testid="dungeon-bonus-scroll-pill"]')).toBeNull()
     expect(mounted.host.querySelector('[data-testid="btn-dungeon-open-offers"]')).not.toBeNull()
 
     mounted.unmount()

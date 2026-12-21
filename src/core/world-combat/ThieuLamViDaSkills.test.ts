@@ -204,6 +204,9 @@ describe('Thieu Lam #2 Vi Da Phuc Ma Con (spear_staff, Pure Metal, Moving Spin C
   it('holds enemies during [2] Hoanh Tao spin and blasts all surrounding enemies radially outward ONLY on the final horizontal sweep (f50)', () => {
     const h = createViDaHarness({
       origin: { x: 1865, y: 1380 },
+      // Realistic melee stop distance so the 4 mobs hold their compass positions
+      // instead of walking onto the player origin during the 2.05s spin.
+      enemyAttackRangePx: 44,
       mobs: [
         { id: 'east', dx: 64, dy: 0 },
         { id: 'west', dx: -64, dy: 0 },

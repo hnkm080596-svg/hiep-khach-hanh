@@ -123,7 +123,8 @@ describe('simulation: 120s @ 60Hz deterministic M2 progression, equipment overha
     expect(session.upgradeHeartMethodNode('combat', 'thanh_phong_kiem_quyet', 'tpkq_node_pierce').ok).toBe(true)
     expect(session.upgradeHeartMethodNode('combat', 'thanh_phong_kiem_quyet', 'tpkq_node_p_edge').ok).toBe(true)
 
-    // Pillar 2: Body Refinement + Ngu Can Training WWM stamina law.
+    // Pillar 2: Body Refinement. P2 closed the legacy M2 Ngu Can training branch:
+    // execNguCanTraining is a permanent stub returning 'failed' with zero cost/gain.
     expect(session.advanceBodyRefinement().ok).toBe(true)
     const staminaBeforePractice = session.getDetachedSlices().player.staminaCurrent
     const practiceRes = session.runNguCanTraining('strength_stone', false)
@@ -132,9 +133,10 @@ describe('simulation: 120s @ 60Hz deterministic M2 progression, equipment overha
     expect(session.getDetachedSlices().player.staminaCurrent).toBe(staminaBeforePractice)
 
     const awardRes = session.runNguCanTraining('strength_stone', true)
-    expect(awardRes.status).toBe('awarded')
-    expect(awardRes.staminaDeducted).toBeGreaterThan(0)
-    expect(awardRes.statGained).toBeGreaterThan(0)
+    expect(awardRes.status).toBe('failed')
+    expect(awardRes.staminaDeducted).toBe(0)
+    expect(awardRes.statGained).toBe(0)
+    expect(session.getDetachedSlices().player.staminaCurrent).toBe(staminaBeforePractice)
 
     // Pillar 4: Equip Blueprint-forged & Mineral-infused gear + Linear Mount at Ma Phu + Realm Lock.
     expect(session.buyFromMerchant('shop_postnatal_weapon_iron_blade', 'soak_w1').ok).toBe(true)

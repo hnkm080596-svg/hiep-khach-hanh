@@ -429,8 +429,13 @@ describe('Wave 2A: Basic Con/Am Khi, F9 Dash Fix, and All 4 Than Phap Overhaul',
       incomingThreatOverride: { kind: 'melee_cone', origin: internal.enemies[0]!.position, aimAngleRad: Math.PI, radiusPx: 95, arcAngleDeg: 100 },
     })
     const dodgeSnap = h.getSnap(true)
-    expect(internal.playerActor.position.x).toBe(anchorX)
-    expect(internal.playerActor.position.y).toBe(anchorY)
+    // P3: Lang Ba now performs a real Cuu Cung sidestep inside the palace radius (<= 64px).
+    const dodgeShiftPx = Math.hypot(
+      internal.playerActor.position.x - anchorX,
+      internal.playerActor.position.y - anchorY,
+    )
+    expect(dodgeShiftPx).toBeGreaterThan(0)
+    expect(dodgeShiftPx).toBeLessThanOrEqual(64)
     expect(internal.playerActor.combatEntity.currentHp).toBe(hpBeforeDodge)
     expect(internal.playerActor.combatEntity.currentMp).toBeGreaterThan(mpBeforeDodge)
     expect(dodgeSnap.vfxEvents.some((e) => e.burstKind === 'lang_ba_micro_sidestep')).toBe(true)
@@ -441,7 +446,8 @@ describe('Wave 2A: Basic Con/Am Khi, F9 Dash Fix, and All 4 Than Phap Overhaul',
     const hpBeforeProj = internal.playerActor.combatEntity.currentHp
     const proj = h.runtime.projectiles.spawnHostileProjectile({
       ownerId: internal.enemies[0]!.id,
-      origin: { x: anchorX + 26, y: anchorY },
+      // Spawn relative to the post-sidestep position so the bolt still crosses the hero.
+      origin: { x: internal.playerActor.position.x + 26, y: internal.playerActor.position.y },
       aimAngleRad: Math.PI,
       speedPxPerSec: 320,
       radiusPx: 14,

@@ -97,6 +97,8 @@ describe('Wave 2 Combat Autonomy & Cross-System Audit Fixes', () => {
     expect(coord.getDetachedSlices().player.isCultivatingChuThien).toBe(false)
 
     expect(slicesBefore.world.currentZoneId).toBe(DU_TIEN_DAO_ZONE_ID)
+    // Island departure requires boat travel to a harbor zone first.
+    expect(coord.teleportViaBoat('town_gia_hung').ok).toBe(true)
     const teleportRes = coord.teleportToZone(STARTER_ZONE_ID)
     expect(teleportRes.ok).toBe(true)
     expect(coord.getDetachedSlices().world.currentZoneId).toBe(STARTER_ZONE_ID)

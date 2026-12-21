@@ -166,13 +166,22 @@ export interface RealmDuongThanhCaps {
   readonly weaponMasteryCap: number
 }
 
+// Phuong An 2 Law #4: no intermediate realm walls. Every realm shares the same global
+// safety ceiling (300 Luc Can / 200 Wu Xing / 200 Weapon Mastery); realm progression is
+// driven by attainment score and depth floor, never by a hard drill cap.
+const GLOBAL_DUONG_THANH_CAPS: RealmDuongThanhCaps = {
+  lucCanCap: GLOBAL_LUC_CAN_TOTAL_CAP,
+  wuXingCap: FLAT_WUXING_CAP,
+  weaponMasteryCap: GLOBAL_WEAPON_MASTERY_CAP,
+}
+
 const REALM_DUONG_THANH_CAPS: Readonly<Record<RealmId, RealmDuongThanhCaps>> = {
-  postnatal: { lucCanCap: 16, wuXingCap: 40, weaponMasteryCap: 50 },
-  innate: { lucCanCap: 32, wuXingCap: 80, weaponMasteryCap: 100 },
-  grandmaster: { lucCanCap: 54, wuXingCap: 140, weaponMasteryCap: 150 },
-  great_grandmaster: { lucCanCap: 80, wuXingCap: 200, weaponMasteryCap: 200 },
-  martial_sovereign: { lucCanCap: 95, wuXingCap: 200, weaponMasteryCap: 220 },
-  martial_monarch: { lucCanCap: 110, wuXingCap: 200, weaponMasteryCap: 250 },
+  postnatal: GLOBAL_DUONG_THANH_CAPS,
+  innate: GLOBAL_DUONG_THANH_CAPS,
+  grandmaster: GLOBAL_DUONG_THANH_CAPS,
+  great_grandmaster: GLOBAL_DUONG_THANH_CAPS,
+  martial_sovereign: GLOBAL_DUONG_THANH_CAPS,
+  martial_monarch: GLOBAL_DUONG_THANH_CAPS,
 }
 
 export function getRealmDuongThanhCaps(realmId: RealmId): RealmDuongThanhCaps {

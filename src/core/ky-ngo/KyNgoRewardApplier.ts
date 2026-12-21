@@ -178,8 +178,13 @@ function creditInsightReward(
     })
     const synced = kernel.getDetachedSlice<UnitStatsLayer0State>(UNIT_STATS_MODULE_ID)
     if (synced) {
-      slices.player.insightCurrent = Number(synced.insightCurrent.toFixed(4))
-      slices.player.totalInsightGained = Number(synced.totalInsightGained.toFixed(4))
+      // The kernel stores whole insight; keep the player slice fractional remainder so
+      // sub-1 tick accumulations are never truncated on a Ky Ngo reward grant.
+      const fractional = Math.max(0, slices.player.insightCurrent - Math.floor(slices.player.insightCurrent))
+      slices.player.insightCurrent = Number((synced.insightCurrent + fractional).toFixed(4))
+      slices.player.totalInsightGained = Number(
+        Math.max(synced.totalInsightGained, slices.player.totalInsightGained).toFixed(4),
+      )
       return amount
     }
   }
