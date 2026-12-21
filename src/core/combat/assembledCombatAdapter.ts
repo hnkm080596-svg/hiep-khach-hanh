@@ -8,7 +8,6 @@ import { createZeroPianxiang, type PianxiangId } from '../pianxiang/pianxiang'
 import { evaluatePianxiangResonance } from '../pianxiang/PianxiangThresholds'
 import { asCombatEntityId } from '../foundation/ids'
 import { REALM_IDS, type RealmId } from '../foundation/realm'
-import { DEFAULT_WORLD_PX_PER_METER, WORLD_25D_GROUND_Y_RATIO, type WorldPoint } from '../foundation/spatial25d'
 import type { StatContribution } from '../kernel/GameModule'
 import {
   createInitialLayer0BaseStats,
@@ -31,8 +30,6 @@ import {
 import { EntityVitalsSystem } from './EntityVitalsSystem'
 import { elementToPianxiang, qualificationToWeaponMasteryKey } from './weaponKeyBridge'
 import { computeWuxiaBlockChance, resolveWuxiaDamageHit, type WuxiaDamageRolls } from './WuxiaDamagePipeline'
-
-export type AttackFacingRelation = 'front' | 'flank' | 'back'
 
 function clamp(v: number, min: number, max: number): number {
   if (!Number.isFinite(v)) return min
@@ -67,27 +64,7 @@ function sumModFiltered(
   return sumMod(mods.filter(predicate), stat)
 }
 
-export function resolveMeterSpaceFacingRelation(
-  attackerPos: WorldPoint,
-  targetPos: WorldPoint,
-  targetAimAngleRad: number,
-  pxPerMeter = DEFAULT_WORLD_PX_PER_METER,
-): AttackFacingRelation {
-  const safePxM = pxPerMeter > 0 && Number.isFinite(pxPerMeter) ? pxPerMeter : DEFAULT_WORLD_PX_PER_METER
-  const pyPerM = safePxM * WORLD_25D_GROUND_Y_RATIO
-  const dxM = (attackerPos.x - targetPos.x) / safePxM
-  const dzM = (attackerPos.y - targetPos.y) / pyPerM
-  const distM = Math.hypot(dxM, dzM)
-  if (distM <= 1e-4) return 'front'
-  const aimFxM = Math.cos(targetAimAngleRad) / safePxM
-  const aimFzM = Math.sin(targetAimAngleRad) / pyPerM
-  const aimLenM = Math.hypot(aimFxM, aimFzM)
-  if (aimLenM <= 1e-4) return 'front'
-  const dot = (dxM / distM) * (aimFxM / aimLenM) + (dzM / distM) * (aimFzM / aimLenM)
-  if (dot < -0.5) return 'back'
-  if (dot <= 0.35) return 'flank'
-  return 'front'
-}
+export { resolveMeterSpaceFacingRelation, type AttackFacingRelation } from './CombatFacingRelation'
 
 type LucCanCoreKey = 'tiLi' | 'shenFa' | 'genGu' | 'neiLi' | 'zhiJue' | 'jingJue'
 
