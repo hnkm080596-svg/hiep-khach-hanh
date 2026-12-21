@@ -19,6 +19,7 @@ import { resolveEquippedWeaponQualification } from '../equipment/EquipmentSystem
 import type { WorldZoneDef, ZoneWalkabilityPort } from '../world/WorldMapContract'
 import { WorldMovementSystem } from '../world/WorldMovementSystem'
 import { WorldCollisionWorld } from './spatial/WorldCollisionWorld'
+import { px46ToMeters, worldDirToLogicalDeltaPx, worldGroundDeltaMeters, worldGroundDistanceMeters } from './spatial/worldCombatMeters'
 import { CombatDefeatTelemetry, type DefeatTelemetryReport } from './CombatDefeatTelemetry'
 import { WorldBaguaAndYinYangTracker } from './WorldBaguaAndYinYangTracker'
 import { buildCalloutVfxEvent, stepWorldPeriodicTurnEffects, type PendingMultiHitStage } from './WorldCombatActionRules'
@@ -493,11 +494,24 @@ export class WorldCombatRuntime {
     const player = this.playerActor
     if (!player || !player.combatEntity.alive) return false
     if (isGroundHazard && isPlayerImmuneToGroundHazard(player)) return true
-    return tryAutoDodgeIncomingThreat({
+    const prevX = player.position.x
+    const prevY = player.position.y
+    const dodged = tryAutoDodgeIncomingThreat({
       state: this.langBaStance, player, mainHeartScrollId: this.m2Context?.v3MainScrollId, previewMainHeartScrollId: this.m2Context?.previewMainHeartScrollId, threat, collisionWorld: this.collisionWorld, zonePxPerMeter: this.activeZone?.pxPerMeter,
       vitals: this.hitPipeline.vitals, nextEventSeq: () => ++this.eventSeq, pushVfxEvent: (ev) => this.pushVfx(ev),
       onDodged: () => applyXinfaDodgeOrParryWorldEffects({ runtime: this.xinfaRuntime, kind: 'dodge', activePassiveIds: this.m2Context?.xinfaAutoActivePassiveIds ?? [], player, vitals: this.hitPipeline.vitals }),
     })
+    if (dodged) this.keepPlayerInsideSatTranArena(player, prevX, prevY)
+    return dodged
+  }
+
+  // Inside the Bac Minh Sat Tran ring a Lang Ba sidestep must not move the player: the ring would
+  // either settle the trial as 'fled' (left_arena) or park them on the edge for the next detonation.
+  // The dodge still counts and still refunds MP; only the positional shift is suppressed.
+  private keepPlayerInsideSatTranArena(player: PlayerActorState, prevX: number, prevY: number): void {
+    if (!this.satTran.controller.isActive()) return
+    player.position.x = prevX
+    player.position.y = prevY
   }
 
   private reduceSlotCooldown(slotId: SkillSlotId, sec: number): void { if (this.playerActor) reducePlayerSlotCooldownOrCharge(this.playerActor, slotId, sec) }
