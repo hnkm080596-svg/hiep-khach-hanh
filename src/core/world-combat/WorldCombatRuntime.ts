@@ -19,15 +19,15 @@ import { resolveEquippedWeaponQualification } from '../equipment/EquipmentSystem
 import type { WorldZoneDef, ZoneWalkabilityPort } from '../world/WorldMapContract'
 import { WorldMovementSystem } from '../world/WorldMovementSystem'
 import { WorldCollisionWorld } from './spatial/WorldCollisionWorld'
-import { px46ToMeters, worldDirToLogicalDeltaPx, worldGroundDeltaMeters, worldGroundDistanceMeters } from './spatial/worldCombatMeters'
 import { CombatDefeatTelemetry, type DefeatTelemetryReport } from './CombatDefeatTelemetry'
 import { WorldBaguaAndYinYangTracker } from './WorldBaguaAndYinYangTracker'
-import { buildCalloutVfxEvent, stepWorldPeriodicTurnEffects, type PendingMultiHitStage } from './WorldCombatActionRules'
+import { buildCalloutVfxEvent, type PendingMultiHitStage } from './WorldCombatActionRules'
+import { executeRuntimeEnemyAiStep, executeRuntimePeriodicCombatTurn, type RuntimeStepHost } from './WorldCombatRuntimeStepHelpers'
 import { WorldCombatActivityBridge, type DynamicEncounterActorSpec, type DynamicEncounterCallbacks } from './WorldCombatActivityBridge'
 import { applyPostCastM2Effects, buildRespawnBeamVfx, buildTrailingMultiHitStages, checkSkillSlotUnlockedAndNotify, checkSkillWeaponCompatibilityAndNotify, executeWorldSkillStage, getLockedSlotsForActiveKit, resolveActiveCombatWeapon, resolveActiveKitStanceVisualMode, resolveEquippedWeaponKey, shouldCancelIncompatibleMidCast, stepActiveWorldCombatEffects, syncInitialBootPlayerStats, syncPlayerStatsAndTickM2, syncPlayerXinfaStaminaSpec } from './WorldCombatCastHelper'
 import { cancelPlayerChannel, startPlayerChannel } from './WorldCombatChannelHelper'
 import type { WorldEnemyActor } from './WorldCombatEnemyAi'
-import { mergeMaterialDrops, resolvePlayerSafeRegion, stepWorldEnemyAiWithHooks } from './WorldCombatEnemyHooksHelper'
+import { mergeMaterialDrops, resolvePlayerSafeRegion } from './WorldCombatEnemyHooksHelper'
 import { applyCombatTargetFacingAndBackpedal, clearPlayerFacingLock, engagePlayerFacingLock, shouldPruneAutoAcquiredTarget, stepPlayerFacingLock } from './WorldCombatFacingAndCombo'
 import { WorldCombatHitResolver } from './WorldCombatHitResolver'
 import { WorldComboSystem } from './WorldComboSystem'
@@ -407,16 +407,21 @@ export class WorldCombatRuntime {
     this.lastObservedAutoCombatEnabled = enabled
     return enabled && this.autoHuntWalkEnabled && (!this.isCurrentZoneSafeZone() || this.autoHuntWalkExplicitToggle)
   }
+  private buildStepHost(): RuntimeStepHost {
+    return {
+      enemies: this.enemies, hitResolver: this.hitResolver, m2Bridge: this.m2Bridge, m2Context: this.m2Context,
+      hitPipeline: this.hitPipeline, timedStatuses: this.timedStatuses, defeatTelemetry: this.defeatTelemetry,
+      xinfaRuntime: this.xinfaRuntime, collisionWorld: this.collisionWorld, projectiles: this.projectiles,
+      groundZones: this.groundZones, vitalTracker: this.vitalTracker, baguaTracker: this.baguaTracker,
+      v34Effects: this.v34Effects, activityBridge: this.activityBridge, activeZone: this.activeZone,
+      lastPlayerFallbackStats: this.lastPlayerFallbackStats, periodicTurnAccumSec: this.periodicTurnAccumSec,
+      isPlayerInCombat: () => this.isPlayerInCombat(), nextEventSeq: () => ++this.eventSeq,
+      pushVfx: (ev) => this.pushVfx(ev), pushAudio: (id, cat, act, ts, pt) => this.pushAudio(id, cat, act, ts, pt),
+      tryAvoidIncomingThreat: (t, gh) => this.tryAvoidIncomingThreat(t, gh),
+    }
+  }
   private stepPeriodicCombatTurnIfActive(dtSeconds: number, player: PlayerActorState, playerSlice: PlayerSlice, worldSlice: WorldSlice, nowMs: number, zone: WorldZoneDef): void {
-    if (!player.combatEntity.alive) { this.periodicTurnAccumSec = 0; return }
-    const inCombatNow = this.isPlayerInCombat()
-    this.periodicTurnAccumSec = stepWorldPeriodicTurnEffects({
-      phaseAccumSec: this.periodicTurnAccumSec, dtSeconds, playerActor: player, enemies: this.enemies, zoneTierIndex: zone.zoneTierIndex, vitals: this.hitPipeline.vitals, inCombat: inCombatNow,
-      playerAssembled: this.m2Bridge.getLastLiveAssembledStats() ?? this.m2Context?.getV3AssembledStats?.() ?? this.lastPlayerFallbackStats,
-      activePassiveIds: this.m2Context?.xinfaAutoActivePassiveIds,
-      applyDamageToEnemy: (target, dmg, floorHp) => this.hitResolver.applyRoutedAuxDamageToEnemy({ playerId: player.id, target, allEnemies: this.enemies, damage: dmg, reason: 'dot', minTargetHp: floorHp, playerSlice, worldSlice, nowMs, killElement: 'wood' }),
-      onEnemyPoisonDamaged: (target) => this.hitResolver.settleEnemyDefeatIfDead(player.id, target, this.enemies, playerSlice, worldSlice, nowMs, 'wood'),
-    })
+    this.periodicTurnAccumSec = executeRuntimePeriodicCombatTurn({ host: this.buildStepHost(), dtSeconds, player, playerSlice, worldSlice, nowMs, zone })
   }
   private refreshKitPassivesAndCharges(player: PlayerActorState, combatSlice: CombatSlice, resetFull: boolean): { readonly activeSkills: Readonly<Record<SkillSlotId, CombatSkillDef>>; readonly lockedSlots: ReadonlySet<SkillSlotId>; readonly passiveWardSpec: SkillPassiveWardAuraSpec | null } {
     const activeSkills = this.getActiveSkillsBySlot(combatSlice), lockedSlots = getLockedSlotsForActiveKit(combatSlice, this.m2Context)
@@ -525,35 +530,7 @@ export class WorldCombatRuntime {
   }
 
   private stepEnemyAi(player: PlayerActorState, playerSlice: PlayerSlice, worldSlice: WorldSlice, dtSeconds: number, nowMs: number): void {
-    const activePassiveIds = this.m2Context?.xinfaAutoActivePassiveIds
-    const liveAssembled = this.m2Bridge.getLastLiveAssembledStats() ?? this.m2Context?.getV3AssembledStats?.()
-    const isPoisonImmune = Boolean(liveAssembled?.pianxiangResonance.poisonImmune || liveAssembled?.debuffImmune)
-    const onEnemyDamaged = (e: WorldEnemyActor) => this.hitResolver.settleEnemyDefeatIfDead(player.id, e, this.enemies, playerSlice, worldSlice, nowMs)
-    const applyAuxDamageToEnemy = (e: WorldEnemyActor, dmg: number, floorHp: number) => {
-      this.hitResolver.applyRoutedAuxDamageToEnemy({
-        playerId: player.id, target: e, allEnemies: this.enemies, damage: dmg, reason: 'damage', minTargetHp: floorHp,
-        playerSlice, worldSlice, nowMs,
-      })
-    }
-    const onPlayerDefeated = (attacker?: WorldEnemyActor) => {
-      const killer = attacker ?? this.enemies.find((e) => e.actorState !== 'dead' && e.combatEntity.alive)
-      if (killer) this.activityBridge.getCallbacks()?.onPlayerDefeatedInActivity?.({ attacker: killer, nowMs })
-    }
-    const tryGuard = (p: PlayerActorState) => tryTriggerQuyTucLethalSave({ runtime: this.xinfaRuntime, player: p, allEnemies: this.enemies, activePassiveIds, collisionWorld: this.collisionWorld, vitals: this.hitPipeline.vitals, nextSeq: () => ++this.eventSeq, pushVfx: (ev) => this.pushVfx(ev) })
-    const sharedAi = {
-      dtSeconds, nowMs, player, enemies: this.enemies, worldSlice, vitals: this.hitPipeline.vitals, timedStatuses: this.timedStatuses,
-      defeatTelemetry: this.defeatTelemetry, nextSeq: () => ++this.eventSeq, pushVfx: (ev: SkillVfxEvent) => this.pushVfx(ev),
-      tryTriggerLethalGuard: (p: { readonly id: string }) => tryGuard(p as PlayerActorState), xinfaRuntime: this.xinfaRuntime, activePassiveIds,
-      isPoisonImmune, applyDamageToEnemy: applyAuxDamageToEnemy, onEnemyDamaged, onPlayerDefeated,
-      onTryAvoidIncomingThreat: (t: IncomingThreatGeometry, gh: boolean) => this.tryAvoidIncomingThreat(t, gh),
-    }
-    stepWorldEnemyAiWithHooks({
-      ...sharedAi, zone: this.activeZone, collisionWorld: this.collisionWorld, projectiles: this.projectiles, groundZones: this.groundZones, playerSlice,
-      pushAudio: (id, cat, act, ts, pt) => this.pushAudio(id, cat, act, ts, pt),
-      onClearEnemyCombatState: (enemy) => { this.timedStatuses.clearOutOfCombatDebuffs(enemy, this.hitPipeline.vitals); this.vitalTracker.clearTarget(enemy.id); this.baguaTracker.clearTarget(enemy.id); this.v34Effects.clearTarget(enemy.id) },
-      onResolveEnemyStrike: (ev) => this.hitResolver.resolveEnemyStrike(ev), onSpawnHostileGroundZone: (ev) => this.activityBridge.registerHostileGroundZone(ev),
-    })
-    this.activityBridge.tickHostileGroundZones({ ...sharedAi, zonePxPerMeter: this.activeZone?.pxPerMeter })
+    executeRuntimeEnemyAiStep({ host: this.buildStepHost(), player, playerSlice, worldSlice, dtSeconds, nowMs })
   }
 
   private enqueueFollowupStages(
