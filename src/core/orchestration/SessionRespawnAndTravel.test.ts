@@ -182,6 +182,15 @@ describe('SessionCoordinator dry-run travel validators & respawnPlayer(targetZon
     expect(coord.canTeleportToZone('unknown_zone_999')).toEqual({ ok: false, reason: 'unknown_zone' })
     expect(coord.teleportToZone('unknown_zone_999')).toEqual({ ok: false, reason: 'unknown_zone' })
 
+    // P4 gate: a zone that is neither default-unlocked nor story-flagged nor relay-unlocked is refused.
+    expect(coord.canTeleportToZone(VO_DANG_ZONE_ID)).toEqual({ ok: false, reason: 'zone_not_unlocked' })
+
+    // Unlock Vo Dang via a valid save restore, then direct teleport is allowed.
+    const unlockEnv = coord.saveNow()
+    const unlockSlices = unlockEnv.slices as unknown as SaveV1SlicesBundle
+    unlockSlices.world.unlockedZoneIds.push(VO_DANG_ZONE_ID)
+    coord.restoreAndSettle(unlockEnv, 1500)
+
     expect(coord.canTeleportToZone(VO_DANG_ZONE_ID)).toEqual({ ok: true, destinationZoneId: VO_DANG_ZONE_ID })
     expect(coord.teleportToZone(VO_DANG_ZONE_ID)).toEqual({ ok: true, destinationZoneId: VO_DANG_ZONE_ID })
     const afterVoDang = coord.getSnapshot()
@@ -190,8 +199,16 @@ describe('SessionCoordinator dry-run travel validators & respawnPlayer(targetZon
     expect(afterVoDang.player.y).toBe(VO_DANG_ZONE_DEF.safeSpawn.y)
     expect(coord.getDetachedSlices().world.unlockedZoneIds).toContain(VO_DANG_ZONE_ID)
 
-    expect(coord.teleportToZone(DU_TIEN_DAO_ZONE_ID)).toEqual({ ok: true, destinationZoneId: DU_TIEN_DAO_ZONE_ID })
-    expect(coord.getSnapshot().zoneId).toBe(DU_TIEN_DAO_ZONE_ID)
+    // P4 gate: Vo Dang is mainland, Du Tien Dao is an island -> direct teleport must go by boat.
+    expect(coord.canTeleportToZone(DU_TIEN_DAO_ZONE_ID)).toEqual({
+      ok: false,
+      reason: 'island_requires_boat_travel',
+    })
+    expect(coord.teleportToZone(DU_TIEN_DAO_ZONE_ID)).toEqual({
+      ok: false,
+      reason: 'island_requires_boat_travel',
+    })
+    expect(coord.getSnapshot().zoneId).toBe(VO_DANG_ZONE_ID)
 
     const convoyEnv = coord.saveNow()
     const convoySlices = convoyEnv.slices as unknown as SaveV1SlicesBundle
@@ -220,7 +237,7 @@ describe('SessionCoordinator dry-run travel validators & respawnPlayer(targetZon
     expect(STARTER_MERCHANT_BY_ID.has('shop_scroll_giang_ho_thien_nhan_quyet')).toBe(false)
     expect(STARTER_MERCHANT_CATALOG.some((e) => e.templateId === 'scroll_manual_giang_ho_huyen_am_tam_phap')).toBe(false)
 
-    // 2. bootOrRestore resets saved zone to Du Tien Dao while keeping unlocked zones/relays/storyFlags.
+    // 2. bootOrRestore keeps the saved zone and position (P1 R1-A) while keeping unlocked zones/relays/storyFlags.
     const { storage } = createMemoryStorage()
     const first = new SessionCoordinator({ storage })
     first.bootOrRestore(10_000)
@@ -235,10 +252,10 @@ describe('SessionCoordinator dry-run travel validators & respawnPlayer(targetZon
     const booted = new SessionCoordinator({ storage })
     const res = booted.bootOrRestore(20_000)
     expect(res.restored).toBe(true)
-    expect(booted.getSnapshot().zoneId).toBe(DU_TIEN_DAO_ZONE_ID)
-    expect(booted.getSnapshot().player.x).toBe(DU_TIEN_DAO_PAVILION_MEDITATION_POS.x)
-    expect(booted.getSnapshot().player.y).toBe(DU_TIEN_DAO_PAVILION_MEDITATION_POS.y)
-    expect(booted.getSnapshot().isResting).toBe(true)
+    expect(booted.getSnapshot().zoneId).toBe(GIA_HUNG_TOWN_ID)
+    expect(booted.getSnapshot().player.x).toBe(STARTER_ZONE_DEF.safeSpawn.x)
+    expect(booted.getSnapshot().player.y).toBe(STARTER_ZONE_DEF.safeSpawn.y)
+    expect(booted.getSnapshot().isResting).toBe(false)
     expect(booted.getDetachedSlices().world.unlockedZoneIds).toContain(ROAD_HIEM_DIA_ZONE_ID)
     expect(booted.getDetachedSlices().world.unlockedRelayStationIds).toContain('relay_town_gia_hung')
     expect(booted.getDetachedSlices().world.storyFlags.wave1_checked).toBe(true)
@@ -342,14 +359,14 @@ describe('SessionCoordinator dry-run travel validators & respawnPlayer(targetZon
     expect(coord.respawnPlayer()).toEqual({ ok: true, destinationZoneId: DU_TIEN_DAO_ZONE_ID })
     expect(coord.getSnapshot().zoneId).toBe(DU_TIEN_DAO_ZONE_ID)
     expect(coord.getActiveEscortConvoy()?.status).toBe('abandoned')
-    expect(coord.getActiveEscortConvoy()?.depositLost).toBe(45)
+    expect(coord.getActiveEscortConvoy()?.depositLost).toBe(0)
     expect(coord.getActiveEscortConvoy()?.silverPayout).toBe(0)
     const afterRespawn = coord.getDetachedSlices()
     expect(afterRespawn.multiplayer?.activeConvoy).toBeNull()
     expect(afterRespawn.sixArtsHomestead?.activePveConvoyState).toBeNull()
   })
 
-  it('settles offline Chu Thien from Lac Duong before spawning at Du Tien Dao Pavilion in meditation pose, and preserves autoCastBySlot.agile', () => {
+  it('settles offline Chu Thien from Lac Duong and keeps the saved zone/position on reload (P1 R1-A), preserving autoCastBySlot.agile', () => {
     const { storage } = createMemoryStorage()
     const beforeReload = new SessionCoordinator({ storage })
     beforeReload.bootOrRestore(1_000_000)
@@ -371,12 +388,10 @@ describe('SessionCoordinator dry-run travel validators & respawnPlayer(targetZon
     expect(res.offlineReport?.insightGained).toBeGreaterThan(0)
 
     const snap = reloaded.getSnapshot()
-    expect(snap.zoneId).toBe(DU_TIEN_DAO_ZONE_ID)
-    expect(snap.player.x).toBe(2295)
-    expect(snap.player.y).toBe(1623)
-    expect(snap.isResting).toBe(true)
-    expect(snap.player.isResting).toBe(true)
-    expect(reloaded.getDetachedSlices().player.isCultivatingChuThien).toBe(true)
+    expect(snap.zoneId).toBe('town_lac_duong')
+    expect(snap.player.x).toBe(1400)
+    expect(snap.player.y).toBe(1200)
+    expect(snap.isResting).toBe(false)
     expect(reloaded.getDetachedSlices().combat.autoCastBySlot?.agile).toBe(true)
   })
 })
