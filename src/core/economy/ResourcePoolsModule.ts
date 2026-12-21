@@ -37,6 +37,64 @@ function isPoolKey(val: unknown): val is ResourcePoolKey {
   return typeof val === 'string' && (RESOURCE_POOL_KEYS as readonly string[]).includes(val)
 }
 
+function refillPoolsToNow(
+  state: ResourcePoolsV3State,
+  selfGenGu: number,
+  nowMs: number,
+): void {
+  const elapsedSec = state.lastRefillAtMs > 0 ? Math.max(0, (nowMs - state.lastRefillAtMs) / 1000) : 0
+  refillResourcePools(state, elapsedSec, selfGenGu, nowMs)
+}
+
+function handleSpendPool(
+  state: ResourcePoolsV3State,
+  payload: Readonly<Record<string, unknown>> | undefined,
+  ctx: KernelModuleContext,
+  selfGenGu: number,
+): KernelCommandResult {
+  if (!isPoolKey(payload?.poolKey)) return { ok: false, reason: 'invalid_pool_key' }
+  const nowMs = ctx.nowMs()
+  refillPoolsToNow(state, selfGenGu, nowMs)
+  const res = spendResourcePool(state, payload.poolKey, Number(payload?.amount ?? 0))
+  if (res.ok && nowMs > state.lastRefillAtMs) state.lastRefillAtMs = Math.trunc(nowMs)
+  return res.ok ? { ok: true, data: { remaining: res.remaining } } : { ok: false, reason: res.reason }
+}
+
+function handleConvertPoolPct(
+  state: ResourcePoolsV3State,
+  payload: Readonly<Record<string, unknown>> | undefined,
+  ctx: KernelModuleContext,
+  selfGenGu: number,
+): KernelCommandResult {
+  if (!isPoolKey(payload?.fromPool) || !isPoolKey(payload?.toPool)) {
+    return { ok: false, reason: 'invalid_pool_key' }
+  }
+  const nowMs = ctx.nowMs()
+  refillPoolsToNow(state, selfGenGu, nowMs)
+  const res = convertResourcePoolPct({
+    state,
+    fromPool: payload.fromPool,
+    toPool: payload.toPool,
+    requestedOutPct: Number(payload?.requestedOutPct ?? 0),
+    selfGenGu,
+    nowMs,
+  })
+  if (res.ok) {
+    if (nowMs > state.lastRefillAtMs) state.lastRefillAtMs = Math.trunc(nowMs)
+    ctx.emit('pools:converted', { fromPool: payload.fromPool, toPool: payload.toPool, credited: res.creditedAmount })
+  }
+  return res.ok ? { ok: true, data: { ...res } } : { ok: false, reason: res.reason }
+}
+
+function handleSyncClaimRefill(
+  state: ResourcePoolsV3State,
+  ctx: KernelModuleContext,
+  selfGenGu: number,
+): KernelCommandResult {
+  refillPoolsToNow(state, selfGenGu, ctx.nowMs())
+  return { ok: true, data: { combatStamina: state.combatStamina } }
+}
+
 function handlePoolsCommand(
   state: ResourcePoolsV3State,
   action: string,
@@ -44,44 +102,9 @@ function handlePoolsCommand(
   ctx: KernelModuleContext,
 ): KernelCommandResult {
   const selfGenGu = readSelfGenGu(ctx)
-  if (action === 'spend_pool') {
-    if (!isPoolKey(payload?.poolKey)) return { ok: false, reason: 'invalid_pool_key' }
-    const nowMs = ctx.nowMs()
-    const elapsedSec = state.lastRefillAtMs > 0 ? Math.max(0, (nowMs - state.lastRefillAtMs) / 1000) : 0
-    refillResourcePools(state, elapsedSec, selfGenGu, nowMs)
-    const res = spendResourcePool(state, payload.poolKey, Number(payload?.amount ?? 0))
-    if (res.ok && nowMs > state.lastRefillAtMs) {
-      state.lastRefillAtMs = Math.trunc(nowMs)
-    }
-    return res.ok ? { ok: true, data: { remaining: res.remaining } } : { ok: false, reason: res.reason }
-  }
-  if (action === 'convert_pool_pct') {
-    if (!isPoolKey(payload?.fromPool) || !isPoolKey(payload?.toPool)) {
-      return { ok: false, reason: 'invalid_pool_key' }
-    }
-    const nowMs = ctx.nowMs()
-    const elapsedSec = state.lastRefillAtMs > 0 ? Math.max(0, (nowMs - state.lastRefillAtMs) / 1000) : 0
-    refillResourcePools(state, elapsedSec, selfGenGu, nowMs)
-    const res = convertResourcePoolPct({
-      state,
-      fromPool: payload.fromPool,
-      toPool: payload.toPool,
-      requestedOutPct: Number(payload?.requestedOutPct ?? 0),
-      selfGenGu,
-      nowMs,
-    })
-    if (res.ok) {
-      if (nowMs > state.lastRefillAtMs) state.lastRefillAtMs = Math.trunc(nowMs)
-      ctx.emit('pools:converted', { fromPool: payload.fromPool, toPool: payload.toPool, credited: res.creditedAmount })
-    }
-    return res.ok ? { ok: true, data: { ...res } } : { ok: false, reason: res.reason }
-  }
-  if (action === 'sync_claim_refill') {
-    const nowMs = ctx.nowMs()
-    const elapsedSec = state.lastRefillAtMs > 0 ? Math.max(0, (nowMs - state.lastRefillAtMs) / 1000) : 0
-    refillResourcePools(state, elapsedSec, selfGenGu, nowMs)
-    return { ok: true, data: { combatStamina: state.combatStamina } }
-  }
+  if (action === 'spend_pool') return handleSpendPool(state, payload, ctx, selfGenGu)
+  if (action === 'convert_pool_pct') return handleConvertPoolPct(state, payload, ctx, selfGenGu)
+  if (action === 'sync_claim_refill') return handleSyncClaimRefill(state, ctx, selfGenGu)
   return { ok: false, reason: 'unknown_action' }
 }
 

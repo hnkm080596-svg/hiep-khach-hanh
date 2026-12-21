@@ -111,6 +111,148 @@ function shouldStopContinuousChannel(
   )
 }
 
+function applyContinuousChannelDrain(input: {
+  readonly ch: NonNullable<PlayerActorState['activeChannel']>
+  readonly player: PlayerActorState
+  readonly dtSeconds: number
+  readonly vitals?: EntityVitalsSystem
+}): void {
+  const drainFrac = input.ch.spec.mpDrainMaxMpFractionPerSec ?? 0
+  if (drainFrac <= 0 || !input.vitals) return
+  input.vitals.spendMp(
+    input.player.combatEntity,
+    input.player.combatEntity.maxMp * drainFrac * input.dtSeconds,
+    input.player.id,
+  )
+}
+
+function applyChannelSpeedBuff(input: {
+  readonly ch: NonNullable<PlayerActorState['activeChannel']>
+  readonly player: PlayerActorState
+  readonly timedStatuses: WorldTimedStatusSystem
+}): void {
+  const { spec } = input.ch
+  if (spec.moveSpeedMultiplier >= 0.999) return
+  input.timedStatuses.applyCasterTempBuff({
+    casterId: input.player.id,
+    buffId: CHANNEL_SPEED_BUFF_ID,
+    durationSec: 0.5,
+    moveSpeedMultiplier: spec.moveSpeedMultiplier,
+  })
+}
+
+function advanceChannelTimer(input: {
+  readonly ch: NonNullable<PlayerActorState['activeChannel']>
+  readonly player: PlayerActorState
+  readonly enemies: readonly WorldEnemyActor[]
+  readonly collisionWorld: WorldCollisionWorld
+  readonly timedStatuses: WorldTimedStatusSystem
+  readonly dtSeconds: number
+  readonly vitals?: EntityVitalsSystem
+  readonly hasActiveCombatEnemies?: boolean
+}): boolean {
+  const { ch, player, dtSeconds } = input
+  const { spec } = ch
+  ch.elapsedSec += dtSeconds
+  if (!spec.continuousUntilStopped) {
+    ch.remainingSec -= dtSeconds
+    return true
+  }
+  applyContinuousChannelDrain({ ch, player, dtSeconds, vitals: input.vitals })
+  if (shouldStopContinuousChannel(ch, player, input.enemies, input.collisionWorld, Boolean(input.hasActiveCombatEnemies))) {
+    cancelPlayerChannel(player, input.timedStatuses)
+    return false
+  }
+  ch.remainingSec = Math.max(0.5, spec.durationSec)
+  applyChannelSpeedBuff({ ch, player, timedStatuses: input.timedStatuses })
+  return true
+}
+
+function resolveChannelTickInterval(
+  ch: NonNullable<PlayerActorState['activeChannel']>,
+  player: PlayerActorState,
+): { readonly effTickInterval: number; readonly ticksPerCastCycle: number } {
+  const { spec } = ch
+  const attackSpeedScale = spec.scaleTickRateByAttackSpeed
+    ? Math.max(0.6, Math.min(2.0, player.combatEntity.stats.attackSpeed ?? 1))
+    : 1
+  const effTickInterval = Math.max(0.12, spec.tickIntervalSec / attackSpeedScale)
+  const ticksPerCastCycle = Math.max(2, Math.round(0.95 / effTickInterval))
+  return { effTickInterval, ticksPerCastCycle }
+}
+
+function resolveChannelTickHits(input: {
+  readonly ch: NonNullable<PlayerActorState['activeChannel']>
+  readonly player: PlayerActorState
+  readonly enemies: readonly WorldEnemyActor[]
+  readonly collisionWorld: WorldCollisionWorld
+  readonly hitResolver: WorldCombatHitResolver
+  readonly playerSlice: PlayerSlice
+  readonly worldSlice: WorldSlice
+  readonly nowMs: number
+}): boolean {
+  const { ch, player, enemies, collisionWorld, hitResolver, playerSlice, worldSlice, nowMs } = input
+  const { spec } = ch
+  const targets = collisionWorld.queryActorsInCircle(player.position, spec.aoeRadiusPx, enemies)
+  const hitGroupId = `hg_ch_${ch.castGroupId}_${ch.tickIndex}`
+  let landedAny = false
+  for (const target of targets) {
+    const landed = hitResolver.resolvePlayerHitOnTarget({
+      player, target, allEnemies: enemies, skill: ch.skill, stage: ch.stage,
+      hitPowerOverride: ch.skill.powerMultiplier * spec.tickPowerRatio, breakDamageOverride: spec.tickBreakDamage,
+      stageHitTargetCount: targets.length, allowSealApplication: ch.tickIndex % 2 === 1, aimAngleRad: player.aimAngleRad,
+      hitGroupId, castGroupId: ch.castGroupId, playerSlice, worldSlice, nowMs,
+    })
+    if (landed) landedAny = true
+  }
+  return landedAny
+}
+
+function advanceChannelTicks(input: {
+  readonly ch: NonNullable<PlayerActorState['activeChannel']>
+  readonly player: PlayerActorState
+  readonly enemies: readonly WorldEnemyActor[]
+  readonly collisionWorld: WorldCollisionWorld
+  readonly hitResolver: WorldCombatHitResolver
+  readonly playerSlice: PlayerSlice
+  readonly worldSlice: WorldSlice
+  readonly nowMs: number
+  readonly dtSeconds: number
+  readonly onContinuousChannelCastCycle?: (skill: CombatSkillDef) => void
+}): void {
+  const { ch, player, dtSeconds } = input
+  const { spec } = ch
+  const { effTickInterval, ticksPerCastCycle } = resolveChannelTickInterval(ch, player)
+  ch.tickAccumSec += dtSeconds
+  while (ch.tickAccumSec >= effTickInterval) {
+    ch.tickAccumSec -= effTickInterval
+    ch.tickIndex += 1
+    const landedAny = resolveChannelTickHits(input)
+    if (spec.continuousUntilStopped && landedAny && ch.tickIndex % ticksPerCastCycle === 0) {
+      input.onContinuousChannelCastCycle?.(ch.skill)
+    }
+  }
+}
+
+function finishChannelIfComplete(input: {
+  readonly ch: NonNullable<PlayerActorState['activeChannel']>
+  readonly player: PlayerActorState
+  readonly timedStatuses: WorldTimedStatusSystem
+  readonly onChannelCompletedFinisher: (skill: CombatSkillDef, finisherStage: SkillStageDeliverySpec, aimPoint: WorldPoint | null, castGroupId: string) => void
+}): void {
+  const { ch, player, timedStatuses } = input
+  if (ch.spec.continuousUntilStopped || ch.remainingSec > 0) return
+  const { finisherStage, skill, aimPoint, castGroupId } = ch
+  player.activeChannel = null
+  timedStatuses.clearCasterTempBuff(player.id, CHANNEL_SPEED_BUFF_ID)
+  if (finisherStage) {
+    input.onChannelCompletedFinisher(skill, finisherStage, aimPoint, castGroupId)
+    return
+  }
+  player.attackPoseRemainingSec = 0
+  player.activeAnimClip = null
+}
+
 export function stepPlayerChannel(input: {
   readonly dtSeconds: number; readonly player: PlayerActorState; readonly enemies: readonly WorldEnemyActor[]
   readonly collisionWorld: WorldCollisionWorld; readonly projectiles: WorldProjectileSystem
@@ -131,68 +273,24 @@ export function stepPlayerChannel(input: {
   }
 
   const { spec } = ch
-  ch.elapsedSec += dtSeconds
-  if (spec.continuousUntilStopped) {
-    const drainFrac = spec.mpDrainMaxMpFractionPerSec ?? 0
-    if (drainFrac > 0 && input.vitals) {
-      input.vitals.spendMp(player.combatEntity, player.combatEntity.maxMp * drainFrac * dtSeconds, player.id)
-    }
-    if (shouldStopContinuousChannel(ch, player, enemies, collisionWorld, Boolean(input.hasActiveCombatEnemies))) {
-      cancelPlayerChannel(player, timedStatuses)
-      return
-    }
-    ch.remainingSec = Math.max(0.5, spec.durationSec)
-    if (spec.moveSpeedMultiplier < 0.999) {
-      timedStatuses.applyCasterTempBuff({
-        casterId: player.id, buffId: CHANNEL_SPEED_BUFF_ID,
-        durationSec: 0.5, moveSpeedMultiplier: spec.moveSpeedMultiplier,
-      })
-    }
-  } else {
-    ch.remainingSec -= dtSeconds
-  }
+  const stillRunning = advanceChannelTimer({
+    ch, player, enemies, collisionWorld, timedStatuses, dtSeconds,
+    vitals: input.vitals, hasActiveCombatEnemies: input.hasActiveCombatEnemies,
+  })
+  if (!stillRunning) return
 
   player.activeAnimClip = player.isMoving ? spec.moveAnimClip : spec.standAnimClip
   player.attackPoseRemainingSec = Math.max(0.016, ch.remainingSec)
   handleChannelProjectileDefense({ ch, player, enemies, collisionWorld, projectiles, nowMs, nextSeq: input.nextSeq, pushVfx: input.pushVfx, pushAudio: input.pushAudio })
 
-  const attackSpeedScale = spec.scaleTickRateByAttackSpeed
-    ? Math.max(0.6, Math.min(2.0, player.combatEntity.stats.attackSpeed ?? 1))
-    : 1
-  const effTickInterval = Math.max(0.12, spec.tickIntervalSec / attackSpeedScale)
-  const ticksPerCastCycle = Math.max(2, Math.round(0.95 / effTickInterval))
-  ch.tickAccumSec += dtSeconds
-  while (ch.tickAccumSec >= effTickInterval) {
-    ch.tickAccumSec -= effTickInterval
-    ch.tickIndex += 1
-    const targets = collisionWorld.queryActorsInCircle(player.position, spec.aoeRadiusPx, enemies)
-    const hitGroupId = `hg_ch_${ch.castGroupId}_${ch.tickIndex}`
-    let landedAny = false
-    for (const target of targets) {
-      const landed = hitResolver.resolvePlayerHitOnTarget({
-        player, target, allEnemies: enemies, skill: ch.skill, stage: ch.stage,
-        hitPowerOverride: ch.skill.powerMultiplier * spec.tickPowerRatio, breakDamageOverride: spec.tickBreakDamage,
-        stageHitTargetCount: targets.length, allowSealApplication: ch.tickIndex % 2 === 1, aimAngleRad: player.aimAngleRad,
-        hitGroupId, castGroupId: ch.castGroupId, playerSlice, worldSlice, nowMs,
-      })
-      if (landed) landedAny = true
-    }
-    if (spec.continuousUntilStopped && landedAny && ch.tickIndex % ticksPerCastCycle === 0) {
-      input.onContinuousChannelCastCycle?.(ch.skill)
-    }
-  }
-
-  if (!spec.continuousUntilStopped && ch.remainingSec <= 0) {
-    const { finisherStage, skill, aimPoint, castGroupId } = ch
-    player.activeChannel = null
-    timedStatuses.clearCasterTempBuff(player.id, CHANNEL_SPEED_BUFF_ID)
-    if (finisherStage) {
-      input.onChannelCompletedFinisher(skill, finisherStage, aimPoint, castGroupId)
-    } else {
-      player.attackPoseRemainingSec = 0
-      player.activeAnimClip = null
-    }
-  }
+  advanceChannelTicks({
+    ch, player, enemies, collisionWorld, hitResolver, playerSlice, worldSlice, nowMs, dtSeconds,
+    onContinuousChannelCastCycle: input.onContinuousChannelCastCycle,
+  })
+  finishChannelIfComplete({
+    ch, player, timedStatuses,
+    onChannelCompletedFinisher: input.onChannelCompletedFinisher,
+  })
 }
 
 function emitStageContactOnHitVfx(input: {

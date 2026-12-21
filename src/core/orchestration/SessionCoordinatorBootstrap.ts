@@ -5,12 +5,8 @@ import { DU_TIEN_DAO_PAVILION_MEDITATION_POS } from '../../data/maps/duTienDaoZo
 
 import { getWorldSpawnsForZone, WAVE1_ENEMY_TEMPLATES } from '../../data/enemies/wave1Mobs'
 import { resolveMerchantScrollId } from '../../data/shops/starterMerchantCatalog'
-import { resolveStaticV3MartialSkill } from '../../data/xinfa/v3MartialSkillsCatalog'
 import { NEUTRAL_EMPTY_SLOTS_DEFAULT } from '../world-combat/WorldCombatM2Bridge'
 import { applyCharacterCreationToSlices, type CharacterCreationDraft } from '../character/CharacterCreationSystem'
-import { DUONG_THANH_MODULE_ID } from '../duong-thanh/DuongThanhModule'
-import { RESOURCE_POOLS_MODULE_ID } from '../economy/ResourcePoolsModule'
-import type { ResourcePoolsV3State } from '../economy/ResourcePoolsV3'
 import type { CombatTelemetryEvent } from '../contracts/combat'
 import type { OfflineSettlementReport, SaveV1SlicesBundle } from '../contracts/saveSlices'
 import type { V3OwnerUiContractsBundle } from '../contracts/v3UiContracts'
@@ -45,6 +41,7 @@ import {
 import { handleSessionSkillCastTelemetry } from './SessionHomesteadActions'
 import * as M2 from './SessionM2Actions'
 import * as M3 from './SessionM3Actions'
+import { applySectActionSideEffects, resolveSectActivityEnergy } from './SessionSectActionHandlers'
 import { getWorldZoneOrM3Catalog } from '../../data/world/giaHungTownCatalog'
 import * as M4 from './SessionM4Actions'
 import type * as M6 from './SessionM6Actions'
@@ -358,8 +355,7 @@ export function execSessionPerformSectAction(input: {
   const ownedV3ScrollIds = input.kernel.hasModule(XINFA_MODULE_ID)
     ? (input.kernel.getDetachedSlice<XinfaPersistedState>(XINFA_MODULE_ID)?.ownedScrollIds ?? [])
     : (input.slices.xinfaV3?.ownedScrollIds ?? [])
-  const pools = input.kernel.getDetachedSlice<ResourcePoolsV3State>(RESOURCE_POOLS_MODULE_ID)
-  const availableActivityEnergy = pools?.activityEnergy ?? input.slices.resourcePools?.activityEnergy ?? 240
+  const availableActivityEnergy = resolveSectActivityEnergy(input.kernel, input.slices)
   const sectBefore = input.slices.sect ? structuredClone(input.slices.sect) : undefined
   const r = M3.execPerformSectAction(
     input.slices,
@@ -370,65 +366,30 @@ export function execSessionPerformSectAction(input: {
     readActiveXinfaPassiveIds(input.kernel),
     availableActivityEnergy,
   )
-  let energySpentOk = true
-  if (r.ok && typeof r.activityEnergyCost === 'number' && r.activityEnergyCost > 0 && input.kernel.hasModule(RESOURCE_POOLS_MODULE_ID)) {
-    const spendRes = input.kernel.dispatchCommand({
-      moduleId: RESOURCE_POOLS_MODULE_ID,
-      action: 'spend_pool',
-      payload: { poolKey: 'activityEnergy', amount: r.activityEnergyCost },
-    })
-    energySpentOk = spendRes.ok
-  }
-  if (!energySpentOk) {
-    if (sectBefore) input.slices.sect = sectBefore
-    return { ok: false, reason: 'insufficient_activity_energy' }
-  }
-  if (r.ok && r.unlockedV3ScrollId && input.kernel.hasModule(XINFA_MODULE_ID)) {
-    input.impartHeartMethodScroll(r.unlockedV3ScrollId)
-  }
-  if (r.ok && typeof r.moodRecoveryDelta === 'number' && r.moodRecoveryDelta > 0 && input.kernel.hasModule(DUONG_THANH_MODULE_ID)) {
-    input.kernel.dispatchCommand({
-      moduleId: DUONG_THANH_MODULE_ID,
-      action: 'recover_mood',
-      payload: { delta: r.moodRecoveryDelta },
-    })
-  }
-  if (r.ok && (input.cmd.kind === 'duty' || input.cmd.kind === 'claim_auto_duty')) {
-    M4.execRecordSectDutyTelemetry(input.slices)
-    input.kernel.emitEvent('combat:telemetry', { kind: 'sect_duty', delta: 6 })
-    recordRealGameplayAction({
+  if (r.ok) {
+    const sideEffects = applySectActionSideEffects({
       slices: input.slices,
       kernel: input.kernel,
-      event: 'sect_duty_completed',
-      nowMs: input.nowMs,
-      rng: input.random,
+      cmdKind: input.cmd.kind,
+      result: r,
+      availableActivityEnergy,
+      impartHeartMethodScroll: input.impartHeartMethodScroll,
+      recordDutyTelemetry: () => {
+        M4.execRecordSectDutyTelemetry(input.slices)
+        input.kernel.emitEvent('combat:telemetry', { kind: 'sect_duty', delta: 6 })
+        recordRealGameplayAction({
+          slices: input.slices,
+          kernel: input.kernel,
+          event: 'sect_duty_completed',
+          nowMs: input.nowMs,
+          rng: input.random,
+        })
+      },
     })
-  }
-  if (r.ok && input.cmd.kind === 'betray_sect') {
-    const betrayedSet = new Set((input.slices.sect?.betrayalRecords ?? []).map((b) => b.sectId))
-    if (betrayedSet.size > 0) {
-      const xinfaSnap = input.kernel.hasModule(XINFA_MODULE_ID)
-        ? input.kernel.getDetachedSlice<XinfaPersistedState>(XINFA_MODULE_ID)
-        : input.slices.xinfaV3
-      for (const slotKey of ['slot1', 'slot3'] as const) {
-        const equippedId = xinfaSnap?.equippedSkillLoadout?.[slotKey]
-        const aff = equippedId ? resolveStaticV3MartialSkill(equippedId)?.sectExclusiveAffiliation : null
-        if (aff && betrayedSet.has(aff)) {
-          if (input.kernel.hasModule(XINFA_MODULE_ID)) {
-            input.kernel.dispatchCommand({
-              moduleId: XINFA_MODULE_ID,
-              action: 'equip_skill',
-              payload: { slotKey, skillId: null },
-            })
-          }
-          if (input.slices.xinfaV3?.equippedSkillLoadout) {
-            input.slices.xinfaV3.equippedSkillLoadout[slotKey] = null
-          }
-        }
-      }
+    if (!sideEffects.energySpentOk) {
+      if (sectBefore) input.slices.sect = sectBefore
+      return { ok: false, reason: 'insufficient_activity_energy' }
     }
-  }
-  if (r.ok) {
     input.syncSessionMetaToKernel()
     syncPassivePoolsAcrossSlicesAndKernel(input.kernel, input.slices, 'slices_to_kernel')
     input.syncKernelToSlices()
