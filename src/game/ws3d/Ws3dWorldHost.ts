@@ -49,6 +49,7 @@ import { buildWs3dZone, type Ws3dZoneHandle } from './ws3dZoneBuilder'
 import { Ws3dOverworldFishingRig, type Ws3dOverworldFishingVisualState } from './ws3dOverworldFishingRig'
 import { ART_CAU_CA_STREAM_TARGET } from './ws3dStationAnchors'
 import { dispatchHostCommandWithChoreographyCancel, StationShowcaseDirector, type StationShowcasePayload } from './ws3dStationChoreography'
+import { buildWs3dWorldSceneDiagnosticProxy } from './ws3dHostDiagnostics'
 
 const COMBAT_SFX_PRELOAD_IDS = [
   'sfx_fist_strike', 'sfx_palm_qi', 'sfx_sword_slash', 'sfx_sword_qi_fly', 'sfx_saber_cleave', 'sfx_staff_sweep', 'sfx_dart_throw', 'sfx_guqin_wave', 'sfx_flute_wave', 'sfx_qinggong_dash',
@@ -619,37 +620,22 @@ export class Ws3dWorldHost {
     return { timeOfDay: this.envMode.timeOfDay, weather: resolveEffectiveWeather(this.envMode.weather, resolveSeasonWeatherDefault(season, this.zoneHandle?.weatherDefault ?? 'clear')), season, qualityProfile: this.qualityProfile, phase: dn.phase, nightFactor: dn.nightFactor, wildlifeCount: this.zoneHandle?.getWildlifeCount() ?? 0 }
   }
   public getWorldSceneDiagnosticProxy(): Record<string, unknown> {
-    const getLastSnapshot = (): WorldCombatStateSnapshot => this.lastSnapshot; const getZoneDef = (): WorldZoneDef => this.activeZoneDef
-    const getZoneHandle = (): Ws3dZoneHandle | null => this.zoneHandle; const getWorldView = (): ReturnType<Ws3dWorldHost['computeWorldViewRect']> => this.computeWorldViewRect()
-    return {
-      initData: { coordinator: this.options.coordinator },
-      get lastSnapshot() { return getLastSnapshot() },
-      get activeRenderedZoneId() { return getZoneDef().id },
-      get activeZoneDef() { return getZoneDef() },
-      cameras: { main: { get worldView() { return getWorldView() } } },
-      playerRenderer: this.actorLayer.getPlayerRendererDiagnostic(),
-      enemyRenderer: { nodes: this.actorLayer.getEnemyNodesDiagnostic() },
-      npcRenderer: { nodes: this.actorLayer.getNpcNodesDiagnostic() },
-      zoneBuilder: {
-        isPlayerOccluded: () => getZoneHandle()?.isPlayerOccluded() ?? false,
-        getMinOccludingAlpha: () => getZoneHandle()?.getMinOccludingAlpha() ?? 1,
-        get placedDepthCount() { return getZoneHandle()?.placedDepthCount ?? 0 },
-        get hasWaterSurface() { return getZoneHandle()?.hasWaterSurface ?? false },
-        get glowLightCount() { return getZoneHandle()?.glowLightCount ?? 0 },
-        get isWutongProtoActive() { return Boolean(getZoneHandle()?.heightfield) },
-        get isProtoZoneActive() { return Boolean(getZoneHandle()?.heightfield) },
-      },
-      projectCoreToCanvasFraction: (coreX: number, coreY: number) => this.projectCoreToCanvasFraction(coreX, coreY),
-      textures: { getTextureKeys: () => [...this.assetCache.getLoadedKeys()] },
-      setEnvironmentMode: (mode: Ws3dEnvironmentMode) => this.setEnvironmentMode(mode), setQualityProfile: (profile: Ws3dQualityProfile) => this.setQualityProfile(profile),
-      setSeasonMode: (mode: Ws3dSeasonMode) => this.setSeasonMode(mode), setLiveTunerOverrides: (overrides: Ws3dLiveTunerOverrides) => this.setLiveTunerOverrides(overrides),
-      getLiveTunerState: () => this.getLiveTunerState(), setHeroHairId: (id: import('./ws3dModularWardrobe').ModularHairId) => this.setHeroHairId(id),
-      getHeroHairId: () => this.getHeroHairId(), setHeroOutfitId: (id: import('./ws3dModularWardrobe').ModularOutfitId) => this.setHeroOutfitId(id),
-      getHeroOutfitId: () => this.getHeroOutfitId(), setHeroMountToggleEnabled: (enabled: boolean) => this.setHeroMountToggleEnabled(enabled), isHeroMounted: () => this.isHeroMounted(), triggerHeroQiBurst: (durSec?: number) => this.triggerHeroQiBurst(durSec), triggerHeroActionClip: (clip: string, durSec?: number) => this.triggerHeroActionClip(clip, durSec), setActiveDialogNpcId: (npcId: string | null) => this.setActiveDialogNpcId(npcId),
-      setStationShowcaseState: (state: StationShowcasePayload | null) => this.setStationShowcaseState(state), getStationShowcaseState: () => this.showcaseDirector.getState(), getLoadedCelPackIds: () => this.getLoadedCelPackIds(), getVfxStats: () => this.getVfxStats(), setCameraOrbitOverride: (yawDeg: number | null, elevDeg?: number, distM?: number) => this.setCameraOrbitOverride(yawDeg, elevDeg, distM),
-      playHeroDisintegrate: () => this.playHeroDisintegrate(), playHeroDepartureSeal: () => this.playHeroDepartureSeal(), playHeroArrivalReform: (variant: HeroArrivalReformVariant) => this.playHeroArrivalReform(variant), setHeroTransitionHidden: (hidden: boolean) => this.setHeroTransitionHidden(hidden), getHeroScreenYNormalized: () => this.getHeroScreenYNormalized(), getEnvironmentState: () => this.getEnvironmentState(), getSimulationEnvironmentState: () => this.getSimulationEnvironmentState(), getTownCrowdDiagnostic: () => this.actorLayer.getTownCrowdDiagnostic(),
-      scene: { setVisible: (visible: boolean): void => { this.canvas.style.display = visible ? 'block' : 'none' } },
-    }
+    return buildWs3dWorldSceneDiagnosticProxy({
+      coordinator: this.options.coordinator, getLastSnapshot: () => this.lastSnapshot, getZoneDef: () => this.activeZoneDef,
+      getZoneHandle: () => this.zoneHandle, getWorldView: () => this.computeWorldViewRect(),
+      playerRenderer: this.actorLayer.getPlayerRendererDiagnostic(), enemyNodes: this.actorLayer.getEnemyNodesDiagnostic(), npcNodes: this.actorLayer.getNpcNodesDiagnostic(),
+      projectCoreToCanvasFraction: (x, y) => this.projectCoreToCanvasFraction(x, y), textureKeys: () => [...this.assetCache.getLoadedKeys()],
+      setEnvironmentMode: (m) => this.setEnvironmentMode(m), setQualityProfile: (p) => this.setQualityProfile(p), setSeasonMode: (m) => this.setSeasonMode(m),
+      setLiveTunerOverrides: (o) => this.setLiveTunerOverrides(o), getLiveTunerState: () => this.getLiveTunerState(),
+      setHeroHairId: (id) => this.setHeroHairId(id), getHeroHairId: () => this.getHeroHairId(), setHeroOutfitId: (id) => this.setHeroOutfitId(id), getHeroOutfitId: () => this.getHeroOutfitId(),
+      setHeroMountToggleEnabled: (e) => this.setHeroMountToggleEnabled(e), isHeroMounted: () => this.isHeroMounted(), triggerHeroQiBurst: (d) => this.triggerHeroQiBurst(d), triggerHeroActionClip: (c, d) => this.triggerHeroActionClip(c, d),
+      setActiveDialogNpcId: (id) => this.setActiveDialogNpcId(id), setStationShowcaseState: (s) => this.setStationShowcaseState(s), getStationShowcaseState: () => this.showcaseDirector.getState(),
+      getLoadedCelPackIds: () => this.getLoadedCelPackIds(), getVfxStats: () => this.getVfxStats(), setCameraOrbitOverride: (y, e, d) => this.setCameraOrbitOverride(y, e, d),
+      playHeroDisintegrate: () => this.playHeroDisintegrate(), playHeroDepartureSeal: () => this.playHeroDepartureSeal(), playHeroArrivalReform: (v) => this.playHeroArrivalReform(v),
+      setHeroTransitionHidden: (v) => this.setHeroTransitionHidden(v), getHeroScreenYNormalized: () => this.getHeroScreenYNormalized(), getEnvironmentState: () => this.getEnvironmentState(),
+      getSimulationEnvironmentState: () => this.getSimulationEnvironmentState(), getTownCrowdDiagnostic: () => this.actorLayer.getTownCrowdDiagnostic(),
+      setSceneVisible: (v) => { this.canvas.style.display = v ? 'block' : 'none' },
+    })
   }
 
   public projectCoreToCanvasFraction(coreX: number, coreY: number): { readonly nx: number; readonly ny: number } {
