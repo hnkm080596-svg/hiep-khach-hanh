@@ -186,7 +186,7 @@ export function resolveActiveIslandActivityMeta(
   return null
 }
 
-export { findCheapestV3XinfaNodeCost, type FindCheapestXinfaNodeOptions } from './SessionXinfaCostHelpers'
+export { findCheapestV3XinfaNodeCost } from './SessionXinfaCostHelpers'
 
 function hasUsableMainHeartMethod(
   kernel: GameKernel | undefined,

@@ -68,7 +68,7 @@ export interface KyNgoUiSnapshot {
   readonly worldMode: KyNgoWorldMode
 }
 
-export function ensureKyNgoSlicePresent(
+function ensureKyNgoSlicePresent(
   slices: SaveV1SlicesBundle,
   nowMs: number,
 ): KyNgoPlayerSlice {
@@ -252,7 +252,7 @@ export function execMarkKyNgoEngaged(
   return markKyNgoSpawnEngaged(kyNgo, nowMs, graceMs)
 }
 
-export function execApplyKyNgoOutcomeEffects(input: {
+function execApplyKyNgoOutcomeEffects(input: {
   readonly slices: SaveV1SlicesBundle
   readonly kernel: GameKernel
   readonly combatRuntime: WorldCombatRuntime

@@ -210,7 +210,7 @@ export function execSessionSaveNow(input: {
   return envelope
 }
 
-export const DEFAULT_BACKGROUND_RESUME_SETTLE_MIN_SEC = 60
+const DEFAULT_BACKGROUND_RESUME_SETTLE_MIN_SEC = 60
 
 export function execResumeSessionFromBackground(input: {
   readonly timeAuthority: TimeAuthority

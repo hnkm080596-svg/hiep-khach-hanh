@@ -91,7 +91,7 @@ export function checkSkillSlotUnlockedAndNotify(input: {
   if (!input.lockedSlots.has(input.slotId)) return true
   if (input.player.wrongWeaponCalloutCooldownSec <= 0) {
     input.player.wrongWeaponCalloutCooldownSec = 1.5
-    input.pushVfx(buildCalloutVfxEvent({ seq: input.nextSeq(), burstKind: 'slot_locked', labelText: 'ChÆ°a trang bá»‹ chiÃªu thá»©c á»Ÿ Ã´ nÃ y!', position: input.player.position, element: 'physical' }))
+    input.pushVfx(buildCalloutVfxEvent({ seq: input.nextSeq(), burstKind: 'slot_locked', labelText: 'Chưa trang bị chiêu thức ở ô này!', position: input.player.position, element: 'physical' }))
   }
   return false
 }
@@ -121,7 +121,7 @@ export function checkSkillWeaponCompatibilityAndNotify(input: {
   }
   if (input.player.wrongWeaponCalloutCooldownSec <= 0) {
     input.player.wrongWeaponCalloutCooldownSec = 1.5
-    input.pushVfx(buildCalloutVfxEvent({ seq: input.nextSeq(), burstKind: 'wrong_weapon', labelText: 'Binh khÃ­ khÃ´ng phÃ¹ há»£p!', position: input.player.position, element: 'physical' }))
+    input.pushVfx(buildCalloutVfxEvent({ seq: input.nextSeq(), burstKind: 'wrong_weapon', labelText: 'Binh khí không phù hợp!', position: input.player.position, element: 'physical' }))
   }
   return false
 }

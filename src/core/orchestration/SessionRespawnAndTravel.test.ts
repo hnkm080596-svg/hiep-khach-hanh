@@ -4,7 +4,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { SaveV1SlicesBundle } from '../contracts/saveSlices'
 import { createDefaultMultiplayerSlice } from '../contracts/multiplayer'
-import { DU_TIEN_DAO_PAVILION_MEDITATION_POS, DU_TIEN_DAO_ZONE_DEF, DU_TIEN_DAO_ZONE_ID } from '../../data/maps/duTienDaoZoneManifest'
+import { DU_TIEN_DAO_ZONE_DEF, DU_TIEN_DAO_ZONE_ID } from '../../data/maps/duTienDaoZoneManifest'
 import { GIA_HUNG_TOWN_DEF, GIA_HUNG_TOWN_ID } from '../../data/maps/giaHungZoneManifest'
 import { ROAD_HIEM_DIA_ZONE_ID } from '../../data/maps/roadHiemDiaZoneManifest'
 import { VO_DANG_ZONE_DEF, VO_DANG_ZONE_ID } from '../../data/maps/voDangZoneManifest'
