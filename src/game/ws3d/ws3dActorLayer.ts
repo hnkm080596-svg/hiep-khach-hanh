@@ -20,6 +20,11 @@ import {
   stepActorSpriteSheet, type ActorSharedAssets, type ActorVisualBinding,
   type Ws3dNpcNodeDiagnostic, type Ws3dPlayerRendererDiagnostic,
 } from './ws3dActorUi'
+import {
+  buildNpcNodesDiagnostic,
+  buildPlayerRendererDiagnostic,
+  type ActorLayerDiagnosticHost,
+} from './ws3dActorLayerDiagnostics'
 import type { Ws3dAssetCache } from './ws3dAssets'
 import { Ws3dBossDissolveTracker } from './ws3dBossVisualsHelper'
 import type { Ws3dDayNightState } from './ws3dDayNight'
@@ -217,17 +222,15 @@ export class Ws3dActorLayer {
   public setContactShadowMode(directionalShadowsActive: boolean, overcastOrRain: boolean): void { applyContactShadowMode(this.sharedAssets, directionalShadowsActive, overcastOrRain) }
   public consumeShadowCasterLoaded(): boolean { if (!this.shadowMapDirty) return false; this.shadowMapDirty = false; return true }
   public setHeroHairId(id: ModularHairId): void {
-    if (this.heroHairId !== id) {
-      this.heroHairId = id
-      if (id !== 'default') void this.rig2dStore.loadModular(id)
-    }
+    if (this.heroHairId === id) return
+    this.heroHairId = id
+    if (id !== 'default') void this.rig2dStore.loadModular(id)
   }
   public getHeroHairId(): ModularHairId { return this.heroHairId }
   public setHeroOutfitId(id: ModularOutfitId): void {
-    if (this.heroOutfitId !== id) {
-      this.heroOutfitId = id
-      if (id !== 'default') void this.rig2dStore.loadModular(id)
-    }
+    if (this.heroOutfitId === id) return
+    this.heroOutfitId = id
+    if (id !== 'default') void this.rig2dStore.loadModular(id)
   }
   public getHeroOutfitId(): ModularOutfitId { return this.heroOutfitId }
   public setActiveZoneId(zoneId: string): void { this.activeZoneId = zoneId; this.lastStationAnchorSpotId = null; this.heroLanternSuppressRemainingSec = 0; this.heroActionTrigger.clear(); this.townCrowd.setZone(zoneId) }
@@ -677,24 +680,12 @@ export class Ws3dActorLayer {
   public getInteractiveMeshes(): readonly THREE.Mesh[] { return this.interactiveMeshes }
   public getLoadedCelPackIds(): readonly string[] { return this.rig2dStore.getLoadedBundleIds() }
   public getEnemyNodesDiagnostic(): Map<string, { readonly container: { readonly x: number; readonly y: number } }> { return this.enemies }
-  public getNpcNodesDiagnostic(): readonly Ws3dNpcNodeDiagnostic[] {
-    return this.npcs.map((n) => ({
-      npcId: n.npcId, packId: n.packId, phaseOffsetSec: n.phaseOffsetSec, container: n.container, activeAction: n.activeAction, facing: n.facing,
-      isCelActive: Boolean(this.sheetRenderer.getSlotDiagnostic(`npc_${n.npcId}`)?.visible || this.rig2dPool.getSlotDiagnostic(`npc_${n.npcId}`)?.visible),
-    }))
+  private diagnosticHost(): ActorLayerDiagnosticHost {
+    return { npcs: this.npcs, sheetRenderer: this.sheetRenderer, rig2dPool: this.rig2dPool, heroContainer: this.heroContainer, heroBodySpriteRef: this.heroBodySpriteRef, heroLoadedPackRef: this.heroLoadedPackRef, heroSilhouetteMesh: this.hero.silhouetteMesh, heroGroupPosition: this.hero.group.position, heroLastAction: this.hero.lastAction, heroDesiredWeaponVisible: this.hero.desiredWeaponVisible, heroDesiredModularWeaponId: this.hero.desiredModularWeaponId, groundHeightFn: this.groundHeightFn }
   }
+  public getNpcNodesDiagnostic(): readonly Ws3dNpcNodeDiagnostic[] { return buildNpcNodesDiagnostic(this.diagnosticHost()) }
   public getTownCrowdDiagnostic(): TownCrowdDiagnosticSnapshot { return this.townCrowd.getDiagnostic() }
-  public getPlayerRendererDiagnostic(): Ws3dPlayerRendererDiagnostic {
-    return {
-      container: this.heroContainer, bodySprite: this.heroBodySpriteRef, loadedPack: this.heroLoadedPackRef, silhouetteSprite: this.hero.silhouetteMesh,
-      is3dCelActive: () => Boolean(this.sheetRenderer.getSlotDiagnostic('hero')?.visible || this.rig2dPool.getSlotDiagnostic('hero')?.visible),
-      is3dXrayActive: () => this.sheetRenderer.isHeroXrayActive() || this.rig2dPool.isHeroXrayActive(),
-      getHeroMixerStepCount: () => this.sheetRenderer.getHeroStepCount() + this.rig2dPool.getHeroStepCount(),
-      getHeroGroundY: () => this.groundHeightFn(this.hero.group.position.x, this.hero.group.position.z),
-      getHeroActiveAction: () => this.sheetRenderer.getSlotDiagnostic('hero')?.clipName ?? this.rig2dPool.getSlotDiagnostic('hero')?.clipName ?? this.hero.lastAction,
-      isHeroWeaponVisible: () => Boolean(this.hero.desiredWeaponVisible || this.hero.desiredModularWeaponId),
-    }
-  }
+  public getPlayerRendererDiagnostic(): Ws3dPlayerRendererDiagnostic { return buildPlayerRendererDiagnostic(this.diagnosticHost()) }
   public dispose(): void {
     if (this.disposed) return
     this.disposed = true; this.spiritSwordUnsub?.(); this.spiritSwordUnsub = null; this.bossDissolveListener = null; this.bossDissolve.clearAll()
