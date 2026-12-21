@@ -1,0 +1,372 @@
+/* Full-fidelity Wuxia SlotView styling: quality backgrounds, ornament masks, border-beam auras, and mirror sheen. */
+
+@property --slot-beam-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.wx-slot {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  background-image: var(--slot-frame-url, var(--pc-slot-art));
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  box-shadow: none;
+  color: var(--hk-ivory, #f4e7cc);
+  flex: 0 0 auto;
+  overflow: visible;
+  transition: filter 140ms ease, transform 140ms ease;
+}
+
+.wx-slot--fill {
+  width: 100%;
+  height: 100%;
+}
+
+.wx-slot--sm { width: 40px; height: 40px; }
+.wx-slot--md { width: 56px; height: 56px; }
+.wx-slot--lg { width: 88px; height: 88px; }
+.wx-slot--xl { width: 96px; height: 96px; }
+
+.wx-slot--socket {
+  border-radius: 0;
+}
+
+.wx-slot--round {
+  border-radius: 50%;
+}
+
+button.wx-slot {
+  cursor: pointer;
+}
+
+button.wx-slot:hover:not(:disabled) {
+  filter: brightness(1.12) drop-shadow(0 0 4px rgba(232, 195, 90, 0.45));
+}
+
+button.wx-slot:focus-visible {
+  outline: 2px solid #e8c35a;
+  outline-offset: 2px;
+  filter: brightness(1.12);
+}
+
+.wx-slot.is-empty {
+  border-color: transparent;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+.wx-slot.is-selected {
+  box-shadow: none;
+  filter: drop-shadow(0 0 6px var(--hk-glow-gold, rgba(232, 195, 90, 0.72))) brightness(1.1);
+}
+
+.wx-slot.is-highlighted {
+  box-shadow: none;
+  filter: drop-shadow(0 0 8px rgba(240, 196, 90, 0.88)) brightness(1.14);
+}
+
+.wx-slot.is-draggable {
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.wx-slot.is-draggable img {
+  -webkit-user-drag: none;
+}
+
+.wx-slot.is-draggable:active {
+  cursor: grabbing;
+}
+
+.wx-slot.is-locked {
+  filter: grayscale(0.75);
+  opacity: 0.6;
+}
+
+.wx-slot.is-locked.is-selected {
+  filter: grayscale(0.3) drop-shadow(0 0 6px var(--hk-glow-gold, rgba(232, 195, 90, 0.72)));
+  opacity: 0.88;
+}
+
+.wx-slot.is-locked.is-highlighted {
+  filter: grayscale(0.25) drop-shadow(0 0 7px rgba(240, 196, 90, 0.78));
+  opacity: 0.9;
+}
+
+/* Tinted ornament mask layer recoloring corner filigree per rarity tier. */
+.wx-slot__ornament {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background-color: var(--slot-rarity-color, #d4af5e);
+  -webkit-mask-image: var(--slot-ornament-mask);
+  mask-image: var(--slot-ornament-mask);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  opacity: 0.85;
+}
+
+/* Soft radial rarity aura clipped inside the chamfered octagon dark centre. */
+.wx-slot__aura {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  clip-path: polygon(
+    11.1% 5%, 88.9% 5%, 95% 11.1%, 95% 88.9%,
+    88.9% 95%, 11.1% 95%, 5% 88.9%, 5% 11.1%
+  );
+  background: radial-gradient(circle at 50% 48%, var(--slot-rarity-glow, transparent) 0%, transparent 72%);
+}
+
+.wx-slot--socket .wx-slot__aura {
+  clip-path: polygon(
+    12.2% 7.7%, 87.8% 7.7%, 92.3% 12.2%, 92.3% 87.8%,
+    87.8% 92.3%, 12.2% 92.3%, 7.7% 87.8%, 7.7% 12.2%
+  );
+}
+
+.wx-slot--round .wx-slot__aura {
+  clip-path: none;
+  border-radius: 50%;
+}
+
+/* Animated octagon-groove rarity beam clipped cleanly inside the v2 frame dark channel. */
+.wx-slot__beam {
+  --slot-beam-angle: 0deg;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--slot-beam-angle),
+    color-mix(in srgb, var(--slot-rarity-color, #63b3ed) 0%, transparent) 0deg,
+    color-mix(in srgb, var(--slot-rarity-color, #63b3ed) 0%, transparent) 30deg,
+    color-mix(in srgb, var(--slot-rarity-color, #63b3ed) 40%, transparent) 80deg,
+    color-mix(in srgb, var(--slot-rarity-color, #63b3ed) 75%, transparent) 125deg,
+    color-mix(in srgb, var(--slot-rarity-color, #63b3ed) 95%, transparent) 160deg,
+    #fff8dc 172deg,
+    color-mix(in srgb, var(--slot-rarity-color, #63b3ed) 0%, transparent) 185deg,
+    color-mix(in srgb, var(--slot-rarity-color, #63b3ed) 0%, transparent) 210deg,
+    color-mix(in srgb, var(--slot-rarity-color, #63b3ed) 40%, transparent) 260deg,
+    color-mix(in srgb, var(--slot-rarity-color, #63b3ed) 75%, transparent) 305deg,
+    color-mix(in srgb, var(--slot-rarity-color, #63b3ed) 95%, transparent) 340deg,
+    #fff8dc 352deg,
+    color-mix(in srgb, var(--slot-rarity-color, #63b3ed) 0%, transparent) 360deg
+  );
+  clip-path: polygon(
+    evenodd,
+    10.4% 3.4%, 89.6% 3.4%, 96.6% 10.4%, 96.6% 89.6%,
+    89.6% 96.6%, 10.4% 96.6%, 3.4% 89.6%, 3.4% 10.4%,
+    11.1% 5%, 88.9% 5%, 95% 11.1%, 95% 88.9%,
+    88.9% 95%, 11.1% 95%, 5% 88.9%, 5% 11.1%
+  );
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--slot-rarity-color, transparent) 85%, transparent));
+  animation: wx-slot-beam-spin 2.4s linear infinite;
+}
+
+/* Wider groove clip-path matching equipment-socket-v2.png dark channel (~4.3%-7.7%). */
+.wx-slot--socket .wx-slot__beam {
+  clip-path: polygon(
+    evenodd,
+    10.8% 4.3%, 89.2% 4.3%, 95.7% 10.8%, 95.7% 89.2%,
+    89.2% 95.7%, 10.8% 95.7%, 4.3% 89.2%, 4.3% 10.8%,
+    12.2% 7.7%, 87.8% 7.7%, 92.3% 12.2%, 92.3% 87.8%,
+    87.8% 92.3%, 12.2% 92.3%, 7.7% 87.8%, 7.7% 12.2%
+  );
+}
+
+.wx-slot--round .wx-slot__beam {
+  clip-path: none;
+  border-radius: 50%;
+  -webkit-mask-image: radial-gradient(
+    circle closest-side at 50% 50%,
+    transparent 88%,
+    #000 91%,
+    #000 97%,
+    transparent 99%
+  );
+  mask-image: radial-gradient(
+    circle closest-side at 50% 50%,
+    transparent 88%,
+    #000 91%,
+    #000 97%,
+    transparent 99%
+  );
+}
+
+.wx-slot--aura-mythic .wx-slot__beam {
+  animation-duration: 1.8s;
+  filter: drop-shadow(0 0 4px var(--slot-rarity-glow, rgba(240, 196, 90, 0.85)));
+}
+
+/* Subtle diagonal mirror sheen clipped inside the chamfered centre of filled worn sockets. */
+.wx-slot__sheen {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  clip-path: polygon(
+    12.2% 7.7%, 87.8% 7.7%, 92.3% 12.2%, 92.3% 87.8%,
+    87.8% 92.3%, 12.2% 92.3%, 7.7% 87.8%, 7.7% 12.2%
+  );
+  background: linear-gradient(125deg, rgba(255, 248, 224, 0.16) 0%, rgba(255, 248, 224, 0.02) 42%, transparent 56%);
+}
+
+.wx-slot--round .wx-slot__sheen {
+  clip-path: none;
+  border-radius: 50%;
+}
+
+@keyframes wx-slot-beam-spin {
+  to {
+    --slot-beam-angle: 360deg;
+  }
+}
+
+.wx-slot__bg-icon {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 68%;
+  height: 68%;
+  z-index: 2;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  opacity: 0.28;
+  filter: saturate(0.75) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+}
+
+.wx-slot.is-empty .wx-slot__bg-icon {
+  opacity: 0.36;
+  filter: saturate(0.5);
+}
+
+.wx-slot__content {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+
+.wx-slot__img {
+  width: 72%;
+  height: 72%;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.65));
+}
+
+.wx-slot.is-empty .wx-slot__img {
+  opacity: 0.5;
+  filter: saturate(0.45);
+}
+
+.wx-slot__mono {
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--slot-rarity-color, var(--hk-gold-bright, #f0c45a));
+  text-shadow: 0 1px 2px #000;
+}
+
+.wx-slot__enhance {
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  z-index: 5;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #1b241d;
+  border: 1px solid #d4af5e;
+  color: #f4d98b;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.65);
+}
+
+.wx-slot__corner {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  z-index: 5;
+  font-size: 11px;
+  line-height: 1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+
+.wx-slot__corner--gold,
+.wx-slot__corner--warning {
+  color: #f4d98b;
+}
+
+.wx-slot__corner--crimson,
+.wx-slot__corner--danger,
+.wx-slot__corner--error {
+  color: #ff8c7a;
+}
+
+.wx-slot__corner--emerald,
+.wx-slot__corner--jade,
+.wx-slot__corner--success {
+  color: #7ee3b8;
+}
+
+.wx-slot__corner--info,
+.wx-slot__corner--azure {
+  color: #8fd0ff;
+}
+
+.wx-slot__corner--muted,
+.wx-slot__corner--neutral {
+  color: #bfb399;
+}
+
+.wx-slot__tier {
+  position: absolute;
+  left: 4px;
+  bottom: 2px;
+  z-index: 4;
+  font-size: 10px;
+  font-weight: 700;
+  color: #f3e4c4;
+  text-shadow: 0 1px 2px #000;
+}
+
+.wx-slot__count {
+  position: absolute;
+  right: 4px;
+  bottom: 2px;
+  z-index: 4;
+  font-size: 11px;
+  font-weight: 700;
+  color: #f8ecd0;
+  text-shadow: 0 1px 2px #000;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wx-slot,
+  .wx-slot__beam {
+    transition: none;
+    animation: none;
+  }
+}

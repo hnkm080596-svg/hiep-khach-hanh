@@ -91,6 +91,7 @@ import {
   isIslandBoatOnlyZone,
   resolveBoatTravelFeeSilver,
   resolveRelayTravelFeeSilver,
+  resolveZoneBoatDockPoint,
   teleportViaBoat,
   traversePortal,
   unlockNearbyRelayStations,
@@ -401,7 +402,7 @@ describe('WorldTravelSystem & 14-Zone WS 3D World Catalog', () => {
     })
     expect(arrivedHiepKhach).toEqual({ ok: true, destinationZoneId: DAO_HIEP_KHACH_ZONE_ID })
     expect(world.currentZoneId).toBe(DAO_HIEP_KHACH_ZONE_ID)
-    expect(world.position).toEqual(DAO_HIEP_KHACH_ZONE_DEF.safeSpawn)
+    expect(world.position).toEqual(resolveZoneBoatDockPoint(DAO_HIEP_KHACH_ZONE_DEF))
     expect(world.unlockedZoneIds).toContain(DAO_HIEP_KHACH_ZONE_ID)
 
     const arrivedGiaHung = teleportViaBoat(world, GIA_HUNG_TOWN_ID, zones, { satKhi: 0 })
@@ -412,7 +413,7 @@ describe('WorldTravelSystem & 14-Zone WS 3D World Catalog', () => {
     const returned = teleportViaBoat(world, DU_TIEN_DAO_ZONE_ID, zones, { satKhi: 0 })
     expect(returned).toEqual({ ok: true, destinationZoneId: DU_TIEN_DAO_ZONE_ID })
     expect(world.currentZoneId).toBe(DU_TIEN_DAO_ZONE_ID)
-    expect(world.position).toEqual(DU_TIEN_DAO_ZONE_DEF.relayStations[0]!.position)
+    expect(world.position).toEqual(resolveZoneBoatDockPoint(DU_TIEN_DAO_ZONE_DEF))
 
     // Horse relays strictly block island <-> mainland crossings.
     world.unlockedRelayStationIds = [
@@ -475,6 +476,7 @@ describe('WorldTravelSystem & 14-Zone WS 3D World Catalog', () => {
 
     const zoneById = new Map(zones.map((z) => [z.id, z]))
     expect(listSyntheticBoatPortals(GIA_HUNG_TOWN_DEF, DAO_HOA_ZONE_ID, zoneById, true, { unlocked_dao_hoa_dao: true })).toEqual([])
+    expect(listSyntheticBoatPortals(GIA_HUNG_TOWN_DEF, DAO_HOA_ZONE_ID, zoneById, true, { wave2_sect_dao_hoa_open: true })).toHaveLength(1)
     expect(listSyntheticBoatPortals(GIA_HUNG_TOWN_DEF, DU_TIEN_DAO_ZONE_ID, zoneById, true)).toHaveLength(1)
 
     expect(isProtoActorBoat('cm_sampan_boat', 'SW_Sampan_Boat')).toBe(true)

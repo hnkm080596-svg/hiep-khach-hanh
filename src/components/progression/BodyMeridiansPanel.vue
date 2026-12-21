@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // 5-Chapter Luyen The panel (v3.6):
-// 3-column layout (5 vertical tabs | figure stage | compact zero-scroll details card).
+// 3-column layout (5 vertical tabs | figure stage | compact grand-total details card).
 // Sequential 24 -> 32 -> 36 -> 45 -> 54 unlock chain: Ren Than -> Ky Kinh -> Cuu Chuyen -> Ngu Khi -> Hon Nguyen.
-// Clicking meridians/organs on the figure inspects details while the action button always advances the next step in cycle.
+// Unreached chapter tabs are locked; unlocked prior chapters can be clicked to admire animations without altering the right card.
 
 import { computed, nextTick, onBeforeUnmount, onDeactivated, provide, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -12,8 +12,6 @@ import { useTooltip } from '@/composables/useTooltip'
 import {
   createInitialBodyChaptersV3State,
   evaluateBodyChapterLocks,
-  getActiveSequentialMeridian,
-  getActiveSequentialOrgan,
   normalizeBodyChaptersV3State,
   resolveOrganRanks,
   type BodyChapterLockInfo,
@@ -34,8 +32,9 @@ import BodyPaperDetailsCard from './BodyPaperDetailsCard.vue'
 import BodyRefinementFigure from './BodyRefinementFigure.vue'
 import {
   BODY_POUR_VISUAL,
-  buildBodyChapterDetailsView,
-  resolveBodyChapterLockText,
+  buildBodyFrontierDetailsView,
+  resolveActiveBodyFrontier,
+  resolveCleanBodyChapterLockText,
   trBodyWithFallback,
   type BodyChapterKey,
   type BodyPourSpec,
@@ -68,9 +67,6 @@ const emit = defineEmits<{
 
 const { t, te } = useI18n()
 const { showTooltip, hideTooltip } = useTooltip()
-const chapter = ref<BodyChapterKey>('refinement')
-const selectedMeridian = ref<MeridianId>('nham')
-const selectedOrgan = ref<OrganId>('tam')
 const pourSpec = ref<BodyPourSpec | null>(null)
 let pourSeq = 0
 let investAttemptSeq = 0
@@ -131,27 +127,8 @@ const chapterLocks = computed<BodyChaptersLockSummary>(() => {
 })
 
 const organRanks = computed(() => resolveOrganRanks(bodyState.value))
-const activeSequentialMeridian = computed(() => getActiveSequentialMeridian(bodyState.value))
-const activeSequentialOrgan = computed(() => getActiveSequentialOrgan(bodyState.value))
-
-// Follow sequential progression automatically when the active step advances.
-watch(
-  () => activeSequentialMeridian.value?.meridianId,
-  (nextId, prevId) => {
-    if (nextId && nextId !== prevId && selectedMeridian.value === prevId) {
-      selectedMeridian.value = nextId
-    }
-  },
-)
-
-watch(
-  () => activeSequentialOrgan.value?.organId,
-  (nextId, prevId) => {
-    if (nextId && nextId !== prevId && selectedOrgan.value === prevId) {
-      selectedOrgan.value = nextId
-    }
-  },
-)
+const frontierChapter = computed(() => resolveActiveBodyFrontier(bodyState.value))
+const chapter = ref<BodyChapterKey>(frontierChapter.value)
 
 function resolveLockForChapter(tabId: BodyChapterKey): BodyChapterLockInfo {
   const locks = chapterLocks.value
@@ -167,13 +144,14 @@ function isTabLocked(tabId: BodyChapterKey): boolean {
   return !resolveLockForChapter(tabId).unlocked
 }
 
-watch(chapter, (nextTab) => {
-  pourSpec.value = null
-  if (nextTab === 'meridian' && activeSequentialMeridian.value) {
-    selectedMeridian.value = activeSequentialMeridian.value.meridianId
-  } else if (nextTab === 'core' && activeSequentialOrgan.value) {
-    selectedOrgan.value = activeSequentialOrgan.value.organId
+watch(frontierChapter, (nextFrontier, prevFrontier) => {
+  if (chapter.value === prevFrontier || isTabLocked(chapter.value)) {
+    chapter.value = nextFrontier
   }
+})
+
+watch(chapter, () => {
+  pourSpec.value = null
 })
 
 const chapterTabs = computed(() =>
@@ -191,26 +169,23 @@ const chapterTabs = computed(() =>
     return {
       ...tab,
       locked,
-      lockReason: locked ? resolveBodyChapterLockText(lock, t, te) : null,
+      lockReason: locked ? resolveCleanBodyChapterLockText(lock, t, te) : null,
     }
   }),
 )
 
 const detailsView = computed(() =>
-  buildBodyChapterDetailsView({
-    chapter: chapter.value,
+  buildBodyFrontierDetailsView({
     state: bodyState.value,
     insight: insight.value,
     combatExp: combatExp.value,
-    selectedMeridian: selectedMeridian.value,
-    selectedOrgan: selectedOrgan.value,
-    chapterLocks: chapterLocks.value,
     t,
     te,
   }),
 )
 
 function handleSelectChapter(tabId: BodyChapterKey): void {
+  if (isTabLocked(tabId)) return
   hideTooltip()
   chapter.value = tabId
 }
@@ -229,14 +204,19 @@ function onHoverChapterTab(
 
 function handleInvest(): void {
   const view = detailsView.value
-  if (isTabLocked(chapter.value) || view.actionDisabled) return
+  if (view.actionDisabled) return
+  const targetChapter = view.frontierChapter
+  if (chapter.value !== targetChapter) {
+    chapter.value = targetChapter
+  }
+
   const attemptId = ++investAttemptSeq
   const errSeqBefore = props.v3ActionErrorSeq ?? 0
 
   pourSeq += 1
   pourSpec.value = {
     id: pourSeq,
-    chapter: chapter.value,
+    chapter: targetChapter,
     targetId: view.pourTargetId,
     haveFrom: view.available,
     haveTo: Math.max(0, view.available - view.insightCost),
@@ -251,40 +231,26 @@ function handleInvest(): void {
     visualToAbs: view.pourVisualToAbs,
   }
 
-  if (chapter.value === 'refinement') {
+  if (targetChapter === 'refinement') {
     emit('v3Action', { kind: 'body_meridians_v3.advance_chapter', chapter: 'toi_cot' })
-  } else if (chapter.value === 'meridian') {
-    const nextMer = activeSequentialMeridian.value
-    if (!nextMer) return
+  } else if (targetChapter === 'meridian') {
     emit('v3Action', {
       kind: 'body_meridians_v3.upgrade_meridian',
-      meridianId: nextMer.meridianId,
+      meridianId: view.pourTargetId as MeridianId,
       mode: 'full_rank',
     })
-  } else if (chapter.value === 'cycle') {
+  } else if (targetChapter === 'cycle') {
     emit('v3Action', { kind: 'body_meridians_v3.advance_chapter', chapter: 'cuu_chuyen' })
-  } else if (chapter.value === 'kim_cang') {
+  } else if (targetChapter === 'kim_cang') {
     emit('v3Action', { kind: 'body_meridians_v3.advance_chapter', chapter: 'kim_cang' })
   } else {
-    const nextOrg = activeSequentialOrgan.value
-    if (!nextOrg) return
     emit('v3Action', {
       kind: 'body_meridians_v3.advance_chapter',
       chapter: 'ngu_tang',
-      organId: nextOrg.organId,
+      organId: view.pourTargetId as OrganId,
     })
   }
   void confirmInvestNotification(attemptId, errSeqBefore)
-}
-
-function handleSelectMeridian(id: MeridianId): void {
-  if (selectedMeridian.value !== id) pourSpec.value = null
-  selectedMeridian.value = id
-}
-
-function handleSelectOrgan(id: OrganId): void {
-  if (selectedOrgan.value !== id) pourSpec.value = null
-  selectedOrgan.value = id
 }
 
 onDeactivated(hideTooltip)
@@ -307,8 +273,9 @@ onBeforeUnmount(hideTooltip)
       >
         <WuxiaTabButton
           class="family-pill"
-          :class="{ 'is-preview-locked': tab.locked }"
           :selected="chapter === tab.id"
+          :locked="tab.locked"
+          :disabled="tab.locked"
           :data-locked="tab.locked ? 'true' : 'false'"
           :data-testid="`btn-body-chapter-${tab.id}`"
           @click="handleSelectChapter(tab.id)"
@@ -346,9 +313,7 @@ onBeforeUnmount(hideTooltip)
             v-else-if="chapter === 'meridian'"
             key="meridian"
             :meridian-ranks="bodyState.meridianRanks"
-            :next-meridian-id="activeSequentialMeridian?.meridianId ?? null"
-            :selected-id="selectedMeridian"
-            @select-meridian="handleSelectMeridian"
+            :next-meridian-id="frontierChapter === 'meridian' ? detailsView.pourTargetId : null"
           />
           <BodyCuuChuyenFigure
             v-else-if="chapter === 'cycle'"
@@ -359,9 +324,6 @@ onBeforeUnmount(hideTooltip)
             v-else-if="chapter === 'core'"
             key="core"
             :organ-ranks="organRanks"
-            :selected-organ-id="selectedOrgan"
-            :next-organ-id="activeSequentialOrgan?.organId ?? null"
-            @select-organ="handleSelectOrgan"
           />
           <BodyHonNguyenFigure
             v-else
@@ -373,25 +335,18 @@ onBeforeUnmount(hideTooltip)
     </div>
 
     <BodyPaperDetailsCard
-      :chapter="chapter"
+      class="body-details-col"
+      :frontier-chapter="detailsView.frontierChapter"
       :title="detailsView.title"
-      :identity="detailsView.identity"
-      :next-in-cycle-hint="detailsView.nextInCycleHint"
-      :progress-label="detailsView.progressLabel"
       :progress-pct="detailsView.progressPct"
-      :gain-rows="detailsView.gainRows"
-      :total-rows="detailsView.totalRows"
-      :resonance-title="detailsView.resonanceTitle"
-      :resonances="detailsView.resonances"
+      :stat-groups="detailsView.statGroups"
+      :all-maxed="detailsView.allMaxed"
       :cost-insight="detailsView.insightCost"
       :available-insight="detailsView.available"
       :cost-combat-exp="detailsView.combatExpCost"
       :available-combat-exp="detailsView.availableCombatExp"
       :action-label="detailsView.actionLabel"
       :action-disabled="detailsView.actionDisabled"
-      :is-locked-by-gate="detailsView.isLockedByGate"
-      :lock-tooltip-reason="detailsView.lockTooltipReason"
-      :gate-hint="detailsView.gateHint"
       :pour-target-id="detailsView.pourTargetId"
       :pour="pourSpec"
       @invest="handleInvest"
@@ -401,16 +356,20 @@ onBeforeUnmount(hideTooltip)
 
 <style scoped>
 .body-layout {
+  position: relative;
+  overflow: hidden;
   height: 100%;
   min-height: 0;
   display: grid;
-  grid-template-columns: 18% minmax(0, 1fr) 31%;
+  grid-template-columns: 17% minmax(0, 1fr) 33%;
   gap: 10px;
   padding: 6px 8px 6px 4px;
   box-sizing: border-box;
 }
 
 .body-chapters {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
@@ -422,14 +381,16 @@ onBeforeUnmount(hideTooltip)
   display: block;
   width: 100%;
 }
+.body-tab-lock-wrap.is-locked {
+  cursor: not-allowed;
+}
+.body-tab-lock-wrap.is-locked :deep(.wx-tab-btn:disabled) {
+  pointer-events: none;
+}
 
 .family-pill {
   width: 100%;
   min-height: 38px;
-}
-
-.family-pill.is-preview-locked {
-  opacity: 0.78;
 }
 
 .tab-label-row {
@@ -445,6 +406,8 @@ onBeforeUnmount(hideTooltip)
 }
 
 .body-center {
+  position: relative;
+  z-index: 1;
   container-type: size;
   display: flex;
   flex-direction: column;
@@ -455,6 +418,12 @@ onBeforeUnmount(hideTooltip)
   padding: 4px;
 }
 
+.body-details-col {
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+}
+
 .body-stage {
   position: relative;
   width: min(100cqw, calc(100cqh * 1024 / 936));
@@ -463,13 +432,20 @@ onBeforeUnmount(hideTooltip)
   flex: none;
   isolation: isolate;
   overflow: visible;
+  translate: 0 0;
+  animation: body-float 8s ease-in-out infinite;
+}
+
+@keyframes body-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -6px; }
 }
 
 .chapter-swap-enter-active {
-  transition: opacity 0.35s ease-out 0.04s, transform 0.35s ease-out 0.04s;
+  transition: opacity 0.18s ease-out, transform 0.18s ease-out;
 }
 .chapter-swap-leave-active {
-  transition: opacity 0.2s ease-in, transform 0.2s ease-in;
+  transition: opacity 0.14s ease-in, transform 0.14s ease-in;
 }
 .chapter-swap-enter-from {
   opacity: 0;
@@ -481,7 +457,7 @@ onBeforeUnmount(hideTooltip)
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .chapter-swap-enter-active, .chapter-swap-leave-active { animation: none; transition: none; }
+  .body-stage, .chapter-swap-enter-active, .chapter-swap-leave-active { animation: none; transition: none; }
 }
 
 @media (max-width: 960px) {
@@ -493,6 +469,7 @@ onBeforeUnmount(hideTooltip)
     align-content: start;
     gap: 10px;
     padding: 6px 6px 14px;
+    overflow: visible;
   }
   .body-chapters {
     flex-direction: row;

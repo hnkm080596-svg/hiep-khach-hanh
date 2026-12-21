@@ -1,49 +1,62 @@
 <script setup lang="ts">
-// Chapter 4 Ngu Khi Quy Tang figure (45 steps = 9 rounds x 5 organs: Tam -> Can -> Ty -> Phe -> Than):
-// Seated silhouette with 5 anatomical calligraphy nodes (zero organ PNGs, zero Dantian orb),
-// beating "Tam" calligraphy replacing the Ch.1 golden heart, center-to-center arterial blood vessels
-// multiplying by rank and radiating across all 5 organs on completed cycles, and 4 distinct light-flow tiers.
+// Chapter 4 Ngu Khi Quy Tang figure (45 steps = 9 rounds x 5 organs):
+// Behind silhouette: continuously rotating Song-Ming Five-Fold Golden Lotus Mandala with 5 stylized emblems (zero text).
+// Inside torso: 5 isolated Canvas 2D golden spiral particle vortexes at anatomical positions (zero connecting wires).
 
-import { computed, inject, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { MAX_ORGAN_RANK, ORGAN_IDS, type OrganId } from '@/core/body/BodyMeridiansV3'
 import { wuxiaBodyArtUrl } from '@/ui/wuxiaChrome'
-import {
-  BODY_STAGE_VIEW_H,
-  BODY_STAGE_VIEW_W,
-  buildOrganVesselPath,
-  NGU_KHI_CHORD_EDGES,
-  NGU_KHI_ORGAN_META,
-  NGU_KHI_PRIMARY_EDGES,
-} from './bodyPaperFigureGeometry'
+import { NGU_KHI_ORGAN_META } from './bodyPaperFigureGeometry'
 import { BODY_POUR_VISUAL } from './bodyPourChannel'
+import {
+  createNguKhiSpiralState,
+  renderNguKhiSpiralCanvas,
+  type NguKhiSpiralPulse,
+  type NguKhiSpiralState,
+} from './nguKhiSpiralRenderer'
 
 const props = defineProps<{
   organRanks: Readonly<Record<OrganId, number>>
-  selectedOrganId: OrganId
-  nextOrganId?: OrganId | null
 }>()
 
-const emit = defineEmits<{
-  (e: 'selectOrgan', organId: OrganId): void
-}>()
-
-const { t } = useI18n()
 const pourVisual = inject(BODY_POUR_VISUAL, null)
 const seatedArt = wuxiaBodyArtUrl('silhouette-seated-v1')
-const hoveredOrganId = ref<OrganId | null>(null)
+const lotusArt = wuxiaBodyArtUrl('ngu-khi-lotus-mandala-v1')
+const stageRef = ref<HTMLElement | null>(null)
+const spiralCanvasRef = ref<HTMLCanvasElement | null>(null)
+
+const PULSE_DURATION_SEC = 0.75
+const flashingOrganId = ref<OrganId | null>(null)
+let flashTimerId: ReturnType<typeof setTimeout> | null = null
+let activePulseStartMs = 0
+let activePulseOrganId: OrganId | null = null
+
+function sectorMaskCss(centerDeg: number): string {
+  const fromDeg = (centerDeg + 324) % 360
+  return `conic-gradient(from ${fromDeg}deg at 50% 50%, transparent 0deg, #000 6deg, #000 66deg, transparent 72deg, transparent 360deg)`
+}
+
+function petalAuraCoords(centerDeg: number): { readonly auraX: number; readonly auraY: number } {
+  const rad = (centerDeg * Math.PI) / 180
+  return {
+    auraX: Number((50 + 31 * Math.sin(rad)).toFixed(2)),
+    auraY: Number((50 - 31 * Math.cos(rad)).toFixed(2)),
+  }
+}
 
 const organNodes = computed(() =>
   NGU_KHI_ORGAN_META.map((meta) => {
     const rank = Math.max(0, Math.min(MAX_ORGAN_RANK, Math.trunc(props.organRanks[meta.id] ?? 0)))
     const litTier = rank >= 9 ? 4 : rank >= 6 ? 3 : rank >= 3 ? 2 : rank >= 1 ? 1 : 0
+    const mask = sectorMaskCss(meta.petalAngleDeg)
+    const { auraX, auraY } = petalAuraCoords(meta.petalAngleDeg)
     return {
       ...meta,
       rank,
       litTier,
-      isHeart: meta.id === 'tam',
-      isNext: props.nextOrganId === meta.id,
-      done: rank >= MAX_ORGAN_RANK,
+      mask,
+      auraX,
+      auraY,
     }
   }),
 )
@@ -66,15 +79,6 @@ const totalOrganSteps = computed(() => {
   return realTotal
 })
 
-const completedCycles = computed(() =>
-  Math.min(...ORGAN_IDS.map((id) => Math.max(0, Math.min(MAX_ORGAN_RANK, props.organRanks[id] ?? 0)))),
-)
-
-// 4 light-flow tiers:
-// Tier 1 (rounds 1..2: steps 1..10): 1 sparse small light mote;
-// Tier 2 (rounds 3..5: steps 11..25): denser and faster motes;
-// Tier 3 (rounds 6..8: steps 26..40): very many tiny high-frequency sparks;
-// Tier 4 (round 9: steps 41..45): merged single continuous gently vibrating luminous stream.
 const flowTier = computed<0 | 1 | 2 | 3 | 4>(() => {
   const steps = totalOrganSteps.value
   if (steps <= 0) return 0
@@ -85,164 +89,278 @@ const flowTier = computed<0 | 1 | 2 | 3 | 4>(() => {
   return 1
 })
 
-interface RenderedVessel {
-  readonly key: string
-  readonly d: string
-  readonly active: boolean
-  readonly isChord: boolean
-  readonly strandIndex: number
-  readonly delaySec: number
+const SPIN_DURATION_BY_TIER: Readonly<Record<0 | 1 | 2 | 3 | 4, string>> = {
+  0: '72s',
+  1: '58s',
+  2: '48s',
+  3: '39s',
+  4: '32s',
 }
 
-function resolveStrandOffsets(pairRank: number): readonly number[] {
-  if (pairRank >= 6) return [-13, 0, 13]
-  if (pairRank >= 3) return [-9, 9]
-  return [0]
-}
-
-const vesselStrands = computed<readonly RenderedVessel[]>(() => {
-  const out: RenderedVessel[] = []
-  const steps = totalOrganSteps.value
-  const cycles = completedCycles.value
-
-  NGU_KHI_PRIMARY_EDGES.forEach((edge, idx) => {
-    const pairRank = Math.min(props.organRanks[edge.from] ?? 0, props.organRanks[edge.to] ?? 0)
-    const active = pairRank >= 1 && steps >= edge.unlockStep
-    const offsets = active ? resolveStrandOffsets(pairRank) : [0]
-    offsets.forEach((off, si) => {
-      out.push({
-        key: `pri-${edge.id}-${si}`,
-        d: buildOrganVesselPath(edge.from, edge.to, edge.bend, off),
-        active,
-        isChord: false,
-        strandIndex: si,
-        delaySec: Number((-(idx * 0.55 + si * 0.28)).toFixed(2)),
-      })
-    })
-  })
-
-  if (cycles >= 1) {
-    NGU_KHI_CHORD_EDGES.forEach((edge, idx) => {
-      const unlocked = cycles >= edge.requiredCycle
-      if (!unlocked) return
-      const offsets = cycles >= 6 ? [-10, 10] : [0]
-      offsets.forEach((off, si) => {
-        out.push({
-          key: `chd-${edge.id}-${si}`,
-          d: buildOrganVesselPath(edge.from, edge.to, edge.bend, off),
-          active: true,
-          isChord: true,
-          strandIndex: si,
-          delaySec: Number((-(idx * 0.62 + si * 0.31)).toFixed(2)),
-        })
-      })
-    })
-  }
-  return out
+const wheelBaseOpacity = computed(() => {
+  const frac = totalOrganSteps.value / 45
+  return Number((0.2 + frac * 0.1).toFixed(2))
 })
 
-const hoveredOrgan = computed(() =>
-  hoveredOrganId.value ? organNodes.value.find((n) => n.id === hoveredOrganId.value) ?? null : null,
+const wheelStyle = computed(() => ({
+  '--lotus-spin-dur': SPIN_DURATION_BY_TIER[flowTier.value],
+}))
+
+let spiralState: NguKhiSpiralState | null = null
+let rafId = 0
+let resizeObserver: ResizeObserver | null = null
+let startMs = 0
+let lastElapsedSec = 0
+
+function resolveActivePulse(nowMs: number): NguKhiSpiralPulse | null {
+  if (!activePulseOrganId || activePulseStartMs <= 0) return null
+  const progress = (nowMs - activePulseStartMs) / (PULSE_DURATION_SEC * 1000)
+  if (progress > 1) {
+    activePulseOrganId = null
+    activePulseStartMs = 0
+    return null
+  }
+  return { organId: activePulseOrganId, progress: Math.max(0, progress) }
+}
+
+function triggerOrganFlash(organId: OrganId): void {
+  const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now()
+  activePulseOrganId = organId
+  activePulseStartMs = nowMs
+  flashingOrganId.value = organId
+  if (flashTimerId !== null) clearTimeout(flashTimerId)
+  flashTimerId = setTimeout(() => {
+    flashingOrganId.value = null
+    flashTimerId = null
+  }, PULSE_DURATION_SEC * 1000)
+}
+
+function syncSpiralCanvasAndDraw(timeSec = lastElapsedSec, nowMs = 0): void {
+  const canvas = spiralCanvasRef.value
+  if (!canvas) return
+  const ctx = typeof canvas.getContext === 'function' ? canvas.getContext('2d') : null
+  if (!ctx) return
+
+  const rect = canvas.getBoundingClientRect()
+  const cssW = Math.max(220, Math.round(rect.width || stageRef.value?.clientWidth || 440))
+  const cssH = Math.max(200, Math.round(rect.height || stageRef.value?.clientHeight || 402))
+  const dpr = Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1, 2)
+  const targetW = Math.round(cssW * dpr)
+  const targetH = Math.round(cssH * dpr)
+  if (canvas.width !== targetW || canvas.height !== targetH) {
+    canvas.width = targetW
+    canvas.height = targetH
+  }
+
+  if (!spiralState || spiralState.width !== cssW || spiralState.height !== cssH) {
+    spiralState = createNguKhiSpiralState(
+      cssW,
+      cssH,
+      organNodes.value.map((node) => ({
+        id: node.id,
+        xPct: node.x,
+        yPct: node.y,
+        rank: node.rank,
+      })),
+    )
+  }
+
+  lastElapsedSec = timeSec
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  renderNguKhiSpiralCanvas(ctx, spiralState, timeSec, nowMs > 0 ? resolveActivePulse(nowMs) : null)
+}
+
+function tickFrame(nowMs: number): void {
+  if (!startMs) startMs = nowMs
+  syncSpiralCanvasAndDraw((nowMs - startMs) / 1000, nowMs)
+  rafId = window.requestAnimationFrame(tickFrame)
+}
+
+function startSpiralLoop(): void {
+  syncSpiralCanvasAndDraw(0, 0)
+  const reduced =
+    typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  if (!reduced && typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+    rafId = window.requestAnimationFrame(tickFrame)
+  }
+}
+
+watch(
+  () => organNodes.value.map((n) => `${n.id}:${n.rank}`).join('|'),
+  (_next, prev) => {
+    if (prev) {
+      const prevMap = new Map(
+        prev.split('|').map((entry) => {
+          const [id, r] = entry.split(':')
+          return [id as OrganId, Number(r ?? 0)]
+        }),
+      )
+      const upgraded = organNodes.value.find((n) => n.rank > (prevMap.get(n.id) ?? 0))
+      if (upgraded) triggerOrganFlash(upgraded.id)
+    }
+    spiralState = null
+    syncSpiralCanvasAndDraw(lastElapsedSec, typeof performance !== 'undefined' ? performance.now() : 0)
+  },
 )
+
+onMounted(() => {
+  startSpiralLoop()
+  if (typeof ResizeObserver !== 'undefined' && stageRef.value) {
+    resizeObserver = new ResizeObserver(() => {
+      spiralState = null
+      syncSpiralCanvasAndDraw(lastElapsedSec, 0)
+    })
+    resizeObserver.observe(stageRef.value)
+  }
+})
+
+onBeforeUnmount(() => {
+  if (rafId && typeof window !== 'undefined' && typeof window.cancelAnimationFrame === 'function') {
+    window.cancelAnimationFrame(rafId)
+  }
+  rafId = 0
+  if (flashTimerId !== null) clearTimeout(flashTimerId)
+  flashTimerId = null
+  resizeObserver?.disconnect()
+  resizeObserver = null
+})
 </script>
 
 <template>
   <div
+    ref="stageRef"
     class="chapter-layer ngu-khi-stage"
-    :class="`flow-tier-${flowTier}`"
     :data-flow-tier="flowTier"
-    :data-cycles="completedCycles"
+    :data-steps="totalOrganSteps"
     data-testid="body-ngu-khi-figure"
   >
-    <img class="body-silhouette" :src="seatedArt" alt="" />
-
-    <svg
-      class="organ-vessel-svg"
-      :viewBox="`0 0 ${BODY_STAGE_VIEW_W} ${BODY_STAGE_VIEW_H}`"
-      preserveAspectRatio="xMidYMid meet"
+    <div
+      class="lotus-wheel-rotator"
+      :class="`tier-${flowTier}`"
+      :style="wheelStyle"
+      data-testid="ngu-khi-lotus-wheel"
       aria-hidden="true"
     >
-      <g
-        v-for="v in vesselStrands"
-        :key="v.key"
-        class="organ-vessel-group"
-        :data-vessel-active="v.active ? 'true' : 'false'"
-        :data-vessel-chord="v.isChord ? 'true' : 'false'"
+      <img
+        class="lotus-wheel-base"
+        :src="lotusArt"
+        :style="{ opacity: wheelBaseOpacity }"
+        alt=""
+      />
+      <div
+        v-for="node in organNodes"
+        :key="node.id"
+        class="lotus-petal-sector"
+        :class="[`lit-${node.litTier}`, { 'is-flashing': flashingOrganId === node.id }]"
+        :style="{ maskImage: node.mask, WebkitMaskImage: node.mask }"
+        :data-organ="node.id"
+        :data-organ-rank="node.rank"
+        :data-lit-tier="node.litTier"
+        :data-petal-angle="node.petalAngleDeg"
+        :data-testid="`body-organ-${node.id}`"
       >
-        <path
-          v-if="v.active"
-          :d="v.d"
-          fill="none"
-          class="vessel-halo"
-          :class="{ chord: v.isChord, unified: flowTier === 4 }"
+        <span
+          v-if="node.litTier > 0"
+          class="petal-emblem-aura"
+          :style="{ left: `${node.auraX}%`, top: `${node.auraY}%` }"
         />
-        <path
-          :d="v.d"
-          fill="none"
-          class="vessel-base"
-          :class="{ active: v.active, chord: v.isChord, unified: flowTier === 4 }"
-        />
-        <path
-          v-if="v.active && flowTier > 0"
-          :d="v.d"
-          fill="none"
-          pathLength="100"
-          class="vessel-flow"
-          :class="`tier-${flowTier}`"
-          :style="{ animationDelay: `${v.delaySec}s` }"
-        />
-        <path
-          v-if="v.active && flowTier === 3"
-          :d="v.d"
-          fill="none"
-          pathLength="100"
-          class="vessel-flow-fine"
-          :style="{ animationDelay: `${Number((v.delaySec - 0.38).toFixed(2))}s` }"
-        />
-      </g>
-    </svg>
-
-    <button
-      v-for="node in organNodes"
-      :key="node.id"
-      type="button"
-      class="organ-calligraphy-btn"
-      :class="[
-        `lit-${node.litTier}`,
-        {
-          'is-heart': node.isHeart,
-          'is-next': node.isNext,
-          selected: selectedOrganId === node.id,
-          done: node.done,
-        },
-      ]"
-      :style="{ left: `${node.x}%`, top: `${node.y}%` }"
-      :data-organ="node.id"
-      :data-organ-rank="node.rank"
-      :data-testid="`body-organ-${node.id}`"
-      :aria-pressed="selectedOrganId === node.id"
-      :aria-label="`${t(`body.organs.${node.id}`)} (${node.rank}/${MAX_ORGAN_RANK})`"
-      @click="emit('selectOrgan', node.id)"
-      @mouseenter="hoveredOrganId = node.id"
-      @mouseleave="hoveredOrganId = null"
-      @focus="hoveredOrganId = node.id"
-      @blur="hoveredOrganId = null"
-    >
-      <span class="organ-glyph" :class="{ beating: node.isHeart }">
-        {{ t(`body.organs.${node.id}`) }}
-      </span>
-      <span class="organ-rank-tag">{{ node.rank }}/{{ MAX_ORGAN_RANK }}</span>
-    </button>
-
-    <div v-if="hoveredOrgan" class="organ-hover-tip" data-testid="organ-hover-tip" role="status">
-      <strong>{{ t(`body.organs.${hoveredOrgan.id}`) }}</strong>
-      <span>{{ t('v3.char.meridianRankLabel', { rank: hoveredOrgan.rank }) }} ({{ hoveredOrgan.rank }}/{{ MAX_ORGAN_RANK }})</span>
+        <img class="petal-art-lit" :src="lotusArt" alt="" />
+      </div>
     </div>
+
+    <img class="body-silhouette" :src="seatedArt" alt="" />
+
+    <canvas
+      ref="spiralCanvasRef"
+      class="organ-spiral-canvas"
+      data-testid="ngu-khi-spiral-canvas"
+      aria-hidden="true"
+    />
   </div>
 </template>
 
 <style scoped>
-.chapter-layer { position: absolute; inset: 0; }
+.chapter-layer {
+  position: absolute;
+  inset: 0;
+}
+
+.lotus-wheel-rotator {
+  position: absolute;
+  left: 50%;
+  top: 45.5%;
+  height: 99%;
+  width: auto;
+  aspect-ratio: 1 / 1;
+  z-index: 1;
+  pointer-events: none;
+  transform: translate(-50%, -50%) rotate(0deg);
+  transform-origin: center center;
+  animation: nguKhiLotusSpin var(--lotus-spin-dur, 72s) linear infinite;
+  will-change: transform;
+}
+
+.lotus-wheel-base,
+.petal-art-lit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.lotus-wheel-base {
+  filter: sepia(0.32) contrast(0.92);
+  transition: opacity 0.3s ease;
+}
+
+.lotus-petal-sector {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.28s ease;
+}
+
+.lotus-petal-sector.lit-1 {
+  opacity: 0.62;
+}
+.lotus-petal-sector.lit-2 {
+  opacity: 0.78;
+}
+.lotus-petal-sector.lit-3 {
+  opacity: 0.9;
+  filter: saturate(1.08);
+}
+.lotus-petal-sector.lit-4 {
+  opacity: 1;
+  filter: saturate(1.15) brightness(1.06);
+}
+
+.lotus-petal-sector.is-flashing {
+  animation: petalInvestFlash 0.75s ease-out;
+}
+
+.petal-emblem-aura {
+  position: absolute;
+  width: 32%;
+  height: 32%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 226, 128, 0.32) 0%,
+    rgba(238, 182, 68, 0.14) 45%,
+    rgba(238, 182, 68, 0) 74%
+  );
+  pointer-events: none;
+}
+.lotus-petal-sector.lit-1 .petal-emblem-aura { opacity: 0.38; }
+.lotus-petal-sector.lit-2 .petal-emblem-aura { opacity: 0.56; }
+.lotus-petal-sector.lit-3 .petal-emblem-aura { opacity: 0.74; }
+.lotus-petal-sector.lit-4 .petal-emblem-aura { opacity: 0.92; }
+
 .body-silhouette {
   position: absolute;
   inset: 0;
@@ -250,228 +368,46 @@ const hoveredOrgan = computed(() =>
   height: 100%;
   object-fit: contain;
   pointer-events: none;
-  z-index: 1;
+  z-index: 2;
+  filter: drop-shadow(0 0 14px rgba(245, 190, 85, 0.34));
 }
-.organ-vessel-svg {
+
+.organ-spiral-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  z-index: 2;
-  pointer-events: none;
-  overflow: visible;
-}
-.vessel-halo {
-  stroke: rgba(188, 56, 38, 0.34);
-  stroke-width: 7.5;
-  stroke-linecap: round;
-}
-.vessel-halo.chord { stroke: rgba(212, 134, 46, 0.28); stroke-width: 6; }
-.vessel-halo.unified {
-  stroke: rgba(255, 206, 108, 0.54);
-  stroke-width: 9.8;
-  animation: vesselHaloVibrate 1.5s ease-in-out infinite;
-}
-.vessel-base {
-  stroke: rgba(132, 82, 64, 0.34);
-  stroke-width: 2.2;
-  stroke-dasharray: 6 7;
-  stroke-linecap: round;
-}
-.vessel-base.active {
-  stroke: #b93a2b;
-  stroke-width: 3.1;
-  stroke-dasharray: none;
-  opacity: 0.92;
-}
-.vessel-base.active.chord {
-  stroke: #c95a32;
-  stroke-width: 2.5;
-  opacity: 0.86;
-}
-.vessel-base.active.unified {
-  stroke: #e88e3c;
-  stroke-width: 3.8;
-}
-
-/* Tier 1 (rounds 1-2): 1 sparse small light mote with calm dark pause between pulses. */
-.vessel-flow.tier-1 {
-  stroke: #ffe5a4;
-  stroke-width: 3.2;
-  stroke-linecap: round;
-  stroke-dasharray: 5 175;
-  stroke-dashoffset: 190;
-  animation: organVesselTravelSparse 4.6s linear infinite;
-}
-/* Tier 2 (rounds 3-5): denser and brisker motes (period 25 = 4 exact segments per 100). */
-.vessel-flow.tier-2 {
-  stroke: #ffebad;
-  stroke-width: 3.6;
-  stroke-linecap: round;
-  stroke-dasharray: 6 19;
-  stroke-dashoffset: 100;
-  animation: organVesselTravel 2.2s linear infinite;
-}
-/* Tier 3 (rounds 6-8): very many tiny high-frequency sparks (exact divisors 6.25 and 5). */
-.vessel-flow.tier-3 {
-  stroke: #fff3c6;
-  stroke-width: 3.5;
-  stroke-linecap: round;
-  stroke-dasharray: 2 4.25;
-  stroke-dashoffset: 100;
-  animation: organVesselTravel 0.95s linear infinite;
-}
-.vessel-flow-fine {
-  stroke: #ffffff;
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  stroke-dasharray: 1.2 3.8;
-  stroke-dashoffset: 100;
-  opacity: 0.92;
-  animation: organVesselTravel 0.68s linear infinite;
-}
-/* Tier 4 (round 9): merged single continuous luminous stream gently vibrating. */
-.vessel-flow.tier-4 {
-  stroke: #fff6d2;
-  stroke-width: 4.2;
-  stroke-linecap: round;
-  stroke-dasharray: none;
-  opacity: 0.96;
-  animation: vesselStreamVibrate 1.25s ease-in-out infinite;
-}
-
-.organ-calligraphy-btn {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  z-index: 6;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 36px;
-  min-height: 30px;
-  padding: 2px 6px;
-  border-radius: 999px;
-  border: 1.5px solid transparent;
-  background: radial-gradient(circle, rgba(24, 16, 12, 0.78) 0%, rgba(24, 16, 12, 0.34) 66%, transparent 100%);
-  cursor: pointer;
-  transition: transform 0.15s ease, border-color 0.15s ease;
-}
-.organ-calligraphy-btn:hover,
-.organ-calligraphy-btn:focus-visible {
-  transform: translate(-50%, -50%) scale(1.1);
-  border-color: rgba(245, 198, 86, 0.72);
-}
-.organ-calligraphy-btn.selected {
-  border-color: #ffd76a;
-  box-shadow: 0 0 0 2px rgba(255, 215, 106, 0.42);
-}
-.organ-calligraphy-btn.is-next {
-  box-shadow: 0 0 0 2px rgba(232, 118, 66, 0.72);
-}
-.organ-glyph {
-  font-family: var(--pc-font-title, 'UTM OngDoGia', 'PC Paper Serif', serif);
-  font-size: 24px;
-  font-weight: 500;
-  line-height: 1.05;
-  color: #bda889;
-  text-shadow: 0 1px 4px #000, 0 0 2px #000;
-  transition: color 0.2s ease, text-shadow 0.2s ease;
-}
-.organ-calligraphy-btn.is-heart .organ-glyph {
-  font-size: 27px;
-  color: #f6b868;
-  text-shadow: 0 0 8px rgba(226, 98, 48, 0.7), 0 1px 4px #000;
-}
-.organ-glyph.beating {
-  display: inline-block;
-  transform-origin: center center;
-  animation: organHeartbeat 1.05s ease-in-out infinite;
-}
-.organ-calligraphy-btn.lit-1 .organ-glyph {
-  color: #f3c868;
-  text-shadow: 0 0 6px rgba(212, 128, 42, 0.55), 0 1px 4px #000;
-}
-.organ-calligraphy-btn.lit-2 .organ-glyph {
-  color: #ffde82;
-  text-shadow: 0 0 10px rgba(236, 152, 52, 0.75), 0 1px 4px #000;
-}
-.organ-calligraphy-btn.lit-3 .organ-glyph {
-  color: #ffecaa;
-  text-shadow: 0 0 12px rgba(246, 184, 72, 0.9), 0 1px 4px #000;
-}
-.organ-calligraphy-btn.lit-4 .organ-glyph {
-  color: #fffbe0;
-  text-shadow: 0 0 14px rgba(255, 224, 122, 1), 0 0 4px rgba(236, 114, 52, 0.85), 0 1px 3px #000;
-}
-.organ-rank-tag {
-  position: absolute;
-  top: calc(100% - 2px);
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 0 4px;
-  border-radius: 4px;
-  background: rgba(24, 16, 10, 0.86);
-  border: 1px solid rgba(196, 152, 74, 0.48);
-  color: #e6cfa2;
-  font-size: 9px;
-  font-weight: 700;
-  line-height: 1.2;
-  white-space: nowrap;
+  z-index: 3;
   pointer-events: none;
 }
-.organ-calligraphy-btn.done .organ-rank-tag {
-  border-color: #f5cd68;
-  color: #fff2be;
+
+@keyframes nguKhiLotusSpin {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
 }
 
-.organ-hover-tip {
-  position: absolute;
-  left: 50%;
-  bottom: 8px;
-  transform: translateX(-50%);
-  z-index: 10;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 5px 12px;
-  border-radius: 8px;
-  background: rgba(42, 30, 18, 0.92);
-  border: 1px solid rgba(232, 184, 82, 0.72);
-  color: #f8edd6;
-  font-size: 11.5px;
-  white-space: nowrap;
-  pointer-events: none;
-}
-.organ-hover-tip strong { color: #ffd97a; font-size: 12.5px; }
-
-@keyframes organHeartbeat {
-  0%, 100% { transform: scale(1); }
-  14% { transform: scale(1.22); }
-  26% { transform: scale(1.03); }
-  38% { transform: scale(1.13); }
-  54% { transform: scale(1); }
-}
-@keyframes organVesselTravelSparse {
-  from { stroke-dashoffset: 190; }
-  to { stroke-dashoffset: 10; }
-}
-@keyframes organVesselTravel {
-  from { stroke-dashoffset: 100; }
-  to { stroke-dashoffset: 0; }
-}
-@keyframes vesselHaloVibrate {
-  0%, 100% { opacity: 0.44; stroke-width: 8.6; }
-  35% { opacity: 0.7; stroke-width: 11.4; }
-  65% { opacity: 0.54; stroke-width: 9.6; }
-}
-@keyframes vesselStreamVibrate {
-  0%, 100% { opacity: 0.8; stroke-width: 3.6; }
-  35% { opacity: 1; stroke-width: 4.8; }
-  65% { opacity: 0.9; stroke-width: 4.1; }
+@keyframes petalInvestFlash {
+  0% {
+    transform: scale(1);
+    opacity: 0.72;
+  }
+  38% {
+    transform: scale(1.03);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .organ-glyph.beating, .vessel-flow, .vessel-flow-fine, .vessel-halo.unified { animation: none; }
+  .lotus-wheel-rotator,
+  .lotus-petal-sector.is-flashing {
+    animation: none;
+  }
 }
 </style>

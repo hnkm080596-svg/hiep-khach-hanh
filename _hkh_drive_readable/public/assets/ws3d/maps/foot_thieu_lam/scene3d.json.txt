@@ -1,0 +1,933 @@
+{
+  "schemaVersion": "2.0.0-ws3d-scene",
+  "zoneId": "foot_thieu_lam",
+  "slug": "foot_thieu_lam",
+  "kitId": "ws_modular",
+  "skinTheme": "shaolin_foothill",
+  "worldWidthM": 68.0,
+  "worldDepthM": 58.0,
+  "biome": {
+    "climate": "mountain",
+    "weatherDefault": "clear",
+    "windStrength": 0.48,
+    "windAngleRad": 0.3,
+    "dayNightBias": "crisp_mist",
+    "skyTintDay": "#cfe4f2",
+    "skyTintDusk": "#d9825b",
+    "skyTintNight": "#162138",
+    "waterKind": "stream",
+    "waterTintShallow": "#88e2d7",
+    "waterTintDeep": "#0a4e6b",
+    "wildlife": [
+      {
+        "kind": "bird",
+        "count": 4
+      },
+      {
+        "kind": "butterfly",
+        "count": 3
+      }
+    ]
+  },
+  "groundRepeatM": 5.5,
+  "waterSurfaceY": -0.35,
+  "elevationRegions": [
+    {
+      "id": "flat_foothill",
+      "minX": 0,
+      "maxX": 68.0,
+      "minZ": 0,
+      "maxZ": 58.0,
+      "elevationM": 0.0,
+      "surface": "grass",
+      "walkable": true
+    },
+    {
+      "id": "summit_landing_3m",
+      "minX": 29.4,
+      "maxX": 38.6,
+      "minZ": 0.0,
+      "maxZ": 7.8,
+      "elevationM": 3.0,
+      "surface": "flagstone",
+      "walkable": true
+    }
+  ],
+  "surfacePatches": [
+    {
+      "id": "stair_mouth_pad",
+      "minX": 30.6,
+      "maxX": 37.4,
+      "minZ": 23.0,
+      "maxZ": 26.5,
+      "surface": "dirt"
+    },
+    {
+      "id": "dich_tram_pad",
+      "minX": 38.4,
+      "maxX": 47.6,
+      "minZ": 24.0,
+      "maxZ": 31.6,
+      "surface": "dirt"
+    }
+  ],
+  "stairs": [
+    {
+      "id": "main_mountain_stair",
+      "wx": 34.0,
+      "wz": 13.0,
+      "widthM": 4.2,
+      "lengthM": 20.0,
+      "fromY": 0.0,
+      "toY": 3.0,
+      "ascentDir": "north"
+    }
+  ],
+  "streams": [],
+  "bridges": [],
+  "buildings": [
+    {
+      "id": "Camp_NW_Shed",
+      "model": "cl_camp_shed.glb",
+      "wx": 11.0,
+      "wy": 1.15,
+      "wz": 16.2,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Camp_NW_HQ",
+      "model": "cl_camp_tent_hq.glb",
+      "wx": 9.6,
+      "wy": 1.15,
+      "wz": 20.2,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Camp_NE_Shed",
+      "model": "cl_camp_shed.glb",
+      "wx": 57.6,
+      "wy": 1.15,
+      "wz": 18.6,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Camp_NE_SpikesA",
+      "model": "cl_camp_tent_a.glb",
+      "wx": 58.2,
+      "wy": 1.15,
+      "wz": 23.2,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Camp_SW_SpikesB",
+      "model": "cl_camp_tent_b.glb",
+      "wx": 11.0,
+      "wy": 0.55,
+      "wz": 45.4,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Camp_SE_Shed",
+      "model": "cl_camp_shed.glb",
+      "wx": 57.6,
+      "wy": 0.55,
+      "wz": 45.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    }
+  ],
+  "walls": [
+    {
+      "id": "Camp_NW_Pal_0",
+      "model": "cl_camp_palisade_a.glb",
+      "wx": 6.4,
+      "wy": 0.584,
+      "wz": 23.2,
+      "rotY": 0.2094,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Camp_NW_Pal_1",
+      "model": "cl_camp_palisade_b.glb",
+      "wx": 14.8,
+      "wy": 1.15,
+      "wz": 14.8,
+      "rotY": 0.1396,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Camp_NE_LogBarrier",
+      "model": "cl_camp_log_barrier.glb",
+      "wx": 53.0,
+      "wy": 1.15,
+      "wz": 16.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Camp_SW_Cage",
+      "model": "cl_camp_cage.glb",
+      "wx": 12.0,
+      "wy": 0.55,
+      "wz": 39.4,
+      "rotY": 0.3142,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Camp_SW_Pal",
+      "model": "cl_camp_palisade_a.glb",
+      "wx": 8.2,
+      "wy": 0.309,
+      "wz": 41.6,
+      "rotY": 1.3614,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Camp_SE_LogBarrier",
+      "model": "cl_camp_log_barrier.glb",
+      "wx": 60.2,
+      "wy": 0.546,
+      "wz": 42.4,
+      "rotY": -1.5708,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    }
+  ],
+  "props": [
+    {
+      "id": "Relay_Carriage",
+      "model": "cl_relay_carriage.glb",
+      "wx": 43.8,
+      "wy": 0.0,
+      "wz": 25.6,
+      "rotY": 0.3142,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Relay_Horse",
+      "model": "cl_relay_horse.glb",
+      "wx": 40.5,
+      "wy": 0.0,
+      "wz": 27.5,
+      "rotY": -0.6109,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Relay_Trough",
+      "model": "cl_horse_trough.glb",
+      "wx": 39.2,
+      "wy": 0.0,
+      "wz": 25.5,
+      "rotY": 0.2094,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Relay_HitchingPost",
+      "model": "cl_hitching_post.glb",
+      "wx": 37.4,
+      "wy": 0.0,
+      "wz": 27.2,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Relay_Signpost",
+      "model": "cl_road_signpost.glb",
+      "wx": 46.2,
+      "wy": 0.018,
+      "wz": 28.4,
+      "rotY": -0.3491,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Camp_NW_Banner",
+      "model": "cl_camp_banner.glb",
+      "wx": 13.2,
+      "wy": 1.15,
+      "wz": 15.6,
+      "rotY": 0.3142,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Camp_NW_Campfire",
+      "model": "cl_campfire_logs.glb",
+      "wx": 14.0,
+      "wy": 1.15,
+      "wz": 18.6,
+      "rotY": 0.2094,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Camp_NW_BrazierTall",
+      "model": "cl_brazier_tall.glb",
+      "wx": 17.2,
+      "wy": 1.15,
+      "wz": 16.8,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Camp_NW_WeaponsA",
+      "model": "cl_weapon_rack_a.glb",
+      "wx": 15.2,
+      "wy": 1.15,
+      "wz": 17.2,
+      "rotY": 0.2094,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Camp_NW_Wine",
+      "model": "cl_wine_jars.glb",
+      "wx": 15.6,
+      "wy": 1.15,
+      "wz": 16.2,
+      "rotY": -0.384,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Camp_NE_LootCart",
+      "model": "cl_loot_cart.glb",
+      "wx": 52.8,
+      "wy": 1.15,
+      "wz": 23.6,
+      "rotY": 0.4189,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Camp_NE_Crates",
+      "model": "cl_crate_cluster.glb",
+      "wx": 52.6,
+      "wy": 1.15,
+      "wz": 18.4,
+      "rotY": 0.2618,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Camp_NE_Sacks",
+      "model": "cl_sacks.glb",
+      "wx": 55.0,
+      "wy": 1.15,
+      "wz": 18.6,
+      "rotY": -0.4189,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Camp_NE_Barrel",
+      "model": "cl_barrel.glb",
+      "wx": 60.2,
+      "wy": 1.15,
+      "wz": 19.2,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Camp_NE_Wine",
+      "model": "cl_wine_jars.glb",
+      "wx": 60.4,
+      "wy": 1.15,
+      "wz": 20.8,
+      "rotY": 0.2618,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Camp_NE_BrazierLow",
+      "model": "cl_brazier_low.glb",
+      "wx": 55.0,
+      "wy": 1.15,
+      "wz": 21.2,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Camp_NE_Torch",
+      "model": "cl_camp_torch.glb",
+      "wx": 51.0,
+      "wy": 1.15,
+      "wz": 21.8,
+      "rotY": -0.2618,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Camp_SW_WeaponsA",
+      "model": "cl_weapon_rack_a.glb",
+      "wx": 11.8,
+      "wy": 0.55,
+      "wz": 42.8,
+      "rotY": 0.1745,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Camp_SW_WeaponsB",
+      "model": "cl_weapon_rack_b.glb",
+      "wx": 14.8,
+      "wy": 0.55,
+      "wz": 45.8,
+      "rotY": -2.8274,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Camp_SW_Target",
+      "model": "cl_archery_target.glb",
+      "wx": 17.2,
+      "wy": 0.517,
+      "wz": 45.2,
+      "rotY": -2.3562,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Camp_SW_Campfire",
+      "model": "cl_campfire_logs.glb",
+      "wx": 14.4,
+      "wy": 0.55,
+      "wz": 42.6,
+      "rotY": 0.4887,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Camp_SW_Torch_0",
+      "model": "cl_camp_torch.glb",
+      "wx": 17.8,
+      "wy": 0.429,
+      "wz": 39.8,
+      "rotY": 0.1745,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Camp_SW_Torch_1",
+      "model": "cl_camp_torch.glb",
+      "wx": 13.6,
+      "wy": 0.538,
+      "wz": 46.8,
+      "rotY": -0.4363,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Camp_SW_Banner",
+      "model": "cl_camp_banner.glb",
+      "wx": 16.4,
+      "wy": 0.497,
+      "wz": 38.8,
+      "rotY": 0.733,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Camp_SE_RoastPig",
+      "model": "cl_roast_pig_fire.glb",
+      "wx": 54.6,
+      "wy": 0.55,
+      "wz": 42.8,
+      "rotY": -0.5585,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Camp_SE_Logpile",
+      "model": "cl_logpile.glb",
+      "wx": 57.0,
+      "wy": 0.55,
+      "wz": 41.2,
+      "rotY": 0.4189,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Camp_SE_Sacks",
+      "model": "cl_sacks.glb",
+      "wx": 52.0,
+      "wy": 0.55,
+      "wz": 45.4,
+      "rotY": 0.2618,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Camp_SE_Barrel",
+      "model": "cl_barrel.glb",
+      "wx": 59.8,
+      "wy": 0.543,
+      "wz": 45.4,
+      "rotY": -0.2094,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Camp_SE_Wine",
+      "model": "cl_wine_jars.glb",
+      "wx": 54.2,
+      "wy": 0.55,
+      "wz": 45.6,
+      "rotY": 0.3491,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Camp_SE_Torch",
+      "model": "cl_camp_torch.glb",
+      "wx": 51.8,
+      "wy": 0.55,
+      "wz": 39.6,
+      "rotY": -0.2618,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Cliff_North_W2",
+      "model": "dtd_cliff_wall_mid.glb",
+      "wx": 3.5,
+      "wy": 3.889,
+      "wz": 2.5,
+      "rotY": -0.1047,
+      "scaleX": 1.08,
+      "scaleY": 1.08,
+      "scaleZ": 1.08
+    },
+    {
+      "id": "Cliff_North_W0",
+      "model": "dtd_cliff_wall_mid.glb",
+      "wx": 8.2,
+      "wy": 4.2,
+      "wz": 2.2,
+      "rotY": 0.1396,
+      "scaleX": 1.06,
+      "scaleY": 1.06,
+      "scaleZ": 1.06
+    },
+    {
+      "id": "Cliff_North_MidW",
+      "model": "dtd_cliff_wall_mid.glb",
+      "wx": 13.2,
+      "wy": 3.57,
+      "wz": 2.8,
+      "rotY": -0.2094,
+      "scaleX": 1.05,
+      "scaleY": 1.05,
+      "scaleZ": 1.05
+    },
+    {
+      "id": "Cliff_North_W1",
+      "model": "dtd_cliff_ledge_low.glb",
+      "wx": 17.8,
+      "wy": 3.091,
+      "wz": 3.2,
+      "rotY": 0.2443,
+      "scaleX": 1.06,
+      "scaleY": 1.06,
+      "scaleZ": 1.06
+    },
+    {
+      "id": "Cliff_Spur_NW",
+      "model": "dtd_cliff_wall_mid.glb",
+      "wx": 22.6,
+      "wy": -0.15,
+      "wz": 9.4,
+      "rotY": 0.384,
+      "scaleX": 0.96,
+      "scaleY": 0.96,
+      "scaleZ": 0.96
+    },
+    {
+      "id": "Cliff_Spur_WShoulder",
+      "model": "dtd_coastal_boulder_a.glb",
+      "wx": 26.8,
+      "wy": -0.15,
+      "wz": 17.0,
+      "rotY": 0.5934,
+      "scaleX": 0.84,
+      "scaleY": 0.84,
+      "scaleZ": 0.84
+    },
+    {
+      "id": "Cliff_Spur_WToe",
+      "model": "dtd_cliff_ledge_low.glb",
+      "wx": 26.6,
+      "wy": 0.0,
+      "wz": 22.2,
+      "rotY": 0.4887,
+      "scaleX": 0.78,
+      "scaleY": 0.78,
+      "scaleZ": 0.78
+    },
+    {
+      "id": "Cliff_Spur_NE",
+      "model": "dtd_cliff_wall_mid.glb",
+      "wx": 45.4,
+      "wy": -0.15,
+      "wz": 9.4,
+      "rotY": -0.384,
+      "scaleX": 0.96,
+      "scaleY": 0.96,
+      "scaleZ": 0.96
+    },
+    {
+      "id": "Cliff_Spur_EShoulder",
+      "model": "dtd_coastal_boulder_b.glb",
+      "wx": 41.2,
+      "wy": -0.15,
+      "wz": 17.0,
+      "rotY": -0.5934,
+      "scaleX": 0.84,
+      "scaleY": 0.84,
+      "scaleZ": 0.84
+    },
+    {
+      "id": "Cliff_North_E0",
+      "model": "dtd_cliff_ledge_low.glb",
+      "wx": 50.2,
+      "wy": 3.091,
+      "wz": 3.2,
+      "rotY": -0.2443,
+      "scaleX": 1.06,
+      "scaleY": 1.06,
+      "scaleZ": 1.06
+    },
+    {
+      "id": "Cliff_North_MidE",
+      "model": "dtd_cliff_wall_mid.glb",
+      "wx": 54.8,
+      "wy": 3.57,
+      "wz": 2.8,
+      "rotY": 0.2094,
+      "scaleX": 1.05,
+      "scaleY": 1.05,
+      "scaleZ": 1.05
+    },
+    {
+      "id": "Cliff_North_E1",
+      "model": "dtd_cliff_wall_mid.glb",
+      "wx": 59.8,
+      "wy": 4.2,
+      "wz": 2.2,
+      "rotY": -0.1396,
+      "scaleX": 1.06,
+      "scaleY": 1.06,
+      "scaleZ": 1.06
+    },
+    {
+      "id": "Cliff_North_E2",
+      "model": "dtd_cliff_wall_mid.glb",
+      "wx": 64.5,
+      "wy": 3.889,
+      "wz": 2.5,
+      "rotY": 0.1047,
+      "scaleX": 1.08,
+      "scaleY": 1.08,
+      "scaleZ": 1.08
+    },
+    {
+      "id": "Boulder_Camp_NW",
+      "model": "dtd_coastal_boulder_a.glb",
+      "wx": 4.8,
+      "wy": 0.114,
+      "wz": 12.5,
+      "rotY": 0.2793,
+      "scaleX": 0.85,
+      "scaleY": 0.85,
+      "scaleZ": 0.85
+    },
+    {
+      "id": "Boulder_Camp_SW",
+      "model": "dtd_coastal_boulder_b.glb",
+      "wx": 4.5,
+      "wy": 0.0,
+      "wz": 51.2,
+      "rotY": -0.384,
+      "scaleX": 0.88,
+      "scaleY": 0.88,
+      "scaleZ": 0.88
+    },
+    {
+      "id": "Boulder_Camp_SE",
+      "model": "dtd_coastal_boulder_a.glb",
+      "wx": 63.2,
+      "wy": 0.0,
+      "wz": 51.4,
+      "rotY": 0.3491,
+      "scaleX": 0.88,
+      "scaleY": 0.88,
+      "scaleZ": 0.88
+    },
+    {
+      "id": "Boulder_Camp_NE",
+      "model": "dtd_coastal_boulder_b.glb",
+      "wx": 63.5,
+      "wy": 0.001,
+      "wz": 12.2,
+      "rotY": -0.3142,
+      "scaleX": 0.85,
+      "scaleY": 0.85,
+      "scaleZ": 0.85
+    },
+    {
+      "id": "PebbleMoss_Stair_W",
+      "model": "cm_ground_pebble_moss.glb",
+      "wx": 27.8,
+      "wy": 0.0,
+      "wz": 25.5,
+      "rotY": 0.384,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    }
+  ],
+  "fences": [
+    {
+      "id": "Bal_Summit_W",
+      "model": "gh_stone_balustrade.glb",
+      "wx": 29.66,
+      "wy": 3.0,
+      "wz": 4.5,
+      "rotY": 1.5708,
+      "scaleX": 1.45,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Bal_Summit_E",
+      "model": "gh_stone_balustrade.glb",
+      "wx": 38.34,
+      "wy": 3.0,
+      "wz": 4.5,
+      "rotY": 1.5708,
+      "scaleX": 1.45,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Bal_Summit_SW",
+      "model": "gh_stone_balustrade.glb",
+      "wx": 30.56,
+      "wy": 3.0,
+      "wz": 7.65,
+      "rotY": 0.0,
+      "scaleX": 0.36,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Bal_Summit_SE",
+      "model": "gh_stone_balustrade.glb",
+      "wx": 37.44,
+      "wy": 3.0,
+      "wz": 7.65,
+      "rotY": 0.0,
+      "scaleX": 0.36,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "StairBal_F1_W",
+      "model": "vd_stair_balustrade_5.glb",
+      "wx": 31.62,
+      "wy": 0.0,
+      "wz": 20.0,
+      "rotY": 1.5708,
+      "scaleX": 1.029,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "StairBal_F1_E",
+      "model": "vd_stair_balustrade_5.glb",
+      "wx": 36.38,
+      "wy": 0.0,
+      "wz": 20.0,
+      "rotY": 1.5708,
+      "scaleX": 1.029,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "LandBal_L2_W",
+      "model": "gh_stone_balustrade.glb",
+      "wx": 31.62,
+      "wy": 1.0,
+      "wz": 17.4,
+      "rotY": 1.5708,
+      "scaleX": 0.4,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "LandBal_L2_E",
+      "model": "gh_stone_balustrade.glb",
+      "wx": 36.38,
+      "wy": 1.0,
+      "wz": 17.4,
+      "rotY": 1.5708,
+      "scaleX": 0.4,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "StairBal_F3_W",
+      "model": "vd_stair_balustrade_5.glb",
+      "wx": 31.62,
+      "wy": 1.0,
+      "wz": 14.8,
+      "rotY": 1.5708,
+      "scaleX": 1.029,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "StairBal_F3_E",
+      "model": "vd_stair_balustrade_5.glb",
+      "wx": 36.38,
+      "wy": 1.0,
+      "wz": 14.8,
+      "rotY": 1.5708,
+      "scaleX": 1.029,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "LandBal_L4_W",
+      "model": "gh_stone_balustrade.glb",
+      "wx": 31.62,
+      "wy": 2.0,
+      "wz": 12.2,
+      "rotY": 1.5708,
+      "scaleX": 0.4,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "LandBal_L4_E",
+      "model": "gh_stone_balustrade.glb",
+      "wx": 36.38,
+      "wy": 2.0,
+      "wz": 12.2,
+      "rotY": 1.5708,
+      "scaleX": 0.4,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "StairBal_F5_W",
+      "model": "vd_stair_balustrade_5.glb",
+      "wx": 31.62,
+      "wy": 2.0,
+      "wz": 9.6,
+      "rotY": 1.5708,
+      "scaleX": 1.029,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "StairBal_F5_E",
+      "model": "vd_stair_balustrade_5.glb",
+      "wx": 36.38,
+      "wy": 2.0,
+      "wz": 9.6,
+      "rotY": 1.5708,
+      "scaleX": 1.029,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    }
+  ],
+  "lanterns": [],
+  "foliage2d": [],
+  "lightBeams": [
+    {
+      "wx": 34.0,
+      "wy": 2.4,
+      "wz": 37.0,
+      "widthM": 6.0,
+      "heightM": 18.0,
+      "rotY": 0.15,
+      "tiltZ": -0.22
+    }
+  ],
+  "fogSheets": [
+    {
+      "wx": 34.0,
+      "wy": 4.8,
+      "wz": 7.0,
+      "widthM": 24.0,
+      "depthM": 10.0,
+      "opacity": 0.14
+    }
+  ]
+}

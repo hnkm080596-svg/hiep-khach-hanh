@@ -295,8 +295,19 @@ export class WorldCombatConsumableTracker {
     }
 
     let cleansedPlayer = false
-    if (eff.cleanseAllPoisonsAndHealCut || eff.cleanseAllDebuffs || (eff.cleanseDebuffCount ?? 0) > 0) {
-      input.timedStatuses.clearTarget(player.id)
+    if (eff.cleanseAllDebuffs) {
+      input.timedStatuses.cleanseAllDebuffs(player.id, player.combatEntity, input.hitPipeline.vitals)
+      cleansedPlayer = true
+    } else if (eff.cleanseAllPoisonsAndHealCut) {
+      input.timedStatuses.cleansePoisonsAndHealCut(player.id)
+      cleansedPlayer = true
+    } else if ((eff.cleanseDebuffCount ?? 0) > 0) {
+      input.timedStatuses.cleanseDebuffsByCount(
+        player.id,
+        eff.cleanseDebuffCount!,
+        player.combatEntity,
+        input.hitPipeline.vitals,
+      )
       cleansedPlayer = true
     }
 

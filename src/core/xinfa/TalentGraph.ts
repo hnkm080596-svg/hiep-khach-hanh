@@ -33,7 +33,12 @@ const TAN_CONG_REFUND_RATIO = 0.8
 
 export const XINFA_CHU_THIEN_WEIGHT_MAIN = 1.0
 export const XINFA_CHU_THIEN_WEIGHT_SUB = 1 / 3
+export const XINFA_CHU_THIEN_WEIGHT_SUB_HIGH_TIER = 0.35
 export const XINFA_CHU_THIEN_WEIGHT_LEARNED = 0
+
+export function resolveSubScrollWeightForTier(tier: number): number {
+  return Number.isFinite(tier) && tier >= 3 ? XINFA_CHU_THIEN_WEIGHT_SUB_HIGH_TIER : XINFA_CHU_THIEN_WEIGHT_SUB
+}
 
 export interface NodeConditionCheckContext {
   readonly layer0BaseStats?: Layer0BaseStats
@@ -89,15 +94,15 @@ export function isScrollRootUnlocked(
   return getScrollRootLevel(state, scroll) >= 1
 }
 
-/** Slot-weighted Chu Thien/sec summed across active Heart Methods (Main 100%, Sub 33.3%, Unequipped 0%). */
+/** Slot-weighted Chu Thien/sec summed across active Heart Methods (Main 100%, Sub T1..2 33.3% / T3..5 35%, Unequipped 0%). */
 function resolveScrollChuThienWeight(
   state: XinfaPersistedState,
-  scrollId: string,
+  scroll: XinfaScrollDef,
   activeSubScrollIds?: readonly string[],
 ): number {
-  if (state.xinfaDeck.mainScrollId === scrollId) return XINFA_CHU_THIEN_WEIGHT_MAIN
+  if (state.xinfaDeck.mainScrollId === scroll.scrollId) return XINFA_CHU_THIEN_WEIGHT_MAIN
   const subs = activeSubScrollIds ?? state.xinfaDeck.subScrollIds
-  if (subs.includes(scrollId)) return XINFA_CHU_THIEN_WEIGHT_SUB
+  if (subs.includes(scroll.scrollId)) return resolveSubScrollWeightForTier(scroll.tier)
   return XINFA_CHU_THIEN_WEIGHT_LEARNED
 }
 
@@ -120,7 +125,7 @@ export function computeTotalPermanentChuThienPerSec(
     const rootLevel = getScrollRootLevel(state, scroll)
     if (rootLevel >= 1) {
       const base = Math.max(0, scroll.chuThienPerSec) * computeXinfaNodeLevelMultiplier(rootLevel)
-      total += base * resolveScrollChuThienWeight(state, scrollId, activeSubs)
+      total += base * resolveScrollChuThienWeight(state, scroll, activeSubs)
     }
   }
   return Number(total.toFixed(4))
@@ -363,6 +368,7 @@ export function equipSkillToSlot(
   skillId: string | null,
   options?: {
     readonly activeSectId?: string | null
+    readonly betrayedSectIds?: readonly string[]
     readonly sectRegistry?: V3SectSkillPassivePort
     readonly skillEntry?: V3MartialSkillEntry
   },
@@ -380,6 +386,12 @@ export function equipSkillToSlot(
   if (!state.learnedSkillIds.includes(skillId)) return { ok: false, reason: 'skill_not_learned' }
   const entry = options?.skillEntry ?? resolveV3MartialSkill(skillId, options?.sectRegistry)
   if (entry) {
+    if (
+      entry.sectExclusiveAffiliation &&
+      options?.betrayedSectIds?.includes(entry.sectExclusiveAffiliation)
+    ) {
+      return { ok: false, reason: 'sect_locked' }
+    }
     const resolvedSlot: SkillSlotKey = entry.slotRole === 'slot3' ? 'slot3' : 'slot1'
     if (resolvedSlot !== slotKey) return { ok: false, reason: 'slot_role_mismatch' }
   }

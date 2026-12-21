@@ -18,6 +18,7 @@ import {
 import {
   buildFirestoreDocUrl,
   buildFirestorePatchPayload,
+  compactEnvelopeForKeepalive,
   computeFirebaseContentHash,
   createFirestoreTimeout,
   FIRESTORE_REQUEST_TIMEOUT_MS,
@@ -68,6 +69,14 @@ export class FirebaseCloudSaveService {
   private readonly lastAmbiguousWriteByUserId = new Map<string, AmbiguousWriteRecord>()
   private readonly casQuarantinedEpochByUserId = new Map<string, number>()
   private readonly pendingCheckpointByUserId = new Map<string, Promise<CloudSaveCheckpointResult>>()
+  private readonly pendingInFlightMetaByUserId = new Map<
+    string,
+    {
+      readonly contentHash: string
+      readonly abortController: AbortController | null
+      networkDispatched: boolean
+    }
+  >()
 
   constructor(configOrDeps?: FirebaseConfig | FirebaseCloudSaveServiceDeps | null) {
     if (isFirebaseConfig(configOrDeps)) {
@@ -246,18 +255,30 @@ export class FirebaseCloudSaveService {
       return this.executeCheckpoint(input, 0)
     }
     const previous = this.pendingCheckpointByUserId.get(uid)
+    const meta = {
+      contentHash: computeFirebaseContentHash(input.envelope),
+      abortController: typeof AbortController !== 'undefined' ? new AbortController() : null,
+      networkDispatched: false,
+    }
     const run = async (): Promise<CloudSaveCheckpointResult> => {
       if (previous) {
         await previous.catch(() => {})
       }
-      return this.executeCheckpoint(input, 0)
+      if (meta.abortController?.signal.aborted) {
+        return { ok: true, skipped: true, revision: this.getCachedRevision(uid) }
+      }
+      return this.executeCheckpoint(input, 0, meta)
     }
     const active = run().finally(() => {
       if (this.pendingCheckpointByUserId.get(uid) === active) {
         this.pendingCheckpointByUserId.delete(uid)
       }
+      if (this.pendingInFlightMetaByUserId.get(uid) === meta) {
+        this.pendingInFlightMetaByUserId.delete(uid)
+      }
     })
     this.pendingCheckpointByUserId.set(uid, active)
+    this.pendingInFlightMetaByUserId.set(uid, meta)
     return active
   }
 
@@ -268,13 +289,21 @@ export class FirebaseCloudSaveService {
     const uid = session.uid
     const epoch = getFirebaseSessionEpoch()
     if (this.isQuarantinedInEpoch(uid, epoch)) return { ok: false, reason: 'cas_revision_mismatch' }
+    let contentHash = computeFirebaseContentHash(input.envelope)
+    let supersededNetworkInFlight = false
     if (this.pendingCheckpointByUserId.has(uid)) {
-      return { ok: true, skipped: true, revision: this.getCachedRevision(uid) }
+      const inFlight = this.pendingInFlightMetaByUserId.get(uid)
+      if (!inFlight || inFlight.contentHash === contentHash) {
+        return { ok: true, skipped: true, revision: this.getCachedRevision(uid) }
+      }
+      supersededNetworkInFlight = inFlight.networkDispatched
+      inFlight.abortController?.abort()
+      this.pendingCheckpointByUserId.delete(uid)
+      this.pendingInFlightMetaByUserId.delete(uid)
     }
     if (session.expiresAtMs <= Date.now()) return { ok: false, reason: 'unauthenticated_or_offline' }
 
     const expectedRevision = input.expectedRevision ?? this.getCachedRevision(uid)
-    const contentHash = computeFirebaseContentHash(input.envelope)
     if (
       input.skipIfUnchanged &&
       expectedRevision > 0 &&
@@ -283,16 +312,32 @@ export class FirebaseCloudSaveService {
     ) {
       return { ok: true, skipped: true, revision: expectedRevision, schemaVersion: 3 }
     }
-    const payloadJson = JSON.stringify(input.envelope)
+    let payloadJson = JSON.stringify(input.envelope)
     if (payloadJson.length > MAX_PAYLOAD_JSON_CHARS) return { ok: false, reason: 'payload_too_large' }
     const nextRevision = expectedRevision + 1
-    const { requestBody, bodyBytes } = buildFirestorePatchPayload({
+    let { requestBody, bodyBytes } = buildFirestorePatchPayload({
       uid,
       payloadJson,
       contentHash,
       nextRevision,
       savedAtMs: input.envelope.savedAtMs,
     })
+    if (bodyBytes >= KEEPALIVE_MAX_BYTES) {
+      const compacted = compactEnvelopeForKeepalive(input.envelope)
+      if (compacted) {
+        contentHash = computeFirebaseContentHash(compacted)
+        payloadJson = JSON.stringify(compacted)
+        const rebuilt = buildFirestorePatchPayload({
+          uid,
+          payloadJson,
+          contentHash,
+          nextRevision,
+          savedAtMs: compacted.savedAtMs,
+        })
+        requestBody = rebuilt.requestBody
+        bodyBytes = rebuilt.bodyBytes
+      }
+    }
     if (bodyBytes >= KEEPALIVE_MAX_BYTES) {
       return { ok: false, skipped: true, reason: 'keepalive_payload_too_large' }
     }
@@ -308,7 +353,10 @@ export class FirebaseCloudSaveService {
         keepalive: true,
       })
       if (response.status === 409 || response.status === 412 || response.status === 403) {
-        return { ok: false, reason: 'cas_revision_mismatch' }
+        return {
+          ok: false,
+          reason: supersededNetworkInFlight ? 'unload_concurrent_write_race' : 'cas_revision_mismatch',
+        }
       }
       if (!response.ok) return { ok: false, reason: `http_${response.status}` }
       const text = await response.text()
@@ -372,6 +420,11 @@ export class FirebaseCloudSaveService {
   private async executeCheckpoint(
     input: CloudSaveCheckpointInput,
     attempt: number,
+    inFlightMeta?: {
+      readonly contentHash: string
+      readonly abortController: AbortController | null
+      networkDispatched: boolean
+    },
   ): Promise<CloudSaveCheckpointResult> {
     const earlyUid = readFirebaseSession()?.uid
     const earlyEpoch = getFirebaseSessionEpoch()
@@ -414,6 +467,10 @@ export class FirebaseCloudSaveService {
       savedAtMs: input.envelope.savedAtMs,
     })
 
+    if (inFlightMeta?.abortController?.signal.aborted) {
+      return { ok: true, skipped: true, revision: expectedRevision }
+    }
+    if (inFlightMeta) inFlightMeta.networkDispatched = true
     let response: Response
     try {
       response = await this.sendFirestoreRequest(
@@ -423,6 +480,9 @@ export class FirebaseCloudSaveService {
         ctx.idToken,
       )
     } catch {
+      if (inFlightMeta?.abortController?.signal.aborted) {
+        return { ok: true, skipped: true, revision: expectedRevision }
+      }
       if (getFirebaseSessionEpoch() === epoch) {
         this.lastAmbiguousWriteByUserId.set(uid, { expectedRevision, nextRevision, contentHash })
       }

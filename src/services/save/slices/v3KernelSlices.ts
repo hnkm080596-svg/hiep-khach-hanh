@@ -1,6 +1,10 @@
 // Domain-sliced Zod validators for the 7 pluggable v3.1.1 GameKernel modules.
 
-import { bodyChaptersV3StateSchema, type BodyChaptersV3State } from '@/core/body/BodyMeridiansV3'
+import {
+  bodyChaptersV3StateSchema,
+  normalizeBodyChaptersV3State,
+  type BodyChaptersV3State,
+} from '@/core/body/BodyMeridiansV3'
 import { duongThanhStateSchema, type DuongThanhState } from '@/core/duong-thanh/DuongThanhSystem'
 import { resourcePoolsV3StateSchema, type ResourcePoolsV3State } from '@/core/economy/ResourcePoolsV3'
 import { equipmentV3StateSchema, type EquipmentV3State } from '@/core/equipment/EquipmentV3Module'

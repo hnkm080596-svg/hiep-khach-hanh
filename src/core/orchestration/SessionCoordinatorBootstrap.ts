@@ -5,18 +5,21 @@ import { DU_TIEN_DAO_PAVILION_MEDITATION_POS } from '../../data/maps/duTienDaoZo
 
 import { getWorldSpawnsForZone, WAVE1_ENEMY_TEMPLATES } from '../../data/enemies/wave1Mobs'
 import { resolveMerchantScrollId } from '../../data/shops/starterMerchantCatalog'
+import { resolveStaticV3MartialSkill } from '../../data/xinfa/v3MartialSkillsCatalog'
 import { NEUTRAL_EMPTY_SLOTS_DEFAULT } from '../world-combat/WorldCombatM2Bridge'
 import { applyCharacterCreationToSlices, type CharacterCreationDraft } from '../character/CharacterCreationSystem'
 import { DUONG_THANH_MODULE_ID } from '../duong-thanh/DuongThanhModule'
 import { RESOURCE_POOLS_MODULE_ID } from '../economy/ResourcePoolsModule'
 import type { ResourcePoolsV3State } from '../economy/ResourcePoolsV3'
 import type { CombatTelemetryEvent } from '../contracts/combat'
-import type { SaveV1SlicesBundle } from '../contracts/saveSlices'
+import type { OfflineSettlementReport, SaveV1SlicesBundle } from '../contracts/saveSlices'
 import type { V3OwnerUiContractsBundle } from '../contracts/v3UiContracts'
+import { DEFAULT_MAX_OFFLINE_SECONDS } from '../foundation/clock'
 import { SAVE_SCHEMA_VERSION, type SaveEnvelopeV1 } from '../foundation/saveContracts'
 import type { ZoneId } from '../foundation/ids'
 import { DU_TIEN_DAO_ZONE_ID } from '../homestead/DuTienDaoIslandCatalog'
 import { SIX_ARTS_HOMESTEAD_MODULE_ID } from '../homestead/SixArtsHomesteadModule'
+import type { OfflineProgressSystem } from '../idle/OfflineProgressSystem'
 import type { TimeAuthority } from '../idle/TimeAuthority'
 import type { GameKernel } from '../kernel/GameKernel'
 import type { KernelCommandResult } from '../kernel/GameModule'
@@ -33,6 +36,7 @@ import { buyStarterMerchantScrollManual } from './SessionActivityBridgeHelpers'
 import {
   forwardCombatTelemetryToKernel,
   readActiveXinfaPassiveIds,
+  settleSessionOfflineDomains,
   syncEquipmentSilverToKernel,
   syncKernelToSlices,
   syncPassivePoolsAcrossSlicesAndKernel,
@@ -197,14 +201,57 @@ export function execSessionSaveNow(input: {
     savedAtMs: input.nowMs,
     slices: input.slices,
   })
-  if (!input.skipStrictValidation) {
-    const verified = parseAndValidateRestoreBundle(envelope, input.sectRegistry)
-    if (!verified.ok) {
-      throw new Error(`SessionCoordinator.saveNow invariant violation: ${verified.errors.join('; ')}`)
+  const verified = parseAndValidateRestoreBundle(envelope, input.sectRegistry)
+  if (!verified.ok) {
+    if (input.skipStrictValidation) {
+      // Autosave safety gate (C0-B5): refuse to overwrite valid storage with an unverified payload.
+      return envelope
     }
+    throw new Error(`SessionCoordinator.saveNow invariant violation: ${verified.errors.join('; ')}`)
   }
   input.saveRaw?.(envelope)
   return envelope
+}
+
+export const DEFAULT_BACKGROUND_RESUME_SETTLE_MIN_SEC = 60
+
+export function execResumeSessionFromBackground(input: {
+  readonly timeAuthority: TimeAuthority
+  readonly ticker: { syncWallClock(): void }
+  readonly slices: SaveV1SlicesBundle
+  readonly sectRegistry: MartialSectRegistry
+  readonly offlineSystem: OfflineProgressSystem
+  readonly kernel: GameKernel
+  readonly isSaveQuarantined: boolean
+  readonly minElapsedSeconds?: number
+  readonly syncSessionMetaToKernel: () => void
+  readonly syncKernelToSlices: () => void
+  readonly syncM2Context: () => void
+  readonly saveNowIfWritable: () => SaveEnvelopeV1 | null
+}): OfflineSettlementReport | null {
+  const nowMs = input.timeAuthority.syncWallClockOnResume()
+  const baselineMs = Math.max(input.slices.clock.lastSavedWallMs, input.slices.clock.lastSettledAtMs)
+  const minSec = input.minElapsedSeconds ?? DEFAULT_BACKGROUND_RESUME_SETTLE_MIN_SEC
+  if (nowMs <= baselineMs || (nowMs - baselineMs) / 1000 < Math.max(1, minSec)) {
+    return null
+  }
+  input.ticker.syncWallClock()
+  const report = settleSessionOfflineDomains({
+    slices: input.slices,
+    sectRegistry: input.sectRegistry,
+    offlineSystem: input.offlineSystem,
+    kernel: input.kernel,
+    nowMs,
+  })
+  input.syncSessionMetaToKernel()
+  input.kernel.settleAllOffline(baselineMs, nowMs, DEFAULT_MAX_OFFLINE_SECONDS)
+  syncPassivePoolsAcrossSlicesAndKernel(input.kernel, input.slices, 'union_restore')
+  input.syncKernelToSlices()
+  input.syncM2Context()
+  if (!input.isSaveQuarantined) {
+    input.saveNowIfWritable()
+  }
+  return structuredClone(report)
 }
 
 export function execSessionBuyFromMerchant(input: {
@@ -357,6 +404,30 @@ export function execSessionPerformSectAction(input: {
       rng: input.random,
     })
   }
+  if (r.ok && input.cmd.kind === 'betray_sect') {
+    const betrayedSet = new Set((input.slices.sect?.betrayalRecords ?? []).map((b) => b.sectId))
+    if (betrayedSet.size > 0) {
+      const xinfaSnap = input.kernel.hasModule(XINFA_MODULE_ID)
+        ? input.kernel.getDetachedSlice<XinfaPersistedState>(XINFA_MODULE_ID)
+        : input.slices.xinfaV3
+      for (const slotKey of ['slot1', 'slot3'] as const) {
+        const equippedId = xinfaSnap?.equippedSkillLoadout?.[slotKey]
+        const aff = equippedId ? resolveStaticV3MartialSkill(equippedId)?.sectExclusiveAffiliation : null
+        if (aff && betrayedSet.has(aff)) {
+          if (input.kernel.hasModule(XINFA_MODULE_ID)) {
+            input.kernel.dispatchCommand({
+              moduleId: XINFA_MODULE_ID,
+              action: 'equip_skill',
+              payload: { slotKey, skillId: null },
+            })
+          }
+          if (input.slices.xinfaV3?.equippedSkillLoadout) {
+            input.slices.xinfaV3.equippedSkillLoadout[slotKey] = null
+          }
+        }
+      }
+    }
+  }
   if (r.ok) {
     input.syncSessionMetaToKernel()
     syncPassivePoolsAcrossSlicesAndKernel(input.kernel, input.slices, 'slices_to_kernel')
@@ -374,6 +445,44 @@ export interface ResetRestoredSessionRuntimeContext {
   readonly syncZoneRuntime: () => void
   readonly syncKernelToSlices: () => void
   readonly syncM2Context: () => void
+}
+
+export function execEnsureValidRestoredSessionSpawn(
+  slices: SaveV1SlicesBundle,
+  defaultZone: WorldZoneDef,
+  runtimeCtx?: ResetRestoredSessionRuntimeContext,
+): void {
+  const homeZone = getWorldZoneOrM3Catalog(DU_TIEN_DAO_ZONE_ID) ?? defaultZone
+  if (slices.player.characterCreated === true) {
+    if (!slices.world.unlockedZoneIds.includes(homeZone.id)) {
+      slices.world.unlockedZoneIds.push(homeZone.id)
+    }
+    for (const relay of homeZone.relayStations) {
+      if (!slices.world.unlockedRelayStationIds.includes(relay.id)) {
+        slices.world.unlockedRelayStationIds.push(relay.id)
+      }
+    }
+  }
+  const currentZone = getWorldZoneOrM3Catalog(slices.world.currentZoneId)
+  if (!currentZone || isDungeonInstanceZoneId(slices.world.currentZoneId)) {
+    execResetRestoredSessionToHomeIsland(slices, defaultZone, runtimeCtx)
+    return
+  }
+  if (isZonePointBlocked(currentZone, slices.world.position.x, slices.world.position.y, 14)) {
+    slices.world.position = { ...currentZone.safeSpawn }
+    slices.player.isCultivatingChuThien = false
+    if (runtimeCtx) {
+      runtimeCtx.combatRuntime.resetZoneRuntime(
+        currentZone,
+        slices.player,
+        slices.world,
+        slices.combat,
+        runtimeCtx.nowMs,
+      )
+      runtimeCtx.syncKernelToSlices()
+      runtimeCtx.syncM2Context()
+    }
+  }
 }
 
 export function execResetRestoredSessionToHomeIsland(

@@ -374,8 +374,15 @@ function computeBodyDepthScore(bodyState?: BodyChaptersV3State | null): number {
 
 function isBodyRankComplete(bodyState: BodyChaptersV3State | null | undefined, requiredRank: 1 | 2 | 3): boolean {
   if (!bodyState) return false
-  if (bodyState.toiCotLevel < requiredRank * 6) return false
-  return MERIDIAN_IDS.every((id) => (bodyState.meridianRanks?.[id] ?? 0) >= requiredRank)
+  if (bodyState.toiCotLevel < MAX_TOI_COT_LEVEL) return false
+  if (!MERIDIAN_IDS.every((id) => (bodyState.meridianRanks?.[id] ?? 0) >= requiredRank)) return false
+  if (requiredRank >= 2 && clampBodyStep(bodyState.cuuChuyenStep, MAX_CUU_CHUYEN_STEPS) < 9) return false
+  if (requiredRank >= 3) {
+    if (clampBodyStep(bodyState.cuuChuyenStep, MAX_CUU_CHUYEN_STEPS) < 18) return false
+    const organs = resolveOrganRanks(bodyState)
+    if (!Object.values(organs).every((r) => clampBodyStep(r, MAX_ORGAN_RANK) >= 3)) return false
+  }
+  return true
 }
 
 function countPaidScrollLevels(scrollId: string, nodeLevels: Readonly<Record<string, number>>): number {
@@ -390,14 +397,18 @@ function countPaidScrollLevels(scrollId: string, nodeLevels: Readonly<Record<str
   return paid
 }
 
-function computeXinfaDagBreakdown(xinfaState?: XinfaPersistedState | null): {
+function computeXinfaDagBreakdown(
+  xinfaState?: XinfaPersistedState | null,
+  maxSubScrollSlots = 3,
+): {
   readonly heartScore: number
   readonly martialManualScore: number
   readonly totalScore: number
 } {
   if (!xinfaState?.scrollGraphsById) return { heartScore: 0, martialManualScore: 0, totalScore: 0 }
   const mainId = xinfaState.xinfaDeck?.mainScrollId ?? null
-  const subSet = new Set(xinfaState.xinfaDeck?.subScrollIds ?? [])
+  const activeSubs = (xinfaState.xinfaDeck?.subScrollIds ?? []).slice(0, Math.max(0, maxSubScrollSlots))
+  const subSet = new Set(activeSubs)
   let heartScore = 0
   const martialValues: number[] = []
   for (const [scrollId, graph] of Object.entries(xinfaState.scrollGraphsById)) {
@@ -481,11 +492,12 @@ export function evaluateAutomaticRealmProgress(
   bodyState?: BodyChaptersV3State | null,
   xinfaState?: XinfaPersistedState | null,
   prevRealmId: RealmId = 'postnatal',
+  sharedPassivesMap: ReadonlyMap<string, SharedPassiveModifierDef> = SHARED_PASSIVES_BY_ID_V3,
 ): AutomaticRealmProgressInfo {
-  const selfStats = computeSelfCultivatedBaseStats(unitStats, bodyState, xinfaState)
+  const selfStats = computeSelfCultivatedBaseStats(unitStats, bodyState, xinfaState, sharedPassivesMap)
   const lucCanScore = computeLucCanDepthScore(selfStats)
   const bodyScore = computeBodyDepthScore(bodyState)
-  const xinfaBreakdown = computeXinfaDagBreakdown(xinfaState)
+  const xinfaBreakdown = computeXinfaDagBreakdown(xinfaState, getMaxSubScrollSlots(selfStats.neiLi))
   const masteryScore = selfStats.highestWeaponMastery * 0.9
   const insightScore = Math.sqrt(Math.max(0, unitStats?.totalInsightGained ?? 0)) * 0.22
   const attainmentScore = Math.round(lucCanScore + bodyScore + xinfaBreakdown.totalScore + masteryScore + insightScore)
@@ -522,6 +534,7 @@ export function resolveAutomaticRealmTitle(
   bodyState?: BodyChaptersV3State | null,
   xinfaState?: XinfaPersistedState | null,
   prevRealmId: RealmId = 'postnatal',
+  sharedPassivesMap: ReadonlyMap<string, SharedPassiveModifierDef> = SHARED_PASSIVES_BY_ID_V3,
 ): RealmId {
-  return evaluateAutomaticRealmProgress(unitStats, bodyState, xinfaState, prevRealmId).resolvedRealmId
+  return evaluateAutomaticRealmProgress(unitStats, bodyState, xinfaState, prevRealmId, sharedPassivesMap).resolvedRealmId
 }

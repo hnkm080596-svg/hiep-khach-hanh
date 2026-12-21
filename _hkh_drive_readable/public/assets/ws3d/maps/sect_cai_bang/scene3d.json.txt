@@ -1,0 +1,1225 @@
+{
+  "schemaVersion": "2.0.0-ws3d-scene",
+  "zoneId": "sect_cai_bang",
+  "slug": "sect_cai_bang",
+  "kitId": "ws_modular",
+  "skinTheme": "jiangnan_starter",
+  "worldWidthM": 94.0,
+  "worldDepthM": 72.0,
+  "biome": {
+    "climate": "temperate",
+    "weatherDefault": "clear",
+    "windStrength": 0.45,
+    "windAngleRad": 0.34,
+    "dayNightBias": "warm",
+    "skyTintDay": "#dce2d4",
+    "skyTintDusk": "#e2834e",
+    "skyTintNight": "#192030",
+    "waterKind": "river",
+    "waterTintShallow": "#76cfc2",
+    "waterTintDeep": "#124c5c",
+    "wildlife": [
+      {
+        "kind": "bird",
+        "count": 4
+      },
+      {
+        "kind": "chicken",
+        "count": 3
+      },
+      {
+        "kind": "cat",
+        "count": 2
+      },
+      {
+        "kind": "fireflies",
+        "count": 4
+      }
+    ]
+  },
+  "groundRepeatM": 5.5,
+  "waterSurfaceY": -0.25,
+  "elevationRegions": [
+    {
+      "id": "cb_hill_n",
+      "minX": 0,
+      "maxX": 94,
+      "minZ": 0,
+      "maxZ": 9.5,
+      "elevationM": 3.6,
+      "surface": "grass",
+      "walkable": false
+    },
+    {
+      "id": "cb_hill_w",
+      "minX": 0,
+      "maxX": 8.5,
+      "minZ": 9.5,
+      "maxZ": 62.0,
+      "elevationM": 3.6,
+      "surface": "grass",
+      "walkable": false
+    },
+    {
+      "id": "cb_hill_e",
+      "minX": 85.5,
+      "maxX": 94,
+      "minZ": 9.5,
+      "maxZ": 62.0,
+      "elevationM": 3.6,
+      "surface": "grass",
+      "walkable": false
+    },
+    {
+      "id": "cb_terrace_north",
+      "minX": 20.0,
+      "maxX": 74.0,
+      "minZ": 9.5,
+      "maxZ": 26.5,
+      "elevationM": 1.8,
+      "surface": "flagstone",
+      "walkable": true
+    }
+  ],
+  "surfacePatches": [
+    {
+      "id": "cb_camp_ground",
+      "minX": 20.0,
+      "maxX": 74.0,
+      "minZ": 30.0,
+      "maxZ": 45.0,
+      "surface": "dirt"
+    },
+    {
+      "id": "cb_south_road",
+      "minX": 28.0,
+      "maxX": 66.0,
+      "minZ": 54.0,
+      "maxZ": 66.0,
+      "surface": "dirt"
+    }
+  ],
+  "stairs": [
+    {
+      "id": "stair_cb_center",
+      "wx": 47.0,
+      "wz": 28.0,
+      "widthM": 4.6,
+      "lengthM": 3.6,
+      "fromY": 0.0,
+      "toY": 1.8,
+      "ascentDir": "north"
+    }
+  ],
+  "streams": [
+    {
+      "id": "river_cai_bang",
+      "points": [
+        [
+          8.5,
+          49.5,
+          2.3
+        ],
+        [
+          28.0,
+          50.5,
+          2.4
+        ],
+        [
+          47.0,
+          49.5,
+          2.5
+        ],
+        [
+          66.0,
+          50.5,
+          2.4
+        ],
+        [
+          85.5,
+          49.5,
+          2.3
+        ]
+      ],
+      "bedDepthM": 1.18
+    }
+  ],
+  "bridges": [
+    {
+      "id": "bridge_cb_west",
+      "model": "bridge_wood_rustic.glb",
+      "wx": 32.0,
+      "wy": 0.0,
+      "wz": 50.2,
+      "rotY": 0.0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "scaleZ": 1,
+      "spanWidthM": 3.26,
+      "spanLengthM": 5.6,
+      "archHeightM": 0.12
+    },
+    {
+      "id": "bridge_cb_east",
+      "model": "bridge_wood_rustic.glb",
+      "wx": 62.0,
+      "wy": 0.0,
+      "wz": 50.2,
+      "rotY": 0.0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "scaleZ": 1,
+      "spanWidthM": 3.26,
+      "spanLengthM": 5.6,
+      "archHeightM": 0.12
+    }
+  ],
+  "buildings": [
+    {
+      "id": "cb_hall_main",
+      "model": "hall_martial_2f.glb",
+      "wx": 47.0,
+      "wy": 0,
+      "wz": 17.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0,
+      "occluderGroupId": "occ_cb_hall_main",
+      "emitsGlow": {
+        "color": "#ffaa44",
+        "intensity": 5.2,
+        "radiusM": 14.0,
+        "offsetY": 2.4
+      }
+    },
+    {
+      "id": "cb_elder_west",
+      "model": "house_cottage_1f.glb",
+      "wx": 26.5,
+      "wy": 0,
+      "wz": 17.8,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0,
+      "occluderGroupId": "occ_cb_elder_west"
+    },
+    {
+      "id": "cb_tent_w",
+      "model": "bandit_camp_tent.glb",
+      "wx": 21.0,
+      "wy": 0,
+      "wz": 35.0,
+      "rotY": 0.28,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0,
+      "occluderGroupId": "occ_cb_tent_w"
+    },
+    {
+      "id": "cb_tent_e",
+      "model": "bandit_camp_tent.glb",
+      "wx": 73.0,
+      "wy": 0,
+      "wz": 35.0,
+      "rotY": -0.28,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0,
+      "occluderGroupId": "occ_cb_tent_e"
+    },
+    {
+      "id": "cb_shed",
+      "model": "woodpile_shed.glb",
+      "wx": 72.0,
+      "wy": 0,
+      "wz": 42.5,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0,
+      "occluderGroupId": "occ_cb_shed"
+    },
+    {
+      "id": "cb_gate_south",
+      "model": "village_gate_arch.glb",
+      "wx": 47.0,
+      "wy": 0,
+      "wz": 61.5,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0,
+      "occluderGroupId": "occ_cb_gate_south"
+    }
+  ],
+  "walls": [],
+  "props": [
+    {
+      "id": "cb_fire_w",
+      "model": "campfire_stone.glb",
+      "wx": 36.5,
+      "wy": 0,
+      "wz": 37.5,
+      "rotY": 0.0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "scaleZ": 1,
+      "emitsGlow": {
+        "color": "#ff782c",
+        "intensity": 5.8,
+        "radiusM": 13.0,
+        "offsetY": 0.7,
+        "alwaysLit": true
+      }
+    },
+    {
+      "id": "cb_fire_e",
+      "model": "campfire_stone.glb",
+      "wx": 57.5,
+      "wy": 0,
+      "wz": 37.5,
+      "rotY": 0.0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "scaleZ": 1,
+      "emitsGlow": {
+        "color": "#ff782c",
+        "intensity": 5.8,
+        "radiusM": 13.0,
+        "offsetY": 0.7,
+        "alwaysLit": true
+      }
+    },
+    {
+      "id": "cb_well",
+      "model": "well_stone.glb",
+      "wx": 21.0,
+      "wy": 0,
+      "wz": 42.5,
+      "rotY": 0.0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "scaleZ": 1
+    },
+    {
+      "id": "cb_garden",
+      "model": "carrot_garden_bed.glb",
+      "wx": 19.0,
+      "wy": 0,
+      "wz": 58.5,
+      "rotY": 0.0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "scaleZ": 1
+    },
+    {
+      "id": "cb_cart",
+      "model": "wooden_cart.glb",
+      "wx": 74.5,
+      "wy": 0,
+      "wz": 58.0,
+      "rotY": -0.4,
+      "scaleX": 1,
+      "scaleY": 1,
+      "scaleZ": 1
+    }
+  ],
+  "fences": [],
+  "lanterns": [
+    {
+      "id": "lamp_01",
+      "model": "village_lamp_post.glb",
+      "wx": 40.0,
+      "wy": 0,
+      "wz": 24.5,
+      "rotY": 0.0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "scaleZ": 1,
+      "emitsGlow": {
+        "color": "#ffb652",
+        "intensity": 6.2,
+        "radiusM": 13.5,
+        "offsetY": 2.1
+      }
+    },
+    {
+      "id": "lamp_02",
+      "model": "village_lamp_post.glb",
+      "wx": 54.0,
+      "wy": 0,
+      "wz": 24.5,
+      "rotY": 0.0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "scaleZ": 1,
+      "emitsGlow": {
+        "color": "#ffb652",
+        "intensity": 6.2,
+        "radiusM": 13.5,
+        "offsetY": 2.1
+      }
+    }
+  ],
+  "foliage2d": [
+    {
+      "id": "fol_01",
+      "sprite": "tree_bamboo_b.png",
+      "wx": 1.99,
+      "wy": 0,
+      "wz": 1.91,
+      "widthM": 4.8,
+      "heightM": 5.58,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_02",
+      "sprite": "tree_bamboo_b.png",
+      "wx": 17.5,
+      "wy": 0,
+      "wz": 2.75,
+      "widthM": 5.18,
+      "heightM": 6.02,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_03",
+      "sprite": "tree_pine_a.png",
+      "wx": 23.82,
+      "wy": 0,
+      "wz": 2.18,
+      "widthM": 5.1,
+      "heightM": 5.43,
+      "sway": 0.04,
+      "castShadow": true
+    },
+    {
+      "id": "fol_04",
+      "sprite": "tree_bamboo_a.png",
+      "wx": 26.77,
+      "wy": 0,
+      "wz": 2.41,
+      "widthM": 5.29,
+      "heightM": 6.15,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_05",
+      "sprite": "tree_bamboo_b.png",
+      "wx": 32.67,
+      "wy": 0,
+      "wz": 1.38,
+      "widthM": 4.96,
+      "heightM": 5.77,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_06",
+      "sprite": "tree_pine_a.png",
+      "wx": 37.93,
+      "wy": 0,
+      "wz": 1.54,
+      "widthM": 5.65,
+      "heightM": 6.01,
+      "sway": 0.04,
+      "castShadow": true
+    },
+    {
+      "id": "fol_07",
+      "sprite": "tree_bamboo_b.png",
+      "wx": 44.33,
+      "wy": 0,
+      "wz": 2.03,
+      "widthM": 4.93,
+      "heightM": 5.73,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_08",
+      "sprite": "tree_bamboo_a.png",
+      "wx": 58.9,
+      "wy": 0,
+      "wz": 2.5,
+      "widthM": 4.94,
+      "heightM": 5.75,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_09",
+      "sprite": "tree_bamboo_a.png",
+      "wx": 63.38,
+      "wy": 0,
+      "wz": 1.49,
+      "widthM": 4.91,
+      "heightM": 5.71,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_10",
+      "sprite": "tree_bamboo_b.png",
+      "wx": 68.6,
+      "wy": 0,
+      "wz": 1.51,
+      "widthM": 4.51,
+      "heightM": 5.24,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_11",
+      "sprite": "tree_bamboo_b.png",
+      "wx": 74.77,
+      "wy": 0,
+      "wz": 1.65,
+      "widthM": 4.69,
+      "heightM": 5.45,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_12",
+      "sprite": "tree_pine_a.png",
+      "wx": 78.89,
+      "wy": 0,
+      "wz": 1.79,
+      "widthM": 5.26,
+      "heightM": 5.6,
+      "sway": 0.04,
+      "castShadow": true
+    },
+    {
+      "id": "fol_13",
+      "sprite": "tree_bamboo_a.png",
+      "wx": 85.17,
+      "wy": 0,
+      "wz": 2.75,
+      "widthM": 5.54,
+      "heightM": 6.44,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_14",
+      "sprite": "tree_bamboo_b.png",
+      "wx": 90.06,
+      "wy": 0,
+      "wz": 1.21,
+      "widthM": 5.39,
+      "heightM": 6.27,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_15",
+      "sprite": "tree_pine_a.png",
+      "wx": 5.37,
+      "wy": 0,
+      "wz": 6.67,
+      "widthM": 5.46,
+      "heightM": 5.81,
+      "sway": 0.04,
+      "castShadow": true
+    },
+    {
+      "id": "fol_16",
+      "sprite": "tree_pine_a.png",
+      "wx": 9.41,
+      "wy": 0,
+      "wz": 6.74,
+      "widthM": 5.14,
+      "heightM": 5.47,
+      "sway": 0.04,
+      "castShadow": true
+    },
+    {
+      "id": "fol_17",
+      "sprite": "tree_bamboo_a.png",
+      "wx": 15.76,
+      "wy": 0,
+      "wz": 5.25,
+      "widthM": 5.3,
+      "heightM": 6.16,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_18",
+      "sprite": "tree_pine_a.png",
+      "wx": 19.26,
+      "wy": 0,
+      "wz": 5.41,
+      "widthM": 5.44,
+      "heightM": 5.79,
+      "sway": 0.04,
+      "castShadow": true
+    },
+    {
+      "id": "fol_19",
+      "sprite": "tree_bamboo_a.png",
+      "wx": 24.67,
+      "wy": 0,
+      "wz": 5.16,
+      "widthM": 4.68,
+      "heightM": 5.44,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_20",
+      "sprite": "tree_bamboo_b.png",
+      "wx": 29.48,
+      "wy": 0,
+      "wz": 5.92,
+      "widthM": 5.47,
+      "heightM": 6.37,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_21",
+      "sprite": "tree_bamboo_a.png",
+      "wx": 36.73,
+      "wy": 0,
+      "wz": 6.18,
+      "widthM": 5.42,
+      "heightM": 6.31,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_22",
+      "sprite": "tree_bamboo_a.png",
+      "wx": 41.12,
+      "wy": 0,
+      "wz": 5.28,
+      "widthM": 4.62,
+      "heightM": 5.37,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_23",
+      "sprite": "tree_bamboo_b.png",
+      "wx": 45.93,
+      "wy": 0,
+      "wz": 5.15,
+      "widthM": 4.96,
+      "heightM": 5.77,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_24",
+      "sprite": "tree_pine_a.png",
+      "wx": 50.97,
+      "wy": 0,
+      "wz": 6.29,
+      "widthM": 5.6,
+      "heightM": 5.95,
+      "sway": 0.04,
+      "castShadow": true
+    },
+    {
+      "id": "fol_25",
+      "sprite": "tree_pine_a.png",
+      "wx": 57.07,
+      "wy": 0,
+      "wz": 6.45,
+      "widthM": 5.85,
+      "heightM": 6.22,
+      "sway": 0.04,
+      "castShadow": true
+    },
+    {
+      "id": "fol_26",
+      "sprite": "tree_pine_a.png",
+      "wx": 62.2,
+      "wy": 0,
+      "wz": 6.61,
+      "widthM": 5.69,
+      "heightM": 6.06,
+      "sway": 0.04,
+      "castShadow": true
+    },
+    {
+      "id": "fol_27",
+      "sprite": "tree_pine_a.png",
+      "wx": 67.41,
+      "wy": 0,
+      "wz": 5.97,
+      "widthM": 5.05,
+      "heightM": 5.37,
+      "sway": 0.04,
+      "castShadow": true
+    },
+    {
+      "id": "fol_28",
+      "sprite": "tree_bamboo_a.png",
+      "wx": 72.31,
+      "wy": 0,
+      "wz": 6.21,
+      "widthM": 5.02,
+      "heightM": 5.83,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_29",
+      "sprite": "tree_bamboo_b.png",
+      "wx": 78.32,
+      "wy": 0,
+      "wz": 6.76,
+      "widthM": 5.34,
+      "heightM": 6.21,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_30",
+      "sprite": "tree_bamboo_b.png",
+      "wx": 83.31,
+      "wy": 0,
+      "wz": 6.07,
+      "widthM": 5.25,
+      "heightM": 6.1,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_31",
+      "sprite": "tree_bamboo_b.png",
+      "wx": 88.67,
+      "wy": 0,
+      "wz": 6.12,
+      "widthM": 5.2,
+      "heightM": 6.05,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_32",
+      "sprite": "tree_bamboo_a.png",
+      "wx": 3.11,
+      "wy": 0,
+      "wz": 11.15,
+      "widthM": 5.22,
+      "heightM": 6.07,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_33",
+      "sprite": "tree_bamboo_a.png",
+      "wx": 5.71,
+      "wy": 0,
+      "wz": 12.14,
+      "widthM": 4.82,
+      "heightM": 5.61,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_34",
+      "sprite": "tree_bamboo_a.png",
+      "wx": 3.01,
+      "wy": 0,
+      "wz": 17.72,
+      "widthM": 5.19,
+      "heightM": 6.04,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_35",
+      "sprite": "tree_bamboo_a.png",
+      "wx": 4.95,
+      "wy": 0,
+      "wz": 22.54,
+      "widthM": 5.01,
+      "heightM": 5.83,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_36",
+      "sprite": "tree_bamboo_b.png",
+      "wx": 4.46,
+      "wy": 0,
+      "wz": 26.45,
+      "widthM": 4.88,
+      "heightM": 5.68,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_37",
+      "sprite": "tree_bamboo_b.png",
+      "wx": 2.3,
+      "wy": 0,
+      "wz": 32.67,
+      "widthM": 5.23,
+      "heightM": 6.08,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_38",
+      "sprite": "tree_bamboo_a.png",
+      "wx": 5.84,
+      "wy": 0,
+      "wz": 32.6,
+      "widthM": 4.62,
+      "heightM": 5.37,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_39",
+      "sprite": "tree_bamboo_b.png",
+      "wx": 3.35,
+      "wy": 0,
+      "wz": 36.65,
+      "widthM": 4.5,
+      "heightM": 5.23,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_40",
+      "sprite": "tree_bamboo_a.png",
+      "wx": 2.26,
+      "wy": 0,
+      "wz": 40.86,
+      "widthM": 4.31,
+      "heightM": 5.02,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_41",
+      "sprite": "tree_bamboo_b.png",
+      "wx": 5.55,
+      "wy": 0,
+      "wz": 41.0,
+      "widthM": 4.76,
+      "heightM": 5.54,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_42",
+      "sprite": "tree_bamboo_a.png",
+      "wx": 3.86,
+      "wy": 0,
+      "wz": 46.4,
+      "widthM": 4.68,
+      "heightM": 5.44,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_43",
+      "sprite": "tree_bamboo_b.png",
+      "wx": 2.17,
+      "wy": 0,
+      "wz": 52.59,
+      "widthM": 4.45,
+      "heightM": 5.17,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_44",
+      "sprite": "tree_bamboo_b.png",
+      "wx": 6.32,
+      "wy": 0,
+      "wz": 51.58,
+      "widthM": 4.79,
+      "heightM": 5.57,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_45",
+      "sprite": "tree_bamboo_a.png",
+      "wx": 3.53,
+      "wy": 0,
+      "wz": 57.45,
+      "widthM": 4.4,
+      "heightM": 5.12,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_46",
+      "sprite": "tree_pine_b.png",
+      "wx": 87.66,
+      "wy": 0,
+      "wz": 11.39,
+      "widthM": 5.25,
+      "heightM": 5.58,
+      "sway": 0.04,
+      "castShadow": true
+    },
+    {
+      "id": "fol_47",
+      "sprite": "tree_bamboo_a.png",
+      "wx": 90.93,
+      "wy": 0,
+      "wz": 12.3,
+      "widthM": 4.98,
+      "heightM": 5.79,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_48",
+      "sprite": "tree_pine_b.png",
+      "wx": 89.15,
+      "wy": 0,
+      "wz": 17.45,
+      "widthM": 5.65,
+      "heightM": 6.01,
+      "sway": 0.04,
+      "castShadow": true
+    },
+    {
+      "id": "fol_49",
+      "sprite": "tree_bamboo_a.png",
+      "wx": 88.09,
+      "wy": 0,
+      "wz": 21.24,
+      "widthM": 4.64,
+      "heightM": 5.39,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_50",
+      "sprite": "tree_bamboo_a.png",
+      "wx": 91.41,
+      "wy": 0,
+      "wz": 22.15,
+      "widthM": 5.24,
+      "heightM": 6.1,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_51",
+      "sprite": "tree_bamboo_a.png",
+      "wx": 90.67,
+      "wy": 0,
+      "wz": 27.23,
+      "widthM": 5.09,
+      "heightM": 5.92,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_52",
+      "sprite": "tree_pine_b.png",
+      "wx": 87.94,
+      "wy": 0,
+      "wz": 31.66,
+      "widthM": 5.25,
+      "heightM": 5.58,
+      "sway": 0.04,
+      "castShadow": true
+    },
+    {
+      "id": "fol_53",
+      "sprite": "tree_bamboo_a.png",
+      "wx": 91.24,
+      "wy": 0,
+      "wz": 32.6,
+      "widthM": 5.33,
+      "heightM": 6.2,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_54",
+      "sprite": "tree_bamboo_a.png",
+      "wx": 90.01,
+      "wy": 0,
+      "wz": 37.3,
+      "widthM": 4.32,
+      "heightM": 5.03,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_55",
+      "sprite": "tree_bamboo_a.png",
+      "wx": 88.89,
+      "wy": 0,
+      "wz": 41.14,
+      "widthM": 5.26,
+      "heightM": 6.11,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_56",
+      "sprite": "tree_pine_b.png",
+      "wx": 91.73,
+      "wy": 0,
+      "wz": 41.68,
+      "widthM": 4.77,
+      "heightM": 5.07,
+      "sway": 0.04,
+      "castShadow": true
+    },
+    {
+      "id": "fol_57",
+      "sprite": "tree_pine_b.png",
+      "wx": 88.52,
+      "wy": 0,
+      "wz": 46.65,
+      "widthM": 5.81,
+      "heightM": 6.18,
+      "sway": 0.04,
+      "castShadow": true
+    },
+    {
+      "id": "fol_58",
+      "sprite": "tree_bamboo_a.png",
+      "wx": 88.41,
+      "wy": 0,
+      "wz": 52.16,
+      "widthM": 4.51,
+      "heightM": 5.24,
+      "sway": 0.07,
+      "castShadow": true
+    },
+    {
+      "id": "fol_59",
+      "sprite": "tree_pine_b.png",
+      "wx": 91.29,
+      "wy": 0,
+      "wz": 52.73,
+      "widthM": 4.88,
+      "heightM": 5.19,
+      "sway": 0.04,
+      "castShadow": true
+    },
+    {
+      "id": "fol_60",
+      "sprite": "tree_pine_b.png",
+      "wx": 90.56,
+      "wy": 0,
+      "wz": 57.51,
+      "widthM": 4.94,
+      "heightM": 5.26,
+      "sway": 0.04,
+      "castShadow": true
+    },
+    {
+      "id": "fol_61",
+      "sprite": "reeds_water.png",
+      "wx": 9.37,
+      "wy": 0,
+      "wz": 51.59,
+      "widthM": 1.46,
+      "heightM": 1.39,
+      "sway": 0.14,
+      "castShadow": false
+    },
+    {
+      "id": "fol_62",
+      "sprite": "reeds_water.png",
+      "wx": 13.57,
+      "wy": 0,
+      "wz": 47.58,
+      "widthM": 1.45,
+      "heightM": 1.38,
+      "sway": 0.14,
+      "castShadow": false
+    },
+    {
+      "id": "fol_63",
+      "sprite": "reeds_water.png",
+      "wx": 18.04,
+      "wy": 0,
+      "wz": 52.08,
+      "widthM": 1.77,
+      "heightM": 1.68,
+      "sway": 0.14,
+      "castShadow": false
+    },
+    {
+      "id": "fol_64",
+      "sprite": "reeds_water.png",
+      "wx": 21.65,
+      "wy": 0,
+      "wz": 48.23,
+      "widthM": 2.02,
+      "heightM": 1.93,
+      "sway": 0.14,
+      "castShadow": false
+    },
+    {
+      "id": "fol_65",
+      "sprite": "reeds_water.png",
+      "wx": 25.83,
+      "wy": 0,
+      "wz": 52.83,
+      "widthM": 1.54,
+      "heightM": 1.46,
+      "sway": 0.14,
+      "castShadow": false
+    },
+    {
+      "id": "fol_66",
+      "sprite": "river_stone_2d.png",
+      "wx": 36.42,
+      "wy": 0,
+      "wz": 47.66,
+      "widthM": 1.73,
+      "heightM": 1.28,
+      "sway": 0.0,
+      "castShadow": false
+    },
+    {
+      "id": "fol_67",
+      "sprite": "reeds_water.png",
+      "wx": 41.28,
+      "wy": 0,
+      "wz": 52.31,
+      "widthM": 1.94,
+      "heightM": 1.85,
+      "sway": 0.14,
+      "castShadow": false
+    },
+    {
+      "id": "fol_68",
+      "sprite": "river_stone_2d.png",
+      "wx": 44.08,
+      "wy": 0,
+      "wz": 47.44,
+      "widthM": 1.47,
+      "heightM": 1.08,
+      "sway": 0.0,
+      "castShadow": false
+    },
+    {
+      "id": "fol_69",
+      "sprite": "reeds_water.png",
+      "wx": 48.76,
+      "wy": 0,
+      "wz": 52.08,
+      "widthM": 1.54,
+      "heightM": 1.47,
+      "sway": 0.14,
+      "castShadow": false
+    },
+    {
+      "id": "fol_70",
+      "sprite": "reeds_water.png",
+      "wx": 52.57,
+      "wy": 0,
+      "wz": 47.22,
+      "widthM": 1.81,
+      "heightM": 1.72,
+      "sway": 0.14,
+      "castShadow": false
+    },
+    {
+      "id": "fol_71",
+      "sprite": "river_stone_2d.png",
+      "wx": 55.66,
+      "wy": 0,
+      "wz": 52.01,
+      "widthM": 1.51,
+      "heightM": 1.12,
+      "sway": 0.0,
+      "castShadow": false
+    },
+    {
+      "id": "fol_72",
+      "sprite": "reeds_water.png",
+      "wx": 67.71,
+      "wy": 0,
+      "wz": 48.02,
+      "widthM": 1.8,
+      "heightM": 1.72,
+      "sway": 0.14,
+      "castShadow": false
+    },
+    {
+      "id": "fol_73",
+      "sprite": "river_stone_2d.png",
+      "wx": 71.76,
+      "wy": 0,
+      "wz": 52.27,
+      "widthM": 1.6,
+      "heightM": 1.18,
+      "sway": 0.0,
+      "castShadow": false
+    },
+    {
+      "id": "fol_74",
+      "sprite": "reeds_water.png",
+      "wx": 75.18,
+      "wy": 0,
+      "wz": 48.02,
+      "widthM": 1.66,
+      "heightM": 1.58,
+      "sway": 0.14,
+      "castShadow": false
+    },
+    {
+      "id": "fol_75",
+      "sprite": "reeds_water.png",
+      "wx": 78.6,
+      "wy": 0,
+      "wz": 52.27,
+      "widthM": 2.01,
+      "heightM": 1.92,
+      "sway": 0.14,
+      "castShadow": false
+    },
+    {
+      "id": "fol_76",
+      "sprite": "river_stone_2d.png",
+      "wx": 82.28,
+      "wy": 0,
+      "wz": 47.8,
+      "widthM": 1.55,
+      "heightM": 1.15,
+      "sway": 0.0,
+      "castShadow": false
+    }
+  ],
+  "lightBeams": [
+    {
+      "wx": 47.0,
+      "wy": 1.8,
+      "wz": 32.0,
+      "widthM": 6.2,
+      "heightM": 18.0,
+      "rotY": 0.2,
+      "tiltZ": -0.24
+    }
+  ],
+  "fogSheets": [
+    {
+      "wx": 47.0,
+      "wy": 3.8,
+      "wz": 10.0,
+      "widthM": 36.0,
+      "depthM": 10.0,
+      "opacity": 0.12
+    }
+  ]
+}

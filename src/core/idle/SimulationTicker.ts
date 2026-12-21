@@ -57,6 +57,10 @@ export class SimulationTicker {
     })
   }
 
+  syncWallClock(): void {
+    this.lastWallMs = Math.max(this.lastWallMs, this.timeAuthority.now())
+  }
+
   resetRuntime(): void {
     this.tickCount = 0
     this.elapsedSimSeconds = 0

@@ -94,6 +94,80 @@ export class WorldTimedStatusSystem {
     }
   }
 
+  cleansePoisonsAndHealCut(targetId: string): void {
+    this.cleanseSlowAndPoison(targetId)
+    const entry = this.debuffs.get(targetId)
+    if (entry) {
+      entry.healCutFraction = 0
+      entry.healCutRemainingSec = 0
+    }
+  }
+
+  cleanseAllDebuffs(targetId: string, entity?: CombatEntity, vitals?: EntityVitalsSystem): void {
+    this.clearTarget(targetId)
+    if (entity && vitals && (entity.effectiveMaxHpReductionFraction ?? 0) > 0) {
+      vitals.setEffectiveMaxHpReduction(entity, 0, 'cleanse_all_debuffs')
+    }
+  }
+
+  cleanseDebuffsByCount(
+    targetId: string,
+    maxCount: number,
+    entity?: CombatEntity,
+    vitals?: EntityVitalsSystem,
+  ): number {
+    let remaining = Math.max(0, Math.trunc(maxCount))
+    if (remaining <= 0) return 0
+    let removed = 0
+    const entry = this.debuffs.get(targetId)
+    let hadDot = false
+    for (const [key, dot] of this.dots.entries()) {
+      if (dot.targetId === targetId) {
+        this.dots.delete(key)
+        hadDot = true
+      }
+    }
+    if (hadDot || (entry && entry.poisonedRemainingSec > 0)) {
+      if (entry) entry.poisonedRemainingSec = 0
+      removed += 1
+      remaining -= 1
+    }
+    if (remaining > 0 && entry && entry.healCutRemainingSec > 0) {
+      entry.healCutFraction = 0
+      entry.healCutRemainingSec = 0
+      removed += 1
+      remaining -= 1
+    }
+    if (remaining > 0 && entry && (entry.slowRemainingSec > 0 || entry.attackSlowRemainingSec > 0)) {
+      entry.slowFraction = 0
+      entry.slowRemainingSec = 0
+      entry.attackSlowFraction = 0
+      entry.attackSlowRemainingSec = 0
+      removed += 1
+      remaining -= 1
+    }
+    if (remaining > 0 && entry && entry.internalInjuryRemainingSec > 0) {
+      entry.internalInjuryRemainingSec = 0
+      removed += 1
+      remaining -= 1
+    }
+    if (remaining > 0 && entry && entry.armorShredRemainingSec > 0) {
+      entry.armorShredFraction = 0
+      entry.armorShredRemainingSec = 0
+      entry.armorShredStacks = 0
+      removed += 1
+      remaining -= 1
+    }
+    if (remaining > 0 && entry?.maxHpShred) {
+      entry.maxHpShred = undefined
+      if (entity && vitals && (entity.effectiveMaxHpReductionFraction ?? 0) > 0) {
+        vitals.setEffectiveMaxHpReduction(entity, 0, 'cleanse_debuff')
+      }
+      removed += 1
+    }
+    return removed
+  }
+
   applyPoisoned(
     targetId: string,
     durationSec: number,

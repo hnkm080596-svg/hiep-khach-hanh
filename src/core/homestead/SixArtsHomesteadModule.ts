@@ -238,10 +238,12 @@ function executePlayCamDai(
     state.musicChessPavilion.selectedBgmTrackId = trackToUnlock ?? CAM_DAI_BGM_TRACKS[0]?.trackId ?? null
   }
   const baseExp = clampMinigameExp(payload?.expGain)
+  const hasDaTai = typeof payload?.hasDaTaiTalent === 'boolean' ? payload.hasDaTaiTalent : (readStats(ctx)?.hasDaTaiTalent ?? false)
   const artGain = gainSixArtExp({
     sixArts: state.sixArts,
     artKey: 'cam_nghe',
     baseExp,
+    hasDaTaiTalent: hasDaTai,
   })
   const moodDelta = clampMinigameMood(payload?.moodRecovery)
   if (moodDelta > 0 && ctx.hasModule(DUONG_THANH_MODULE_ID)) {
@@ -305,11 +307,16 @@ function executePlayKyBan(
   if (!state.musicChessPavilion.solvedSteleIds.includes(steleId)) {
     state.musicChessPavilion.solvedSteleIds.push(steleId)
   }
+  if (typeof payload?.suppressWuXingGain === 'boolean') {
+    state.musicChessPavilion.suppressKyBanWuXingGain = payload.suppressWuXingGain
+  }
   const baseExp = clampMinigameExp(payload?.expGain)
+  const hasDaTai = typeof payload?.hasDaTaiTalent === 'boolean' ? payload.hasDaTaiTalent : (readStats(ctx)?.hasDaTaiTalent ?? false)
   const artGain = gainSixArtExp({
     sixArts: state.sixArts,
     artKey: 'ky_nghe',
     baseExp,
+    hasDaTaiTalent: hasDaTai,
   })
   const moodDelta = clampMinigameMood(payload?.moodRecovery)
   if (moodDelta > 0 && ctx.hasModule(DUONG_THANH_MODULE_ID)) {
@@ -317,8 +324,12 @@ function executePlayKyBan(
   }
   let masteryGained = 0
   let wuXingGained = 0
+  const suppressWuXing =
+    payload?.suppressWuXingGain === true ||
+    payload?.outcome === 'conceded' ||
+    state.musicChessPavilion.suppressKyBanWuXingGain === true
   const roll01 = clampRoll01(payload?.wuXingRoll01, nowMs)
-  const rolledWuXing = rollKyBanWuXingGain(roll01)
+  const rolledWuXing = suppressWuXing ? 0 : rollKyBanWuXingGain(roll01)
   if (ctx.hasModule(UNIT_STATS_MODULE_ID)) {
     const masteryRes = ctx.dispatchCommand({
       moduleId: UNIT_STATS_MODULE_ID,
@@ -464,6 +475,12 @@ const HOMESTEAD_ACTION_HANDLERS: Readonly<Record<string, HomesteadActionHandler>
   },
   play_cam_dai: (state, payload, ctx) => executePlayCamDai(state, payload, ctx),
   play_ky_ban: (state, payload, ctx) => executePlayKyBan(state, payload, ctx),
+  set_ky_ban_suppress_wuxing: (state, payload, ctx) => {
+    const suppress = Boolean(payload?.suppress)
+    state.musicChessPavilion.suppressKyBanWuXingGain = suppress
+    ctx.emit('homestead:ky_ban_wuxing_toggle_changed', { suppressKyBanWuXingGain: suppress })
+    return { ok: true, data: { suppressKyBanWuXingGain: suppress } }
+  },
   select_bgm_track: (state, payload, ctx) => {
     const rawTrackId = payload?.trackId
     if (rawTrackId === null || rawTrackId === '') {
@@ -563,7 +580,8 @@ const HOMESTEAD_ACTION_HANDLERS: Readonly<Record<string, HomesteadActionHandler>
     if (!Number.isFinite(baseExp) || baseExp <= 0) {
       return { ok: false, reason: 'invalid_six_art_exp' }
     }
-    const res = gainSixArtExp({ sixArts: state.sixArts, artKey, baseExp: Math.trunc(baseExp) })
+    const hasDaTai = typeof payload?.hasDaTaiTalent === 'boolean' ? payload.hasDaTaiTalent : (readStats(ctx)?.hasDaTaiTalent ?? false)
+    const res = gainSixArtExp({ sixArts: state.sixArts, artKey, baseExp: Math.trunc(baseExp), hasDaTaiTalent: hasDaTai })
     ctx.emit('homestead:six_art_exp_awarded', {
       artKey,
       expGained: res.expGained,

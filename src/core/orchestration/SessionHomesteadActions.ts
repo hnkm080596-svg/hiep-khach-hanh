@@ -22,8 +22,16 @@ import type { KernelCommand, KernelCommandResult } from '../kernel/GameModule'
 import { assembleKernelUnitStats } from '../kernel/registerV3CoreModules'
 import type { MartialSectRegistry } from '../sect/MartialSectRegistry'
 import { evaluateActiveSectCombatGauge } from '../sect/MartialSectSystem'
+import { evaluateManualWuXingGate } from '../ky-ngo/KyNgoResolutionEngine'
+import { computeMasteredSixArtsWuXingBonus } from '../six-arts/SixArtsSystem'
+import { FLAT_WUXING_CAP } from '../stats/CompactRealmCaps'
 import { UNIT_STATS_MODULE_ID, type UnitStatsLayer0State } from '../stats/UnitStatsModule'
-import { computeNodeUpgradeCosts, getNodeLevel, getScrollRootLevel } from '../xinfa/TalentGraph'
+import {
+  computeNodeUpgradeCosts,
+  getNodeLevel,
+  getScrollRootLevel,
+  meetsTalentNodeCondition,
+} from '../xinfa/TalentGraph'
 import { hasRequiredSkillCastsForNodeUpgrade } from '../xinfa/XinfaLearningJobs'
 import { isBasicCastSkill, type XinfaPersistedState } from '../xinfa/XinfaContracts'
 import { XINFA_MODULE_ID } from '../xinfa/XinfaModule'
@@ -189,25 +197,82 @@ export function resolveActiveIslandActivityMeta(
   return null
 }
 
+export interface FindCheapestXinfaNodeOptions {
+  readonly unitStats?: Readonly<UnitStatsLayer0State>
+  readonly homesteadState?: Readonly<SixArtsHomesteadState>
+  readonly bodyWuXingBonus?: number
+  readonly availableCombatExp?: number
+}
+
 export function findCheapestV3XinfaNodeCost(
   xinfaState: XinfaPersistedState | undefined,
   _activeSectId?: string | null,
+  options?: FindCheapestXinfaNodeOptions,
 ): number {
   if (!xinfaState) return Number.POSITIVE_INFINITY
+  const stats = options?.unitStats
+  const hs = options?.homesteadState
+  const sixArtsScores = hs
+    ? {
+        cong_tuong: hs.sixArts.cong_tuong.score,
+        y_thuat: hs.sixArts.y_thuat.score,
+        doc_thuat: hs.sixArts.doc_thuat.score,
+        tuu_nghe: hs.sixArts.tuu_nghe.score,
+        cam_nghe: hs.sixArts.cam_nghe.score,
+        ky_nghe: hs.sixArts.ky_nghe.score,
+      }
+    : undefined
+  const sixArtsWuXing = hs ? computeMasteredSixArtsWuXingBonus(hs.sixArts) : 0
+  const permanentLearningWuXing = stats
+    ? Math.min(
+        FLAT_WUXING_CAP,
+        Math.max(0, stats.layer0BaseStats.wuXing + (options?.bodyWuXingBonus ?? 0) + sixArtsWuXing),
+      )
+    : 0
+  const wuXingDiscountRate = Math.min(0.2, 0.001 * permanentLearningWuXing)
+  const conditionCtx = stats
+    ? {
+        layer0BaseStats: stats.layer0BaseStats,
+        layer0WeaponMasteries: stats.layer0WeaponMasteries,
+        sixArts: sixArtsScores,
+      }
+    : undefined
+  const activeJobKeys = new Set(xinfaState.activeLearningJobs.map((j) => `${j.scrollId}\0${j.nodeId}`))
+  const availableCombatExp = options?.availableCombatExp ?? Number.POSITIVE_INFINITY
+
   let minCost = Number.POSITIVE_INFINITY
   for (const scrollId of xinfaState.ownedScrollIds) {
     const scroll = XINFA_SCROLLS_BY_ID.get(scrollId)
     if (!scroll) continue
+    if (stats) {
+      const gate = evaluateManualWuXingGate(
+        scrollId,
+        stats.layer0BaseStats.wuXing,
+        stats.layer0BaseStats.fuYuan,
+      )
+      const bypassOwnedThaiHuyen =
+        gate.reason === 'wu_xing_too_high_for_thai_huyen' && xinfaState.ownedScrollIds.includes(scrollId)
+      if (!gate.ok && !bypassOwnedThaiHuyen) continue
+    }
     const graph = xinfaState.scrollGraphsById[scrollId]
     const rootLevel = getScrollRootLevel(xinfaState, scroll)
     for (const node of scroll.nodes) {
+      if (activeJobKeys.has(`${scrollId}\0${node.nodeId}`)) continue
       const curLevel = getNodeLevel(graph, node.nodeId)
       if (curLevel >= node.maxLevel) continue
       if (!node.isRoot && node.maxLevel > 1 && curLevel >= rootLevel) continue
       if (!node.prerequisiteNodeIds.every((pid) => getNodeLevel(graph, pid) >= 1)) continue
+      if (conditionCtx && !meetsTalentNodeCondition(node.condition, conditionCtx)) continue
       if (!hasRequiredSkillCastsForNodeUpgrade(xinfaState, node, curLevel)) continue
-      const cost = computeNodeUpgradeCosts({ scrollTier: scroll.tier, node, targetLevel: curLevel + 1 }).insightCost
-      if (cost < minCost) minCost = cost
+      const costs = computeNodeUpgradeCosts({
+        scrollTier: scroll.tier,
+        node,
+        targetLevel: curLevel + 1,
+        wuXingDiscountRate,
+      })
+      if (costs.insightCost <= 0) continue
+      if (costs.combatExpCost > availableCombatExp) continue
+      if (costs.insightCost < minCost) minCost = costs.insightCost
     }
   }
   return minCost

@@ -219,6 +219,7 @@ const TIMED_MOD_PAIR_MAP: Record<
   speed: { pctKey: 'attackSpeedPct', flatToPctScale: 0.01 },
   critRating: { pctKey: 'critRate', flatToPctScale: 0.0005 },
   criticalRate: { pctKey: 'critRate', flatToPctScale: 1 },
+  criticalDamage: { pctKey: 'critDamageBonusPct', flatToPctScale: 1 },
   criticalAvoidance: { pctKey: 'criticalAvoidance', flatToPctScale: 1 },
   accuracyRating: { pctKey: 'accuracy', flatToPctScale: 0.002 },
   multiHitRate: { pctKey: 'multiHitRate', flatToPctScale: 1 },
@@ -642,7 +643,13 @@ export function applyCombatModifiersToAssembledStats(
   const sum = (stat: StatModifier['stat']) => sumMod(modifiers, stat)
   const [hpMod, mpMod, mightMod, defMod, armorMod] = [sum('maxHp'), sum('maxMp'), sum('might'), sum('defense'), sum('armorRating')]
   const [guardMod, blockRatingMod, breakBlockMod] = [sum('guardRating'), sum('blockRating'), sum('breakBlockRating')]
-  const [critMod, critRatingMod, critAvoidMod, evasionMod] = [sum('criticalRate'), sum('critRating'), sum('criticalAvoidance'), sum('evasionRating')]
+  const [critMod, critRatingMod, critAvoidMod, critDmgMod, evasionMod] = [
+    sum('criticalRate'),
+    sum('critRating'),
+    sum('criticalAvoidance'),
+    sum('criticalDamage'),
+    sum('evasionRating'),
+  ]
   const [counterMod, multiHitMod, dmgOutMod] = [sum('counterRate'), sum('multiHitRate'), sum('finalDamagePercent')]
   const accMod = sumNonLucCanMod(modifiers, 'accuracyRating')
   const mpCdrMod = sumModFiltered(modifiers, 'cooldownReductionPercent', (m) => m.id.includes('mpCostReductionRate'))
@@ -669,6 +676,7 @@ export function applyCombatModifiersToAssembledStats(
     moveSpeedMultiplier: clamp(((assembled.moveSpeedMultiplier + proj.shenFaMoveDelta) * (1 + spdMod.pct) + spdMod.flat) * spdMod.mult, 0.25, 2.5),
     accuracy: clamp(assembled.accuracy + accMod.flat * 0.002 + accMod.pct, 0.1, 2.5),
     critRate: clamp(proj.baseCritRate + critMod.flat + critMod.pct + critRatingBonus, 0, 1),
+    critDamageBonusPct: clamp((assembled.critDamageBonusPct ?? 0) + critDmgMod.flat + critDmgMod.pct, -0.4, 2.0),
     criticalAvoidance: clamp(assembled.criticalAvoidance + proj.jingJueCritAvoidDelta + critAvoidMod.flat + critAvoidMod.pct, 0, 0.45),
     dodgeRate: clamp(proj.baseDodgeRate + evasionMod.flat * 0.001 + evasionMod.pct, 0, 0.9),
     counterRate: clamp(assembled.counterRate + counterMod.flat + counterMod.pct, 0, 0.5),

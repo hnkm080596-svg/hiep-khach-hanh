@@ -46,22 +46,34 @@ function handlePoolsCommand(
   const selfGenGu = readSelfGenGu(ctx)
   if (action === 'spend_pool') {
     if (!isPoolKey(payload?.poolKey)) return { ok: false, reason: 'invalid_pool_key' }
+    const nowMs = ctx.nowMs()
+    const elapsedSec = state.lastRefillAtMs > 0 ? Math.max(0, (nowMs - state.lastRefillAtMs) / 1000) : 0
+    refillResourcePools(state, elapsedSec, selfGenGu, nowMs)
     const res = spendResourcePool(state, payload.poolKey, Number(payload?.amount ?? 0))
+    if (res.ok && nowMs > state.lastRefillAtMs) {
+      state.lastRefillAtMs = Math.trunc(nowMs)
+    }
     return res.ok ? { ok: true, data: { remaining: res.remaining } } : { ok: false, reason: res.reason }
   }
   if (action === 'convert_pool_pct') {
     if (!isPoolKey(payload?.fromPool) || !isPoolKey(payload?.toPool)) {
       return { ok: false, reason: 'invalid_pool_key' }
     }
+    const nowMs = ctx.nowMs()
+    const elapsedSec = state.lastRefillAtMs > 0 ? Math.max(0, (nowMs - state.lastRefillAtMs) / 1000) : 0
+    refillResourcePools(state, elapsedSec, selfGenGu, nowMs)
     const res = convertResourcePoolPct({
       state,
       fromPool: payload.fromPool,
       toPool: payload.toPool,
       requestedOutPct: Number(payload?.requestedOutPct ?? 0),
       selfGenGu,
-      nowMs: ctx.nowMs(),
+      nowMs,
     })
-    if (res.ok) ctx.emit('pools:converted', { fromPool: payload.fromPool, toPool: payload.toPool, credited: res.creditedAmount })
+    if (res.ok) {
+      if (nowMs > state.lastRefillAtMs) state.lastRefillAtMs = Math.trunc(nowMs)
+      ctx.emit('pools:converted', { fromPool: payload.fromPool, toPool: payload.toPool, credited: res.creditedAmount })
+    }
     return res.ok ? { ok: true, data: { ...res } } : { ok: false, reason: res.reason }
   }
   if (action === 'sync_claim_refill') {

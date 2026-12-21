@@ -66,6 +66,8 @@ describe('Data: safeZoneBounds and outer combat spawn isolation', () => {
       'sect_cai_bang',
       'sect_dao_hoa_dao',
       'sect_ngu_doc',
+      'dong_phu_vo_luong_son',
+      'dao_hiep_khach',
     ])
 
     for (const entry of DEFAULT_PRODUCTION_ZONE_ENTRIES) {

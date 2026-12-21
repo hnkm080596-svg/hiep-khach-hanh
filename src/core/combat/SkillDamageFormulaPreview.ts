@@ -15,7 +15,12 @@ import {
 } from '../xinfa/XinfaContracts'
 import { computeEffectiveMpCost, isOffNaturePianxiang } from './WeaponCastValidator'
 import { qualificationToWeaponMasteryKey } from './weaponKeyBridge'
-import { resolveWuxiaDamageHit, type WuxiaDamageRolls } from './WuxiaDamagePipeline'
+import {
+  INTERNAL_WEAPON_MASTERY_SCALE,
+  INTERNAL_WEAPON_WEILI_SCALE,
+  resolveWuxiaDamageHit,
+  type WuxiaDamageRolls,
+} from './WuxiaDamagePipeline'
 
 export interface SkillFormulaPreviewDescriptor {
   readonly skillId: string
@@ -131,7 +136,7 @@ function resolvePreviewWeaponLock(skill: SkillFormulaPreviewDescriptor): WeaponM
 }
 
 function stageHasPrimaryDamage(stage: SkillStageDeliverySpec): boolean {
-  if (stage.repeatHitSpec) return true
+  if (stage.repeatHitSpec || stage.skyConstellationBarrageSpec || stage.sectGaugeBarrageSpec) return true
   if (stage.defaultAoeRadiusPx > 0) return true
   return stage.targetingMode === 'projectile' || stage.targetingMode === 'single_target' || stage.targetingMode === 'ground_zone'
 }
@@ -336,17 +341,79 @@ function evalStandardPrimary(
   }
 }
 
+function evalSkyConstellationPrimary(
+  st: SkillStageDeliverySpec,
+  stageArmor: number,
+  flatScale: number,
+  evalHit: HitEvaluator,
+): PrimaryStageSummary {
+  const spec = st.skyConstellationBarrageSpec!
+  const hitCount = Math.max(1, spec.maxSwords)
+  const perHitRatio = spec.perSwordPowerRatio
+  const oneHit = evalHit(perHitRatio, stageArmor, NEUTRAL_NON_CRIT_ROLLS, flatScale)
+  const oneCrit = evalHit(perHitRatio, stageArmor, GUARANTEED_CRIT_ROLLS, flatScale)
+  let decaySum = 0
+  for (let i = 0; i < hitCount; i += 1) {
+    decaySum += i === 0 ? 1 : Math.max(spec.sameTargetDecayFloor, Math.pow(spec.sameTargetDecayBase, i))
+  }
+  const bonusRatio =
+    spec.maxSwordBonus && hitCount >= spec.maxSwordBonus.requiredSwords
+      ? spec.maxSwordBonus.bonusPowerRatio
+      : spec.fullConstellationBonus && hitCount >= spec.fullConstellationBonus.requiredSwords
+        ? spec.fullConstellationBonus.bonusPowerRatio
+        : 0
+  const bonusHit = bonusRatio > 0 ? evalHit(bonusRatio, stageArmor, NEUTRAL_NON_CRIT_ROLLS, flatScale) : 0
+  const bonusCrit = bonusRatio > 0 ? evalHit(bonusRatio, stageArmor, GUARANTEED_CRIT_ROLLS, flatScale) : 0
+  return {
+    hitCount,
+    perHitRatio,
+    singleDmg: oneHit * decaySum + bonusHit,
+    barrageDmg: oneHit * hitCount + bonusHit,
+    critDmg: oneCrit * decaySum + bonusCrit,
+    effectiveRatio: decaySum * perHitRatio + bonusRatio,
+  }
+}
+
+function evalSectGaugeBarragePrimary(
+  st: SkillStageDeliverySpec,
+  stageArmor: number,
+  flatScale: number,
+  evalHit: HitEvaluator,
+): PrimaryStageSummary {
+  const spec = st.sectGaugeBarrageSpec!
+  const hitCount = Math.max(1, spec.maxDrops)
+  const perHitRatio = spec.perDropPowerRatio
+  const oneHit = evalHit(perHitRatio, stageArmor, NEUTRAL_NON_CRIT_ROLLS, flatScale)
+  const oneCrit = evalHit(perHitRatio, stageArmor, GUARANTEED_CRIT_ROLLS, flatScale)
+  let decaySum = 0
+  for (let i = 0; i < hitCount; i += 1) {
+    decaySum += i === 0 ? 1 : Math.max(spec.sameTargetDecayFloor, Math.pow(spec.sameTargetDecayBase, i))
+  }
+  return {
+    hitCount,
+    perHitRatio,
+    singleDmg: oneHit * decaySum,
+    barrageDmg: oneHit * hitCount,
+    critDmg: oneCrit * decaySum,
+    effectiveRatio: decaySum * perHitRatio,
+  }
+}
+
 function evaluateSingleStagePreview(st: SkillStageDeliverySpec, evalHit: HitEvaluator): EvaluatedStageRow {
   const flatScale = st.flatBonusDamageScale ?? 1
   const stageArmor = st.armorPierceFraction ?? 0
   const hasPrimary = stageHasPrimaryDamage(st)
   const primary: PrimaryStageSummary = !hasPrimary
     ? { hitCount: 0, perHitRatio: 0, singleDmg: 0, barrageDmg: 0, critDmg: 0, effectiveRatio: 0 }
-    : st.repeatHitSpec
-      ? evalRepeatHitPrimary(st, stageArmor, flatScale, evalHit)
-      : st.projectileSpec?.radialEmitterSpec
-        ? evalRadialEmitterPrimary(st, stageArmor, evalHit)
-        : evalStandardPrimary(st, stageArmor, flatScale, evalHit)
+    : st.skyConstellationBarrageSpec
+      ? evalSkyConstellationPrimary(st, stageArmor, flatScale, evalHit)
+      : st.sectGaugeBarrageSpec
+        ? evalSectGaugeBarragePrimary(st, stageArmor, flatScale, evalHit)
+        : st.repeatHitSpec
+          ? evalRepeatHitPrimary(st, stageArmor, flatScale, evalHit)
+          : st.projectileSpec?.radialEmitterSpec
+            ? evalRadialEmitterPrimary(st, stageArmor, evalHit)
+            : evalStandardPrimary(st, stageArmor, flatScale, evalHit)
 
   const secSpec = st.secondaryProjectileSpec
   const secondaryProjectileCount = secSpec?.projectileSpec.spreadCount ?? 0
@@ -449,7 +516,12 @@ export function previewSkillDamageFormula(input: SkillDamageFormulaPreviewInput)
   const scalingStatValue = isExternal ? attacker.tiLi : (attacker.pianxiang[skillPianxiang] ?? 0)
   const formulaStep1Base = isExternal
     ? Number((2.3558 * Math.pow(Math.max(1, attacker.tiLi), 1.2674) + attacker.weaponWeiLi).toFixed(2))
-    : Number((4.7117 * Math.pow(Math.max(0, scalingStatValue), 1.2674)).toFixed(2))
+    : Number(
+        (
+          4.7117 * Math.pow(Math.max(0, scalingStatValue), 1.2674) +
+          Math.max(0, attacker.weaponWeiLi) * INTERNAL_WEAPON_WEILI_SCALE
+        ).toFixed(2),
+      )
 
   const tierBonus = resolveV34SkillTierBonus(skill.skillId, skillLevel)
   const baseDiscountedMp = computeEffectiveMpCost(skill.mpCost, attacker.mpCostReductionRate)
@@ -485,8 +557,9 @@ export function previewSkillDamageFormula(input: SkillDamageFormulaPreviewInput)
         (tierBonus?.extraArmorPierce ?? 0) +
         (input.extraArmorPenRate ?? 0),
     ),
-    weaponMasteryMultiplier:
-      isExternal && weaponLock ? 1 + (attacker.weaponMasteryExtBonus[weaponLock] ?? 0) : 1,
+    weaponMasteryMultiplier: weaponLock
+      ? 1 + (attacker.weaponMasteryExtBonus[weaponLock] ?? 0) * (isExternal ? 1 : INTERNAL_WEAPON_MASTERY_SCALE)
+      : 1,
     comboExecutionMode: comboMode,
     totalHitsPerCast: summary.totalHitsPerCast,
     estimatedPerCastDamage: summary.estimatedPerCastDamage,

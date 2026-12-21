@@ -22,6 +22,7 @@ import {
   createInitialWeaponMasteries,
   FLAT_FUYUAN_CAP,
   FLAT_WUXING_CAP,
+  getRealmDuongThanhCaps,
   GLOBAL_LUC_CAN_TOTAL_CAP,
   GLOBAL_WEAPON_MASTERY_CAP,
   LAYER0_BASE_STAT_KEYS,
@@ -130,13 +131,18 @@ const UNIT_STATS_HANDLERS: Readonly<Record<string, StatsActionHandler>> = {
   apply_training_gains: (state, payload, ctx) => {
     const statGains = (payload?.statGains ?? {}) as Readonly<Partial<Record<Layer0BaseStatKey, number>>>
     const masteryGains = (payload?.weaponMasteryGains ?? {}) as Readonly<Partial<Record<WeaponMasteryKey, number>>>
+    const realmCaps = payload?.enforceRealmCap === true ? getRealmDuongThanhCaps(state.realmId) : null
     const appliedStatGains: Partial<Record<Layer0BaseStatKey, number>> = {}
     const appliedWeaponMasteryGains: Partial<Record<WeaponMasteryKey, number>> = {}
     for (const [rawKey, delta] of Object.entries(statGains)) {
       if ((LAYER0_BASE_STAT_KEYS as readonly string[]).includes(rawKey) && typeof delta === 'number' && Number.isFinite(delta) && delta > 0) {
         const key = rawKey as Layer0BaseStatKey
         const before = state.layer0BaseStats[key]
-        const after = applySingleStatGain(state, key, delta)
+        const realmCap = realmCaps
+          ? (key === 'wuXing' ? realmCaps.wuXingCap : key === 'fuYuan' ? FLAT_FUYUAN_CAP : realmCaps.lucCanCap)
+          : getLayer0StatCap(key)
+        const allowedDelta = Math.max(0, Math.min(delta, Math.max(before, realmCap) - before))
+        const after = allowedDelta > 0 ? applySingleStatGain(state, key, allowedDelta) : before
         appliedStatGains[key] = Number(Math.max(0, after - before).toFixed(4))
       }
     }
@@ -144,7 +150,9 @@ const UNIT_STATS_HANDLERS: Readonly<Record<string, StatsActionHandler>> = {
       if ((WEAPON_MASTERY_KEYS as readonly string[]).includes(rawKey) && typeof delta === 'number' && Number.isFinite(delta) && delta > 0) {
         const key = rawKey as WeaponMasteryKey
         const before = state.layer0WeaponMasteries[key]
-        const after = applySingleMasteryGain(state, key, delta)
+        const realmCap = realmCaps ? Math.min(GLOBAL_WEAPON_MASTERY_CAP, realmCaps.weaponMasteryCap) : GLOBAL_WEAPON_MASTERY_CAP
+        const allowedDelta = Math.max(0, Math.min(delta, Math.max(before, realmCap) - before))
+        const after = allowedDelta > 0 ? applySingleMasteryGain(state, key, allowedDelta) : before
         appliedWeaponMasteryGains[key] = Number(Math.max(0, after - before).toFixed(4))
       }
     }
@@ -345,13 +353,16 @@ export function createUnitStatsFeatureModule(): GameFeatureModule<UnitStatsLayer
       return handler ? handler(state, payload, ctx) : { ok: false, reason: 'unknown_action' }
     },
     exportUiContract(state: UnitStatsLayer0State): Readonly<Record<string, unknown>> {
+      const realmDrillCaps = getRealmDuongThanhCaps(state.realmId)
       return {
         realmId: state.realmId,
         layer: state.layer,
         originId: state.originId,
         realmTotalCap: GLOBAL_LUC_CAN_TOTAL_CAP,
-        layer0SubCap: GLOBAL_LUC_CAN_TOTAL_CAP,
-        awarenessSubCap: GLOBAL_LUC_CAN_TOTAL_CAP,
+        layer0SubCap: realmDrillCaps.lucCanCap,
+        awarenessSubCap: realmDrillCaps.lucCanCap,
+        wuXingSubCap: realmDrillCaps.wuXingCap,
+        duongThanhRealmCaps: realmDrillCaps,
         layer0BaseStats: { ...state.layer0BaseStats },
         layer0WeaponMasteries: { ...state.layer0WeaponMasteries },
         weaponMasteryCap: GLOBAL_WEAPON_MASTERY_CAP,

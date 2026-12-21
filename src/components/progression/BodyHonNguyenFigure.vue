@@ -1,32 +1,37 @@
 <script setup lang="ts">
-// Chapter 5 Hon Nguyen Cuu Trung figure (54 steps = 9 concentric rings of 2..10 words):
-// Softly dimmed seated silhouette behind the shrunk spinning Cuu Chuyen Galaxy at Dantian,
-// surrounded by 9 concentric calligraphy word rings (2, 3, 4, 5, 6, 7, 8, 9, 10 = 54 words).
-// Each ring begins spinning once all of its words are lit, with adjacent rings counter-rotating.
+// Chapter 5 Hon Nguyen Cuu Trung figure (54 steps across 9 progressive pillars + 10th zenith "Hon Nguyen"):
+// Foreground ink-black seated silhouette framed by radiant golden qi aura (no Chu Thien),
+// surrounded by 4-layer 60 FPS cascading Vietnamese calligraphy columns (UTM OngDoGia) on back & front canvases.
 
-import { computed, inject } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   countCompletedHonNguyenRings,
+  HON_NGUYEN_RING_SPECS,
   MAX_HON_NGUYEN_STEPS,
 } from '@/core/body/BodyMeridiansV3'
 import { wuxiaBodyArtUrl } from '@/ui/wuxiaChrome'
-import BodyGalaxyCore from './BodyGalaxyCore.vue'
+import { BODY_POUR_VISUAL } from './bodyPourChannel'
 import {
-  BODY_STAGE_VIEW_H,
-  BODY_STAGE_VIEW_W,
-  HON_NGUYEN_CENTER,
-  HON_NGUYEN_RING_GEOMETRIES,
-} from './bodyPaperFigureGeometry'
-import { BODY_POUR_VISUAL, trBodyWithFallback } from './bodyPourChannel'
+  createHonNguyenRainState,
+  renderHonNguyenBackLayer,
+  renderHonNguyenFrontLayer,
+  stepHonNguyenRainState,
+  type HonNguyenColumnGroup,
+  type HonNguyenRainState,
+} from './honNguyenRainRenderer'
 
 const props = defineProps<{
   honNguyenStep: number
 }>()
 
-const { t, te } = useI18n()
+const { t } = useI18n()
 const pourVisual = inject(BODY_POUR_VISUAL, null)
 const seatedArt = wuxiaBodyArtUrl('silhouette-seated-v1')
+
+const stageRef = ref<HTMLElement | null>(null)
+const backCanvasRef = ref<HTMLCanvasElement | null>(null)
+const frontCanvasRef = ref<HTMLCanvasElement | null>(null)
 
 const effectiveStep = computed(() => {
   const realStep = Math.max(0, Math.min(MAX_HON_NGUYEN_STEPS, props.honNguyenStep))
@@ -45,195 +50,199 @@ const effectiveStep = computed(() => {
 
 const stepInt = computed(() => Math.floor(effectiveStep.value + 1e-6))
 const completedRings = computed(() => countCompletedHonNguyenRings(stepInt.value))
-const activeTierDisplay = computed(() => Math.min(9, completedRings.value + (stepInt.value < MAX_HON_NGUYEN_STEPS ? 1 : 0)))
 
-const renderedRings = computed(() =>
-  HON_NGUYEN_RING_GEOMETRIES.map((ring) => {
-    const completed = stepInt.value >= ring.endStep
-    const started = stepInt.value >= ring.startStep
+const columnGroups = computed<readonly HonNguyenColumnGroup[]>(() => {
+  const tierGroups: HonNguyenColumnGroup[] = HON_NGUYEN_RING_SPECS.map((ring) => {
+    const active = stepInt.value >= ring.startStep
+    const unlockedCount = active ? Math.max(1, Math.min(ring.count, stepInt.value - ring.startStep + 1)) : 0
+    const words = active
+      ? ring.wordIds.slice(0, unlockedCount).map((wId) => t(`body.honNguyenWords.${wId}`))
+      : []
     return {
-      ...ring,
-      completed,
-      started,
-      words: ring.words.map((w) => ({
-        ...w,
-        lit: stepInt.value >= w.globalStep,
-        isNext: stepInt.value + 1 === w.globalStep,
-        label: t(`body.honNguyenWords.${w.wordId}`),
-      })),
+      tier: ring.tier,
+      id: ring.id,
+      active,
+      words,
+      isZenithPillar: false,
     }
-  }),
-)
+  })
 
-const bottomBadgeText = computed(() =>
-  trBodyWithFallback(t, te, 'body.honNguyenTierBadge', 'Bậc {tier}/9 · {cur}/54', {
-    tier: activeTierDisplay.value,
-    cur: stepInt.value,
-  }),
-)
+  tierGroups.push({
+    tier: 10,
+    id: 'hon_nguyen',
+    active: true,
+    words: ['Hỗn', 'Nguyên'],
+    isZenithPillar: true,
+  })
+  return tierGroups
+})
+
+let rainState: HonNguyenRainState | null = null
+let rafId = 0
+let resizeObserver: ResizeObserver | null = null
+let lastFrameMs = 0
+let startMs = 0
+
+function syncCanvasesAndDraw(timeSec = 0): void {
+  const backCanvas = backCanvasRef.value
+  const frontCanvas = frontCanvasRef.value
+  if (!backCanvas || !frontCanvas) return
+  const backCtx = typeof backCanvas.getContext === 'function' ? backCanvas.getContext('2d') : null
+  const frontCtx = typeof frontCanvas.getContext === 'function' ? frontCanvas.getContext('2d') : null
+  if (!backCtx || !frontCtx) return
+
+  const rect = backCanvas.getBoundingClientRect()
+  const cssW = Math.max(240, Math.round(rect.width || stageRef.value?.clientWidth || 500))
+  const cssH = Math.max(220, Math.round(rect.height || stageRef.value?.clientHeight || 457))
+  const dpr = Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1, 2)
+
+  for (const canvas of [backCanvas, frontCanvas]) {
+    const targetW = Math.round(cssW * dpr)
+    const targetH = Math.round(cssH * dpr)
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW
+      canvas.height = targetH
+    }
+  }
+
+  if (!rainState || rainState.width !== cssW || rainState.height !== cssH || rainState.stepInt !== stepInt.value) {
+    rainState = createHonNguyenRainState(cssW, cssH, columnGroups.value, stepInt.value, MAX_HON_NGUYEN_STEPS)
+  }
+
+  backCtx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  frontCtx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  renderHonNguyenBackLayer(backCtx, rainState, timeSec)
+  renderHonNguyenFrontLayer(frontCtx, rainState, timeSec)
+}
+
+function tickFrame(nowMs: number): void {
+  if (!startMs) startMs = nowMs
+  const dtSec = lastFrameMs ? (nowMs - lastFrameMs) / 1000 : 0
+  lastFrameMs = nowMs
+  if (rainState && dtSec > 0) stepHonNguyenRainState(rainState, dtSec)
+  syncCanvasesAndDraw((nowMs - startMs) / 1000)
+  rafId = window.requestAnimationFrame(tickFrame)
+}
+
+function startRainLoop(): void {
+  syncCanvasesAndDraw(0)
+  const reduced =
+    typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  if (!reduced && typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+    rafId = window.requestAnimationFrame(tickFrame)
+  }
+}
+
+watch([stepInt, columnGroups], () => {
+  rainState = null
+  syncCanvasesAndDraw(0)
+})
+
+onMounted(() => {
+  startRainLoop()
+  if (typeof document !== 'undefined' && document.fonts?.ready) {
+    void document.fonts.ready.then(() => syncCanvasesAndDraw(0))
+  }
+  if (typeof ResizeObserver !== 'undefined' && stageRef.value) {
+    resizeObserver = new ResizeObserver(() => {
+      rainState = null
+      syncCanvasesAndDraw(0)
+    })
+    resizeObserver.observe(stageRef.value)
+  }
+})
+
+onBeforeUnmount(() => {
+  if (rafId && typeof window !== 'undefined' && typeof window.cancelAnimationFrame === 'function') {
+    window.cancelAnimationFrame(rafId)
+  }
+  rafId = 0
+  resizeObserver?.disconnect()
+  resizeObserver = null
+})
 </script>
 
 <template>
   <div
+    ref="stageRef"
     class="chapter-layer hon-nguyen-stage"
     :data-step="stepInt"
     :data-completed-rings="completedRings"
     data-testid="body-kim-cang-figure"
   >
-    <img class="body-silhouette-dim" :src="seatedArt" alt="" />
-    <BodyGalaxyCore :step="36" compact />
-
-    <svg
-      class="hon-nguyen-svg"
-      :viewBox="`0 0 ${BODY_STAGE_VIEW_W} ${BODY_STAGE_VIEW_H}`"
-      preserveAspectRatio="xMidYMid meet"
+    <canvas
+      ref="backCanvasRef"
+      class="hn-rain-canvas hn-rain-back"
+      data-testid="hon-nguyen-rain-back"
       aria-hidden="true"
-    >
-      <g :transform="`translate(${HON_NGUYEN_CENTER.x} ${HON_NGUYEN_CENTER.y})`">
-        <g
-          v-for="ring in renderedRings"
-          :key="ring.id"
-          class="hn-ring-group"
-          :class="{ spinning: ring.completed, reverse: ring.reverse, started: ring.started }"
-          :data-ring-tier="ring.tier"
-          :data-ring-spinning="ring.completed ? 'true' : 'false'"
-          :data-ring-direction="ring.reverse ? 'ccw' : 'cw'"
-          :style="ring.completed ? { animationDuration: `${ring.durationSec}s` } : undefined"
-        >
-          <circle
-            cx="0"
-            cy="0"
-            :r="ring.radius"
-            class="hn-ring-guide"
-            :class="{ completed: ring.completed, started: ring.started }"
-          />
-          <text
-            v-for="w in ring.words"
-            :key="w.globalStep"
-            :x="w.x"
-            :y="w.y"
-            :transform="`rotate(${w.rotateDeg} ${w.x} ${w.y})`"
-            text-anchor="middle"
-            dominant-baseline="central"
-            class="hn-word"
-            :class="{ lit: w.lit, next: w.isNext, completed: ring.completed }"
-            :data-word-step="w.globalStep"
-            :data-word-lit="w.lit ? 'true' : 'false'"
-          >
-            {{ w.label }}
-          </text>
-        </g>
-      </g>
-    </svg>
+    />
 
-    <div class="hn-bottom-pill" data-testid="hon-nguyen-tier-pill">
-      <span>{{ bottomBadgeText }}</span>
+    <img class="body-silhouette" :src="seatedArt" alt="" />
+
+    <canvas
+      ref="frontCanvasRef"
+      class="hn-rain-canvas hn-rain-front"
+      data-testid="hon-nguyen-rain-front"
+      aria-hidden="true"
+    />
+
+    <div class="hn-column-registry" aria-hidden="true">
+      <span
+        v-for="col in columnGroups"
+        :key="col.id"
+        :data-column-tier="col.tier"
+        :data-column-active="col.active ? 'true' : 'false'"
+        :data-column-zenith="col.isZenithPillar ? 'true' : 'false'"
+        :data-column-words="col.words.join(' ')"
+      />
     </div>
   </div>
 </template>
 
 <style scoped>
 .chapter-layer { position: absolute; inset: 0; overflow: visible; }
-.body-silhouette-dim {
+
+.hn-rain-canvas {
+  position: absolute;
+  inset: -42px -180px;
+  width: calc(100% + 360px);
+  height: calc(100% + 84px);
+  pointer-events: none;
+  mask-image: radial-gradient(
+    ellipse 50% 49% at 50% 50%,
+    #000 0%,
+    #000 58%,
+    rgba(0, 0, 0, 0.8) 74%,
+    rgba(0, 0, 0, 0.3) 89%,
+    transparent 100%
+  );
+  -webkit-mask-image: radial-gradient(
+    ellipse 50% 49% at 50% 50%,
+    #000 0%,
+    #000 58%,
+    rgba(0, 0, 0, 0.8) 74%,
+    rgba(0, 0, 0, 0.3) 89%,
+    transparent 100%
+  );
+}
+.hn-rain-back { z-index: 1; }
+.hn-rain-front { z-index: 5; }
+
+.body-silhouette {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: contain;
-  opacity: 0.28;
-  transform: translateY(-11.8%) scale(0.89);
-  pointer-events: none;
-  z-index: 1;
-}
-.hon-nguyen-svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 4;
-  overflow: visible;
-}
-.hn-ring-group {
-  transform-box: view-box;
-  transform-origin: 0 0;
-}
-.hn-ring-group.spinning {
-  animation: hnRingSpin linear infinite;
-}
-.hn-ring-group.spinning.reverse {
-  animation-direction: reverse;
-}
-.hn-ring-guide {
-  fill: none;
-  stroke: rgba(128, 96, 48, 0.26);
-  stroke-width: 1.2;
-  stroke-dasharray: 4 5;
-}
-.hn-ring-guide.started {
-  stroke: rgba(196, 146, 54, 0.44);
-}
-.hn-ring-guide.completed {
-  stroke: rgba(218, 162, 46, 0.68);
-  stroke-dasharray: none;
-  stroke-width: 1.7;
-}
-.hn-word {
-  font-family: var(--pc-font-title, 'UTM OngDoGia', 'PC Paper Serif', serif);
-  font-size: 26px;
-  font-weight: 600;
-  fill: #5a4324;
-  opacity: 0.62;
-  paint-order: stroke;
-  stroke: rgba(248, 240, 222, 0.8);
-  stroke-width: 2.8px;
-  stroke-linejoin: round;
-}
-.hn-word.next {
-  fill: #9b5a0c;
-  opacity: 0.94;
-  font-size: 27px;
-  stroke: rgba(255, 244, 210, 0.96);
-  stroke-width: 3.6px;
-}
-.hn-word.lit {
-  fill: #fff6c8;
-  font-size: 28px;
-  font-weight: 700;
   opacity: 1;
-  stroke: #5c2e04;
-  stroke-width: 4.4px;
-  filter: drop-shadow(0 0 5px rgba(242, 180, 44, 0.85));
-}
-.hn-word.lit.completed {
-  fill: #fff9dc;
-  stroke: #6e3604;
-  stroke-width: 4.6px;
-  filter: drop-shadow(0 0 6px rgba(255, 198, 62, 0.95));
-}
-
-.hn-bottom-pill {
-  position: absolute;
-  bottom: 4px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 8;
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 13px;
-  border-radius: 999px;
-  background: rgba(248, 241, 224, 0.94);
-  border: 1px solid rgba(176, 126, 40, 0.68);
-  color: #54350f;
-  font-size: 11.5px;
-  font-weight: 700;
-  white-space: nowrap;
+  transform-origin: 50% 88%;
+  transform: scale(0.84);
+  filter: drop-shadow(0 0 14px rgba(255, 224, 130, 0.56)) drop-shadow(0 0 32px rgba(244, 186, 68, 0.36));
   pointer-events: none;
+  z-index: 3;
 }
 
-@keyframes hnRingSpin { to { transform: rotate(360deg); } }
-
-@media (prefers-reduced-motion: reduce) {
-  .hn-ring-group.spinning { animation: none; }
+.hn-column-registry {
+  display: none;
 }
 </style>

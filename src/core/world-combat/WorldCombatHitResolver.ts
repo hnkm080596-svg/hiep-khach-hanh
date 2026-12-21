@@ -410,10 +410,14 @@ export class WorldCombatHitResolver {
     const enemyDmgOutMult = this.ports.timedStatuses?.getOutgoingDamageMultiplier(enemy.id) ?? 1
     const incomingMult = (this.ports.m2Hook?.getIncomingDamageMultiplier(player) ?? 1) * (this.ports.getExtraIncomingDamageMultiplier?.(player) ?? 1) * enemyDmgOutMult
     const rFn = this.ports.random ?? (() => 0.5)
+    const strikeElement = input.elementOverride ?? enemy.spawnSpec.element
     const enemyHit = resolveV3EnemyActionHit({
       enemy, player, defenderStats: playerAssembled, defenderActivePassiveIds: activePassives,
-      zoneTierIndex: this.ports.getActiveZoneTierIndex?.() ?? 0, element: input.elementOverride ?? enemy.spawnSpec.element,
-      damageTypeOverride: enemy.weaponQualification === 'hidden_flute' ? 'internal' : 'external',
+      zoneTierIndex: this.ports.getActiveZoneTierIndex?.() ?? 0, element: strikeElement,
+      damageTypeOverride:
+        enemy.weaponQualification === 'hidden_flute' || strikeElement !== 'physical'
+          ? 'internal'
+          : 'external',
       skillId: sourceSkillId, powerMultiplier: input.powerMultiplierOverride ?? 1.0, incomingMultiplier: Math.max(0.01, incomingMult),
       manaShieldFraction: inMods?.manaShieldFraction, manaShieldMaxMpFraction: inMods?.manaShieldMaxMpFraction,
       perfectParryActive: false, hitGroupId: `hg_enemy_${enemy.id}_${this.ports.nextSeq()}`,

@@ -131,6 +131,7 @@ export function useWorldTransitionDirector(deps: UseWorldTransitionDirectorDeps)
     curtainActive.value = false; curtainPhase.value = 'idle'
     undirectedZoneCover = false; preCurtainActive.value = false; isRespawningTransition.value = false
     pendingCoveredCommit = undefined; pendingOpeningCb = undefined
+    deps.getCoordinator()?.combatRuntime?.armTravelDepartureProtection?.(0)
     const host = deps.getPhaserHost()
     host?.setHeroTransitionHidden?.(false)
     syncHostWorldInput(host, deps.isOverlayBlockingWorld)

@@ -312,6 +312,16 @@ export function computeKyBanReward(
       wuXingBonusEstimate: suppressWuXingGain ? 0 : rollKyBanWuXingGain(drawRoll),
     }
   }
+  if (outcome === 'conceded') {
+    return {
+      outcome,
+      expGain: KY_BAN_BASE_EXP_GAIN,
+      moodRecovery: KY_BAN_BASE_MOOD_RECOVERY,
+      masteryDelta: 1,
+      wuXingRoll01: 0,
+      wuXingBonusEstimate: 0,
+    }
+  }
   const baseRoll = Math.min(0.84, safeRoll)
   return {
     outcome,

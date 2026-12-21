@@ -162,6 +162,7 @@ export function shouldCancelIncompatibleMidCast(
   combatSlice: CombatSlice,
   m2Context: WorldCombatM2Context | null,
   activeChannelSkill: CombatSkillDef | null,
+  pendingMultiHitStages?: readonly PendingMultiHitStage[],
 ): boolean {
   const equippedWeapon = resolveEquippedWeaponQualification(m2Context?.equipment, m2Context?.equipmentSuppressed)
   if (player.lastEquippedWeaponKey === undefined) {
@@ -170,9 +171,19 @@ export function shouldCancelIncompatibleMidCast(
   }
   if (player.lastEquippedWeaponKey === equippedWeapon) return false
   player.lastEquippedWeaponKey = equippedWeapon
-  if (!activeChannelSkill) return false
-  const requiredWeapon = resolveEquippedWeaponKey(combatSlice, m2Context, activeChannelSkill)
-  return shouldCancelActiveCastOnWeaponChange(requiredWeapon, equippedWeapon)
+  const inFlightSkills: CombatSkillDef[] = []
+  if (activeChannelSkill) inFlightSkills.push(activeChannelSkill)
+  for (const item of pendingMultiHitStages ?? []) {
+    if (!inFlightSkills.includes(item.skill)) inFlightSkills.push(item.skill)
+  }
+  for (const sk of inFlightSkills) {
+    const requiredWeapon = resolveEquippedWeaponKey(combatSlice, m2Context, sk)
+    if (shouldCancelActiveCastOnWeaponChange(requiredWeapon, equippedWeapon)) return true
+  }
+  if (player.activeMobileLoop && player.activeMobileLoop.remainingSec > 0.001) {
+    return true
+  }
+  return false
 }
 
 function resolveMultiHitChainOffsetSec(stage: SkillStageDeliverySpec): number {
@@ -314,6 +325,7 @@ export function stepActiveWorldCombatEffects(input: {
   ) => void
   readonly onSpecialHostileProjectileHit?: (proj: ActiveWorldProjectile) => 'consumed' | 'passed_through' | null
   readonly hasLearnedSkill?: (skillId: string) => boolean; readonly resolveSkillDef?: (skillId: string) => CombatSkillDef | null
+  readonly onContinuousChannelCastCycle?: (skill: CombatSkillDef) => void
 }): PendingMultiHitStage[] {
   const { dtSeconds, player, enemies, projectiles, groundZones, timedStatuses, collisionWorld, hitPipeline, hitResolver, playerSlice, worldSlice, nowMs } = input
   let nextPending = input.pendingMultiHitStages
@@ -334,6 +346,7 @@ export function stepActiveWorldCombatEffects(input: {
       input.executeStage(player, sk, finStage, aim, cg, playerSlice, worldSlice, nowMs, (sp) => nextPending.push(sp))
       nextPending.push(...buildTrailingMultiHitStages(sk, finStage, aim, cg, 2, player.aimAngleRad, player.activeAnimStartOffsetSec, 1, player.position, undefined, collisionWorld.getZonePxPerMeter()))
     },
+    onContinuousChannelCastCycle: input.onContinuousChannelCastCycle,
   })
   projectiles.tick({
     dtSeconds, collisionWorld, enemies,

@@ -111,7 +111,7 @@ const LEGACY_STAT_TO_V3_PCT: Readonly<Record<string, string>> = {
   finalDamagePercent: 'allDamageBonusPct',
   finalDamageReductionPercent: 'damageTakenReductionPct',
   cooldownReductionPercent: 'mpCostReductionRate',
-  moveSpeedMultiplier: 'dodgeRate',
+  moveSpeedMultiplier: 'moveSpeedMultiplier',
   lifeStealPercent: 'leechRate',
 }
 

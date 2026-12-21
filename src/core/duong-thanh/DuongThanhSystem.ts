@@ -4,9 +4,11 @@
 // 2. Nhan Du & NPC Gifting (affinity 0..100 -> quest chains >=30, direct skill teaching >=60, master legacy >=90; zero NPC follow).
 
 import { z } from 'zod'
+import type { RealmId } from '../foundation/realm'
 import { utcDayBucket } from '../idle/GameClock'
 import {
   FLAT_WUXING_CAP,
+  getRealmDuongThanhCaps,
   GLOBAL_LUC_CAN_TOTAL_CAP,
   GLOBAL_WEAPON_MASTERY_CAP,
   type Layer0BaseStatKey,
@@ -17,6 +19,12 @@ function applyLucCanDiminishingReturns(rawGain: number, currentStat: number): nu
   const safeRaw = Number.isFinite(rawGain) && rawGain > 0 ? rawGain : 0
   const safeCur = Number.isFinite(currentStat) && currentStat > 0 ? currentStat : 0
   return Number((safeRaw / (1 + Math.pow(safeCur / 12, 2.6))).toFixed(4))
+}
+
+function applyWuXingDiminishingReturns(rawGain: number, currentWuXing: number): number {
+  const safeRaw = Number.isFinite(rawGain) && rawGain > 0 ? rawGain : 0
+  const safeCur = Number.isFinite(currentWuXing) && currentWuXing > 0 ? currentWuXing : 0
+  return Number((safeRaw / (1 + Math.pow(safeCur / 36, 2.2))).toFixed(4))
 }
 
 function applyWeaponMasteryDiminishingReturns(rawGain: number, currentMastery: number): number {
@@ -94,31 +102,37 @@ export function recoverMoodScore(state: DuongThanhState, delta: number): number 
 
 const STAT_CAP_EPSILON = 1e-4
 
-/** Returns true when all Layer-0 stats/masteries improved by a drill have reached the hidden global ceiling. */
+/** Returns true when all Layer-0 stats/masteries improved by a drill have reached the active realm (or global) ceiling. */
 export function isTrainingDrillAtCap(input: {
   readonly drillId: TrainingDrillId
   readonly targetWeaponKey?: WeaponMasteryKey
+  readonly realmId?: RealmId
   readonly baseStats: Readonly<Record<Layer0BaseStatKey, number>>
   readonly weaponMasteries: Readonly<Record<WeaponMasteryKey, number>>
 }): boolean {
+  const realmCaps = input.realmId ? getRealmDuongThanhCaps(input.realmId) : null
+  const lucCanCap = realmCaps ? realmCaps.lucCanCap : GLOBAL_LUC_CAN_TOTAL_CAP
+  const wuXingCap = realmCaps ? realmCaps.wuXingCap : FLAT_WUXING_CAP
+  const masteryCap = realmCaps ? Math.min(GLOBAL_WEAPON_MASTERY_CAP, realmCaps.weaponMasteryCap) : GLOBAL_WEAPON_MASTERY_CAP
+
   if (input.drillId === 'nganh_cong') {
     return (
-      input.baseStats.genGu + STAT_CAP_EPSILON >= GLOBAL_LUC_CAN_TOTAL_CAP &&
-      input.baseStats.tiLi + STAT_CAP_EPSILON >= GLOBAL_LUC_CAN_TOTAL_CAP
+      input.baseStats.genGu + STAT_CAP_EPSILON >= lucCanCap &&
+      input.baseStats.tiLi + STAT_CAP_EPSILON >= lucCanCap
     )
   }
-  if (input.drillId === 'khinh_cong') return input.baseStats.shenFa + STAT_CAP_EPSILON >= GLOBAL_LUC_CAN_TOTAL_CAP
-  if (input.drillId === 'noi_cong') return input.baseStats.neiLi + STAT_CAP_EPSILON >= GLOBAL_LUC_CAN_TOTAL_CAP
+  if (input.drillId === 'khinh_cong') return input.baseStats.shenFa + STAT_CAP_EPSILON >= lucCanCap
+  if (input.drillId === 'noi_cong') return input.baseStats.neiLi + STAT_CAP_EPSILON >= lucCanCap
   if (input.drillId === 'nhan_nhi_cong') {
     return (
-      input.baseStats.zhiJue + STAT_CAP_EPSILON >= GLOBAL_LUC_CAN_TOTAL_CAP &&
-      input.baseStats.jingJue + STAT_CAP_EPSILON >= GLOBAL_LUC_CAN_TOTAL_CAP
+      input.baseStats.zhiJue + STAT_CAP_EPSILON >= lucCanCap &&
+      input.baseStats.jingJue + STAT_CAP_EPSILON >= lucCanCap
     )
   }
-  if (input.drillId === 'doc_sach_ngo_dao') return input.baseStats.wuXing + STAT_CAP_EPSILON >= FLAT_WUXING_CAP
+  if (input.drillId === 'doc_sach_ngo_dao') return input.baseStats.wuXing + STAT_CAP_EPSILON >= wuXingCap
   if (input.drillId === 'dien_vo_binh_khi') {
     const weaponKey = input.targetWeaponKey ?? 'quyen'
-    return (input.weaponMasteries[weaponKey] ?? 0) + STAT_CAP_EPSILON >= GLOBAL_WEAPON_MASTERY_CAP
+    return (input.weaponMasteries[weaponKey] ?? 0) + STAT_CAP_EPSILON >= masteryCap
   }
   return false
 }
@@ -185,7 +199,7 @@ export function computeTrainingDrillOutcome(input: {
     statGains.zhiJue = applyLucCanDiminishingReturns(1.0 * efficiencyMultiplier, curBase?.zhiJue ?? 0)
     statGains.jingJue = applyLucCanDiminishingReturns(1.0 * efficiencyMultiplier, curBase?.jingJue ?? 0)
   } else if (input.drillId === 'doc_sach_ngo_dao') {
-    statGains.wuXing = Number((2.5 * efficiencyMultiplier).toFixed(4))
+    statGains.wuXing = applyWuXingDiminishingReturns(2.5 * efficiencyMultiplier, curBase?.wuXing ?? 0)
   } else if (input.drillId === 'dien_vo_binh_khi') {
     const weaponKey = input.targetWeaponKey ?? 'quyen'
     weaponMasteryGains[weaponKey] = applyWeaponMasteryDiminishingReturns(

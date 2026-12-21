@@ -12,6 +12,7 @@ import {
 } from '../contracts/saveSlices'
 import type { SectSlice } from '../contracts/sect'
 import {
+  CHU_THIEN_MINOR_SECONDS,
   CLAIM_POOL_FULL_REFILL_SECONDS,
   DEFAULT_MAX_OFFLINE_SECONDS,
 } from '../foundation/clock'
@@ -137,9 +138,11 @@ export class OfflineProgressSystem {
     const prevRemainderMs = Math.round(
       Math.min(1439.999, Math.max(0, playerSlice.chuThienRemainderSeconds)) * 1000,
     )
-    const totalMs = prevRemainderMs + Math.round(clampedElapsedSeconds * 1000)
+    const elapsedMs = Math.round(clampedElapsedSeconds * 1000)
+    const totalMs = prevRemainderMs + elapsedMs
+    const carriedSubMinorMs = prevRemainderMs % (CHU_THIEN_MINOR_SECONDS * 1000)
     const parts = isCultivating
-      ? decomposeChuThien(Math.floor(totalMs / 1000))
+      ? decomposeChuThien(Math.floor((carriedSubMinorMs + elapsedMs) / 1000))
       : { minorCount: 0, majorCount: 0, perfectCount: 0, remainderSeconds: 0 }
     let nextRemainderSeconds = Number((prevRemainderMs / 1000).toFixed(3))
     let netInsight = 0

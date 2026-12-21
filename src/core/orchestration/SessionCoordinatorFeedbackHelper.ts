@@ -222,17 +222,21 @@ export function stepSessionCoordinator1Hz(input: {
   readonly onAutosave: () => void
 }): {
   readonly autosaveAccumSec: number
+  readonly kernel1HzMutated: boolean
   readonly xinfaJobsChanged: boolean
   readonly chuThienChanged: boolean
   readonly hasConsumableBuffs: boolean
 } {
+  let kernel1HzMutated = false
   let xinfaJobsChanged = false
   let chuThienChanged = false
   let autosaveAccumSec = input.autosaveAccumSec
   const hasConsumableBuffs = (input.slices.professionEconomy?.activeConsumableBuffs?.length ?? 0) > 0
   for (let sec = 0; sec < input.elapsedWholeDelta; sec += 1) {
+    const epochBefore1Hz = input.kernel.getStateEpoch()
     const jobsBefore = input.kernel.selectModuleMetric<XinfaPersistedState>(XINFA_MODULE_ID, (s) => s.activeLearningJobs.length) ?? 0
     input.stepKernel1Hz()
+    if (input.kernel.getStateEpoch() !== epochBefore1Hz) kernel1HzMutated = true
     const jobsAfter = input.kernel.selectModuleMetric<XinfaPersistedState>(XINFA_MODULE_ID, (s) => s.activeLearningJobs.length) ?? 0
     if (jobsBefore !== jobsAfter) xinfaJobsChanged = true
     if (input.slices.player.isCultivatingChuThien === true) {
@@ -252,5 +256,5 @@ export function stepSessionCoordinator1Hz(input: {
       if (input.canAutosave) input.onAutosave()
     }
   }
-  return { autosaveAccumSec, xinfaJobsChanged, chuThienChanged, hasConsumableBuffs }
+  return { autosaveAccumSec, kernel1HzMutated, xinfaJobsChanged, chuThienChanged, hasConsumableBuffs }
 }

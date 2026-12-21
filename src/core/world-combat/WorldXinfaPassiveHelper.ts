@@ -291,7 +291,20 @@ export function applyHazardDamageWithXinfaResists(input: {
     return { applied: 0, totalAbsorbedAndDamage: 0, manaShieldAbsorbed: 0, wardBrokeNow: false, mods }
   }
   const drMult = Math.max(0.25, 1 - Math.max(-0.5, Math.min(0.75, ce.stats.finalDamageReductionPercent ?? 0)))
-  const scaledDmg = Math.max(0, Math.round(input.rawDamage * mods.damageMultiplier * drMult))
+  const neiDefMult = Math.max(0.25, 1 - Math.max(0, Math.min(0.75, ce.stats.armorMitigationPercent ?? 0)))
+  const pxRes =
+    input.incomingPianxiang === 'du'
+      ? ce.stats.woodResistance
+      : input.incomingPianxiang === 'yin'
+        ? ce.stats.waterResistance
+        : input.incomingPianxiang === 'rou'
+          ? ce.stats.earthResistance
+          : input.incomingPianxiang === 'gang'
+            ? ce.stats.metalResistance
+            : ce.stats.fireResistance
+  const elemResMult = 1 / (1 + Math.max(0, pxRes ?? 0) / 180)
+  const rawScaled = input.rawDamage * mods.damageMultiplier * drMult * neiDefMult * elemResMult
+  const scaledDmg = input.rawDamage > 0 && mods.damageMultiplier > 0 ? Math.max(1, Math.round(rawScaled)) : 0
   if (scaledDmg <= 0) return { applied: 0, totalAbsorbedAndDamage: 0, manaShieldAbsorbed: 0, wardBrokeNow: false, mods }
   const wardBefore = ce.currentWard + (ce.externalWard?.amount ?? 0)
   const res = input.vitals.resolveLandedHitAbsorbAndDamage(ce, {
@@ -608,6 +621,8 @@ export function evaluatePlayerSkillCastEligibility(input: {
     skillId: input.skill.skillId,
   })
   const chainMult = typeof input.extraMpMultiplier === 'number' && input.extraMpMultiplier > 0 ? input.extraMpMultiplier : 1
+  const v3Entry = resolveV3MartialSkill(input.skill.skillId, input.m2Context?.sectRegistry)
+  const betrayedSectIds = input.m2Context?.sect?.betrayalRecords.map((b) => b.sectId)
   const castCheck = evaluateRuntimeSkillCast({
     slotId: input.slotId,
     skill: input.skill,
@@ -615,6 +630,8 @@ export function evaluatePlayerSkillCastEligibility(input: {
     equippedWeapon: resolveEquippedWeaponQualification(input.m2Context?.equipment, Boolean(input.m2Context?.equipmentSuppressed)),
     isSkillLearned: true,
     activeSectId: input.m2Context?.sect?.activeSectId ?? null,
+    sectExclusiveAffiliation: v3Entry?.sectExclusiveAffiliation ?? null,
+    betrayedSectIds,
     currentMp: input.player.combatEntity.currentMp,
     mpCostReductionRate,
     talentMpMultiplier: talentMpMultiplier * chainMult,

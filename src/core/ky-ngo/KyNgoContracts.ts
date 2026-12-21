@@ -68,7 +68,7 @@ export interface KyNgoManualWuXingRule {
 }
 
 // Ascending permanent layer0BaseStats.wuXing comprehension thresholds (#1..#8)
-// and anti-literacy pure-intuition paradox (#9 Thai Huyen Kinh: wuXing < 10 && fuYuan >= 40).
+// and anti-literacy pure-intuition paradox (#9 Thai Huyen Kinh: wuXing < 50 && fuYuan >= 40).
 export const KY_NGO_MANUAL_WUXING_RULES: Readonly<Record<KyNgoExclusiveScrollId, KyNgoManualWuXingRule>> = {
   giang_ho_van_doc_chan_kinh: {
     scrollId: 'giang_ho_van_doc_chan_kinh',
@@ -113,7 +113,7 @@ export const KY_NGO_MANUAL_WUXING_RULES: Readonly<Record<KyNgoExclusiveScrollId,
   giang_ho_thai_huyen_than_cong: {
     scrollId: 'giang_ho_thai_huyen_than_cong',
     chainId: 'kn_09_thai_huyen',
-    maxWuXingExclusive: 10,
+    maxWuXingExclusive: 50,
     minFuYuan: 40,
   },
 }

@@ -495,7 +495,7 @@ describe('Wave 6G: Dao Hiep Khach & Grand Ky Ngo #9 Thai Huyen Kinh (kn_09a..kn_
     expect(viaImmune.reward?.storyFlags).toContain('unlocked_dao_hiep_khach')
   })
 
-  it('#9C HARD PERMANENT wuXing < 10 boundary: Choice 1 always lethal; Choice 2 lethal at wuXing === 10 bypassing Quy Tuc; succeeds at wuXing === 9', () => {
+  it('#9C HARD PERMANENT wuXing < 50 boundary: Choice 1 always lethal; Choice 2 lethal at wuXing === 50 bypassing Quy Tuc; succeeds at wuXing === 49', () => {
     // 1. Choice 1 (study poem meaning): ALWAYS lethal qi deviation even at wuXing === 5 WITH Quy Tuc!
     const studyFail = createHeroSession({
       nowMs: 1_767_070_000_000,
@@ -518,10 +518,10 @@ describe('Wave 6G: Dao Hiep Khach & Grand Ky Ngo #9 Thai Huyen Kinh (kn_09a..kn_
     expect(studyFail.session.getSnapshot().player.alive).toBe(false)
     expect(studyFail.session.getKyNgoSnapshot().slice.completedStepIds).not.toContain('kn_09c')
 
-    // 2. Choice 2 at wuXing === 10 (EXACT BOUNDARY): unavoidable lethal qi deviation bypassing Quy Tuc!
+    // 2. Choice 2 at wuXing === 50 (EXACT BOUNDARY): unavoidable lethal qi deviation bypassing Quy Tuc!
     const wx10 = createHeroSession({
       nowMs: 1_767_080_000_000,
-      wuXing: 10,
+      wuXing: 50,
       fuYuan: 60,
       realmId: 'great_grandmaster',
       equipQuyTuc: true,
@@ -530,7 +530,7 @@ describe('Wave 6G: Dao Hiep Khach & Grand Ky Ngo #9 Thai Huyen Kinh (kn_09a..kn_
       startZoneId: DAO_HIEP_KHACH_ZONE_ID,
       startPosition: { x: 2898, y: 450 },
     })
-    expect(wx10.session.getKyNgoSnapshot().permanentWuXing).toBe(10)
+    expect(wx10.session.getKyNgoSnapshot().permanentWuXing).toBe(50)
     wx10.session.forceSpawnKyNgoStepForTesting('kn_09c', { zoneId: DAO_HIEP_KHACH_ZONE_ID })
     const wx10Res = wx10.session.resolveKyNgoChoice('kn_09c_trace_raw_strokes')
     expect(wx10Res.outcome.status).toBe('scripted_defeat')
@@ -541,10 +541,10 @@ describe('Wave 6G: Dao Hiep Khach & Grand Ky Ngo #9 Thai Huyen Kinh (kn_09a..kn_
     expect(wx10.session.getKyNgoSnapshot().slice.completedStepIds).not.toContain('kn_09c')
     expect(wx10.session.getDetachedSlices().world.storyFlags.ky_ngo_9c_stone_wall_awakened).toBeFalsy()
 
-    // 3. Choice 2 at wuXing === 9 (EXACT PASS BOUNDARY): strokes awaken into golden sword-intent & sets kn_09c!
+    // 3. Choice 2 at wuXing === 49 (EXACT PASS BOUNDARY): strokes awaken into golden sword-intent & sets kn_09c!
     const wx9 = createHeroSession({
       nowMs: 1_767_090_000_000,
-      wuXing: 9,
+      wuXing: 49,
       fuYuan: 50,
       realmId: 'grandmaster',
       completedSteps: ['kn_09a', 'kn_09b'],
@@ -552,7 +552,7 @@ describe('Wave 6G: Dao Hiep Khach & Grand Ky Ngo #9 Thai Huyen Kinh (kn_09a..kn_
       startZoneId: DAO_HIEP_KHACH_ZONE_ID,
       startPosition: { x: 2898, y: 450 },
     })
-    expect(wx9.session.getKyNgoSnapshot().permanentWuXing).toBe(9)
+    expect(wx9.session.getKyNgoSnapshot().permanentWuXing).toBe(49)
     wx9.session.forceSpawnKyNgoStepForTesting('kn_09c', { zoneId: DAO_HIEP_KHACH_ZONE_ID })
     const wx9Res = wx9.session.resolveKyNgoChoice('kn_09c_trace_raw_strokes')
     expect(wx9Res.outcome.status).toBe('secret_success')
@@ -798,10 +798,10 @@ describe('Wave 6G: Dao Hiep Khach & Grand Ky Ngo #9 Thai Huyen Kinh (kn_09a..kn_
     expect(winCtx.session.getKyNgoSnapshot().slice.completedStepIds).toContain('kn_09d')
     expect(winCtx.session.getDetachedSlices().world.storyFlags.ky_ngo_9d_thai_huyen_unlocked).toBe(true)
 
-    // 6. Victory resolution gate check: if permanent wuXing >= 10, Thai Huyen Kinh scroll stays strictly blocked!
+    // 6. Victory resolution gate check: if permanent wuXing >= 50, Thai Huyen Kinh scroll stays strictly blocked!
     const highWx9d = createHeroSession({
       nowMs: 1_767_150_000_000,
-      wuXing: 10,
+      wuXing: 50,
       fuYuan: 52,
       completedSteps: ['kn_09a', 'kn_09b', 'kn_09c'],
       storyFlags: {

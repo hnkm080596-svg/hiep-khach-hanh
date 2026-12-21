@@ -3,7 +3,7 @@
 // Permanent Root Chu Thien/s scaled by tier, Auto-Activated Heart Method Talents, Guantong & Aoyi.
 
 import { XINFA_SCROLLS_BY_ID } from '../../data/xinfa/xinfaCatalogV3'
-import type { BodyChaptersV3State } from '../body/BodyMeridiansV3'
+import { buildBodyLayer1Contribution, type BodyChaptersV3State } from '../body/BodyMeridiansV3'
 import type { SixArtsHomesteadState } from '../homestead/HomesteadSystem'
 import { SIX_ARTS_HOMESTEAD_MODULE_ID } from '../homestead/SixArtsHomesteadModule'
 import type {
@@ -15,9 +15,9 @@ import type {
 import type { KernelDomainEvent } from '../kernel/KernelEventBus'
 import { KY_NGO_EXCLUSIVE_SCROLL_IDS } from '../ky-ngo/KyNgoContracts'
 import { evaluateManualWuXingGate } from '../ky-ngo/KyNgoResolutionEngine'
-import type { SixArtKey } from '../stats/CompactRealmCaps'
+import { computeMasteredSixArtsWuXingBonus } from '../six-arts/SixArtsSystem'
+import { FLAT_WUXING_CAP, type SixArtKey } from '../stats/CompactRealmCaps'
 import { computeSelfCultivatedBaseStats } from '../stats/SelfCultivatedStats'
-import { assembleUnitStats } from '../stats/UnitStatAssembler'
 import { UNIT_STATS_MODULE_ID, type UnitStatsLayer0State } from '../stats/UnitStatsModule'
 import {
   applyExternalSkillAndPassiveSync,
@@ -40,7 +40,13 @@ import {
   type SkillSlotKey,
   type XinfaPersistedState,
 } from './XinfaContracts'
-import { equipMainScroll, equipSubScroll, resolveXinfaDeckEffects, unequipSubScroll } from './XinfaDeck'
+import {
+  equipMainScroll,
+  equipSubScroll,
+  pruneExcessSubScrollSlots,
+  resolveXinfaDeckEffects,
+  unequipSubScroll,
+} from './XinfaDeck'
 import {
   cancelLearningJobsForScroll,
   cancelNodeLearningJob,
@@ -65,10 +71,19 @@ function readUnitStats(ctx: KernelModuleContext): Readonly<UnitStatsLayer0State>
   return ctx.getReadonlyState<UnitStatsLayer0State>(UNIT_STATS_MODULE_ID)
 }
 
-function readSelfCultivatedNeiLi(ctx: KernelModuleContext, xinfaState: XinfaPersistedState): number {
+function readSelfCultivatedNeiLi(
+  ctx: KernelModuleContext,
+  xinfaState: XinfaPersistedState,
+  sectRegistry?: V3SectSkillPassivePort,
+): number {
   const stats = readUnitStats(ctx)
   const bodyState = ctx.getReadonlyState<BodyChaptersV3State>('body_meridians_v3')
-  return computeSelfCultivatedBaseStats(stats, bodyState, xinfaState).neiLi
+  return computeSelfCultivatedBaseStats(
+    stats,
+    bodyState,
+    xinfaState,
+    buildCombinedSharedPassivesMap(sectRegistry),
+  ).neiLi
 }
 
 function resolveEffectiveAffiliation(payload: XinfaCommandPayload, ctx: KernelModuleContext): string | null {
@@ -89,23 +104,27 @@ function readSixArtScores(ctx: KernelModuleContext): Partial<Record<SixArtKey, n
   }
 }
 
-function resolveAssembledWuXing(stats: Readonly<UnitStatsLayer0State> | undefined, ctx: KernelModuleContext): number {
+/**
+ * Computes permanent self-cultivated WuXing (Layer-0 + Layer-1 Body + Mastered Six Arts)
+ * strictly excluding temporary Layer-2 equipment, Layer-3 wine buffs, and hot-swapped deck scrolls (R4-A / C2-05).
+ */
+function resolvePermanentLearningWuXing(
+  stats: Readonly<UnitStatsLayer0State> | undefined,
+  ctx: KernelModuleContext,
+): number {
   if (!stats) return 0
-  const contributions = ctx.collectStatContributions?.()
-  if (!contributions) return stats.layer0BaseStats.wuXing
-  return assembleUnitStats({
-    realmId: stats.realmId,
-    layer0BaseStats: stats.layer0BaseStats,
-    layer0WeaponMasteries: stats.layer0WeaponMasteries,
-    contributions,
-    hasSpecialistTalent: false,
-  }).wuXing
+  const bodyState = ctx.getReadonlyState<BodyChaptersV3State>('body_meridians_v3')
+  const bodyWuXing = bodyState ? (buildBodyLayer1Contribution(bodyState).flatStats?.wuXing ?? 0) : 0
+  const hs = ctx.getReadonlyState<SixArtsHomesteadState>(SIX_ARTS_HOMESTEAD_MODULE_ID)
+  const sixArtsWuXing = hs ? computeMasteredSixArtsWuXingBonus(hs.sixArts) : 0
+  const raw = Math.max(0, stats.layer0BaseStats.wuXing + bodyWuXing + sixArtsWuXing)
+  return Math.min(FLAT_WUXING_CAP, raw)
 }
 
 function resolveLearningWallets(payload: XinfaCommandPayload, ctx: KernelModuleContext) {
   const stats = readUnitStats(ctx)
   if (stats && ctx.hasModule(UNIT_STATS_MODULE_ID)) {
-    const wuXing = resolveAssembledWuXing(stats, ctx)
+    const wuXing = resolvePermanentLearningWuXing(stats, ctx)
     return {
       availableInsight: stats.insightCurrent,
       availableCombatExp: stats.combatExp,
@@ -186,26 +205,33 @@ const XINFA_ACTION_HANDLERS: Readonly<Record<string, XinfaActionHandler>> = {
     if (!state.ownedScrollIds.includes(scrollId)) state.ownedScrollIds.push(scrollId)
     return { ok: true, data: { scrollId } }
   },
-  equip_main_scroll: (state, payload, ctx) => {
+  equip_main_scroll: (state, payload, ctx, sectRegistry) => {
     const scrollId = payload?.scrollId === null ? null : String(payload?.scrollId ?? '')
     const res = equipMainScroll({ state, scrollId, activeSectId: resolveEffectiveAffiliation(payload, ctx) })
-    if (res.ok) ctx.emit('xinfa:deck_changed', { slot: 'main', scrollId })
+    if (res.ok) {
+      pruneExcessSubScrollSlots(state, readSelfCultivatedNeiLi(ctx, state, sectRegistry))
+      ctx.emit('xinfa:deck_changed', { slot: 'main', scrollId })
+    }
     return res
   },
-  equip_sub_scroll: (state, payload, ctx) => {
+  equip_sub_scroll: (state, payload, ctx, sectRegistry) => {
     const scrollId = String(payload?.scrollId ?? '')
     const slotIndex = typeof payload?.slotIndex === 'number' ? payload.slotIndex : undefined
     const res = equipSubScroll({
       state,
       scrollId,
-      selfCultivatedNeiLi: readSelfCultivatedNeiLi(ctx, state),
+      selfCultivatedNeiLi: readSelfCultivatedNeiLi(ctx, state, sectRegistry),
       slotIndex,
       activeSectId: resolveEffectiveAffiliation(payload, ctx),
     })
     if (res.ok) ctx.emit('xinfa:deck_changed', { slot: 'sub', scrollId, slotIndex })
     return res
   },
-  unequip_sub_scroll: (state, payload) => unequipSubScroll(state, String(payload?.scrollId ?? '')),
+  unequip_sub_scroll: (state, payload, ctx, sectRegistry) => {
+    const res = unequipSubScroll(state, String(payload?.scrollId ?? ''))
+    if (res.ok) pruneExcessSubScrollSlots(state, readSelfCultivatedNeiLi(ctx, state, sectRegistry))
+    return res
+  },
   start_node_learning: (state, payload, ctx) => {
     const stats = readUnitStats(ctx)
     const scrollId = String(payload?.scrollId ?? '')
@@ -215,7 +241,11 @@ const XINFA_ACTION_HANDLERS: Readonly<Record<string, XinfaActionHandler>> = {
         stats.layer0BaseStats.wuXing,
         stats.layer0BaseStats.fuYuan,
       )
-      if (!gate.ok) return { ok: false, reason: gate.reason ?? 'wu_xing_gate_failed' }
+      const bypassOwnedThaiHuyen =
+        gate.reason === 'wu_xing_too_high_for_thai_huyen' && state.ownedScrollIds.includes(scrollId)
+      if (!gate.ok && !bypassOwnedThaiHuyen) {
+        return { ok: false, reason: gate.reason ?? 'wu_xing_gate_failed' }
+      }
     }
     const wallet = resolveLearningWallets(payload, ctx)
     const res = startNodeLearningJob({
@@ -260,7 +290,7 @@ const XINFA_ACTION_HANDLERS: Readonly<Record<string, XinfaActionHandler>> = {
     }
     return res.ok ? { ok: true, data: { ...res } } : { ok: false, reason: res.reason }
   },
-  tan_cong_scroll: (state, payload, ctx) => {
+  tan_cong_scroll: (state, payload, ctx, sectRegistry) => {
     const scrollId = String(payload?.scrollId ?? '')
     if (payload?.inCombat === true) return { ok: false, reason: 'cannot_tan_cong_in_combat' }
     if (!XINFA_SCROLLS_BY_ID.has(scrollId)) return { ok: false, reason: 'unknown_scroll' }
@@ -270,6 +300,7 @@ const XINFA_ACTION_HANDLERS: Readonly<Record<string, XinfaActionHandler>> = {
     const cancelled = cancelLearningJobsForScroll(state, scrollId)
     const res = resetScrollGraph({ state, scrollId, inCombat: false, allowEmptyCompletedGraph: cancelled.cancelledJobs.length > 0 })
     if (!res.ok) return { ok: false, reason: res.reason }
+    pruneExcessSubScrollSlots(state, readSelfCultivatedNeiLi(ctx, state, sectRegistry))
     const totalInsightRefund = cancelled.refundedInsight + (res.refundedInsight ?? 0)
     const totalCombatExpRefund = cancelled.refundedCombatExp + (res.refundedCombatExp ?? 0)
     creditRefundedInsight(ctx, totalInsightRefund)
@@ -445,7 +476,7 @@ export function createXinfaFeatureModule(options?: {
       const stats = readUnitStats(ctx)
       return resolveXinfaDeckEffects({
         state,
-        selfCultivatedNeiLi: readSelfCultivatedNeiLi(ctx, state),
+        selfCultivatedNeiLi: readSelfCultivatedNeiLi(ctx, state, sectRegistry),
         activeSectId: stats?.activeSectId ?? null,
         sharedPassivesMap: buildCombinedSharedPassivesMap(sectRegistry),
       }).contributions
@@ -459,8 +490,8 @@ export function createXinfaFeatureModule(options?: {
       const stats = readUnitStats(ctx)
       return buildXinfaUiContractSnapshot({
         state,
-        selfCultivatedNeiLi: readSelfCultivatedNeiLi(ctx, state),
-        effectiveWuXing: resolveAssembledWuXing(stats, ctx),
+        selfCultivatedNeiLi: readSelfCultivatedNeiLi(ctx, state, sectRegistry),
+        effectiveWuXing: resolvePermanentLearningWuXing(stats, ctx),
         activeSectId: stats?.activeSectId ?? null,
         sectRegistry,
       })

@@ -160,6 +160,25 @@ export function createInitialWeaponMasteries(): Layer0WeaponMasteries {
   return { kiem: 0, dao: 0, con: 0, quyen: 0, amkhi: 0, amluat: 0 }
 }
 
+export interface RealmDuongThanhCaps {
+  readonly lucCanCap: number
+  readonly wuXingCap: number
+  readonly weaponMasteryCap: number
+}
+
+const REALM_DUONG_THANH_CAPS: Readonly<Record<RealmId, RealmDuongThanhCaps>> = {
+  postnatal: { lucCanCap: 16, wuXingCap: 40, weaponMasteryCap: 50 },
+  innate: { lucCanCap: 32, wuXingCap: 80, weaponMasteryCap: 100 },
+  grandmaster: { lucCanCap: 54, wuXingCap: 140, weaponMasteryCap: 150 },
+  great_grandmaster: { lucCanCap: 80, wuXingCap: 200, weaponMasteryCap: 200 },
+  martial_sovereign: { lucCanCap: 95, wuXingCap: 200, weaponMasteryCap: 220 },
+  martial_monarch: { lucCanCap: 110, wuXingCap: 200, weaponMasteryCap: 250 },
+}
+
+export function getRealmDuongThanhCaps(realmId: RealmId): RealmDuongThanhCaps {
+  return REALM_DUONG_THANH_CAPS[realmId]
+}
+
 export function getRealmCompactBudget(realmId: RealmId): RealmCompactBudget {
   return REALM_COMPACT_BUDGETS[realmId]
 }

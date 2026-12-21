@@ -23,6 +23,8 @@ import {
   computeTotalPermanentChuThienPerSec,
   getNodeLevel,
   isScrollRootUnlocked,
+  resolveSubScrollWeightForTier,
+  XINFA_CHU_THIEN_WEIGHT_SUB_HIGH_TIER,
 } from './TalentGraph'
 import {
   computeXinfaNodeLevelMultiplier,
@@ -44,7 +46,6 @@ const DEFAULT_PARRY_STAMINA_COST = 18
 function buildEffectiveXinfaStaminaSpec(
   mainDef: XinfaScrollDef | null,
   subDefs: readonly XinfaScrollDef[],
-  subScrollWeight: number,
 ): XinfaStaminaSpec {
   const mainSpec = mainDef?.xinfaStaminaSpec
   let maxBonus = mainSpec ? mainSpec.maxBattleStamina - BASE_MAX_BATTLE_STAMINA : 0
@@ -52,8 +53,9 @@ function buildEffectiveXinfaStaminaSpec(
   for (const sub of subDefs) {
     const subSpec = sub.xinfaStaminaSpec
     if (!subSpec) continue
-    maxBonus += (subSpec.maxBattleStamina - BASE_MAX_BATTLE_STAMINA) * subScrollWeight
-    regenBonus += (subSpec.regenPerSec - BASE_BATTLE_STAMINA_REGEN_PER_SEC) * subScrollWeight
+    const w = resolveSubScrollWeightForTier(sub.tier)
+    maxBonus += (subSpec.maxBattleStamina - BASE_MAX_BATTLE_STAMINA) * w
+    regenBonus += (subSpec.regenPerSec - BASE_BATTLE_STAMINA_REGEN_PER_SEC) * w
   }
   return {
     maxBattleStamina: Math.max(20, Math.round(BASE_MAX_BATTLE_STAMINA + maxBonus)),
@@ -88,6 +90,13 @@ export function getMaxSubScrollSlots(selfCultivatedNeiLi: number): number {
   if (safe >= XINFA_SUB_SLOT_3_NEI_LI) return 3
   if (safe >= XINFA_SUB_SLOT_2_NEI_LI) return 2
   return 1
+}
+
+export function pruneExcessSubScrollSlots(state: XinfaPersistedState, selfCultivatedNeiLi: number): void {
+  const maxSubs = getMaxSubScrollSlots(selfCultivatedNeiLi)
+  if (state.xinfaDeck.subScrollIds.length > maxSubs) {
+    state.xinfaDeck.subScrollIds.length = maxSubs
+  }
 }
 
 export function equipMainScroll(input: {
@@ -132,6 +141,9 @@ function swapMainScrollIntoSub(
   slotIndex: number | undefined,
 ): { readonly ok: boolean; readonly reason?: string } {
   const subs = state.xinfaDeck.subScrollIds
+  if (subs.length > maxSubs) {
+    subs.length = maxSubs
+  }
   if (slotIndex !== undefined) {
     if (slotIndex < subs.length) {
       state.xinfaDeck.mainScrollId = subs[slotIndex]!
@@ -491,10 +503,11 @@ export function resolveXinfaDeckEffects(input: {
     usableSubs.push(subId)
     usableSubDefs.push(subDef)
     equippedScrollIds.push(subDef.scrollId)
+    const perScrollSubWeight = resolveSubScrollWeightForTier(subDef.tier)
     const res = collectEquippedScrollNodeContributions({
       state: input.state,
       scroll: subDef,
-      weight: subScrollWeight,
+      weight: perScrollSubWeight,
       isMainSlot: false,
       affiliation,
       passivesMap,
@@ -504,7 +517,10 @@ export function resolveXinfaDeckEffects(input: {
     if (res.grantsExchangePianxiang) exchangePianxiangEnabled = true
   }
 
-  const effectiveStaminaSpec = buildEffectiveXinfaStaminaSpec(mainDef, usableSubDefs, subScrollWeight)
+  const effectiveSubWeight = usableSubDefs.some((d) => d.tier >= 3)
+    ? XINFA_CHU_THIEN_WEIGHT_SUB_HIGH_TIER
+    : subScrollWeight
+  const effectiveStaminaSpec = buildEffectiveXinfaStaminaSpec(mainDef, usableSubDefs)
   contributions.push({
     sourceId: 'xinfa_battle_stamina',
     layer: 1,
@@ -530,7 +546,7 @@ export function resolveXinfaDeckEffects(input: {
     mainScrollPrimaryPianxiang: mainDef?.primaryPianxiang ?? null,
     subScrollIds: usableSubs,
     maxSubScrollSlots,
-    subScrollWeight,
+    subScrollWeight: effectiveSubWeight,
     missingMainScrollWarning: mainDef === null,
     effectiveStaminaSpec,
     activeAoyiCombos,

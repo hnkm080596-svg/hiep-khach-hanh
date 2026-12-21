@@ -1809,6 +1809,39 @@
       "ngu_khi_quy_nguyen": "Origination"
     },
     "chapterLockBadge": "Locked",
+    "allMaxedTitle": "Primordial Perfection",
+    "grandTotalHeading": "Total Body Stats",
+    "allMaxedHint": "Reached the pinnacle of Body Refinement.",
+    "chapterLockClean": {
+      "meridians_locked_require_toi_cot": "Complete Body Forging to unlock",
+      "cuu_chuyen_locked_require_meridians": "Complete Eight Meridians to unlock",
+      "ngu_tang_locked_require_cuu_chuyen": "Complete Nine Turns Qi to unlock",
+      "kim_cang_locked_require_ngu_tang": "Complete Five Organs to unlock"
+    },
+    "statGroups": {
+      "luc_can": "Six Roots",
+      "vitality": "Vitality & Recovery",
+      "offense": "Offense",
+      "defense": "Defense"
+    },
+    "shortStats": {
+      "maxHp": "Max HP",
+      "maxMp": "Max MP",
+      "regenHpTurnPct": "HP Regen",
+      "regenMpTurnPct": "MP Regen",
+      "healingEffectiveness": "Healing",
+      "mpCostReductionRate": "MP Cost",
+      "battleStaminaRegenBonus": "Stamina/s",
+      "externalDamageBonusPct": "Ext. DMG",
+      "internalDamageBonusPct": "Int. DMG",
+      "allDamageBonusPct": "All DMG",
+      "critRate": "Crit Rate",
+      "accuracy": "Accuracy",
+      "blockRating": "Block",
+      "dodgeRate": "Dodge",
+      "neiDefenceAddRate": "Inner Guard",
+      "damageTakenReductionPct": "DMG Taken"
+    },
     "chapterLockReasons": {
       "meridians_locked_require_toi_cot": "Complete 100% Body Tempering ({progress}/{required}) to unlock Eight Meridians",
       "cuu_chuyen_locked_require_meridians": "Complete 100% Eight Meridians ({progress}/{required}) to unlock Nine-Turn True Qi",

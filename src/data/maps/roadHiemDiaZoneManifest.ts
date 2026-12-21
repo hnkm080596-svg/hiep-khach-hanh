@@ -50,7 +50,7 @@ export const ROAD_HIEM_DIA_ZONE_DEF: WorldZoneDef = {
       targetSpawn: { x: 928, y: 1763 },
       arrowDirection: 'south',
       requiredStoryFlag: 'wave2_sect_dao_hoa_open',
-      portalVisualStyle: 'pathway',
+      portalVisualStyle: 'boat',
     },
     {
       id: 'portal_road_hiem_dia_to_hac_thuy',

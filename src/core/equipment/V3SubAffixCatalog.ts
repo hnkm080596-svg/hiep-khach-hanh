@@ -9,6 +9,7 @@ import type {
   V3SubAffixEntry,
 } from '../contracts/equipment'
 import {
+  BLUEPRINT_PASSIVE_BY_ID,
   MASTERWORK_BLUEPRINT_BASELINE_MULT,
   MERCHANT_TIER1_BASELINE_MULT,
 } from '../../data/equipment/blueprintsAndMineralsCatalog'
@@ -106,7 +107,7 @@ export const V3_SUB_AFFIX_CATALOG: readonly V3SubAffixCatalogSpec[] = [
   },
   {
     statKey: 'armorPenRate',
-    legacyStatKey: 'armorRating',
+    legacyStatKey: 'chanceToIgnoreResistance',
     kind: 'pct',
     tierRanges: { 1: [0.01, 0.02], 2: [0.022, 0.035], 3: [0.038, 0.052], 4: [0.055, 0.075] },
     precision: 4,
@@ -174,12 +175,15 @@ const MAX_CREATION_TIER_BY_RARITY: Readonly<Record<EquipmentRarity, V3SubAffixRo
 }
 
 export function resolveItemForgeUses(
-  item: Pick<EquipmentItemInstance, 'slotId' | 'rarity' | 'forgeUsesTotal' | 'forgeUsesRemaining'>,
+  item: Pick<EquipmentItemInstance, 'slotId' | 'rarity' | 'forgeUsesTotal' | 'forgeUsesRemaining' | 'blueprintPassiveId'>,
 ): { readonly total: number; readonly remaining: number } {
   if (item.slotId === 'mount') {
     return { total: 0, remaining: 0 }
   }
-  const defaultTotal = ITEM_RARITY_FORGE_USES[item.rarity] ?? 2
+  const extraUses = item.blueprintPassiveId
+    ? (BLUEPRINT_PASSIVE_BY_ID[item.blueprintPassiveId]?.extraForgeUses ?? 0)
+    : 0
+  const defaultTotal = (ITEM_RARITY_FORGE_USES[item.rarity] ?? 2) + extraUses
   const total =
     typeof item.forgeUsesTotal === 'number' && Number.isFinite(item.forgeUsesTotal) && item.forgeUsesTotal > 0
       ? Math.trunc(item.forgeUsesTotal)

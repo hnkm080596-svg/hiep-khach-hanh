@@ -219,7 +219,13 @@ export function tryAutoDodgeIncomingThreat(input: {
   })
   if (!solve.dodged) return false
 
-  // Refund % maxMP when off refund ICD (zero infinite-MP exploit: only triggers on real incoming threats).
+  const fromX = player.position.x
+  const fromY = player.position.y
+  const safePt: WorldPoint = solve.safePoint
+  player.position.x = safePt.x
+  player.position.y = safePt.y
+
+  // Refund % maxMP and trigger dodge passives only when off refund ICD (prevents rapid multi-proc loops).
   if (state.refundIcdRemainingSec <= 1e-6) {
     const tierBonus = resolveV34SkillTierBonus(state.activeStanceKey, state.skillLevel)
     const refundFrac = state.spec.dodgeRefundMaxMpFraction + (tierBonus?.dodgeRefundBonusFraction ?? 0)
@@ -227,10 +233,9 @@ export function tryAutoDodgeIncomingThreat(input: {
     if (refundMp > 0) {
       vitals.applyRealtimeRegen(player.combatEntity, { mp: refundMp }, state.activeStanceKey)
     }
-    state.refundIcdRemainingSec = state.spec.dodgeRefundIcdSec
+    state.refundIcdRemainingSec = Math.max(0.25, state.spec.dodgeRefundIcdSec)
+    input.onDodged?.()
   }
-
-  input.onDodged?.()
 
   const calloutSeq = input.nextEventSeq()
   input.pushVfxEvent(

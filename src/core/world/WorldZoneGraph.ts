@@ -42,6 +42,7 @@ export interface FindZoneRouteInput {
   readonly zones: readonly WorldZoneDef[]
   readonly unlockedRelayStationIds?: readonly string[]
   readonly storyFlags?: Readonly<Record<string, boolean>>
+  readonly relayBlocked?: boolean
 }
 
 interface BfsBacktrackEdge {
@@ -105,9 +106,12 @@ function resolveHarborDockPoint(zone: WorldZoneDef): WorldPoint {
   if (zone.id === DU_TIEN_DAO_ZONE_ID) {
     return { x: DU_TIEN_DAO_DOCK_POINT.x, y: DU_TIEN_DAO_DOCK_POINT.y }
   }
+  const boatPortal = zone.portals.find((p) => p.portalVisualStyle === 'boat')
+  if (boatPortal) {
+    return { x: boatPortal.x, y: boatPortal.y }
+  }
   if (zone.id === MAINLAND_HARBOR_HUB_ZONE_ID) {
-    const boatPortal = zone.portals.find((p) => p.portalVisualStyle === 'boat')
-    return boatPortal ? { x: boatPortal.x, y: boatPortal.y } : { x: 2208, y: 1460 }
+    return { x: 2208, y: 1460 }
   }
   const anchor = zone.relayStations[0]?.position ?? zone.safeSpawn
   return { x: anchor.x, y: anchor.y }
@@ -233,7 +237,7 @@ export function findZoneRoute(input: FindZoneRouteInput): ZoneRouteGuidance {
   const crossesSea =
     fromZoneId !== targetZoneId &&
     (isIslandBoatOnlyZone(fromZoneId) || isIslandBoatOnlyZone(targetZoneId))
-  const directRelayId = crossesSea
+  const directRelayId = crossesSea || input.relayBlocked
     ? null
     : resolveDirectRelayId(
         fromZoneId,

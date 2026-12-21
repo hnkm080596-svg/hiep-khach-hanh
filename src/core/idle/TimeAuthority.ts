@@ -4,15 +4,23 @@
 import { utcDayBucket, utcWeekBucket } from './GameClock'
 
 const MIN_VALID_LOCAL_CALENDAR_MS = 86_400_000
+let cachedCalendarMinuteBucket = -1
+let cachedCalendarDayKey = '1970-01-01'
 
 /** Formats epoch wall milliseconds into local YYYY-MM-DD calendar day key via authorized Date access. */
 export function formatLocalCalendarDayKeyFromWallMs(wallMs: number): string {
   if (!Number.isFinite(wallMs) || wallMs < MIN_VALID_LOCAL_CALENDAR_MS) return '1970-01-01'
+  const minuteBucket = Math.floor(wallMs / 60_000)
+  if (minuteBucket === cachedCalendarMinuteBucket) {
+    return cachedCalendarDayKey
+  }
   const dt = new Date(wallMs)
   const y = String(dt.getFullYear()).padStart(4, '0')
   const m = String(dt.getMonth() + 1).padStart(2, '0')
   const d = String(dt.getDate()).padStart(2, '0')
-  return `${y}-${m}-${d}`
+  cachedCalendarMinuteBucket = minuteBucket
+  cachedCalendarDayKey = `${y}-${m}-${d}`
+  return cachedCalendarDayKey
 }
 
 export interface TimeAuthorityDeps {
@@ -89,5 +97,20 @@ export class TimeAuthority {
     this.anchorWallMs = Math.max(current, serverWallMs)
     this.lastNowMs = this.anchorWallMs
     this.anchorMonoMs = this.monotonicNow()
+  }
+
+  /**
+   * Re-anchors forward against wallNow() on OS sleep / background tab resume
+   * when monotonic performance.now() paused while real wall clock advanced.
+   */
+  syncWallClockOnResume(): number {
+    if (this.serverAnchored) {
+      return this.now()
+    }
+    const wall = this.wallNow()
+    if (Number.isFinite(wall) && wall > 0) {
+      this.rebase(wall)
+    }
+    return this.now()
   }
 }

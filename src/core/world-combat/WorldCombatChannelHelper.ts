@@ -120,6 +120,7 @@ export function stepPlayerChannel(input: {
   readonly nextSeq: () => number; readonly pushVfx: (ev: SkillVfxEvent) => void
   readonly pushAudio: (id: string, category: AudioTriggerEvent['category'], action: AudioTriggerEvent['action'], timestampMs: number, worldPoint?: WorldPoint) => void
   readonly onChannelCompletedFinisher: (skill: CombatSkillDef, finisherStage: SkillStageDeliverySpec, aimPoint: WorldPoint | null, castGroupId: string) => void
+  readonly onContinuousChannelCastCycle?: (skill: CombatSkillDef) => void
 }): void {
   const { dtSeconds, player, enemies, collisionWorld, projectiles, timedStatuses, hitResolver, playerSlice, worldSlice, nowMs } = input
   const ch = player.activeChannel
@@ -159,19 +160,25 @@ export function stepPlayerChannel(input: {
     ? Math.max(0.6, Math.min(2.0, player.combatEntity.stats.attackSpeed ?? 1))
     : 1
   const effTickInterval = Math.max(0.12, spec.tickIntervalSec / attackSpeedScale)
+  const ticksPerCastCycle = Math.max(2, Math.round(0.95 / effTickInterval))
   ch.tickAccumSec += dtSeconds
   while (ch.tickAccumSec >= effTickInterval) {
     ch.tickAccumSec -= effTickInterval
     ch.tickIndex += 1
     const targets = collisionWorld.queryActorsInCircle(player.position, spec.aoeRadiusPx, enemies)
     const hitGroupId = `hg_ch_${ch.castGroupId}_${ch.tickIndex}`
+    let landedAny = false
     for (const target of targets) {
-      hitResolver.resolvePlayerHitOnTarget({
+      const landed = hitResolver.resolvePlayerHitOnTarget({
         player, target, allEnemies: enemies, skill: ch.skill, stage: ch.stage,
         hitPowerOverride: ch.skill.powerMultiplier * spec.tickPowerRatio, breakDamageOverride: spec.tickBreakDamage,
         stageHitTargetCount: targets.length, allowSealApplication: ch.tickIndex % 2 === 1, aimAngleRad: player.aimAngleRad,
         hitGroupId, castGroupId: ch.castGroupId, playerSlice, worldSlice, nowMs,
       })
+      if (landed) landedAny = true
+    }
+    if (spec.continuousUntilStopped && landedAny && ch.tickIndex % ticksPerCastCycle === 0) {
+      input.onContinuousChannelCastCycle?.(ch.skill)
     }
   }
 

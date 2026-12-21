@@ -79,6 +79,7 @@ export interface XinfaWorldTimedStatusPort {
   isStaggered(targetId: string): boolean
   getActiveDotStacks(targetId: string): number
   clearCasterTempBuff?(casterId: string, buffId: string): void
+  dispelEnemyPositiveBuff?(target: XinfaWorldTargetActor, vitals: EntityVitalsSystem): boolean
 }
 
 function resolveActiveXinfaCombatTags(
@@ -235,6 +236,10 @@ function resolveXinfaPostHitSplash(
     splashRatio += THUAN_DUONG_SPLASH_RATIO
     splashRadiusPx = Math.max(splashRadiusPx, 110)
   }
+  if (gtSet.has('cuu_duong_phat_hoa')) {
+    splashRatio += 0.25
+    splashRadiusPx = Math.max(splashRadiusPx, 105)
+  }
   return { splashRatio, splashRadiusPx }
 }
 
@@ -274,8 +279,11 @@ export function evaluateXinfaPostHitEffects(input: {
   const splashDamage = splashRatio > 0 && safeDamage > 0
     ? Math.max(1, Math.round(safeDamage * Math.min(MAX_SPLASH_RATIO, splashRatio)))
     : 0
-  const multiStrikeWaveDamage = gtSet.has('that_tiet_kiem_quang') && safeDamage > 0
-    ? Math.max(1, Math.round(safeDamage * THAT_TIET_WAVE_RATIO))
+  const waveRatio =
+    (gtSet.has('that_tiet_kiem_quang') ? THAT_TIET_WAVE_RATIO : 0) +
+    (gtSet.has('thai_huyen_kiem_y') ? 0.22 : 0)
+  const multiStrikeWaveDamage = waveRatio > 0 && safeDamage > 0
+    ? Math.max(1, Math.round(safeDamage * waveRatio))
     : 0
   const dispelAttemptChance = hasAnyTag(atkTags, 'passive_vd_tam_thanh_khu_ta', 'dispel_on_sword')
     ? input.skillWeaponLock === 'kiem' ? DISPEL_CHANCE_SWORD : DISPEL_CHANCE_DEFAULT
@@ -369,7 +377,9 @@ export function applyXinfaPlayerHitWorldEffects(input: {
   }
   let dispelled = false
   if (effects.dispelAttemptChance > 0 && primaryTarget.combatEntity.alive && input.dispelRoll01 < effects.dispelAttemptChance) {
-    dispelled = vitals.dispelActiveWard(primaryTarget.combatEntity)
+    dispelled = timedStatuses?.dispelEnemyPositiveBuff
+      ? timedStatuses.dispelEnemyPositiveBuff(primaryTarget, vitals)
+      : vitals.dispelActiveWard(primaryTarget.combatEntity)
   }
   if (effects.multiStrikeWaveDamage > 0 && primaryTarget.combatEntity.alive) {
     applyDmg(primaryTarget, effects.multiStrikeWaveDamage)

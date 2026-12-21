@@ -151,6 +151,7 @@ export class Ws3dWorldHost {
   private combatSfxPreloaded = false; private audioUnlockedAndReady = false; private removeAudioGestureListener: (() => void) | null = null
   private cachedBoatSeq = -1
   private cachedBoatPositions: readonly { readonly id: string; readonly x: number; readonly y: number }[] = []
+  private guidingWindTarget: { readonly x: number; readonly y: number } | null = null
 
   constructor(options: Ws3dWorldHostOptions) {
     this.options = options
@@ -522,8 +523,19 @@ export class Ws3dWorldHost {
   public setWorldInputEnabled(enabled: boolean): void { this.worldInputEnabled = enabled; if (!enabled) this.inputController.clearMovementKeys() }
   public setCollisionDebugVisible(visible: boolean): void { this.collisionDebug.root.matrixWorldAutoUpdate = visible; this.collisionDebug.setVisible(visible) }
   public isCollisionDebugVisible(): boolean { return this.collisionDebug.isVisible() }
-  public setGuidingWindTarget(_point: { readonly x: number; readonly y: number } | null): void { this.vfxLayer.setGuidingWindTarget(null) }
-  public triggerGuidingWindPulse(): boolean { return false }
+  public setGuidingWindTarget(point: { readonly x: number; readonly y: number } | null): void {
+    this.guidingWindTarget = point ? { x: point.x, y: point.y } : null
+    this.vfxLayer.setGuidingWindTarget(this.guidingWindTarget)
+  }
+  public triggerGuidingWindPulse(): boolean {
+    const vfxWithPulse = this.vfxLayer as Ws3dVfxLayer & { triggerGuidingWindPulse?: () => boolean }
+    if (typeof vfxWithPulse.triggerGuidingWindPulse === 'function') {
+      return vfxWithPulse.triggerGuidingWindPulse()
+    }
+    if (!this.guidingWindTarget) return false
+    this.vfxLayer.setGuidingWindTarget(this.guidingWindTarget)
+    return true
+  }
   public getGuidingWindWaypoints(): readonly { readonly x: number; readonly y: number }[] { return this.vfxLayer.getGuidingWindWaypoints() }
   public getGuidingWindStats() { return this.vfxLayer.getGuidingWindStats() }
   public getBoatPositions(): readonly { readonly id: string; readonly x: number; readonly y: number }[] {

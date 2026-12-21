@@ -9,6 +9,7 @@ import { DEFAULT_WORLD_PX_PER_METER, type WorldPoint } from '../foundation/spati
 import type { PianxiangId } from '../pianxiang/pianxiang'
 import { type AssembledUnitStats } from '../stats/UnitStatAssembler'
 import type { SkillSlotKey } from '../xinfa/XinfaContracts'
+import { resolveStaticV3MartialSkill } from '../../data/xinfa/v3MartialSkillsCatalog'
 import {
   buildUncappedEnemyAssembledStats,
   resolveMeterSpaceFacingRelation,
@@ -32,12 +33,18 @@ import { resolveWuxiaDamageHit, type WuxiaDamageResult, type WuxiaDamageRolls } 
 function buildCastDescriptor(
   skill: CombatSkillDef,
   requiredWeapon: WeaponQualificationKey,
+  sectExclusiveAffiliation?: string | null,
 ): CastableSkillDescriptor {
+  const resolvedAffiliation =
+    sectExclusiveAffiliation !== undefined
+      ? sectExclusiveAffiliation
+      : (resolveStaticV3MartialSkill(skill.skillId)?.sectExclusiveAffiliation ?? null)
   return {
     skillId: skill.skillId,
     requiredWeaponTypes: [qualificationToWeaponMasteryKey(requiredWeapon)],
     pianxiangType: elementToPianxiang(skill.element),
     baseMpCost: skill.mpCost,
+    ...(resolvedAffiliation ? { sectExclusiveAffiliation: resolvedAffiliation } : {}),
   }
 }
 
@@ -48,6 +55,8 @@ export function evaluateRuntimeSkillCast(input: {
   readonly equippedWeapon: WeaponQualificationKey
   readonly isSkillLearned: boolean
   readonly activeSectId: string | null
+  readonly sectExclusiveAffiliation?: string | null
+  readonly betrayedSectIds?: readonly string[]
   readonly currentMp: number
   readonly mpCostReductionRate: number
   readonly talentMpMultiplier: number
@@ -58,13 +67,16 @@ export function evaluateRuntimeSkillCast(input: {
   readonly blockReason: CastBlockReason
   readonly effectiveMpCost: number
 } {
-  const descriptor = input.skill ? buildCastDescriptor(input.skill, input.requiredWeapon) : null
+  const descriptor = input.skill
+    ? buildCastDescriptor(input.skill, input.requiredWeapon, input.sectExclusiveAffiliation)
+    : null
   const res = validateSkillCastAtTime({
     slotKey: skillSlotIdToSlotKey(input.slotId),
     skill: descriptor,
     equippedWeaponType: qualificationToWeaponMasteryKey(input.equippedWeapon),
     isSkillLearned: input.isSkillLearned,
     currentAffiliation: input.activeSectId,
+    betrayedSectIds: input.betrayedSectIds,
     currentMp: input.currentMp,
     mpCostReductionRate: input.mpCostReductionRate,
     talentMpMultiplier: input.talentMpMultiplier,
@@ -77,6 +89,7 @@ export function evaluateRuntimeSkillCast(input: {
 export function filterRuntimeAutoCombatSlots(
   entries: readonly { readonly slotId: SkillSlotId; readonly skill: CombatSkillDef; readonly requiredWeapon: WeaponQualificationKey }[],
   equippedWeapon: WeaponQualificationKey,
+  betrayedSectIds?: readonly string[],
 ): readonly SkillSlotId[] {
   const mapped: Array<{ readonly slotKey: SkillSlotKey; readonly skill: CastableSkillDescriptor | null; readonly slotId: SkillSlotId }> =
     entries.map((entry) => ({
@@ -84,7 +97,7 @@ export function filterRuntimeAutoCombatSlots(
       skill: buildCastDescriptor(entry.skill, entry.requiredWeapon),
       slotId: entry.slotId,
     }))
-  return filterAutoCombatCastableSlots(mapped, qualificationToWeaponMasteryKey(equippedWeapon)).map((e) => e.slotId)
+  return filterAutoCombatCastableSlots(mapped, qualificationToWeaponMasteryKey(equippedWeapon), betrayedSectIds).map((e) => e.slotId)
 }
 
 export function shouldCancelActiveCastOnWeaponChange(

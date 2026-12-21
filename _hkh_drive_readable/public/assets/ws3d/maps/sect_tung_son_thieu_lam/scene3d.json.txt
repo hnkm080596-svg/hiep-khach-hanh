@@ -1,0 +1,1937 @@
+{
+  "schemaVersion": "2.0.0-ws3d-scene",
+  "zoneId": "sect_tung_son_thieu_lam",
+  "slug": "sect_tung_son_thieu_lam",
+  "kitId": "ws_modular",
+  "skinTheme": "shaolin_songshan",
+  "worldWidthM": 116.0,
+  "worldDepthM": 96.0,
+  "biome": {
+    "climate": "mountain",
+    "weatherDefault": "clear",
+    "windStrength": 0.48,
+    "windAngleRad": 0.34,
+    "dayNightBias": "golden_dawn",
+    "skyTintDay": "#cfe4f2",
+    "skyTintDusk": "#d9825b",
+    "skyTintNight": "#162138",
+    "waterKind": "stream",
+    "waterTintShallow": "#88e2d7",
+    "waterTintDeep": "#0a4e6b",
+    "wildlife": [
+      {
+        "kind": "bird",
+        "count": 4
+      }
+    ]
+  },
+  "groundRepeatM": 5.5,
+  "waterSurfaceY": -0.35,
+  "elevationRegions": [
+    {
+      "id": "flat_monastery_ground",
+      "minX": 0,
+      "maxX": 116.0,
+      "minZ": 0,
+      "maxZ": 96.0,
+      "elevationM": 0.0,
+      "surface": "grass",
+      "walkable": true
+    }
+  ],
+  "surfacePatches": [
+    {
+      "id": "monastery_courtyard",
+      "minX": 26.5,
+      "maxX": 85.5,
+      "minZ": 30.0,
+      "maxZ": 80.0,
+      "surface": "flagstone"
+    },
+    {
+      "id": "thap_bat_arena",
+      "minX": 70.0,
+      "maxX": 86.0,
+      "minZ": 8.0,
+      "maxZ": 24.0,
+      "surface": "flagstone"
+    },
+    {
+      "id": "tang_xa_court",
+      "minX": 85.5,
+      "maxX": 111.5,
+      "minZ": 30.0,
+      "maxZ": 70.0,
+      "surface": "flagstone"
+    }
+  ],
+  "stairs": [],
+  "streams": [],
+  "bridges": [],
+  "buildings": [
+    {
+      "id": "Gate_SonMon",
+      "model": "tl_son_mon_gate.glb",
+      "wx": 56.0,
+      "wy": 0.0,
+      "wz": 80.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Gate_NorthRear",
+      "model": "tl_temple_gate_arch.glb",
+      "wx": 56.0,
+      "wy": 0.0,
+      "wz": 30.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Gate_EastWing",
+      "model": "tl_temple_gate_arch.glb",
+      "wx": 85.5,
+      "wy": 0.0,
+      "wz": 54.0,
+      "rotY": -1.5708,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Hall_DaiHungBaoDien",
+      "model": "tl_dai_hung_bao_dien.glb",
+      "wx": 56.0,
+      "wy": 0.0,
+      "wz": 54.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Tower_ChungLau",
+      "model": "tl_bell_drum_tower.glb",
+      "wx": 35.0,
+      "wy": 0.0,
+      "wz": 73.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Tower_CoLau",
+      "model": "tl_bell_drum_tower.glb",
+      "wx": 77.0,
+      "wy": 0.0,
+      "wz": 73.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Hall_DatMaDuong",
+      "model": "tl_duong_vien_hall.glb",
+      "wx": 34.5,
+      "wy": 0.0,
+      "wz": 36.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Hall_LaHanDuong",
+      "model": "tl_duong_vien_hall.glb",
+      "wx": 47.5,
+      "wy": 0.0,
+      "wz": 36.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Pagoda_TangKinhCac",
+      "model": "tl_tang_kinh_cac.glb",
+      "wx": 64.0,
+      "wy": 0.0,
+      "wz": 36.5,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Hall_GioiLuatVien",
+      "model": "tl_duong_vien_hall.glb",
+      "wx": 77.0,
+      "wy": 0.0,
+      "wz": 36.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "DatMaDong_Arch",
+      "model": "tl_dat_ma_dong_arch.glb",
+      "wx": 34.0,
+      "wy": 0.0,
+      "wz": 11.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "TangXa_North",
+      "model": "tl_tang_xa_wing.glb",
+      "wx": 101.5,
+      "wy": 0.0,
+      "wz": 36.5,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "TangXa_WestArm",
+      "model": "tl_tang_xa_wing.glb",
+      "wx": 91.0,
+      "wy": 0.0,
+      "wz": 43.5,
+      "rotY": 1.5708,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "TangXa_EastArm",
+      "model": "tl_tang_xa_wing.glb",
+      "wx": 107.5,
+      "wy": 0.0,
+      "wz": 50.0,
+      "rotY": -1.5708,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Bep_TraiDuong",
+      "model": "tl_bep_trai_duong.glb",
+      "wx": 99.5,
+      "wy": 0.0,
+      "wz": 64.0,
+      "rotY": 3.1416,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    }
+  ],
+  "walls": [
+    {
+      "id": "Corner_NW",
+      "model": "tl_temple_corner_pillar.glb",
+      "wx": 26.5,
+      "wy": 0.0,
+      "wz": 30.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Corner_NE",
+      "model": "tl_temple_corner_pillar.glb",
+      "wx": 85.5,
+      "wy": 0.0,
+      "wz": 30.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Corner_SW",
+      "model": "tl_temple_corner_pillar.glb",
+      "wx": 26.5,
+      "wy": 0.0,
+      "wz": 80.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Corner_SE",
+      "model": "tl_temple_corner_pillar.glb",
+      "wx": 85.5,
+      "wy": 0.0,
+      "wz": 80.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Corner_EW_NE",
+      "model": "tl_temple_corner_pillar.glb",
+      "wx": 111.5,
+      "wy": 0.0,
+      "wz": 30.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Corner_EW_SE",
+      "model": "tl_temple_corner_pillar.glb",
+      "wx": 111.5,
+      "wy": 0.0,
+      "wz": 70.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Corner_EW_SW_Tee",
+      "model": "tl_temple_corner_pillar.glb",
+      "wx": 85.5,
+      "wy": 0.0,
+      "wz": 70.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Wall_S_0",
+      "model": "tl_temple_wall_seg.glb",
+      "wx": 31.0,
+      "wy": 0.0,
+      "wz": 80.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Wall_S_1",
+      "model": "tl_temple_wall_seg.glb",
+      "wx": 39.0,
+      "wy": 0.0,
+      "wz": 80.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Wall_S_2",
+      "model": "tl_temple_wall_seg.glb",
+      "wx": 47.0,
+      "wy": 0.0,
+      "wz": 80.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Wall_S_3",
+      "model": "tl_temple_wall_seg.glb",
+      "wx": 65.0,
+      "wy": 0.0,
+      "wz": 80.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Wall_S_4",
+      "model": "tl_temple_wall_seg.glb",
+      "wx": 73.0,
+      "wy": 0.0,
+      "wz": 80.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Wall_S_5",
+      "model": "tl_temple_wall_seg.glb",
+      "wx": 81.0,
+      "wy": 0.0,
+      "wz": 80.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Wall_N_0",
+      "model": "tl_temple_wall_seg.glb",
+      "wx": 31.0,
+      "wy": 0.0,
+      "wz": 30.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Wall_N_1",
+      "model": "tl_temple_wall_seg.glb",
+      "wx": 39.0,
+      "wy": 0.0,
+      "wz": 30.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Wall_N_2",
+      "model": "tl_temple_wall_short.glb",
+      "wx": 45.5,
+      "wy": 0.0,
+      "wz": 30.0,
+      "rotY": 0.0,
+      "scaleX": 1.25,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Wall_N_3",
+      "model": "tl_temple_wall_short.glb",
+      "wx": 50.5,
+      "wy": 0.0,
+      "wz": 30.0,
+      "rotY": 0.0,
+      "scaleX": 1.25,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Wall_N_4",
+      "model": "tl_temple_wall_short.glb",
+      "wx": 61.5,
+      "wy": 0.0,
+      "wz": 30.0,
+      "rotY": 0.0,
+      "scaleX": 1.25,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Wall_N_5",
+      "model": "tl_temple_wall_short.glb",
+      "wx": 66.5,
+      "wy": 0.0,
+      "wz": 30.0,
+      "rotY": 0.0,
+      "scaleX": 1.25,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Wall_N_6",
+      "model": "tl_temple_wall_seg.glb",
+      "wx": 73.0,
+      "wy": 0.0,
+      "wz": 30.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Wall_N_7",
+      "model": "tl_temple_wall_seg.glb",
+      "wx": 81.0,
+      "wy": 0.0,
+      "wz": 30.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Wall_W_0",
+      "model": "tl_temple_wall_seg.glb",
+      "wx": 26.5,
+      "wy": 0.0,
+      "wz": 34.5,
+      "rotY": 1.5708,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Wall_W_1",
+      "model": "tl_temple_wall_seg.glb",
+      "wx": 26.5,
+      "wy": 0.0,
+      "wz": 42.5,
+      "rotY": 1.5708,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Wall_W_2",
+      "model": "tl_temple_wall_seg.glb",
+      "wx": 26.5,
+      "wy": 0.0,
+      "wz": 50.5,
+      "rotY": 1.5708,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Wall_W_3",
+      "model": "tl_temple_wall_seg.glb",
+      "wx": 26.5,
+      "wy": 0.0,
+      "wz": 58.5,
+      "rotY": 1.5708,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Wall_W_4",
+      "model": "tl_temple_wall_seg.glb",
+      "wx": 26.5,
+      "wy": 0.0,
+      "wz": 66.5,
+      "rotY": 1.5708,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Wall_W_5",
+      "model": "tl_temple_wall_short.glb",
+      "wx": 26.5,
+      "wy": 0.0,
+      "wz": 72.5,
+      "rotY": 1.5708,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Wall_W_6",
+      "model": "tl_temple_wall_short.glb",
+      "wx": 26.5,
+      "wy": 0.0,
+      "wz": 77.0,
+      "rotY": 1.5708,
+      "scaleX": 1.25,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Wall_E_0",
+      "model": "tl_temple_wall_seg.glb",
+      "wx": 85.5,
+      "wy": 0.0,
+      "wz": 34.5,
+      "rotY": -1.5708,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Wall_E_1",
+      "model": "tl_temple_wall_seg.glb",
+      "wx": 85.5,
+      "wy": 0.0,
+      "wz": 42.5,
+      "rotY": -1.5708,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Wall_E_2",
+      "model": "tl_temple_wall_short.glb",
+      "wx": 85.5,
+      "wy": 0.0,
+      "wz": 48.75,
+      "rotY": -1.5708,
+      "scaleX": 1.125,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Wall_E_3",
+      "model": "tl_temple_wall_seg.glb",
+      "wx": 85.5,
+      "wy": 0.0,
+      "wz": 61.0,
+      "rotY": -1.5708,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Wall_E_4",
+      "model": "tl_temple_wall_short.glb",
+      "wx": 85.5,
+      "wy": 0.0,
+      "wz": 67.25,
+      "rotY": -1.5708,
+      "scaleX": 1.125,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Wall_E_5",
+      "model": "tl_temple_wall_short.glb",
+      "wx": 85.5,
+      "wy": 0.0,
+      "wz": 72.25,
+      "rotY": -1.5708,
+      "scaleX": 0.875,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Wall_E_6",
+      "model": "tl_temple_wall_seg.glb",
+      "wx": 85.5,
+      "wy": 0.0,
+      "wz": 76.75,
+      "rotY": -1.5708,
+      "scaleX": 0.6875,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Wall_EW_N_0",
+      "model": "tl_temple_wall_seg.glb",
+      "wx": 90.0,
+      "wy": 0.0,
+      "wz": 30.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Wall_EW_N_1",
+      "model": "tl_temple_wall_seg.glb",
+      "wx": 98.0,
+      "wy": 0.0,
+      "wz": 30.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Wall_EW_N_2",
+      "model": "tl_temple_wall_seg.glb",
+      "wx": 106.5,
+      "wy": 0.0,
+      "wz": 30.0,
+      "rotY": 0.0,
+      "scaleX": 1.125,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Wall_EW_S_0",
+      "model": "tl_temple_wall_seg.glb",
+      "wx": 90.0,
+      "wy": 0.0,
+      "wz": 70.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Wall_EW_S_1",
+      "model": "tl_temple_wall_seg.glb",
+      "wx": 98.0,
+      "wy": 0.0,
+      "wz": 70.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Wall_EW_S_2",
+      "model": "tl_temple_wall_seg.glb",
+      "wx": 106.5,
+      "wy": 0.0,
+      "wz": 70.0,
+      "rotY": 0.0,
+      "scaleX": 1.125,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Wall_EW_E_0",
+      "model": "tl_temple_wall_seg.glb",
+      "wx": 111.5,
+      "wy": 0.0,
+      "wz": 34.5,
+      "rotY": -1.5708,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Wall_EW_E_1",
+      "model": "tl_temple_wall_seg.glb",
+      "wx": 111.5,
+      "wy": 0.0,
+      "wz": 42.5,
+      "rotY": -1.5708,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Wall_EW_E_2",
+      "model": "tl_temple_wall_seg.glb",
+      "wx": 111.5,
+      "wy": 0.0,
+      "wz": 50.5,
+      "rotY": -1.5708,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Wall_EW_E_3",
+      "model": "tl_temple_wall_seg.glb",
+      "wx": 111.5,
+      "wy": 0.0,
+      "wz": 58.5,
+      "rotY": -1.5708,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "Wall_EW_E_4",
+      "model": "tl_temple_wall_seg.glb",
+      "wx": 111.5,
+      "wy": 0.0,
+      "wz": 66.0,
+      "rotY": -1.5708,
+      "scaleX": 0.875,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    }
+  ],
+  "props": [
+    {
+      "id": "Censer_DaiLuHuong",
+      "model": "tl_incense_burner.glb",
+      "wx": 56.0,
+      "wy": 0.0,
+      "wz": 64.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "MocNhan_W_1",
+      "model": "tl_moc_nhan_dummy.glb",
+      "wx": 35.5,
+      "wy": 0.0,
+      "wz": 55.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "MocNhan_W_2",
+      "model": "tl_moc_nhan_dummy.glb",
+      "wx": 35.5,
+      "wy": 0.0,
+      "wz": 61.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "MocNhan_W_3",
+      "model": "tl_moc_nhan_dummy.glb",
+      "wx": 40.5,
+      "wy": 0.0,
+      "wz": 55.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "MocNhan_W_4",
+      "model": "tl_moc_nhan_dummy.glb",
+      "wx": 40.5,
+      "wy": 0.0,
+      "wz": 61.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "WeaponRack_W",
+      "model": "dtd_weapon_rack.glb",
+      "wx": 31.5,
+      "wy": 0.0,
+      "wz": 58.0,
+      "rotY": 1.5708,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "MocNhan_E_1",
+      "model": "tl_moc_nhan_dummy.glb",
+      "wx": 69.5,
+      "wy": 0.0,
+      "wz": 55.0,
+      "rotY": 3.1416,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "MocNhan_E_2",
+      "model": "tl_moc_nhan_dummy.glb",
+      "wx": 69.5,
+      "wy": 0.0,
+      "wz": 61.0,
+      "rotY": 3.1416,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "MocNhan_E_3",
+      "model": "tl_moc_nhan_dummy.glb",
+      "wx": 74.5,
+      "wy": 0.0,
+      "wz": 55.0,
+      "rotY": 3.1416,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "MocNhan_E_4",
+      "model": "tl_moc_nhan_dummy.glb",
+      "wx": 74.5,
+      "wy": 0.0,
+      "wz": 61.0,
+      "rotY": 3.1416,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "WeaponRack_E",
+      "model": "dtd_weapon_rack.glb",
+      "wx": 79.5,
+      "wy": 0.0,
+      "wz": 61.0,
+      "rotY": -1.5708,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "TrainingProps_W",
+      "model": "cm_martial_training_props.glb",
+      "wx": 31.5,
+      "wy": 0.0,
+      "wz": 63.0,
+      "rotY": 1.5708,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "StrikingPost_E",
+      "model": "dtd_striking_post.glb",
+      "wx": 79.5,
+      "wy": 0.0,
+      "wz": 65.0,
+      "rotY": -1.5708,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "StoneBench_Court_W",
+      "model": "gh_stone_bench.glb",
+      "wx": 46.0,
+      "wy": 0.0,
+      "wz": 69.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "StoneBench_Court_E",
+      "model": "gh_stone_bench.glb",
+      "wx": 66.0,
+      "wy": 0.0,
+      "wz": 69.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "OreNode_HauSon_Metal",
+      "model": "dtd_ore_vein_outcrop.glb",
+      "wx": 43.5,
+      "wy": 0.0,
+      "wz": 13.5,
+      "rotY": 0.2618,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "CliffWall_DatMa_NW",
+      "model": "dtd_cliff_wall_mid.glb",
+      "wx": 21.2,
+      "wy": 0.0,
+      "wz": 3.8,
+      "rotY": 0.2094,
+      "scaleX": 0.88,
+      "scaleY": 0.92,
+      "scaleZ": 0.88
+    },
+    {
+      "id": "CliffWall_DatMa_N",
+      "model": "dtd_cliff_wall_mid.glb",
+      "wx": 34.0,
+      "wy": 0.0,
+      "wz": 2.4,
+      "rotY": -0.0698,
+      "scaleX": 1.05,
+      "scaleY": 1.05,
+      "scaleZ": 0.95
+    },
+    {
+      "id": "CliffWall_DatMa_NE",
+      "model": "dtd_cliff_wall_mid.glb",
+      "wx": 45.5,
+      "wy": 0.0,
+      "wz": 3.4,
+      "rotY": -0.2443,
+      "scaleX": 0.92,
+      "scaleY": 0.95,
+      "scaleZ": 0.9
+    },
+    {
+      "id": "CliffLedge_DatMa_W",
+      "model": "dtd_cliff_ledge_low.glb",
+      "wx": 24.5,
+      "wy": 0.0,
+      "wz": 10.8,
+      "rotY": 0.3491,
+      "scaleX": 0.82,
+      "scaleY": 0.9,
+      "scaleZ": 0.82
+    },
+    {
+      "id": "CliffWall_DatMa_E",
+      "model": "dtd_coastal_boulder_a.glb",
+      "wx": 47.8,
+      "wy": 0.0,
+      "wz": 9.5,
+      "rotY": -0.3142,
+      "scaleX": 0.78,
+      "scaleY": 0.92,
+      "scaleZ": 0.78
+    },
+    {
+      "id": "Boulder_HauSon_L0",
+      "model": "dtd_coastal_boulder_a.glb",
+      "wx": 48.5,
+      "wy": 0.0,
+      "wz": 26.2,
+      "rotY": 0.3142,
+      "scaleX": 0.76,
+      "scaleY": 0.78,
+      "scaleZ": 0.76
+    },
+    {
+      "id": "Boulder_HauSon_R0",
+      "model": "dtd_coastal_boulder_b.glb",
+      "wx": 63.5,
+      "wy": 0.0,
+      "wz": 26.2,
+      "rotY": -0.2793,
+      "scaleX": 0.76,
+      "scaleY": 0.76,
+      "scaleZ": 0.76
+    },
+    {
+      "id": "Boulder_HauSon_L1",
+      "model": "dtd_coastal_boulder_b.glb",
+      "wx": 37.8,
+      "wy": 0.0,
+      "wz": 20.8,
+      "rotY": 0.4189,
+      "scaleX": 0.74,
+      "scaleY": 0.74,
+      "scaleZ": 0.74
+    },
+    {
+      "id": "Boulder_HauSon_R1",
+      "model": "dtd_coastal_boulder_a.glb",
+      "wx": 64.4,
+      "wy": 0.0,
+      "wz": 22.8,
+      "rotY": -0.384,
+      "scaleX": 0.56,
+      "scaleY": 0.7,
+      "scaleZ": 0.56
+    },
+    {
+      "id": "Ledge_DatMa_S",
+      "model": "dtd_cliff_ledge_low.glb",
+      "wx": 30.8,
+      "wy": 0.0,
+      "wz": 22.2,
+      "rotY": 0.2094,
+      "scaleX": 0.85,
+      "scaleY": 0.85,
+      "scaleZ": 0.85
+    },
+    {
+      "id": "ForkIsland_Censer",
+      "model": "tl_incense_burner.glb",
+      "wx": 56.0,
+      "wy": 0.0,
+      "wz": 22.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "ForkIsland_Stele",
+      "model": "gh_sword_stele.glb",
+      "wx": 56.0,
+      "wy": 0.0,
+      "wz": 20.2,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "ForkIsland_Ledge_S",
+      "model": "dtd_cliff_ledge_low.glb",
+      "wx": 60.8,
+      "wy": 0.0,
+      "wz": 19.4,
+      "rotY": -0.2094,
+      "scaleX": 0.7,
+      "scaleY": 0.72,
+      "scaleZ": 0.7
+    },
+    {
+      "id": "ForkIsland_Cliff_Center",
+      "model": "dtd_cliff_wall_mid.glb",
+      "wx": 56.6,
+      "wy": 0.0,
+      "wz": 13.4,
+      "rotY": 0.0349,
+      "scaleX": 0.56,
+      "scaleY": 0.78,
+      "scaleZ": 0.58
+    },
+    {
+      "id": "ForkIsland_Boulder_W",
+      "model": "dtd_coastal_boulder_a.glb",
+      "wx": 51.2,
+      "wy": 0.0,
+      "wz": 17.5,
+      "rotY": 0.3142,
+      "scaleX": 0.68,
+      "scaleY": 0.82,
+      "scaleZ": 0.68
+    },
+    {
+      "id": "ForkIsland_Boulder_E",
+      "model": "dtd_coastal_boulder_b.glb",
+      "wx": 62.6,
+      "wy": 0.0,
+      "wz": 16.2,
+      "rotY": -0.3142,
+      "scaleX": 0.68,
+      "scaleY": 0.82,
+      "scaleZ": 0.68
+    },
+    {
+      "id": "ForkIsland_Boulder_N",
+      "model": "dtd_coastal_boulder_a.glb",
+      "wx": 56.0,
+      "wy": 0.0,
+      "wz": 9.2,
+      "rotY": 0.2094,
+      "scaleX": 0.66,
+      "scaleY": 0.72,
+      "scaleZ": 0.66
+    },
+    {
+      "id": "ArenaBorder_SW_Boulder",
+      "model": "dtd_coastal_boulder_a.glb",
+      "wx": 67.6,
+      "wy": 0.0,
+      "wz": 23.2,
+      "rotY": 0.2443,
+      "scaleX": 0.44,
+      "scaleY": 0.52,
+      "scaleZ": 0.44
+    },
+    {
+      "id": "ArenaBorder_S_LedgeW",
+      "model": "dtd_cliff_ledge_low.glb",
+      "wx": 73.6,
+      "wy": 0.0,
+      "wz": 24.8,
+      "rotY": -0.0873,
+      "scaleX": 0.6,
+      "scaleY": 0.38,
+      "scaleZ": 0.48
+    },
+    {
+      "id": "ArenaBorder_S_LedgeE",
+      "model": "dtd_cliff_ledge_low.glb",
+      "wx": 82.4,
+      "wy": 0.0,
+      "wz": 24.8,
+      "rotY": 0.1047,
+      "scaleX": 0.6,
+      "scaleY": 0.38,
+      "scaleZ": 0.48
+    },
+    {
+      "id": "ArenaBorder_SE_Boulder",
+      "model": "dtd_coastal_boulder_b.glb",
+      "wx": 88.8,
+      "wy": 0.0,
+      "wz": 23.4,
+      "rotY": -0.3491,
+      "scaleX": 0.6,
+      "scaleY": 0.6,
+      "scaleZ": 0.6
+    },
+    {
+      "id": "ArenaBorder_NW_Boulder",
+      "model": "dtd_coastal_boulder_b.glb",
+      "wx": 68.1,
+      "wy": 0.0,
+      "wz": 10.2,
+      "rotY": 0.3142,
+      "scaleX": 0.62,
+      "scaleY": 0.62,
+      "scaleZ": 0.62
+    },
+    {
+      "id": "ArenaBorder_N_Ledge",
+      "model": "dtd_cliff_ledge_low.glb",
+      "wx": 78.0,
+      "wy": 0.0,
+      "wz": 6.0,
+      "rotY": 0.0698,
+      "scaleX": 0.78,
+      "scaleY": 0.64,
+      "scaleZ": 0.68
+    },
+    {
+      "id": "ArenaBorder_E_Ledge",
+      "model": "dtd_cliff_ledge_low.glb",
+      "wx": 87.5,
+      "wy": 0.0,
+      "wz": 16.0,
+      "rotY": -1.5359,
+      "scaleX": 0.68,
+      "scaleY": 0.42,
+      "scaleZ": 0.52
+    },
+    {
+      "id": "ArenaBorder_NE_Boulder",
+      "model": "dtd_coastal_boulder_a.glb",
+      "wx": 88.2,
+      "wy": 0.0,
+      "wz": 9.2,
+      "rotY": -0.2443,
+      "scaleX": 0.6,
+      "scaleY": 0.6,
+      "scaleZ": 0.6
+    },
+    {
+      "id": "TraiDuong_TeaTable",
+      "model": "gh_tea_table_set.glb",
+      "wx": 101.5,
+      "wy": 0.0,
+      "wz": 54.5,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "TraiDuong_Bench_1",
+      "model": "gh_stone_bench.glb",
+      "wx": 96.5,
+      "wy": 0.0,
+      "wz": 50.0,
+      "rotY": 1.5708,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "TraiDuong_Jars",
+      "model": "gh_barrel_jars_cluster.glb",
+      "wx": 94.2,
+      "wy": 0.0,
+      "wz": 62.5,
+      "rotY": 0.3491,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "TraiDuong_WineHerb",
+      "model": "cm_wine_jars_and_herb_racks.glb",
+      "wx": 105.6,
+      "wy": 0.0,
+      "wz": 63.2,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "TraiDuong_DryingRack",
+      "model": "gh_drying_rack.glb",
+      "wx": 104.8,
+      "wy": 0.0,
+      "wz": 58.5,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0
+    },
+    {
+      "id": "CliffRim_N_0",
+      "model": "dtd_cliff_wall_mid.glb",
+      "wx": 9.5,
+      "wy": 0.0,
+      "wz": 1.8,
+      "rotY": 0.1396,
+      "scaleX": 0.98,
+      "scaleY": 0.98,
+      "scaleZ": 0.98
+    },
+    {
+      "id": "CliffRim_N_1",
+      "model": "dtd_cliff_wall_mid.glb",
+      "wx": 57.5,
+      "wy": 0.0,
+      "wz": 0.8,
+      "rotY": -0.0698,
+      "scaleX": 0.92,
+      "scaleY": 0.92,
+      "scaleZ": 0.92
+    },
+    {
+      "id": "CliffRim_N_ArenaW",
+      "model": "dtd_cliff_wall_mid.glb",
+      "wx": 70.5,
+      "wy": 0.0,
+      "wz": 0.2,
+      "rotY": -0.0349,
+      "scaleX": 0.9,
+      "scaleY": 0.9,
+      "scaleZ": 0.9
+    },
+    {
+      "id": "CliffRim_N_ArenaE",
+      "model": "dtd_cliff_wall_mid.glb",
+      "wx": 85.5,
+      "wy": 0.0,
+      "wz": 0.4,
+      "rotY": 0.0349,
+      "scaleX": 0.9,
+      "scaleY": 0.9,
+      "scaleZ": 0.9
+    },
+    {
+      "id": "CliffRim_N_ArenaNE",
+      "model": "dtd_coastal_boulder_a.glb",
+      "wx": 94.2,
+      "wy": 0.0,
+      "wz": 1.5,
+      "rotY": -0.1745,
+      "scaleX": 0.88,
+      "scaleY": 0.88,
+      "scaleZ": 0.88
+    },
+    {
+      "id": "CliffRim_N_2",
+      "model": "dtd_cliff_wall_mid.glb",
+      "wx": 102.5,
+      "wy": 0.0,
+      "wz": 1.2,
+      "rotY": -0.1396,
+      "scaleX": 0.9,
+      "scaleY": 0.9,
+      "scaleZ": 0.9
+    },
+    {
+      "id": "CliffRim_NE_RidgeMid",
+      "model": "dtd_cliff_wall_mid.glb",
+      "wx": 102.5,
+      "wy": 0.0,
+      "wz": 13.8,
+      "rotY": -0.2443,
+      "scaleX": 0.82,
+      "scaleY": 0.82,
+      "scaleZ": 0.82
+    },
+    {
+      "id": "CliffRim_NE_RidgeSeal",
+      "model": "dtd_coastal_boulder_b.glb",
+      "wx": 111.5,
+      "wy": 0.0,
+      "wz": 13.5,
+      "rotY": -0.4189,
+      "scaleX": 0.82,
+      "scaleY": 0.82,
+      "scaleZ": 0.82
+    },
+    {
+      "id": "CliffRim_NE_Ledge",
+      "model": "dtd_cliff_ledge_low.glb",
+      "wx": 94.2,
+      "wy": 0.0,
+      "wz": 12.2,
+      "rotY": -0.3142,
+      "scaleX": 0.82,
+      "scaleY": 0.82,
+      "scaleZ": 0.82
+    },
+    {
+      "id": "CliffRim_NE_Block",
+      "model": "dtd_coastal_boulder_a.glb",
+      "wx": 106.2,
+      "wy": 0.0,
+      "wz": 20.5,
+      "rotY": -1.1519,
+      "scaleX": 0.82,
+      "scaleY": 0.82,
+      "scaleZ": 0.82
+    },
+    {
+      "id": "CliffRim_NE_CornerSeal",
+      "model": "dtd_cliff_ledge_low.glb",
+      "wx": 114.6,
+      "wy": 0.0,
+      "wz": 19.6,
+      "rotY": -1.4661,
+      "scaleX": 0.8,
+      "scaleY": 0.8,
+      "scaleZ": 0.8
+    },
+    {
+      "id": "CliffRim_E_0",
+      "model": "dtd_cliff_ledge_low.glb",
+      "wx": 114.6,
+      "wy": 0.0,
+      "wz": 24.5,
+      "rotY": -1.4312,
+      "scaleX": 0.88,
+      "scaleY": 0.88,
+      "scaleZ": 0.88
+    },
+    {
+      "id": "CliffRim_E_NESeal",
+      "model": "dtd_coastal_boulder_b.glb",
+      "wx": 114.4,
+      "wy": 0.0,
+      "wz": 32.5,
+      "rotY": -1.5359,
+      "scaleX": 0.84,
+      "scaleY": 0.84,
+      "scaleZ": 0.84
+    },
+    {
+      "id": "CliffRim_E_MidN",
+      "model": "dtd_cliff_ledge_low.glb",
+      "wx": 114.6,
+      "wy": 0.0,
+      "wz": 40.2,
+      "rotY": -1.501,
+      "scaleX": 0.88,
+      "scaleY": 0.88,
+      "scaleZ": 0.88
+    },
+    {
+      "id": "CliffRim_E_Edge2",
+      "model": "dtd_cliff_ledge_low.glb",
+      "wx": 114.2,
+      "wy": 0.0,
+      "wz": 46.8,
+      "rotY": -1.5359,
+      "scaleX": 0.84,
+      "scaleY": 0.84,
+      "scaleZ": 0.84
+    },
+    {
+      "id": "CliffRim_E_MidS",
+      "model": "dtd_cliff_ledge_low.glb",
+      "wx": 114.6,
+      "wy": 0.0,
+      "wz": 53.8,
+      "rotY": -1.501,
+      "scaleX": 0.88,
+      "scaleY": 0.88,
+      "scaleZ": 0.88
+    },
+    {
+      "id": "CliffRim_E_1",
+      "model": "dtd_cliff_ledge_low.glb",
+      "wx": 114.4,
+      "wy": 0.0,
+      "wz": 61.4,
+      "rotY": -1.5708,
+      "scaleX": 0.88,
+      "scaleY": 0.88,
+      "scaleZ": 0.88
+    },
+    {
+      "id": "CliffRim_E_S2",
+      "model": "dtd_cliff_wall_mid.glb",
+      "wx": 115.2,
+      "wy": 0.0,
+      "wz": 69.5,
+      "rotY": -1.5708,
+      "scaleX": 0.84,
+      "scaleY": 0.84,
+      "scaleZ": 0.84
+    },
+    {
+      "id": "CliffRim_SE_0",
+      "model": "dtd_cliff_wall_mid.glb",
+      "wx": 104.2,
+      "wy": 0.0,
+      "wz": 77.8,
+      "rotY": 0.0698,
+      "scaleX": 0.84,
+      "scaleY": 0.84,
+      "scaleZ": 0.84
+    },
+    {
+      "id": "CliffRim_SE_1",
+      "model": "dtd_coastal_boulder_a.glb",
+      "wx": 93.5,
+      "wy": 0.0,
+      "wz": 77.8,
+      "rotY": -0.3142,
+      "scaleX": 0.84,
+      "scaleY": 0.84,
+      "scaleZ": 0.84
+    },
+    {
+      "id": "CliffRim_W_0",
+      "model": "dtd_coastal_boulder_a.glb",
+      "wx": 1.5,
+      "wy": 0.0,
+      "wz": 59.5,
+      "rotY": 1.5359,
+      "scaleX": 0.9,
+      "scaleY": 0.9,
+      "scaleZ": 0.9
+    },
+    {
+      "id": "CliffRim_W_1",
+      "model": "dtd_coastal_boulder_b.glb",
+      "wx": 1.8,
+      "wy": 0.0,
+      "wz": 75.5,
+      "rotY": 1.2566,
+      "scaleX": 0.9,
+      "scaleY": 0.9,
+      "scaleZ": 0.9
+    },
+    {
+      "id": "CliffRim_SW_0",
+      "model": "dtd_cliff_ledge_low.glb",
+      "wx": 13.8,
+      "wy": 0.0,
+      "wz": 78.2,
+      "rotY": 0.2094,
+      "scaleX": 0.88,
+      "scaleY": 0.88,
+      "scaleZ": 0.88
+    },
+    {
+      "id": "CliffRim_SW_1",
+      "model": "dtd_coastal_boulder_a.glb",
+      "wx": 19.2,
+      "wy": 0.0,
+      "wz": 68.0,
+      "rotY": 0.3142,
+      "scaleX": 0.68,
+      "scaleY": 0.68,
+      "scaleZ": 0.68
+    },
+    {
+      "id": "CliffRim_W_WallMid",
+      "model": "dtd_cliff_wall_mid.glb",
+      "wx": 9.5,
+      "wy": 0.0,
+      "wz": 64.5,
+      "rotY": 0.2793,
+      "scaleX": 0.82,
+      "scaleY": 0.82,
+      "scaleZ": 0.82
+    },
+    {
+      "id": "Boulder_WallW_0",
+      "model": "dtd_coastal_boulder_a.glb",
+      "wx": 22.2,
+      "wy": 0.0,
+      "wz": 42.0,
+      "rotY": 0.3491,
+      "scaleX": 0.85,
+      "scaleY": 0.85,
+      "scaleZ": 0.85
+    },
+    {
+      "id": "Boulder_WallW_1",
+      "model": "dtd_coastal_boulder_b.glb",
+      "wx": 22.0,
+      "wy": 0.0,
+      "wz": 56.0,
+      "rotY": -0.5585,
+      "scaleX": 0.85,
+      "scaleY": 0.85,
+      "scaleZ": 0.85
+    },
+    {
+      "id": "Boulder_WallW_2",
+      "model": "dtd_cliff_ledge_low.glb",
+      "wx": 15.5,
+      "wy": 0.0,
+      "wz": 45.5,
+      "rotY": 0.733,
+      "scaleX": 0.88,
+      "scaleY": 0.88,
+      "scaleZ": 0.88
+    },
+    {
+      "id": "Boulder_SW_0",
+      "model": "dtd_coastal_boulder_a.glb",
+      "wx": 7.6,
+      "wy": 0.0,
+      "wz": 73.6,
+      "rotY": 0.2793,
+      "scaleX": 0.74,
+      "scaleY": 0.74,
+      "scaleZ": 0.74
+    },
+    {
+      "id": "Boulder_SW_1",
+      "model": "dtd_coastal_boulder_b.glb",
+      "wx": 22.8,
+      "wy": 0.0,
+      "wz": 78.2,
+      "rotY": -0.2793,
+      "scaleX": 0.78,
+      "scaleY": 0.78,
+      "scaleZ": 0.78
+    },
+    {
+      "id": "Boulder_SE_0",
+      "model": "dtd_coastal_boulder_b.glb",
+      "wx": 111.8,
+      "wy": 0.0,
+      "wz": 76.5,
+      "rotY": -0.3142,
+      "scaleX": 0.8,
+      "scaleY": 0.8,
+      "scaleZ": 0.8
+    },
+    {
+      "id": "Boulder_NE_0",
+      "model": "dtd_coastal_boulder_a.glb",
+      "wx": 101.2,
+      "wy": 0.0,
+      "wz": 24.5,
+      "rotY": 0.4189,
+      "scaleX": 0.82,
+      "scaleY": 0.82,
+      "scaleZ": 0.82
+    }
+  ],
+  "fences": [],
+  "lanterns": [
+    {
+      "id": "ArenaLantern_0",
+      "model": "cm_stone_lantern_post.glb",
+      "wx": 69.8,
+      "wy": 0.0,
+      "wz": 24.4,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0,
+      "emitsGlow": {
+        "color": "#ffbc62",
+        "intensity": 5.2,
+        "radiusM": 14.0,
+        "offsetY": 1.6
+      }
+    },
+    {
+      "id": "ArenaLantern_1",
+      "model": "cm_stone_lantern_post.glb",
+      "wx": 86.8,
+      "wy": 0.0,
+      "wz": 24.6,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0,
+      "emitsGlow": {
+        "color": "#ffbc62",
+        "intensity": 5.2,
+        "radiusM": 14.0,
+        "offsetY": 1.6
+      }
+    },
+    {
+      "id": "ArenaLantern_2",
+      "model": "cm_stone_lantern_post.glb",
+      "wx": 69.0,
+      "wy": 0.0,
+      "wz": 7.4,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0,
+      "emitsGlow": {
+        "color": "#ffbc62",
+        "intensity": 5.2,
+        "radiusM": 14.0,
+        "offsetY": 1.6
+      }
+    },
+    {
+      "id": "ArenaLantern_3",
+      "model": "cm_stone_lantern_post.glb",
+      "wx": 87.0,
+      "wy": 0.0,
+      "wz": 7.4,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0,
+      "emitsGlow": {
+        "color": "#ffbc62",
+        "intensity": 5.2,
+        "radiusM": 14.0,
+        "offsetY": 1.6
+      }
+    },
+    {
+      "id": "ArenaLantern_4",
+      "model": "cm_stone_lantern_post.glb",
+      "wx": 68.8,
+      "wy": 0.0,
+      "wz": 20.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0,
+      "emitsGlow": {
+        "color": "#ffbc62",
+        "intensity": 5.2,
+        "radiusM": 14.0,
+        "offsetY": 1.6
+      }
+    },
+    {
+      "id": "ArenaLantern_5",
+      "model": "cm_stone_lantern_post.glb",
+      "wx": 68.8,
+      "wy": 0.0,
+      "wz": 13.4,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0,
+      "emitsGlow": {
+        "color": "#ffbc62",
+        "intensity": 5.2,
+        "radiusM": 14.0,
+        "offsetY": 1.6
+      }
+    },
+    {
+      "id": "Lantern_SonMon_W",
+      "model": "cm_stone_lantern_post.glb",
+      "wx": 52.2,
+      "wy": 0.0,
+      "wz": 84.6,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0,
+      "emitsGlow": {
+        "color": "#ffbc62",
+        "intensity": 5.2,
+        "radiusM": 14.0,
+        "offsetY": 1.6
+      }
+    },
+    {
+      "id": "Lantern_SonMon_E",
+      "model": "cm_stone_lantern_post.glb",
+      "wx": 59.8,
+      "wy": 0.0,
+      "wz": 84.6,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0,
+      "emitsGlow": {
+        "color": "#ffbc62",
+        "intensity": 5.2,
+        "radiusM": 14.0,
+        "offsetY": 1.6
+      }
+    },
+    {
+      "id": "Lantern_Censer_W",
+      "model": "cm_stone_lantern_post.glb",
+      "wx": 51.8,
+      "wy": 0.0,
+      "wz": 64.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0,
+      "emitsGlow": {
+        "color": "#ffbc62",
+        "intensity": 5.2,
+        "radiusM": 14.0,
+        "offsetY": 1.6
+      }
+    },
+    {
+      "id": "Lantern_Censer_E",
+      "model": "cm_stone_lantern_post.glb",
+      "wx": 60.2,
+      "wy": 0.0,
+      "wz": 64.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0,
+      "emitsGlow": {
+        "color": "#ffbc62",
+        "intensity": 5.2,
+        "radiusM": 14.0,
+        "offsetY": 1.6
+      }
+    },
+    {
+      "id": "Lantern_Main_W",
+      "model": "cm_stone_lantern_post.glb",
+      "wx": 47.5,
+      "wy": 0.0,
+      "wz": 50.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0,
+      "emitsGlow": {
+        "color": "#ffbc62",
+        "intensity": 5.2,
+        "radiusM": 14.0,
+        "offsetY": 1.6
+      }
+    },
+    {
+      "id": "Lantern_Main_E",
+      "model": "cm_stone_lantern_post.glb",
+      "wx": 64.5,
+      "wy": 0.0,
+      "wz": 50.0,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0,
+      "emitsGlow": {
+        "color": "#ffbc62",
+        "intensity": 5.2,
+        "radiusM": 14.0,
+        "offsetY": 1.6
+      }
+    },
+    {
+      "id": "Lantern_NorthGate_W",
+      "model": "cm_stone_lantern_post.glb",
+      "wx": 53.0,
+      "wy": 0.0,
+      "wz": 26.8,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0,
+      "emitsGlow": {
+        "color": "#ffbc62",
+        "intensity": 5.2,
+        "radiusM": 14.0,
+        "offsetY": 1.6
+      }
+    },
+    {
+      "id": "Lantern_NorthGate_E",
+      "model": "cm_stone_lantern_post.glb",
+      "wx": 59.0,
+      "wy": 0.0,
+      "wz": 26.8,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0,
+      "emitsGlow": {
+        "color": "#ffbc62",
+        "intensity": 5.2,
+        "radiusM": 14.0,
+        "offsetY": 1.6
+      }
+    },
+    {
+      "id": "Lantern_EastGate_N",
+      "model": "cm_stone_lantern_post.glb",
+      "wx": 87.8,
+      "wy": 0.0,
+      "wz": 51.6,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0,
+      "emitsGlow": {
+        "color": "#ffbc62",
+        "intensity": 5.2,
+        "radiusM": 14.0,
+        "offsetY": 1.6
+      }
+    },
+    {
+      "id": "Lantern_EastGate_S",
+      "model": "cm_stone_lantern_post.glb",
+      "wx": 87.8,
+      "wy": 0.0,
+      "wz": 56.4,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0,
+      "emitsGlow": {
+        "color": "#ffbc62",
+        "intensity": 5.2,
+        "radiusM": 14.0,
+        "offsetY": 1.6
+      }
+    },
+    {
+      "id": "Lantern_DatMa_W",
+      "model": "cm_stone_lantern_post.glb",
+      "wx": 31.2,
+      "wy": 0.0,
+      "wz": 15.2,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0,
+      "emitsGlow": {
+        "color": "#ffbc62",
+        "intensity": 5.2,
+        "radiusM": 14.0,
+        "offsetY": 1.6
+      }
+    },
+    {
+      "id": "Lantern_DatMa_E",
+      "model": "cm_stone_lantern_post.glb",
+      "wx": 36.8,
+      "wy": 0.0,
+      "wz": 15.2,
+      "rotY": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "scaleZ": 1.0,
+      "emitsGlow": {
+        "color": "#ffbc62",
+        "intensity": 5.2,
+        "radiusM": 14.0,
+        "offsetY": 1.6
+      }
+    }
+  ],
+  "foliage2d": [],
+  "lightBeams": [
+    {
+      "wx": 56.0,
+      "wy": 2.0,
+      "wz": 60.0,
+      "widthM": 6.0,
+      "heightM": 18.0,
+      "rotY": 0.2,
+      "tiltZ": -0.2
+    }
+  ],
+  "fogSheets": [
+    {
+      "wx": 34.0,
+      "wy": 3.5,
+      "wz": 13.0,
+      "widthM": 24.0,
+      "depthM": 10.0,
+      "opacity": 0.14
+    }
+  ]
+}

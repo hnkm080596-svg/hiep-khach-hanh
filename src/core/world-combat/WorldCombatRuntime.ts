@@ -165,10 +165,23 @@ export class WorldCombatRuntime {
   }
 
   isPlayerInCombat(): boolean {
-    if (this.hasActiveCombatEnemies() || this.satTran.controller.isActive()) return true
     const p = this.playerActor
+    if ((p?.travelDepartureImmunitySec ?? 0) > 0) return false
+    if (this.hasActiveCombatEnemies() || this.satTran.controller.isActive()) return true
     if (!p || !p.combatEntity.alive || p.isResting) return false
     return p.combatStanceRemainingSec > 0.001 || p.attackPoseRemainingSec > 0.001 || Boolean(p.activeChannel) || p.hurtFlashRemainingMs > 0
+  }
+
+  armTravelDepartureProtection(durationSec = 2.5): void {
+    const p = this.playerActor
+    if (!p) return
+    if (durationSec <= 0) {
+      p.travelDepartureImmunitySec = 0
+      return
+    }
+    p.travelDepartureImmunitySec = Math.max(p.travelDepartureImmunitySec ?? 0, durationSec)
+    p.iFrameRemainingSec = Math.max(p.iFrameRemainingSec, durationSec)
+    p.combatStanceRemainingSec = 0
   }
 
   isCurrentZoneSafeZone(): boolean { return resolvePlayerSafeRegion(this.activeZone, this.playerActor?.position) }
@@ -278,7 +291,7 @@ export class WorldCombatRuntime {
     this.syncFallbackStatsIfNeeded(playerSlice)
     const expBefore = playerSlice.combatExp
     const preKit = this.refreshKitPassivesAndCharges(player, combatSlice, false)
-    if (shouldCancelIncompatibleMidCast(player, combatSlice, this.m2Context, player.activeChannel?.skill ?? null)) this.forceCancelActiveMotion(player)
+    if (shouldCancelIncompatibleMidCast(player, combatSlice, this.m2Context, player.activeChannel?.skill ?? null, this.pendingMultiHitStages)) this.forceCancelActiveMotion(player)
     syncPlayerStatsAndTickM2({
       dtSeconds, zone, player, enemies: this.enemies, selectedTargetId: this.selectedTargetId, playerSlice, worldSlice, combatSlice,
       m2Context: this.m2Context, m2Bridge: this.m2Bridge, timedStatuses: this.timedStatuses, hitPipeline: this.hitPipeline,
@@ -326,6 +339,7 @@ export class WorldCombatRuntime {
       executeStage: (p, sk, st, aim, cg, ps, ws, t, pushPending) => this.executeSkillStage(p, sk, st, aim, cg, ps, ws, combatSlice, t, undefined, pushPending),
       onSpecialHostileProjectileHit: (proj) => handleSatTranHostileProjectileHit({ state: this.satTran, proj, player, projectiles: this.projectiles, combatSlice, nowMs, tryAvoidIncomingThreat: (t, gh) => this.tryAvoidIncomingThreat(t, gh), triggerScriptedDefeat: (src, rk, ts, cs) => this.triggerScriptedDefeat(src, rk, ts, cs), nextSeq: () => ++this.eventSeq, pushVfx: (ev) => this.pushVfx(ev), pushAudio: (id, cat, act, ts, pt) => this.pushAudio(id, cat, act, ts, pt) }),
       hasLearnedSkill: (id) => Boolean(this.m2Context?.xinfaLearnedSkillIds?.includes(id) || (this.m2Context?.xinfaSkillNodeLevels?.[id] ?? 0) > 0), resolveSkillDef: (id) => resolveV3MartialSkill(id, this.m2Context?.sectRegistry)?.combatSkillDef ?? null,
+      onContinuousChannelCastCycle: (sk) => this.pushTelemetry({ type: 'skill_cast', timestampMs: nowMs, actorId: player.id, skillId: sk.skillId, slotId: sk.slotId, inCombat: true }),
     })
     this.baguaTracker.syncBarrageSwordRecovery(player.attackPoseRemainingSec, this.pendingMultiHitStages.some((p) => p.castGroupId === this.baguaTracker.barrageCastGroupId))
     this.stepAutoCombatAndLocomotion(player, zone, preKit.activeSkills, preKit.lockedSlots, playerSlice, worldSlice, combatSlice, dtSeconds, nowMs)
@@ -672,6 +686,9 @@ export class WorldCombatRuntime {
   respawnPlayer(worldSlice: WorldSlice, combatSlice: CombatSlice, nowMs: number, emitVisualAndAudio = true): void {
     const player = this.playerActor; const zone = this.activeZone
     if (!player || !zone) return
+    if ((player.combatEntity.effectiveMaxHpReductionFraction ?? 0) > 0) {
+      this.hitPipeline.vitals.setEffectiveMaxHpReduction(player.combatEntity, 0, 'respawn')
+    }
     this.scriptedDefeatReasonKey = null; this.timedStatuses.clearTarget(player.id); this.forceCancelActiveMotion(player); resetPlayerAerialState(player); deactivateLangBaStance(this.langBaStance, player); this.defeatTelemetry.resetEncounter(); this.comboSystem.reset(); this.xinfaRuntime.reset(); this.v34Effects.reset()
     this.projectiles.reset(); this.activityBridge.resetTransientHazards(); resetWorldCombatSatTran(this.satTran, this.projectiles); this.selectedTargetId = null; this.selectedTargetAutoAcquired = false
     applyPlayerRespawnState({

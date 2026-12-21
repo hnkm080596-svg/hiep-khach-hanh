@@ -157,6 +157,7 @@ export class WorldCollisionWorld {
     this.activeZone = zone
     this.staticBoxes = zone.colliders.map((col) => ({ ...col }))
     this.dynamicColliders = []
+    this.detourCache.clear()
     if (storyFlags !== undefined) {
       this.storyFlags = { ...storyFlags }
     }

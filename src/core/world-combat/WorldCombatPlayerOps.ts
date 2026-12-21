@@ -86,6 +86,7 @@ export interface PlayerActorState extends WorldSpatialActor {
   facingLockTargetId: string | null; facingLockPoint: WorldPoint | null; facingLockRemainingSec: number
   wrongWeaponCalloutCooldownSec: number; hurtFlashRemainingMs: number
   iFrameRemainingSec: number
+  travelDepartureImmunitySec?: number
   battleStamina: number; maxBattleStamina: number; battleStaminaRegenPerSec: number; battleStaminaRegenPauseSec: number
   autoAttackStaminaCost: number
   lastEquippedWeaponKey?: WeaponQualificationKey
@@ -530,6 +531,7 @@ export function buildRestoredPlayerActorState(input: {
     facingLockTargetId: null, facingLockPoint: null, facingLockRemainingSec: 0,
     wrongWeaponCalloutCooldownSec: 0, hurtFlashRemainingMs: 0,
     iFrameRemainingSec: 0,
+    travelDepartureImmunitySec: 0,
     battleStamina: DEFAULT_MAX_BATTLE_STAMINA, maxBattleStamina: DEFAULT_MAX_BATTLE_STAMINA, battleStaminaRegenPerSec: DEFAULT_BATTLE_STAMINA_REGEN_PER_SEC,
     battleStaminaRegenPauseSec: 0, autoAttackStaminaCost: DEFAULT_AUTO_ATTACK_STAMINA_COST,
     passiveWardInitKitId: null, mountRideEnabled: true, agileSpeedBoostActive: false, cooldownBySlot: new Map(), chargesBySlot: new Map(),
@@ -568,6 +570,9 @@ export function tickPlayerTimersAndRegen(
   player.wrongWeaponCalloutCooldownSec = Math.max(0, player.wrongWeaponCalloutCooldownSec - dtSeconds)
   player.hurtFlashRemainingMs = Math.max(0, player.hurtFlashRemainingMs - dtSeconds * 1000)
   player.iFrameRemainingSec = Math.max(0, player.iFrameRemainingSec - dtSeconds)
+  if ((player.travelDepartureImmunitySec ?? 0) > 0) {
+    player.travelDepartureImmunitySec = Math.max(0, (player.travelDepartureImmunitySec ?? 0) - dtSeconds)
+  }
   player.battleStaminaRegenPauseSec = Math.max(0, player.battleStaminaRegenPauseSec - dtSeconds)
   if (player.combatEntity.alive && player.battleStaminaRegenPauseSec <= 0 && player.battleStamina < player.maxBattleStamina) {
     player.battleStamina = Math.min(player.maxBattleStamina, player.battleStamina + player.battleStaminaRegenPerSec * dtSeconds)

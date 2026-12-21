@@ -287,6 +287,7 @@ function mapRawPortedSkill(raw: RawPortedSkill, affiliation: string | null): V3M
     tags: [...raw.tags],
     ...(spellGroupId ? { spellGroupId } : {}),
     ...(spellGroupIds.length > 0 ? { spellGroupIds } : {}),
+    ...(affiliation ? { sectExclusiveAffiliation: affiliation } : {}),
     combatSkillDef: makeCombatSkill({
       skillId: raw.id,
       slotId,

@@ -59,23 +59,66 @@ export function parseFirestoreInt(field: FirestoreFieldValue | undefined, fallba
 
 // Ignore passive clock tickers so idle tabs skip redundant autosave writes cleanly.
 export function computeFirebaseContentHash(envelope: SaveEnvelopeV1): string {
-  const rawClock = envelope.slices?.clock
-  const normalizedSlices =
-    rawClock && typeof rawClock === 'object' && !Array.isArray(rawClock)
+  const rawSlices = envelope.slices as Record<string, unknown> | undefined
+  if (!rawSlices || typeof rawSlices !== 'object' || Array.isArray(rawSlices)) {
+    return computeSavePayloadHash({ version: envelope.version, slices: rawSlices })
+  }
+  const rawClock = rawSlices.clock as Record<string, unknown> | undefined
+  const rawPlayer = rawSlices.player as Record<string, unknown> | undefined
+  const rawPools = rawSlices.resourcePools as Record<string, unknown> | undefined
+  const normalizedSlices: Record<string, unknown> = {
+    ...rawSlices,
+    ...(rawClock && typeof rawClock === 'object' && !Array.isArray(rawClock)
       ? {
-          ...envelope.slices,
           clock: {
             ...rawClock,
             lastSavedWallMs: 0,
+            lastSettledAtMs: 0,
             totalPlaySeconds: 0,
             worldTimeOfDay01: 0,
+            worldDayCount: 0,
           },
         }
-      : envelope.slices
+      : {}),
+    ...(rawPlayer && typeof rawPlayer === 'object' && !Array.isArray(rawPlayer)
+      ? {
+          player: {
+            ...rawPlayer,
+            staminaLastRefillMs: 0,
+          },
+        }
+      : {}),
+    ...(rawPools && typeof rawPools === 'object' && !Array.isArray(rawPools)
+      ? {
+          resourcePools: {
+            ...rawPools,
+            lastRefillAtMs: 0,
+          },
+        }
+      : {}),
+  }
   return computeSavePayloadHash({
     version: envelope.version,
     slices: normalizedSlices,
   })
+}
+
+/** Strips ephemeral worldChatHistory when keepalive unload payload approaches browser 64KB limit. */
+export function compactEnvelopeForKeepalive(envelope: SaveEnvelopeV1): SaveEnvelopeV1 | null {
+  const rawSlices = envelope.slices as Record<string, unknown> | undefined
+  const mp = rawSlices?.multiplayer as Record<string, unknown> | undefined
+  const history = mp?.worldChatHistory
+  if (!Array.isArray(history) || history.length === 0) return null
+  return {
+    ...envelope,
+    slices: {
+      ...envelope.slices,
+      multiplayer: {
+        ...mp,
+        worldChatHistory: [],
+      },
+    } as SaveEnvelopeV1['slices'],
+  }
 }
 
 export function parseEnvelopeJson(rawText: string, fallbackSavedAtMs: number): SaveEnvelopeV1 | null {

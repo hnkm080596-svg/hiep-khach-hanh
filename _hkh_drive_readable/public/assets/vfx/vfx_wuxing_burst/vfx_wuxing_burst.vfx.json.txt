@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "1.0.0-wuxia-vfx",
+  "vfxId": "vfx_wuxing_burst",
+  "sheet": "vfx_wuxing_burst_sheet.png",
+  "frameWidth": 128,
+  "frameHeight": 128,
+  "frameCount": 12,
+  "fps": 18,
+  "loop": false,
+  "blendMode": "NORMAL",
+  "finish": "hd",
+  "sampling": "LINEAR",
+  "anchor": {
+    "x": 0.5,
+    "y": 0.5
+  },
+  "groundSquashY": 1.0,
+  "litRange": {
+    "start": 0,
+    "end": 11
+  }
+}

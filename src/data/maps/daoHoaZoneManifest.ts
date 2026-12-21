@@ -38,7 +38,7 @@ export const DAO_HOA_ZONE_DEF: WorldZoneDef = {
       targetZoneId: 'road_hiem_dia_tay_nam',
       targetSpawn: { x: 2526, y: 1880 },
       arrowDirection: 'south',
-      portalVisualStyle: 'pathway',
+      portalVisualStyle: 'boat',
     },
   ],
   relayStations: [

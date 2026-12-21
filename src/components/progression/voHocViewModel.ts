@@ -21,7 +21,7 @@ import {
   resolveV3MartialSkill,
 } from '@/core/xinfa/V3SkillAndPassiveRegistry'
 import {
-  computeXinfaNodeLevelMultiplier,
+  computeMartialSkillLevelMultiplier,
   getMartialSkillMasteryTier,
   getSkillCastThresholds,
   isBasicCastSkill,
@@ -380,6 +380,7 @@ function buildSkillItemVm(input: {
   readonly mainScrollId: string | null
   readonly globalExchangeActive: boolean
   readonly activeSectId: string | null
+  readonly betrayedSectIds: ReadonlySet<string>
   readonly assembled: AssembledUnitStats
   readonly activePassiveIds: readonly string[]
   readonly selectedSlotKey: SkillSlotKey | null
@@ -440,7 +441,7 @@ function buildSkillItemVm(input: {
     ownerScrollNodeUnlocked,
     skillNodeLevel,
     masteryTierNameKey: masteryTier?.nameKey ?? null,
-    damageMultiplier: skillNodeLevel >= 1 ? computeXinfaNodeLevelMultiplier(skillNodeLevel) : 1,
+    damageMultiplier: skillNodeLevel >= 1 ? computeMartialSkillLevelMultiplier(skillNodeLevel) : 1,
     isBasicCastSkill: prog.isBasic,
     basicCastCount: prog.castCount,
     basicNextCastThreshold: prog.nextCastThreshold,
@@ -462,7 +463,11 @@ function buildSkillItemVm(input: {
     guantongBypass,
     exchangeBypass,
     sectExclusiveAffiliation: entry.sectExclusiveAffiliation ?? null,
-    sectLocked: Boolean(entry.sectExclusiveAffiliation && entry.sectExclusiveAffiliation !== input.activeSectId),
+    sectLocked: Boolean(
+      entry.sectExclusiveAffiliation &&
+        entry.sectExclusiveAffiliation !== input.activeSectId &&
+        input.betrayedSectIds.has(entry.sectExclusiveAffiliation),
+    ),
     compatibleWithSelectedSlot: isSkillCompatibleWithSlot(roleSlotKey, input.selectedSlotKey),
   }
 }
@@ -527,6 +532,12 @@ function resolveVoHocHeaderContext(v3: V3OwnerUiContractsBundle | null) {
       ? { ...fallbackAssembled, ...rawAssembled }
       : fallbackAssembled
   const equipRaw = (v3?.equipmentSectMarket?.equipmentV3 ?? null) as { readonly resolvedWeapon?: { readonly weaponType?: WeaponMasteryKey } } | null
+  const sectRaw = (v3?.equipmentSectMarket as { readonly sect?: { readonly betrayalRecords?: readonly { readonly sectId?: string }[] } } | null)?.sect
+  const betrayedSectIds = new Set<string>(
+    (sectRaw?.betrayalRecords ?? [])
+      .map((r) => r.sectId)
+      .filter((id): id is string => typeof id === 'string' && id.length > 0),
+  )
   const heldWeapon: WeaponMasteryKey = equipRaw?.resolvedWeapon?.weaponType ?? 'quyen'
   const rawLoadout = xinfaRaw?.equippedSkillLoadout ?? { slot1: null, slot2: null, slot3: null, slot4: null, slotQ: null }
   return {
@@ -535,6 +546,7 @@ function resolveVoHocHeaderContext(v3: V3OwnerUiContractsBundle | null) {
     heldWeapon,
     mainPianxiang: assembled.mainPianxiang ?? null,
     activeSectId: v3?.hudHeaderAndPools?.activeSectId ?? null,
+    betrayedSectIds,
     insightCurrent: v3?.hudHeaderAndPools?.insightCurrent ?? 0,
     wuXingDiscountRate: assembled.nodeInsightDiscountRate ?? 0,
     mainScrollId: xinfaRaw?.xinfaDeck?.mainScrollId ?? xinfaRaw?.mainScrollId ?? null,
@@ -559,6 +571,7 @@ function buildLearnedSkillList(input: {
   readonly mainScrollId: string | null
   readonly globalExchangeActive: boolean
   readonly activeSectId: string | null
+  readonly betrayedSectIds: ReadonlySet<string>
   readonly assembled: AssembledUnitStats
   readonly activePassiveIds: readonly string[]
   readonly selectedSlotKey: SkillSlotKey | null
@@ -618,6 +631,7 @@ export function buildVoHocPanelViewModel(input: {
     mainScrollId: ctx.mainScrollId,
     globalExchangeActive: ctx.globalExchangeActive,
     activeSectId: ctx.activeSectId,
+    betrayedSectIds: ctx.betrayedSectIds,
     assembled: ctx.assembled,
     activePassiveIds: ctx.activePassiveIds,
     selectedSlotKey: input.selectedSlotKey,

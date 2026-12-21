@@ -195,7 +195,7 @@ export const KY_NGO_THAI_HUYEN_STEPS: readonly KyNgoStepDef[] = [
         labelKey: 'kyNgo.steps.kn_09c.choiceTraceStrokes',
         kind: 'secret',
         lethalOnHighWuXing: {
-          maxWuXingExclusive: 10,
+          maxWuXingExclusive: 50,
           onHighWuXingFail: {
             status: 'scripted_defeat',
             narrativeKey: 'kyNgo.steps.kn_09c.outcomeLiterateDeviation',

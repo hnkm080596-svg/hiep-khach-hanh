@@ -53,12 +53,14 @@ export function resolveWineDrinkCooldownRemainingMs(
   const safeNow = Number.isFinite(nowMs) && nowMs >= 0 ? Math.trunc(nowMs) : 0
   const cooldownMs = cooldownSec * 1_000
   let latestDrinkMs = lastWineDrinkAtMsByEconomy.get(economy) ?? -1
-  for (const buff of economy.activeConsumableBuffs) {
-    if (!buff.isAlcohol) continue
-    const def = PROFESSION_CONSUMABLES_BY_ID.get(buff.consumableId)
-    const durMs = (def?.durationSeconds ?? WUXIA_WINE_DURATION_SEC) * 1_000
-    const inferredStartMs = buff.expiresAtMs - durMs
-    if (inferredStartMs >= 0 && inferredStartMs > latestDrinkMs) latestDrinkMs = inferredStartMs
+  if (latestDrinkMs < 0) {
+    for (const buff of economy.activeConsumableBuffs) {
+      if (!buff.isAlcohol) continue
+      const def = PROFESSION_CONSUMABLES_BY_ID.get(buff.consumableId)
+      const durMs = (def?.durationSeconds ?? WUXIA_WINE_DURATION_SEC) * 1_000
+      const inferredStartMs = Math.min(safeNow, buff.expiresAtMs - durMs)
+      if (inferredStartMs >= 0 && inferredStartMs > latestDrinkMs) latestDrinkMs = inferredStartMs
+    }
   }
   if (latestDrinkMs < 0) return 0
   const elapsed = safeNow - latestDrinkMs

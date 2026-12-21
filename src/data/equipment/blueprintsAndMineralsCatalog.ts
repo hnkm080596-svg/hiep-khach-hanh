@@ -249,7 +249,7 @@ export const BLUEPRINT_PASSIVE_CATALOG: readonly BlueprintPassiveDef[] = [
     descKey: 'equipment.passives.khinh_kiem_xuyen_hu.desc',
     flatStats: {},
     pctStats: { armorPenRate: 0.08 },
-    legacyModifiers: [makeEquipLegacyMod('khinh_kiem_xuyen_hu', 'armorMitigationPercent', 0.08)],
+    legacyModifiers: [makeEquipLegacyMod('khinh_kiem_xuyen_hu', 'chanceToIgnoreResistance', 0.08)],
   },
   {
     passiveId: 'trong_dao_pha_thuan',

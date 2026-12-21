@@ -1,0 +1,47 @@
+{
+  "heartMethodId": "wudang_thai_cuc_vo_chieu",
+  "weaponFamily": "sword",
+  "defaultSword": "wp2001a",
+  "swordCandidates": "wp2001a..wp2029a (29 swords audited)",
+  "stances": {
+    "0A": "fight_single_idle10",
+    "0B": "fight_single_idle01",
+    "parryBlock": "fight_single_block01"
+  },
+  "peaks": {
+    "gl_skill_single_002": 53,
+    "wd_auto_1b_099_014_098": 67,
+    "gl_skill_single_076": 24,
+    "gl_skill_single_096": 34,
+    "gl_skill_single_054": 25,
+    "gl_skill_single_056": 28,
+    "gl_skill_single_028": 72,
+    "gl_skill_single_068": 38,
+    "gl_skill_single_070": 39,
+    "gl_skill_single_092": 64,
+    "gl_skill_single_097": 53,
+    "gl_skill_single_072": 41,
+    "gl_skill_single_065": 34,
+    "gl_skill_single_035": 69,
+    "gl_skill_single_020": 17,
+    "gl_skill_single_026": 14
+  },
+  "optionMapping": {
+    "1A": "gl_skill_single_002",
+    "1B": ["gl_skill_single_099", "gl_skill_single_014", "gl_skill_single_098"],
+    "2A": "gl_skill_single_076",
+    "2B": "gl_skill_single_096",
+    "2C": "gl_skill_single_054",
+    "2D": "gl_skill_single_056",
+    "3A": "gl_skill_single_028",
+    "3B": "gl_skill_single_068",
+    "3C": "gl_skill_single_070",
+    "3D": "gl_skill_single_092",
+    "4A": "gl_skill_single_097",
+    "4B": "gl_skill_single_072",
+    "4C": "gl_skill_single_065",
+    "4D": "gl_skill_single_035",
+    "PE-A": "gl_skill_single_020",
+    "PE-B": "gl_skill_single_026"
+  }
+}

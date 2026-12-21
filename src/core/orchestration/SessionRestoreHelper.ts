@@ -2,6 +2,7 @@
 
 import type { z } from 'zod'
 import { DEFAULT_ORIGIN_ID, getOriginStarterKit } from '../../data/character/originsCatalog'
+import { OUTFIT_GACHA_CATALOG, OUTFITS_BY_ID } from '../../data/cosmetics/outfitGachaCatalog'
 import { DU_TIEN_DAO_ZONE_DEF, DU_TIEN_DAO_ZONE_ID } from '../../data/maps/duTienDaoZoneManifest'
 import { VO_MON_BASE_INSIGHT_PER_SECOND, VO_MON_BASIC_KIT_ID } from '../../data/martial-arts/voMonBasicKit'
 import { XINFA_SCROLLS_BY_ID } from '../../data/xinfa/xinfaCatalogV3'
@@ -47,7 +48,44 @@ import {
 } from '../contracts/saveSlices'
 import { sectSliceSchema } from '../contracts/sect'
 import { DEFAULT_FIVE_BASE_STATS } from '../contracts/stats'
-import { wuxiaContentSliceSchema } from '../contracts/wuxiaContent'
+import { DEFAULT_STARTER_OUTFIT_ID, wuxiaContentSliceSchema } from '../contracts/wuxiaContent'
+
+const ALLOWLISTED_HERO_SPRITE_PACK_IDS: ReadonlySet<string> = new Set<string>([
+  DEFAULT_HERO_SPRITE_PACK_ID,
+  ...OUTFIT_GACHA_CATALOG.map((o) => o.spritePackId),
+])
+
+export function resolveRestoredHeroSpritePackId(
+  rawPlayer: unknown,
+  wuxiaContent?: {
+    readonly cosmeticGacha?: {
+      readonly equippedOutfitId?: string | null
+      readonly ownedOutfitIds?: readonly string[]
+    }
+  },
+): string {
+  const rawSprite =
+    rawPlayer && typeof rawPlayer === 'object' && typeof (rawPlayer as { spritePackId?: unknown }).spritePackId === 'string'
+      ? (rawPlayer as { spritePackId: string }).spritePackId
+      : DEFAULT_HERO_SPRITE_PACK_ID
+  const equippedId = wuxiaContent?.cosmeticGacha?.equippedOutfitId ?? null
+  const isNonStarterEquipped =
+    Boolean(equippedId) &&
+    equippedId !== DEFAULT_STARTER_OUTFIT_ID &&
+    equippedId !== 'outfit_vo_mon_nu_default' &&
+    Boolean(wuxiaContent?.cosmeticGacha?.ownedOutfitIds?.includes(equippedId!))
+  if (isNonStarterEquipped && equippedId) {
+    const entry = OUTFITS_BY_ID.get(equippedId)
+    if (
+      entry &&
+      ALLOWLISTED_HERO_SPRITE_PACK_IDS.has(entry.spritePackId) &&
+      (rawSprite === entry.spritePackId || rawSprite === DEFAULT_HERO_SPRITE_PACK_ID)
+    ) {
+      return entry.spritePackId
+    }
+  }
+  return DEFAULT_HERO_SPRITE_PACK_ID
+}
 import { createDefaultEquipmentSlice } from '../equipment/EquipmentSystem'
 import { createDefaultDungeonRewardSlice } from '../dungeon/DungeonSystem'
 import { parseSaveEnvelopeV1 } from '../foundation/saveContracts'
@@ -152,14 +190,18 @@ function parseOptionalSlice<T>(
   return structuredClone(parsed.data)
 }
 
-function normalizeProgressionSliceRaw(rawProgression: unknown): unknown {
+export function normalizeProgressionSliceRaw(rawProgression: unknown): unknown {
   if (!rawProgression || typeof rawProgression !== 'object' || Array.isArray(rawProgression)) {
     return rawProgression
   }
   const rest = Object.fromEntries(
     Object.entries(rawProgression as Record<string, unknown>).filter(([k]) => k !== 'daCauQuyen'),
   )
-  return { ...rest, selectedTalentIds: [] }
+  return {
+    ...rest,
+    selectedTalentIds: [],
+    pendingBreakthroughTalentChoices: [],
+  }
 }
 
 function parseCleanedOptionalSlice<T>(
@@ -212,10 +254,6 @@ function parseAllSaveSlices(
   if (!pRes.success) errors.push(...pRes.error.issues.map((i) => `player.${i.path.join('.')}: ${i.message}`))
   if (!wRes.success) errors.push(...wRes.error.issues.map((i) => `world.${i.path.join('.')}: ${i.message}`))
   if (!cbRes.success) errors.push(...cbRes.error.issues.map((i) => `combat.${i.path.join('.')}: ${i.message}`))
-  if (pRes.success) {
-    pRes.data.spritePackId = DEFAULT_HERO_SPRITE_PACK_ID
-  }
-
   const fallbackNowMs = cRes.success ? cRes.data.lastSavedWallMs : 0
   const progression = parseOptionalSlice(
     { progression: normalizeProgressionSliceRaw(raw.progression) },
@@ -242,6 +280,9 @@ function parseAllSaveSlices(
     errors,
     () => createDefaultWuxiaContentSlice(fallbackNowMs),
   )
+  if (pRes.success) {
+    pRes.data.spritePackId = resolveRestoredHeroSpritePackId(raw.player, wuxiaContent)
+  }
   const dungeonReward = parseCleanedOptionalSlice(
     raw.dungeonReward,
     'dungeonReward',

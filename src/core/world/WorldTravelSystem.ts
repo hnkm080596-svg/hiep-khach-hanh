@@ -5,12 +5,15 @@ import type { WorldSlice } from '../contracts/saveSlices'
 import type { PortalId, ZoneId } from '../foundation/ids'
 import type { SectPkComplianceHook } from '../sect/MartialSectKit'
 import type { WorldActionOutcome, WorldZoneDef, ZonePortalDef } from './WorldMapContract'
+import { isZonePointBlocked } from './WorldMovementSystem'
 
 const DEFAULT_RELAY_UNLOCK_RADIUS_PX = 110
+const DU_TIEN_DAO_DOCK_CANDIDATE = { x: 757, y: 1787 } as const
 
 export const BOAT_HARBOR_ZONE_IDS: readonly ZoneId[] = [
   'tieu_vien_gia_vien',
   'town_gia_hung',
+  'sect_dao_hoa_dao',
   'dao_hiep_khach',
 ]
 
@@ -247,6 +250,25 @@ export function validateTeleportViaBoat(
   return { ok: true, destinationZoneId: matchedZone.id }
 }
 
+export function resolveZoneBoatDockPoint(zone: WorldZoneDef): { readonly x: number; readonly y: number } {
+  if (zone.id === 'tieu_vien_gia_vien') {
+    if (!isZonePointBlocked(zone, DU_TIEN_DAO_DOCK_CANDIDATE.x, DU_TIEN_DAO_DOCK_CANDIDATE.y, 14)) {
+      return { x: DU_TIEN_DAO_DOCK_CANDIDATE.x, y: DU_TIEN_DAO_DOCK_CANDIDATE.y }
+    }
+    const fallback = zone.relayStations[0]?.position ?? zone.safeSpawn
+    return { x: fallback.x, y: fallback.y }
+  }
+  const boatPortal = zone.portals.find((p) => p.portalVisualStyle === 'boat')
+  if (boatPortal) {
+    return { x: boatPortal.x, y: boatPortal.y }
+  }
+  if (zone.id === 'town_gia_hung') {
+    return { x: 2208, y: 1460 }
+  }
+  const anchor = zone.relayStations[0]?.position ?? zone.safeSpawn
+  return { x: anchor.x, y: anchor.y }
+}
+
 export function teleportViaBoat(
   world: WorldSlice,
   targetZoneId: ZoneId,
@@ -258,13 +280,7 @@ export function teleportViaBoat(
   const matchedZone = zones.find((z) => z.id === targetZoneId)
   if (!matchedZone) return { ok: false, reason: 'unknown_destination' }
 
-  const boatPortal =
-    matchedZone.id === 'town_gia_hung'
-      ? (matchedZone.portals.find((p) => p.portalVisualStyle === 'boat') ?? { x: 2208, y: 1460 })
-      : undefined
-  const anchor = boatPortal
-    ? { x: boatPortal.x, y: boatPortal.y }
-    : (matchedZone.relayStations[0]?.position ?? matchedZone.safeSpawn)
+  const anchor = resolveZoneBoatDockPoint(matchedZone)
   world.currentZoneId = matchedZone.id
   world.position = { x: anchor.x, y: anchor.y }
   if (!world.unlockedZoneIds.includes(matchedZone.id)) {
@@ -285,12 +301,36 @@ export function validateTeleportToZone(
   if (ctx.activePveConvoy) {
     return { ok: false, reason: 'convoy_blocks_fast_travel' }
   }
+  if (isRedNameRelayBlocked(ctx)) {
+    return { ok: false, reason: 'red_name_relay_locked' }
+  }
   const targetZone = zones.find((z) => z.id === targetZoneId)
   if (!targetZone) {
     return { ok: false, reason: 'unknown_zone' }
   }
+  if (world.currentZoneId === targetZone.id) {
+    return { ok: false, reason: 'already_in_zone' }
+  }
   if (!isZoneUnlockedByStoryFlags(targetZone, world.storyFlags)) {
     return { ok: false, reason: 'zone_story_flag_locked' }
+  }
+  if (targetZone.id === 'dong_phu_vo_luong_son' && world.storyFlags.ky_ngo_7b_opened_cavern !== true) {
+    return { ok: false, reason: 'zone_story_flag_locked' }
+  }
+  const crossesSea = isIslandBoatOnlyZone(world.currentZoneId) || isIslandBoatOnlyZone(targetZone.id)
+  if (crossesSea && (!hasBoatHarbor(world.currentZoneId) || !hasBoatHarbor(targetZone.id))) {
+    return { ok: false, reason: 'island_requires_boat_travel' }
+  }
+  const hasUnlockedRelayInZone = targetZone.relayStations.some((r) =>
+    world.unlockedRelayStationIds.includes(r.id),
+  )
+  if (
+    !targetZone.unlockStoryFlag &&
+    !targetZone.defaultUnlocked &&
+    !world.unlockedZoneIds.includes(targetZone.id) &&
+    !hasUnlockedRelayInZone
+  ) {
+    return { ok: false, reason: 'zone_not_unlocked' }
   }
   return { ok: true, destinationZoneId: targetZone.id }
 }

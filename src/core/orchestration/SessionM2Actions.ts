@@ -63,12 +63,14 @@ import {
 } from '../stats/JianghuProfile'
 import { computeSelfCultivatedBaseStats, type SelfCultivatedBaseStats } from '../stats/SelfCultivatedStats'
 import { UNIT_STATS_MODULE_ID, type UnitStatsLayer0State } from '../stats/UnitStatsModule'
+import { buildCombinedSharedPassivesMap } from '../xinfa/V3SkillAndPassiveRegistry'
 import type { XinfaPersistedState } from '../xinfa/XinfaContracts'
 import { XINFA_MODULE_ID } from '../xinfa/XinfaModule'
 
 export function resolveSessionSelfCultivatedStats(
   slices: SaveV1SlicesBundle,
   kernel?: GameKernel,
+  sectRegistry?: MartialSectRegistry,
 ): SelfCultivatedBaseStats {
   const unitStats =
     (kernel?.hasModule(UNIT_STATS_MODULE_ID)
@@ -82,7 +84,12 @@ export function resolveSessionSelfCultivatedStats(
     (kernel?.hasModule(XINFA_MODULE_ID)
       ? kernel.getDetachedSlice<XinfaPersistedState>(XINFA_MODULE_ID)
       : undefined) ?? slices.xinfaV3
-  return computeSelfCultivatedBaseStats(unitStats, bodyState, xinfaState)
+  return computeSelfCultivatedBaseStats(
+    unitStats,
+    bodyState,
+    xinfaState,
+    buildCombinedSharedPassivesMap(sectRegistry),
+  )
 }
 
 export function ensureM2SlicesPresent(slices: SaveV1SlicesBundle): {
@@ -289,31 +296,20 @@ export function execUpgradeFiveOrgan(slices: SaveV1SlicesBundle, organId: string
 
 export function execNguCanTraining(
   slices: SaveV1SlicesBundle,
-  gameId: NguCanTrainingGameId,
-  awarded: boolean,
-  wallNowMs: number,
+  _gameId: NguCanTrainingGameId,
+  _awarded: boolean,
+  _wallNowMs: number,
 ): NguCanTrainingAttemptResult {
   const { progression } = ensureM2SlicesPresent(slices)
-  const spec = NGU_CAN_TRAINING_SPECS.find((s) => s.gameId === gameId)
-  if (!spec) {
-    return {
-      status: 'failed',
-      staminaDeducted: 0,
-      statGained: 0,
-      successesToday: progression.nguCanTrainingDaily.successesToday,
-      dailyRemaining: 0,
-    }
+  void NGU_CAN_TRAINING_SPECS
+  void resolveNguCanTrainingAttempt
+  return {
+    status: 'failed',
+    staminaDeducted: 0,
+    statGained: 0,
+    successesToday: progression.nguCanTrainingDaily.successesToday,
+    dailyRemaining: 0,
   }
-  return resolveNguCanTrainingAttempt({
-    playerSlice: slices.player,
-    progressionSlice: progression,
-    gameId,
-    statKey: spec.statKey,
-    staminaCost: spec.staminaCostOnAwarded,
-    baseGainAtPostnatal: spec.baseGainAtPostnatal,
-    outcomeStatus: awarded ? 'awarded' : 'failed',
-    wallNowMs,
-  })
 }
 
 export function execPickBreakthroughTalent(

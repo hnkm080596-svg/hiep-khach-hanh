@@ -33,7 +33,14 @@ import { createDefaultWorldSlice, worldSliceValidator } from './slices/worldSlic
 import { createDefaultWuxiaContentSlice, wuxiaContentSliceValidator } from './slices/wuxiaContentSlice'
 import { createDefaultDungeonRewardSlice, dungeonRewardSliceValidator } from './slices/dungeonRewardSlice'
 import { createDefaultMultiplayerSlice, multiplayerSliceValidator } from './slices/multiplayerSlice'
-import { V3_KERNEL_SLICE_VALIDATORS } from './slices/v3KernelSlices'
+import { DEFAULT_ORIGIN_ID, getOriginStarterKit } from '@/data/character/originsCatalog'
+import {
+  normalizeProgressionSliceRaw,
+  resolveRestoredHeroSpritePackId,
+} from '@/core/orchestration/SessionRestoreHelper'
+import type { UnitStatsLayer0State } from '@/core/stats/UnitStatsModule'
+import { DEFAULT_STARTER_BASIC_SKILL_ID } from '@/core/xinfa/XinfaContracts'
+import { V3_KERNEL_SLICE_VALIDATORS, validateXinfaV3Slice } from './slices/v3KernelSlices'
 
 export interface SaveCoordinatorLoadResult {
   readonly ok: boolean
@@ -110,6 +117,10 @@ function validateOptionalSliceEntry(
   if (key === 'equipmentV3' && (state.equipmentReset || isLegacyPre2BEquipmentV3Payload(rawVal))) {
     return { ok: true, value: createInitialEquipmentV3State(), errors: [] }
   }
+  if (key === 'progression') {
+    const cleaned = normalizeProgressionSliceRaw(rawVal)
+    if (cleaned !== rawVal) return validator.validate(cleaned)
+  }
   if (key === 'professionEconomy') {
     const cleaned = cleanLegacyPre2BProfessionEconomyPayload(rawVal)
     if (cleaned !== rawVal) return validator.validate(cleaned)
@@ -153,12 +164,35 @@ function validateSaveSlicesBundle(rawSlices: SaveV1SlicesBundle): {
   for (const [key, validator] of optValidators) {
     const rawVal = rawSlices[key]
     if (rawVal === undefined) continue
+    if (key === 'xinfaV3') {
+      const parsedEquipment = optionalOut.equipment as ReturnType<typeof createDefaultEquipmentSlice> | undefined
+      const originBasicSkillId = parsedEquipment?.equipped.weapon
+        ? getOriginStarterKit(playerRes.value?.originId ?? DEFAULT_ORIGIN_ID).autoSkillId
+        : DEFAULT_STARTER_BASIC_SKILL_ID
+      const xinfaRes = validateXinfaV3Slice(rawVal, originBasicSkillId)
+      if (!xinfaRes.ok) errors.push(...xinfaRes.errors)
+      else if (xinfaRes.value !== undefined) optionalOut[key] = xinfaRes.value
+      continue
+    }
     const res = validateOptionalSliceEntry(key, rawVal, validator as SaveSliceValidator<unknown>, state)
     if (!res.ok) errors.push(...res.errors)
     else if (res.value !== undefined) optionalOut[key] = res.value
   }
   if (state.equipmentReset && 'equipmentV3' in optionalOut) {
     optionalOut.equipmentV3 = createInitialEquipmentV3State()
+  }
+  if ('equipment' in optionalOut && 'unitStatsV3' in optionalOut) {
+    const eq = optionalOut.equipment as ReturnType<typeof createDefaultEquipmentSlice>
+    const stats = optionalOut.unitStatsV3 as UnitStatsLayer0State
+    const eqSilver = Number.isFinite(eq.silver) ? Math.max(0, Math.round(eq.silver)) : 0
+    eq.silver = eqSilver
+    stats.silverBalance = eqSilver
+  }
+  if (playerRes.ok && playerRes.value) {
+    playerRes.value.spritePackId = resolveRestoredHeroSpritePackId(
+      rawSlices.player,
+      optionalOut.wuxiaContent as SaveV1SlicesBundle['wuxiaContent'],
+    )
   }
 
   if (errors.length > 0 || !clockRes.ok || !playerRes.ok || !worldRes.ok || !combatRes.ok) {

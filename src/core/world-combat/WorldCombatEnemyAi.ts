@@ -121,7 +121,8 @@ function stepChaseSeparation(
   const slowScale = Math.max(0.55, 1 - Math.max(0, slowFraction))
   const chaseSpeed = Math.round(110 * Math.sqrt(Math.max(10, actor.combatEntity.stats.speed) / 100) * slowScale * auraMoveMult)
   const stepDist = Math.min(chaseSpeed * dtSeconds, Math.max(0.1, dist))
-  const res = stepActorMoveToward(actor.position, { x: actor.position.x + dirX * stepDist, y: actor.position.y + dirY * stepDist }, chaseSpeed, dtSeconds, 0.1, collisionWorld, 12)
+  const actorPad = Math.max(12, Math.min(28, (actor.bodyRadiusPx ?? 14) - 2))
+  const res = stepActorMoveToward(actor.position, { x: actor.position.x + dirX * stepDist, y: actor.position.y + dirY * stepDist }, chaseSpeed, dtSeconds, 0.1, collisionWorld, actorPad, actor.id)
   actor.aimAngleRad = Math.atan2(dy, dx)
   actor.facing = velocityToCompassDirection(dx, dy, actor.facing)
   actor.currentMoveSpeedPxPerSec = res.moved ? chaseSpeed : 0
@@ -131,7 +132,9 @@ function stepChaseSeparation(
 function stepIdleOrPatrol(
   actor: WorldEnemyActor, ctx: EnemyAiStepContext, aliveEnemies: readonly WorldEnemyActor[], distToPlayer: number,
 ): void {
-  const canDetect = !(ctx.isPlayerInSafeRegion?.(actor) ?? false) && actor.spawnSpec.behaviorType !== 'passive' && actor.spawnSpec.aggroRadiusPx > 0 && distToPlayer <= actor.spawnSpec.aggroRadiusPx
+  const travelProtected = ((ctx.playerActor as { readonly travelDepartureImmunitySec?: number }).travelDepartureImmunitySec ?? 0) > 0
+  const actorPad = Math.max(12, Math.min(28, (actor.bodyRadiusPx ?? 14) - 2))
+  const canDetect = !travelProtected && !(ctx.isPlayerInSafeRegion?.(actor) ?? false) && actor.spawnSpec.behaviorType !== 'passive' && actor.spawnSpec.aggroRadiusPx > 0 && distToPlayer <= actor.spawnSpec.aggroRadiusPx
   if (canDetect) {
     const aim = Math.atan2(ctx.playerActor.position.y - actor.position.y, ctx.playerActor.position.x - actor.position.x)
     actor.aimAngleRad = aim; actor.facing = angleToWorldDirection(aim); actor.actorState = 'chase'
@@ -144,7 +147,7 @@ function stepIdleOrPatrol(
     actor.actorState = 'idle'
     if (hasSep) {
       const nudge = { x: actor.position.x + sepX * ENEMY_PATROL_SPEED * ctx.dtSeconds, y: actor.position.y + sepY * ENEMY_PATROL_SPEED * ctx.dtSeconds }
-      const sepStep = stepActorMoveToward(actor.position, nudge, ENEMY_PATROL_SPEED, ctx.dtSeconds, 0.1, ctx.collisionWorld, 12, actor.id)
+      const sepStep = stepActorMoveToward(actor.position, nudge, ENEMY_PATROL_SPEED, ctx.dtSeconds, 0.1, ctx.collisionWorld, actorPad, actor.id)
       actor.isMoving = sepStep.moved; actor.currentMoveSpeedPxPerSec = sepStep.moved ? ENEMY_PATROL_SPEED : 0
     }
     return

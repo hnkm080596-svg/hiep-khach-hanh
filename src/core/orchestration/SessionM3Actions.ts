@@ -98,13 +98,23 @@ export function ensureDefaultWorldZonesRegistered(): void {
 export function execGetZoneGuidanceRoute(
   slices: SaveV1SlicesBundle,
   targetZoneId: ZoneId,
+  sectRegistry?: MartialSectRegistry,
 ): ZoneRouteGuidance {
+  const activeConvoy = Boolean(
+    slices.multiplayer?.activeConvoy ||
+      (slices.sixArtsHomestead && isTravelBlockedByPveConvoy(slices.sixArtsHomestead)),
+  )
+  const satKhi = slices.sect?.satKhi ?? 0
+  const redNameBlocked =
+    satKhi > 0 &&
+    !(slices.sect && sectRegistry && isSectRelayExemptFromRedName(slices.sect, sectRegistry))
   return findZoneRoute({
     fromZoneId: slices.world.currentZoneId,
     targetZoneId,
     zones: listAllTravelZones(),
     unlockedRelayStationIds: slices.world.unlockedRelayStationIds,
     storyFlags: slices.world.storyFlags,
+    relayBlocked: activeConvoy || redNameBlocked,
   })
 }
 

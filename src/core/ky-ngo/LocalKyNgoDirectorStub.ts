@@ -37,6 +37,26 @@ const KY_NGO_TRIGGER_PROBABILITY = KY_NGO_ROLL_TRIGGER_CHANCE
 const MISS_BACKOFF_MIN_MS = KY_NGO_MISS_BACKOFF_MIN_MS
 const MISS_BACKOFF_MAX_MS = KY_NGO_MISS_BACKOFF_MAX_MS
 
+const FALLBACK_SPAWN_POINTS_BY_ZONE: Readonly<Record<string, { readonly x: number; readonly y: number }>> = {
+  tieu_vien_gia_vien: { x: 2295, y: 1623 },
+  zone_starter_courtyard: { x: 2162, y: 1358 },
+  town_gia_hung: { x: 1620, y: 1210 },
+  road_so_cap_giang_nam: { x: 1380, y: 1083 },
+  foot_thieu_lam: { x: 1564, y: 980 },
+  sect_tung_son_thieu_lam: { x: 2668, y: 1520 },
+  foot_vo_dang: { x: 1564, y: 980 },
+  sect_vo_dang: { x: 2714, y: 1580 },
+  sect_cai_bang: { x: 2230, y: 1420 },
+  town_lac_duong: { x: 1420, y: 1220 },
+  road_hiem_dia_tay_nam: { x: 1308, y: 1671 },
+  sect_dao_hoa_dao: { x: 895, y: 1628 },
+  town_hac_thuy: { x: 1680, y: 1248 },
+  sect_ngu_doc: { x: 2250, y: 1560 },
+  vo_luong_son: { x: 2898, y: 1920 },
+  dong_phu_vo_luong_son: { x: 1932, y: 1939 },
+  dao_hiep_khach: { x: 2898, y: 1600 },
+}
+
 export interface RollKyNgoSpawnInput {
   readonly slice: KyNgoPlayerSlice
   readonly userId: string
@@ -199,7 +219,7 @@ export function rollOrFetchLocalKyNgoSpawn(input: RollKyNgoSpawnInput): RollKyNg
   const zoneId = eligibleZones.includes(input.currentZoneId)
     ? input.currentZoneId
     : eligibleZones[(seed >>> 8) % eligibleZones.length]!
-  const pos = picked.spawnPointsByZone[zoneId] ?? { x: 1600, y: 1200 }
+  const pos = picked.spawnPointsByZone[zoneId] ?? FALLBACK_SPAWN_POINTS_BY_ZONE[zoneId] ?? { x: 1600, y: 1200 }
 
   const activeSpawn: KyNgoActiveSpawn = {
     spawnId: `solo_${picked.stepId}_${slice.rollNonce}_${seed.toString(16)}`,
@@ -239,7 +259,10 @@ export function forceSpawnStepForTesting(
   if (!step) return null
   const zoneId = opts.zoneId ?? step.spawnZones[0] ?? 'town_gia_hung'
   const fallbackPt =
-    step.spawnPointsByZone[zoneId] ?? Object.values(step.spawnPointsByZone)[0] ?? { x: 1600, y: 1200 }
+    step.spawnPointsByZone[zoneId] ??
+    FALLBACK_SPAWN_POINTS_BY_ZONE[zoneId] ??
+    Object.values(step.spawnPointsByZone)[0] ??
+    { x: 1600, y: 1200 }
   const pos = opts.position ?? fallbackPt
   const ttlMs = typeof opts.ttlMs === 'number' && opts.ttlMs > 0 ? opts.ttlMs : KY_NGO_SPAWN_TTL_MS
   slice.rollNonce += 1

@@ -3,6 +3,7 @@
 
 import { BODY_MERIDIANS_MODULE_ID } from '../body/BodyMeridiansModule'
 import {
+  buildBodyLayer1Contribution,
   canAdvanceAnyBodyChapter,
   createInitialBodyChaptersV3State,
   type BodyChaptersV3State,
@@ -27,6 +28,7 @@ import { getResourcePoolMax } from '../economy/ResourcePoolsV3'
 import { creditSilver } from '../economy/SilverLedger'
 import { EQUIPMENT_V3_MODULE_ID, type EquipmentV3State } from '../equipment/EquipmentV3Module'
 import { buildCompactSlotV3Stats } from '../equipment/V3SubAffixCatalog'
+import type { SixArtsHomesteadState } from '../homestead/HomesteadSystem'
 import { SIX_ARTS_HOMESTEAD_MODULE_ID } from '../homestead/SixArtsHomesteadModule'
 import { OfflineProgressSystem } from '../idle/OfflineProgressSystem'
 import type { GameKernel } from '../kernel/GameKernel'
@@ -87,9 +89,10 @@ export function syncSessionMetaToKernel(kernel: GameKernel, slices: SaveV1Slices
   slices.player.realmRecalibratedV35 = true
   const playerIns = Math.max(0, Math.floor(slices.player.insightCurrent))
   const playerExp = Math.max(0, Math.floor(slices.player.combatExp))
+  const playerTotalIns = Math.max(playerIns, Math.floor(slices.player.totalInsightGained))
   const eqSilver = slices.equipment ? Math.max(0, Math.round(slices.equipment.silver)) : 0
   const needsSync = !prevStats || prevStats.realmId !== autoRealm || playerIns !== prevStats.insightCurrent ||
-    playerExp !== prevStats.combatExp || slices.player.totalInsightGained > prevStats.totalInsightGained || eqSilver !== prevStats.silverBalance
+    playerExp !== prevStats.combatExp || playerTotalIns > prevStats.totalInsightGained || eqSilver !== prevStats.silverBalance
   if (needsSync) {
     kernel.dispatchCommand({
       moduleId: UNIT_STATS_MODULE_ID, action: 'sync_progress',
@@ -97,7 +100,7 @@ export function syncSessionMetaToKernel(kernel: GameKernel, slices: SaveV1Slices
         realmId: autoRealm,
         insightCurrent: playerIns,
         combatExp: playerExp,
-        ...(slices.player.totalInsightGained > (prevStats?.totalInsightGained ?? 0) ? { totalInsightGained: slices.player.totalInsightGained } : {}),
+        ...(playerTotalIns > (prevStats?.totalInsightGained ?? 0) ? { totalInsightGained: playerTotalIns } : {}),
         silverBalance: eqSilver,
       },
     })
@@ -146,6 +149,10 @@ export function syncKernelToSlices(kernel: GameKernel, slices: SaveV1SlicesBundl
     )
     if (maxTotal !== slices.player.totalInsightGained) {
       slices.player.totalInsightGained = Number(maxTotal.toFixed(4))
+    }
+    const expFractional = Math.max(0, slices.player.combatExp - Math.floor(slices.player.combatExp))
+    if (Math.floor(slices.player.combatExp) !== Math.floor(slices.unitStatsV3.combatExp)) {
+      slices.player.combatExp = Number((Math.floor(slices.unitStatsV3.combatExp) + expFractional).toFixed(4))
     }
   }
   if (slices.resourcePools) {
@@ -590,8 +597,6 @@ export function buildSessionProgressionBottlenecks(
 
   const unitStats = kernel?.getDetachedSlice<UnitStatsLayer0State>(UNIT_STATS_MODULE_ID)
   const xinfaState = kernel?.getDetachedSlice<XinfaPersistedState>(XINFA_MODULE_ID) ?? slices.xinfaV3
-  const cheapestCost = findCheapestV3XinfaNodeCost(xinfaState, slices.player.sectId)
-
   const effectiveInsight = unitStats ? unitStats.insightCurrent : slices.player.insightCurrent
   const effectiveTotalInsight = unitStats ? unitStats.totalInsightGained : slices.player.totalInsightGained
   const effectiveCombatExp = unitStats ? unitStats.combatExp : slices.player.combatExp
@@ -601,6 +606,17 @@ export function buildSessionProgressionBottlenecks(
       : undefined) ??
     slices.bodyChaptersV3 ??
     createInitialBodyChaptersV3State()
+  const homesteadState =
+    (kernel?.hasModule(SIX_ARTS_HOMESTEAD_MODULE_ID)
+      ? kernel.getDetachedSlice<SixArtsHomesteadState>(SIX_ARTS_HOMESTEAD_MODULE_ID)
+      : undefined) ?? slices.sixArtsHomestead
+  const bodyWuXingBonus = buildBodyLayer1Contribution(bodyState).flatStats?.wuXing ?? 0
+  const cheapestCost = findCheapestV3XinfaNodeCost(xinfaState, slices.player.sectId, {
+    unitStats: unitStats ?? slices.unitStatsV3,
+    homesteadState,
+    bodyWuXingBonus,
+    availableCombatExp: effectiveCombatExp,
+  })
   return evaluateProgressionBottlenecks({
     realmId: slices.player.realmId,
     sectId: slices.player.sectId,

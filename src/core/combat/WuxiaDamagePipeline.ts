@@ -120,6 +120,9 @@ export interface WuxiaDamageResult {
   readonly sucTheBonusApplied?: number
 }
 
+export const INTERNAL_WEAPON_WEILI_SCALE = 0.6
+export const INTERNAL_WEAPON_MASTERY_SCALE = 0.6
+
 function computeInternalStep12(
   attacker: AssembledUnitStats,
   defender: AssembledUnitStats,
@@ -134,7 +137,8 @@ function computeInternalStep12(
     ? computeExchangeMatrixSum(attacker, defender, skillNature)
     : computeNormalMatrixSum(attacker, defender, skillNature)
 
-  const withInternalBonus = matrixSum * Math.max(0, 1 + attacker.internalDamageBonusPct)
+  const weaponInternalBase = Math.max(0, Number.isFinite(attacker.weaponWeiLi) ? attacker.weaponWeiLi : 0) * INTERNAL_WEAPON_WEILI_SCALE
+  const withInternalBonus = (matrixSum + weaponInternalBase) * Math.max(0, 1 + attacker.internalDamageBonusPct)
   const postScale = Math.max(0, skill.postScaleFlatDamage ?? 0)
   const raw = (withInternalBonus * scaleCoeff + flatAdd) * 0.9 + postScale
   const canKhonMit = Math.max(0, Math.min(0.25, defender.pianxiangResonance.internalDamageReductionPct))
@@ -168,6 +172,7 @@ function computeNormalMatrixSum(
   skillNature: PianxiangId,
 ): number {
   const pen = clampRate(attacker.neiResistanceIgnorePct, 0, 0.75)
+  let positiveRawSum = 0
   let positiveSum = 0
   let negativeSum = 0
   for (const id of PIANXIANG_IDS) {
@@ -179,12 +184,14 @@ function computeNormalMatrixSum(
       const defRes = Math.max(0, defender.pianxiangResists[id])
       const effectiveRes = Math.max(0, defRes * (1 - pen))
       const rI = Math.max(0.15, 1 - (0.75 * effectiveRes) / attr)
+      positiveRawSum += alpha * baseI
       positiveSum += alpha * baseI * rI
     } else if (alpha < 0) {
       negativeSum += alpha * baseI
     }
   }
-  return Math.max(0, positiveSum + negativeSum)
+  const effectivePositiveR = positiveRawSum > 1e-6 ? positiveSum / positiveRawSum : 1
+  return Math.max(0, positiveSum + negativeSum * effectivePositiveR)
 }
 
 function computeExternalStep12(
@@ -248,8 +255,10 @@ function applyStep3DefenceAndScaling(baseDmg: number, input: WuxiaDamageInput): 
       : defender.neiDefenceMultiplier
   dmg *= effectiveDefMult
 
-  if (skill.damageType === 'external' && skill.weaponLock) {
-    dmg *= 1 + (attacker.weaponMasteryExtBonus[skill.weaponLock] ?? 0)
+  if (skill.weaponLock) {
+    const masteryBonus = attacker.weaponMasteryExtBonus[skill.weaponLock] ?? 0
+    const masteryScale = skill.damageType === 'external' ? 1 : INTERNAL_WEAPON_MASTERY_SCALE
+    dmg *= 1 + masteryBonus * masteryScale
   }
   const skillLevel =
     skill.skillNodeLevel !== undefined ? Math.max(1, Math.min(5, Math.trunc(skill.skillNodeLevel))) : 1

@@ -82,6 +82,7 @@ export const sixArtsHomesteadStateSchema = z
         kyBanNextAvailableAtMs: z.number().finite().min(0).default(0),
         unlockedBgmTrackIds: z.array(z.string().min(1)).default([]),
         selectedBgmTrackId: z.string().min(1).nullable().default(null),
+        suppressKyBanWuXingGain: z.boolean().optional().default(false),
       })
       .strict(),
     permanentFoodStatGained: z.number().finite().min(0),
@@ -123,6 +124,7 @@ export function createInitialSixArtsHomesteadState(nowMs = 0): SixArtsHomesteadS
       kyBanNextAvailableAtMs: 0,
       unlockedBgmTrackIds: [],
       selectedBgmTrackId: null,
+      suppressKyBanWuXingGain: false,
     },
     permanentFoodStatGained: 0,
     dailyHomesteadExportSilver: 0,

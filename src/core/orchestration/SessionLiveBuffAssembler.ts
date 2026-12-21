@@ -31,6 +31,7 @@ const PCT_STAT_TO_ASSEMBLER_KEY: Readonly<Partial<Record<StatModifier['stat'], s
   might: 'externalDamageBonusPct',
   externalDamageFlat: 'externalDamageBonusPct',
   internalPower: 'internalDamageBonusPct',
+  criticalDamage: 'critDamageBonusPct',
   accuracyRating: 'accuracy',
   criticalAvoidance: 'criticalAvoidance',
   counterRate: 'counterRate',
@@ -104,7 +105,14 @@ function applyStandardStatToBuckets(
   } else if (m.stat === 'mpRegenPerSecond') {
     addToBucket(flatStats, 'flatMpRegenPerTick', flat * 2)
   } else if (m.stat === 'defense' || m.stat === 'armorRating') {
+    if (flat !== 0) {
+      addToBucket(flatStats, 'blockRating', flat * 0.25)
+      addToBucket(pctStats, 'neiDefenceAddRate', flat * 0.0005)
+    }
     addToBucket(pctStats, 'neiDefenceAddRate', pct * 0.5)
+    return
+  } else if (m.stat === 'internalPower') {
+    addToBucket(pctStats, 'internalDamageBonusPct', flat * 0.001 + pct)
     return
   } else if (m.stat === 'accuracyRating') {
     addToBucket(pctStats, 'accuracy', flat * 0.002 + pct)
@@ -116,7 +124,7 @@ function applyStandardStatToBuckets(
   const pctTarget = PCT_STAT_TO_ASSEMBLER_KEY[m.stat]
   if (pctTarget) {
     const isPctOnly =
-      m.stat === 'maxHp' || m.stat === 'maxMp' || m.stat === 'might' || m.stat === 'externalDamageFlat' || m.stat === 'internalPower'
+      m.stat === 'maxHp' || m.stat === 'maxMp' || m.stat === 'might' || m.stat === 'externalDamageFlat'
     const val = isPctOnly ? pct : flat + pct
     addToBucket(pctStats, pctTarget, val)
   }

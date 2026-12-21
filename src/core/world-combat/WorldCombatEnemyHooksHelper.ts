@@ -59,8 +59,12 @@ export interface EnemyStrikeTriggerInput {
 
 export function resolvePlayerSafeRegion(zone: WorldZoneDef | null, playerPos: WorldPoint | null | undefined): boolean {
   if (!zone) return false
-  if (Object.prototype.hasOwnProperty.call(ZONE_SAFE_REGION_SPECS, zone.id) && playerPos && Number.isFinite(playerPos.x) && Number.isFinite(playerPos.y)) {
-    return isPositionInSafeRegion(zone.id, playerPos)
+  if (Object.prototype.hasOwnProperty.call(ZONE_SAFE_REGION_SPECS, zone.id)) {
+    const pos =
+      playerPos && Number.isFinite(playerPos.x) && Number.isFinite(playerPos.y)
+        ? playerPos
+        : zone.safeSpawn
+    return isPositionInSafeRegion(zone.id, pos)
   }
   return Boolean(zone.isSafeZone)
 }
@@ -257,8 +261,23 @@ export function applyEnemyHazardVitalsDamage(input: {
     })
     applied = haz.applied; totalHit = haz.totalAbsorbedAndDamage; manaShieldAbsorbed = haz.manaShieldAbsorbed; wardBrokeNow = haz.wardBrokeNow
   } else {
-    applied = vitals.applyDirectDamage(player.combatEntity, rawDamage, reason, sourceId, minFloorHp)
-    totalHit = applied
+    if (isPoison && input.isPoisonImmune) return 0
+    const ce = player.combatEntity
+    const drMult = Math.max(0.25, 1 - Math.max(-0.5, Math.min(0.75, ce.stats.finalDamageReductionPercent ?? 0)))
+    const neiDefMult = Math.max(0.25, 1 - Math.max(0, Math.min(0.75, ce.stats.armorMitigationPercent ?? 0)))
+    const mitigated = Math.max(1, Math.round(rawDamage * drMult * neiDefMult))
+    const wardBefore = ce.currentWard + (ce.externalWard?.amount ?? 0)
+    const absorbed = vitals.resolveLandedHitAbsorbAndDamage(ce, {
+      incomingDamage: mitigated,
+      manaShieldFraction: 0,
+      reason,
+      sourceId,
+      minTargetHp: minFloorHp,
+    })
+    const wardAfter = ce.currentWard + (ce.externalWard?.amount ?? 0)
+    wardBrokeNow = wardBefore > 0 && wardAfter <= 0
+    applied = absorbed.hpDamage
+    totalHit = absorbed.hpDamage + absorbed.wardAbsorbed + absorbed.externalWardAbsorbed + absorbed.earthArmorAbsorbed
   }
   if (totalHit <= 0 && manaShieldAbsorbed <= 0) return 0
   player.isResting = false

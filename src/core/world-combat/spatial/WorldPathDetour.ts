@@ -376,6 +376,17 @@ interface CachedDetourEntry {
   path: WorldPoint[]
 }
 
+const MAX_DETOUR_CACHE_ENTRIES = 64
+
+function evictOldestDetourEntry(cache: Map<string, CachedDetourEntry>, keepKey: string): void {
+  if (cache.has(keepKey)) return
+  while (cache.size >= MAX_DETOUR_CACHE_ENTRIES) {
+    const oldest = cache.keys().next().value
+    if (oldest === undefined) break
+    cache.delete(oldest)
+  }
+}
+
 function storeDirectClearEntry(
   cache: Map<string, CachedDetourEntry>,
   cacheKey: string,
@@ -384,7 +395,7 @@ function storeDirectClearEntry(
   to: WorldPoint,
   padding: number,
 ): void {
-  if (cache.size >= 24) cache.clear()
+  evictOldestDetourEntry(cache, cacheKey)
   cache.set(cacheKey, {
     topologyRevision,
     targetX: to.x,
@@ -467,6 +478,10 @@ function tryResolveCachedEntry(
 export class DetourWaypointCache {
   private readonly entries = new Map<string, CachedDetourEntry>()
 
+  clear(): void {
+    this.entries.clear()
+  }
+
   invalidate(cacheKey: string): void {
     this.entries.delete(cacheKey)
   }
@@ -494,7 +509,7 @@ export class DetourWaypointCache {
       storeDirectClearEntry(this.entries, cacheKey, topologyRevision, from, to, padding)
       return to
     }
-    if (this.entries.size >= 24) this.entries.clear()
+    evictOldestDetourEntry(this.entries, cacheKey)
     const res = resolveNavigationDetourPath(input)
     this.entries.set(cacheKey, {
       topologyRevision,

@@ -27,6 +27,12 @@ import BodyMeridiansPanel from './BodyMeridiansPanel.vue'
 import CharacterCoreColumn from './CharacterCoreColumn.vue'
 import CharacterDetailColumn from './CharacterDetailColumn.vue'
 import { resolveCoreBreakdown } from './characterProgressionHelpers'
+import {
+  createHonNguyenRainState,
+  stepHonNguyenRainState,
+  type HonNguyenColumnGroup,
+} from './honNguyenRainRenderer'
+import { createNguKhiSpiralState } from './nguKhiSpiralRenderer'
 import LucCanHexagonChart, { type LucCanHexRow } from './LucCanHexagonChart.vue'
 import RealmFocusCard from './RealmFocusCard.vue'
 
@@ -103,8 +109,8 @@ function mountComp<T extends Record<string, unknown>>(component: Component, init
   }
 }
 
-describe('BodyMeridiansPanel 5-Chapter v3.6 (Ren Than -> Ky Kinh -> Cuu Chuyen -> Ngu Khi -> Hon Nguyen)', () => {
-  it('renders 5 Vietnamese vertical tabs, sequential 24/32/36/45 locks, dual currency, and stage-first Ren Than without SVG halo', async () => {
+describe('BodyMeridiansPanel 5-Chapter v3.6 (Grand Total + Active Frontier + Clean Figures)', () => {
+  it('locks unreached chapter tabs, removes all figure rank badges, and renders grand-total card cleanly', async () => {
     useTooltip().hideTooltip()
     const noCombatExp = mountComp(BodyMeridiansPanel, {
       progression: makeProgression(),
@@ -139,147 +145,52 @@ describe('BodyMeridiansPanel 5-Chapter v3.6 (Ren Than -> Ky Kinh -> Cuu Chuyen -
     const btnCore = panel.host.querySelector('[data-testid="btn-body-chapter-core"]') as HTMLButtonElement
     const btnKimCang = panel.host.querySelector('[data-testid="btn-body-chapter-kim_cang"]') as HTMLButtonElement
     expect(btnMeridian.dataset.locked).toBe('true')
-    expect(btnCycle.dataset.locked).toBe('true')
-    expect(btnCore.dataset.locked).toBe('true')
-    expect(btnKimCang.dataset.locked).toBe('true')
+    expect(btnMeridian.disabled).toBe(true)
+    expect(btnCycle.disabled).toBe(true)
+    expect(btnCore.disabled).toBe(true)
+    expect(btnKimCang.disabled).toBe(true)
     expect(panel.host.querySelector('[data-testid="body-tab-lock-meridian"]')).not.toBeNull()
 
-    // Stage-first Ren Than starts at Luyen Bi 1/4, zero added SVG aura ring, 2-col stats layout,
-    // and shows "Chua khai mo" in totals empty state (while maxed states show "Da toi da" in gains).
-    expect(panel.host.querySelector('[data-testid="toicot-tier-pill"]')?.textContent).toContain('Luyện Bì')
-    expect(panel.host.querySelector('.toicot-tier-aura')).toBeNull()
-    expect(panel.host.querySelector('[data-testid="body-col-gains"]')).not.toBeNull()
-    expect(panel.host.querySelector('[data-testid="body-col-totals"]')).not.toBeNull()
-    expect(panel.host.querySelector('[data-testid="body-totals-empty"]')?.textContent?.trim()).toBe('Chưa khai mở')
-
-    // Locked tabs preview cleanly while Practice stays disabled with 0/24 lock hint and tooltip.
+    // Locked tabs stay blocked on click; right card stays on active frontier without rank/step numbers.
     btnMeridian.click()
     await nextTick()
-    expect(panel.host.querySelector('.body-card-title h2')?.textContent).toBe(vi.v3.meridians.nham)
-    expect(panel.host.querySelector('[data-testid="body-gate-hint"]')?.textContent).toContain('0/24')
-    expect((panel.host.querySelector('[data-testid="btn-body-invest"]') as HTMLButtonElement).disabled).toBe(true)
+    expect(panel.host.querySelector('[data-testid="body-refinement-figure"]')).not.toBeNull()
+    expect(panel.host.querySelector('.body-card-title h2')?.textContent).toBe('Rèn Thân · Luyện Bì')
+    expect(panel.host.querySelector('[data-testid="body-progress-pct"]')?.textContent?.trim()).toBe('0%')
+    expect(panel.host.querySelector('[data-testid="toicot-tier-pill"]')).toBeNull()
+    expect(panel.host.querySelector('[data-testid="body-col-gains"]')).toBeNull()
+    expect(panel.host.querySelector('[data-testid="body-resonance-row"]')).toBeNull()
+    expect(panel.host.querySelector('[data-testid="body-totals-empty"]')?.textContent?.trim()).toBe('Chưa khai mở')
 
     const wrapMeridian = panel.host.querySelector('[data-testid="wrap-body-chapter-meridian"]') as HTMLElement
     wrapMeridian.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }))
-    expect(useTooltip().content.value?.description).toContain('0/24')
+    expect(useTooltip().content.value?.description).toBe(vi.body.chapterLockClean.meridians_locked_require_toi_cot)
     wrapMeridian.dispatchEvent(new MouseEvent('mouseleave', { bubbles: true }))
     expect(useTooltip().content.value).toBeNull()
 
-    // Advance Ren Than to step 4 -> stage 2 (Luyen Nhuc 1/4) with skin fully at tier 4,
-    // and step 13 (Luyen Huyet 1/4) hides unreached blood vessel paths cleanly.
-    ;(panel.host.querySelector('[data-testid="btn-body-chapter-refinement"]') as HTMLButtonElement).click()
-    await nextTick()
+    // Step 4 updates frontier title cleanly to Luyen Nhuc (17%), reveals active stat groups, and keeps offense hidden at 0.
     panel.state.v3Contracts = makeContracts({ insightCurrent: 5000, combatExp: 5000, toiCotLevel: 4 })
     await nextTick()
-    expect(panel.host.querySelector('[data-testid="toicot-tier-pill"]')?.textContent).toContain('Luyện Nhục')
+    expect(panel.host.querySelector('.body-card-title h2')?.textContent).toBe('Rèn Thân · Luyện Nhục')
+    expect(panel.host.querySelector('[data-testid="body-progress-pct"]')?.textContent?.trim()).toBe('17%')
+    expect(panel.host.querySelector('[data-testid="body-stat-group-luc_can"]')).not.toBeNull()
+    expect(panel.host.querySelector('[data-testid="body-stat-group-vitality"]')).not.toBeNull()
+    expect(panel.host.querySelector('[data-testid="body-stat-group-defense"]')).not.toBeNull()
+    expect(panel.host.querySelector('[data-testid="body-stat-group-offense"]')).toBeNull()
     expect(panel.host.querySelector('.body-skin-layer')?.getAttribute('data-stage-tier')).toBe('4')
+    expect(panel.host.querySelector('.body-glow')).not.toBeNull()
 
     panel.state.v3Contracts = makeContracts({ insightCurrent: 5000, combatExp: 5000, toiCotLevel: 13 })
     await nextTick()
-    const hiddenVessels = panel.host.querySelectorAll('#wuxiaBvessels path[visibility="hidden"]')
-    expect(hiddenVessels.length).toBeGreaterThan(0)
-    panel.state.v3Contracts = makeContracts({ insightCurrent: 5000, combatExp: 5000, toiCotLevel: 4 })
-    await nextTick()
+    expect(panel.host.querySelectorAll('#wuxiaBvessels path[visibility="hidden"]').length).toBeGreaterThan(0)
 
-    const btnInvest = panel.host.querySelector('[data-testid="btn-body-invest"]') as HTMLButtonElement
-    expect(btnInvest.disabled).toBe(false)
-    btnInvest.click()
+    ;(panel.host.querySelector('[data-testid="btn-body-invest"]') as HTMLButtonElement).click()
     await nextTick()
     expect(emitted.at(-1)).toEqual({ kind: 'body_meridians_v3.advance_chapter', chapter: 'toi_cot' })
     panel.unmount()
   })
 
-  it('renders Ky Kinh inspect-only orbs, sequential invest, 4 Dai Chu Thien seals, per-meridian lighting, and zero Dieu Khi/Ngu Tinh', async () => {
-    useTooltip().hideTooltip()
-    const emitted: V3KernelAction[] = []
-    const panel = mountComp(BodyMeridiansPanel, {
-      progression: makeProgression(),
-      v3Contracts: makeContracts({
-        realmId: 'postnatal',
-        insightCurrent: 99_999,
-        combatExp: 99_999,
-        toiCotLevel: 24,
-      }),
-      onV3Action: (cmd: V3KernelAction) => emitted.push(cmd),
-    })
-
-    const merTab = panel.host.querySelector('[data-testid="btn-body-chapter-meridian"]') as HTMLButtonElement
-    expect(merTab.dataset.locked).toBe('false')
-    merTab.click()
-    await nextTick()
-
-    // All 8 acupoint buttons render with clean Vietnamese labels, zero Dieu Khi / Ngu Tinh UI.
-    const orbs = panel.host.querySelectorAll('[data-testid^="body-orb-"]')
-    expect(orbs).toHaveLength(8)
-    for (const orb of orbs) {
-      expect(orb.tagName).toBe('BUTTON')
-      expect(orb.textContent).not.toMatch(/[任督冲带]/)
-    }
-    expect(panel.host.querySelector('[data-testid="body-ngutinh-summary"]')).toBeNull()
-    expect(panel.host.querySelector('[data-testid="body-dieukhi-list"]')).toBeNull()
-
-    // 4 Dai Chu Thien resonance seals render in 1 row with hover tooltips.
-    const resRow = panel.host.querySelector('[data-testid="body-resonance-row"]')
-    expect(resRow?.querySelectorAll('.resonance-seal-btn')).toHaveLength(4)
-    const seal1 = panel.host.querySelector('[data-testid="body-resonance-so_thong_bat_mach"]') as HTMLButtonElement
-    seal1.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }))
-    expect(useTooltip().content.value?.title).toBe(vi.body.meridianResonanceFullNames.so_thong_bat_mach)
-    expect(useTooltip().content.value?.description).toContain('8/32')
-    seal1.dispatchEvent(new MouseEvent('mouseleave', { bubbles: true }))
-
-    // Clicking Doc Mach inspects Doc Mach details, shows next-in-cycle hint, yet clicking Invest ALWAYS advances Nham (next sequential).
-    const docOrb = panel.host.querySelector('[data-testid="body-orb-doc"]') as HTMLButtonElement
-    docOrb.click()
-    await nextTick()
-    expect(panel.host.querySelector('.body-card-title h2')?.textContent).toBe(vi.v3.meridians.doc)
-    expect(panel.host.querySelector('[data-testid="body-next-cycle-hint"]')?.textContent).toContain(vi.v3.meridians.nham)
-    ;(panel.host.querySelector('[data-testid="btn-body-invest"]') as HTMLButtonElement).click()
-    await nextTick()
-    expect(emitted.at(-1)).toEqual({
-      kind: 'body_meridians_v3.upgrade_meridian',
-      meridianId: 'nham',
-      mode: 'full_rank',
-    })
-
-    // Per-meridian rank lighting: Nham Rank 3, Doi Rank 1, Doc Rank 0 -> each channel reflects its own owner meridian rank.
-    panel.state.v3Contracts = makeContracts({
-      realmId: 'postnatal',
-      insightCurrent: 99_999,
-      combatExp: 99_999,
-      bodyMutator: (b) => {
-        b.toiCotLevel = 24
-        b.meridianRanks.nham = 3
-        b.meridianRanks.doi = 1
-        b.meridianRanks.doc = 0
-      },
-    })
-    await nextTick()
-    const nhamSeg = panel.host.querySelector('[data-owner-meridian="nham"]')
-    const doiSeg = panel.host.querySelector('[data-owner-meridian="doi"]')
-    const docSeg = panel.host.querySelector('[data-owner-meridian="doc"]')
-    expect(nhamSeg?.getAttribute('data-link-tier')).toBe('3')
-    expect(nhamSeg?.getAttribute('data-link-active')).toBe('true')
-    expect(doiSeg?.getAttribute('data-link-tier')).toBe('1')
-    expect(docSeg?.getAttribute('data-link-tier')).toBe('0')
-    expect(docSeg?.getAttribute('data-link-active')).toBe('false')
-
-    // At 32/32 maxed, inspecting any meridian keeps single-meridian totals (no 16-row overflow) and shows "Da toi da".
-    panel.state.v3Contracts = makeContracts({
-      realmId: 'postnatal',
-      insightCurrent: 99_999,
-      combatExp: 99_999,
-      bodyMutator: (b) => {
-        b.toiCotLevel = 24
-        for (const id of MERIDIAN_IDS) b.meridianRanks[id] = 4
-      },
-    })
-    await nextTick()
-    expect(panel.host.querySelectorAll('[data-testid="body-col-totals"] .body-stat-list > div').length).toBeLessThanOrEqual(3)
-    expect(panel.host.querySelector('[data-testid="body-gains-empty"]')?.textContent?.trim()).toBe('Đã tối đa')
-    panel.unmount()
-  })
-
-  it('renders Ch.3 Galaxy Cuu Chuyen, Ch.4 calligraphy Ngu Khi blood vessels & 4 flow tiers, and Ch.5 9-ring Hon Nguyen', async () => {
+  it('merges 4-group Grand Totals across chapters, renders Ch.4 spiral canvas, and keeps card locked to frontier during backward preview', async () => {
     useTooltip().hideTooltip()
     const emitted: V3KernelAction[] = []
     const panel = mountComp(BodyMeridiansPanel, {
@@ -298,72 +209,45 @@ describe('BodyMeridiansPanel 5-Chapter v3.6 (Ren Than -> Ky Kinh -> Cuu Chuyen -
       onV3Action: (cmd: V3KernelAction) => emitted.push(cmd),
     })
 
-    // Ch.3 renders golden Galaxy core + dimmed seated silhouette + "Tang X · Chuyen Y/9" pill + /s unit.
+    // Automatically lands on Ch.4 (active frontier at 15/45 -> 33%), clean title & all 4 stat groups merged!
+    await nextTick()
+    expect(panel.host.querySelector('[data-testid="body-ngu-khi-figure"]')).not.toBeNull()
+    expect(panel.host.querySelector('[data-testid="ngu-khi-lotus-wheel"]')).not.toBeNull()
+    expect(panel.host.querySelector('[data-testid="ngu-khi-spiral-canvas"]')).not.toBeNull()
+    expect(panel.host.querySelectorAll('.organ-rank-tag')).toHaveLength(0)
+    expect(panel.host.querySelectorAll('.organ-glyph')).toHaveLength(0)
+    expect(panel.host.querySelectorAll('.organ-vessel-svg')).toHaveLength(0)
+    expect(panel.host.querySelectorAll('img.organ-art')).toHaveLength(0)
+    for (const id of ORGAN_IDS) {
+      const sector = panel.host.querySelector(`[data-testid="body-organ-${id}"]`)
+      expect(sector).not.toBeNull()
+      expect(sector?.getAttribute('data-organ-rank')).toBe('3')
+      expect(sector?.getAttribute('data-lit-tier')).toBe('2')
+    }
+    expect(panel.host.querySelector('.body-card-title h2')?.textContent).toBe('Ngũ Khí · Tâm')
+    expect(panel.host.querySelector('[data-testid="body-progress-pct"]')?.textContent?.trim()).toBe('33%')
+    expect(panel.host.querySelector('[data-testid="body-stat-group-luc_can"]')).not.toBeNull()
+    expect(panel.host.querySelector('[data-testid="body-stat-group-vitality"]')).not.toBeNull()
+    expect(panel.host.querySelector('[data-testid="body-stat-group-offense"]')).not.toBeNull()
+    expect(panel.host.querySelector('[data-testid="body-stat-group-defense"]')).not.toBeNull()
+
+    // Can click backward to Ch.2 (no hover tooltip) and Ch.3 (no tier pill) while right card stays anchored on Ch.4.
+    const merTab = panel.host.querySelector('[data-testid="btn-body-chapter-meridian"]') as HTMLButtonElement
+    merTab.click()
+    await nextTick()
+    expect(panel.host.querySelectorAll('[data-testid^="body-orb-"]')).toHaveLength(8)
+    expect(panel.host.querySelector('[data-testid="meridian-hover-tip"]')).toBeNull()
+    expect(panel.host.querySelector('.body-card-title h2')?.textContent).toBe('Ngũ Khí · Tâm')
+
     const cycleTab = panel.host.querySelector('[data-testid="btn-body-chapter-cycle"]') as HTMLButtonElement
-    expect(cycleTab.dataset.locked).toBe('false')
     cycleTab.click()
     await nextTick()
     expect(panel.host.querySelector('[data-testid="body-cuu-chuyen-figure"]')).not.toBeNull()
+    expect(panel.host.querySelector('[data-testid="cuu-chuyen-tier-pill"]')).toBeNull()
     expect(panel.host.querySelector('.galaxy-core-wrap')?.getAttribute('data-compact')).toBe('false')
-    expect(panel.host.querySelector('[data-testid="cuu-chuyen-tier-pill"]')?.textContent).toContain('Tầng 4')
-    expect(panel.host.querySelector('[data-testid="cuu-chuyen-tier-pill"]')?.textContent).toContain('9/9')
-    expect(panel.host.textContent).toContain('/s')
+    expect(panel.host.querySelectorAll('.zt-inward-mote')).toHaveLength(24)
 
-    // Ch.4 renders 5 anatomical calligraphy buttons (no organ PNGs), beating Tam, active blood vessels + chord spread,
-    // flow tier 2 at 3 completed cycles (15/45), 4 Ngu Khi resonance seals, and inspect-only vs sequential invest.
-    const coreTab = panel.host.querySelector('[data-testid="btn-body-chapter-core"]') as HTMLButtonElement
-    expect(coreTab.dataset.locked).toBe('false')
-    coreTab.click()
-    await nextTick()
-
-    const nguKhiFig = panel.host.querySelector('[data-testid="body-ngu-khi-figure"]') as HTMLElement
-    expect(nguKhiFig.dataset.flowTier).toBe('2')
-    expect(panel.host.querySelectorAll('img.organ-art')).toHaveLength(0)
-    expect(panel.host.querySelector('[data-testid="body-organ-tam"] .organ-glyph.beating')).not.toBeNull()
-    for (const id of ORGAN_IDS) {
-      const btn = panel.host.querySelector(`[data-testid="body-organ-${id}"]`) as HTMLButtonElement
-      expect(btn.textContent).toContain(vi.body.organs[id])
-    }
-    expect(panel.host.querySelectorAll('[data-vessel-active="true"]').length).toBeGreaterThanOrEqual(5)
-    expect(panel.host.querySelectorAll('[data-vessel-chord="true"]').length).toBeGreaterThan(0)
-
-    const res4Btn = panel.host.querySelector('[data-testid="body-resonance-ngu_khi_quy_nguyen"]') as HTMLButtonElement
-    expect(res4Btn).not.toBeNull()
-    res4Btn.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }))
-    expect(useTooltip().content.value?.title).toBe(vi.body.organResonances.ngu_khi_quy_nguyen)
-    res4Btn.dispatchEvent(new MouseEvent('mouseleave', { bubbles: true }))
-
-    // Click Than to inspect, then click Invest -> still emits next sequential organ (tam at cycle 4).
-    ;(panel.host.querySelector('[data-testid="body-organ-than"]') as HTMLButtonElement).click()
-    await nextTick()
-    expect(panel.host.querySelector('.body-card-title h2')?.textContent).toBe(vi.body.organs.than)
-    ;(panel.host.querySelector('[data-testid="btn-body-invest"]') as HTMLButtonElement).click()
-    await nextTick()
-    expect(emitted.at(-1)).toEqual({
-      kind: 'body_meridians_v3.advance_chapter',
-      chapter: 'ngu_tang',
-      organId: 'tam',
-    })
-
-    // Ch.5 stays locked at 15/45, then unlocks at 45/45 (flow tier 4 unified stream).
-    const kcTab = panel.host.querySelector('[data-testid="btn-body-chapter-kim_cang"]') as HTMLButtonElement
-    expect(kcTab.dataset.locked).toBe('true')
-
-    // Legacy out-of-order organ ranks (can: 3, tam: 0) must NOT activate vessels attached to rank-0 organs.
-    panel.state.v3Contracts = makeContracts({
-      realmId: 'postnatal',
-      insightCurrent: 99_999,
-      combatExp: 99_999,
-      bodyMutator: (b) => {
-        b.toiCotLevel = 24
-        for (const id of MERIDIAN_IDS) b.meridianRanks[id] = 4
-        b.cuuChuyenStep = 36
-        b.organRanks = { tam: 0, can: 3, ty: 0, phe: 0, than: 0 }
-      },
-    })
-    await nextTick()
-    expect(panel.host.querySelectorAll('[data-vessel-active="true"]')).toHaveLength(0)
-
+    // Advance frontier into Ch.5 step 5 (next is step 6 -> Tu Tuong, 9%), test backward preview + Invest snap-back!
     panel.state.v3Contracts = makeContracts({
       realmId: 'postnatal',
       insightCurrent: 99_999,
@@ -377,31 +261,25 @@ describe('BodyMeridiansPanel 5-Chapter v3.6 (Ren Than -> Ky Kinh -> Cuu Chuyen -
       },
     })
     await nextTick()
-    expect(panel.host.querySelector('[data-testid="body-ngu-khi-figure"]')?.getAttribute('data-flow-tier')).toBe('4')
-    expect(kcTab.dataset.locked).toBe('false')
-
-    // Ch.5 Hon Nguyen renders shrunk spinning Galaxy + 9 concentric rings (54 calligraphy words).
-    // At step 5 (2 + 3), Ring 1 (2 words, cw) and Ring 2 (3 words, ccw) spin; Ring 3 (4 words) is static.
-    kcTab.click()
+    ;(panel.host.querySelector('[data-testid="btn-body-chapter-kim_cang"]') as HTMLButtonElement).click()
     await nextTick()
-    expect(panel.host.querySelector('[data-testid="body-kim-cang-figure"]')).not.toBeNull()
-    expect(
-      panel.host.querySelector('[data-testid="body-kim-cang-figure"] .galaxy-core-wrap')?.getAttribute('data-compact'),
-    ).toBe('true')
-    expect(panel.host.querySelectorAll('[data-ring-tier]')).toHaveLength(9)
-    expect(panel.host.querySelectorAll('[data-word-step]')).toHaveLength(54)
-    expect(panel.host.querySelectorAll('[data-word-lit="true"]')).toHaveLength(5)
-    expect(panel.host.querySelector('[data-ring-tier="1"]')?.getAttribute('data-ring-spinning')).toBe('true')
-    expect(panel.host.querySelector('[data-ring-tier="1"]')?.getAttribute('data-ring-direction')).toBe('cw')
-    expect(panel.host.querySelector('[data-ring-tier="2"]')?.getAttribute('data-ring-spinning')).toBe('true')
-    expect(panel.host.querySelector('[data-ring-tier="2"]')?.getAttribute('data-ring-direction')).toBe('ccw')
-    expect(panel.host.querySelector('[data-ring-tier="3"]')?.getAttribute('data-ring-spinning')).toBe('false')
-    expect(panel.host.querySelector('.body-progress-value')?.textContent?.trim()).toBe('5 / 54')
+    expect(panel.host.querySelector('[data-testid="hon-nguyen-tier-pill"]')).toBeNull()
+    expect(panel.host.querySelector('.body-card-title h2')?.textContent).toBe('Hỗn Nguyên · Tứ Tượng')
+    expect(panel.host.querySelector('[data-testid="body-progress-pct"]')?.textContent?.trim()).toBe('9%')
+    expect(panel.host.querySelector('[data-column-tier="1"]')?.getAttribute('data-column-words')).toBe('Âm Dương')
+    expect(panel.host.querySelector('[data-column-tier="3"]')?.getAttribute('data-column-words')).toBe('')
+
+    // Click backward to Ch.1 -> Ch.1 figure shows, card stays on Ch.5 Tu Tuong, clicking Invest jumps back to Ch.5!
+    ;(panel.host.querySelector('[data-testid="btn-body-chapter-refinement"]') as HTMLButtonElement).click()
+    await nextTick()
+    expect(panel.host.querySelector('[data-testid="body-refinement-figure"]')).not.toBeNull()
+    expect(panel.host.querySelector('.body-card-title h2')?.textContent).toBe('Hỗn Nguyên · Tứ Tượng')
     ;(panel.host.querySelector('[data-testid="btn-body-invest"]') as HTMLButtonElement).click()
     await nextTick()
     expect(emitted.at(-1)).toEqual({ kind: 'body_meridians_v3.advance_chapter', chapter: 'kim_cang' })
+    expect(panel.host.querySelector('[data-testid="body-kim-cang-figure"]')).not.toBeNull()
 
-    // At 54/54 maxed, left gain column shows "Da toi da" instead of "Chua khai mo".
+    // Maxed out 54/54 -> clean Hon Nguyen Vien Man title, 100%, maxed hint, button disabled.
     panel.state.v3Contracts = makeContracts({
       realmId: 'postnatal',
       insightCurrent: 99_999,
@@ -415,11 +293,30 @@ describe('BodyMeridiansPanel 5-Chapter v3.6 (Ren Than -> Ky Kinh -> Cuu Chuyen -
       },
     })
     await nextTick()
-    expect(panel.host.querySelector('[data-testid="body-gains-empty"]')?.textContent?.trim()).toBe('Đã tối đa')
+    expect(panel.host.querySelector('.body-card-title h2')?.textContent).toBe(vi.body.allMaxedTitle)
+    expect(panel.host.querySelector('[data-testid="body-progress-pct"]')?.textContent?.trim()).toBe('100%')
+    expect(panel.host.querySelector('[data-testid="body-all-maxed-hint"]')?.textContent?.trim()).toBe(vi.body.allMaxedHint)
+    expect((panel.host.querySelector('[data-testid="btn-body-invest"]') as HTMLButtonElement).disabled).toBe(true)
     panel.unmount()
   })
 
-  it('animates lightweight scalar pour for both Tam Dac and Vo Hoc without DOM motes or premature red flash', async () => {
+  it('animates lightweight scalar pour for Tam Dac and Vo Hoc without DOM motes and builds Ch.4 spiral vortexes only for lit organs', async () => {
+    const idleSpiral = createNguKhiSpiralState(440, 402, [
+      { id: 'tam', xPct: 54, yPct: 37, rank: 0 },
+      { id: 'can', xPct: 44, yPct: 48, rank: 0 },
+    ])
+    expect(idleSpiral.motes).toHaveLength(0)
+    expect(idleSpiral.stars).toHaveLength(0)
+
+    const litSpiral = createNguKhiSpiralState(440, 402, [
+      { id: 'tam', xPct: 52.2, yPct: 42.8, rank: 5 },
+      { id: 'can', xPct: 43.6, yPct: 52.4, rank: 0 },
+    ])
+    expect(litSpiral.auras).toHaveLength(1)
+    expect(litSpiral.auras[0]?.organId).toBe('tam')
+    expect(litSpiral.motes.length).toBeGreaterThanOrEqual(24)
+    expect(litSpiral.stars.length).toBeGreaterThanOrEqual(4)
+
     let now = 0
     let rafId = 1
     const cbs = new Map<number, FrameRequestCallback>()
@@ -433,8 +330,6 @@ describe('BodyMeridiansPanel 5-Chapter v3.6 (Ren Than -> Ky Kinh -> Cuu Chuyen -
       cbs.delete(id)
     })
 
-    // Exact cost for Ren Than step 1 is 60 Insight + 9 Vo Hoc -> after spend, remaining < step 2 cost!
-    // During pour, neither currency row should flash .is-missing!
     const panel = mountComp(BodyMeridiansPanel, {
       progression: makeProgression(),
       v3Contracts: makeContracts({
@@ -461,7 +356,6 @@ describe('BodyMeridiansPanel 5-Chapter v3.6 (Ren Than -> Ky Kinh -> Cuu Chuyen -
     expect(insightRow.classList.contains('is-missing')).toBe(false)
     expect(combatExpRow.classList.contains('is-missing')).toBe(false)
 
-    // Complete pour animation -> settles cleanly and shows insufficient next-step color after pour finishes.
     now = 900
     const batch = [...cbs.values()]
     cbs.clear()
@@ -752,5 +646,42 @@ describe('Items 1-4 & 6: Luc Can hexagon radar, zero fallbacks, and seal thresho
     expect(notifyStore.history.filter((e) => e.text === vi.body.investSubmitted).length).toBe(countBeforeKc + 1)
     kcMount.unmount()
     bodyMount.unmount()
+  })
+
+  it('spawns only zenith at step 0 and strictly randomizes unlocked-only words across respawns', () => {
+    const zenithOnlyGroups: readonly HonNguyenColumnGroup[] = [
+      { tier: 1, id: 'luong_nghi', active: false, words: [], isZenithPillar: false },
+      { tier: 2, id: 'tam_tai', active: false, words: [], isZenithPillar: false },
+      { tier: 3, id: 'tu_tuong', active: false, words: [], isZenithPillar: false },
+      { tier: 10, id: 'hon_nguyen', active: true, words: ['Hỗn', 'Nguyên'], isZenithPillar: true },
+    ]
+    const zeroState = createHonNguyenRainState(740, 480, zenithOnlyGroups, 0, 54)
+    expect(zeroState.columns).toHaveLength(1)
+    expect(zeroState.columns[0]?.isZenith).toBe(true)
+    expect(zeroState.columns[0]?.words.every((w) => w === 'Hỗn' || w === 'Nguyên')).toBe(true)
+
+    const partialGroups: readonly HonNguyenColumnGroup[] = [
+      { tier: 1, id: 'luong_nghi', active: true, words: ['Âm', 'Dương'], isZenithPillar: false },
+      { tier: 2, id: 'tam_tai', active: true, words: ['Thiên', 'Địa', 'Nhân'], isZenithPillar: false },
+      { tier: 3, id: 'tu_tuong', active: false, words: [], isZenithPillar: false },
+      { tier: 10, id: 'hon_nguyen', active: true, words: ['Hỗn', 'Nguyên'], isZenithPillar: true },
+    ]
+    const partialState = createHonNguyenRainState(740, 480, partialGroups, 5, 54)
+    const allowedTierWords = new Set(['Âm', 'Dương', 'Thiên', 'Địa', 'Nhân'])
+    const assertColumnsStrict = () => {
+      for (const col of partialState.columns) {
+        if (col.isZenith) {
+          expect(col.words.every((w) => w === 'Hỗn' || w === 'Nguyên')).toBe(true)
+        } else {
+          expect(col.words.length).toBeGreaterThanOrEqual(6)
+          expect(col.words.every((w) => allowedTierWords.has(w))).toBe(true)
+        }
+      }
+    }
+    assertColumnsStrict()
+    for (let f = 0; f < 150; f++) {
+      stepHonNguyenRainState(partialState, 0.05)
+    }
+    assertColumnsStrict()
   })
 })

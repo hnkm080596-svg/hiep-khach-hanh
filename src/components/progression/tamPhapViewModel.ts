@@ -8,11 +8,12 @@ import { PIANXIANG_IDS, type PianxiangId } from '@/core/pianxiang/pianxiang'
 import type { PianxiangResonanceSummary } from '@/core/pianxiang/PianxiangThresholds'
 import {
   computeNodeUpgradeCosts,
+  resolveSubScrollWeightForTier,
   XINFA_CHU_THIEN_WEIGHT_LEARNED,
   XINFA_CHU_THIEN_WEIGHT_MAIN,
-  XINFA_CHU_THIEN_WEIGHT_SUB,
 } from '@/core/xinfa/TalentGraph'
 import {
+  computeMartialSkillLevelMultiplier,
   computeXinfaNodeLevelMultiplier,
   type ScrollGraphProgress,
   type TalentNodeDef,
@@ -221,11 +222,12 @@ export function computeScrollChuThienBreakdown(
     }
   }
   if (subScrollIds.includes(scroll.scrollId)) {
+    const subWeight = resolveSubScrollWeightForTier(scroll.tier)
     return {
       slotRole: 'sub',
-      weight: XINFA_CHU_THIEN_WEIGHT_SUB,
+      weight: subWeight,
       baseRate,
-      effectiveRate: Number((baseRate * XINFA_CHU_THIEN_WEIGHT_SUB).toFixed(4)),
+      effectiveRate: Number((baseRate * subWeight).toFixed(4)),
     }
   }
   return {
@@ -275,6 +277,8 @@ export function previewNodeLearning(
     wuXingDiscountRate,
   })
   const speedReductionPct = Math.max(0, Math.round((1 - 1 / Math.max(1, duration.speedMultiplier)) * 1000) / 10)
+  const isSkillNode = node.type === 1 || Boolean(node.unlocksSkillId)
+  const calcMult = isSkillNode ? computeMartialSkillLevelMultiplier : computeXinfaNodeLevelMultiplier
   return {
     cost: costs.insightCost,
     combatExpCost: costs.combatExpCost,
@@ -282,8 +286,8 @@ export function previewNodeLearning(
     effectiveDurationSec: duration.effectiveDurationSec,
     speedReductionPct,
     targetLevel: safeTarget,
-    currentMultiplier: computeXinfaNodeLevelMultiplier(safeTarget - 1),
-    nextMultiplier: computeXinfaNodeLevelMultiplier(safeTarget),
+    currentMultiplier: calcMult(safeTarget - 1),
+    nextMultiplier: calcMult(safeTarget),
   }
 }
 

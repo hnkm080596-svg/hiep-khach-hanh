@@ -18,6 +18,7 @@ import {
   type MountedPhaserHost,
 } from '@/game/PhaserHost'
 import type { AuthenticationMode } from '@/services/auth/AuthService'
+import { computeFirebaseContentHash } from '@/services/firebase/FirebaseCloudSaveHelpers'
 import { isCloudOnlySaveMode } from '@/services/firebase/FirebaseConfig'
 import {
   checkpointSessionToCloudWithCasRetry,
@@ -72,13 +73,27 @@ export function installUnloadSaveFlush(
   onBeforeSave?: () => void,
   onVisibilityHide?: (envelope: SaveEnvelopeV1) => void,
   onPageUnload?: (envelope: SaveEnvelopeV1) => void,
+  onVisibilityResume?: (report: ReturnType<SessionCoordinator['resumeFromBackground']>) => void,
 ): () => void {
   if (typeof window === 'undefined') return () => {}
   let lastUnloadFlushMs = -1
+  let lastUnloadContentHash = ''
+  const settlePendingSleepGap = (): ReturnType<SessionCoordinator['resumeFromBackground']> => {
+    const coord = getCoordinator()
+    if (!coord) return null
+    try {
+      return coord.resumeFromBackground()
+    } catch (err) {
+      console.warn('Failed to settle background tab resume:', err)
+      return null
+    }
+  }
   const flushWritable = (): SaveEnvelopeV1 | null => {
     const coord = getCoordinator()
     if (!coord || coord.isSaveQuarantined()) return null
     try {
+      // Settle any >=60s OS sleep gap BEFORE saveNowIfWritable overwrites lastSavedWallMs.
+      settlePendingSleepGap()
       onBeforeSave?.()
       return coord.saveNowIfWritable()
     } catch (err) {
@@ -87,26 +102,45 @@ export function installUnloadSaveFlush(
     }
   }
   const handlePageUnload = (): void => {
-    const nowMs = getCoordinator()?.timeAuthority.now() ?? 0
-    if (lastUnloadFlushMs >= 0 && nowMs - lastUnloadFlushMs < 1_500) return
-    lastUnloadFlushMs = nowMs
     const env = flushWritable()
-    if (env) onPageUnload?.(env)
+    if (!env) return
+    const nowMs = getCoordinator()?.timeAuthority.now() ?? 0
+    const nextHash = computeFirebaseContentHash(env)
+    if (lastUnloadFlushMs >= 0 && nowMs - lastUnloadFlushMs < 1_500 && nextHash === lastUnloadContentHash) {
+      return
+    }
+    lastUnloadFlushMs = nowMs
+    lastUnloadContentHash = nextHash
+    onPageUnload?.(env)
   }
   const handleVisibilityChange = (): void => {
-    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+    if (typeof document === 'undefined') return
+    if (document.visibilityState === 'hidden') {
       const env = flushWritable()
       if (env) onVisibilityHide?.(env)
+      return
+    }
+    if (document.visibilityState === 'visible') {
+      const report = settlePendingSleepGap()
+      onVisibilityResume?.(report)
+    }
+  }
+  const handlePageShow = (ev: PageTransitionEvent): void => {
+    if (ev.persisted) {
+      const report = settlePendingSleepGap()
+      onVisibilityResume?.(report)
     }
   }
   window.addEventListener('pagehide', handlePageUnload)
   window.addEventListener('beforeunload', handlePageUnload)
+  window.addEventListener('pageshow', handlePageShow)
   if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', handleVisibilityChange)
   }
   return () => {
     window.removeEventListener('pagehide', handlePageUnload)
     window.removeEventListener('beforeunload', handlePageUnload)
+    window.removeEventListener('pageshow', handlePageShow)
     if (typeof document !== 'undefined') {
       document.removeEventListener('visibilitychange', handleVisibilityChange)
     }

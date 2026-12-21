@@ -40,7 +40,7 @@ import {
   syncPassivePoolsAcrossSlicesAndKernel, syncSessionMetaToKernel,
 } from './SessionCoordinatorHelpers'
 import {
-  createSessionCombatAndActivityRuntimes, execResetRestoredSessionToHomeIsland,
+  createSessionCombatAndActivityRuntimes, execEnsureValidRestoredSessionSpawn, execResetRestoredSessionToHomeIsland, execResumeSessionFromBackground,
   execSessionBuyFromMerchant, execSessionEnrollSect, execSessionPerformSectAction, execSessionRespawnPlayer,
   execSessionSaveNow, prepareNewCharacterSlices, syncCharacterCreationToKernel,
 } from './SessionCoordinatorBootstrap'
@@ -155,7 +155,17 @@ export class SessionCoordinator {
       const res = this.restoreAndSettle(bootOutcome.rawEnvelope, nowMsOverride)
       if (res.restored) {
         this.saveQuarantined = false; this.saveQuarantineReason = null
-        this.resetSpawnToHomeIsland(nowMsOverride ?? this.timeAuthority.now())
+        const nowMs = nowMsOverride ?? this.timeAuthority.now()
+        const from = this.slices.world.currentZoneId
+        execEnsureValidRestoredSessionSpawn(this.slices, this.defaultZone, {
+          kernel: this.kernel,
+          combatRuntime: this.combatRuntime,
+          nowMs,
+          rng: this.random,
+          syncZoneRuntime: () => this.syncZoneRuntimeAfterTravel(nowMs, from),
+          syncKernelToSlices: () => this.syncKernelToSlices(),
+          syncM2Context: () => this.syncM2Context(),
+        })
         return res
       }
       hadCorruptSave = true
@@ -214,6 +224,20 @@ export class SessionCoordinator {
     return { restored: true, offlineReport: structuredClone(report), errors: [], executedPhases: [...phases] }
   }
 
+  resumeFromBackground(minElapsedSeconds?: number): OfflineSettlementReport | null {
+    const report = execResumeSessionFromBackground({
+      timeAuthority: this.timeAuthority, ticker: this.ticker, slices: this.slices,
+      sectRegistry: this.sectRegistry, offlineSystem: this.offlineSystem, kernel: this.kernel,
+      isSaveQuarantined: this.isSaveQuarantined(), minElapsedSeconds,
+      syncSessionMetaToKernel: () => this.syncSessionMetaToKernel(),
+      syncKernelToSlices: () => this.syncKernelToSlices(),
+      syncM2Context: () => this.syncM2Context(),
+      saveNowIfWritable: () => this.saveNowIfWritable(),
+    })
+    if (report) this.lastOfflineReport = structuredClone(report)
+    return report
+  }
+
   isInCombat(): boolean {
     return this.combatRuntime.isPlayerInCombat()
   }
@@ -253,7 +277,7 @@ export class SessionCoordinator {
       dtSeconds: tickSnap.lastStepSeconds, nowMs,
     })
     this.worldActivities.stepTick(tickSnap.lastStepSeconds, nowMs)
-    const drillsProcessed =
+    let drillsProcessed =
       kernelTickMutated || this.pendingHomesteadDrillDrain
         ? (() => {
             this.pendingHomesteadDrillDrain = false
@@ -275,8 +299,12 @@ export class SessionCoordinator {
       onAutosave: () => { if (this.storage && !this.isSaveQuarantined()) this.runSaveNow(true) },
     })
     this.autosaveAccumSec = cadence.autosaveAccumSec
+    if (cadence.kernel1HzMutated) {
+      drillsProcessed += processDuongThanhDrillCompletedEvents({ slices: this.slices, kernel: this.kernel, nowMs, rng: this.random })
+    }
     if (
       kernelTickMutated ||
+      cadence.kernel1HzMutated ||
       drillsProcessed > 0 ||
       simProgressChanged ||
       cadence.xinfaJobsChanged ||

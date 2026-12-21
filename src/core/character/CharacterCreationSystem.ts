@@ -314,9 +314,7 @@ export function applyCharacterCreationToSlices(
   })
   syncActivePageMirror(slices.equipment)
 
-  if (originMod.starterSilverBonus > 0) {
-    slices.equipment.silver = Math.max(0, Math.round(slices.equipment.silver + originMod.starterSilverBonus))
-  }
+  slices.equipment.silver = Math.max(0, Math.round(originMod.starterSilverBonus))
 
   // Reset progression/realm/body fields cleanly so re-applying character creation yields a fresh Postnatal state.
   slices.player.realmId = 'postnatal'

@@ -112,13 +112,13 @@ describe('WorldNavSteering flat-wall skirting and detour cache invalidation', ()
       makeFlatWallZone([{ id: 'wide_vert_wall', x: 500, y: 200, width: 40, height: 2000 }]),
     )
 
-    // Strictly cardinal east head-on block (dy === 0) must still skirt +/-90 deg instead of stalling.
+    // Strictly cardinal east head-on block (dy === 0) must still skirt +/-90 deg in 3D ground meters (0.62 Y foreshortening).
     const posCardinal = { x: 485, y: 1200 }
     const resCardinal = stepActorMoveToward(posCardinal, { x: 600, y: 1200 }, 212, 0.05, 18, world, 14, 'vert_c')
     expect(resCardinal.arrived).toBe(false)
     expect(resCardinal.moved).toBe(true)
     expect(posCardinal.x).toBe(485)
-    expect(Math.abs(posCardinal.y - 1200)).toBeGreaterThan(8)
+    expect(Math.abs(posCardinal.y - 1200)).toBeGreaterThan(6)
 
     // With padding=14, blocked x threshold is 500 - 14 = 486. Place actor right on wall face at x=485, y=1200.
     // Slightly south-biased target (600, 1210) should prefer +90 deg (south) over -90 deg (north).
@@ -127,7 +127,7 @@ describe('WorldNavSteering flat-wall skirting and detour cache invalidation', ()
     expect(resSouth.arrived).toBe(false)
     expect(resSouth.moved).toBe(true)
     expect(posSouth.x).toBe(485)
-    expect(posSouth.y).toBeGreaterThan(1208)
+    expect(posSouth.y).toBeGreaterThan(1206)
 
     // Slightly north-biased target (600, 1190) should prefer -90 deg (north).
     const posNorth = { x: 485, y: 1200 }
@@ -135,7 +135,7 @@ describe('WorldNavSteering flat-wall skirting and detour cache invalidation', ()
     expect(resNorth.arrived).toBe(false)
     expect(resNorth.moved).toBe(true)
     expect(posNorth.x).toBe(485)
-    expect(posNorth.y).toBeLessThan(1192)
+    expect(posNorth.y).toBeLessThan(1194)
 
     // Multi-frame vertical skirting must progress monotonically without oscillating back toward y=1200.
     const posMulti = { x: 485, y: 1200 }
@@ -143,7 +143,7 @@ describe('WorldNavSteering flat-wall skirting and detour cache invalidation', ()
       const stepRes = stepActorMoveToward(posMulti, { x: 600, y: 1200 }, 212, 0.05, 18, world, 14, 'vert_multi')
       expect(stepRes.moved).toBe(true)
     }
-    expect(Math.abs(posMulti.y - 1200)).toBeGreaterThan(350)
+    expect(Math.abs(posMulti.y - 1200)).toBeGreaterThan(250)
 
     // Skirt all the way around an 1800px-wide wall (exceeding A* search margin) and arrive at target.
     world.rebuildZone(
@@ -151,7 +151,7 @@ describe('WorldNavSteering flat-wall skirting and detour cache invalidation', ()
     )
     const posRound = { x: 485, y: 1200 }
     let arrivedRound = false
-    for (let tick = 0; tick < 300; tick += 1) {
+    for (let tick = 0; tick < 420; tick += 1) {
       const stepRes = stepActorMoveToward(posRound, { x: 600, y: 1200 }, 212, 0.05, 18, world, 14, 'vert_round')
       if (stepRes.arrived) {
         arrivedRound = true

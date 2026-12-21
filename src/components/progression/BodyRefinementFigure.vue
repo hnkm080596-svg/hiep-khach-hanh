@@ -4,17 +4,15 @@
 // Uses the 6 existing anatomical effects on the seated silhouette (zero added SVG aura rings).
 
 import { computed, inject } from 'vue'
-import { useI18n } from 'vue-i18n'
-import { MAX_TOI_COT_LEVEL, TOI_COT_STAGE_IDS, TOI_COT_STEPS_24 } from '@/core/body/BodyMeridiansV3'
+import { MAX_TOI_COT_LEVEL } from '@/core/body/BodyMeridiansV3'
 import { wuxiaBodyArtUrl } from '@/ui/wuxiaChrome'
 import { VESSEL_PATHS } from './bodyPaperFigureGeometry'
-import { BODY_POUR_VISUAL, trBodyWithFallback } from './bodyPourChannel'
+import { BODY_POUR_VISUAL } from './bodyPourChannel'
 
 const props = defineProps<{
   toiCotLevel: number
 }>()
 
-const { t, te } = useI18n()
 const pourVisual = inject(BODY_POUR_VISUAL, null)
 
 const seatedArt = wuxiaBodyArtUrl('silhouette-seated-v1')
@@ -43,16 +41,18 @@ function stageProgress(stageIndex: number): number {
   return Math.max(0, Math.min(4, effectiveSteps.value - stageIndex * 4))
 }
 
-// 1. Luyen Bi (steps 1..4): golden skin radiance expands softly across 4 progressive quarters.
+// 1. Luyen Bi (steps 1..4): soft dark outer aura + golden silhouette rim glow scaling smoothly across 4 quarters.
 const biProg = computed(() => stageProgress(0))
 const skinVisible = computed(() => biProg.value > 0)
+const biGlowScale = computed(() => Number((1.01 + (biProg.value / 4) * 0.025).toFixed(3)))
 const skinRevealStyle = computed(() => {
   const frac = biProg.value / 4
   const opacity = Number((0.46 + frac * 0.54).toFixed(2))
-  if (frac >= 0.999) return { opacity }
-  const solidStop = Math.round(32 + frac * 54)
-  const fadeEnd = Math.min(100, solidStop + 16)
-  const mask = `linear-gradient(to bottom, #000 0%, #000 ${solidStop}%, transparent ${fadeEnd}%)`
+  const topEdge = Math.round(45 - frac * 16)
+  const topSolid = topEdge + 5
+  const botSolid = Math.round(48 + frac * 19)
+  const botFade = botSolid + 7
+  const mask = `linear-gradient(transparent ${topEdge}%, #000 ${topSolid}%, #000 ${botSolid}%, transparent ${botFade}%)`
   return { opacity, maskImage: mask, WebkitMaskImage: mask }
 })
 
@@ -107,44 +107,18 @@ const machProg = computed(() => stageProgress(5))
 const foreheadVisible = computed(() => machProg.value > 0)
 const foreheadDone = computed(() => machProg.value >= 4)
 const foreheadLitCount = computed(() => Math.min(3, Math.max(0, Math.floor(machProg.value) - 1)))
-
-// Current active stage & tier (1..4) pill indicator.
-const activeStepIdx = computed(() => Math.min(MAX_TOI_COT_LEVEL - 1, Math.floor(effectiveSteps.value)))
-const activeSpec = computed(() => TOI_COT_STEPS_24[activeStepIdx.value] ?? TOI_COT_STEPS_24[0]!)
-const activeStageId = computed(() => activeSpec.value.stageId ?? TOI_COT_STAGE_IDS[0])
-const currentStageDoneRanks = computed(() => {
-  if (effectiveSteps.value >= MAX_TOI_COT_LEVEL) return 4
-  return Math.floor(stageProgress(activeSpec.value.stageIndex))
-})
-const displayRank = computed(() => Math.min(4, Math.max(1, activeSpec.value.realmRank)))
-const tierPillText = computed(() => {
-  const stage = t(`body.toiCotStages.${activeStageId.value}`)
-  return trBodyWithFallback(t, te, 'body.toiCotStageBadge', '{stage} · {rank}/4', {
-    rank: displayRank.value,
-    stage,
-  })
-})
 </script>
 
 <template>
-  <div class="chapter-layer">
-    <div
-      class="toicot-tier-pill"
-      :class="`tier-${displayRank}`"
-      :data-stage="activeStageId"
-      data-testid="toicot-tier-pill"
-    >
-      <span class="tier-pill-text">{{ tierPillText }}</span>
-      <span class="tier-pips" aria-hidden="true">
-        <span
-          v-for="r in 4"
-          :key="r"
-          class="tier-pip"
-          :class="{ done: currentStageDoneRanks >= r, active: displayRank === r && currentStageDoneRanks < r }"
-        />
-      </span>
-    </div>
-
+  <div class="chapter-layer" data-testid="body-refinement-figure">
+    <img
+      v-if="skinVisible"
+      class="body-glow"
+      :src="seatedArt"
+      :style="{ '--glow-scale': biGlowScale }"
+      alt=""
+      aria-hidden="true"
+    />
     <img class="body-silhouette" :src="seatedArt" alt="" />
 
     <div
@@ -251,41 +225,6 @@ const tierPillText = computed(() => {
 
 <style scoped>
 .chapter-layer { position: absolute; inset: 0; }
-.toicot-tier-pill {
-  position: absolute;
-  bottom: 6px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 8;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: rgba(247, 240, 224, 0.94);
-  border: 1px solid rgba(164, 120, 44, 0.55);
-  color: #5c3a14;
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
-  pointer-events: none;
-}
-.toicot-tier-pill.tier-4 {
-  border-color: rgba(140, 86, 12, 0.92);
-  background: rgba(255, 246, 218, 0.96);
-  color: #3d1f04;
-}
-.tier-pips { display: inline-flex; align-items: center; gap: 3px; }
-.tier-pip {
-  width: 7px;
-  height: 7px;
-  border-radius: 2px;
-  transform: rotate(45deg);
-  border: 1px solid rgba(138, 96, 36, 0.6);
-  background: rgba(210, 188, 146, 0.35);
-}
-.tier-pip.active { border-color: #c8861e; background: rgba(232, 178, 72, 0.65); }
-.tier-pip.done { border-color: #9e6510; background: #d69828; }
 
 .body-silhouette {
   position: absolute;
@@ -303,13 +242,29 @@ const tierPillText = computed(() => {
   height: 100%;
   pointer-events: none;
   z-index: 2;
-  transition: clip-path 0.35s ease, opacity 0.35s ease;
+  transition: opacity 0.35s ease;
+}
+.body-glow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  z-index: 0;
+  filter: brightness(0) blur(14px);
+  opacity: 0.14;
+  transform: scale(var(--glow-scale, 1.03));
+  animation: body-glow-pulse 4.6s ease-in-out infinite;
 }
 .body-skin-layer img {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  filter: sepia(0.85) saturate(2.1) brightness(1.38) contrast(1.06);
+  filter: drop-shadow(0 0 1px #aaaaaa);
+}
+.body-skin-layer.lit img {
+  filter: drop-shadow(0 0 2px #ffe5a0) drop-shadow(0 0 5px #eaba4d);
 }
 .body-muscle-layer img.body-muscle-overlay {
   position: absolute;
@@ -317,7 +272,8 @@ const tierPillText = computed(() => {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  animation: body-pulse-soft 4.6s ease-in-out infinite;
+  filter: drop-shadow(0 0 4px rgba(238, 196, 108, 0.65));
+  animation: body-art-pulse 4.6s ease-in-out infinite;
 }
 .body-blood {
   position: absolute;
@@ -326,16 +282,17 @@ const tierPillText = computed(() => {
   height: 100%;
   pointer-events: none;
   z-index: 3;
-  opacity: 0.92;
-  animation: body-pulse-soft 4.6s ease-in-out infinite;
+  opacity: 0.85;
+  filter: drop-shadow(0 0 4px rgba(238, 196, 108, 0.62));
+  animation: body-art-pulse 4.6s ease-in-out infinite;
 }
-.bv-base { fill: none; stroke: #d69c32; stroke-linecap: round; opacity: 0.64; }
+.bv-base { fill: none; stroke: #eec46c; stroke-linecap: round; opacity: 0.48; }
 .bv-flow {
   fill: none;
-  stroke: #ffebb6;
+  stroke: #ffe9b0;
   stroke-linecap: round;
   stroke-dasharray: 26 124;
-  opacity: 0.96;
+  opacity: 0.92;
   animation: blood-flow 1.1s linear infinite;
 }
 .body-spine {
@@ -352,7 +309,11 @@ const tierPillText = computed(() => {
   z-index: 3;
 }
 .body-spine img { width: 100%; height: 8%; object-fit: contain; z-index: 1; opacity: 0.25; transition: opacity 0.3s ease; }
-.body-spine img.lit { opacity: 1; animation: body-pulse-soft 4.6s ease-in-out infinite; }
+.body-spine img.lit {
+  opacity: 1;
+  filter: drop-shadow(0 0 4px rgba(238, 196, 108, 0.65));
+  animation: body-art-pulse 4.6s ease-in-out infinite;
+}
 .spine-core { position: absolute; top: 3%; bottom: 3%; width: 1.5px; background: #8f9397; }
 .spine-core.lit { background: #efca6b; box-shadow: 0 0 3px #eec46c; }
 .body-heart {
@@ -365,7 +326,8 @@ const tierPillText = computed(() => {
   pointer-events: none;
   z-index: 4;
   transform-origin: center;
-  animation: heartbeat 1.1s ease-in-out infinite;
+  filter: drop-shadow(0 0 5px rgba(238, 196, 108, 0.72));
+  animation: body-art-pulse 4.6s ease-in-out infinite, heartbeat 1.1s ease-in-out infinite;
 }
 .body-forehead {
   position: absolute;
@@ -376,8 +338,16 @@ const tierPillText = computed(() => {
   pointer-events: none;
   z-index: 4;
 }
-.forehead-ring { width: 100%; height: 100%; object-fit: contain; animation: body-pulse-soft 4.6s ease-in-out infinite; }
-.done .forehead-ring { animation: body-pulse-soft 4.6s ease-in-out infinite, forehead-spin 14s linear infinite; }
+.forehead-ring {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 0 4px rgba(238, 196, 108, 0.68));
+  animation: body-art-pulse 4.6s ease-in-out infinite;
+}
+.done .forehead-ring {
+  animation: body-art-pulse 4.6s ease-in-out infinite, forehead-spin 14s linear infinite;
+}
 .forehead-orbit { position: absolute; inset: 0; animation: forehead-orbit-spin 12s linear infinite; }
 .forehead-node {
   position: absolute;
@@ -385,16 +355,19 @@ const tierPillText = computed(() => {
   height: 17%;
   object-fit: contain;
   transform: translate(-50%, -50%);
-  animation: body-pulse-soft 4.6s ease-in-out infinite;
+  filter: drop-shadow(0 0 4px rgba(238, 196, 108, 0.7));
+  animation: body-art-pulse 4.6s ease-in-out infinite;
 }
 
-@keyframes body-pulse-soft { 0%, 100% { opacity: 0.8; } 50% { opacity: 1; } }
+@keyframes body-glow-pulse { 0%, 100% { opacity: 0.14; } 50% { opacity: 0.5; } }
+@keyframes body-art-pulse { 0%, 100% { opacity: 0.78; } 50% { opacity: 1; } }
 @keyframes blood-flow { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -150; } }
 @keyframes heartbeat { 0%, 100% { scale: 1; } 12% { scale: 1.14; } 22% { scale: 1.02; } 34% { scale: 1.08; } 50% { scale: 1; } }
 @keyframes forehead-orbit-spin { to { rotate: 360deg; } }
 @keyframes forehead-spin { to { rotate: 360deg; } }
 
 @media (prefers-reduced-motion: reduce) {
+  .body-glow { animation: none; opacity: 0.4; }
   .body-muscle-layer img, .body-blood, .body-spine img.lit, .forehead-ring, .forehead-orbit, .forehead-node, .bv-flow, .body-heart {
     animation: none;
   }

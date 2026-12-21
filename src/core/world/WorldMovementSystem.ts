@@ -1,6 +1,11 @@
 // Authoritative world walkability checks, axis-separated sliding movement, and portal transitions.
 
-import { WORLD_BORDER_MARGIN_PX, type WorldDirection, type WorldPoint } from '../foundation/spatial25d'
+import {
+  WORLD_25D_GROUND_Y_RATIO,
+  WORLD_BORDER_MARGIN_PX,
+  type WorldDirection,
+  type WorldPoint,
+} from '../foundation/spatial25d'
 import type { ZoneId } from '../foundation/ids'
 import type {
   PlayerWorldState,
@@ -211,6 +216,7 @@ export function isZoneGroundPointBlocked(
   zoneWidth?: number,
   zoneHeight?: number,
   usePlannerFootprint = false,
+  extraPaddingPx = 0,
 ): boolean {
   const manifest = getZoneGroundManifest(zoneId)
   if (!manifest || manifest.walkableSurfaces.length === 0) {
@@ -238,15 +244,25 @@ export function isZoneGroundPointBlocked(
     return true
   }
 
-  if (usePlannerFootprint) {
-    const prx = manifest.plannerFoot.radiusX
-    const pry = manifest.plannerFoot.radiusY
+  const safeExtra = Number.isFinite(extraPaddingPx) && extraPaddingPx > 0 ? extraPaddingPx : 0
+  if (usePlannerFootprint || safeExtra > 0) {
+    const baseRx = usePlannerFootprint ? Math.max(rx, manifest.plannerFoot.radiusX) : rx
+    const baseRy = usePlannerFootprint ? Math.max(ry, manifest.plannerFoot.radiusY) : ry
+    const erx = baseRx + safeExtra
+    const ery = baseRy + safeExtra * WORLD_25D_GROUND_Y_RATIO
+    const diagX = erx * Math.SQRT1_2
+    const diagY = ery * Math.SQRT1_2
     if (
-      prx !== rx &&
-      (!isPointWalkableInPolygons(u - prx, v, surfaces, obstacles) ||
-        !isPointWalkableInPolygons(u + prx, v, surfaces, obstacles) ||
-        !isPointWalkableInPolygons(u, v - pry, surfaces, obstacles) ||
-        !isPointWalkableInPolygons(u, v + pry, surfaces, obstacles))
+      (erx !== rx || ery !== ry) &&
+      (!isPointWalkableInPolygons(u - erx, v, surfaces, obstacles) ||
+        !isPointWalkableInPolygons(u + erx, v, surfaces, obstacles) ||
+        !isPointWalkableInPolygons(u, v - ery, surfaces, obstacles) ||
+        !isPointWalkableInPolygons(u, v + ery, surfaces, obstacles) ||
+        (safeExtra > 0 &&
+          (!isPointWalkableInPolygons(u - diagX, v - diagY, surfaces, obstacles) ||
+            !isPointWalkableInPolygons(u + diagX, v - diagY, surfaces, obstacles) ||
+            !isPointWalkableInPolygons(u - diagX, v + diagY, surfaces, obstacles) ||
+            !isPointWalkableInPolygons(u + diagX, v + diagY, surfaces, obstacles))))
     ) {
       return true
     }
@@ -282,13 +298,15 @@ export function isZonePointBlocked(
   }
 
   if (has25dGroundForZone(zone)) {
+    const extraPad = Math.max(0, padding - DEFAULT_COLLISION_PADDING_PX)
     return isZoneGroundPointBlocked(
       zone.id,
       x,
       y,
       zone.width,
       zone.height,
-      false,
+      extraPad > 0,
+      extraPad,
     )
   }
 

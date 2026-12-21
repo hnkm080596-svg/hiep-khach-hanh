@@ -460,7 +460,7 @@ export function computeOrganResonanceTier(state: BodyChaptersV3State): number {
   return tier
 }
 
-export function sumToiCotDeltas(steps: number): BodyStatDelta {
+function sumToiCotDeltas(steps: number): BodyStatDelta {
   const count = Math.max(0, Math.min(TOI_COT_STEPS_24.length, Math.trunc(steps)))
   const list: BodyStatDelta[] = []
   for (let i = 0; i < count; i += 1) {
@@ -469,7 +469,7 @@ export function sumToiCotDeltas(steps: number): BodyStatDelta {
   return mergeBodyStatDeltas(list)
 }
 
-export function sumSingleMeridianDeltas(meridianId: MeridianId, rank: number): BodyStatDelta {
+function sumSingleMeridianDeltas(meridianId: MeridianId, rank: number): BodyStatDelta {
   const clamped = Math.max(0, Math.min(MAX_MERIDIAN_RANK, Math.trunc(rank)))
   const list: BodyStatDelta[] = []
   for (let r = 1; r <= clamped; r += 1) {
@@ -484,9 +484,7 @@ function sumAllMeridianDeltas(state: BodyChaptersV3State): BodyStatDelta {
   for (const id of MERIDIAN_IDS) {
     const rank = Math.max(0, Math.min(MAX_MERIDIAN_RANK, Math.trunc(state.meridianRanks[id] ?? 0)))
     minRank = Math.min(minRank, rank)
-    for (let r = 1; r <= rank; r += 1) {
-      list.push(getMeridianRankDelta(id, r))
-    }
+    if (rank > 0) list.push(sumSingleMeridianDeltas(id, rank))
   }
   for (const m of MERIDIAN_RESONANCE_MILESTONES) {
     if (minRank >= m.requiredMinRank) list.push(m)
@@ -503,7 +501,7 @@ export function sumCuuChuyenDeltas(stepCount: number): BodyStatDelta {
   return mergeBodyStatDeltas(list)
 }
 
-export function sumSingleOrganDeltas(organId: OrganId, rank: number): BodyStatDelta {
+function sumSingleOrganDeltas(organId: OrganId, rank: number): BodyStatDelta {
   const clamped = Math.max(0, Math.min(MAX_ORGAN_RANK, Math.trunc(rank)))
   const list: BodyStatDelta[] = []
   for (let r = 1; r <= clamped; r += 1) {

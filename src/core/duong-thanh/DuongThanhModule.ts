@@ -74,6 +74,7 @@ function validateAndDebitDrill(
     isTrainingDrillAtCap({
       drillId,
       targetWeaponKey,
+      realmId: stats.realmId,
       baseStats: stats.layer0BaseStats,
       weaponMasteries: stats.layer0WeaponMasteries,
     })
@@ -108,7 +109,11 @@ function recordAwardedDrillGainsAndEmit(
     const statsRes = ctx.dispatchCommand({
       moduleId: UNIT_STATS_MODULE_ID,
       action: 'apply_training_gains',
-      payload: { statGains: res.statGains, weaponMasteryGains: res.weaponMasteryGains },
+      payload: {
+        statGains: res.statGains,
+        weaponMasteryGains: res.weaponMasteryGains,
+        enforceRealmCap: true,
+      },
     })
     const rawStat = statsRes.data?.appliedStatGains as Readonly<Partial<Record<Layer0BaseStatKey, number>>> | undefined
     const rawMastery = statsRes.data?.appliedWeaponMasteryGains as Readonly<Partial<Record<WeaponMasteryKey, number>>> | undefined

@@ -319,6 +319,12 @@ export function executeSkyConstellationSwordImpact(input: {
   }
 }
 
+const MAX_ON_HIT_SKY_BEAMS_PER_CAST = 3
+const onHitSkyBeamCastTrackers = new Map<
+  string,
+  { count: number; readonly overlapCounts: Map<string, number> }
+>()
+
 export function tryScheduleProjectileOnHitSkyBeam(input: {
   readonly ev: {
     readonly projectile: {
@@ -341,6 +347,19 @@ export function tryScheduleProjectileOnHitSkyBeam(input: {
   if (!spec || !player.combatEntity.alive) return
   if (!input.hasLearnedSkill?.(spec.requiredLearnedSkillId)) return
 
+  let castTracker = onHitSkyBeamCastTrackers.get(ev.projectile.castGroupId)
+  if (!castTracker) {
+    if (onHitSkyBeamCastTrackers.size >= 64) {
+      const oldest = onHitSkyBeamCastTrackers.keys().next().value
+      if (oldest !== undefined) onHitSkyBeamCastTrackers.delete(oldest)
+    }
+    castTracker = { count: 0, overlapCounts: new Map<string, number>() }
+    onHitSkyBeamCastTrackers.set(ev.projectile.castGroupId, castTracker)
+  }
+  if (castTracker.count >= MAX_ON_HIT_SKY_BEAMS_PER_CAST) return
+  const beamIndex = castTracker.count
+  castTracker.count += 1
+
   const chanVoSkill = input.resolveSkillDef?.(spec.requiredLearnedSkillId) ?? null
   const chanVoStage = chanVoSkill?.stages[0]
   const chanVoSpec = chanVoStage?.skyConstellationBarrageSpec
@@ -349,6 +368,7 @@ export function tryScheduleProjectileOnHitSkyBeam(input: {
 
   const rawScale = ev.projectile.skill.slotId === 'auto' ? player.activeAnimTimeScale : 1
   const safeScale = typeof rawScale === 'number' && Number.isFinite(rawScale) ? Math.max(0.6, Math.min(2.0, rawScale)) : 1
+  const staggerSec = (beamIndex * 0.06) / safeScale
   const flightSec = (spec.gatherSec + spec.plungeSec) / safeScale
   const flightMs = Math.max(40, Math.round(flightSec * 1000))
   const dropPt: WorldPoint = { x: ev.target.position.x, y: ev.target.position.y }
@@ -373,8 +393,8 @@ export function tryScheduleProjectileOnHitSkyBeam(input: {
     anchorPlane: 'ground_25d',
     verticalOffsetPx: 0,
     element: effSkill.element,
-    amount: 0,
-    delayMs: 0,
+    amount: beamIndex,
+    delayMs: Math.round(staggerSec * 1000),
     ttlMs: Math.round((flightSec + 0.32 / safeScale) * 1000),
     contactDelayMs: flightMs,
     attackSpeedScale: safeScale,
@@ -386,7 +406,7 @@ export function tryScheduleProjectileOnHitSkyBeam(input: {
     stage: effStage,
     aimPoint: dropPt,
     castGroupId: ev.projectile.castGroupId,
-    remainingDelaySec: Math.max(0.016, flightSec),
+    remainingDelaySec: Math.max(0.016, staggerSec + flightSec),
     aimAngleRad: ev.projectile.rotationRad,
     isSkyConstellationSwordImpact: true,
     barrageDropPoint: dropPt,
@@ -397,7 +417,8 @@ export function tryScheduleProjectileOnHitSkyBeam(input: {
     barrageImpactBurstKind: spec.impactBurstKind,
     barrageImpactVfx3d: spec.impactVfx3d,
     barrageAudioId: spec.audioId,
-    skyStarIndex: 0,
+    barrageOverlapCounts: castTracker.overlapCounts,
+    skyStarIndex: beamIndex,
   })
 }
 

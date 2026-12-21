@@ -1,0 +1,235 @@
+{
+  "schemaVersion": "1.0.0-wuxia-sprite",
+  "packId": "mob_moc_nhan_za001",
+  "displayName": "Moc Nhan (za001)",
+  "characterCode": "za001",
+  "cellSize": 80,
+  "displayScale": 1.0,
+  "filterMode": "NEAREST",
+  "worldHeightM": 2.5,
+  "footPivot": {
+    "x": 0.5,
+    "y": 0.9
+  },
+  "defaultAction": "idle",
+  "defaultDirection": "south-east",
+  "actions": {
+    "idle": {
+      "fps": 16,
+      "loop": true,
+      "frameCount": 48,
+      "directions": {
+        "south": {
+          "composite": "sheets/idle_south_composite.webp"
+        },
+        "south-east": {
+          "composite": "sheets/idle_south-east_composite.webp"
+        },
+        "east": {
+          "composite": "sheets/idle_east_composite.webp"
+        },
+        "north-east": {
+          "composite": "sheets/idle_north-east_composite.webp"
+        },
+        "north": {
+          "composite": "sheets/idle_north_composite.webp"
+        },
+        "north-west": {
+          "composite": "sheets/idle_north-west_composite.webp"
+        },
+        "west": {
+          "composite": "sheets/idle_west_composite.webp"
+        },
+        "south-west": {
+          "composite": "sheets/idle_south-west_composite.webp"
+        }
+      }
+    },
+    "walk": {
+      "fps": 22,
+      "loop": true,
+      "frameCount": 24,
+      "directions": {
+        "south": {
+          "composite": "sheets/walk_south_composite.webp"
+        },
+        "south-east": {
+          "composite": "sheets/walk_south-east_composite.webp"
+        },
+        "east": {
+          "composite": "sheets/walk_east_composite.webp"
+        },
+        "north-east": {
+          "composite": "sheets/walk_north-east_composite.webp"
+        },
+        "north": {
+          "composite": "sheets/walk_north_composite.webp"
+        },
+        "north-west": {
+          "composite": "sheets/walk_north-west_composite.webp"
+        },
+        "west": {
+          "composite": "sheets/walk_west_composite.webp"
+        },
+        "south-west": {
+          "composite": "sheets/walk_south-west_composite.webp"
+        }
+      }
+    },
+    "run": {
+      "fps": 25,
+      "loop": true,
+      "frameCount": 20,
+      "directions": {
+        "south": {
+          "composite": "sheets/run_south_composite.webp"
+        },
+        "south-east": {
+          "composite": "sheets/run_south-east_composite.webp"
+        },
+        "east": {
+          "composite": "sheets/run_east_composite.webp"
+        },
+        "north-east": {
+          "composite": "sheets/run_north-east_composite.webp"
+        },
+        "north": {
+          "composite": "sheets/run_north_composite.webp"
+        },
+        "north-west": {
+          "composite": "sheets/run_north-west_composite.webp"
+        },
+        "west": {
+          "composite": "sheets/run_west_composite.webp"
+        },
+        "south-west": {
+          "composite": "sheets/run_south-west_composite.webp"
+        }
+      }
+    },
+    "attack": {
+      "fps": 10,
+      "loop": false,
+      "frameCount": 24,
+      "directions": {
+        "south": {
+          "composite": "sheets/attack_south_composite.webp"
+        },
+        "south-east": {
+          "composite": "sheets/attack_south-east_composite.webp"
+        },
+        "east": {
+          "composite": "sheets/attack_east_composite.webp"
+        },
+        "north-east": {
+          "composite": "sheets/attack_north-east_composite.webp"
+        },
+        "north": {
+          "composite": "sheets/attack_north_composite.webp"
+        },
+        "north-west": {
+          "composite": "sheets/attack_north-west_composite.webp"
+        },
+        "west": {
+          "composite": "sheets/attack_west_composite.webp"
+        },
+        "south-west": {
+          "composite": "sheets/attack_south-west_composite.webp"
+        }
+      }
+    },
+    "hurt": {
+      "fps": 20,
+      "loop": false,
+      "frameCount": 14,
+      "directions": {
+        "south": {
+          "composite": "sheets/hurt_south_composite.webp"
+        },
+        "south-east": {
+          "composite": "sheets/hurt_south-east_composite.webp"
+        },
+        "east": {
+          "composite": "sheets/hurt_east_composite.webp"
+        },
+        "north-east": {
+          "composite": "sheets/hurt_north-east_composite.webp"
+        },
+        "north": {
+          "composite": "sheets/hurt_north_composite.webp"
+        },
+        "north-west": {
+          "composite": "sheets/hurt_north-west_composite.webp"
+        },
+        "west": {
+          "composite": "sheets/hurt_west_composite.webp"
+        },
+        "south-west": {
+          "composite": "sheets/hurt_south-west_composite.webp"
+        }
+      }
+    },
+    "die": {
+      "fps": 10,
+      "loop": false,
+      "frameCount": 22,
+      "directions": {
+        "south": {
+          "composite": "sheets/die_south_composite.webp"
+        },
+        "south-east": {
+          "composite": "sheets/die_south-east_composite.webp"
+        },
+        "east": {
+          "composite": "sheets/die_east_composite.webp"
+        },
+        "north-east": {
+          "composite": "sheets/die_north-east_composite.webp"
+        },
+        "north": {
+          "composite": "sheets/die_north_composite.webp"
+        },
+        "north-west": {
+          "composite": "sheets/die_north-west_composite.webp"
+        },
+        "west": {
+          "composite": "sheets/die_west_composite.webp"
+        },
+        "south-west": {
+          "composite": "sheets/die_south-west_composite.webp"
+        }
+      }
+    },
+    "rest": {
+      "fps": 17,
+      "loop": true,
+      "frameCount": 24,
+      "directions": {
+        "south": {
+          "composite": "sheets/rest_south_composite.webp"
+        },
+        "south-east": {
+          "composite": "sheets/rest_south-east_composite.webp"
+        },
+        "east": {
+          "composite": "sheets/rest_east_composite.webp"
+        },
+        "north-east": {
+          "composite": "sheets/rest_north-east_composite.webp"
+        },
+        "north": {
+          "composite": "sheets/rest_north_composite.webp"
+        },
+        "north-west": {
+          "composite": "sheets/rest_north-west_composite.webp"
+        },
+        "west": {
+          "composite": "sheets/rest_west_composite.webp"
+        },
+        "south-west": {
+          "composite": "sheets/rest_south-west_composite.webp"
+        }
+      }
+    }
+  }
+}

@@ -15,6 +15,8 @@ import {
   metersToPx46,
   px46ToMeters,
   resolveZonePxPerMeter,
+  worldDirToLogicalDeltaPx,
+  worldGroundDeltaMeters,
   worldGroundDistanceMeters,
 } from './spatial/worldCombatMeters'
 
@@ -46,18 +48,28 @@ export const WALK_TO_RUN_SPEED_THRESHOLD_PX_PER_SEC = 160
 export const ENEMY_WALK_TO_RUN_SPEED_THRESHOLD_PX_PER_SEC = 90
 const FORWARD_TANGENT_ANGLES_RAD = [Math.PI / 3, -Math.PI / 3] as const
 const PERP_SKIRT_ANGLES_RAD = [Math.PI / 2, -Math.PI / 2] as const
-const MAX_PERP_SKIRT_LOCKS = 32
+const MAX_PERP_SKIRT_LOCKS = 64
 
 interface ActivePerpSkirtLock {
+  readonly topologyRevision: number
   readonly targetX: number
   readonly targetY: number
   lastX: number
   lastY: number
-  readonly blockedAngleRad: number
-  readonly skirtAngleRad: number
+  readonly blockedWorldAngleRad: number
+  readonly skirtWorldAngleRad: number
 }
 
-const activePerpSkirtByKey = new Map<string, ActivePerpSkirtLock>()
+const perpSkirtLocksByWorld = new WeakMap<WorldCollisionWorld, Map<string, ActivePerpSkirtLock>>()
+
+function getPerpSkirtMap(collisionWorld: WorldCollisionWorld): Map<string, ActivePerpSkirtLock> {
+  let map = perpSkirtLocksByWorld.get(collisionWorld)
+  if (!map) {
+    map = new Map<string, ActivePerpSkirtLock>()
+    perpSkirtLocksByWorld.set(collisionWorld, map)
+  }
+  return map
+}
 
 /** Classify locomotion clip strictly by actual movement speed rather than combat stance state. */
 export function resolveLocomotionPoseFromSpeed(
@@ -154,21 +166,23 @@ export function stepActorMoveVector(
   if (len <= 1e-4 || speedPxPerSec <= 0 || dtSeconds <= 0) {
     return { moved: false, facing: currentFacing ?? 'south', aimAngleRad: 0 }
   }
-  const ndx = dx / len
-  const ndy = dy / len
-  const stepPx = speedPxPerSec * dtSeconds
+  const dirWx = dx / len
+  const dirWz = dy / len
+  const zonePx = collisionWorld.getZonePxPerMeter()
+  const distM = px46ToMeters(speedPxPerSec * dtSeconds)
+  const stepDelta = worldDirToLogicalDeltaPx(dirWx, dirWz, distM, zonePx)
   const prevX = pos.x
   const prevY = pos.y
   const next = collisionWorld.clampWalkableStep(
     pos,
-    { x: prevX + ndx * stepPx, y: prevY + ndy * stepPx },
+    { x: prevX + stepDelta.dxPx, y: prevY + stepDelta.dyPx },
     padding,
   )
   pos.x = next.x
   pos.y = next.y
-  const angle = Math.atan2(ndy, ndx)
+  const angle = Math.atan2(stepDelta.dyPx, stepDelta.dxPx)
   return {
-    moved: Math.hypot(next.x - prevX, next.y - prevY) >= 0.15,
+    moved: Math.hypot(next.x - prevX, next.y - prevY) >= 0.08,
     facing: resolveStableCompassDirection(angle, currentFacing),
     aimAngleRad: angle,
   }
@@ -180,36 +194,51 @@ function tryContinueLockedPerpSkirt(input: {
   readonly prevX: number
   readonly prevY: number
   readonly steerTarget: WorldPoint
-  readonly stepPx: number
+  readonly stepM: number
+  readonly zonePx: number
   readonly padding: number
   readonly collisionWorld: WorldCollisionWorld
 }): WorldPoint | null {
-  const { cacheKey, pos, prevX, prevY, steerTarget, stepPx, padding, collisionWorld } = input
-  const lock = activePerpSkirtByKey.get(cacheKey)
+  const { cacheKey, pos, prevX, prevY, steerTarget, stepM, zonePx, padding, collisionWorld } = input
+  const skirtMap = getPerpSkirtMap(collisionWorld)
+  const lock = skirtMap.get(cacheKey)
   if (!lock) return null
+  const sameRev = lock.topologyRevision === collisionWorld.getTopologyRevision()
   const sameTarget = Math.hypot(steerTarget.x - lock.targetX, steerTarget.y - lock.targetY) <= 20
   const contiguousPos = Math.hypot(prevX - lock.lastX, prevY - lock.lastY) <= 2
-  const probeDist = Math.max(stepPx, 8)
+  const probeM = Math.max(stepM, px46ToMeters(8))
+  const probeDelta = worldDirToLogicalDeltaPx(
+    Math.cos(lock.blockedWorldAngleRad),
+    Math.sin(lock.blockedWorldAngleRad),
+    probeM,
+    zonePx,
+  )
   const wallCleared = !collisionWorld.isPointBlocked(
-    prevX + Math.cos(lock.blockedAngleRad) * probeDist,
-    prevY + Math.sin(lock.blockedAngleRad) * probeDist,
+    prevX + probeDelta.dxPx,
+    prevY + probeDelta.dyPx,
     padding,
   )
-  if (!sameTarget || !contiguousPos || wallCleared) {
-    activePerpSkirtByKey.delete(cacheKey)
+  if (!sameRev || !sameTarget || !contiguousPos || wallCleared) {
+    skirtMap.delete(cacheKey)
     return null
   }
+  const skirtDelta = worldDirToLogicalDeltaPx(
+    Math.cos(lock.skirtWorldAngleRad),
+    Math.sin(lock.skirtWorldAngleRad),
+    stepM,
+    zonePx,
+  )
   const alt = collisionWorld.clampWalkableStep(
     pos,
-    { x: prevX + Math.cos(lock.skirtAngleRad) * stepPx, y: prevY + Math.sin(lock.skirtAngleRad) * stepPx },
+    { x: prevX + skirtDelta.dxPx, y: prevY + skirtDelta.dyPx },
     padding,
   )
-  if (Math.hypot(alt.x - prevX, alt.y - prevY) >= stepPx * 0.25) {
+  if (worldGroundDistanceMeters({ x: prevX, y: prevY }, alt, zonePx) >= stepM * 0.25) {
     lock.lastX = alt.x
     lock.lastY = alt.y
     return alt
   }
-  activePerpSkirtByKey.delete(cacheKey)
+  skirtMap.delete(cacheKey)
   return null
 }
 
@@ -219,25 +248,28 @@ function tryForwardTangentRecovery(input: {
   readonly prevY: number
   readonly initialNext: WorldPoint
   readonly steerTarget: WorldPoint
-  readonly angle: number
-  readonly stepPx: number
+  readonly worldAngleRad: number
+  readonly stepM: number
+  readonly zonePx: number
   readonly padding: number
   readonly collisionWorld: WorldCollisionWorld
 }): WorldPoint {
-  const { pos, prevX, prevY, steerTarget, angle, stepPx, padding, collisionWorld } = input
+  const { pos, prevX, prevY, steerTarget, worldAngleRad, stepM, zonePx, padding, collisionWorld } = input
   let next = input.initialNext
-  let bestAltDist = Math.hypot(steerTarget.x - next.x, steerTarget.y - next.y)
+  let bestAltDistM = worldGroundDistanceMeters(next, steerTarget, zonePx)
+  const prevPt = { x: prevX, y: prevY }
   for (const offset of FORWARD_TANGENT_ANGLES_RAD) {
-    const a = angle + offset
+    const a = worldAngleRad + offset
+    const delta = worldDirToLogicalDeltaPx(Math.cos(a), Math.sin(a), stepM, zonePx)
     const alt = collisionWorld.clampWalkableStep(
       pos,
-      { x: prevX + Math.cos(a) * stepPx, y: prevY + Math.sin(a) * stepPx },
+      { x: prevX + delta.dxPx, y: prevY + delta.dyPx },
       padding,
     )
-    const altMoved = Math.hypot(alt.x - prevX, alt.y - prevY)
-    const altRem = Math.hypot(steerTarget.x - alt.x, steerTarget.y - alt.y)
-    if (altMoved >= stepPx * 0.35 && altRem < bestAltDist) {
-      bestAltDist = altRem
+    const altMovedM = worldGroundDistanceMeters(prevPt, alt, zonePx)
+    const altRemM = worldGroundDistanceMeters(alt, steerTarget, zonePx)
+    if (altMovedM >= stepM * 0.35 && altRemM < bestAltDistM) {
+      bestAltDistM = altRemM
       next = alt
     }
   }
@@ -251,39 +283,50 @@ function tryPerpSkirtRecovery(input: {
   readonly prevY: number
   readonly currentNext: WorldPoint
   readonly steerTarget: WorldPoint
-  readonly angle: number
-  readonly stepPx: number
+  readonly worldAngleRad: number
+  readonly stepM: number
+  readonly zonePx: number
   readonly padding: number
   readonly collisionWorld: WorldCollisionWorld
 }): WorldPoint {
-  const { cacheKey, pos, prevX, prevY, steerTarget, angle, stepPx, padding, collisionWorld } = input
+  const { cacheKey, pos, prevX, prevY, steerTarget, worldAngleRad, stepM, zonePx, padding, collisionWorld } = input
   let next = input.currentNext
-  let bestPerpDist = Number.POSITIVE_INFINITY
-  let bestAngleRad: number | null = null
+  let bestPerpDistM = Number.POSITIVE_INFINITY
+  let bestWorldAngleRad: number | null = null
+  const prevPt = { x: prevX, y: prevY }
   for (const offset of PERP_SKIRT_ANGLES_RAD) {
-    const a = angle + offset
+    const a = worldAngleRad + offset
+    const delta = worldDirToLogicalDeltaPx(Math.cos(a), Math.sin(a), stepM, zonePx)
     const alt = collisionWorld.clampWalkableStep(
       pos,
-      { x: prevX + Math.cos(a) * stepPx, y: prevY + Math.sin(a) * stepPx },
+      { x: prevX + delta.dxPx, y: prevY + delta.dyPx },
       padding,
     )
-    const altMoved = Math.hypot(alt.x - prevX, alt.y - prevY)
-    const altRem = Math.hypot(steerTarget.x - alt.x, steerTarget.y - alt.y)
-    if (altMoved >= stepPx * 0.25 && altRem < bestPerpDist) {
-      bestPerpDist = altRem
-      bestAngleRad = a
+    const altMovedM = worldGroundDistanceMeters(prevPt, alt, zonePx)
+    const altRemM = worldGroundDistanceMeters(alt, steerTarget, zonePx)
+    if (altMovedM >= stepM * 0.25 && altRemM < bestPerpDistM) {
+      bestPerpDistM = altRemM
+      bestWorldAngleRad = a
       next = alt
     }
   }
-  if (bestAngleRad !== null) {
-    if (activePerpSkirtByKey.size >= MAX_PERP_SKIRT_LOCKS) activePerpSkirtByKey.clear()
-    activePerpSkirtByKey.set(cacheKey, {
+  if (bestWorldAngleRad !== null) {
+    const skirtMap = getPerpSkirtMap(collisionWorld)
+    if (!skirtMap.has(cacheKey)) {
+      while (skirtMap.size >= MAX_PERP_SKIRT_LOCKS) {
+        const oldest = skirtMap.keys().next().value
+        if (oldest === undefined) break
+        skirtMap.delete(oldest)
+      }
+    }
+    skirtMap.set(cacheKey, {
+      topologyRevision: collisionWorld.getTopologyRevision(),
       targetX: steerTarget.x,
       targetY: steerTarget.y,
       lastX: next.x,
       lastY: next.y,
-      blockedAngleRad: angle,
-      skirtAngleRad: bestAngleRad,
+      blockedWorldAngleRad: worldAngleRad,
+      skirtWorldAngleRad: bestWorldAngleRad,
     })
   }
   return next
@@ -296,25 +339,25 @@ function resolveTangentRecoveryStep(input: {
   readonly prevY: number
   readonly initialNext: WorldPoint
   readonly steerTarget: WorldPoint
-  readonly angle: number
-  readonly stepPx: number
+  readonly worldAngleRad: number
+  readonly stepM: number
+  readonly zonePx: number
   readonly padding: number
   readonly collisionWorld: WorldCollisionWorld
 }): WorldPoint {
-  const { prevX, prevY, initialNext, stepPx } = input
-  if (stepPx <= 0.05) return initialNext
+  const { prevX, prevY, initialNext, stepM, zonePx } = input
+  if (stepM <= 1e-3) return initialNext
   const locked = tryContinueLockedPerpSkirt(input)
   if (locked) return locked
 
-  if (Math.hypot(initialNext.x - prevX, initialNext.y - prevY) >= stepPx * 0.4) {
+  const prevPt = { x: prevX, y: prevY }
+  if (worldGroundDistanceMeters(prevPt, initialNext, zonePx) >= stepM * 0.4) {
     return initialNext
   }
 
-  // Trigger forward tangent recovery (+/-60 deg) when progress is < 40% of intended step.
+  // Trigger forward tangent recovery (+/-60 deg in 3D ground space) when progress is < 40% of intended step.
   const next = tryForwardTangentRecovery(input)
-  // When blocked head-on by a flat wall, perpendicular +/-90 deg initially increases
-  // straight-line distance sqrt(D^2 + s^2) > D; skirt along the closer perpendicular edge.
-  if (Math.hypot(next.x - prevX, next.y - prevY) < stepPx * 0.25) {
+  if (worldGroundDistanceMeters(prevPt, next, zonePx) < stepM * 0.25) {
     return tryPerpSkirtRecovery({ ...input, currentNext: next })
   }
   return next
@@ -348,16 +391,26 @@ export function stepActorMoveToward(
     return { arrived: true, moved: false, facing, aimAngleRad: angle }
   }
 
-  const stepPx = Math.min(dist > 1e-4 ? dist : finalDist, Math.max(0, speedPxPerSec) * Math.max(0, dtSeconds))
-  if (stepPx <= 1e-4 || dist <= 1e-4) {
+  const zonePx = collisionWorld.getZonePxPerMeter()
+  const deltaM = worldGroundDeltaMeters(dx, dy, zonePx)
+  const maxStepM = px46ToMeters(Math.max(0, speedPxPerSec) * Math.max(0, dtSeconds))
+  const stepM = Math.min(deltaM.distM > 1e-5 ? deltaM.distM : px46ToMeters(finalDist), maxStepM)
+  if (stepM <= 1e-5 || deltaM.distM <= 1e-5) {
     return { arrived: false, moved: false, facing, aimAngleRad: angle }
   }
 
   const prevX = pos.x
   const prevY = pos.y
+  const worldAngleRad = Math.atan2(deltaM.dwz, deltaM.dwx)
+  const directDelta = worldDirToLogicalDeltaPx(
+    deltaM.dwx / deltaM.distM,
+    deltaM.dwz / deltaM.distM,
+    stepM,
+    zonePx,
+  )
   const directNext = collisionWorld.clampWalkableStep(
     pos,
-    { x: prevX + (dx / dist) * stepPx, y: prevY + (dy / dist) * stepPx },
+    { x: prevX + directDelta.dxPx, y: prevY + directDelta.dyPx },
     padding,
   )
   const next = resolveTangentRecoveryStep({
@@ -367,18 +420,19 @@ export function stepActorMoveToward(
     prevY,
     initialNext: directNext,
     steerTarget,
-    angle,
-    stepPx,
+    worldAngleRad,
+    stepM,
+    zonePx,
     padding,
     collisionWorld,
   })
   pos.x = next.x
   pos.y = next.y
-  const movedDist = Math.hypot(next.x - prevX, next.y - prevY)
-  const minMovedPx = Math.min(0.15, stepPx * 0.25)
+  const movedM = worldGroundDistanceMeters({ x: prevX, y: prevY }, next, zonePx)
+  const minMovedM = Math.min(px46ToMeters(0.15), stepM * 0.25)
   return {
     arrived: Math.hypot(target.x - pos.x, target.y - pos.y) <= arrivalRadiusPx,
-    moved: movedDist >= minMovedPx,
+    moved: movedM >= minMovedM,
     facing,
     aimAngleRad: angle,
   }

@@ -1809,6 +1809,39 @@
       "ngu_khi_quy_nguyen": "Quy Nguyên"
     },
     "chapterLockBadge": "Chưa Mở",
+    "allMaxedTitle": "Hỗn Nguyên Viên Mãn",
+    "grandTotalHeading": "Tổng Chỉ Số Luyện Thể",
+    "allMaxedHint": "Đã tu luyện tới đỉnh Luyện Thể.",
+    "chapterLockClean": {
+      "meridians_locked_require_toi_cot": "Cần hoàn tất Rèn Thân để mở",
+      "cuu_chuyen_locked_require_meridians": "Cần hoàn tất Kỳ Kinh để mở",
+      "ngu_tang_locked_require_cuu_chuyen": "Cần hoàn tất Cửu Chuyển để mở",
+      "kim_cang_locked_require_ngu_tang": "Cần hoàn tất Ngũ Khí để mở"
+    },
+    "statGroups": {
+      "luc_can": "Lục Căn",
+      "vitality": "Khí Huyết & Hồi Phục",
+      "offense": "Công Kích",
+      "defense": "Phòng Thủ"
+    },
+    "shortStats": {
+      "maxHp": "Khí Huyết",
+      "maxMp": "Nội Lực",
+      "regenHpTurnPct": "Hồi Huyết",
+      "regenMpTurnPct": "Hồi Nội",
+      "healingEffectiveness": "Hồi Phục",
+      "mpCostReductionRate": "Giảm Hao Nội",
+      "battleStaminaRegenBonus": "Hồi Thể Khí",
+      "externalDamageBonusPct": "Ngoại Thương",
+      "internalDamageBonusPct": "Nội Thương",
+      "allDamageBonusPct": "Toàn Thương",
+      "critRate": "Bạo Kích",
+      "accuracy": "Chính Xác",
+      "blockRating": "Đỡ Đòn",
+      "dodgeRate": "Né Tránh",
+      "neiDefenceAddRate": "Hộ Thể",
+      "damageTakenReductionPct": "Giảm ST Nhận"
+    },
     "chapterLockReasons": {
       "meridians_locked_require_toi_cot": "Cần hoàn tất 100% Rèn Thân ({progress}/{required}) để mở Kỳ Kinh Bát Mạch",
       "cuu_chuyen_locked_require_meridians": "Cần hoàn tất 100% Kỳ Kinh Bát Mạch ({progress}/{required}) để mở Cửu Chuyển Chân Khí",

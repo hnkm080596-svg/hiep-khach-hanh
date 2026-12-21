@@ -17,6 +17,7 @@ import type { WeaponQualificationKey } from '@/core/contracts/qualifications'
 import {
   buildBlueprintAndMineralLayer2Contributions,
   computeWeaponWeiLi,
+  resolveBareHandWeaponFallback,
   type EquippedMineralAndPassiveEntry,
 } from '@/core/equipment/EquipmentV3Policy'
 import { getMountMoveSpeedBonusByTier, resolveMountState } from '@/core/equipment/MountUpgradeSystem'
@@ -377,9 +378,16 @@ function collectSlotStatsV3(
   }
 }
 
-export function summarizeEquippedStatsV3(equipment: EquipmentSlice): readonly V3StatDisplayRow[] {
+export function summarizeEquippedStatsV3(
+  equipment: EquipmentSlice,
+  bareHandContext?: { readonly quyenMastery?: number; readonly selfTiLi?: number; readonly selfNeiLi?: number },
+): readonly V3StatDisplayRow[] {
   const totals = new Map<string, { kind: 'flat' | 'pct'; value: number }>()
   const entries: EquippedMineralAndPassiveEntry[] = []
+  if (!equipment.equipped.weapon) {
+    const bareWeiLi = resolveBareHandWeaponFallback(bareHandContext).weaponWeiLi
+    if (bareWeiLi > 0) accumulateEquippedV3Entry(totals, 'weaponWeiLi', 'flat', bareWeiLi)
+  }
   for (const slotId of SOCKETABLE_COMBAT_SLOTS) {
     collectSlotStatsV3(slotId, equipment, totals, entries)
   }

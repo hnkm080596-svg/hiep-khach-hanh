@@ -25,6 +25,7 @@ export interface SkillCastValidationInput {
   readonly equippedWeaponType: WeaponMasteryKey
   readonly isSkillLearned: boolean
   readonly currentAffiliation: string | null
+  readonly betrayedSectIds?: readonly string[]
   readonly currentMp: number
   readonly mpCostReductionRate: number
   readonly talentMpMultiplier?: number
@@ -80,6 +81,12 @@ function evaluateBlockReason(input: SkillCastValidationInput, effectiveMpCost: n
     return 'not_learned'
   }
   if (!input.isSkillLearned) return 'not_learned'
+  if (
+    skill.sectExclusiveAffiliation &&
+    input.betrayedSectIds?.includes(skill.sectExclusiveAffiliation)
+  ) {
+    return 'sect_locked'
+  }
   if (!matchesEquippedWeapon(skill.requiredWeaponTypes, input.equippedWeaponType)) {
     return 'wrong_weapon'
   }
@@ -133,11 +140,13 @@ export function shouldCancelMidCastOnWeaponSwap(
 export function filterAutoCombatCastableSlots<T extends { readonly slotKey: SkillSlotKey; readonly skill: CastableSkillDescriptor | null }>(
   slots: readonly T[],
   equippedWeaponType: WeaponMasteryKey,
+  betrayedSectIds?: readonly string[],
 ): readonly T[] {
   return slots.filter(
     (entry) =>
       entry.slotKey !== 'slotQ' &&
       entry.skill !== null &&
+      !(entry.skill.sectExclusiveAffiliation && betrayedSectIds?.includes(entry.skill.sectExclusiveAffiliation)) &&
       matchesEquippedWeapon(entry.skill.requiredWeaponTypes, equippedWeaponType),
   )
 }

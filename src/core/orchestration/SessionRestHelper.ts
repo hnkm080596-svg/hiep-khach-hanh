@@ -17,6 +17,19 @@ export interface UnifiedRestCommandResult {
   readonly autoStoppedCapReached?: boolean
 }
 
+const REST_ACTION_TELEMETRY_ICD_MS = 10_000
+const lastRestTelemetryAtMsByKernel = new WeakMap<GameKernel, number>()
+
+function tryConsumeRestTelemetryWindow(kernel: GameKernel, nowMs: number): boolean {
+  const safeNow = Number.isFinite(nowMs) ? nowMs : 0
+  const lastAt = lastRestTelemetryAtMsByKernel.get(kernel)
+  if (lastAt !== undefined && safeNow >= lastAt && safeNow - lastAt < REST_ACTION_TELEMETRY_ICD_MS) {
+    return false
+  }
+  lastRestTelemetryAtMsByKernel.set(kernel, safeNow)
+  return true
+}
+
 function hasActiveCombatThreat(
   snap: ReturnType<WorldCombatRuntime['buildDetachedSnapshot']>,
 ): boolean {
@@ -112,7 +125,7 @@ export function execUnifiedRestCommand(input: {
   if (!nowResting) {
     input.slices.player.isCultivatingChuThien = false
   } else {
-    if (!wasResting) {
+    if (!wasResting && tryConsumeRestTelemetryWindow(input.kernel, input.nowMs)) {
       input.kernel.emitEvent('combat:telemetry', { kind: 'offline_chuthien', delta: 2 })
       recordRealGameplayAction({
         slices: input.slices,
@@ -187,7 +200,7 @@ export function execUnifiedChuThienToggle(input: {
       input.slices.combat,
       input.nowMs,
     )
-    if (!wasActive && nextActive) {
+    if (!wasActive && nextActive && tryConsumeRestTelemetryWindow(input.kernel, input.nowMs)) {
       recordRealGameplayAction({
         slices: input.slices,
         kernel: input.kernel,

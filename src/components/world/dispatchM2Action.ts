@@ -16,11 +16,13 @@ import type { WeaponQualificationKey } from '@/core/contracts/qualifications'
 import type { SaveV1SlicesBundle } from '@/core/contracts/saveSlices'
 import { utcWeekBucket } from '@/core/idle/GameClock'
 import type { SessionCoordinator } from '@/core/orchestration/SessionCoordinator'
+import { BODY_MERIDIANS_MODULE_ID } from '@/core/body/BodyMeridiansModule'
 import {
-  EIGHT_MERIDIANS,
-  FIVE_ORGANS_LIST,
-  FIVE_ORGANS_MAX_GRADE,
-} from '@/data/body/bodyProgressionCatalog'
+  MAX_ORGAN_RANK,
+  MERIDIAN_IDS,
+  ORGAN_IDS,
+  resolveOrganRanks,
+} from '@/core/body/BodyMeridiansV3'
 import { getSharedPassiveById } from '@/data/heart-methods/heartMethodsCatalog'
 
 export type BodyChapterKey = 'body_refinement' | 'meridians' | 'nine_turns_qi' | 'five_organs'
@@ -126,21 +128,43 @@ export function collectAvailablePassives(
 
 function advanceBodyChapterStep(
   coordinator: SessionCoordinator,
-  progression: ProgressionSlice | undefined,
+  slices: SaveV1SlicesBundle,
   chapter: BodyChapterKey,
 ): M2PanelActionOutcome {
-  if (chapter === 'body_refinement') return coordinator.advanceBodyRefinement()
-  if (chapter === 'nine_turns_qi') return coordinator.advanceNineTurns()
-  if (chapter === 'meridians') {
-    const unlocked = progression?.bodyChapters.unlockedMeridianIds ?? []
-    const nextMeridian = EIGHT_MERIDIANS.find((m) => !unlocked.includes(m.meridianId))
-    return nextMeridian ? coordinator.unlockBodyMeridian(nextMeridian.meridianId) : { ok: false }
+  if (chapter === 'body_refinement') {
+    return coordinator.dispatchKernelCommand({
+      moduleId: BODY_MERIDIANS_MODULE_ID,
+      action: 'advance_chapter',
+      payload: { chapter: 'toi_cot' },
+    })
   }
-  const organsProgress = progression?.bodyChapters.fiveOrgansProgress ?? {}
-  const nextOrgan = FIVE_ORGANS_LIST.find(
-    (organ) => (organsProgress[organ.organId] ?? 0) < FIVE_ORGANS_MAX_GRADE,
-  )
-  return nextOrgan ? coordinator.upgradeFiveOrgan(nextOrgan.organId) : { ok: false }
+  if (chapter === 'nine_turns_qi') {
+    return coordinator.dispatchKernelCommand({
+      moduleId: BODY_MERIDIANS_MODULE_ID,
+      action: 'advance_chapter',
+      payload: { chapter: 'cuu_chuyen' },
+    })
+  }
+  const body = slices.bodyChaptersV3
+  if (chapter === 'meridians') {
+    const nextMeridian = MERIDIAN_IDS.find((id) => (body?.meridianRanks?.[id] ?? 0) < 4)
+    return nextMeridian
+      ? coordinator.dispatchKernelCommand({
+          moduleId: BODY_MERIDIANS_MODULE_ID,
+          action: 'upgrade_meridian',
+          payload: { meridianId: nextMeridian, mode: 'sub_node' },
+        })
+      : { ok: false, reason: 'max_reached' }
+  }
+  const organs = body ? resolveOrganRanks(body) : {}
+  const nextOrgan = ORGAN_IDS.find((organId) => (organs[organId] ?? 0) < MAX_ORGAN_RANK)
+  return nextOrgan
+    ? coordinator.dispatchKernelCommand({
+        moduleId: BODY_MERIDIANS_MODULE_ID,
+        action: 'advance_chapter',
+        payload: { chapter: 'ngu_tang', organId: nextOrgan },
+      })
+    : { ok: false, reason: 'max_reached' }
 }
 
 function dispatchHeartMethodAction(
@@ -173,11 +197,11 @@ function dispatchProgressionAction(
 ): M2PanelActionOutcome | null {
   switch (action.kind) {
     case 'advance_body_chapter':
-      return advanceBodyChapterStep(coordinator, slices.progression, action.chapter)
+      return advanceBodyChapterStep(coordinator, slices, action.chapter)
     case 'advance_hidden_trial':
       return coordinator.advanceHiddenBodyTrial(slices.player.realmId)
     case 'complete_training_game':
-      return { ok: coordinator.runNguCanTraining(action.gameId, true).status === 'awarded' }
+      return { ok: false, reason: 'legacy_m2_training_purged' }
     case 'roll_starter_talent':
       return { ok: coordinator.rollStarterTalentDraft() !== null }
     case 'choose_talent': {

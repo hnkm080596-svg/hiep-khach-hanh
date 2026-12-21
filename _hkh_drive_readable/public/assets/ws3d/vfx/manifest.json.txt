@@ -1,0 +1,1346 @@
+{
+  "schemaVersion": "1.0.0-ws3d-vfx-pack",
+  "packId": "ws3d_native_vfx_v1",
+  "sampling": "LINEAR",
+  "totalBytes": 7410575,
+  "meshCount": 20,
+  "textureCount": 71,
+  "meshes": [
+    {
+      "id": "slash_arc_wide",
+      "file": "meshes/slash_arc_wide.glb",
+      "verts": 84,
+      "tris": 80,
+      "boundsMin": [
+        -1.0,
+        -0.0925,
+        -0.287
+      ],
+      "boundsMax": [
+        1.0,
+        0.0925,
+        1.0957
+      ],
+      "role": "Curved ~160 deg horizontal sword/saber slash ribbon (XZ plane, +Z forward)"
+    },
+    {
+      "id": "slash_arc_crescent",
+      "file": "meshes/slash_arc_crescent.glb",
+      "verts": 130,
+      "tris": 128,
+      "boundsMin": [
+        -0.4,
+        -0.6402,
+        -0.6558
+      ],
+      "boundsMax": [
+        0.4,
+        0.6402,
+        0.6558
+      ],
+      "role": "Tilted diagonal/overhead heavy blade cleave crescent (+Z forward)"
+    },
+    {
+      "id": "thrust_cone",
+      "file": "meshes/thrust_cone.glb",
+      "verts": 125,
+      "tris": 180,
+      "boundsMin": [
+        -0.42,
+        -0.42,
+        0.0
+      ],
+      "boundsMax": [
+        0.42,
+        0.42,
+        1.0
+      ],
+      "role": "Forward spear/sword pierce cone/lance (base z=0, apex z=+1.0)"
+    },
+    {
+      "id": "shockwave_ring",
+      "file": "meshes/shockwave_ring.glb",
+      "verts": 360,
+      "tris": 528,
+      "boundsMin": [
+        -1.0,
+        0.0,
+        -1.0
+      ],
+      "boundsMax": [
+        1.0,
+        0.0781,
+        1.0
+      ],
+      "role": "Expanding 3D ground/air shockwave ring (XZ plane, R=1.0, y>=0)"
+    },
+    {
+      "id": "vortex_pillar",
+      "file": "meshes/vortex_pillar.glb",
+      "verts": 198,
+      "tris": 320,
+      "boundsMin": [
+        -1.0,
+        0.0,
+        -1.0
+      ],
+      "boundsMax": [
+        1.0,
+        2.0,
+        1.0
+      ],
+      "role": "Vertical flared qi/tornado/ultimate pillar cylinder (y=0..2.0, R=1.0)"
+    },
+    {
+      "id": "shield_dome",
+      "file": "meshes/shield_dome.glb",
+      "verts": 450,
+      "tris": 760,
+      "boundsMin": [
+        -1.0,
+        0.0,
+        -1.0
+      ],
+      "boundsMax": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "role": "Hemispherical Vajra/Taiji ward dome (R=1.0, y=0..1.0)"
+    },
+    {
+      "id": "projectile_bolt",
+      "file": "meshes/projectile_bolt.glb",
+      "verts": 330,
+      "tris": 300,
+      "boundsMin": [
+        -0.1015,
+        -0.0333,
+        -0.5
+      ],
+      "boundsMax": [
+        0.1015,
+        0.0333,
+        0.5
+      ],
+      "role": "3D flying sword-qi / dart / flute-wave bolt mesh (hilt z=-0.5, tip z=+0.5)"
+    },
+    {
+      "id": "buddha_palm_sky",
+      "file": "meshes/buddha_palm_sky.glb",
+      "verts": 421,
+      "tris": 652,
+      "boundsMin": [
+        -0.3045,
+        -0.13,
+        -0.5
+      ],
+      "boundsMax": [
+        0.3045,
+        0.13,
+        0.5
+      ],
+      "role": "Giant Buddha Palm pitched flat palm-down (-Y strike, fingers +Z, span=1.0m, euler 0,yaw,0)"
+    },
+    {
+      "id": "rock_chunk_gold",
+      "file": "meshes/rock_chunk_gold.glb",
+      "verts": 76,
+      "tris": 48,
+      "boundsMin": [
+        -0.5,
+        -0.376,
+        -0.1097
+      ],
+      "boundsMax": [
+        0.5,
+        0.376,
+        0.1097
+      ],
+      "role": "Faceted angular ground-eruption boulder chunk (centered, diameter=1.0m) for instanced bursts"
+    },
+    {
+      "id": "cyclone_funnel_wide",
+      "file": "meshes/cyclone_funnel_wide.glb",
+      "verts": 451,
+      "tris": 800,
+      "boundsMin": [
+        -1.0,
+        0.0,
+        -1.0
+      ],
+      "boundsMax": [
+        1.0,
+        0.7136,
+        1.0
+      ],
+      "role": "Wide 360 deg toroidal cyclone funnel (R=1.0, y=0..0.71) from Co Long 009 wind_y_01"
+    },
+    {
+      "id": "cyclone_ribbon_sweep",
+      "file": "meshes/cyclone_ribbon_sweep.glb",
+      "verts": 360,
+      "tris": 528,
+      "boundsMin": [
+        -1.0,
+        -0.051,
+        -1.0
+      ],
+      "boundsMax": [
+        1.0,
+        0.051,
+        1.0
+      ],
+      "role": "Wide 360 deg horizontal sweeping ink-wind ribbon ring (R=1.0, centered Y) from Co Long 009 wind_w_04"
+    },
+    {
+      "id": "cyclone_cone_shell",
+      "file": "meshes/cyclone_cone_shell.glb",
+      "verts": 99,
+      "tris": 128,
+      "boundsMin": [
+        -1.0,
+        0.0,
+        -1.0
+      ],
+      "boundsMax": [
+        1.0,
+        0.3846,
+        1.0
+      ],
+      "role": "Flared inverted cyclone cone shell (R=1.0, y=0..0.38) from Co Long 009 wind_y_01"
+    },
+    {
+      "id": "staff_spin_twist",
+      "file": "meshes/staff_spin_twist.glb",
+      "verts": 155,
+      "tris": 240,
+      "boundsMin": [
+        -0.9945,
+        0.0,
+        -1.0
+      ],
+      "boundsMax": [
+        0.9945,
+        0.8883,
+        1.0
+      ],
+      "role": "3D spiral twisting staff-spin vortex (R=1.0, y=0..0.89) from Co Long 011 wind_spin_w_loop"
+    },
+    {
+      "id": "fluid_shock_disc",
+      "file": "meshes/fluid_shock_disc.glb",
+      "verts": 256,
+      "tris": 384,
+      "boundsMin": [
+        -1.0,
+        0.0,
+        -1.0
+      ],
+      "boundsMax": [
+        1.0,
+        0.0,
+        1.0
+      ],
+      "role": "Flat radial-UV circular fluid shockwave disc (R=1.0, y=0) from Co Long 010 ShockWave_fluid_bu_02"
+    },
+    {
+      "id": "buddha_phap_tuong_avatar",
+      "file": "meshes/buddha_phap_tuong_avatar.glb",
+      "verts": 1233,
+      "tris": 1449,
+      "boundsMin": [
+        -0.4992,
+        0.0,
+        -0.5137
+      ],
+      "boundsMax": [
+        0.4992,
+        2.0,
+        0.5137
+      ],
+      "role": "Upright +Y (+Z facing, H=2.0m) Merciful Buddha Phap Tuong apparition with prayer beads and clasped hands"
+    },
+    {
+      "id": "buddha_halo_ring",
+      "file": "meshes/buddha_halo_ring.glb",
+      "verts": 240,
+      "tris": 288,
+      "boundsMin": [
+        -1.0,
+        -1.0,
+        -0.0742
+      ],
+      "boundsMax": [
+        1.0,
+        1.0,
+        0.0742
+      ],
+      "role": "Upright circular 3D golden halo ring in XY plane (R=1.0, facing +Z) behind Buddha Phap Tuong"
+    },
+    {
+      "id": "saber_wave_crescent",
+      "file": "meshes/saber_wave_crescent.glb",
+      "verts": 66,
+      "tris": 80,
+      "boundsMin": [
+        -0.1419,
+        -1.0,
+        -0.3243
+      ],
+      "boundsMax": [
+        0.1419,
+        1.0,
+        0.3243
+      ],
+      "role": "Curved vertical crescent flying saber-wave projectile mesh (+Z leading cutting edge, H=2.0m)"
+    },
+    {
+      "id": "saber_flurry_arc",
+      "file": "meshes/saber_flurry_arc.glb",
+      "verts": 57,
+      "tris": 72,
+      "boundsMin": [
+        -0.876,
+        -0.1215,
+        -0.6956
+      ],
+      "boundsMax": [
+        0.876,
+        0.1215,
+        0.6956
+      ],
+      "role": "Curved saber sweep ribbon arc (XZ plane, +Z forward, R=1.0) from Co Long 012 daoguang_03_y_01"
+    },
+    {
+      "id": "flying_sword_dao",
+      "file": "meshes/flying_sword_dao.glb",
+      "verts": 543,
+      "tris": 680,
+      "boundsMin": [
+        -0.1073,
+        -0.0295,
+        -0.6
+      ],
+      "boundsMax": [
+        0.1073,
+        0.0295,
+        0.6
+      ],
+      "role": "Authentic Co Long ET_wp2001a 3D Daoist flying sword mesh (hilt -Z, tip +Z, L=1.20m)"
+    },
+    {
+      "id": "palm_shock_cone",
+      "file": "meshes/palm_shock_cone.glb",
+      "verts": 50,
+      "tris": 64,
+      "boundsMin": [
+        -0.3976,
+        -0.4715,
+        -0.59
+      ],
+      "boundsMax": [
+        0.3976,
+        0.4715,
+        0.59
+      ],
+      "role": "Authentic Ha Lac effect_obj_01 parabolic palm-shock cone shell (+Z forward cap +0.59m, -Z trailing wake -0.59m, L=1.18m)"
+    }
+  ],
+  "textures": [
+    {
+      "id": "tex_slash_sword_light",
+      "file": "textures/tex_slash_sword_light.png",
+      "category": "slash_trail",
+      "element": "neutral",
+      "width": 256,
+      "height": 256,
+      "rows": 2,
+      "cols": 2,
+      "frameCount": 4,
+      "blendMode": "additive",
+      "hdrBoost": 2.2,
+      "role": "Razor sword/saber crescent arc flipbook"
+    },
+    {
+      "id": "tex_slash_sweep_arc",
+      "file": "textures/tex_slash_sweep_arc.png",
+      "category": "slash_trail",
+      "element": "neutral",
+      "width": 512,
+      "height": 512,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "additive",
+      "hdrBoost": 2.1,
+      "role": "Wide 180 deg sweeping blade arc"
+    },
+    {
+      "id": "tex_slash_daoguang_ribbon",
+      "file": "textures/tex_slash_daoguang_ribbon.png",
+      "category": "slash_trail",
+      "element": "neutral",
+      "width": 512,
+      "height": 512,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "additive",
+      "hdrBoost": 2.3,
+      "role": "High-velocity heavy saber/spear UV ribbon"
+    },
+    {
+      "id": "tex_trail_qi_ribbon",
+      "file": "textures/tex_trail_qi_ribbon.png",
+      "category": "slash_trail",
+      "element": "neutral",
+      "width": 512,
+      "height": 512,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "additive",
+      "hdrBoost": 2.0,
+      "role": "Silky flowing qi/projectile ribbon trail"
+    },
+    {
+      "id": "tex_thrust_wind_cut",
+      "file": "textures/tex_thrust_wind_cut.png",
+      "category": "slash_trail",
+      "element": "neutral",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "additive",
+      "hdrBoost": 2.1,
+      "role": "Forward spear/sword wind-pierce crescent"
+    },
+    {
+      "id": "tex_hit_flash_burst",
+      "file": "textures/tex_hit_flash_burst.png",
+      "category": "hit_impact",
+      "element": "neutral",
+      "width": 512,
+      "height": 512,
+      "rows": 4,
+      "cols": 4,
+      "frameCount": 16,
+      "blendMode": "additive",
+      "hdrBoost": 2.6,
+      "role": "Crisp hit impact / dual-dagger starburst SubUV"
+    },
+    {
+      "id": "tex_hit_spark_cross",
+      "file": "textures/tex_hit_spark_cross.png",
+      "category": "hit_impact",
+      "element": "neutral",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "additive",
+      "hdrBoost": 2.8,
+      "role": "Sharp cross-flash flare for crit/parry/dagger"
+    },
+    {
+      "id": "tex_kim_vajra_ring",
+      "file": "textures/tex_kim_vajra_ring.png",
+      "category": "element_metal",
+      "element": "metal",
+      "width": 512,
+      "height": 512,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "additive",
+      "hdrBoost": 2.1,
+      "role": "Golden engraved Vajra shockwave/halo ring"
+    },
+    {
+      "id": "tex_kim_thunder_arc",
+      "file": "textures/tex_kim_thunder_arc.png",
+      "category": "element_metal",
+      "element": "metal",
+      "width": 512,
+      "height": 512,
+      "rows": 8,
+      "cols": 8,
+      "frameCount": 64,
+      "blendMode": "additive",
+      "hdrBoost": 2.6,
+      "role": "Metal spark / lightning discharge SubUV"
+    },
+    {
+      "id": "tex_kim_shield_hex",
+      "file": "textures/tex_kim_shield_hex.png",
+      "category": "element_metal",
+      "element": "metal",
+      "width": 512,
+      "height": 512,
+      "rows": 8,
+      "cols": 8,
+      "frameCount": 64,
+      "blendMode": "additive",
+      "hdrBoost": 2.0,
+      "role": "Hexagonal Kim Cang / Vajra ward dome SubUV"
+    },
+    {
+      "id": "tex_kim_bell_wave",
+      "file": "textures/tex_kim_bell_wave.png",
+      "category": "element_metal",
+      "element": "metal",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "additive",
+      "hdrBoost": 2.2,
+      "role": "Resonant Lion Roar / Golden Bell sonic ring"
+    },
+    {
+      "id": "tex_tho_bagua_array",
+      "file": "textures/tex_tho_bagua_array.png",
+      "category": "element_earth",
+      "element": "earth",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "additive",
+      "hdrBoost": 2.0,
+      "role": "Crisp 8-trigram Bagua ground zone decal"
+    },
+    {
+      "id": "tex_tho_taiji_ink",
+      "file": "textures/tex_tho_taiji_ink.png",
+      "category": "element_earth",
+      "element": "earth",
+      "width": 512,
+      "height": 512,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "alpha",
+      "hdrBoost": 1.35,
+      "role": "Brush-stroke Taiji Yin-Yang ground array"
+    },
+    {
+      "id": "tex_tho_quake_shockwave",
+      "file": "textures/tex_tho_quake_shockwave.png",
+      "category": "element_earth",
+      "element": "earth",
+      "width": 512,
+      "height": 512,
+      "rows": 8,
+      "cols": 8,
+      "frameCount": 64,
+      "blendMode": "additive",
+      "hdrBoost": 1.85,
+      "role": "Expanding earth-shatter shockwave dust SubUV"
+    },
+    {
+      "id": "tex_tho_ground_crater",
+      "file": "textures/tex_tho_ground_crater.png",
+      "category": "element_earth",
+      "element": "earth",
+      "width": 512,
+      "height": 512,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "alpha",
+      "hdrBoost": 1.0,
+      "role": "Cracked stone impact crater ground decal"
+    },
+    {
+      "id": "tex_hoa_fire_burst",
+      "file": "textures/tex_hoa_fire_burst.png",
+      "category": "element_fire",
+      "element": "fire",
+      "width": 512,
+      "height": 512,
+      "rows": 8,
+      "cols": 8,
+      "frameCount": 64,
+      "blendMode": "additive",
+      "hdrBoost": 2.6,
+      "role": "Explosive Dragon Palm fire burst SubUV"
+    },
+    {
+      "id": "tex_hoa_flame_trail",
+      "file": "textures/tex_hoa_flame_trail.png",
+      "category": "element_fire",
+      "element": "fire",
+      "width": 512,
+      "height": 512,
+      "rows": 8,
+      "cols": 8,
+      "frameCount": 64,
+      "blendMode": "additive",
+      "hdrBoost": 2.5,
+      "role": "Roaring dragon flame tongues SubUV for pillars"
+    },
+    {
+      "id": "tex_hoa_scorch_crater",
+      "file": "textures/tex_hoa_scorch_crater.png",
+      "category": "element_fire",
+      "element": "fire",
+      "width": 512,
+      "height": 512,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "additive",
+      "hdrBoost": 2.2,
+      "role": "Scorching magma ground zone decal"
+    },
+    {
+      "id": "tex_hoa_ember_ball",
+      "file": "textures/tex_hoa_ember_ball.png",
+      "category": "element_fire",
+      "element": "fire",
+      "width": 512,
+      "height": 512,
+      "rows": 8,
+      "cols": 8,
+      "frameCount": 64,
+      "blendMode": "additive",
+      "hdrBoost": 2.5,
+      "role": "Roaring dragon fire-palm ember SubUV"
+    },
+    {
+      "id": "tex_thuy_peach_petal",
+      "file": "textures/tex_thuy_peach_petal.png",
+      "category": "element_water",
+      "element": "water",
+      "width": 256,
+      "height": 256,
+      "rows": 2,
+      "cols": 2,
+      "frameCount": 4,
+      "blendMode": "alpha",
+      "hdrBoost": 1.35,
+      "role": "4 pink peach blossom petals SubUV sprite"
+    },
+    {
+      "id": "tex_thuy_water_splash",
+      "file": "textures/tex_thuy_water_splash.png",
+      "category": "element_water",
+      "element": "water",
+      "width": 512,
+      "height": 512,
+      "rows": 4,
+      "cols": 4,
+      "frameCount": 16,
+      "blendMode": "additive",
+      "hdrBoost": 2.0,
+      "role": "Stylized Wuxia water splash droplets SubUV"
+    },
+    {
+      "id": "tex_thuy_frost_array",
+      "file": "textures/tex_thuy_frost_array.png",
+      "category": "element_water",
+      "element": "water",
+      "width": 512,
+      "height": 512,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "additive",
+      "hdrBoost": 2.0,
+      "role": "Crystalline water/frost ground zone pattern"
+    },
+    {
+      "id": "tex_thuy_flute_ripple",
+      "file": "textures/tex_thuy_flute_ripple.png",
+      "category": "element_water",
+      "element": "water",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "additive",
+      "hdrBoost": 2.1,
+      "role": "Concentric Jade Flute sonic wave ring"
+    },
+    {
+      "id": "tex_moc_poison_miasma",
+      "file": "textures/tex_moc_poison_miasma.png",
+      "category": "element_wood",
+      "element": "wood",
+      "width": 512,
+      "height": 512,
+      "rows": 2,
+      "cols": 2,
+      "frameCount": 4,
+      "blendMode": "alpha",
+      "hdrBoost": 1.45,
+      "role": "Billowing emerald poison miasma SubUV"
+    },
+    {
+      "id": "tex_moc_venom_splash",
+      "file": "textures/tex_moc_venom_splash.png",
+      "category": "element_wood",
+      "element": "wood",
+      "width": 512,
+      "height": 512,
+      "rows": 4,
+      "cols": 4,
+      "frameCount": 16,
+      "blendMode": "additive",
+      "hdrBoost": 2.0,
+      "role": "Expanding toxic venom burst cloud SubUV"
+    },
+    {
+      "id": "tex_moc_bamboo_leaf",
+      "file": "textures/tex_moc_bamboo_leaf.png",
+      "category": "element_wood",
+      "element": "wood",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "alpha",
+      "hdrBoost": 1.2,
+      "role": "Crisp bamboo leaf / wood qi shard sprite"
+    },
+    {
+      "id": "tex_util_radial_glow",
+      "file": "textures/tex_util_radial_glow.png",
+      "category": "utility",
+      "element": "neutral",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "additive",
+      "hdrBoost": 2.8,
+      "role": "Soft radial bloom core / projectile halo"
+    },
+    {
+      "id": "tex_util_ink_splash",
+      "file": "textures/tex_util_ink_splash.png",
+      "category": "utility",
+      "element": "neutral",
+      "width": 512,
+      "height": 512,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "alpha",
+      "hdrBoost": 1.0,
+      "role": "Wuxia ink-wash splatter for calligraphy accents"
+    },
+    {
+      "id": "tex_util_qinggong_streak",
+      "file": "textures/tex_util_qinggong_streak.png",
+      "category": "utility",
+      "element": "neutral",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "additive",
+      "hdrBoost": 2.0,
+      "role": "Qinggong dash wind-streak ribbon"
+    },
+    {
+      "id": "tex_util_telegraph_ring",
+      "file": "textures/tex_util_telegraph_ring.png",
+      "category": "utility",
+      "element": "neutral",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "additive",
+      "hdrBoost": 1.8,
+      "role": "Crisp enemy telegraph / AoE warning ring"
+    },
+    {
+      "id": "tex_kim_swastika",
+      "file": "textures/tex_kim_swastika.png",
+      "category": "element_metal",
+      "element": "metal",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "additive",
+      "hdrBoost": 1.55,
+      "role": "Golden Buddhist swastika seal for Van Phat Kim Son and Nhu Lai sky palm"
+    },
+    {
+      "id": "tex_kim_decal_seal",
+      "file": "textures/tex_kim_decal_seal.png",
+      "category": "element_metal",
+      "element": "metal",
+      "width": 512,
+      "height": 512,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "additive",
+      "hdrBoost": 1.45,
+      "role": "Rotating golden Dharma wheel ground seal for Thiet Bo Sam and Nhu Lai ground zone"
+    },
+    {
+      "id": "tex_hit_flashes_7x4",
+      "file": "textures/tex_hit_flashes_7x4.png",
+      "category": "slash_trail",
+      "element": "metal",
+      "width": 1024,
+      "height": 512,
+      "rows": 4,
+      "cols": 7,
+      "frameCount": 28,
+      "blendMode": "additive",
+      "hdrBoost": 1.35,
+      "role": "Authentic Co Long 7x4 SubUV golden-orange hit starbursts (zero whiteout)"
+    },
+    {
+      "id": "tex_tho_crater_line",
+      "file": "textures/tex_tho_crater_line.png",
+      "category": "element_earth",
+      "element": "earth",
+      "width": 512,
+      "height": 512,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "alpha",
+      "hdrBoost": 1.15,
+      "role": "Golden-black ground fissure crater decal for Nhu Lai touchdown"
+    },
+    {
+      "id": "tex_fx_caustics_gold",
+      "file": "textures/tex_fx_caustics_gold.png",
+      "category": "element_metal",
+      "element": "metal",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "additive",
+      "hdrBoost": 1.4,
+      "role": "Scrolling golden qi caustics overlay for sky Buddha palm and seals"
+    },
+    {
+      "id": "tex_fx_fog_dust_8x8",
+      "file": "textures/tex_fx_fog_dust_8x8.png",
+      "category": "utility",
+      "element": "neutral",
+      "width": 512,
+      "height": 512,
+      "rows": 8,
+      "cols": 8,
+      "frameCount": 64,
+      "blendMode": "alpha",
+      "hdrBoost": 1.0,
+      "role": "Co Long 8x8 SubUV grounded punch and shoulder-check sand dust"
+    },
+    {
+      "id": "tex_vd_ink_dissolve_noise",
+      "file": "textures/tex_vd_ink_dissolve_noise.png",
+      "category": "slash_trail",
+      "element": "neutral",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "alpha",
+      "hdrBoost": 1.0,
+      "role": "Voronoi ink-dissolve mask for Co Long 009 and 011 silver-black daoguang arcs"
+    },
+    {
+      "id": "tex_vd_cyclone_flow",
+      "file": "textures/tex_vd_cyclone_flow.png",
+      "category": "slash_trail",
+      "element": "neutral",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "additive",
+      "hdrBoost": 1.25,
+      "role": "Silky longitudinal wind-flow streaks for Co Long 009 Vortex2 cyclone funnel"
+    },
+    {
+      "id": "tex_vd_cyclone_smoke",
+      "file": "textures/tex_vd_cyclone_smoke.png",
+      "category": "utility",
+      "element": "neutral",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "alpha",
+      "hdrBoost": 1.0,
+      "role": "Smooth atmospheric ink-wind mist wrap for Co Long 009 cone and ribbon layers"
+    },
+    {
+      "id": "tex_vd_spin_ribbon",
+      "file": "textures/tex_vd_spin_ribbon.png",
+      "category": "slash_trail",
+      "element": "neutral",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "additive",
+      "hdrBoost": 1.3,
+      "role": "Undulating silky wind ribbon for Co Long 011 Twist4 staff-spin vortex"
+    },
+    {
+      "id": "tex_vd_sand_powder_2x2",
+      "file": "textures/tex_vd_sand_powder_2x2.png",
+      "category": "element_earth",
+      "element": "earth",
+      "width": 256,
+      "height": 256,
+      "rows": 2,
+      "cols": 2,
+      "frameCount": 4,
+      "blendMode": "additive",
+      "hdrBoost": 1.15,
+      "role": "Fine golden-tan desert sand particles 2x2 SubUV for Co Long 011 sandstorm"
+    },
+    {
+      "id": "tex_vd_sand_smoke",
+      "file": "textures/tex_vd_sand_smoke.png",
+      "category": "element_earth",
+      "element": "earth",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "alpha",
+      "hdrBoost": 1.0,
+      "role": "Warm tan-grey desert dust cloud alpha sprite for Co Long 011 spin storm"
+    },
+    {
+      "id": "tex_vd_hit_flashes_3x3",
+      "file": "textures/tex_vd_hit_flashes_3x3.png",
+      "category": "slash_trail",
+      "element": "neutral",
+      "width": 256,
+      "height": 256,
+      "rows": 3,
+      "cols": 3,
+      "frameCount": 9,
+      "blendMode": "additive",
+      "hdrBoost": 1.35,
+      "role": "Stretched 3x3 SubUV anime flash streaks for Co Long 006 and 005 hits"
+    },
+    {
+      "id": "tex_vd_hit_shock_burst",
+      "file": "textures/tex_vd_hit_shock_burst.png",
+      "category": "slash_trail",
+      "element": "neutral",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "additive",
+      "hdrBoost": 1.4,
+      "role": "Crisp radial starburst shockwave for Co Long 006 hit_shock and 005 air burst"
+    },
+    {
+      "id": "tex_vd_airflow_ring",
+      "file": "textures/tex_vd_airflow_ring.png",
+      "category": "utility",
+      "element": "neutral",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "additive",
+      "hdrBoost": 1.3,
+      "role": "Concentric smooth airflow ring for Co Long 005 leap and 009 cyclone edge"
+    },
+    {
+      "id": "tex_vd_fluid_wave_lines",
+      "file": "textures/tex_vd_fluid_wave_lines.png",
+      "category": "element_water",
+      "element": "water",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "additive",
+      "hdrBoost": 1.35,
+      "role": "Radial ripple crest streaks for Co Long 010 ShockWave_fluid_bu_02 no-rock landing"
+    },
+    {
+      "id": "tex_nm_slash_trail_gold",
+      "file": "textures/tex_nm_slash_trail_gold.png",
+      "category": "slash_trail",
+      "element": "fire",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "additive",
+      "hdrBoost": 1.75,
+      "role": "Tapered golden-crimson saber slash trail (border alpha=0) for Nhien Moc combos and waves"
+    },
+    {
+      "id": "tex_nm_fire_blade_aura",
+      "file": "textures/tex_nm_fire_blade_aura.png",
+      "category": "element_fire",
+      "element": "fire",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "additive",
+      "hdrBoost": 1.85,
+      "role": "Seamless UV-tiling golden-amber roaring fire sheath wrapping the full 1.20m wp3001a saber blade"
+    },
+    {
+      "id": "tex_nm_buddha_script_ring",
+      "file": "textures/tex_nm_buddha_script_ring.png",
+      "category": "element_metal",
+      "element": "metal",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "additive",
+      "hdrBoost": 1.65,
+      "role": "Hollow circular golden Buddhist script halo ring (radial falloff=0 at r>=0.90, 0 square edge)"
+    },
+    {
+      "id": "tex_nm_earth_fissure_gold",
+      "file": "textures/tex_nm_earth_fissure_gold.png",
+      "category": "element_fire",
+      "element": "fire",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "alpha",
+      "hdrBoost": 1.45,
+      "role": "Golden-crimson magma ground crack decal with smooth radial fade (border alpha=0) for Khai Thien"
+    },
+    {
+      "id": "tex_nm_x_flash_beam",
+      "file": "textures/tex_nm_x_flash_beam.png",
+      "category": "slash_trail",
+      "element": "fire",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "additive",
+      "hdrBoost": 2.1,
+      "role": "Razor-sharp tapered golden-crimson slash beam (border alpha=0) for 2-direction X Nhat Thiem"
+    },
+    {
+      "id": "tex_nm_ember_sparks",
+      "file": "textures/tex_nm_ember_sparks.png",
+      "category": "hit_impact",
+      "element": "fire",
+      "width": 256,
+      "height": 256,
+      "rows": 2,
+      "cols": 2,
+      "frameCount": 4,
+      "blendMode": "additive",
+      "hdrBoost": 1.9,
+      "role": "Crisp 2x2 golden-orange fiery ember sparks (border alpha=0) for saber hits and blade aura"
+    },
+    {
+      "id": "tex_nm_swastika_aura",
+      "file": "textures/tex_nm_swastika_aura.png",
+      "category": "element_metal",
+      "element": "metal",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "additive",
+      "hdrBoost": 1.8,
+      "role": "Sacred Shaolin golden Buddhist swastika + temple mandala ground aura (r>=0.90 alpha=0, border=0)"
+    },
+    {
+      "id": "tex_nm_lotus_petal",
+      "file": "textures/tex_nm_lotus_petal.png",
+      "category": "element_metal",
+      "element": "metal",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "additive",
+      "hdrBoost": 1.75,
+      "role": "Sculpted vertical (+Y) luminous golden-amber lotus petal (v=0.12..0.90, border=0) for 5-petal Kim Sat"
+    },
+    {
+      "id": "tex_vd_tai_chi_yinyang",
+      "file": "textures/tex_vd_tai_chi_yinyang.png",
+      "category": "element_earth",
+      "element": "earth",
+      "width": 512,
+      "height": 512,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "alpha",
+      "hdrBoost": 1.35,
+      "role": "High-contrast Daoist Yin-Yang Taiji ground seal from Co Long 076 Tai_Chi_ground_dissolve_pp (NormalBlending, border alpha=0)"
+    },
+    {
+      "id": "tex_vd_luu_van_ribbon",
+      "file": "textures/tex_vd_luu_van_ribbon.png",
+      "category": "slash_trail",
+      "element": "earth",
+      "width": 512,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "alpha",
+      "hdrBoost": 1.3,
+      "role": "Flowing Daoist white-jade-cyan cloud-silk stream (border alpha=0) for Vo Dang W Luu Van Ho Than Khi and E Luu Van glide"
+    },
+    {
+      "id": "tex_vd_pha_chieu_vital",
+      "file": "textures/tex_vd_pha_chieu_vital.png",
+      "category": "utility",
+      "element": "earth",
+      "width": 512,
+      "height": 512,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "alpha",
+      "hdrBoost": 1.45,
+      "role": "90 deg directional Pha Chieu / So Ho broken-seal crescent arc centered on +Z (bottom v=0 on PlaneGeometry.rotateX(-pi/2), border alpha=0)"
+    },
+    {
+      "id": "tex_vd_bagua_8trigram",
+      "file": "textures/tex_vd_bagua_8trigram.png",
+      "category": "element_earth",
+      "element": "earth",
+      "width": 512,
+      "height": 512,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "additive",
+      "hdrBoost": 1.85,
+      "role": "Crisp 512x512 Co Long 8-trigram Bagua array ground seal (border alpha=0)"
+    },
+    {
+      "id": "tex_vd_taiji_half_yin",
+      "file": "textures/tex_vd_taiji_half_yin.png",
+      "category": "element_earth",
+      "element": "earth",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "alpha",
+      "hdrBoost": 1.4,
+      "role": "Dark ink Yin fish (Am Ngu) + white Yang eye + right jade-brush arc sliced along smooth Taiji S-curve with subtle 1.5px jade-gold seam (border alpha=0)"
+    },
+    {
+      "id": "tex_vd_taiji_half_yang",
+      "file": "textures/tex_vd_taiji_half_yang.png",
+      "category": "element_earth",
+      "element": "earth",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "alpha",
+      "hdrBoost": 1.4,
+      "role": "White calligraphy Yang fish (Duong Ngu) + dark Yin eye + left jade-brush arc sliced along smooth Taiji S-curve (border alpha=0)"
+    },
+    {
+      "id": "tex_vd_di_hoa_lotus",
+      "file": "textures/tex_vd_di_hoa_lotus.png",
+      "category": "element_earth",
+      "element": "earth",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "alpha",
+      "hdrBoost": 1.55,
+      "role": "Blooming Di Hoa Tiep Ngoc pink-gold lotus seal from Co Long lotus_group_co (border alpha=0)"
+    },
+    {
+      "id": "tex_vd_flying_sword_d",
+      "file": "textures/tex_vd_flying_sword_d.png",
+      "category": "element_earth",
+      "element": "earth",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "alpha",
+      "hdrBoost": 1.6,
+      "role": "Authentic Co Long ET_wp2001_A_D_alpha diffuse UV texture for flying_sword_dao 3D mesh (border alpha=0)"
+    },
+    {
+      "id": "tex_vd_di_hoa_vortex",
+      "file": "textures/tex_vd_di_hoa_vortex.png",
+      "category": "element_earth",
+      "element": "earth",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "alpha",
+      "hdrBoost": 1.45,
+      "role": "Authentic Co Long wind_03 concentric ink-slate and golden swirl vortex for ORIG-6A Di Hoa Tiep Ngoc (border alpha=0)"
+    },
+    {
+      "id": "tex_vd_di_hoa_rays",
+      "file": "textures/tex_vd_di_hoa_rays.png",
+      "category": "element_earth",
+      "element": "earth",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "alpha",
+      "hdrBoost": 1.65,
+      "role": "Vertical radiant golden sunburst shafts oriented for vortex_pillar & cyclone_cone_shell in ORIG-6A Di Hoa burst (border alpha=0)"
+    },
+    {
+      "id": "tex_vd_di_hoa_cloud",
+      "file": "textures/tex_vd_di_hoa_cloud.png",
+      "category": "element_earth",
+      "element": "earth",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "alpha",
+      "hdrBoost": 1.35,
+      "role": "Authentic Co Long burst_smoke cel-shaded warm cream-gold billowing cloud for ORIG-6A & HL-Q5 burst (border alpha=0)"
+    },
+    {
+      "id": "tex_dc_flak_w",
+      "file": "textures/tex_dc_flak_w.png",
+      "category": "impact_hit",
+      "element": "physical",
+      "width": 64,
+      "height": 64,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "alpha",
+      "hdrBoost": 1.15,
+      "role": "Native Co Long 133 black_flak_w dark splinter flak particles (border alpha=0)"
+    },
+    {
+      "id": "tex_dc_line_ray_w",
+      "file": "textures/tex_dc_line_ray_w.png",
+      "category": "impact_hit",
+      "element": "physical",
+      "width": 256,
+      "height": 128,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "additive",
+      "hdrBoost": 1.65,
+      "role": "Native Co Long 133/134 hit_flashes_b line_2_w linear punch burst streak (border alpha=0)"
+    },
+    {
+      "id": "tex_dc_pale_hook_arc",
+      "file": "textures/tex_dc_pale_hook_arc.png",
+      "category": "slash_trail",
+      "element": "physical",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "alpha",
+      "hdrBoost": 1.35,
+      "role": "Native Co Long 134 wind_daoguang_w_03_pale_02 pale wind hook ribbon (border alpha=0)"
+    },
+    {
+      "id": "tex_dc_electric_absorb",
+      "file": "textures/tex_dc_electric_absorb.png",
+      "category": "element_metal",
+      "element": "metal",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "additive",
+      "hdrBoost": 1.85,
+      "role": "Native Co Long 091 vfx_electric_circle_absorb & electric_rotation_bu azure charge arc (border alpha=0)"
+    },
+    {
+      "id": "tex_dc_thunderball_w",
+      "file": "textures/tex_dc_thunderball_w.png",
+      "category": "element_metal",
+      "element": "metal",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "additive",
+      "hdrBoost": 2.0,
+      "role": "Native Co Long 091 electric_thunderball_bu_s_02 azure lightning sphere (border alpha=0)"
+    },
+    {
+      "id": "tex_dc_shield_ring_w",
+      "file": "textures/tex_dc_shield_ring_w.png",
+      "category": "impact_hit",
+      "element": "physical",
+      "width": 256,
+      "height": 256,
+      "rows": 1,
+      "cols": 1,
+      "frameCount": 1,
+      "blendMode": "alpha",
+      "hdrBoost": 1.5,
+      "role": "Native Co Long 091 shieldcollision_w shock ring wave (border alpha=0)"
+    }
+  ]
+}

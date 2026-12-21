@@ -121,7 +121,7 @@ export function syncPlayerPlayedDayCount(
     clock.lastPlayedDayKey = todayKey
     return 1
   }
-  if (!clock.lastPlayedDayKey) {
+  if (typeof clock.lastPlayedDayKey !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(clock.lastPlayedDayKey)) {
     clock.lastPlayedDayKey = todayKey
     return safeCount
   }

@@ -100,7 +100,11 @@ export function refillResourcePools(
       state[key] = next
     }
   }
-  if (safeNow > state.lastRefillAtMs) {
+  const anyPoolBelowCap = RESOURCE_POOL_KEYS.some((key) => {
+    const cap = getResourcePoolMax(key, selfGenGu)
+    return (Number.isFinite(state[key]) ? state[key] : 0) < cap - 1e-6
+  })
+  if (safeNow > state.lastRefillAtMs && (changed || anyPoolBelowCap || state.lastRefillAtMs <= 0)) {
     if (state.lastRefillAtMs <= 0) changed = true
     state.lastRefillAtMs = safeNow
   }

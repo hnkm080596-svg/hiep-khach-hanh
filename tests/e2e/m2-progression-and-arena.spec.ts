@@ -162,11 +162,12 @@ test('M2 vertical slice: Heart Methods, Body/Training, Merchant/Equipment, and V
   await expect(page.getByTestId('btn-body-chapter-core')).toBeVisible()
   await expect(page.getByTestId('btn-body-chapter-kim_cang')).toBeVisible()
   await expect(page.getByTestId('btn-body-chapter-meridian')).toHaveAttribute('data-locked', 'true')
-  await page.getByTestId('btn-body-chapter-kim_cang').click()
-  await expect(page.getByTestId('body-kim-cang-figure')).toBeVisible()
-  await expect(page.getByTestId('btn-body-invest')).toBeDisabled()
-  await expect(page.getByTestId('body-gate-hint')).toContainText('0/45')
+  await expect(page.getByTestId('btn-body-chapter-meridian')).toBeDisabled()
+  await expect(page.getByTestId('btn-body-chapter-kim_cang')).toBeDisabled()
+  await expect(page.getByTestId('body-refinement-figure')).toBeVisible()
+  await expect(page.getByTestId('body-progress-pct')).toBeVisible()
   await expect(bodyPanel).not.toContainText('Quán Thể')
+  await expect(bodyPanel).not.toContainText('Bậc')
   await closeHudDrawer(page)
 
   // 3. Seed Silver & Insight cleanly into Save v1, reload, and verify Merchant + Equipment + Breakthrough Arena.

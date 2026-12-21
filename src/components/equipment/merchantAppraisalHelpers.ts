@@ -7,7 +7,7 @@ import type {
   MerchantCatalogEntry,
 } from '@/core/contracts/equipment'
 import { BLUEPRINT_BY_ID } from '@/data/equipment/blueprintsAndMineralsCatalog'
-import { computeWeaponWeiLi } from '@/core/equipment/EquipmentV3Policy'
+import { computeWeaponWeiLi, resolveBareHandWeaponFallback } from '@/core/equipment/EquipmentV3Policy'
 import { buildCompactSlotV3Stats } from '@/core/equipment/V3SubAffixCatalog'
 import { getRealmTierIndex, type RealmId } from '@/core/foundation/realm'
 import {
@@ -132,6 +132,7 @@ function buildWeaponWeiLiRow(
   slotEnhance: number,
   t: TranslateFn,
   te?: HasKeyFn,
+  selfStats?: SelfCultivatedBaseStats,
 ): MerchantComparisonRow | null {
   if (entry.slotId !== 'weapon') return null
   const candidateWeiLi = computeWeaponWeiLi({
@@ -148,7 +149,15 @@ function buildWeaponWeiLiRow(
         tierOrigin: equipped.tierOrigin,
         baseRollFactor: equipped.baseRollFactor,
       })
-    : 0
+    : resolveBareHandWeaponFallback(
+        selfStats
+          ? {
+              quyenMastery: selfStats.weaponMasteries.quyen,
+              selfTiLi: selfStats.tiLi,
+              selfNeiLi: selfStats.neiLi,
+            }
+          : undefined,
+      ).weaponWeiLi
   const delta = candidateWeiLi - equippedWeiLi
   return {
     key: 'weaponWeiLi',
@@ -236,6 +245,7 @@ export function buildMerchantComparisonRows(
   t: TranslateFn,
   te?: HasKeyFn,
   ownedScrollIds?: readonly string[],
+  selfStats?: SelfCultivatedBaseStats,
 ): readonly MerchantComparisonRow[] {
   if (isMerchantManualEntry(entry)) {
     const scrollId = resolveMerchantScrollId(entry.entryId)
@@ -315,7 +325,7 @@ export function buildMerchantComparisonRows(
       : 1 + Math.max(0, slotEnhance) * 0.04
 
   const rows: MerchantComparisonRow[] = []
-  const weaponRow = buildWeaponWeiLiRow(entry, realmId, equipped, slotEnhance, t, te)
+  const weaponRow = buildWeaponWeiLiRow(entry, realmId, equipped, slotEnhance, t, te, selfStats)
   if (weaponRow) rows.push(weaponRow)
   rows.push(...buildFlatComparisonRows(candStats.flatStats, eqStats?.flatStats ?? null, enhanceScale, t, te))
   rows.push(...buildPctComparisonRows(candStats.pctStats, eqStats?.pctStats ?? null, enhanceScale, t, te))
