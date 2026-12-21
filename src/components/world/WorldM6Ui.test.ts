@@ -357,7 +357,7 @@ describe('M6 3D Bi Canh Arena, Guiding Wind [F], EscortAgencyModal, Dash & Vo Ho
     ;(escortModal.host.querySelector('[data-testid="btn-abandon-escort"]') as HTMLButtonElement).click()
     await nextTick()
     expect(hudStore.activeEscortConvoy?.status).toBe('abandoned')
-    expect(hudStore.activeEscortConvoy?.depositLost).toBe(45)
+    expect(hudStore.activeEscortConvoy?.depositLost).toBe(0)
     escortModal.unmount()
 
     // 4. Prologue milestone claim delegates through useWorldM3Controller -> SessionCoordinator cleanly.

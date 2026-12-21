@@ -190,9 +190,11 @@ describe('Wuxia v3.3 SessionWorldActivityActions & backend wiring seams', () => 
     }
     const doneArena = session.getActiveDungeonArena()
     expect(doneArena?.stage).toBe('victory')
-    expect(doneArena?.bonusTanTuScrollId).toBeTruthy()
+    // R10-A: the Tan Tu scroll no longer drops on victory; it rolls only when the Stamina chest is claimed.
+    expect(doneArena?.bonusTanTuScrollId).toBeNull()
+    expect(doneArena?.chestClaimUnlocked).toBe(true)
     const xinfaAfterDungeon = session.kernel.getDetachedSlice<XinfaPersistedState>(XINFA_MODULE_ID)!
-    expect(xinfaAfterDungeon.ownedScrollIds).toContain(doneArena!.bonusTanTuScrollId!)
+    expect(xinfaAfterDungeon.ownedScrollIds).not.toContain(doneArena!.bonusTanTuScrollId ?? '__none__')
 
     // 3) Sect Exit Trials: 7-way chan_vo_that_tiet splits damage across all 7 live 3D actors & sets lawfulExitCleared on victory!
     const voDangSlices = session.getDetachedSlices()
@@ -240,7 +242,7 @@ describe('Wuxia v3.3 SessionWorldActivityActions & backend wiring seams', () => 
     expect(session.retreatSectExitTrial().ok).toBe(true)
     expect(session.getActiveSectExitTrial()).toBeNull()
 
-    // 4) PvE Escort Convoy: pauses off-route, debits 25% deposit, spawns live ambush bandits on roadZoneId, and refunds deposit + settles Silver once
+    // 4) PvE Escort Convoy (R11-A): pauses off-route, 0 Silver deposit, spawns live ambush bandits on roadZoneId, and debits 25 Hoat Luc only on completion
     const fundedConvoySlices = session.getDetachedSlices()
     if (fundedConvoySlices.equipment) fundedConvoySlices.equipment.silver = Math.max(fundedConvoySlices.equipment.silver, 200)
     session.restoreAndSettle({ version: 3, savedAtMs: nowMs() + 5_000, slices: fundedConvoySlices }, nowMs() + 5_000)
@@ -249,8 +251,8 @@ describe('Wuxia v3.3 SessionWorldActivityActions & backend wiring seams', () => 
     const startConvoy = session.startEscortConvoy('convoy_tier_normal')
     expect(startConvoy.ok).toBe(true)
     expect(startConvoy.state?.status).toBe('in_progress')
-    expect(session.getDetachedSlices().equipment!.silver).toBe(silverBefore - 45)
-    expect(session.kernel.getDetachedSlice<ResourcePoolsV3State>(RESOURCE_POOLS_MODULE_ID)!.activityEnergy).toBe(energyBefore - 30)
+    expect(session.getDetachedSlices().equipment!.silver).toBe(silverBefore)
+    expect(session.kernel.getDetachedSlice<ResourcePoolsV3State>(RESOURCE_POOLS_MODULE_ID)!.activityEnergy).toBe(energyBefore)
 
     // Still in homestead (NOT on road_so_cap_giang_nam) -> cart MUST NOT advance!
     session.worldActivities.stepTick(4.0, nowMs() + 6_000)

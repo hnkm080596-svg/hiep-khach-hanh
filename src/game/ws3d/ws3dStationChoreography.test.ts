@@ -63,7 +63,7 @@ describe('ws3dStationChoreography & Rig2D Transitions', () => {
       ['drill_weapon_kiem', 'wp2001a_sword'],
       ['drill_weapon_dao', 'wp3001a_saber'],
       ['drill_weapon_con', 'wp4002a_staff'],
-      ['drill_weapon_amkhi', null],
+      ['drill_weapon_amkhi', 'wp_dagger'],
       ['drill_weapon_amluat', 'wp_flute'],
       ['art_cau_ca_wait', null],
       ['art_cau_ca_bite', null],

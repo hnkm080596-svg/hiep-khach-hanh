@@ -384,8 +384,9 @@ describe('Slice A: Core Combat, 13 Bespoke Boss Kits, Formations & Locale Overha
       xinfaRuntime, activePassiveIds: [], isPoisonImmune: true,
       nextSeq: () => ++seq, pushVfx: (ev) => vfx.push(ev), nowMs: 2000,
     })
-    // Poison/wood hazard was ignored (immune), fire hazard dealt 80 damage, and ZERO duplicate enemy_poison_zone VFX burst
-    expect(player.combatEntity.currentHp).toBe(920)
+    // Poison/wood hazard was ignored (immune), fire hazard now passes P3 hazard mitigation (drMult * neiDefMult),
+    // and ZERO duplicate enemy_poison_zone VFX burst
+    expect(player.combatEntity.currentHp).toBe(925)
     expect(vfx.some((e) => e.burstKind === 'enemy_poison_zone')).toBe(false)
   })
 

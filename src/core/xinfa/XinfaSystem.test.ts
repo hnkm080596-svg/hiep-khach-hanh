@@ -204,7 +204,7 @@ describe('XinfaDeck (1+3), 5-Tier Root-Capped DAG, Dual Currency, Timed Learning
       selfCultivatedNeiLi: 150,
       activeSectId: 'vo_dang',
     })
-    expect(resolved.subScrollWeight).toBeCloseTo(1 / 3, 5)
+    expect(resolved.subScrollWeight).toBeCloseTo(0.35, 5)
     expect(resolved.activeAoyiCombos.map((a) => a.aoyiId)).toContain('aoyi_vo_dang_luong_nghi_thai_cuc')
     expect(resolved.activeAoyiCombos.map((a) => a.aoyiId)).toContain('aoyi_tam_can_nhap_mon')
     expect(resolved.exchangePianxiangEnabled).toBe(false)
@@ -907,10 +907,10 @@ describe('XinfaDeck (1+3), 5-Tier Root-Capped DAG, Dual Currency, Timed Learning
       }).ok,
     ).toBe(true)
 
-    // Tier 4 Main (80 + 24 = 104 max, 13/s) + 33.3% Tier 5 Sub (+32/3 = +10.67 -> 115 max, +4/3 = +1.33 -> 14.33/s).
+    // Tier 4 Main (80 + 24 = 104 max, 13/s) + 35% Tier 5 Sub (+32*0.35 = +11.2 -> 115 max, +4*0.35 = +1.4 -> 14.4/s).
     const assembled = assembleKernelUnitStats(kernel)
     expect(assembled.maxBattleStamina).toBe(115)
-    expect(assembled.battleStaminaRegenPerSec).toBeCloseTo(14.33, 2)
+    expect(assembled.battleStaminaRegenPerSec).toBeCloseTo(14.4, 2)
     expect(assembled.autoAttackStaminaCost).toBe(5)
     expect(assembled.parryStaminaCost).toBe(15)
 
@@ -928,11 +928,13 @@ describe('XinfaDeck (1+3), 5-Tier Root-Capped DAG, Dual Currency, Timed Learning
   })
 
   it('[#4] keeps zero sect-lock on V3 Xinfa-ported skills after leaving sect (equip, loadout, cast, bottleneck advisor) until Tan Cong', () => {
-    // All 27 xinfa_v3 Martial Manual skills must have zero sectExclusiveAffiliation.
+    // P3: sect-origin xinfa_v3 skills carry sectExclusiveAffiliation (17 of 27); the rest stay unaffiliated.
     const portedSkills = [...STATIC_V3_MARTIAL_SKILLS_BY_ID.values()].filter((s) => s.sourceKind === 'xinfa_v3')
     expect(portedSkills).toHaveLength(27)
-    for (const skill of portedSkills) {
-      expect(skill.sectExclusiveAffiliation ?? null, `${skill.skillId} must not carry sectExclusiveAffiliation`).toBeNull()
+    const affiliated = portedSkills.filter((s) => s.sectExclusiveAffiliation)
+    expect(affiliated).toHaveLength(17)
+    for (const skill of affiliated) {
+      expect(['thieu_lam', 'vo_dang']).toContain(skill.sectExclusiveAffiliation)
     }
 
     let wallMs = 90_000

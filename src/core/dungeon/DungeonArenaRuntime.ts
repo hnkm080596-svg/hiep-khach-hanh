@@ -237,6 +237,7 @@ export interface DungeonHitOutcome {
 
 function buildArenaEnemyEntity(
   id: string, templateId: string, element: ElementOrPhysical, zoneTierIndex: number, tier: WorldEnemyTier, jx1Auras: readonly Jx1AuraAffixId[],
+  hpMultiplier = 1,
 ): { readonly entity: CombatEntity; readonly maxBreakGauge: number } {
   const safeTier = Math.max(0, Math.min(REALM_IDS.length - 1, Math.trunc(zoneTierIndex)))
   const realmId: RealmId = REALM_IDS[safeTier] ?? 'postnatal'
@@ -250,7 +251,8 @@ function buildArenaEnemyEntity(
     jx1Auras,
     archetypeRole: isBoss ? 'world_boss' : isElite ? 'elite_champion' : 'melee_bruiser',
   })
-  const stats = profile.stats
+  const scaledMaxHp = hpMultiplier > 1 ? Math.max(1, Math.round(profile.stats.maxHp * hpMultiplier)) : profile.stats.maxHp
+  const stats = scaledMaxHp === profile.stats.maxHp ? profile.stats : { ...profile.stats, maxHp: scaledMaxHp }
   return {
     maxBreakGauge: profile.maxBreakGauge,
     entity: {
@@ -270,15 +272,8 @@ function spawnStageUnits(
 ): DungeonArenaUnit[] {
   if (stage === 'wave_3_boss') {
     const id = `${dungeon.dungeonId}_boss`
-    const built = buildArenaEnemyEntity(id, bp.bossTemplateId, bp.element, dungeon.zoneTierIndex, 'boss', bp.bossJx1Auras)
     const hpMult = computeDungeonBossHpMultiplier({ worldMode: partySize > 1 ? 'coop_instance' : 'solo', humanPlayerCount: partySize })
-    if (hpMult > 1) {
-      const scaledHp = Math.max(1, Math.round(built.entity.maxHp * hpMult))
-      built.entity.maxHp = scaledHp
-      built.entity.currentHp = scaledHp
-      built.entity.stats = { ...built.entity.stats, maxHp: scaledHp }
-      built.entity.baseStats = { ...built.entity.baseStats, maxHp: scaledHp }
-    }
+    const built = buildArenaEnemyEntity(id, bp.bossTemplateId, bp.element, dungeon.zoneTierIndex, 'boss', bp.bossJx1Auras, hpMult)
     const bossPos = resolveDungeonWaveEnemyPositions(dungeon.dungeonId, 1)[0] ?? { x: 2400, y: 1290 }
     return [{
       id, nameKey: bp.bossNameKey, spritePackId: bp.bossSpritePackId, isBoss: true, tier: 'boss',

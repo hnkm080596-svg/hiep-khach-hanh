@@ -372,8 +372,8 @@ describe('Wuxia v3.4 WorldCombatRuntime Integration & Regression Suite', () => {
       sourceId: 'boss', player: pLow, worldSlice, rawDamage: 120, reason: 'dot', sourceSkillId: 'boss:aura_doc_vu',
       isPoisonHazard: true, xinfaRuntime: rt, activePassiveIds: ['passive_tl_lang_gia_cuu_duong'], vitals, timedStatuses: timed, nowMs: 1000,
     })
-    // 120 * 0.75 = 90 -> drops to 330 (< 350) -> Lang Gia heals +180 -> 510 and cleanses slow!
-    expect(pLow.combatEntity.currentHp).toBe(510)
+    // P3 hazard mitigation applies before the Lang Gia <35% save: 120 -> 84 -> 336 (< 350) -> heals +180 -> 516, cleanses slow!
+    expect(pLow.combatEntity.currentHp).toBe(516)
     expect(timed.getSlowFraction('player')).toBe(0)
 
     // Hazard breaking Kim Chung Ward triggers Kim Cang No Muc AoE shockwave onto nearby enemy!
