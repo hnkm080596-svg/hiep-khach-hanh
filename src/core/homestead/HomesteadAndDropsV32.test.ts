@@ -271,7 +271,7 @@ describe('Wuxia v3.2 Homestead, Wine/Fish, Chu Thien, Drops & Silent Ming Ji (#C
     expect(activeAlcoholBuffs).toHaveLength(1)
     expect(activeAlcoholBuffs[0]?.consumableId).toBe('ruou_tuy_sinh_mong_tu')
 
-    // Combat pill lock: usableInCombat === false (bound_cuu_hoa_ngoc_lo_hoan) rejects in combat with locked_in_combat.
+    // P5-A: sect pills (bound_cuu_hoa_ngoc_lo_hoan) are usableInCombat, so consuming one in combat is allowed.
     const slicesForLock = session.getDetachedSlices()
     const lockedRes = execInterceptedKernelCommand({
       kernel: session.kernel,
@@ -285,8 +285,8 @@ describe('Wuxia v3.2 Homestead, Wine/Fish, Chu Thien, Drops & Silent Ming Ji (#C
       nowMs: wallMs,
       inCombat: true,
     })
-    expect(lockedRes).toEqual({ ok: false, reason: 'locked_in_combat' })
-    expect(slicesForLock.equipment!.materials.bound_cuu_hoa_ngoc_lo_hoan).toBe(2)
+    expect(lockedRes.ok).toBe(true)
+    expect(slicesForLock.equipment!.materials.bound_cuu_hoa_ngoc_lo_hoan).toBe(1)
 
     // Shaolin Xuat Gia fish meat precept: all 5 fish are meat; blocked BEFORE HP/Mood heal; selling still allowed!
     expect(ISLAND_FISH_CATALOG).toHaveLength(5)

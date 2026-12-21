@@ -392,8 +392,9 @@ describe('Du Tien Dao 2.B Activity Runtime & Efficiency Upgrades', () => {
     expect(completedOutcome.ok).toBe(true)
     expect(completedOutcome.status).toBe('completed')
     expect(completedOutcome.seq).toBe(1)
-    expect(completedOutcome.appliedStatGains?.shenFa).toBeCloseTo(0.7498, 3)
-    expect(completedOutcome.appliedStatGains?.shenFa).toBeGreaterThan(0.7)
+    // P2 diminishing returns on Luc Can gains: the drill now yields 0.7 (was 0.7498 before the curve).
+    expect(completedOutcome.appliedStatGains?.shenFa).toBeCloseTo(0.7, 3)
+    expect(completedOutcome.appliedStatGains?.shenFa).toBeGreaterThan(0.69)
     expect((completedOutcome.realEfficiencyMultiplier ?? 0) >= 0.8).toBe(true)
     expect(completedOutcome.moodCost).toBeGreaterThan(0)
 
