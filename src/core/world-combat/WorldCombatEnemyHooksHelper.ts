@@ -32,7 +32,7 @@ import {
 } from './spatial/worldCombatMeters'
 import type { XinfaPassiveRuntimeV34 } from '../combat/XinfaPassiveRuntimeV34'
 import { buildCalloutVfxEvent, COMBAT_BREAK_TUNING_CONFIG, resolveHitResolutionMode, WINDUP_COUNTER_DAMAGE_MULT } from './WorldCombatActionRules'
-import { applyHazardDamageWithXinfaResists, mapElementToPianxiangV34, triggerXinfaPlayerDamagedWorldEffects } from './WorldXinfaPassiveHelper'
+import { triggerXinfaPlayerDamagedWorldEffects } from './WorldXinfaPassiveHelper'
 import { tickEnemyActorsAi, type WorldEnemyActor } from './WorldCombatEnemyAi'
 import type { PlayerActorState } from './WorldCombatPlayerOps'
 import { createInitialCombatEntity } from './WorldCombatSpawnSync'
@@ -227,6 +227,8 @@ function buildGroundVfxEvent(input: {
   }
 }
 
+import { isPoisonHazardSource, resolveHazardDamageOutcome } from './WorldCombatHazardDamageHelper'
+
 export function applyEnemyHazardVitalsDamage(input: {
   readonly sourceId: string; readonly isTelegraph?: boolean; readonly player: PlayerActorState; readonly allEnemies?: readonly WorldEnemyActor[]; readonly worldSlice: WorldSlice
   readonly rawDamage: number; readonly reason: 'dot' | 'damage'; readonly sourceSkillId: string
@@ -247,38 +249,22 @@ export function applyEnemyHazardVitalsDamage(input: {
   if (input.isGroundHazard && isPlayerImmuneToGroundHazard(player)) return 0
   if (input.hazardThreat && input.onTryAvoidIncomingThreat?.(input.hazardThreat, Boolean(input.isGroundHazard))) return 0
   const minFloorHp = timedStatuses.getCasterSelfNonLethalFloorHp(player.id)
-  const isPoison = Boolean(input.isPoisonHazard || sourceSkillId.includes('doc_vu') || sourceSkillId.includes('poison') || sourceSkillId.includes('venom') || input.element === 'wood')
-  let applied = 0
-  let totalHit = 0
-  let manaShieldAbsorbed = 0
-  let wardBrokeNow = false
-  if (input.xinfaRuntime) {
-    const haz = applyHazardDamageWithXinfaResists({
-      runtime: input.xinfaRuntime, activePassiveIds: input.activePassiveIds, playerEntity: player.combatEntity,
-      rawDamage, isPoisonHazard: isPoison, isPoisonImmune: input.isPoisonImmune,
-      incomingPianxiang: isPoison ? 'du' : mapElementToPianxiangV34(input.element ?? 'physical'),
-      reason, sourceId, minFloorHp, vitals,
-    })
-    applied = haz.applied; totalHit = haz.totalAbsorbedAndDamage; manaShieldAbsorbed = haz.manaShieldAbsorbed; wardBrokeNow = haz.wardBrokeNow
-  } else {
-    if (isPoison && input.isPoisonImmune) return 0
-    const ce = player.combatEntity
-    const drMult = Math.max(0.25, 1 - Math.max(-0.5, Math.min(0.75, ce.stats.finalDamageReductionPercent ?? 0)))
-    const neiDefMult = Math.max(0.25, 1 - Math.max(0, Math.min(0.75, ce.stats.armorMitigationPercent ?? 0)))
-    const mitigated = Math.max(1, Math.round(rawDamage * drMult * neiDefMult))
-    const wardBefore = ce.currentWard + (ce.externalWard?.amount ?? 0)
-    const absorbed = vitals.resolveLandedHitAbsorbAndDamage(ce, {
-      incomingDamage: mitigated,
-      manaShieldFraction: 0,
-      reason,
-      sourceId,
-      minTargetHp: minFloorHp,
-    })
-    const wardAfter = ce.currentWard + (ce.externalWard?.amount ?? 0)
-    wardBrokeNow = wardBefore > 0 && wardAfter <= 0
-    applied = absorbed.hpDamage
-    totalHit = absorbed.hpDamage + absorbed.wardAbsorbed + absorbed.externalWardAbsorbed + absorbed.earthArmorAbsorbed
-  }
+  const isPoison = isPoisonHazardSource(input)
+  const outcome = resolveHazardDamageOutcome({
+    xinfaRuntime: input.xinfaRuntime,
+    activePassiveIds: input.activePassiveIds,
+    player,
+    rawDamage,
+    isPoison,
+    isPoisonImmune: input.isPoisonImmune,
+    element: input.element,
+    reason,
+    sourceId,
+    minFloorHp,
+    vitals,
+  })
+  if (!outcome) return 0
+  const { applied, totalHit, manaShieldAbsorbed, wardBrokeNow } = outcome
   if (totalHit <= 0 && manaShieldAbsorbed <= 0) return 0
   player.isResting = false
   player.hurtFlashRemainingMs = Math.max(player.hurtFlashRemainingMs, 140)

@@ -209,6 +209,63 @@ function resolveSlidePosition(
   return from
 }
 
+function isCardinalFootprintBlocked(
+  u: number,
+  v: number,
+  rx: number,
+  ry: number,
+  surfaces: Parameters<typeof isPointWalkableInPolygons>[2],
+  obstacles: Parameters<typeof isPointWalkableInPolygons>[3],
+): boolean {
+  return (
+    !isPointWalkableInPolygons(u - rx, v, surfaces, obstacles) ||
+    !isPointWalkableInPolygons(u + rx, v, surfaces, obstacles) ||
+    !isPointWalkableInPolygons(u, v - ry, surfaces, obstacles) ||
+    !isPointWalkableInPolygons(u, v + ry, surfaces, obstacles)
+  )
+}
+
+function isDiagonalFootprintBlocked(
+  u: number,
+  v: number,
+  diagX: number,
+  diagY: number,
+  surfaces: Parameters<typeof isPointWalkableInPolygons>[2],
+  obstacles: Parameters<typeof isPointWalkableInPolygons>[3],
+): boolean {
+  return (
+    !isPointWalkableInPolygons(u - diagX, v - diagY, surfaces, obstacles) ||
+    !isPointWalkableInPolygons(u + diagX, v - diagY, surfaces, obstacles) ||
+    !isPointWalkableInPolygons(u - diagX, v + diagY, surfaces, obstacles) ||
+    !isPointWalkableInPolygons(u + diagX, v + diagY, surfaces, obstacles)
+  )
+}
+
+function isExpandedFootprintBlocked(input: {
+  readonly u: number
+  readonly v: number
+  readonly rx: number
+  readonly ry: number
+  readonly usePlannerFootprint: boolean
+  readonly safeExtra: number
+  readonly plannerFoot: { readonly radiusX: number; readonly radiusY: number }
+  readonly surfaces: Parameters<typeof isPointWalkableInPolygons>[2]
+  readonly obstacles: Parameters<typeof isPointWalkableInPolygons>[3]
+}): boolean {
+  const { u, v, rx, ry, usePlannerFootprint, safeExtra, plannerFoot, surfaces, obstacles } = input
+  if (!usePlannerFootprint && safeExtra <= 0) return false
+  const baseRx = usePlannerFootprint ? Math.max(rx, plannerFoot.radiusX) : rx
+  const baseRy = usePlannerFootprint ? Math.max(ry, plannerFoot.radiusY) : ry
+  const erx = baseRx + safeExtra
+  const ery = baseRy + safeExtra * WORLD_25D_GROUND_Y_RATIO
+  if (erx === rx && ery === ry) return false
+  if (isCardinalFootprintBlocked(u, v, erx, ery, surfaces, obstacles)) return true
+  if (safeExtra <= 0) return false
+  const diagX = erx * Math.SQRT1_2
+  const diagY = ery * Math.SQRT1_2
+  return isDiagonalFootprintBlocked(u, v, diagX, diagY, surfaces, obstacles)
+}
+
 export function isZoneGroundPointBlocked(
   zoneId: ZoneId,
   x: number,
@@ -235,39 +292,22 @@ export function isZoneGroundPointBlocked(
 
   const rx = manifest.actorFoot.radiusX
   const ry = manifest.actorFoot.radiusY
-  if (
-    !isPointWalkableInPolygons(u - rx, v, surfaces, obstacles) ||
-    !isPointWalkableInPolygons(u + rx, v, surfaces, obstacles) ||
-    !isPointWalkableInPolygons(u, v - ry, surfaces, obstacles) ||
-    !isPointWalkableInPolygons(u, v + ry, surfaces, obstacles)
-  ) {
+  if (isCardinalFootprintBlocked(u, v, rx, ry, surfaces, obstacles)) {
     return true
   }
 
   const safeExtra = Number.isFinite(extraPaddingPx) && extraPaddingPx > 0 ? extraPaddingPx : 0
-  if (usePlannerFootprint || safeExtra > 0) {
-    const baseRx = usePlannerFootprint ? Math.max(rx, manifest.plannerFoot.radiusX) : rx
-    const baseRy = usePlannerFootprint ? Math.max(ry, manifest.plannerFoot.radiusY) : ry
-    const erx = baseRx + safeExtra
-    const ery = baseRy + safeExtra * WORLD_25D_GROUND_Y_RATIO
-    const diagX = erx * Math.SQRT1_2
-    const diagY = ery * Math.SQRT1_2
-    if (
-      (erx !== rx || ery !== ry) &&
-      (!isPointWalkableInPolygons(u - erx, v, surfaces, obstacles) ||
-        !isPointWalkableInPolygons(u + erx, v, surfaces, obstacles) ||
-        !isPointWalkableInPolygons(u, v - ery, surfaces, obstacles) ||
-        !isPointWalkableInPolygons(u, v + ery, surfaces, obstacles) ||
-        (safeExtra > 0 &&
-          (!isPointWalkableInPolygons(u - diagX, v - diagY, surfaces, obstacles) ||
-            !isPointWalkableInPolygons(u + diagX, v - diagY, surfaces, obstacles) ||
-            !isPointWalkableInPolygons(u - diagX, v + diagY, surfaces, obstacles) ||
-            !isPointWalkableInPolygons(u + diagX, v + diagY, surfaces, obstacles))))
-    ) {
-      return true
-    }
-  }
-  return false
+  return isExpandedFootprintBlocked({
+    u,
+    v,
+    rx,
+    ry,
+    usePlannerFootprint,
+    safeExtra,
+    plannerFoot: manifest.plannerFoot,
+    surfaces,
+    obstacles,
+  })
 }
 
 export function isZonePointBlocked(
