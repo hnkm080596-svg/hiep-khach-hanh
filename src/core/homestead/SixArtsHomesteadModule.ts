@@ -71,7 +71,6 @@ import {
   MAX_HOMESTEAD_LEVEL,
   MUSIC_CHESS_COOLDOWN_MS,
   normalizeHomesteadPlots,
-  rollKyBanWuXingGain,
   sixArtsHomesteadStateSchema,
   startPveConvoy,
   stripGhostHermitScrollIds,
@@ -81,31 +80,10 @@ import {
 } from './HomesteadSystem'
 
 export const SIX_ARTS_HOMESTEAD_MODULE_ID = 'six_arts_homestead_v3'
-export const MUSIC_CHESS_ACTIVITY_ENERGY_COST = 15
-export const MUSIC_CHESS_SIX_ART_EXP_GAIN = 60
+export { MUSIC_CHESS_ACTIVITY_ENERGY_COST, MUSIC_CHESS_SIX_ART_EXP_GAIN } from './HomesteadMusicChessHandlers'
+import { executePlayCamDai, executePlayKyBan } from './HomesteadMusicChessHandlers'
 
 const PERMANENT_FOOD_STAT_CAP = 12
-const MINIGAME_MOOD_MIN = 14
-const MINIGAME_MOOD_MAX = 24
-const MINIGAME_EXP_MIN = 60
-const MINIGAME_EXP_MAX = 90
-
-function clampMinigameMood(raw: unknown): number {
-  if (typeof raw !== 'number' || !Number.isFinite(raw)) return MINIGAME_MOOD_MIN
-  return Math.max(MINIGAME_MOOD_MIN, Math.min(MINIGAME_MOOD_MAX, raw))
-}
-
-function clampMinigameExp(raw: unknown): number {
-  if (typeof raw !== 'number' || !Number.isFinite(raw)) return MUSIC_CHESS_SIX_ART_EXP_GAIN
-  return Math.max(MINIGAME_EXP_MIN, Math.min(MINIGAME_EXP_MAX, raw))
-}
-
-function clampRoll01(raw: unknown, fallbackNowMs: number): number {
-  if (typeof raw === 'number' && Number.isFinite(raw)) {
-    return Math.max(0, Math.min(1, raw))
-  }
-  return ((fallbackNowMs / 1000) % 97) / 97
-}
 
 type HomesteadPayload = Readonly<Record<string, unknown>> | undefined
 type HomesteadActionHandler = (
@@ -128,27 +106,6 @@ function readLiveActivityEnergy(payload: HomesteadPayload, ctx: KernelModuleCont
     return { value: pools?.activityEnergy ?? 0, fromPool: true }
   }
   return { value: Number(payload?.availableActivityEnergy ?? 0), fromPool: false }
-}
-
-function spendMusicChessActivityEnergy(
-  payload: HomesteadPayload,
-  ctx: KernelModuleContext,
-): KernelCommandResult {
-  const energy = readLiveActivityEnergy(payload, ctx)
-  if (energy.fromPool) {
-    if (energy.value + 1e-6 < MUSIC_CHESS_ACTIVITY_ENERGY_COST) {
-      return { ok: false, reason: 'insufficient_activity_energy' }
-    }
-    return ctx.dispatchCommand({
-      moduleId: RESOURCE_POOLS_MODULE_ID,
-      action: 'spend_pool',
-      payload: { poolKey: 'activityEnergy', amount: MUSIC_CHESS_ACTIVITY_ENERGY_COST },
-    })
-  }
-  if (typeof payload?.availableActivityEnergy === 'number' && energy.value + 1e-6 < MUSIC_CHESS_ACTIVITY_ENERGY_COST) {
-    return { ok: false, reason: 'insufficient_activity_energy' }
-  }
-  return { ok: true }
 }
 
 function runSixArtCraftCompletion(
@@ -204,179 +161,6 @@ function readSelfLucCanSum(ctx: KernelModuleContext): number {
   return computeSelfCultivatedBaseStats(stats, body, xinfa).lucCanSum
 }
 
-function executePlayCamDai(
-  state: SixArtsHomesteadState,
-  payload: HomesteadPayload,
-  ctx: KernelModuleContext,
-): KernelCommandResult {
-  const nowMs = ctx.nowMs()
-  if (nowMs < state.musicChessPavilion.camDaiNextAvailableAtMs) {
-    return {
-      ok: false,
-      reason: 'cam_dai_on_cooldown',
-      data: { nextAvailableAtMs: state.musicChessPavilion.camDaiNextAvailableAtMs },
-    }
-  }
-  const spendRes = spendMusicChessActivityEnergy(payload, ctx)
-  if (!spendRes.ok) return spendRes
-  const songBuffId =
-    typeof payload?.songBuffId === 'string' && payload.songBuffId.length > 0 ? payload.songBuffId : 'thanh_tam_pho'
-  const durationMs = Math.round(Math.max(60_000, Number(payload?.durationMs ?? 1_800_000)))
-  state.musicChessPavilion.camDaiNextAvailableAtMs = nowMs + MUSIC_CHESS_COOLDOWN_MS
-  state.musicChessPavilion.activeSongBuffId = songBuffId
-  state.musicChessPavilion.activeSongExpiresAtMs = nowMs + durationMs
-  const requestedTrackId = typeof payload?.trackId === 'string' ? payload.trackId : ''
-  const isKnownTrack = Boolean(requestedTrackId && CAM_DAI_BGM_TRACKS.some((t) => t.trackId === requestedTrackId))
-  const trackToUnlock =
-    isKnownTrack && !state.musicChessPavilion.unlockedBgmTrackIds.includes(requestedTrackId)
-      ? requestedTrackId
-      : CAM_DAI_BGM_TRACKS.find((t) => !state.musicChessPavilion.unlockedBgmTrackIds.includes(t.trackId))?.trackId
-  if (trackToUnlock) state.musicChessPavilion.unlockedBgmTrackIds.push(trackToUnlock)
-  if (isKnownTrack && state.musicChessPavilion.unlockedBgmTrackIds.includes(requestedTrackId)) {
-    state.musicChessPavilion.selectedBgmTrackId = requestedTrackId
-  } else if (!state.musicChessPavilion.selectedBgmTrackId) {
-    state.musicChessPavilion.selectedBgmTrackId = trackToUnlock ?? CAM_DAI_BGM_TRACKS[0]?.trackId ?? null
-  }
-  const baseExp = clampMinigameExp(payload?.expGain)
-  const hasDaTai = typeof payload?.hasDaTaiTalent === 'boolean' ? payload.hasDaTaiTalent : (readStats(ctx)?.hasDaTaiTalent ?? false)
-  const artGain = gainSixArtExp({
-    sixArts: state.sixArts,
-    artKey: 'cam_nghe',
-    baseExp,
-    hasDaTaiTalent: hasDaTai,
-  })
-  const moodDelta = clampMinigameMood(payload?.moodRecovery)
-  if (moodDelta > 0 && ctx.hasModule(DUONG_THANH_MODULE_ID)) {
-    ctx.dispatchCommand({ moduleId: DUONG_THANH_MODULE_ID, action: 'recover_mood', payload: { delta: moodDelta } })
-  }
-  let masteryGained = 0
-  if (ctx.hasModule(UNIT_STATS_MODULE_ID)) {
-    const res = ctx.dispatchCommand({
-      moduleId: UNIT_STATS_MODULE_ID,
-      action: 'train_weapon_mastery',
-      payload: { weaponKey: 'amluat', delta: 1 },
-    })
-    if (res.ok && typeof res.data?.before === 'number' && typeof res.data?.after === 'number') {
-      masteryGained = Number((res.data.after - res.data.before).toFixed(4))
-    }
-  }
-  ctx.emit('homestead:music_chess_played', {
-    mode: 'cam_dai',
-    songBuffId,
-    weaponMasteryKey: 'amluat',
-    masteryGained,
-    sixArtKey: 'cam_nghe',
-    sixArtExpGained: artGain.expGained,
-    hoatLucSpent: MUSIC_CHESS_ACTIVITY_ENERGY_COST,
-  })
-  return {
-    ok: true,
-    data: {
-      mode: 'cam_dai',
-      moodDelta,
-      masteryKey: 'amluat',
-      masteryGained,
-      hoatLucSpent: MUSIC_CHESS_ACTIVITY_ENERGY_COST,
-      sixArtKey: 'cam_nghe',
-      sixArtExpGained: artGain.expGained,
-      newSixArtScore: artGain.scoreAfter,
-      nextAvailableAtMs: state.musicChessPavilion.camDaiNextAvailableAtMs,
-      musicChessPavilion: structuredClone(state.musicChessPavilion),
-    },
-  }
-}
-
-function executePlayKyBan(
-  state: SixArtsHomesteadState,
-  payload: HomesteadPayload,
-  ctx: KernelModuleContext,
-): KernelCommandResult {
-  const nowMs = ctx.nowMs()
-  if (nowMs < state.musicChessPavilion.kyBanNextAvailableAtMs) {
-    return {
-      ok: false,
-      reason: 'ky_ban_on_cooldown',
-      data: { nextAvailableAtMs: state.musicChessPavilion.kyBanNextAvailableAtMs },
-    }
-  }
-  const spendRes = spendMusicChessActivityEnergy(payload, ctx)
-  if (!spendRes.ok) return spendRes
-  const steleId =
-    typeof payload?.steleId === 'string' && payload.steleId.length > 0 ? payload.steleId : 'tran_lung_ky_cuc'
-  state.musicChessPavilion.kyBanNextAvailableAtMs = nowMs + MUSIC_CHESS_COOLDOWN_MS
-  if (!state.musicChessPavilion.solvedSteleIds.includes(steleId)) {
-    state.musicChessPavilion.solvedSteleIds.push(steleId)
-  }
-  if (typeof payload?.suppressWuXingGain === 'boolean') {
-    state.musicChessPavilion.suppressKyBanWuXingGain = payload.suppressWuXingGain
-  }
-  const baseExp = clampMinigameExp(payload?.expGain)
-  const hasDaTai = typeof payload?.hasDaTaiTalent === 'boolean' ? payload.hasDaTaiTalent : (readStats(ctx)?.hasDaTaiTalent ?? false)
-  const artGain = gainSixArtExp({
-    sixArts: state.sixArts,
-    artKey: 'ky_nghe',
-    baseExp,
-    hasDaTaiTalent: hasDaTai,
-  })
-  const moodDelta = clampMinigameMood(payload?.moodRecovery)
-  if (moodDelta > 0 && ctx.hasModule(DUONG_THANH_MODULE_ID)) {
-    ctx.dispatchCommand({ moduleId: DUONG_THANH_MODULE_ID, action: 'recover_mood', payload: { delta: moodDelta } })
-  }
-  let masteryGained = 0
-  let wuXingGained = 0
-  const suppressWuXing =
-    payload?.suppressWuXingGain === true ||
-    payload?.outcome === 'conceded' ||
-    state.musicChessPavilion.suppressKyBanWuXingGain === true
-  const roll01 = clampRoll01(payload?.wuXingRoll01, nowMs)
-  const rolledWuXing = suppressWuXing ? 0 : rollKyBanWuXingGain(roll01)
-  if (ctx.hasModule(UNIT_STATS_MODULE_ID)) {
-    const masteryRes = ctx.dispatchCommand({
-      moduleId: UNIT_STATS_MODULE_ID,
-      action: 'train_weapon_mastery',
-      payload: { weaponKey: 'amkhi', delta: 1 },
-    })
-    if (masteryRes.ok && typeof masteryRes.data?.before === 'number' && typeof masteryRes.data?.after === 'number') {
-      masteryGained = Number((masteryRes.data.after - masteryRes.data.before).toFixed(4))
-    }
-    if (rolledWuXing > 0) {
-      const wxRes = ctx.dispatchCommand({
-        moduleId: UNIT_STATS_MODULE_ID,
-        action: 'train_layer0_stat',
-        payload: { statKey: 'wuXing', delta: rolledWuXing },
-      })
-      if (wxRes.ok && typeof wxRes.data?.before === 'number' && typeof wxRes.data?.after === 'number') {
-        wuXingGained = Number((wxRes.data.after - wxRes.data.before).toFixed(4))
-      }
-    }
-  }
-  ctx.emit('homestead:music_chess_played', {
-    mode: 'ky_ban',
-    steleId,
-    weaponMasteryKey: 'amkhi',
-    masteryGained,
-    wuXingGained,
-    sixArtKey: 'ky_nghe',
-    sixArtExpGained: artGain.expGained,
-    hoatLucSpent: MUSIC_CHESS_ACTIVITY_ENERGY_COST,
-  })
-  return {
-    ok: true,
-    data: {
-      mode: 'ky_ban',
-      moodDelta,
-      masteryKey: 'amkhi',
-      masteryGained,
-      wuXingGained,
-      hoatLucSpent: MUSIC_CHESS_ACTIVITY_ENERGY_COST,
-      sixArtKey: 'ky_nghe',
-      sixArtExpGained: artGain.expGained,
-      newSixArtScore: artGain.scoreAfter,
-      nextAvailableAtMs: state.musicChessPavilion.kyBanNextAvailableAtMs,
-      musicChessPavilion: structuredClone(state.musicChessPavilion),
-    },
-  }
-}
 
 const HOMESTEAD_ACTION_HANDLERS: Readonly<Record<string, HomesteadActionHandler>> = {
   upgrade_homestead: (state, payload, ctx) => {
