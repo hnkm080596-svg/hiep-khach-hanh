@@ -282,6 +282,51 @@ export class FirebaseCloudSaveService {
     return active
   }
 
+  private resolveKeepalivePayload(input: {
+    readonly uid: string
+    readonly nextRevision: number
+    readonly envelope: CloudSaveCheckpointInput['envelope']
+  }): { readonly contentHash: string; readonly requestBody: string; readonly bodyBytes: number } | { readonly reason: string; readonly skipped?: boolean } {
+    const { uid, nextRevision, envelope } = input
+    let contentHash = computeFirebaseContentHash(envelope)
+    let payloadJson = JSON.stringify(envelope)
+    if (payloadJson.length > MAX_PAYLOAD_JSON_CHARS) return { reason: 'payload_too_large' }
+    let built = buildFirestorePatchPayload({
+      uid,
+      payloadJson,
+      contentHash,
+      nextRevision,
+      savedAtMs: envelope.savedAtMs,
+    })
+    if (built.bodyBytes >= KEEPALIVE_MAX_BYTES) {
+      const compacted = compactEnvelopeForKeepalive(envelope)
+      if (compacted) {
+        contentHash = computeFirebaseContentHash(compacted)
+        payloadJson = JSON.stringify(compacted)
+        built = buildFirestorePatchPayload({
+          uid,
+          payloadJson,
+          contentHash,
+          nextRevision,
+          savedAtMs: compacted.savedAtMs,
+        })
+      }
+    }
+    if (built.bodyBytes >= KEEPALIVE_MAX_BYTES) return { reason: 'keepalive_payload_too_large', skipped: true }
+    return { contentHash, requestBody: built.requestBody, bodyBytes: built.bodyBytes }
+  }
+
+  private clearSupersededInFlight(uid: string, contentHash: string): { readonly skip: boolean; readonly superseded: boolean } {
+    if (!this.pendingCheckpointByUserId.has(uid)) return { skip: false, superseded: false }
+    const inFlight = this.pendingInFlightMetaByUserId.get(uid)
+    if (!inFlight || inFlight.contentHash === contentHash) return { skip: true, superseded: false }
+    const superseded = inFlight.networkDispatched
+    inFlight.abortController?.abort()
+    this.pendingCheckpointByUserId.delete(uid)
+    this.pendingInFlightMetaByUserId.delete(uid)
+    return { skip: false, superseded }
+  }
+
   private async executeKeepaliveCheckpoint(input: CloudSaveCheckpointInput): Promise<CloudSaveCheckpointResult> {
     const config = this.explicitConfig ?? getFirebaseConfig()
     const session = readFirebaseSession()
@@ -289,18 +334,9 @@ export class FirebaseCloudSaveService {
     const uid = session.uid
     const epoch = getFirebaseSessionEpoch()
     if (this.isQuarantinedInEpoch(uid, epoch)) return { ok: false, reason: 'cas_revision_mismatch' }
-    let contentHash = computeFirebaseContentHash(input.envelope)
-    let supersededNetworkInFlight = false
-    if (this.pendingCheckpointByUserId.has(uid)) {
-      const inFlight = this.pendingInFlightMetaByUserId.get(uid)
-      if (!inFlight || inFlight.contentHash === contentHash) {
-        return { ok: true, skipped: true, revision: this.getCachedRevision(uid) }
-      }
-      supersededNetworkInFlight = inFlight.networkDispatched
-      inFlight.abortController?.abort()
-      this.pendingCheckpointByUserId.delete(uid)
-      this.pendingInFlightMetaByUserId.delete(uid)
-    }
+    const contentHash = computeFirebaseContentHash(input.envelope)
+    const inFlightState = this.clearSupersededInFlight(uid, contentHash)
+    if (inFlightState.skip) return { ok: true, skipped: true, revision: this.getCachedRevision(uid) }
     if (session.expiresAtMs <= Date.now()) return { ok: false, reason: 'unauthenticated_or_offline' }
 
     const expectedRevision = input.expectedRevision ?? this.getCachedRevision(uid)
@@ -312,57 +348,34 @@ export class FirebaseCloudSaveService {
     ) {
       return { ok: true, skipped: true, revision: expectedRevision, schemaVersion: 3 }
     }
-    let payloadJson = JSON.stringify(input.envelope)
-    if (payloadJson.length > MAX_PAYLOAD_JSON_CHARS) return { ok: false, reason: 'payload_too_large' }
     const nextRevision = expectedRevision + 1
-    let { requestBody, bodyBytes } = buildFirestorePatchPayload({
-      uid,
-      payloadJson,
-      contentHash,
-      nextRevision,
-      savedAtMs: input.envelope.savedAtMs,
-    })
-    if (bodyBytes >= KEEPALIVE_MAX_BYTES) {
-      const compacted = compactEnvelopeForKeepalive(input.envelope)
-      if (compacted) {
-        contentHash = computeFirebaseContentHash(compacted)
-        payloadJson = JSON.stringify(compacted)
-        const rebuilt = buildFirestorePatchPayload({
-          uid,
-          payloadJson,
-          contentHash,
-          nextRevision,
-          savedAtMs: compacted.savedAtMs,
-        })
-        requestBody = rebuilt.requestBody
-        bodyBytes = rebuilt.bodyBytes
-      }
-    }
-    if (bodyBytes >= KEEPALIVE_MAX_BYTES) {
-      return { ok: false, skipped: true, reason: 'keepalive_payload_too_large' }
+    const payload = this.resolveKeepalivePayload({ uid, nextRevision, envelope: input.envelope })
+    if ('reason' in payload) {
+      return payload.skipped
+        ? { ok: false, skipped: true, reason: payload.reason }
+        : { ok: false, reason: payload.reason }
     }
     const existsParam = expectedRevision === 0 ? 'currentDocument.exists=false' : 'currentDocument.exists=true'
     const patchUrl = `${buildFirestoreDocUrl(config.projectId, uid)}?${existsParam}`
-    recordPendingUnloadWrite({ uid, fromRev: expectedRevision, toRev: nextRevision, contentHash })
+    recordPendingUnloadWrite({ uid, fromRev: expectedRevision, toRev: nextRevision, contentHash: payload.contentHash })
     try {
-      const fetchCall = this.fetchFn
-      const response = await fetchCall(patchUrl, {
+      const response = await this.fetchFn(patchUrl, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.idToken}` },
-        body: requestBody,
+        body: payload.requestBody,
         keepalive: true,
       })
       if (response.status === 409 || response.status === 412 || response.status === 403) {
         return {
           ok: false,
-          reason: supersededNetworkInFlight ? 'unload_concurrent_write_race' : 'cas_revision_mismatch',
+          reason: inFlightState.superseded ? 'unload_concurrent_write_race' : 'cas_revision_mismatch',
         }
       }
       if (!response.ok) return { ok: false, reason: `http_${response.status}` }
       const text = await response.text()
       const doc = text ? (JSON.parse(text) as FirestoreDocumentResponse) : null
       const rev = parseFirestoreInt(doc?.fields?.revision, nextRevision)
-      this.commitRevisionCache(uid, rev, contentHash, epoch)
+      this.commitRevisionCache(uid, rev, payload.contentHash, epoch)
       return { ok: true, revision: rev, schemaVersion: 3 }
     } catch {
       return { ok: false, reason: 'cloud_network_error' }
@@ -417,6 +430,45 @@ export class FirebaseCloudSaveService {
     }
   }
 
+  private isUnchangedSinceLastSync(input: {
+    readonly uid: string
+    readonly epoch: number
+    readonly expectedRevision: number
+    readonly contentHash: string
+    readonly skipIfUnchanged: boolean | undefined
+  }): boolean {
+    return Boolean(
+      input.skipIfUnchanged &&
+        input.expectedRevision > 0 &&
+        this.lastEpochByUserId.get(input.uid) === input.epoch &&
+        this.lastContentHashByUserId.get(input.uid) === input.contentHash,
+    )
+  }
+
+  private buildCheckpointPatch(input: {
+    readonly projectId: string
+    readonly uid: string
+    readonly expectedRevision: number
+    readonly contentHash: string
+    readonly envelope: CloudSaveCheckpointInput['envelope']
+  }): { readonly patchUrl: string; readonly requestBody: string; readonly nextRevision: number } | null {
+    const { projectId, uid, expectedRevision, contentHash, envelope } = input
+    const payloadJson = JSON.stringify(envelope)
+    const payloadBytes = new TextEncoder().encode(payloadJson).byteLength
+    if (payloadJson.length > MAX_PAYLOAD_JSON_CHARS || payloadBytes > MAX_PAYLOAD_JSON_CHARS) return null
+    const nextRevision = expectedRevision + 1
+    const existsParam = expectedRevision === 0 ? 'currentDocument.exists=false' : 'currentDocument.exists=true'
+    const patchUrl = `${buildFirestoreDocUrl(projectId, uid)}?${existsParam}`
+    const { requestBody } = buildFirestorePatchPayload({
+      uid,
+      payloadJson,
+      contentHash,
+      nextRevision,
+      savedAtMs: envelope.savedAtMs,
+    })
+    return { patchUrl, requestBody, nextRevision }
+  }
+
   private async executeCheckpoint(
     input: CloudSaveCheckpointInput,
     attempt: number,
@@ -441,31 +493,17 @@ export class FirebaseCloudSaveService {
 
     const expectedRevision = input.expectedRevision ?? this.getCachedRevision(uid)
     const contentHash = computeFirebaseContentHash(input.envelope)
-    if (
-      input.skipIfUnchanged &&
-      expectedRevision > 0 &&
-      this.lastEpochByUserId.get(uid) === epoch &&
-      this.lastContentHashByUserId.get(uid) === contentHash
-    ) {
+    if (this.isUnchangedSinceLastSync({
+      uid, epoch, expectedRevision, contentHash, skipIfUnchanged: input.skipIfUnchanged,
+    })) {
       return { ok: true, skipped: true, revision: expectedRevision, schemaVersion: 3 }
     }
 
-    const payloadJson = JSON.stringify(input.envelope)
-    const payloadBytes = new TextEncoder().encode(payloadJson).byteLength
-    if (payloadJson.length > MAX_PAYLOAD_JSON_CHARS || payloadBytes > MAX_PAYLOAD_JSON_CHARS) {
-      return { ok: false, reason: 'payload_too_large' }
-    }
-
-    const nextRevision = expectedRevision + 1
-    const existsParam = expectedRevision === 0 ? 'currentDocument.exists=false' : 'currentDocument.exists=true'
-    const patchUrl = `${buildFirestoreDocUrl(ctx.config.projectId, uid)}?${existsParam}`
-    const { requestBody } = buildFirestorePatchPayload({
-      uid,
-      payloadJson,
-      contentHash,
-      nextRevision,
-      savedAtMs: input.envelope.savedAtMs,
+    const patch = this.buildCheckpointPatch({
+      projectId: ctx.config.projectId, uid, expectedRevision, contentHash, envelope: input.envelope,
     })
+    if (!patch) return { ok: false, reason: 'payload_too_large' }
+    const { patchUrl, requestBody, nextRevision } = patch
 
     if (inFlightMeta?.abortController?.signal.aborted) {
       return { ok: true, skipped: true, revision: expectedRevision }
