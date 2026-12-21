@@ -31,6 +31,7 @@ import {
   resolveHitResolutionMode, resolveStageBreakDamage,
 } from './WorldCombatActionRules'
 import { aggroEnemyActor, type WorldEnemyActor } from './WorldCombatEnemyAi'
+import { resolveEnemyActionHitWithPorts, resolveEnemyStrikeFloorHp } from './WorldCombatEnemyStrikeHelper'
 import type { EnemyTelegraphKind } from './EnemySkillAndPhaseAi'
 import {
   applyEnemyMeleeReflectIfActive, applyEnemyTargetHurtReaction, buildOrphanProjectileActor,
@@ -407,36 +408,20 @@ export class WorldCombatHitResolver {
     const playerAssembled = this.resolvePlayerAssembledStats(player, 'physical')
     const wasAliveBefore = player.combatEntity.alive && player.combatEntity.currentHp > 0
     const totalWardBefore = player.combatEntity.currentWard + (player.combatEntity.externalWard?.amount ?? 0)
-    const enemyDmgOutMult = this.ports.timedStatuses?.getOutgoingDamageMultiplier(enemy.id) ?? 1
-    const incomingMult = (this.ports.m2Hook?.getIncomingDamageMultiplier(player) ?? 1) * (this.ports.getExtraIncomingDamageMultiplier?.(player) ?? 1) * enemyDmgOutMult
-    const rFn = this.ports.random ?? (() => 0.5)
-    const strikeElement = input.elementOverride ?? enemy.spawnSpec.element
-    const enemyHit = resolveV3EnemyActionHit({
-      enemy, player, defenderStats: playerAssembled, defenderActivePassiveIds: activePassives,
-      zoneTierIndex: this.ports.getActiveZoneTierIndex?.() ?? 0, element: strikeElement,
-      damageTypeOverride:
-        enemy.weaponQualification === 'hidden_flute' || strikeElement !== 'physical'
-          ? 'internal'
-          : 'external',
-      skillId: sourceSkillId, powerMultiplier: input.powerMultiplierOverride ?? 1.0, incomingMultiplier: Math.max(0.01, incomingMult),
-      manaShieldFraction: inMods?.manaShieldFraction, manaShieldMaxMpFraction: inMods?.manaShieldMaxMpFraction,
-      perfectParryActive: false, hitGroupId: `hg_enemy_${enemy.id}_${this.ports.nextSeq()}`,
-      minTargetHp: resolveIncomingPlayerFloorHp(this.ports.timedStatuses, player.id, false, enemy),
-      rolls: { hit01: rFn(), block01: rFn(), crit01: rFn(), critTier01: rFn(), multiHit01: rFn() },
-      vitals: this.ports.hitPipeline.vitals, pxPerMeter: this.ports.getPxPerMeter?.(),
+    const enemyHit = resolveEnemyActionHitWithPorts({
+      ports: this.ports, enemy, player, playerAssembled, activePassives, inMods,
+      sourceSkillId, elementOverride: input.elementOverride, powerMultiplierOverride: input.powerMultiplierOverride,
     })
     const { outcome } = enemyHit
     if (outcome.outcome === 'miss') {
       this.notifyXinfaDodge(player, activePassives)
       recordDodged()
     } else {
-      const enemyFloor = Math.max(enemy.spawnSpec.isImmortalDummy ? 1 : 0, enemy.nonLethalMinHp ?? 0, this.ports.timedStatuses?.getCasterNonLethalFloorHp(player.id) ?? 0)
+      const enemyFloor = resolveEnemyStrikeFloorHp({ timedStatuses: this.ports.timedStatuses, enemy, playerId: player.id })
       applyXinfaReflectWorldEffect({
         reflectedDamage: enemyHit.v3Result.reflectedDamage ?? 0, playerId: player.id, attackerEnemy: enemy,
         vitals: this.ports.hitPipeline.vitals, minTargetHp: enemyFloor,
-        applyDelegatedDamage: (e, dmg) => {
-          this.routeDelegatedDamage(e as WorldEnemyActor, dmg, nowMs, enemyFloor, player.id, 'reflection')
-        },
+        applyDelegatedDamage: (e, dmg) => this.routeDelegatedDamage(e as WorldEnemyActor, dmg, nowMs, enemyFloor, player.id, 'reflection'),
       })
       this.settleSharedGroupDefeatsIfDead(player.id, enemy, input.allEnemies, input.playerSlice, input.worldSlice, nowMs)
       this.finalizeLandedEnemyStrike({ ...input, outcome, totalWardBefore, isTelegraphHit, sourceSkillId, wasAliveBefore, playerAssembled })
