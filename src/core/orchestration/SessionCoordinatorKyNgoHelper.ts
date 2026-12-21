@@ -429,3 +429,44 @@ export function execForceSpawnKyNgoStep(input: {
     nowMs: input.nowMs,
   })
 }
+
+export function execApplyRemoteKyNgoOutcome(input: {
+  readonly slices: SaveV1SlicesBundle
+  readonly kernel: GameKernel
+  readonly combatRuntime: WorldCombatRuntime
+  readonly outcome: KyNgoResolutionOutcome
+  readonly activeSpawn: KyNgoActiveSpawn | null
+  readonly nowMs: number
+}): { readonly rewardResult: ApplyKyNgoRewardsResult | null; readonly scriptedDefeated: boolean } {
+  const kyNgo = ensureKyNgoSlicePresent(input.slices, input.nowMs)
+  kyNgo.activeSpawn = input.activeSpawn ? structuredClone(input.activeSpawn) : null
+  if (typeof input.outcome.nextRollEligibleAtMs === 'number' && Number.isFinite(input.outcome.nextRollEligibleAtMs)) {
+    kyNgo.nextRollEligibleAtMs = Math.max(0, Math.trunc(input.outcome.nextRollEligibleAtMs))
+  }
+  if (input.outcome.completedStepId && !kyNgo.completedStepIds.includes(input.outcome.completedStepId)) {
+    kyNgo.completedStepIds.push(input.outcome.completedStepId)
+  }
+  if (input.outcome.awardedScrollId && !kyNgo.claimedManualScrollIds.includes(input.outcome.awardedScrollId)) {
+    kyNgo.claimedManualScrollIds.push(input.outcome.awardedScrollId)
+  }
+  return execApplyKyNgoOutcomeEffects({
+    slices: input.slices,
+    kernel: input.kernel,
+    combatRuntime: input.combatRuntime,
+    outcome: input.outcome,
+    nowMs: input.nowMs,
+  })
+}
+
+export function execSyncRemoteKyNgoActiveSpawn(input: {
+  readonly slices: SaveV1SlicesBundle
+  readonly activeSpawn: KyNgoActiveSpawn | null
+  readonly nextRollEligibleAtMs: number | undefined
+  readonly nowMs: number
+}): void {
+  const kyNgo = ensureKyNgoSlicePresent(input.slices, input.nowMs)
+  kyNgo.activeSpawn = input.activeSpawn ? structuredClone(input.activeSpawn) : null
+  if (typeof input.nextRollEligibleAtMs === 'number' && Number.isFinite(input.nextRollEligibleAtMs)) {
+    kyNgo.nextRollEligibleAtMs = Math.max(0, Math.trunc(input.nextRollEligibleAtMs))
+  }
+}

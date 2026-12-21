@@ -1,8 +1,6 @@
 // Headless session lifecycle orchestrator enforcing restore_slices -> reset_runtime -> settle_offline,
 // 60Hz world combat simulation, 1Hz idle/autosave cadence, and Save v3 M1/M2 parity.
 
-import { BODY_MERIDIANS_MODULE_ID } from '../body/BodyMeridiansModule'
-import type { BodyChaptersV3State } from '../body/BodyMeridiansV3'
 import { IN_COMBAT_LOCK_REASON, isKernelCommandBlockedInCombat } from '../combat/CombatActionGuard'
 import type { CombatCommand, CombatTelemetryEvent } from '../contracts/combat'
 import type { V3KernelAction } from '../contracts/v3Actions'
@@ -21,9 +19,8 @@ import { GameKernel } from '../kernel/GameKernel'
 import type { KernelCommand, KernelCommandResult } from '../kernel/GameModule'
 import { assembleKernelUnitStats, registerV3CoreModules, V3_DOMAIN_POLICIES } from '../kernel/registerV3CoreModules'
 import { type V3OwnerUiContractsBundle } from '../contracts/v3UiContracts'
-import { evaluateAutomaticRealmProgress, type AutomaticRealmProgressInfo } from '../stats/SelfCultivatedStats'
+import type { AutomaticRealmProgressInfo } from '../stats/SelfCultivatedStats'
 import type { AssembledUnitStats } from '../stats/UnitStatAssembler'
-import { UNIT_STATS_MODULE_ID, type UnitStatsLayer0State } from '../stats/UnitStatsModule'
 import { OfflineProgressSystem } from '../idle/OfflineProgressSystem'
 import { SimulationTicker } from '../idle/SimulationTicker'
 import { TimeAuthority } from '../idle/TimeAuthority'
@@ -34,7 +31,7 @@ import type { WorldCombatRuntime } from '../world-combat/WorldCombatRuntime'
 import { STARTER_ZONE_DEF } from '../../data/maps/starterZoneManifest'
 import {
   buildAndSyncM2Context, buildSessionCombatSnapshot, buildSessionProgressionBottlenecks,
-  buildSessionV3UiContracts, createDefaultMartialSectRegistry, exportDetachedBaseSlices,
+  buildSessionV3UiContracts, createDefaultMartialSectRegistry, evaluateSessionAutomaticRealmProgress, exportDetachedBaseSlices,
   readActiveXinfaPassiveIds, settleSessionOfflineDomains, stepSessionSimulationFrame,
   syncCombatKitSkillsToXinfaKernel, syncEquipmentToKernelV3, syncKernelToSlices,
   syncPassivePoolsAcrossSlicesAndKernel, syncSessionMetaToKernel,
@@ -322,39 +319,25 @@ export class SessionCoordinator {
   }
 
   getAutomaticRealmProgress(): AutomaticRealmProgressInfo {
-    const unitStats =
-      (this.kernel.hasModule(UNIT_STATS_MODULE_ID)
-        ? this.kernel.getDetachedSlice<UnitStatsLayer0State>(UNIT_STATS_MODULE_ID)
-        : undefined) ?? this.slices.unitStatsV3
-    const bodyState = this.kernel.getDetachedSlice<BodyChaptersV3State>(BODY_MERIDIANS_MODULE_ID) ?? this.slices.bodyChaptersV3
-    const xinfaState = this.kernel.getDetachedSlice<XinfaPersistedState>(XINFA_MODULE_ID) ?? this.slices.xinfaV3
-    return evaluateAutomaticRealmProgress(unitStats, bodyState, xinfaState, this.slices.player.realmId)
+    return evaluateSessionAutomaticRealmProgress(this.kernel, this.slices)
   }
 
   getSnapshot(): WorldCombatStateSnapshot {
     return buildSessionCombatSnapshot({ slices: this.slices, kernel: this.kernel, combatRuntime: this.combatRuntime, tickerSnap: this.ticker.getSnapshot(), nowMs: this.timeAuthority.now(), includeFrameEvents: false })
   }
 
-  saveNow(): SaveEnvelopeV1 {
-    return this.runSaveNow(false)
-  }
+  saveNow(): SaveEnvelopeV1 { return this.runSaveNow(false) }
 
   private runSaveNow(skipStrictValidation: boolean): SaveEnvelopeV1 {
     return execSessionSaveNow({
-      isSaveQuarantined: this.isSaveQuarantined(),
-      saveQuarantineReason: this.getSaveQuarantineReason(),
-      nowMs: this.timeAuthority.now(),
-      slices: this.slices,
-      sectRegistry: this.sectRegistry,
+      isSaveQuarantined: this.isSaveQuarantined(), saveQuarantineReason: this.getSaveQuarantineReason(),
+      nowMs: this.timeAuthority.now(), slices: this.slices, sectRegistry: this.sectRegistry,
       syncKernelToSlices: () => this.syncKernelToSlices(),
-      saveRaw: this.storage ? (env) => this.storage!.saveRaw(env) : undefined,
-      skipStrictValidation,
+      saveRaw: this.storage ? (env) => this.storage!.saveRaw(env) : undefined, skipStrictValidation,
     })
   }
 
-  saveNowIfWritable(): SaveEnvelopeV1 | null {
-    return this.isSaveQuarantined() ? null : this.saveNow()
-  }
+  saveNowIfWritable(): SaveEnvelopeV1 | null { return this.isSaveQuarantined() ? null : this.saveNow() }
 
   dispatchKernelCommand(command: KernelCommand): KernelCommandResult {
     if (this.isInCombat() && isKernelCommandBlockedInCombat(command)) {
@@ -648,19 +631,14 @@ export class SessionCoordinator {
   }
   applyRemoteKyNgoOutcome(outcome: KyNgoResolutionOutcome, activeSpawn: KyNgoActiveSpawn | null) {
     this.syncSessionMetaToKernel()
-    const kyNgo = KyNgoHelper.ensureKyNgoSlicePresent(this.slices, this.timeAuthority.now())
-    kyNgo.activeSpawn = activeSpawn ? structuredClone(activeSpawn) : null
-    if (typeof outcome.nextRollEligibleAtMs === 'number' && Number.isFinite(outcome.nextRollEligibleAtMs)) kyNgo.nextRollEligibleAtMs = Math.max(0, Math.trunc(outcome.nextRollEligibleAtMs))
-    if (outcome.completedStepId && !kyNgo.completedStepIds.includes(outcome.completedStepId)) kyNgo.completedStepIds.push(outcome.completedStepId)
-    if (outcome.awardedScrollId && !kyNgo.claimedManualScrollIds.includes(outcome.awardedScrollId)) kyNgo.claimedManualScrollIds.push(outcome.awardedScrollId)
-    const res = KyNgoHelper.execApplyKyNgoOutcomeEffects({ slices: this.slices, kernel: this.kernel, combatRuntime: this.combatRuntime, outcome, nowMs: this.timeAuthority.now() })
+    const res = KyNgoHelper.execApplyRemoteKyNgoOutcome({
+      slices: this.slices, kernel: this.kernel, combatRuntime: this.combatRuntime, outcome, activeSpawn, nowMs: this.timeAuthority.now(),
+    })
     this.syncKernelToSlices(); this.syncM2Context()
     return res
   }
   syncRemoteKyNgoActiveSpawn(activeSpawn: KyNgoActiveSpawn | null, nextRollEligibleAtMs?: number): void {
-    const kyNgo = KyNgoHelper.ensureKyNgoSlicePresent(this.slices, this.timeAuthority.now())
-    kyNgo.activeSpawn = activeSpawn ? structuredClone(activeSpawn) : null
-    if (typeof nextRollEligibleAtMs === 'number' && Number.isFinite(nextRollEligibleAtMs)) kyNgo.nextRollEligibleAtMs = Math.max(0, Math.trunc(nextRollEligibleAtMs))
+    KyNgoHelper.execSyncRemoteKyNgoActiveSpawn({ slices: this.slices, activeSpawn, nextRollEligibleAtMs, nowMs: this.timeAuthority.now() })
   }
   consumeActiveKyNgoSpawn(reason = 'modal_dismissed') {
     return KyNgoHelper.execConsumeKyNgoOnAbort({ slices: this.slices, kernel: this.kernel, nowMs: this.timeAuthority.now(), reason })

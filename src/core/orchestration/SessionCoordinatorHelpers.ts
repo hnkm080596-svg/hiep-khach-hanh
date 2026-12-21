@@ -36,7 +36,12 @@ import { createDefaultMartialSectRegistry } from '../sect/defaultSectRegistry'
 import type { MartialSectRegistry } from '../sect/MartialSectRegistry'
 import { evaluateActiveSectCombatGauge, settleOfflineSectHooks } from '../sect/MartialSectSystem'
 import { assembleKernelUnitStats } from '../kernel/registerV3CoreModules'
-import { computeSelfCultivatedBaseStats, resolveAutomaticRealmTitle } from '../stats/SelfCultivatedStats'
+import {
+  computeSelfCultivatedBaseStats,
+  evaluateAutomaticRealmProgress,
+  resolveAutomaticRealmTitle,
+  type AutomaticRealmProgressInfo,
+} from '../stats/SelfCultivatedStats'
 import type { AssembledUnitStats } from '../stats/UnitStatAssembler'
 import { UNIT_STATS_MODULE_ID, type UnitStatsLayer0State } from '../stats/UnitStatsModule'
 import type { WorldZoneDef } from '../world/WorldMapContract'
@@ -584,3 +589,16 @@ export function buildSessionV3UiContracts(input: {
 }
 
 export { createDefaultMartialSectRegistry }
+
+export function evaluateSessionAutomaticRealmProgress(
+  kernel: GameKernel,
+  slices: SaveV1SlicesBundle,
+): AutomaticRealmProgressInfo {
+  const unitStats =
+    (kernel.hasModule(UNIT_STATS_MODULE_ID)
+      ? kernel.getDetachedSlice<UnitStatsLayer0State>(UNIT_STATS_MODULE_ID)
+      : undefined) ?? slices.unitStatsV3
+  const bodyState = kernel.getDetachedSlice<BodyChaptersV3State>(BODY_MERIDIANS_MODULE_ID) ?? slices.bodyChaptersV3
+  const xinfaState = kernel.getDetachedSlice<XinfaPersistedState>(XINFA_MODULE_ID) ?? slices.xinfaV3
+  return evaluateAutomaticRealmProgress(unitStats, bodyState, xinfaState, slices.player.realmId)
+}
