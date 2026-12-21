@@ -249,7 +249,6 @@ export function tryAutoDodgeIncomingThreat(input: {
   )
 
   const stepSeq = input.nextEventSeq()
-  const safePt: WorldPoint = solve.safePoint
   input.pushVfxEvent({
     id: `vfx_langba_sidestep_${stepSeq}`,
     seq: stepSeq,
@@ -258,8 +257,8 @@ export function tryAutoDodgeIncomingThreat(input: {
     vfxPackId: null,
     x: safePt.x,
     y: safePt.y,
-    fromX: player.position.x,
-    fromY: player.position.y,
+    fromX,
+    fromY,
     rotationRad: Math.atan2(solve.dodgeDirZ, solve.dodgeDirX),
     radiusPx: Math.round(palaceRadiusM * 46),
     worldScale: 1.0,

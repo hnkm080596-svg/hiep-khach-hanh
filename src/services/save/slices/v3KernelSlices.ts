@@ -15,6 +15,7 @@ import { unitStatsLayer0StateSchema, type UnitStatsLayer0State } from '@/core/st
 import {
   normalizeLegacyXinfaRaw,
   xinfaPersistedStateSchema,
+  type BasicCastSkillId,
   type XinfaPersistedState,
 } from '@/core/xinfa/XinfaContracts'
 import { XINFA_SCROLLS_BY_ID } from '@/data/xinfa/xinfaCatalogV3'
@@ -40,21 +41,42 @@ const unitStatsV3SliceValidator: SaveSliceValidator<UnitStatsLayer0State> =
   createZodSliceValidator('unitStatsV3', unitStatsLayer0StateSchema)
 const resourcePoolsSliceValidator: SaveSliceValidator<ResourcePoolsV3State> =
   createZodSliceValidator('resourcePools', resourcePoolsV3StateSchema)
-const bodyChaptersV3SliceValidator: SaveSliceValidator<BodyChaptersV3State> =
-  createZodSliceValidator('bodyChaptersV3', bodyChaptersV3StateSchema)
-const equipmentV3SliceValidator: SaveSliceValidator<EquipmentV3State> =
-  createZodSliceValidator('equipmentV3', equipmentV3StateSchema)
-const xinfaV3SliceValidator: SaveSliceValidator<XinfaPersistedState> = {
-  sliceKey: 'xinfaV3',
-  validate(raw: unknown): SaveSliceValidationResult<XinfaPersistedState> {
-    const parsed = xinfaPersistedStateSchema.safeParse(normalizeLegacyXinfaRaw(raw, XINFA_SCROLLS_BY_ID))
+const bodyChaptersV3SliceValidator: SaveSliceValidator<BodyChaptersV3State> = {
+  sliceKey: 'bodyChaptersV3',
+  validate(raw: unknown): SaveSliceValidationResult<BodyChaptersV3State> {
+    const parsed = bodyChaptersV3StateSchema.safeParse(raw)
     if (!parsed.success) {
       return {
         ok: false,
-        errors: parsed.error.issues.map((i) => `xinfaV3.${i.path.join('.')}: ${i.message}`),
+        errors: parsed.error.issues.map((i) => `bodyChaptersV3.${i.path.join('.')}:${i.message}`),
       }
     }
-    return { ok: true, value: structuredClone(parsed.data), errors: [] }
+    return { ok: true, value: normalizeBodyChaptersV3State(structuredClone(parsed.data)), errors: [] }
+  },
+}
+const equipmentV3SliceValidator: SaveSliceValidator<EquipmentV3State> =
+  createZodSliceValidator('equipmentV3', equipmentV3StateSchema)
+
+export function validateXinfaV3Slice(
+  raw: unknown,
+  originBasicSkillId?: BasicCastSkillId,
+): SaveSliceValidationResult<XinfaPersistedState> {
+  const parsed = xinfaPersistedStateSchema.safeParse(
+    normalizeLegacyXinfaRaw(raw, XINFA_SCROLLS_BY_ID, originBasicSkillId),
+  )
+  if (!parsed.success) {
+    return {
+      ok: false,
+      errors: parsed.error.issues.map((i) => `xinfaV3.${i.path.join('.')}: ${i.message}`),
+    }
+  }
+  return { ok: true, value: structuredClone(parsed.data), errors: [] }
+}
+
+const xinfaV3SliceValidator: SaveSliceValidator<XinfaPersistedState> = {
+  sliceKey: 'xinfaV3',
+  validate(raw: unknown): SaveSliceValidationResult<XinfaPersistedState> {
+    return validateXinfaV3Slice(raw)
   },
 }
 const duongThanhSliceValidator: SaveSliceValidator<DuongThanhState> =

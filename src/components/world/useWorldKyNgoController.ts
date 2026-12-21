@@ -13,6 +13,7 @@ import {
   type KyNgoStepId,
 } from '@/core/ky-ngo/KyNgoContracts'
 import type { SessionCoordinator } from '@/core/orchestration/SessionCoordinator'
+import type { SixArtKey } from '@/core/stats/CompactRealmCaps'
 import { resolveWorldClockState } from '@/core/world/WorldClock'
 import type { MountedPhaserHost } from '@/game/PhaserHost'
 import { resolveActivityPreloadPacksFor } from '@/game/ws3d/ws3dActivityPreload'
@@ -76,7 +77,7 @@ export function createWorldKyNgoController(deps: {
     const coord = deps.getCoordinator()
     if (!coord) return
     const snap = coord.getKyNgoSnapshot()
-    deps.hudStore.syncKyNgoState(snap.activeSpawn)
+    deps.hudStore.syncKyNgoState(snap.worldMode === 'solo' ? snap.activeSpawn : null)
     deps.hudStore.setKyNgoCombatTrialActive(Boolean(coord.getActiveKyNgoCombatTrial()))
   }
 
@@ -91,7 +92,7 @@ export function createWorldKyNgoController(deps: {
       return
     }
     const nowMs = coord.timeAuthority.now()
-    if (lastPollMs >= 0 && nowMs - lastPollMs < 10_000) return
+    if (lastPollMs >= 0 && nowMs >= lastPollMs && nowMs - lastPollMs < 10_000) return
     if (coord.shouldSkipKyNgoPoll?.()) return
     lastPollMs = nowMs
     pollInFlight = true
@@ -111,6 +112,10 @@ export function createWorldKyNgoController(deps: {
       for (const z of zones) {
         if (z.unlockStoryFlag) unlockFlagById[z.id] = z.unlockStoryFlag
       }
+      const sixArtScores: Partial<Record<SixArtKey, number>> = {}
+      for (const [k, entry] of Object.entries(slices.sixArtsHomestead?.sixArts ?? {})) {
+        if (entry && typeof entry.score === 'number') sixArtScores[k as SixArtKey] = entry.score
+      }
       const res = await defaultKyNgoService.rollOrFetchSpawn({
         worldMode: kyNgoSnap.worldMode,
         slice: kyNgoSnap.slice,
@@ -126,6 +131,8 @@ export function createWorldKyNgoController(deps: {
         }),
         weather: deps.getPhaserHost()?.getSimulationEnvironmentState?.()?.weather ?? 'clear',
         playerRealmId: slices.player.realmId,
+        selfCultivatedNeiLi: kyNgoSnap.layer0NeiLi,
+        sixArtScores,
         permanentFuYuan: kyNgoSnap.permanentFuYuan,
         getSaveEnvelopeForCloudFlush: () => (coord.isSaveQuarantined() ? null : coord.saveNow()),
       })
@@ -144,6 +151,7 @@ export function createWorldKyNgoController(deps: {
     const coord = deps.getCoordinator()
     if (!stepId || !coord) return { ok: false, reason: 'ky_ngo_not_found' }
     const kyNgoSnap = coord.getKyNgoSnapshot()
+    if (kyNgoSnap.worldMode !== 'solo') return { ok: false, reason: 'online_ky_ngo_disabled' }
     const active = kyNgoSnap.activeSpawn
     if (!active || active.stepId !== stepId) return { ok: false, reason: 'no_active_spawn' }
     if (coord.getActiveKyNgoCombatTrial() || deps.hudStore.isKyNgoChallengeOpen) {

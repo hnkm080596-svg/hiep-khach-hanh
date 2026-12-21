@@ -98,7 +98,7 @@ function resolveMartialSkillAudioId(input: {
   if (input.skillId === 'vd_chan_vo_that_tiet_kiem') return 'sfx_sword_qi_fly'
   switch (input.weaponQualification) {
     case 'hidden_flute':
-      return 'sfx_guqin_wave'
+      return 'sfx_flute_wave'
     case 'sword':
       return 'sfx_sword_slash'
     case 'saber':

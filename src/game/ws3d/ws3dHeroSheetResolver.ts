@@ -96,6 +96,8 @@ function isStationOrJumpClip(clip: string): boolean {
     clip === 'woodcut' ||
     clip === 'open_chest' ||
     clip === 'flute_play' ||
+    clip === 'flute_play_stand_loop' ||
+    clip === 'flute_play_move_loop' ||
     clip === 'qi_burst' ||
     clip === 'bow' ||
     clip === 'kneel_pray' ||
@@ -156,7 +158,9 @@ function resolveOutOfCombatSheetClip(input: HeroSheetClipInput): HeroSheetClipRe
 
 function normalizeHeroSheetStationClip(clip: string): string {
   // hero_mortal_auth baked art_cong_tuong from FaMu (woodcut axe chop); use stove/workbench tending pose art_y_thuat instead.
-  return clip === 'art_cong_tuong' ? 'art_y_thuat' : clip
+  if (clip === 'art_cong_tuong') return 'art_y_thuat'
+  if (clip === 'flute_play_stand_loop' || clip === 'flute_play_move_loop') return 'flute_play'
+  return clip
 }
 
 export function resolveHeroMortalSheetClip(input: HeroSheetClipInput): HeroSheetClipResolution {

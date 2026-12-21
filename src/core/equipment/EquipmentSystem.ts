@@ -28,7 +28,7 @@ import {
 } from '../stats/SelfCultivatedStats'
 import { findItemAcrossAllPages, syncActivePageMirror } from './ChienBaoPhoSystem'
 import { getEquipmentBagCapacity } from './EquipmentBagPageSystem'
-import { canAddStorageStack } from './InventoryBagCatalog'
+import { canAddStorageStack, creditMaterialWithStorageGuard } from './InventoryBagCatalog'
 import {
   computeRefineSilverCost,
   computeWashSilverCost,
@@ -224,9 +224,17 @@ export function washEquipmentSubAffixes(
   options?: WashEquipmentOptions,
 ): {
   readonly ok: boolean
-  readonly reason?: 'not_found' | 'no_sub_affixes' | 'no_forge_uses' | 'insufficient_silver'
+  readonly reason?:
+    | 'not_found'
+    | 'no_sub_affixes'
+    | 'no_forge_uses'
+    | 'insufficient_silver'
+    | 'pending_forge_preview_exists'
   readonly previewPending?: boolean
 } {
+  if (slice.pendingForgePreview && slice.pendingForgePreview.instanceId !== instanceId) {
+    return { ok: false, reason: 'pending_forge_preview_exists' }
+  }
   const item = findItemByInstanceId(slice, instanceId)
   if (!item) return { ok: false, reason: 'not_found' }
   if (!item.v3SubAffixes || item.v3SubAffixes.length === 0) {
@@ -378,7 +386,9 @@ export function dissolveBagEquipment(
   if (idx < 0) return { ok: false, reason: 'not_found' }
   const item = slice.bag[idx]!
   if (item.slotId === 'mount') return { ok: false, reason: 'mount_cannot_dissolve' }
-  if (item.locked) return { ok: false, reason: 'locked_item' }
+  if (item.locked || slice.pendingForgePreview?.instanceId === item.instanceId) {
+    return { ok: false, reason: 'locked_item' }
+  }
   slice.bag.splice(idx, 1)
   const rarityIdx = Math.max(0, EQUIPMENT_RARITIES.indexOf(item.rarity))
   const baseSalvage = 25 * (rarityIdx + 1) * (item.tierIndex + 1)
@@ -400,7 +410,7 @@ export function dissolveBagEquipment(
   } else {
     slice.silver += rawSilver
   }
-  slice.materials.iron_scrap = (slice.materials.iron_scrap ?? 0) + rarityIdx + 1
+  creditMaterialWithStorageGuard(slice, 'iron_scrap', rarityIdx + 1)
   claimOverflowToBag(slice)
   return { ok: true, silverGained }
 }
@@ -515,7 +525,10 @@ export function resolveEquippedWeaponQualification(
 ): WeaponQualificationKey {
   if (isPlayerBareHanded(equipment, suppressed)) return 'fist'
   const weapon = equipment!.equipped.weapon!
-  return weapon.weaponType && weapon.weaponType !== 'fist'
-    ? weapon.weaponType
-    : inferWeaponQualificationFromTemplateId(weapon.templateId)
+  if (weapon.weaponType) {
+    if (weapon.weaponType !== 'fist') return weapon.weaponType
+    const inferred = inferWeaponQualificationFromTemplateId(weapon.templateId)
+    return inferred !== 'fist' && !/quyen|fist|claw|hand|chua/i.test(weapon.templateId) ? inferred : 'fist'
+  }
+  return inferWeaponQualificationFromTemplateId(weapon.templateId)
 }

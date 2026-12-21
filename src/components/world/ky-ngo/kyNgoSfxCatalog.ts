@@ -6,6 +6,8 @@ import type { KyNgoResolutionOutcome } from '@/core/ky-ngo/KyNgoContracts'
 import type { AudioChannelId, WuxiaAudioPreferences } from '@/game/audio/WuxiaAudioBridge'
 import { useAuthSettingsStore } from '@/stores/authSettingsStore'
 
+declare const __WS3D_ASSET_REV__: string | undefined
+
 const AUDIO_PREFS_STORAGE_KEY = 'hiep_khach_hanh.audio_prefs.v1'
 const DEFAULT_KY_NGO_AUDIO_PREFS: WuxiaAudioPreferences = {
   enabled: true,
@@ -17,9 +19,16 @@ const DEFAULT_KY_NGO_AUDIO_PREFS: WuxiaAudioPreferences = {
 }
 
 type KyNgoSfxId =
+  | 'bmse_collectore01'
+  | 'bmse_collectwood01'
+  | 'bmse_collectherb01'
   | 'bmse_collectpoison01'
+  | 'bmse_collectcloth01'
+  | 'bmse_treasurecollect01'
+  | 'bmse_carriage01'
   | 'q_blacksmith_01'
   | 'uise_party_craftforge01'
+  | 'uise_party_craftpotion01'
   | 'fight_curea_001'
   | 'gl_skill_buff_001'
   | 'bighurt'
@@ -29,26 +38,46 @@ type KyNgoSfxId =
   | 'sfx_boss_telegraph_amber'
   | 'sfx_boss_telegraph_crimson'
   | 'sfx_boss_phase2_baokhi'
-  | 'sfx_climax_taiji_chime'
+  | 'sfx_boss_heavy_impact'
+  | 'sfx_boss_break_stagger'
   | 'sfx_boss_defeat_gong'
+  | 'sfx_climax_buddha_palm'
+  | 'sfx_climax_tinh_viem'
+  | 'sfx_climax_toai_mach'
+  | 'sfx_climax_bac_dau'
+  | 'sfx_climax_taiji_chime'
+  | 'sfx_climax_bich_hai'
+  | 'sfx_climax_phuc_ma_con'
+  | 'sfx_qinggong_dash'
+  | 'sfx_parry_clang'
   | 'sfx_dart_throw'
   | 'sfx_guqin_wave'
   | 'sfx_flute_wave'
-  | 'sfx_climax_bich_hai'
   | 'sfx_hit_impact'
   | 'sfx_enemy_defeat'
   | 'btse_levelup01'
   | 'uise_common_reward01'
   | 'uise_common_select01'
   | 'uise_common_cancel01'
+  | 'uise_party_upgrade01'
+  | 'uise_quest_finish01'
+  | 'uise_shop_trade01'
+  | 'bmse_entervillage01'
   | 'Drink01'
   | 'wind01'
   | 'ST00'
 
 const SFX_PATH_BY_ID: Readonly<Record<KyNgoSfxId, string>> = {
+  bmse_collectore01: 'assets/audio/profession/bmse_collectore01.mp3',
+  bmse_collectwood01: 'assets/audio/profession/bmse_collectwood01.mp3',
+  bmse_collectherb01: 'assets/audio/profession/bmse_collectherb01.mp3',
   bmse_collectpoison01: 'assets/audio/profession/bmse_collectpoison01.mp3',
+  bmse_collectcloth01: 'assets/audio/profession/bmse_collectcloth01.mp3',
+  bmse_treasurecollect01: 'assets/audio/profession/bmse_treasurecollect01.mp3',
+  bmse_carriage01: 'assets/audio/profession/bmse_carriage01.mp3',
   q_blacksmith_01: 'assets/audio/profession/q_blacksmith_01.mp3',
   uise_party_craftforge01: 'assets/audio/profession/uise_party_craftforge01.mp3',
+  uise_party_craftpotion01: 'assets/audio/profession/uise_party_craftpotion01.mp3',
   fight_curea_001: 'assets/audio/combat/fight_curea_001.mp3',
   gl_skill_buff_001: 'assets/audio/combat/gl_skill_buff_001.mp3',
   bighurt: 'assets/audio/combat/bighurt.mp3',
@@ -58,18 +87,31 @@ const SFX_PATH_BY_ID: Readonly<Record<KyNgoSfxId, string>> = {
   sfx_boss_telegraph_amber: 'assets/audio/combat/sfx_boss_telegraph_amber.mp3',
   sfx_boss_telegraph_crimson: 'assets/audio/combat/sfx_boss_telegraph_crimson.mp3',
   sfx_boss_phase2_baokhi: 'assets/audio/combat/sfx_boss_phase2_baokhi.mp3',
-  sfx_climax_taiji_chime: 'assets/audio/combat/sfx_climax_taiji_chime.mp3',
+  sfx_boss_heavy_impact: 'assets/audio/combat/sfx_boss_heavy_impact.mp3',
+  sfx_boss_break_stagger: 'assets/audio/combat/sfx_boss_break_stagger.mp3',
   sfx_boss_defeat_gong: 'assets/audio/combat/sfx_boss_defeat_gong.mp3',
+  sfx_climax_buddha_palm: 'assets/audio/combat/sfx_climax_buddha_palm.mp3',
+  sfx_climax_tinh_viem: 'assets/audio/combat/sfx_climax_tinh_viem.mp3',
+  sfx_climax_toai_mach: 'assets/audio/combat/sfx_climax_toai_mach.mp3',
+  sfx_climax_bac_dau: 'assets/audio/combat/sfx_climax_bac_dau.mp3',
+  sfx_climax_taiji_chime: 'assets/audio/combat/sfx_climax_taiji_chime.mp3',
+  sfx_climax_bich_hai: 'assets/audio/combat/sfx_climax_bich_hai.mp3',
+  sfx_climax_phuc_ma_con: 'assets/audio/combat/sfx_climax_phuc_ma_con.mp3',
+  sfx_qinggong_dash: 'assets/audio/combat/sfx_qinggong_dash.mp3',
+  sfx_parry_clang: 'assets/audio/combat/sfx_parry_clang.mp3',
   sfx_dart_throw: 'assets/audio/combat/sfx_dart_throw.mp3',
   sfx_guqin_wave: 'assets/audio/combat/sfx_guqin_wave.mp3',
   sfx_flute_wave: 'assets/audio/combat/sfx_flute_wave.mp3',
-  sfx_climax_bich_hai: 'assets/audio/combat/sfx_climax_bich_hai.mp3',
   sfx_hit_impact: 'assets/audio/combat/sfx_hit_impact.mp3',
   sfx_enemy_defeat: 'assets/audio/combat/sfx_enemy_defeat.mp3',
   btse_levelup01: 'assets/audio/ui/btse_levelup01.mp3',
   uise_common_reward01: 'assets/audio/ui/uise_common_reward01.mp3',
   uise_common_select01: 'assets/audio/ui/uise_common_select01.mp3',
   uise_common_cancel01: 'assets/audio/ui/uise_common_cancel01.mp3',
+  uise_party_upgrade01: 'assets/audio/ui/uise_party_upgrade01.mp3',
+  uise_quest_finish01: 'assets/audio/ui/uise_quest_finish01.mp3',
+  uise_shop_trade01: 'assets/audio/ui/uise_shop_trade01.mp3',
+  bmse_entervillage01: 'assets/audio/ui/bmse_entervillage01.mp3',
   Drink01: 'assets/audio/ambient/Drink01.mp3',
   wind01: 'assets/audio/ambient/wind01.mp3',
   ST00: 'assets/audio/footstep/ST00.mp3',
@@ -85,7 +127,9 @@ function resolvePublicBaseUrl(baseOverride?: string): string {
 }
 
 function resolveKyNgoSfxUrl(sfxId: KyNgoSfxId, baseOverride?: string): string {
-  return `${resolvePublicBaseUrl(baseOverride)}${SFX_PATH_BY_ID[sfxId]}`
+  const rev = typeof __WS3D_ASSET_REV__ === 'string' ? __WS3D_ASSET_REV__.trim() : ''
+  const url = `${resolvePublicBaseUrl(baseOverride)}${SFX_PATH_BY_ID[sfxId]}`
+  return rev.length > 0 ? `${url}?v=${rev}` : url
 }
 
 function resolveKyNgoSfxChannel(sfxId: KyNgoSfxId): Exclude<AudioChannelId, 'bgm'> {

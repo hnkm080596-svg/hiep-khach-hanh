@@ -112,7 +112,7 @@ watch(
     if (!spawn?.spawnId || props.dismissedSpawnId === spawn.spawnId) return
     if (hasLoggedSpawn(spawn.spawnId)) return
     markSpawnLogged(spawn.spawnId)
-    pushCrypticSystemRumor('kyNgo.worldBadge', 'Kỳ Ngộ', spawn.stepId, spawn.zoneId)
+    pushCrypticSystemRumor('kyNgo.worldBadge', 'K\u1ef3 Ng\u1ed9', spawn.stepId, spawn.zoneId)
   },
   { immediate: true },
 )
@@ -135,7 +135,7 @@ watch(
         markRumorLogged(sw.windowId)
         pushCrypticSystemRumor(
           'jianghu.quests.serverEncounter.badge',
-          'Dị Tượng Giang Hồ',
+          'D\u1ecb T\u01b0\u1ee3ng Giang H\u1ed3',
           sw.encounterId,
           sw.targetZoneId,
         )
@@ -146,7 +146,7 @@ watch(
       if (!hasLoggedRumor(rumorKey)) {
         markRumorLogged(rumorKey)
         const zoneId = activeEnc.zoneId || resolvedZoneId.value || 'zone_starter_courtyard'
-        pushCrypticSystemRumor('kyNgo.worldBadge', 'Kỳ Ngộ', activeEnc.encounterId, zoneId)
+        pushCrypticSystemRumor('kyNgo.worldBadge', 'K\u1ef3 Ng\u1ed9', activeEnc.encounterId, zoneId)
       }
     }
   },

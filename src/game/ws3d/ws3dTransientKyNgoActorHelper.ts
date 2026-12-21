@@ -108,12 +108,14 @@ export class Ws3dTransientKyNgoActorController {
     readonly badge: string
     readonly name: string
   } {
-    const rawBadge = this.translate ? this.translate('kyNgo.worldBadge') : 'Kỳ Ngộ'
-    const badge = !rawBadge || rawBadge === 'kyNgo.worldBadge' ? 'Kỳ Ngộ' : rawBadge
+    const fallbackBadge = 'K\u1ef3 Ng\u1ed9'
+    const fallbackVeiled = 'K\u1ef3 Nh\u00e2n B\u00ed \u1ea8n'
+    const rawBadge = this.translate ? this.translate('kyNgo.worldBadge') : fallbackBadge
+    const badge = !rawBadge || rawBadge === 'kyNgo.worldBadge' ? fallbackBadge : rawBadge
     if (!input.spawn.engaged) {
-      const veiled = this.translate ? this.translate('kyNgo.ui.veiledStrangerNameplate') : 'Kỳ Nhân Bí Ẩn'
+      const veiled = this.translate ? this.translate('kyNgo.ui.veiledStrangerNameplate') : fallbackVeiled
       const name =
-        !veiled || veiled === 'kyNgo.ui.veiledStrangerNameplate' ? 'Kỳ Nhân Bí Ẩn' : veiled
+        !veiled || veiled === 'kyNgo.ui.veiledStrangerNameplate' ? fallbackVeiled : veiled
       return { badge, name }
     }
     const rawName = this.translate ? this.translate(input.step.npcNameKey) : input.step.npcNameKey

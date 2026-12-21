@@ -108,7 +108,7 @@ export const MOUNT_TIER_CATALOG: readonly MountTierDef[] = [
     flavorKey: 'equipment.mounts.dich_lo_tuyet_anh.flavor',
     moveSpeedBonus: 0.4,
     silverCost: 22_000,
-    materialCosts: { thien_tinh_thiet: 24, than_binh_nguyen_phoi: 2, hoa_vi_phoi: 6 },
+    materialCosts: { thien_tinh_thiet: 24, huyen_thiet_tinh: 16, hoa_vi_phoi: 8 },
   },
 ]
 

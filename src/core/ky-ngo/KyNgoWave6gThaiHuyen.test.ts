@@ -820,7 +820,7 @@ describe('Wave 6G: Dao Hiep Khach & Grand Ky Ngo #9 Thai Huyen Kinh (kn_09a..kn_
   }, 15_000)
 
   it('passes full VI + EN zero-spoiler & 24-verse integrity audit across kn_09a..kn_09d and liBaiWall', () => {
-    const forbiddenNumbers = /\b(40|50|2200|2,200|45|35)\b|< ?10|<= ?9/i
+    const forbiddenNumbers = /\b(40|50|2200|2,200|45|35)\b|< ?10|<= ?9|< ?50|<= ?49/i
     const prematureManualName = /Th[aá]i Huy[eề]n Kinh|Tai Xuan Jing|Thai Huyen/i
 
     for (const locale of [viLocale, enLocale] as const) {

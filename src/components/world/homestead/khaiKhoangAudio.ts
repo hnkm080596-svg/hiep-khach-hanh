@@ -6,8 +6,14 @@ import type { KhaiKhoangGrade } from '@/core/homestead/KhaiKhoangMatch3Engine'
 import { useAuthSettingsStore } from '@/stores/authSettingsStore'
 
 const AUDIO_PREFS_STORAGE_KEY = 'hiep_khach_hanh.audio_prefs.v1'
-const PICKAXE_SAMPLE_URL = '/assets/audio/profession/bmse_collectore01.mp3'
+const PICKAXE_SAMPLE_REL_PATH = 'assets/audio/profession/bmse_collectore01.mp3'
 const PENTATONIC_HZ: readonly number[] = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5]
+
+function resolvePickaxeSampleUrl(): string {
+  const rawBase = typeof import.meta !== 'undefined' ? (import.meta.env?.BASE_URL ?? '/') : '/'
+  const prefix = rawBase.endsWith('/') ? rawBase : `${rawBase}/`
+  return `${prefix}${PICKAXE_SAMPLE_REL_PATH}`
+}
 
 function clamp01(val: unknown, fallback: number): number {
   return typeof val === 'number' && Number.isFinite(val) ? Math.max(0, Math.min(1, val)) : fallback
@@ -50,7 +56,7 @@ export class KhaiKhoangAudioController {
   private async preloadPickaxeSample(ctx: AudioContext): Promise<void> {
     if (typeof fetch !== 'function' || typeof ctx.decodeAudioData !== 'function') return
     try {
-      const res = await fetch(PICKAXE_SAMPLE_URL)
+      const res = await fetch(resolvePickaxeSampleUrl())
       if (!res.ok || this.disposed) return
       const arr = await res.arrayBuffer()
       if (this.disposed) return

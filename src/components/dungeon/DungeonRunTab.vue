@@ -7,7 +7,7 @@ import WuxiaActionButton from '@/components/common/WuxiaActionButton.vue'
 import WuxiaButton from '@/components/common/WuxiaButton.vue'
 import WuxiaCard from '@/components/common/WuxiaCard.vue'
 import type { DungeonDef } from '@/core/contracts/dungeonReward'
-import type { DungeonArenaSnapshot } from '@/core/dungeon/DungeonArenaRuntime'
+import { DUNGEON_ARENA_BLUEPRINTS, type DungeonArenaSnapshot } from '@/core/dungeon/DungeonArenaRuntime'
 import { getRealmTierIndex, type RealmId } from '@/core/foundation/realm'
 import type { M6ActionCommand, M6UiSnapshot } from '@/core/orchestration/SessionM6Actions'
 import type { PianxiangId } from '@/core/pianxiang/pianxiang'
@@ -129,8 +129,18 @@ function resolveNatureSealUrl(dungeonId: string): string {
   return wuxiaSealIconUrl(`pianxiang-${nature}-active`)
 }
 
+function hasTanTuScrollChance(dungeonId: string): boolean {
+  return (DUNGEON_ARENA_BLUEPRINTS[dungeonId]?.tanTuScrollDropChance ?? 0) > 0
+}
+
 function resolveRewardSlots(dg: DungeonDef): readonly RewardSlotEntry[] {
-  return buildDungeonRewardSlots(dg.rewards, (k, p) => t(k, p ?? {}), te)
+  const previewMaterials: Record<string, number> = { ...dg.rewards.materials }
+  for (const drop of dg.rareDrops ?? []) {
+    if (!(drop.materialId in previewMaterials)) {
+      previewMaterials[drop.materialId] = drop.maxQty
+    }
+  }
+  return buildDungeonRewardSlots({ ...dg.rewards, materials: previewMaterials }, (k, p) => t(k, p ?? {}), te)
 }
 
 function resolveScrollLabel(scrollId: string): string {
@@ -202,7 +212,7 @@ function resolveScrollLabel(scrollId: string): string {
             <span class="meta-pill">
               {{ selectedDungeon.allowCoop ? t('dungeon.coopTag') : t('dungeon.soloTag') }}
             </span>
-            <span v-if="selectedDungeon.zoneTierIndex >= 1" class="meta-pill is-scroll">
+            <span v-if="hasTanTuScrollChance(selectedDungeon.dungeonId)" class="meta-pill is-scroll">
               {{ t('dungeon.tanTuScrollChanceTag') }}
             </span>
           </div>

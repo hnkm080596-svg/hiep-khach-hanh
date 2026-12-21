@@ -155,10 +155,7 @@ function isQuestClaimed(q: WuxiaQuestDef): boolean {
 }
 
 function isQuestReady(q: WuxiaQuestDef, active: ActiveQuestProgress): boolean {
-  return (
-    active.readyToClaim ||
-    (Boolean(q.targetZoneId) && q.targetZoneId === props.currentZoneId && q.targetCount <= 1)
-  )
+  return active.readyToClaim || active.progressCount >= Math.max(1, q.targetCount)
 }
 
 function questProgressCount(q: WuxiaQuestDef): number {

@@ -193,11 +193,13 @@ function resolveEffectiveRig2dTimeScale(
 
 const CLIP_PREFIX_FALLBACK_RULES: ReadonlyArray<readonly [string, readonly string[]]> = [
   ['drill_noi_cong', ['rest']],
-  ['drill_weapon_amluat', ['flute_play', 'art_cam_nghe', 'drill_nganh_cong', 'idle']],
+  ['drill_weapon_amluat', ['flute_play_stand_loop', 'flute_play', 'art_cam_nghe', 'drill_nganh_cong', 'idle']],
   ['drill_weapon_', ['drill_nganh_cong', 'attack', 'idle']],
   ['woodcut', ['art_cong_tuong', 'drill_nganh_cong', 'idle']],
   ['open_chest', ['art_trong_duoc', 'idle']],
-  ['flute_play', ['drill_weapon_amluat', 'art_cam_nghe', 'idle']],
+  ['flute_play_move_loop', ['flute_play_stand_loop', 'flute_play', 'drill_weapon_amluat', 'run_dual', 'run', 'idle']],
+  ['flute_play_', ['flute_play', 'drill_weapon_amluat', 'combat_idle_dual', 'idle']],
+  ['flute_play', ['flute_play_stand_loop', 'drill_weapon_amluat', 'art_cam_nghe', 'idle']],
   ['art_cam_nghe', ['art_cam_ky_tra', 'drill_doc_sach', 'rest', 'idle']],
   ['art_ky_nghe', ['art_cam_ky_tra', 'drill_doc_sach', 'rest', 'idle']],
   ['art_y_thuat', ['art_y_doc_luyen_dan', 'art_trong_duoc', 'idle']],
@@ -260,7 +262,6 @@ const CLIP_PREFIX_FALLBACK_RULES: ReadonlyArray<readonly [string, readonly strin
   ['skill_', ['attack']],
   ['attack_', ['attack']],
   ['amkhi_', ['drill_weapon_amkhi', 'attack']],
-  ['flute_play_', ['drill_weapon_amluat', 'combat_idle_dual', 'idle']],
   ['hurt_', ['hurt']],
   ['parry_', ['parry']],
   ['rest_', ['rest']],

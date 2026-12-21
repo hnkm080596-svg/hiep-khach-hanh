@@ -216,9 +216,19 @@ export class Ws3dActorLayer {
   public isHeroSheetPackActive(): boolean { return isHeroMortalSheetPack(this.hero.requestedPackId) || this.rig2dStore.getActorKindSync(this.hero.requestedPackId || DEFAULT_HERO_PACK) === 'sheet' }
   public setContactShadowMode(directionalShadowsActive: boolean, overcastOrRain: boolean): void { applyContactShadowMode(this.sharedAssets, directionalShadowsActive, overcastOrRain) }
   public consumeShadowCasterLoaded(): boolean { if (!this.shadowMapDirty) return false; this.shadowMapDirty = false; return true }
-  public setHeroHairId(id: ModularHairId): void { if (this.heroHairId !== id) { this.heroHairId = id; void this.rig2dStore.loadModular(id) } }
+  public setHeroHairId(id: ModularHairId): void {
+    if (this.heroHairId !== id) {
+      this.heroHairId = id
+      if (id !== 'default') void this.rig2dStore.loadModular(id)
+    }
+  }
   public getHeroHairId(): ModularHairId { return this.heroHairId }
-  public setHeroOutfitId(id: ModularOutfitId): void { if (this.heroOutfitId !== id) { this.heroOutfitId = id; void this.rig2dStore.loadModular(id) } }
+  public setHeroOutfitId(id: ModularOutfitId): void {
+    if (this.heroOutfitId !== id) {
+      this.heroOutfitId = id
+      if (id !== 'default') void this.rig2dStore.loadModular(id)
+    }
+  }
   public getHeroOutfitId(): ModularOutfitId { return this.heroOutfitId }
   public setActiveZoneId(zoneId: string): void { this.activeZoneId = zoneId; this.lastStationAnchorSpotId = null; this.heroLanternSuppressRemainingSec = 0; this.heroActionTrigger.clear(); this.townCrowd.setZone(zoneId) }
   public setZoneWarmPointLights(lights: readonly THREE.PointLight[]): void { this.zoneWarmPointLights = lights }

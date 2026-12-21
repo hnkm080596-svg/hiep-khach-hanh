@@ -103,11 +103,11 @@ describe('Wave 6A: Per-Player Async Ky Ngo Engine & Foundations', () => {
       expect(evaluateManualWuXingGate(scrollId, minWx).ok).toBe(true)
     }
 
-    // #9 Thai Huyen Kinh paradox: wuXing < 10 AND fuYuan >= 40.
-    expect(KY_NGO_MANUAL_WUXING_RULES.giang_ho_thai_huyen_than_cong.maxWuXingExclusive).toBe(10)
+    // #9 Thai Huyen Kinh paradox (R3-A): wuXing < 50 AND fuYuan >= 40.
+    expect(KY_NGO_MANUAL_WUXING_RULES.giang_ho_thai_huyen_than_cong.maxWuXingExclusive).toBe(50)
     expect(KY_NGO_MANUAL_WUXING_RULES.giang_ho_thai_huyen_than_cong.minFuYuan).toBe(40)
-    expect(evaluateManualWuXingGate('giang_ho_thai_huyen_than_cong', 9, 40).ok).toBe(true)
-    expect(evaluateManualWuXingGate('giang_ho_thai_huyen_than_cong', 10, 80)).toMatchObject({
+    expect(evaluateManualWuXingGate('giang_ho_thai_huyen_than_cong', 49, 40).ok).toBe(true)
+    expect(evaluateManualWuXingGate('giang_ho_thai_huyen_than_cong', 50, 80)).toMatchObject({
       ok: false,
       reason: 'wu_xing_too_high_for_thai_huyen',
     })

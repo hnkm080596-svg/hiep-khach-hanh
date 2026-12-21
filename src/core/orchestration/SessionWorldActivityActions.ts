@@ -109,6 +109,13 @@ function resolvePlayerAnchor(deps: SessionWorldActivityDeps): WorldPoint {
   return deps.combatRuntime?.getPlayerWorldPosition() ?? deps.getSlices().world.position
 }
 
+function readLiveActivityEnergy(kernel: GameKernel, slices: SaveV1SlicesBundle): number {
+  if (kernel.hasModule(RESOURCE_POOLS_MODULE_ID)) {
+    return kernel.getDetachedSlice<{ readonly activityEnergy: number }>(RESOURCE_POOLS_MODULE_ID)?.activityEnergy ?? 0
+  }
+  return slices.resourcePools?.activityEnergy ?? 240
+}
+
 function spendLiveActivityEnergy(kernel: GameKernel, slices: SaveV1SlicesBundle, amount: number): boolean {
   if (kernel.hasModule(RESOURCE_POOLS_MODULE_ID)) {
     return kernel.dispatchCommand({ moduleId: RESOURCE_POOLS_MODULE_ID, action: 'spend_pool', payload: { poolKey: 'activityEnergy', amount } }).ok
@@ -388,13 +395,8 @@ export class SessionWorldActivityManager {
       routeId: routeId as ConvoyEscortRouteId, playerRealmId: slices.player.realmId, nowMs,
       dailyConvoyCount: professionEconomy.dailyConvoyCount,
       availableSilver: Math.max(0, Math.floor(equipment.silver)),
+      availableActivityEnergy: readLiveActivityEnergy(this.deps.kernel, slices),
       spendActivityEnergy: (amount) => spendLiveActivityEnergy(this.deps.kernel, slices, amount),
-      spendDepositSilver: (deposit) => {
-        if (equipment.silver < deposit) return false
-        equipment.silver = Math.max(0, Math.floor(equipment.silver) - deposit)
-        syncEquipmentSilverToKernel(this.deps.kernel, slices)
-        return true
-      },
     })
     if (!res.ok) return { ok: false, reason: res.reason }
     professionEconomy.dailyConvoyCount += 1
@@ -570,7 +572,7 @@ export class SessionWorldActivityManager {
       spawnWave: (specs, t) => cr?.spawnDynamicEncounterWave(specs, t), clearActors: (t) => cr?.clearDynamicEncounterActors(t),
       pushCallout: (text) => cr?.pushActivityCallout(text), isPlayerInvulnerable: () => cr?.isPlayerInvulnerable() ?? false,
       getPlayerMinHp: () => cr?.getPlayerSelfNonLethalFloorHp() ?? 0, tryTriggerLethalGuard: () => cr?.tryTriggerPlayerLethalGuard() ?? false,
-      onDungeonVictory: (bonus) => { if (bonus) this.deps.impartHeartMethodScroll(bonus); this.deps.recordDungeonCleared?.(); this.deps.syncAll() },
+      onDungeonVictory: (_bonus) => { this.deps.recordDungeonCleared?.(); this.deps.syncAll() },
       onSectVictory: () => { this.deps.performSectClearLawfulExit?.(); this.deps.syncAll() },
       resetConvoyPressure: () => { this.convoyCartPressureAccumSec = 0 },
     })

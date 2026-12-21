@@ -381,21 +381,34 @@ function evalSectGaugeBarragePrimary(
   evalHit: HitEvaluator,
 ): PrimaryStageSummary {
   const spec = st.sectGaugeBarrageSpec!
-  const hitCount = Math.max(1, spec.maxDrops)
-  const perHitRatio = spec.perDropPowerRatio
-  const oneHit = evalHit(perHitRatio, stageArmor, NEUTRAL_NON_CRIT_ROLLS, flatScale)
-  const oneCrit = evalHit(perHitRatio, stageArmor, GUARANTEED_CRIT_ROLLS, flatScale)
-  let decaySum = 0
+  const hitCount = Math.max(1, spec.maxCount)
+  const tiers = spec.sizeTiers
+  const largeTier = tiers.find((t) => t.id === 'large') ?? tiers[tiers.length - 1]!
+  const avgRatio = tiers.reduce((sum, t) => sum + t.powerRatio, 0) / Math.max(1, tiers.length)
+  const curve = spec.overlapDamageCurve
+  let singleDmg = 0
+  let barrageDmg = 0
+  let critDmg = 0
+  let effectiveRatio = 0
+  let ratioSum = 0
   for (let i = 0; i < hitCount; i += 1) {
-    decaySum += i === 0 ? 1 : Math.max(spec.sameTargetDecayFloor, Math.pow(spec.sameTargetDecayBase, i))
+    const ratio = i === hitCount - 1 ? largeTier.powerRatio : avgRatio
+    const overlapMult = curve[Math.min(i, curve.length - 1)] ?? 1
+    const hitDmg = evalHit(ratio, stageArmor, NEUTRAL_NON_CRIT_ROLLS, flatScale)
+    const critDmgHit = evalHit(ratio, stageArmor, GUARANTEED_CRIT_ROLLS, flatScale)
+    singleDmg += hitDmg * overlapMult
+    barrageDmg += hitDmg
+    critDmg += critDmgHit * overlapMult
+    effectiveRatio += ratio * overlapMult
+    ratioSum += ratio
   }
   return {
     hitCount,
-    perHitRatio,
-    singleDmg: oneHit * decaySum,
-    barrageDmg: oneHit * hitCount,
-    critDmg: oneCrit * decaySum,
-    effectiveRatio: decaySum * perHitRatio,
+    perHitRatio: ratioSum / hitCount,
+    singleDmg,
+    barrageDmg,
+    critDmg,
+    effectiveRatio,
   }
 }
 

@@ -16,6 +16,9 @@ interface Props {
   equipment: EquipmentSlice
   m4NowMs: number
   originId?: string | null
+  availableSilver?: number | null
+  activeSlotsUsed?: number
+  maxSlots?: number
 }
 
 const props = defineProps<Props>()
@@ -36,7 +39,13 @@ const ownedMaterialEntries = computed(() =>
 )
 
 const listableBagItems = computed(() =>
-  props.equipment.bag.filter((item) => item.slotId !== 'mount' && !item.isBound),
+  props.equipment.bag.filter(
+    (item) =>
+      item.slotId !== 'mount' &&
+      !item.isBound &&
+      !item.locked &&
+      props.equipment.pendingForgePreview?.instanceId !== item.instanceId,
+  ),
 )
 
 watch(
@@ -116,22 +125,63 @@ function onQtyBlur(event: Event): void {
     inputEl.value = String(clamped)
   }
 }
-const canPostListing = computed(() =>
-  itemKind.value === 'equipment'
-    ? listableBagItems.value.length > 0 && Boolean(selectedEquipId.value || listableBagItems.value[0])
-    : ownedMaterialEntries.value.length > 0 && (props.equipment.materials[selectedMaterialId.value] ?? 0) > 0,
-)
+const MAX_UNIT_PRICE_SILVER = 9_999_999
+
+function clampUnitPrice(raw: unknown): number {
+  const num = typeof raw === 'number' ? raw : Number(raw)
+  if (!Number.isFinite(num) || num < 1) return 1
+  return Math.min(MAX_UNIT_PRICE_SILVER, Math.trunc(num))
+}
+
+function onPriceInput(event: Event): void {
+  const inputEl = event.target as HTMLInputElement | null
+  const rawStr = inputEl?.value ?? ''
+  if (rawStr === '') return
+  const parsed = Number(rawStr)
+  if (!Number.isFinite(parsed)) return
+  const clamped = clampUnitPrice(parsed)
+  listingPrice.value = clamped
+  if (inputEl && String(clamped) !== rawStr) {
+    inputEl.value = String(clamped)
+  }
+}
+
+function onPriceBlur(event: Event): void {
+  const clamped = clampUnitPrice(listingPrice.value)
+  listingPrice.value = clamped
+  const inputEl = event.target as HTMLInputElement | null
+  if (inputEl && inputEl.value !== String(clamped)) {
+    inputEl.value = String(clamped)
+  }
+}
+
 const previewQty = computed(() => {
   if (itemKind.value === 'equipment') return 1
   const raw = Math.max(1, Math.trunc(listingQty.value || 1))
   return Math.min(raw, maxSelectedMaterialQty.value)
 })
-const previewTotal = computed(
-  () => previewQty.value * Math.max(1, Math.trunc(listingPrice.value || 1)),
-)
+const previewUnitPrice = computed(() => clampUnitPrice(listingPrice.value))
+const previewTotal = computed(() => previewQty.value * previewUnitPrice.value)
 const previewDeposit = computed(() =>
   computeConsignmentDepositSilver(previewTotal.value, props.originId),
 )
+const effectiveSilverBalance = computed(() =>
+  typeof props.availableSilver === 'number' && Number.isFinite(props.availableSilver)
+    ? Math.max(0, Math.floor(props.availableSilver))
+    : Math.max(0, Math.floor(props.equipment.silver)),
+)
+const hasOpenListingSlot = computed(() =>
+  typeof props.maxSlots === 'number' && typeof props.activeSlotsUsed === 'number'
+    ? props.activeSlotsUsed < props.maxSlots
+    : true,
+)
+const canPostListing = computed(() => {
+  if (!hasOpenListingSlot.value || effectiveSilverBalance.value < previewDeposit.value) return false
+  if (!Number.isFinite(listingPrice.value) || Math.trunc(listingPrice.value) < 1) return false
+  return itemKind.value === 'equipment'
+    ? listableBagItems.value.length > 0 && Boolean(selectedEquipId.value || listableBagItems.value[0])
+    : ownedMaterialEntries.value.length > 0 && (props.equipment.materials[selectedMaterialId.value] ?? 0) > 0
+})
 const previewNet = computed(() =>
   Math.max(0, previewTotal.value - Math.round(previewTotal.value * CONSIGNMENT_TAX_RATE)),
 )
@@ -156,12 +206,13 @@ function submitListing(): void {
       listingId,
       itemKind: 'equipment',
       equipmentInstanceId: targetEquipId,
-      unitPriceSilver: Math.max(1, Math.trunc(listingPrice.value || 1)),
+      unitPriceSilver: previewUnitPrice.value,
     })
     return
   }
   const safeQty = previewQty.value
   listingQty.value = safeQty
+  listingPrice.value = previewUnitPrice.value
   const fallbackMat = ownedMaterialEntries.value[0]?.[0] ?? selectedMaterialId.value
   const matId =
     (props.equipment.materials[selectedMaterialId.value] ?? 0) > 0
@@ -173,7 +224,7 @@ function submitListing(): void {
     itemKind: 'material',
     materialId: matId,
     quantity: safeQty,
-    unitPriceSilver: Math.max(1, Math.trunc(listingPrice.value || 1)),
+    unitPriceSilver: previewUnitPrice.value,
   })
 }
 </script>
@@ -258,8 +309,11 @@ function submitListing(): void {
           v-model.number="listingPrice"
           type="number"
           min="1"
+          max="9999999"
           class="dark-input"
           data-testid="input-listing-price"
+          @input="onPriceInput"
+          @blur="onPriceBlur"
         />
       </label>
     </div>

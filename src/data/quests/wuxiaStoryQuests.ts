@@ -148,7 +148,7 @@ export const PROLOGUE_MILESTONES: readonly PrologueMilestoneDef[] = [
       silver: 200,
       insightCurrent: 160,
       combatExp: 160,
-      materials: { seed_ha_thu_o: 2 },
+      materials: { ha_thu_o: 2 },
     },
   },
 ]

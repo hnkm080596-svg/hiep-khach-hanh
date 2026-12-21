@@ -103,7 +103,7 @@ const TEST_NEW_VI_KEYS: Record<string, unknown> = {
   },
 }
 
-const mergedVi = deepMerge(viBase as unknown as Record<string, unknown>, TEST_NEW_VI_KEYS) as typeof viBase
+const mergedVi = deepMerge(TEST_NEW_VI_KEYS, viBase as unknown as Record<string, unknown>) as typeof viBase
 
 function mountWithLocales(component: Component, propsObj: Record<string, unknown>) {
   const host = document.createElement('div')

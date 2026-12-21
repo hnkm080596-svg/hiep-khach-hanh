@@ -19,6 +19,7 @@ import {
   isDungeonInstanceZoneId,
   resolveDungeonWaveEnemyPositions,
 } from '../world/dungeonInstanceZones'
+import { computeDungeonBossHpMultiplier } from './DungeonPolicyV3'
 import { abandonDungeonRun, completeDungeonRun } from './DungeonSystem'
 
 export const DUNGEON_ARENA_STAGES = [
@@ -211,6 +212,7 @@ export interface DungeonArenaEnterInput {
   readonly dungeonId: string
   readonly playerEntity: CombatEntity
   readonly playerRealmId?: RealmId
+  readonly partySize?: number
   readonly previousZoneId: ZoneId
   readonly previousPosition?: WorldPoint
   readonly nowMs?: number
@@ -261,11 +263,22 @@ function buildArenaEnemyEntity(
 }
 
 function spawnStageUnits(
-  dungeon: DungeonDef, bp: DungeonArenaBlueprint, stage: 'wave_1_elites' | 'wave_2_elites' | 'wave_3_boss',
+  dungeon: DungeonDef,
+  bp: DungeonArenaBlueprint,
+  stage: 'wave_1_elites' | 'wave_2_elites' | 'wave_3_boss',
+  partySize = 1,
 ): DungeonArenaUnit[] {
   if (stage === 'wave_3_boss') {
     const id = `${dungeon.dungeonId}_boss`
     const built = buildArenaEnemyEntity(id, bp.bossTemplateId, bp.element, dungeon.zoneTierIndex, 'boss', bp.bossJx1Auras)
+    const hpMult = computeDungeonBossHpMultiplier({ worldMode: partySize > 1 ? 'coop_instance' : 'solo', humanPlayerCount: partySize })
+    if (hpMult > 1) {
+      const scaledHp = Math.max(1, Math.round(built.entity.maxHp * hpMult))
+      built.entity.maxHp = scaledHp
+      built.entity.currentHp = scaledHp
+      built.entity.stats = { ...built.entity.stats, maxHp: scaledHp }
+      built.entity.baseStats = { ...built.entity.baseStats, maxHp: scaledHp }
+    }
     const bossPos = resolveDungeonWaveEnemyPositions(dungeon.dungeonId, 1)[0] ?? { x: 2400, y: 1290 }
     return [{
       id, nameKey: bp.bossNameKey, spritePackId: bp.bossSpritePackId, isBoss: true, tier: 'boss',
@@ -298,12 +311,29 @@ function spawnStageUnits(
   })
 }
 
-function rollUnalignedTanTuScroll(chance: number, ownedScrollIds: readonly string[], rng: () => number): string | null {
-  if (chance <= 0 || UNALIGNED_TAN_TU_SCROLL_POOL.length === 0 || rng() >= chance) return null
-  const owned = new Set(ownedScrollIds)
+export function rollUnalignedTanTuScrollForClaim(input: {
+  readonly dungeonId: string
+  readonly tier: 1 | 2 | 3
+  readonly ownedScrollIds: readonly string[]
+  readonly rng?: () => number
+}): string | null {
+  const chance = DUNGEON_ARENA_BLUEPRINTS[input.dungeonId]?.tanTuScrollDropChance ?? 0
+  if (chance <= 0 || UNALIGNED_TAN_TU_SCROLL_POOL.length === 0) return null
+  const owned = new Set(input.ownedScrollIds)
   const unowned = UNALIGNED_TAN_TU_SCROLL_POOL.filter((id) => !owned.has(id))
-  const candidates = unowned.length > 0 ? unowned : UNALIGNED_TAN_TU_SCROLL_POOL
-  return candidates[Math.min(candidates.length - 1, Math.max(0, Math.floor(rng() * candidates.length)))] ?? null
+  if (unowned.length === 0) return null
+  const rng = input.rng ?? Math.random
+  const trials = Math.max(1, Math.min(3, Math.trunc(input.tier)))
+  for (let i = 0; i < trials; i += 1) {
+    const raw = rng()
+    const unit = Number.isFinite(raw) ? Math.max(0, Math.min(0.999999, raw)) : 0.5
+    if (unit < chance) {
+      const pickRaw = rng()
+      const pickUnit = Number.isFinite(pickRaw) ? Math.max(0, Math.min(0.999999, pickRaw)) : 0
+      return unowned[Math.min(unowned.length - 1, Math.floor(pickUnit * unowned.length))] ?? null
+    }
+  }
+  return null
 }
 
 function stageToIndex(stage: DungeonArenaStage): number {
@@ -322,6 +352,7 @@ export class DungeonArenaRuntime {
   private playerEntity: CombatEntity | null = null
   private dungeonSlice: DungeonRewardSlice | null = null
   private ownedScrollIds: readonly string[] = []
+  private partySize = 1
   private rng: () => number = Math.random
   private stage: DungeonArenaStage = 'idle'
   private bossPhase: DungeonBossPhase | null = null
@@ -349,6 +380,7 @@ export class DungeonArenaRuntime {
     this.playerEntity = input.playerEntity
     this.dungeonSlice = input.dungeonSlice ?? null
     this.ownedScrollIds = input.ownedScrollIds ?? []
+    this.partySize = Math.max(1, Math.trunc(input.partySize ?? 1))
     this.rng = input.rng ?? Math.random
     this.stage = 'wave_1_elites'
     this.bossPhase = null
@@ -517,18 +549,19 @@ export class DungeonArenaRuntime {
     if (this.stage === 'wave_2_elites') {
       this.stage = 'wave_3_boss'
       this.bossPhase = 1
-      this.activeUnits = spawnStageUnits(this.dungeon, this.blueprint, 'wave_3_boss')
+      this.activeUnits = spawnStageUnits(this.dungeon, this.blueprint, 'wave_3_boss', this.partySize)
       return { stageAdvanced: true }
     }
     this.stage = 'victory'
     this.activeUnits = []
     this.chestClaimUnlocked = true
     this.endedAtMs = Math.max(this.startedAtMs, Math.trunc(nowMs))
-    this.bonusTanTuScrollId = rollUnalignedTanTuScroll(this.blueprint.tanTuScrollDropChance, this.ownedScrollIds, this.rng)
+    // Ruling R10-A: Tan Tu scrolls roll exclusively when spending Stamina on chest claim, never at 0 Stamina.
+    this.bonusTanTuScrollId = null
     if (this.dungeonSlice) {
       const settled = completeDungeonRun({
         dungeonId: this.dungeon.dungeonId, damageDealt: this.totalDamageDealt,
-        dungeonSlice: this.dungeonSlice, nowMs: this.endedAtMs,
+        dungeonSlice: this.dungeonSlice, nowMs: this.endedAtMs, rng: this.rng,
       })
       if (settled.ok && settled.offer) {
         this.rewardOfferId = settled.offer.offerId

@@ -18,10 +18,8 @@ import { utcWeekBucket } from '@/core/idle/GameClock'
 import type { SessionCoordinator } from '@/core/orchestration/SessionCoordinator'
 import { BODY_MERIDIANS_MODULE_ID } from '@/core/body/BodyMeridiansModule'
 import {
-  MAX_ORGAN_RANK,
-  MERIDIAN_IDS,
-  ORGAN_IDS,
-  resolveOrganRanks,
+  getActiveSequentialMeridian,
+  getActiveSequentialOrgan,
 } from '@/core/body/BodyMeridiansV3'
 import { getSharedPassiveById } from '@/data/heart-methods/heartMethodsCatalog'
 
@@ -146,23 +144,23 @@ function advanceBodyChapterStep(
     })
   }
   const body = slices.bodyChaptersV3
+  if (!body) return { ok: false, reason: 'no_body_state' }
   if (chapter === 'meridians') {
-    const nextMeridian = MERIDIAN_IDS.find((id) => (body?.meridianRanks?.[id] ?? 0) < 4)
-    return nextMeridian
+    const activeMeridian = getActiveSequentialMeridian(body)
+    return activeMeridian
       ? coordinator.dispatchKernelCommand({
           moduleId: BODY_MERIDIANS_MODULE_ID,
           action: 'upgrade_meridian',
-          payload: { meridianId: nextMeridian, mode: 'sub_node' },
+          payload: { meridianId: activeMeridian.meridianId },
         })
       : { ok: false, reason: 'max_reached' }
   }
-  const organs = body ? resolveOrganRanks(body) : {}
-  const nextOrgan = ORGAN_IDS.find((organId) => (organs[organId] ?? 0) < MAX_ORGAN_RANK)
-  return nextOrgan
+  const activeOrgan = getActiveSequentialOrgan(body)
+  return activeOrgan
     ? coordinator.dispatchKernelCommand({
         moduleId: BODY_MERIDIANS_MODULE_ID,
         action: 'advance_chapter',
-        payload: { chapter: 'ngu_tang', organId: nextOrgan },
+        payload: { chapter: 'ngu_tang', organId: activeOrgan.organId },
       })
     : { ok: false, reason: 'max_reached' }
 }

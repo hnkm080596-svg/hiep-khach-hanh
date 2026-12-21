@@ -28,6 +28,7 @@ import {
   DUNGEON_ARENA_BLUEPRINTS,
   DungeonArenaRuntime,
   listAllDungeonArenaBlueprints,
+  rollUnalignedTanTuScrollForClaim,
   UNALIGNED_TAN_TU_SCROLL_POOL,
 } from './DungeonArenaRuntime'
 import { createDefaultDungeonRewardSlice } from './DungeonSystem'
@@ -130,15 +131,22 @@ describe('DungeonArenaRuntime (3D Bi Canh 3-stage state machine)', () => {
     expect(bossHit.damageApplied).toBe(130)
     expect(player.currentHp).toBe(hpBeforeBossHit - 130)
 
-    // Defeat boss -> victory unlocks chest claim, creates PendingBattleRewardOffer, and rolls unowned Tan Tu scroll.
+    // Defeat boss -> victory unlocks chest claim and creates PendingBattleRewardOffer; Tan Tu scroll rolls only on Stamina claim (R10-A).
     const killHit = runtime.applyPlayerDamageToEnemy(boss.id, boss.maxHp + 500, 'player', 14_000)
     expect(killHit.ok).toBe(true)
     expect(killHit.stage).toBe('victory')
     expect(killHit.chestClaimUnlocked).toBe(true)
     expect(killHit.rewardOffer?.sourceId).toBe('dungeon_co_lo_ren')
-    expect(killHit.bonusTanTuScrollId).not.toBeNull()
-    expect(killHit.bonusTanTuScrollId).not.toBe(UNALIGNED_TAN_TU_SCROLL_POOL[0])
-    expect(UNALIGNED_TAN_TU_SCROLL_POOL).toContain(killHit.bonusTanTuScrollId!)
+    expect(killHit.bonusTanTuScrollId).toBeNull()
+    const claimedScroll = rollUnalignedTanTuScrollForClaim({
+      dungeonId: 'dungeon_co_lo_ren',
+      tier: 3,
+      ownedScrollIds: [UNALIGNED_TAN_TU_SCROLL_POOL[0]!],
+      rng: () => 0.1,
+    })
+    expect(claimedScroll).not.toBeNull()
+    expect(claimedScroll).not.toBe(UNALIGNED_TAN_TU_SCROLL_POOL[0])
+    expect(UNALIGNED_TAN_TU_SCROLL_POOL).toContain(claimedScroll!)
     expect(slice.pendingOffers.length).toBe(1)
     expect(slice.activeDungeonId).toBeNull()
   })

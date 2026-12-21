@@ -56,11 +56,12 @@ function tr(key: string): string {
 }
 
 const pools = computed(() => props.v3Contracts?.hudHeaderAndPools.pools ?? null)
-const displayStaminaCur = computed(() =>
+const rawStaminaCur = computed(() =>
   pools.value && typeof pools.value.combatStamina === 'number'
-    ? Math.floor(pools.value.combatStamina)
-    : Math.floor(props.m6Snapshot.staminaCurrent),
+    ? pools.value.combatStamina
+    : props.m6Snapshot.staminaCurrent,
 )
+const displayStaminaCur = computed(() => Math.floor(rawStaminaCur.value + 1e-6))
 const displayStaminaMax = computed(() =>
   pools.value && typeof pools.value.combatStaminaMax === 'number'
     ? Math.floor(pools.value.combatStaminaMax)
@@ -139,7 +140,7 @@ watchSystemNotification(() => (props.statusKey ? tr(props.statusKey) : null), 'i
     <RewardOffersTab
       v-else
       :m6-snapshot="m6Snapshot"
-      :stamina-current="displayStaminaCur"
+      :stamina-current="rawStaminaCur"
       :now-ms="nowMs"
       @action="(cmd) => emit('action', cmd)"
     />

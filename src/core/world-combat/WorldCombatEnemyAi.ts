@@ -165,7 +165,7 @@ function stepIdleOrPatrol(
       patrolTarget = { x: actor.position.x + (dirX / dirLen) * stepDist, y: actor.position.y + (dirY / dirLen) * stepDist }
     }
   }
-  const step = stepActorMoveToward(actor.position, patrolTarget, ENEMY_PATROL_SPEED, ctx.dtSeconds, 6, ctx.collisionWorld, 12, actor.id)
+  const step = stepActorMoveToward(actor.position, patrolTarget, ENEMY_PATROL_SPEED, ctx.dtSeconds, 6, ctx.collisionWorld, actorPad, actor.id)
   actor.facing = step.facing; actor.isMoving = step.moved && wpDist > 8; actor.currentMoveSpeedPxPerSec = actor.isMoving ? ENEMY_PATROL_SPEED : 0
   if (wpDist <= 8 || !step.moved) {
     actor.patrolWaypointIndex = (wpIdx + 1) % actor.patrolWaypoints.length; actor.patrolWaitUntilMs = ctx.nowMs + 1800; actor.actorState = 'idle'
@@ -242,10 +242,11 @@ function beginEnemyWindup(
 
 function stepChase(
   actor: WorldEnemyActor, state: EnemyCombatAiState, ctx: EnemyAiStepContext,
-  aliveEnemies: readonly WorldEnemyActor[], distToPlayerPx: number, combatDistPx46: number, auraMoveMult: number, auraAttackMult: number,
+  aliveEnemies: readonly WorldEnemyActor[], combatDistPx46: number, auraMoveMult: number, auraAttackMult: number,
 ): void {
-  const distFromHome = Math.hypot(actor.position.x - actor.homePosition.x, actor.position.y - actor.homePosition.y)
-  const playerFromHome = Math.hypot(ctx.playerActor.position.x - actor.homePosition.x, ctx.playerActor.position.y - actor.homePosition.y)
+  const zonePx = ctx.collisionWorld.getZonePxPerMeter()
+  const distFromHome = worldGroundDistancePx46(actor.position, actor.homePosition, zonePx)
+  const playerFromHome = worldGroundDistancePx46(ctx.playerActor.position, actor.homePosition, zonePx)
   if ((ctx.isPlayerInSafeRegion?.(actor) ?? false) || distFromHome > actor.spawnSpec.leashRadiusPx || playerFromHome > actor.spawnSpec.leashRadiusPx * 1.4) {
     clearActiveTelegraphAndLock(actor, state, true)
     actor.actorState = 'leash'
@@ -256,13 +257,13 @@ function stepChase(
   actor.facing = angleToWorldDirection(aim)
   if (beginEnemyWindup(actor, state, ctx, aliveEnemies, combatDistPx46, auraAttackMult) || combatDistPx46 <= actor.spawnSpec.attackRangePx) {
     actor.lastPathProgressAtMs = ctx.nowMs
-    actor.lastProgressDistPx = distToPlayerPx
+    actor.lastProgressDistPx = combatDistPx46
     return
   }
   const moved = stepChaseSeparation(actor, ctx.playerActor.position, aliveEnemies, ctx.collisionWorld, ctx.dtSeconds, ctx.getSlowFraction?.(actor.id) ?? 0, auraMoveMult)
   actor.isMoving = moved
-  const nextDist = Math.hypot(ctx.playerActor.position.x - actor.position.x, ctx.playerActor.position.y - actor.position.y)
-  if (moved && nextDist < actor.lastProgressDistPx - 2) {
+  const nextDist = worldGroundDistancePx46(actor.position, ctx.playerActor.position, zonePx)
+  if (moved && nextDist < actor.lastProgressDistPx - 1.5) {
     actor.lastProgressDistPx = nextDist
     actor.lastPathProgressAtMs = ctx.nowMs
   } else if (ctx.nowMs - actor.lastPathProgressAtMs >= ENEMY_CHASE_STUCK_MS) {
@@ -334,7 +335,8 @@ function stepWindup(actor: WorldEnemyActor, state: EnemyCombatAiState, ctx: Enem
 }
 
 function stepLeash(actor: WorldEnemyActor, state: EnemyCombatAiState, ctx: EnemyAiStepContext): void {
-  const step = stepActorMoveToward(actor.position, actor.homePosition, ENEMY_LEASH_SPEED, ctx.dtSeconds, 8, ctx.collisionWorld, 12, actor.id)
+  const actorPad = Math.max(12, Math.min(28, (actor.bodyRadiusPx ?? 14) - 2))
+  const step = stepActorMoveToward(actor.position, actor.homePosition, ENEMY_LEASH_SPEED, ctx.dtSeconds, 8, ctx.collisionWorld, actorPad, actor.id)
   actor.facing = step.facing
   actor.isMoving = step.moved && !step.arrived
   actor.currentMoveSpeedPxPerSec = actor.isMoving ? ENEMY_LEASH_SPEED : 0
@@ -499,7 +501,6 @@ function stepSingleEnemyActor(
     }
     return
   }
-  const distToPlayerPx = Math.hypot(ctx.playerActor.position.x - actor.position.x, ctx.playerActor.position.y - actor.position.y)
   const combatDistPx46 = worldGroundDistancePx46(
     actor.position,
     ctx.playerActor.position,
@@ -508,18 +509,18 @@ function stepSingleEnemyActor(
   const inCombat = actor.actorState === 'chase' || actor.actorState === 'windup' || actor.actorState === 'attack'
   const poisonPulse = tickEnemyPoisonAuraPulse({ state, enemyId: actor.id, origin: actor.position, distToPlayer: combatDistPx46, dtSeconds: ctx.dtSeconds, isInCombat: inCombat })
   if (poisonPulse) ctx.onEnemyAuraPulse?.(poisonPulse)
-  dispatchEnemyActorState(actor, state, ctx, aliveEnemies, distToPlayerPx, combatDistPx46, auraMods)
+  dispatchEnemyActorState(actor, state, ctx, aliveEnemies, combatDistPx46, auraMods)
 }
 
 function dispatchEnemyActorState(
   actor: WorldEnemyActor, state: EnemyCombatAiState, ctx: EnemyAiStepContext,
-  aliveEnemies: readonly WorldEnemyActor[], distToPlayerPx: number, combatDistPx46: number,
+  aliveEnemies: readonly WorldEnemyActor[], combatDistPx46: number,
   auraMods: { readonly moveSpeedMultiplier: number; readonly attackSpeedMultiplier: number; readonly damageMultiplier: number },
 ): void {
   if (actor.actorState === 'idle' || actor.actorState === 'patrol' || actor.actorState === 'alert') {
-    stepIdleOrPatrol(actor, ctx, aliveEnemies, distToPlayerPx)
+    stepIdleOrPatrol(actor, ctx, aliveEnemies, combatDistPx46)
   } else if (actor.actorState === 'chase') {
-    stepChase(actor, state, ctx, aliveEnemies, distToPlayerPx, combatDistPx46, auraMods.moveSpeedMultiplier, auraMods.attackSpeedMultiplier)
+    stepChase(actor, state, ctx, aliveEnemies, combatDistPx46, auraMods.moveSpeedMultiplier, auraMods.attackSpeedMultiplier)
   } else if (actor.actorState === 'windup') {
     stepWindup(actor, state, ctx, combatDistPx46, auraMods.damageMultiplier)
   } else if (actor.actorState === 'attack') {

@@ -5187,7 +5187,7 @@
     }
   },
   "dungeon": {
-    "tanTuScrollChanceTag": "Tỷ lệ rơi Tâm Pháp Tán Tu",
+    "tanTuScrollChanceTag": "Tỷ lệ rơi Bí Kíp Tán Tu",
     "arenaStageLabel": "Tầng {current}/{total}",
     "stages": {
       "idle": "Chưa Vào Trận",
@@ -5201,7 +5201,7 @@
     "bossPhaseBadge": "Giai Đoạn {phase}/2",
     "arenaEnemiesRemaining": "Địch còn lại: {alive}/{total}",
     "liveFightRequiredHint": "Chiến đấu trực tiếp trong Bí Cảnh 3D để mở khóa Rương Thể Lực.",
-    "bonusScrollDropped": "Nhận thêm Tâm Pháp Tán Tu: {name}",
+    "bonusScrollDropped": "Nhận thêm Bí Kíp Tán Tu: {name}",
     "poolHeader": "Hồ Thể Lực Nhận Thưởng: {cur} / {max}",
     "poolRefillHint": "Hồi đầy tuyến tính sau 24 giờ · Vào Bí Cảnh tốn 0 Thể Lực, chỉ trừ khi Nhận Thưởng.",
     "zeroGearNote": "0 Trang Bị Rơi Sẵn (Chỉ Nguyên Liệu + Khoáng Thạch + Đồ Phổ + Bạc)",
@@ -6890,7 +6890,7 @@
       "starterWeaponLabel": "Binh Khí",
       "fixedLucCanLabel": "Lục Căn Khởi Đầu",
       "originPassiveLabel": "Thiên Phú Xuất Thân",
-      "wuXingTradeoffWarning": "Cảnh Giới Tâm Trí (Không Thể Hoàn Tác): Ngộ Tính tăng lên sẽ không thể hạ lại. Ngộ Tính cao (>= 80) mở khóa Lưỡng Ngộ khi lĩnh hội bí điển; giữ Ngộ Tính thấp (< 10) lại cảm ứng được cổ kinh bản năng thượng cổ."
+      "wuXingTradeoffWarning": "Cảnh Giới Tâm Trí (Không Thể Hoàn Tác): Ngộ Tính tăng lên sẽ không thể hạ lại. Ngộ Tính cao (>= 80) mở khóa Lưỡng Ngộ khi lĩnh hội bí điển; giữ Ngộ Tính thấp (< 50) lại cảm ứng được cổ kinh bản năng thượng cổ."
     }
   },
   "authOpening": {
@@ -7187,7 +7187,7 @@
       "camDaiRewardInfo": "Mỗi 8 giờ tấu khúc một lần (-{cost} Hoạt Lực): nhận +{exp} KN Cầm Nghệ, +14 Tâm Trạng, vĩnh viễn +1 Âm Luật ({current}/{cap}) và mở khóa từng bản Cầm Khúc.",
       "kyBanRewardInfo": "Mỗi 8 giờ đánh cờ một lần (-{cost} Hoạt Lực): nhận +{exp} KN Kỳ Nghệ, +14 Tâm Trạng, vĩnh viễn +1 Ám Khí ({current}/{cap}) và ngẫu nhiên ngộ đạo tâm trí.",
       "cooldownRemaining": "Hồi chiêu còn {time}",
-      "wuXingTradeoffWarning": "Cảnh Giới Tâm Trí (Không Thể Hoàn Tác): Ngộ Tính tăng lên sẽ không thể hạ lại. Ngộ Tính cao (>= 80) mở khóa Lưỡng Ngộ khi lĩnh hội bí điển; giữ Ngộ Tính thấp (< 10) lại cảm ứng được cổ kinh bản năng thượng cổ.",
+      "wuXingTradeoffWarning": "Cảnh Giới Tâm Trí (Không Thể Hoàn Tác): Ngộ Tính tăng lên sẽ không thể hạ lại. Ngộ Tính cao (>= 80) mở khóa Lưỡng Ngộ khi lĩnh hội bí điển; giữ Ngộ Tính thấp (< 50) lại cảm ứng được cổ kinh bản năng thượng cổ.",
       "sixArtLevelWithExp": "Bậc {tier}/{maxTier} · {tierName}"
     },
     "chuThienMissingScrollHint": "Chưa trang bị Chủ Tâm Pháp (ô Chính): tọa thiền Chu Thiên chưa sinh Tâm Đắc. Hãy trang bị Chủ Tâm Pháp (như Cơ Bản Nội Công) tại Tâm Pháp.",

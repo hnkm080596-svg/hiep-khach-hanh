@@ -429,6 +429,9 @@ describe('ws3dRig2d v4 full-game pure-2D pipeline', () => {
     const weapon = await store.loadWeapon('wp2001a_sword')
     const staff = await store.loadWeapon('wp4002a_staff')
     const bust = await store.loadBustActor('vo_mon_nam_ba026')
+    const fallbackBustOutfit = await store.loadBustModular('outfit_ba007')
+    expect(fallbackBustOutfit?.def.id).toBe('outfit_ba007')
+    expect(store.getBustModularSync('outfit_ba007')?.def.id).toBe('outfit_ba007')
 
     expect(store.getActorKindSync('vo_mon_nam_ba026')).toBe('actor')
     expect(store.getActorKindSync('boss_sheet_01')).toBe('sheet')
@@ -793,6 +796,9 @@ describe('ws3dRig2d v4 full-game pure-2D pipeline', () => {
       ['art_doc_thuat', null, null],
       ['art_tuu_nghe', 'wp_wine_gourd', null],
       ['drill_doc_sach', null, 'wp_open_book'],
+      ['drill_weapon_amkhi', 'wp_dagger', null],
+      ['amkhi_throw_fan', 'wp_dagger', null],
+      ['flute_play_stand_loop', 'wp_flute', null],
       ['art_trong_duoc', null, null],
       ['art_cam_nghe', null, null],
       ['art_ky_nghe', null, null],

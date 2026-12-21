@@ -308,6 +308,7 @@ describe('WorldTravelSystem & 14-Zone WS 3D World Catalog', () => {
     expect(BOAT_HARBOR_ZONE_IDS).toEqual([
       DU_TIEN_DAO_ZONE_ID,
       GIA_HUNG_TOWN_ID,
+      DAO_HOA_ZONE_ID,
       DAO_HIEP_KHACH_ZONE_ID,
     ])
     expect(ISLAND_BOAT_ONLY_ZONE_IDS).toEqual([
@@ -321,11 +322,11 @@ describe('WorldTravelSystem & 14-Zone WS 3D World Catalog', () => {
       expect(hasBoatHarbor(harborId)).toBe(true)
       const harborZone = zones.find((z) => z.id === harborId)!
       expect(harborZone).toBeDefined()
-      const anchor = harborZone.relayStations[0]?.position ?? harborZone.safeSpawn
+      const anchor = resolveZoneBoatDockPoint(harborZone)
       expect(anchor).toBeDefined()
       expect(movement.isPointBlocked(harborId, anchor.x, anchor.y, 14), `${harborId} harbor anchor`).toBe(false)
     }
-    expect(zones.filter((z) => hasBoatHarbor(z.id))).toHaveLength(3)
+    expect(zones.filter((z) => hasBoatHarbor(z.id))).toHaveLength(4)
     expect(zones.filter((z) => isIslandBoatOnlyZone(z.id))).toHaveLength(3)
 
     // Wave 1 Launch Lock: all 3 unfinished sect maps (Cai Bang, Dao Hoa Dao, Ngu Doc) remain walkable in geometry

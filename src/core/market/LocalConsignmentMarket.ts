@@ -19,6 +19,7 @@ import type { SectSlice } from '../contracts/sect'
 import { creditSilver } from '../economy/SilverLedger'
 import { isItemEquippedOnAnyPage } from '../equipment/ChienBaoPhoSystem'
 import { addEquipmentToBag } from '../equipment/EquipmentSystem'
+import { canAddStorageStack } from '../equipment/InventoryBagCatalog'
 import { consumeHomesteadExportQuota, type SixArtsHomesteadState } from '../homestead/HomesteadSystem'
 import type { MartialSectRegistry } from '../sect/MartialSectRegistry'
 import { computeReputationMarketBenefits } from '../stats/JianghuProfile'
@@ -98,7 +99,10 @@ export class LocalConsignmentMarket implements ConsignmentMarketPort {
     if (idx < 0) return { ok: false, reason: 'item_not_in_bag' }
     const target = input.equipmentSlice.bag[idx]!
     if (target.slotId === 'mount') return { ok: false, reason: 'mount_cannot_be_listed' }
-    if (target.isBound) return { ok: false, reason: 'item_bound_untradable' }
+    if (target.isBound || target.locked) return { ok: false, reason: 'item_bound_untradable' }
+    if (input.equipmentSlice.pendingForgePreview?.instanceId === target.instanceId) {
+      return { ok: false, reason: 'item_not_in_bag' }
+    }
     if (input.isHomesteadProduct && input.homesteadState) {
       if (!consumeHomesteadExportQuota(input.homesteadState, input.totalPriceSilver, input.safeNow).ok) {
         return { ok: false, reason: 'homestead_export_quota_exceeded' }
@@ -191,10 +195,23 @@ export class LocalConsignmentMarket implements ConsignmentMarketPort {
     }
 
     if (listing.itemKind === 'equipment' && listing.equipmentItem) {
-      const delivered: EquipmentItemInstance = { ...structuredClone(listing.equipmentItem), origin: 'consignment' }
+      const delivered: EquipmentItemInstance = {
+        ...structuredClone(listing.equipmentItem),
+        origin: 'consignment',
+        locked: false,
+      }
       const added = addEquipmentToBag(input.buyerEquipmentSlice, delivered)
       if (!added.ok) return { ok: false, reason: 'buyer_bag_full' }
     } else if (listing.materialId) {
+      if (
+        !canAddStorageStack({
+          equipment: input.buyerEquipmentSlice,
+          itemId: listing.materialId,
+          amount: listing.quantity,
+        })
+      ) {
+        return { ok: false, reason: 'buyer_bag_full' }
+      }
       input.buyerEquipmentSlice.materials[listing.materialId] =
         (input.buyerEquipmentSlice.materials[listing.materialId] ?? 0) + listing.quantity
     }
@@ -240,6 +257,15 @@ export class LocalConsignmentMarket implements ConsignmentMarketPort {
       const added = addEquipmentToBag(input.equipmentSlice, structuredClone(listing.equipmentItem))
       if (!added.ok) return { ok: false, reason: 'bag_full' }
     } else if (listing.materialId) {
+      if (
+        !canAddStorageStack({
+          equipment: input.equipmentSlice,
+          itemId: listing.materialId,
+          amount: listing.quantity,
+        })
+      ) {
+        return { ok: false, reason: 'bag_full' }
+      }
       input.equipmentSlice.materials[listing.materialId] =
         (input.equipmentSlice.materials[listing.materialId] ?? 0) + listing.quantity
     }
@@ -291,6 +317,15 @@ export class LocalConsignmentMarket implements ConsignmentMarketPort {
       const added = addEquipmentToBag(input.equipmentSlice, structuredClone(mail.equipmentItem))
       if (!added.ok) return { ok: false, reason: 'bag_full' }
     } else if (mail.materialId && mail.quantity > 0) {
+      if (
+        !canAddStorageStack({
+          equipment: input.equipmentSlice,
+          itemId: mail.materialId,
+          amount: mail.quantity,
+        })
+      ) {
+        return { ok: false, reason: 'bag_full' }
+      }
       input.equipmentSlice.materials[mail.materialId] =
         (input.equipmentSlice.materials[mail.materialId] ?? 0) + mail.quantity
     }

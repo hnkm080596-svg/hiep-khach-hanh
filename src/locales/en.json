@@ -5187,7 +5187,7 @@
     }
   },
   "dungeon": {
-    "tanTuScrollChanceTag": "Unaligned Scroll Drop Chance",
+    "tanTuScrollChanceTag": "Unaligned Martial Manual Drop Chance",
     "arenaStageLabel": "Stage {current}/{total}",
     "stages": {
       "idle": "Not Entered",
@@ -5201,7 +5201,7 @@
     "bossPhaseBadge": "Phase {phase}/2",
     "arenaEnemiesRemaining": "Remaining foes: {alive}/{total}",
     "liveFightRequiredHint": "Fight live inside the 3D Arena to unlock the Stamina Chest.",
-    "bonusScrollDropped": "Unaligned Scroll Obtained: {name}",
+    "bonusScrollDropped": "Unaligned Martial Manual Obtained: {name}",
     "poolHeader": "Claim Resource Pool: {cur} / {max} Stamina",
     "poolRefillHint": "Linear 24h full refill · 0 Stamina on Dungeon entry, deducted only upon Reward Claim.",
     "zeroGearNote": "0 Complete Gear Drops (Materials + Minerals + Blueprints + Silver Only)",
@@ -6890,7 +6890,7 @@
       "starterWeaponLabel": "Weapon",
       "fixedLucCanLabel": "Starting Six Roots",
       "originPassiveLabel": "Origin Passive",
-      "wuXingTradeoffWarning": "Irreversible Mind Path: Once raised, Comprehension cannot be lowered. High Comprehension (>= 80) unlocks dual-comprehension insights, while keeping low Comprehension (< 10) resonates with ancient instinctual scripts."
+      "wuXingTradeoffWarning": "Irreversible Mind Path: Once raised, Comprehension cannot be lowered. High Comprehension (>= 80) unlocks dual-comprehension insights, while keeping low Comprehension (< 50) resonates with ancient instinctual scripts."
     }
   },
   "authOpening": {
@@ -7091,7 +7091,7 @@
       "camDaiRewardInfo": "Once every 8 hours (-{cost} Activity Energy): grants +{exp} Zither EXP, +14 Mood, permanent +1 Zither Mastery ({current}/{cap}), and unlocks Jianghu music tracks.",
       "kyBanRewardInfo": "Once every 8 hours (-{cost} Activity Energy): grants +{exp} Chess EXP, +14 Mood, permanent +1 Hidden Weapon mastery ({current}/{cap}), and a chance for mental enlightenment.",
       "cooldownRemaining": "Cooldown {time} left",
-      "wuXingTradeoffWarning": "Irreversible Mind Path: Once raised, Comprehension cannot be lowered. High Comprehension (>= 80) unlocks dual-comprehension insights, while keeping low Comprehension (< 10) resonates with ancient instinctual scripts.",
+      "wuXingTradeoffWarning": "Irreversible Mind Path: Once raised, Comprehension cannot be lowered. High Comprehension (>= 80) unlocks dual-comprehension insights, while keeping low Comprehension (< 50) resonates with ancient instinctual scripts.",
       "sixArtLevelWithExp": "Tier {tier}/{maxTier} · {tierName}"
     },
     "errors": {

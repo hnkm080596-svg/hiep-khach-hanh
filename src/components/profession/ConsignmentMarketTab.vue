@@ -317,6 +317,9 @@ const filteredListings = computed(() => {
             :equipment="equipment"
             :m4-now-ms="m4NowMs"
             :origin-id="originId"
+            :available-silver="unifiedSilverBalance"
+            :active-slots-used="activePlayerSlotsUsed"
+            :max-slots="effectiveMaxSlots"
             @action="emitMarketAction($event)"
           />
         </fieldset>

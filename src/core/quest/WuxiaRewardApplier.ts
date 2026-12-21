@@ -7,6 +7,7 @@ import type { ProgressionSlice } from '../contracts/progression'
 import type { PlayerSlice } from '../contracts/saveSlices'
 import type { WuxiaContentSlice, WuxiaRewardBundle } from '../contracts/wuxiaContent'
 import { creditSilver } from '../economy/SilverLedger'
+import { creditMaterialWithStorageGuard } from '../equipment/InventoryBagCatalog'
 import { gainSixArtExp, type SixArtsProgressMap } from '../six-arts/SixArtsSystem'
 import type { SixArtKey } from '../stats/CompactRealmCaps'
 
@@ -102,7 +103,12 @@ export function applyWuxiaRewards(
   applyProfessionOrSixArtReward(rewards, ctx)
   if (rewards.materials) {
     for (const [matId, qty] of Object.entries(rewards.materials)) {
-      if (qty > 0) equipmentSlice.materials[matId] = (equipmentSlice.materials[matId] ?? 0) + qty
+      if (qty > 0) {
+        creditMaterialWithStorageGuard(equipmentSlice, matId, qty, {
+          economySlice,
+          nowMs,
+        })
+      }
     }
   }
   applyCosmeticAndUnlockRewards(rewards, ctx)

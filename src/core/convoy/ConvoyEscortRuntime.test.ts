@@ -7,6 +7,7 @@ import { createInitialResourcePoolsState } from '../economy/ResourcePoolsV3'
 import {
   computeEscortDepositSilver,
   computeEscortSilverPayout,
+  CONVOY_COMPLETION_ACTIVITY_ENERGY_COST,
   CONVOY_DAILY_CAP,
   CONVOY_ESCORT_ROUTES,
   ConvoyEscortRuntime,
@@ -27,11 +28,11 @@ describe('ConvoyEscortRuntime (3D PvE Ho Tieu Escort)', () => {
     }
   })
 
-  it('spends Hoat Luc (activityEnergy), opens high-tier route without realm lock, and rejects insufficient energy', () => {
+  it('validates 25 Hoat Luc on start, opens high-tier route without realm lock, and debits Hoat Luc strictly upon completion', () => {
     const pools = createInitialResourcePoolsState(1_000, 0)
     const runtime = new ConvoyEscortRuntime()
 
-    // Insufficient Hoat Luc rejected cleanly.
+    // Insufficient Hoat Luc (< 25) rejected cleanly.
     pools.activityEnergy = 20
     const lowEnergy = runtime.startEscort({
       routeId: 'convoy_tier_normal',
@@ -41,7 +42,7 @@ describe('ConvoyEscortRuntime (3D PvE Ho Tieu Escort)', () => {
     expect(lowEnergy).toEqual({ ok: false, reason: 'insufficient_activity_energy' })
     expect(pools.activityEnergy).toBe(20)
 
-    // Grandmaster secret_ledger route is enterable even for postnatal player when Hoat Luc suffices.
+    // Grandmaster secret_ledger route is enterable for postnatal player; 0 Hoat Luc debited before completion (R11-A).
     pools.activityEnergy = 120
     const started = runtime.startEscort({
       routeId: 'convoy_tier_secret_ledger',
@@ -50,8 +51,20 @@ describe('ConvoyEscortRuntime (3D PvE Ho Tieu Escort)', () => {
       nowMs: 1_000,
     })
     expect(started.ok).toBe(true)
-    expect(pools.activityEnergy).toBe(50)
-    expect(runtime.getSnapshot().activityEnergySpent).toBe(70)
+    expect(pools.activityEnergy).toBe(120)
+    expect(runtime.getSnapshot().activityEnergySpent).toBe(0)
+
+    for (let step = 0; step < 120 && runtime.getSnapshot().status === 'in_progress'; step += 1) {
+      const tickRes = runtime.tick(1.0, 2_000 + step * 1_000)
+      if (tickRes.ambushSpawned) {
+        for (const bandit of runtime.getActiveBanditEntities()) {
+          runtime.applyPlayerDamageToBandit(bandit.id, bandit.maxHp + 500, 'player')
+        }
+      }
+    }
+    expect(runtime.getSnapshot().status).toBe('completed')
+    expect(pools.activityEnergy).toBe(120 - CONVOY_COMPLETION_ACTIVITY_ENERGY_COST)
+    expect(runtime.getSnapshot().activityEnergySpent).toBe(CONVOY_COMPLETION_ACTIVITY_ENERGY_COST)
   })
 
   it('runs ambush waves along Quan Dao and settles lawful Silver scaled by surviving cart HP', () => {
@@ -89,69 +102,64 @@ describe('ConvoyEscortRuntime (3D PvE Ho Tieu Escort)', () => {
     expect(done.status).toBe('completed')
     expect(done.progress01).toBe(1)
     expect(done.cartHp).toBe(1500)
-    expect(done.depositSilver).toBe(90)
-    expect(done.depositReturned).toBe(90)
+    expect(done.depositSilver).toBe(0)
+    expect(done.depositReturned).toBe(0)
     expect(done.depositLost).toBe(0)
     expect(done.silverPayout).toBe(computeEscortSilverPayout(360, 1500, 1800))
     expect(done.silverPayout).toBeLessThan(360)
     expect(done.silverPayout).toBeGreaterThan(200)
   })
 
-  it('settles 0 Silver payout and forfeits 25% deposit when cart breaks mid-route', () => {
+  it('settles 0 Silver payout, 0 deposit lost, and 0 Hoat Luc spent when cart breaks mid-route (R11-A)', () => {
+    const pools = createInitialResourcePoolsState(1_000, 0)
+    pools.activityEnergy = 80
     const runtime = new ConvoyEscortRuntime()
-    let silver = 100
+    const silver = 100
     const start = runtime.startEscort({
       routeId: 'convoy_tier_normal',
       playerRealmId: 'postnatal',
       nowMs: 5_000,
       availableSilver: silver,
-      spendDepositSilver: (dep) => {
-        if (silver < dep) return false
-        silver -= dep
-        return true
-      },
+      resourcePools: pools,
     })
     expect(start).toEqual({ ok: true })
-    expect(silver).toBe(55)
-    expect(computeEscortDepositSilver(180)).toBe(45)
+    expect(silver).toBe(100)
+    expect(computeEscortDepositSilver(180)).toBe(0)
 
     const hit = runtime.applyBanditDamageToCart(2_000, 6_000)
     expect(hit.ok).toBe(true)
     expect(hit.cartHpRemaining).toBe(0)
     expect(hit.status).toBe('cart_broken')
-    expect(hit.depositLost).toBe(45)
+    expect(hit.depositLost).toBe(0)
     expect(hit.silverPayout).toBe(0)
     expect(computeEscortSilverPayout(180, 0, 1200)).toBe(0)
-    expect(silver).toBe(55)
+    expect(pools.activityEnergy).toBe(80)
   })
 
-  it('forfeits 25% deposit on abandon and enforces 5/day cap + sufficient deposit silver', () => {
+  it('loses 0 deposit and 0 Hoat Luc on abandon while enforcing 5/day cap', () => {
+    const pools = createInitialResourcePoolsState(1_000, 0)
+    pools.activityEnergy = 60
     const runtime = new ConvoyEscortRuntime()
     expect(
       runtime.startEscort({
         routeId: 'convoy_tier_normal',
         playerRealmId: 'postnatal',
         dailyConvoyCount: CONVOY_DAILY_CAP,
-        availableSilver: 100,
+        availableSilver: 0,
+        resourcePools: pools,
       }),
     ).toEqual({ ok: false, reason: 'daily_convoy_cap_reached' })
-    expect(
-      runtime.startEscort({
-        routeId: 'convoy_tier_normal',
-        playerRealmId: 'postnatal',
-        dailyConvoyCount: 0,
-        availableSilver: 20,
-      }),
-    ).toEqual({ ok: false, reason: 'insufficient_silver' })
 
     expect(
       runtime.startEscort({
         routeId: 'convoy_tier_normal',
         playerRealmId: 'postnatal',
-        availableSilver: 100,
+        availableSilver: 0,
+        resourcePools: pools,
       }).ok,
     ).toBe(true)
-    expect(runtime.abandonEscort(2_000)).toEqual({ ok: true, depositLost: 45 })
+    expect(runtime.abandonEscort(2_000)).toEqual({ ok: true, depositLost: 0 })
     expect(runtime.getSnapshot().status).toBe('abandoned')
+    expect(pools.activityEnergy).toBe(60)
   })
 })

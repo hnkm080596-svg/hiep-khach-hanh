@@ -256,6 +256,7 @@ export function useWorldTransitionDirector(deps: UseWorldTransitionDirectorDeps)
     if (isExplicitTravelLocked(preCurtainActive.value, curtainActive.value, curtainPhase.value, isRespawningTransition.value) || !coord) return
     const check = coord.canTeleportViaBoat(zoneId)
     if (!check.ok) { deps.hudStore.setTravelToastKey(`relay.errors.${check.reason ?? 'blocked'}`); return }
+    coord.combatRuntime?.armTravelDepartureProtection?.(2.5)
     settleOpeningCurtainIfActive()
     runSealedCloudTravel(zoneId, commitFn)
   }
@@ -265,6 +266,7 @@ export function useWorldTransitionDirector(deps: UseWorldTransitionDirectorDeps)
     if (isExplicitTravelLocked(preCurtainActive.value, curtainActive.value, curtainPhase.value, isRespawningTransition.value) || !coord) return
     const check = coord.canTeleportToZone(zoneId)
     if (!check.ok) { deps.hudStore.setTravelToastKey(`relay.errors.${check.reason ?? 'blocked'}`); return }
+    coord.combatRuntime?.armTravelDepartureProtection?.(2.5)
     settleOpeningCurtainIfActive()
     runSealedCloudTravel(zoneId, commitFn)
   }
@@ -274,6 +276,7 @@ export function useWorldTransitionDirector(deps: UseWorldTransitionDirectorDeps)
     if (isExplicitTravelLocked(preCurtainActive.value, curtainActive.value, curtainPhase.value, isRespawningTransition.value) || !coord) return
     const check = coord.canFastTravelRelay(relayId)
     if (!check.ok) { deps.hudStore.setTravelToastKey(`relay.errors.${check.reason ?? 'blocked'}`); return }
+    coord.combatRuntime?.armTravelDepartureProtection?.(2.5)
     settleOpeningCurtainIfActive()
     runSealedCloudTravel(check.destinationZoneId ?? resolveRelayDestZone(coord, relayId) ?? deps.hudStore.currentZoneId, commitFn)
   }
@@ -288,6 +291,7 @@ export function useWorldTransitionDirector(deps: UseWorldTransitionDirectorDeps)
       )
       return
     }
+    coord.combatRuntime?.armTravelDepartureProtection?.(2.5)
     settleOpeningCurtainIfActive()
     deps.dispatchWorldCommand({ kind: 'stop_move' })
     if (!isAnimatedHostReady(deps.getPhaserHost())) { commitFn(); return }

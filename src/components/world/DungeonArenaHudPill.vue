@@ -47,7 +47,7 @@ const waveLabel = computed(() => {
     : `${idx}/${total}`
   const subKey = `dungeon.stages.${snap.stage}`
   const subText = te(subKey) ? t(subKey) : snap.stage
-  return `${stageText} · ${subText}`
+  return `${stageText} \u00b7 ${subText}`
 })
 
 const statusLine = computed(() => {
@@ -59,8 +59,8 @@ const statusLine = computed(() => {
   if (snap.stage === 'wave_3_boss') {
     const phaseText = te('dungeon.bossPhaseBadge')
       ? t('dungeon.bossPhaseBadge', { phase: snap.bossPhase ?? 1 })
-      : `Pha ${snap.bossPhase ?? 1}/2`
-    return `${phaseText} · ${Math.round(snap.bossHp)}/${Math.round(snap.bossMaxHp)}`
+      : `${snap.bossPhase ?? 1}/2`
+    return `${phaseText} \u00b7 ${Math.round(snap.bossHp)}/${Math.round(snap.bossMaxHp)}`
   }
   return te('dungeon.arenaEnemiesRemaining')
     ? t('dungeon.arenaEnemiesRemaining', {

@@ -339,7 +339,7 @@ export class WorldCombatRuntime {
       executeStage: (p, sk, st, aim, cg, ps, ws, t, pushPending) => this.executeSkillStage(p, sk, st, aim, cg, ps, ws, combatSlice, t, undefined, pushPending),
       onSpecialHostileProjectileHit: (proj) => handleSatTranHostileProjectileHit({ state: this.satTran, proj, player, projectiles: this.projectiles, combatSlice, nowMs, tryAvoidIncomingThreat: (t, gh) => this.tryAvoidIncomingThreat(t, gh), triggerScriptedDefeat: (src, rk, ts, cs) => this.triggerScriptedDefeat(src, rk, ts, cs), nextSeq: () => ++this.eventSeq, pushVfx: (ev) => this.pushVfx(ev), pushAudio: (id, cat, act, ts, pt) => this.pushAudio(id, cat, act, ts, pt) }),
       hasLearnedSkill: (id) => Boolean(this.m2Context?.xinfaLearnedSkillIds?.includes(id) || (this.m2Context?.xinfaSkillNodeLevels?.[id] ?? 0) > 0), resolveSkillDef: (id) => resolveV3MartialSkill(id, this.m2Context?.sectRegistry)?.combatSkillDef ?? null,
-      onContinuousChannelCastCycle: (sk) => this.pushTelemetry({ type: 'skill_cast', timestampMs: nowMs, actorId: player.id, skillId: sk.skillId, slotId: sk.slotId, inCombat: true }),
+      onContinuousChannelCastCycle: (sk) => this.pushTelemetry({ type: 'skill_cast', timestampMs: nowMs, actorId: player.id, skillId: sk.skillId, slotId: sk.slotId, element: sk.element, inCombat: true }),
     })
     this.baguaTracker.syncBarrageSwordRecovery(player.attackPoseRemainingSec, this.pendingMultiHitStages.some((p) => p.castGroupId === this.baguaTracker.barrageCastGroupId))
     this.stepAutoCombatAndLocomotion(player, zone, preKit.activeSkills, preKit.lockedSlots, playerSlice, worldSlice, combatSlice, dtSeconds, nowMs)

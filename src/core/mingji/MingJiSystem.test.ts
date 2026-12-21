@@ -58,35 +58,24 @@ describe('Standalone 13 Ming Ji ("Nhat Sinh Nhat Tu", v3.1.1)', () => {
     expect(contrib.pctStats).toEqual({})
   })
 
-  it('enforces weekly swap cooldown (monotonic utcWeekBucket) and Silver incense fee on replacements', () => {
+  it('enforces weekly swap cooldown (monotonic utcWeekBucket) with 0 Silver fee for silent Ming Ji (R11-A)', () => {
+    expect(MING_JI_SWAP_INCENSE_FEE_SILVER).toBe(0)
     const state = createInitialMingJiState()
     recordMingJiTelemetry(state, 'chien', 100)
     recordMingJiTelemetry(state, 'kiem', 100)
     recordMingJiTelemetry(state, 'the', 100)
 
     const week10Ms = 10 * 7 * 86_400_000 + 3_600_000
-    // Insufficient silver blocked.
-    expect(
-      inscribeOrSwapMingJi({
-        state,
-        targetSlot: 'main',
-        wordId: 'kiem',
-        selfCultivatedNeiLi: 10,
-        nowMs: week10Ms,
-        availableSilver: 50,
-      }),
-    ).toEqual({ ok: false, reason: 'insufficient_silver_for_swap', silverFeePaid: 0 })
-
-    // Valid replacement pays incense fee and locks swap for rest of UTC week.
+    // Silent Ming Ji replacement costs 0 Silver (even at 0 balance) and locks swap for rest of UTC week.
     const swap1 = inscribeOrSwapMingJi({
       state,
       targetSlot: 'main',
       wordId: 'kiem',
       selfCultivatedNeiLi: 10,
       nowMs: week10Ms,
-      availableSilver: 500,
+      availableSilver: 0,
     })
-    expect(swap1).toEqual({ ok: true, silverFeePaid: MING_JI_SWAP_INCENSE_FEE_SILVER })
+    expect(swap1).toEqual({ ok: true, silverFeePaid: 0 })
     expect(state.mainMingJiId).toBe('kiem')
 
     // Second swap in same week (or backwards clock jump!) blocked.

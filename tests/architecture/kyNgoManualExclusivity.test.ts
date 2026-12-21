@@ -409,12 +409,19 @@ describe('Wave 6A Architectural Guard: Ky Ngo 9-Manual Exclusivity', () => {
       'uise_common_reward01',
       'uise_common_select01',
       'uise_common_cancel01',
+      'uise_quest_finish01',
+      'uise_shop_trade01',
+      'bmse_treasurecollect01',
+      'bmse_carriage01',
+      'Drink01',
+      'wind01',
+      'ST00',
     ]
     for (const key of requiredKeys) {
       expect(idSet.has(key), `Missing SFX key in audio-manifest.json: ${key}`).toBe(true)
     }
 
-    for (const stepId of ['kn_01', 'kn_02', 'kn_03', 'kn_04a', 'kn_04b', 'kn_05a', 'kn_05b', 'kn_06a', 'kn_06b', 'kn_07a', 'kn_07b', 'kn_07c', 'kn_08a', 'kn_08b', 'kn_08c'] as const) {
+    for (const stepId of ['kn_01', 'kn_02', 'kn_03', 'kn_04a', 'kn_04b', 'kn_05a', 'kn_05b', 'kn_06a', 'kn_06b', 'kn_07a', 'kn_07b', 'kn_07c', 'kn_08a', 'kn_08b', 'kn_08c', 'kn_09a', 'kn_09b', 'kn_09c', 'kn_09d'] as const) {
       const step = getKyNgoStepDef(stepId)!
       if (step.introSfxId) expect(idSet.has(step.introSfxId)).toBe(true)
       for (const c of step.choices) {
@@ -430,6 +437,8 @@ describe('Wave 6A Architectural Guard: Ky Ngo 9-Manual Exclusivity', () => {
           ...(c.onMinigameFail?.sfxIds ?? []),
           ...(c.onCombatFail?.sfxIds ?? []),
           ...(c.onMissingItemFail?.sfxIds ?? []),
+          ...(c.onInsufficientSilverFail?.sfxIds ?? []),
+          ...(c.onLabaPoisonFail?.sfxIds ?? []),
         ]) {
           expect(idSet.has(sfx), `Unverified SFX key on ${stepId}/${c.choiceId}: ${sfx}`).toBe(true)
         }

@@ -11,7 +11,8 @@ import { getRealmTierIndex, type RealmId } from '../foundation/realm'
 
 export const CONVOY_ESCORT_ROUTE_IDS = ['convoy_tier_normal', 'convoy_tier_precious', 'convoy_tier_secret_ledger'] as const
 export const CONVOY_DAILY_CAP = 5
-const CONVOY_DEPOSIT_RATE = 0.25
+export const CONVOY_COMPLETION_ACTIVITY_ENERGY_COST = 25
+const CONVOY_DEPOSIT_RATE = 0
 export type ConvoyEscortRouteId = (typeof CONVOY_ESCORT_ROUTE_IDS)[number]
 export type ConvoyEscortTier = 'normal' | 'precious' | 'secret_ledger'
 export type ConvoyEscortStatus = 'idle' | 'in_progress' | 'completed' | 'cart_broken' | 'abandoned'
@@ -52,21 +53,21 @@ export const CONVOY_ESCORT_ROUTES: readonly ConvoyEscortRouteDef[] = [
     routeId: 'convoy_tier_normal', tier: 'normal',
     nameKey: 'convoy.routes.normal.name', descriptionKey: 'convoy.routes.normal.desc',
     originZoneId: 'town_gia_hung', roadZoneId: 'road_so_cap_giang_nam', destinationZoneId: 'town_lac_duong',
-    minRealmId: 'postnatal', activityEnergyCost: 30, baseSilverPayout: 180, cartMaxHp: 1200,
+    minRealmId: 'postnatal', activityEnergyCost: CONVOY_COMPLETION_ACTIVITY_ENERGY_COST, baseSilverPayout: 180, cartMaxHp: 1200,
     cartSpeedPxPerSec: 88, ambushTriggers01: [0.35, 0.72], banditsPerAmbush: 2, waypoints: ROAD_SO_CAP_WAYPOINTS,
   },
   {
     routeId: 'convoy_tier_precious', tier: 'precious',
     nameKey: 'convoy.routes.precious.name', descriptionKey: 'convoy.routes.precious.desc',
     originZoneId: 'town_gia_hung', roadZoneId: 'road_so_cap_giang_nam', destinationZoneId: 'town_lac_duong',
-    minRealmId: 'innate', activityEnergyCost: 50, baseSilverPayout: 360, cartMaxHp: 1800,
+    minRealmId: 'innate', activityEnergyCost: CONVOY_COMPLETION_ACTIVITY_ENERGY_COST, baseSilverPayout: 360, cartMaxHp: 1800,
     cartSpeedPxPerSec: 80, ambushTriggers01: [0.25, 0.55, 0.82], banditsPerAmbush: 3, waypoints: ROAD_SO_CAP_WAYPOINTS,
   },
   {
     routeId: 'convoy_tier_secret_ledger', tier: 'secret_ledger',
     nameKey: 'convoy.routes.secret_ledger.name', descriptionKey: 'convoy.routes.secret_ledger.desc',
     originZoneId: 'town_lac_duong', roadZoneId: 'road_hiem_dia_tay_nam', destinationZoneId: 'town_hac_thuy',
-    minRealmId: 'grandmaster', activityEnergyCost: 70, baseSilverPayout: 620, cartMaxHp: 2600,
+    minRealmId: 'grandmaster', activityEnergyCost: CONVOY_COMPLETION_ACTIVITY_ENERGY_COST, baseSilverPayout: 620, cartMaxHp: 2600,
     cartSpeedPxPerSec: 74, ambushTriggers01: [0.24, 0.54, 0.8], banditsPerAmbush: 3, waypoints: ROAD_HIEM_DIA_WAYPOINTS,
   },
 ]
@@ -120,6 +121,7 @@ export interface StartConvoyEscortInput {
   readonly nowMs?: number
   readonly dailyConvoyCount?: number
   readonly availableSilver?: number
+  readonly availableActivityEnergy?: number
   readonly resourcePools?: ResourcePoolsV3State
   readonly spendActivityEnergy?: (amount: number) => boolean
   readonly spendDepositSilver?: (depositSilver: number) => boolean
@@ -208,6 +210,8 @@ export class ConvoyEscortRuntime {
   private depositLost = 0
   private startedAtMs = 0
   private endedAtMs: number | null = null
+  private pendingEnergyPool: ResourcePoolsV3State | undefined
+  private pendingSpendEnergyFn: ((amount: number) => boolean) | undefined
 
   constructor(private readonly vitals: EntityVitalsSystem = new EntityVitalsSystem()) {}
 
@@ -218,24 +222,17 @@ export class ConvoyEscortRuntime {
     if (input.dailyConvoyCount !== undefined && input.dailyConvoyCount >= CONVOY_DAILY_CAP) {
       return { ok: false, reason: 'daily_convoy_cap_reached' }
     }
+    if (input.availableActivityEnergy !== undefined && input.availableActivityEnergy + 1e-6 < route.activityEnergyCost) {
+      return { ok: false, reason: 'insufficient_activity_energy' }
+    }
+    if (input.resourcePools && input.resourcePools.activityEnergy + 1e-6 < route.activityEnergyCost) {
+      return { ok: false, reason: 'insufficient_activity_energy' }
+    }
     const deposit = computeEscortDepositSilver(route.baseSilverPayout)
-    if (input.availableSilver !== undefined && input.availableSilver < deposit) {
+    if (deposit > 0 && input.availableSilver !== undefined && input.availableSilver < deposit) {
       return { ok: false, reason: 'insufficient_silver' }
     }
-    if (input.spendActivityEnergy) {
-      if (!input.spendActivityEnergy(route.activityEnergyCost)) return { ok: false, reason: 'insufficient_activity_energy' }
-    } else if (input.resourcePools) {
-      if (!spendResourcePool(input.resourcePools, 'activityEnergy', route.activityEnergyCost).ok) {
-        return { ok: false, reason: 'insufficient_activity_energy' }
-      }
-    }
-    if (input.spendDepositSilver && !input.spendDepositSilver(deposit)) {
-      if (!input.spendActivityEnergy && input.resourcePools) {
-        input.resourcePools.activityEnergy = Math.min(
-          240,
-          input.resourcePools.activityEnergy + route.activityEnergyCost,
-        )
-      }
+    if (deposit > 0 && input.spendDepositSilver && !input.spendDepositSilver(deposit)) {
       return { ok: false, reason: 'insufficient_silver' }
     }
     this.route = route
@@ -247,7 +244,10 @@ export class ConvoyEscortRuntime {
     this.cartPosition = samplePolyline(route.waypoints, 0)
     this.triggeredAmbushCount = 0
     this.bandits = []
-    this.activityEnergySpent = route.activityEnergyCost
+    // Ruling R11-A: Hoat Luc (25) is debited strictly upon escort completion, 0 lost on break/abandon.
+    this.activityEnergySpent = 0
+    this.pendingEnergyPool = input.resourcePools
+    this.pendingSpendEnergyFn = input.spendActivityEnergy
     this.silverPayout = 0
     this.depositSilver = deposit
     this.depositReturned = 0
@@ -288,8 +288,20 @@ export class ConvoyEscortRuntime {
     this.progress01 = nextProgress
     this.cartPosition = samplePolyline(this.route.waypoints, nextProgress)
     if (this.progress01 >= 1) {
+      const energyCost = this.route.activityEnergyCost
+      let paidEnergy = true
+      if (this.pendingSpendEnergyFn) {
+        paidEnergy = this.pendingSpendEnergyFn(energyCost)
+      } else if (this.pendingEnergyPool) {
+        paidEnergy = spendResourcePool(this.pendingEnergyPool, 'activityEnergy', energyCost).ok
+      }
+      this.pendingSpendEnergyFn = undefined
+      this.pendingEnergyPool = undefined
       this.status = 'completed'
-      this.silverPayout = computeEscortSilverPayout(this.route.baseSilverPayout, this.cartHp, this.cartMaxHp)
+      this.activityEnergySpent = paidEnergy ? energyCost : 0
+      this.silverPayout = paidEnergy
+        ? computeEscortSilverPayout(this.route.baseSilverPayout, this.cartHp, this.cartMaxHp)
+        : 0
       this.depositReturned = this.depositSilver
       this.depositLost = 0
       this.endedAtMs = Math.max(this.startedAtMs, Math.trunc(nowMs))
@@ -320,9 +332,11 @@ export class ConvoyEscortRuntime {
     this.cartHp = Math.max(0, this.cartHp - safeDmg)
     if (this.cartHp <= 0) {
       this.status = 'cart_broken'
+      this.pendingSpendEnergyFn = undefined
+      this.pendingEnergyPool = undefined
       this.silverPayout = 0
       this.depositReturned = 0
-      this.depositLost = this.depositSilver
+      this.depositLost = 0
       this.endedAtMs = Math.max(this.startedAtMs, Math.trunc(nowMs))
     }
     return { ok: true, cartHpRemaining: this.cartHp, status: this.status, silverPayout: this.silverPayout, depositLost: this.depositLost }
@@ -331,11 +345,13 @@ export class ConvoyEscortRuntime {
   abandonEscort(nowMs = 0): { readonly ok: boolean; readonly depositLost: number } {
     if (this.status !== 'in_progress') return { ok: false, depositLost: 0 }
     this.status = 'abandoned'
+    this.pendingSpendEnergyFn = undefined
+    this.pendingEnergyPool = undefined
     this.silverPayout = 0
     this.depositReturned = 0
-    this.depositLost = this.depositSilver
+    this.depositLost = 0
     this.endedAtMs = Math.max(this.startedAtMs, Math.trunc(nowMs))
-    return { ok: true, depositLost: this.depositLost }
+    return { ok: true, depositLost: 0 }
   }
 
   getSnapshot(): ConvoyEscortSnapshot {

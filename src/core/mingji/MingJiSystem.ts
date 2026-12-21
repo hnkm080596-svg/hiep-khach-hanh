@@ -13,7 +13,7 @@ import {
   type MingJiWordId,
 } from './MingJiCatalog'
 
-export const MING_JI_SWAP_INCENSE_FEE_SILVER = 200
+export const MING_JI_SWAP_INCENSE_FEE_SILVER = 0
 
 const ZERO_MING_JI_UTILITY_BONUSES: Readonly<Record<string, number>> = Object.freeze({
   offlineInsightRate: 0,
@@ -145,23 +145,14 @@ export function inscribeOrSwapMingJi(input: MingJiInscribeInput): MingJiInscribe
   if (existingInSlot === wordId) return { ok: false, reason: 'word_already_in_slot', silverFeePaid: 0 }
   if (activeWords.includes(wordId)) return { ok: false, reason: 'word_already_inscribed_other_slot', silverFeePaid: 0 }
 
-  // Filling an empty slot is free; replacing an already-inscribed word obeys 1-week cooldown + Silver fee.
+  // Ruling R11-A: Silent Ming Ji inscriptions/swaps cost 0 Silver while preserving 1-week swap cadence.
   const isReplacement = existingInSlot !== null
-  let silverFeePaid = 0
+  const silverFeePaid = 0
   if (isReplacement) {
     const currentWeek = utcWeekBucket(nowMs)
     if (state.lastSwapWeekBucket >= 0 && currentWeek <= state.lastSwapWeekBucket) {
       return { ok: false, reason: 'weekly_swap_cooldown_active', silverFeePaid: 0 }
     }
-    // Never default missing Silver to fee: require explicit sufficient Silver balance.
-    const availableSilver =
-      typeof input.availableSilver === 'number' && Number.isFinite(input.availableSilver)
-        ? Math.max(0, input.availableSilver)
-        : 0
-    if (availableSilver < MING_JI_SWAP_INCENSE_FEE_SILVER) {
-      return { ok: false, reason: 'insufficient_silver_for_swap', silverFeePaid: 0 }
-    }
-    silverFeePaid = MING_JI_SWAP_INCENSE_FEE_SILVER
     state.lastSwapWeekBucket = currentWeek
   }
 

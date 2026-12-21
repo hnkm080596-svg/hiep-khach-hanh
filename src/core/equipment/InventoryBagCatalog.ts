@@ -27,6 +27,7 @@ import {
   type EquipmentRarity,
   type EquipmentSlice,
 } from '../contracts/equipment'
+import { MARKET_MAIL_TTL_MS, type ProfessionEconomySlice } from '../contracts/professionEconomy'
 import type { Layer0BaseStatKey } from '../stats/CompactRealmCaps'
 import { getStorageBagCapacity } from './EquipmentBagPageSystem'
 
@@ -145,7 +146,7 @@ const STATIC_CONSUMABLE_DEFS: Readonly<Record<string, Omit<StorageItemMeta, 'id'
   tieu_hoan_dan: { category: 'pill', quality: 'common', descKey: 'equipment.storage.desc.insight_pill', sourceKey: 'equipment.storage.source.craft', canConsume: true, insightGain: 240 },
   dai_hoan_dan: { category: 'pill', quality: 'rare', descKey: 'equipment.storage.desc.insight_pill', sourceKey: 'equipment.storage.source.craftOrDungeon', canConsume: true, insightGain: 800 },
   thong_mach_dan: { category: 'pill', quality: 'uncommon', descKey: 'equipment.storage.desc.thong_mach_dan', sourceKey: 'equipment.storage.source.craftOrQuest', canConsume: true, usableInCombat: false, insightGain: 320 },
-  bound_cuu_hoa_ngoc_lo_hoan: { category: 'pill', quality: 'epic', descKey: 'equipment.storage.desc.bound_cuu_hoa_ngoc_lo_hoan', sourceKey: 'equipment.storage.source.sect', canConsume: true, usableInCombat: false, cooldownSec: 25 },
+  bound_cuu_hoa_ngoc_lo_hoan: { category: 'pill', quality: 'epic', descKey: 'equipment.storage.desc.bound_cuu_hoa_ngoc_lo_hoan', sourceKey: 'equipment.storage.source.sect', canConsume: true, usableInCombat: true, cooldownSec: 25 },
 }
 
 const ALCHEMY_CONSUMABLE_MAP: ReadonlyMap<string, StorageItemMeta> = new Map(
@@ -380,6 +381,66 @@ export function canAddStorageStack(input: {
   const usedSlots = countStorageTabSlotsUsed(input.equipment, tab)
   const capacity = getStorageBagCapacity(input.equipment)
   return usedSlots + additionalSlots <= capacity
+}
+
+let overflowMailSeq = 1
+
+export function creditMaterialWithStorageGuard(
+  equipment: Pick<EquipmentSlice, 'materials' | 'unlockedStoragePages' | 'unlockedStorageSlots'>,
+  itemId: string,
+  amount: number,
+  overflowTarget?: {
+    readonly economySlice?: ProfessionEconomySlice
+    readonly nowMs?: number
+    readonly recipientId?: string
+  },
+): { readonly addedToBag: number; readonly mailedOverflow: number } {
+  const delta = Math.max(0, Math.floor(Number.isFinite(amount) ? amount : 0))
+  if (!itemId || delta <= 0) return { addedToBag: 0, mailedOverflow: 0 }
+
+  const tab = resolveStorageItemMeta(itemId).tab
+  const rawCurrent = equipment.materials[itemId] ?? 0
+  const currentQty = Math.max(0, Math.floor(Number.isFinite(rawCurrent) ? rawCurrent : 0))
+  const currentStacks = currentQty > 0 ? Math.ceil(currentQty / MAX_STACK_AMOUNT) : 0
+  const roomInCurrentStacks = Math.max(0, currentStacks * MAX_STACK_AMOUNT - currentQty)
+  const usedSlots = countStorageTabSlotsUsed(equipment, tab)
+  const capacity = getStorageBagCapacity(equipment)
+  const freeSlots = Math.max(0, capacity - usedSlots)
+  const maxAddable = roomInCurrentStacks + freeSlots * MAX_STACK_AMOUNT
+  const fitQty = Math.min(delta, maxAddable)
+  const overflowQty = delta - fitQty
+
+  if (fitQty > 0) {
+    equipment.materials[itemId] = currentQty + fitQty
+  }
+  if (overflowQty > 0 && overflowTarget?.economySlice) {
+    const safeNow =
+      typeof overflowTarget.nowMs === 'number' && Number.isFinite(overflowTarget.nowMs) && overflowTarget.nowMs >= 0
+        ? Math.trunc(overflowTarget.nowMs)
+        : 0
+    overflowMailSeq += 1
+    overflowTarget.economySlice.marketMail.push({
+      mailId: `mail_ovf_${safeNow}_${overflowMailSeq}_${itemId}`,
+      recipientId: overflowTarget.recipientId ?? 'local_player',
+      kind: 'expired_return',
+      silverAmount: 0,
+      refundDepositSilver: 0,
+      materialId: itemId,
+      quantity: overflowQty,
+      createdAtMs: safeNow,
+      expiresAtMs: safeNow + MARKET_MAIL_TTL_MS,
+      claimed: false,
+    })
+    return { addedToBag: fitQty, mailedOverflow: overflowQty }
+  }
+  if (overflowQty > 0) {
+    // Headless fallback without economySlice: preserve existing stack if already present, else cap losslessly if space unavailable.
+    if (currentQty > 0) {
+      equipment.materials[itemId] = currentQty + delta
+      return { addedToBag: delta, mailedOverflow: 0 }
+    }
+  }
+  return { addedToBag: fitQty, mailedOverflow: 0 }
 }
 
 export function buildStorageStacksForTab(input: {

@@ -201,10 +201,10 @@ describe('WuxiaAudioBridge', () => {
     expect(STATIC_V3_MARTIAL_SKILLS_BY_ID.get('skill_basic_con_phap')?.combatSkillDef?.audioId).toBe('sfx_staff_sweep')
     expect(STATIC_V3_MARTIAL_SKILLS_BY_ID.get('skill_basic_kiem_phap')?.combatSkillDef?.audioId).toBe('sfx_sword_slash')
     expect(STATIC_V3_MARTIAL_SKILLS_BY_ID.get('skill_basic_am_khi')?.combatSkillDef?.audioId).toBe('sfx_dart_throw')
-    expect(STATIC_V3_MARTIAL_SKILLS_BY_ID.get('skill_basic_tieu_phap')?.combatSkillDef?.audioId).toBe('sfx_guqin_wave')
-    expect(STATIC_V3_MARTIAL_SKILLS_BY_ID.get('skill_gh_huyen_am_tieu_phap')?.combatSkillDef?.audioId).toBe('sfx_guqin_wave')
-    expect(STATIC_V3_MARTIAL_SKILLS_BY_ID.get('skill_gh_that_luat_doan_hon_tieu')?.combatSkillDef?.audioId).toBe('sfx_guqin_wave')
-    expect(STATIC_V3_MARTIAL_SKILLS_BY_ID.get('skill_gh_bich_hai_trieu_sinh_khuc')?.combatSkillDef?.audioId).toBe('sfx_guqin_wave')
+    expect(STATIC_V3_MARTIAL_SKILLS_BY_ID.get('skill_basic_tieu_phap')?.combatSkillDef?.audioId).toBe('sfx_flute_wave')
+    expect(STATIC_V3_MARTIAL_SKILLS_BY_ID.get('skill_gh_huyen_am_tieu_phap')?.combatSkillDef?.audioId).toBe('sfx_flute_wave')
+    expect(STATIC_V3_MARTIAL_SKILLS_BY_ID.get('skill_gh_that_luat_doan_hon_tieu')?.combatSkillDef?.audioId).toBe('sfx_flute_wave')
+    expect(STATIC_V3_MARTIAL_SKILLS_BY_ID.get('skill_gh_bich_hai_trieu_sinh_khuc')?.combatSkillDef?.audioId).toBe('sfx_flute_wave')
     for (const climaxId of [
       'sfx_climax_buddha_palm',
       'sfx_climax_tinh_viem',

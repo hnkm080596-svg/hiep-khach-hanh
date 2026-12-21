@@ -336,7 +336,7 @@ function resolveCongTuongDropTable(congTuongScore: number): {
 } {
   const score = Math.max(0, Math.floor(Number.isFinite(congTuongScore) ? congTuongScore : 0))
   if (score >= 150) return { primary: ['thien_tinh_thiet', 'huyen_thiet_tinh', 'doan_bao_thach'], rareBonus: 'hoa_vi_phoi', baseCount: 7 }
-  if (score >= 100) return { primary: ['huyen_thiet_tinh', 'doan_bao_thach', 'tinh_luyen_thiet', 'huyet_tinh_thach'], rareBonus: 'thien_tinh_thiet', baseCount: 7 }
+  if (score >= 100) return { primary: ['huyen_thiet_tinh', 'doan_bao_thach', 'tinh_luyen_thiet', 'nuoc_toi_thep'], rareBonus: 'thien_tinh_thiet', baseCount: 7 }
   if (score >= 50) return { primary: ['tinh_luyen_thiet', 'go_than', 'quang_sat', 'nuoc_toi_thep'], rareBonus: 'doan_bao_thach', baseCount: 7 }
   return { primary: ['quang_sat', 'than_cui', 'go_tho'], rareBonus: 'tinh_luyen_thiet', baseCount: 6 }
 }

@@ -159,11 +159,12 @@ export function rollOrFetchLocalKyNgoSpawn(input: RollKyNgoSpawnInput): RollKyNg
       return { activeSpawn: slice.activeSpawn, spawnedNow: false, expiredPrevious: false }
     }
     const prevStepId = slice.activeSpawn.stepId
+    const expiredAtMs = Math.min(nowMs, Math.max(0, Math.trunc(slice.activeSpawn.expiresAtMs)))
     slice.activeSpawn = null
-    slice.stepCooldownUntilMs[prevStepId] = nowMs + KY_NGO_STEP_COOLDOWN_MS
+    slice.stepCooldownUntilMs[prevStepId] = expiredAtMs + KY_NGO_STEP_COOLDOWN_MS
     slice.rollNonce += 1
     const cdSeed = fnv1a32(`${userId}:exp:${slice.rollNonce}`)
-    slice.nextRollEligibleAtMs = nowMs + computeNextRollCooldownMs(cdSeed, permanentFuYuan)
+    slice.nextRollEligibleAtMs = expiredAtMs + computeNextRollCooldownMs(cdSeed, permanentFuYuan)
     expiredPrevious = true
   }
 

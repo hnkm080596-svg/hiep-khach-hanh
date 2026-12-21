@@ -97,6 +97,7 @@ describe('Wave 6G UI: LiBaiStoneWallModal, WorldM3Overlays, RelayTravelModal, & 
     expect(c1.className).toBe(c2.className)
     expect(c1.textContent?.toLowerCase()).not.toContain('nguy')
     expect(c2.textContent?.toLowerCase()).not.toContain('10')
+    expect(c2.textContent?.toLowerCase()).not.toContain('50')
 
     // Leave button opens confirm warning instead of closing immediately.
     const leaveBtn = mounted.host.querySelector('[data-testid="ky-ngo-choice-kn_09c_leave_wall"]') as HTMLButtonElement

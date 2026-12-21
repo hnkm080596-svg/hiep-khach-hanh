@@ -43,8 +43,10 @@ export function resolveGenderSafeModularWardrobe(
   rawHairId?: string,
   rawOutfitId?: string,
 ): { readonly hairId: ModularHairId; readonly outfitId: ModularOutfitId } {
-  const hairPrefix = packId === 'vo_mon_nu_dd001' ? 'hair_d' : packId === 'vo_mon_nam_ba026' ? 'hair_b' : ''
-  const outfitPrefix = packId === 'vo_mon_nu_dd001' ? 'outfit_d' : packId === 'vo_mon_nam_ba026' ? 'outfit_b' : ''
+  const isFemalePack = packId.includes('vo_mon_nu') || packId.endsWith('_dd001')
+  const isMalePack = !isFemalePack && (packId.includes('vo_mon_nam') || packId.endsWith('_ba026'))
+  const hairPrefix = isFemalePack ? 'hair_d' : isMalePack ? 'hair_b' : ''
+  const outfitPrefix = isFemalePack ? 'outfit_d' : isMalePack ? 'outfit_b' : ''
   const hairId: ModularHairId =
     rawHairId && hairPrefix && rawHairId.startsWith(hairPrefix) && (MODULAR_HAIR_IDS as readonly string[]).includes(rawHairId)
       ? (rawHairId as ModularHairId)

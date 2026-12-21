@@ -502,7 +502,9 @@ export class Ws3dRig2dAssetStore {
   public getModularSync(id: string): Rig2dLoadedModularBundle | null { return this.modular.getSync(id) }
   public getWeaponSync(id: string): Rig2dLoadedWeaponBundle | null { return this.weapons.getSync(id) }
   public getBustActorSync(id: string): Rig2dLoadedActorBundle | null { return this.bustActors.getSync(id) }
-  public getBustModularSync(id: string): Rig2dLoadedModularBundle | null { return this.bustModular.getSync(id) }
+  public getBustModularSync(id: string): Rig2dLoadedModularBundle | null {
+    return this.bustModular.getSync(id) ?? this.modular.getSync(id)
+  }
   public getBankSync(id: string): Rig2dBankData | null { return this.banks.getSync(id) }
   public getLoadedBundleIds(): readonly string[] { return [...this.actors.cache.keys(), ...this.sheets.cache.keys()] }
 
@@ -651,8 +653,13 @@ export class Ws3dRig2dAssetStore {
 
   public loadBustModular(id: string): Promise<Rig2dLoadedModularBundle | null> {
     return this.bustModular.load(id, () => this.disposed, async () => {
-      const meta = (await this.loadManifest())?.busts[id]
-      if (!meta || meta.kind === 'actor' || this.disposed) return null
+      const manifest = await this.loadManifest()
+      if (!manifest || this.disposed) return null
+      const meta = manifest.busts[id]
+      if (!meta) {
+        return manifest.modular[id] ? this.loadModular(id) : null
+      }
+      if (meta.kind === 'actor' || this.disposed) return null
       const atlasPath = meta.atlas ?? deriveRig2dAtlasPath(meta.part, true)
       const [rawPart, texture] = await Promise.all([this.fetchJson(this.resolveUrl(`assets/ws3d/rig2d/${meta.part}`)), this.tryLoadTex(`assets/ws3d/rig2d/${atlasPath}`)])
       const def = parseRig2dModularPart(rawPart)

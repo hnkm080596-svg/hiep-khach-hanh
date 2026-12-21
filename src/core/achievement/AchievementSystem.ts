@@ -195,7 +195,15 @@ export const WUXIA_ACHIEVEMENTS: readonly WuxiaAchievementDef[] = [
     descriptionKey: 'achievements.ach_combat_slayer.desc',
     targetCount: 10,
     rewards: { silver: 100, combatExp: 260 },
-    getProgress: (c) => c.natalWeaponSlice.telemetry.killsTotal,
+    getProgress: (c) => {
+      let worldKills = 0
+      for (const val of Object.values(c.worldSlice.spawnKillCounts ?? {})) {
+        if (typeof val === 'number' && Number.isFinite(val) && val > 0) {
+          worldKills += Math.trunc(val)
+        }
+      }
+      return Math.max(worldKills, c.natalWeaponSlice?.telemetry?.killsTotal ?? 0)
+    },
   },
 ]
 

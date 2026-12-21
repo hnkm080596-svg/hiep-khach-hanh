@@ -5,6 +5,7 @@
 import type { BodyChaptersV3State } from '../body/BodyMeridiansV3'
 import type { SaveV1SlicesBundle } from '../contracts/saveSlices'
 import { creditSilver } from '../economy/SilverLedger'
+import { creditMaterialWithStorageGuard } from '../equipment/InventoryBagCatalog'
 import { SIX_ARTS_HOMESTEAD_MODULE_ID } from '../homestead/SixArtsHomesteadModule'
 import type { GameKernel } from '../kernel/GameKernel'
 import { gainSixArtExp } from '../six-arts/SixArtsSystem'
@@ -73,8 +74,10 @@ function applySilverAndMaterials(
   if (reward.materials && slices.equipment) {
     for (const [matId, qty] of Object.entries(reward.materials)) {
       if (qty > 0) {
-        slices.equipment.materials[matId] =
-          (slices.equipment.materials[matId] ?? 0) + Math.trunc(qty)
+        creditMaterialWithStorageGuard(slices.equipment, matId, Math.trunc(qty), {
+          economySlice: slices.professionEconomy,
+          nowMs,
+        })
       }
     }
   }
@@ -167,15 +170,21 @@ function creditInsightReward(
 ): number {
   if (!insight || insight <= 0) return 0
   const amount = Math.trunc(insight)
-  slices.player.insightCurrent = Number((slices.player.insightCurrent + amount).toFixed(4))
-  slices.player.totalInsightGained = Number((slices.player.totalInsightGained + amount).toFixed(4))
   if (kernel.hasModule(UNIT_STATS_MODULE_ID)) {
     kernel.dispatchCommand({
       moduleId: UNIT_STATS_MODULE_ID,
       action: 'credit_insight',
       payload: { amount, countTowardTotal: true },
     })
+    const synced = kernel.getDetachedSlice<UnitStatsLayer0State>(UNIT_STATS_MODULE_ID)
+    if (synced) {
+      slices.player.insightCurrent = Number(synced.insightCurrent.toFixed(4))
+      slices.player.totalInsightGained = Number(synced.totalInsightGained.toFixed(4))
+      return amount
+    }
   }
+  slices.player.insightCurrent = Number((slices.player.insightCurrent + amount).toFixed(4))
+  slices.player.totalInsightGained = Number((slices.player.totalInsightGained + amount).toFixed(4))
   return amount
 }
 

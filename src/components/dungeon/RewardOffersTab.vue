@@ -91,8 +91,8 @@ function resolveOfferSlots(offer: PendingBattleRewardOffer): readonly RewardSlot
               v-for="tier in REWARD_CLAIM_TIERS"
               :key="tier"
               :filter-art="false"
-              :gold="tier === 3 && effectiveStamina >= offer.baseStaminaCost * tier"
-              :disabled="effectiveStamina < offer.baseStaminaCost * tier"
+              :gold="tier === 3 && effectiveStamina + 1e-6 >= offer.baseStaminaCost * tier"
+              :disabled="effectiveStamina + 1e-6 < offer.baseStaminaCost * tier"
               :data-testid="`btn-claim-offer-${offer.offerId}-${tier}`"
               @click="emit('action', { kind: 'reward_claim', offerId: offer.offerId, tier })"
             >
