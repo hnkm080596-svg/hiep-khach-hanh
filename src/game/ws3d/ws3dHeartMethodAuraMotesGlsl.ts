@@ -63,7 +63,7 @@ void evalArchetypeMotes(
   }
 
   float speedRate = 0.35;
-  if (arch == 11) speedRate = 0.17;
+  if (arch == 11) speedRate = 0.20;
   else if (arch == 1 || arch == 3 || arch == 5) speedRate = 0.25;
   else if (arch == 6) speedRate = 0.20;
   else if (arch == 10) speedRate = 0.24;
@@ -196,10 +196,23 @@ void evalArchetypeMotes(
         float trailUp = step(d.x, 0.45) * step(abs(bd.y - 1.0), 0.45) * 0.45;
         mVal = max(hitCore, trailUp) * fade * twinkle;
       }
+    } else if (arch == 11) {
+      // #11 Dich Can Kinh (T5 Pinnacle): Sacred 4-point Xa Loi diamond-gold stars & gently swaying golden lotus petals!
+      float breathTwinkle = 0.72 + 0.28 * sin(phase * 10.5 + fi * 1.9);
+      if (mod(fi, 2.0) < 0.5) {
+        float cross3 = max(step(d.x, 0.45) * step(d.y, 1.45), step(d.y, 0.45) * step(d.x, 1.45)) * 0.72;
+        float tips5 = max(step(d.x, 0.45) * step(d.y, 2.45), step(d.y, 0.45) * step(d.x, 2.45)) * (mod(fi, 4.0) < 0.5 ? 0.42 : 0.0);
+        mVal = max(hitCore, max(cross3, tips5)) * fade * breathTwinkle;
+      } else {
+        float swayTilt = sin(phase * 6.28 + fi) >= 0.0 ? 1.0 : -1.0;
+        float petalBody = step(d.x, 0.95) * step(d.y, 1.45) * step(d.x + d.y * 0.65, 1.55) * 0.78;
+        float petalTip = step(abs(bd.x - swayTilt), 0.45) * step(abs(bd.y + 1.0), 0.45) * 0.58;
+        mVal = max(hitCore, max(petalBody, petalTip)) * fade * breathTwinkle;
+      }
     } else if (arch == 14) {
       float softOrb = step(d.x, 0.95) * step(d.y, 0.95) * (1.0 - 0.35 * (d.x + d.y));
       mVal = max(hitCore, softOrb) * fade;
-    } else if ((arch == 3 || arch == 10 || arch == 11 || arch == 12) && mod(fi, 3.0) < 0.5) {
+    } else if ((arch == 3 || arch == 10 || arch == 12) && mod(fi, 3.0) < 0.5) {
       float arms = max(step(d.x, 0.45) * step(d.y, 1.45), step(d.y, 0.45) * step(d.x, 1.45)) * 0.60;
       mVal = max(hitCore, arms) * fade * (0.76 + 0.24 * sin(phase * 12.56 + fi));
     } else {
@@ -367,68 +380,16 @@ bool evalTier1To3OuterArchetype(
     return true;
   }
 
-  // #3 (T3 Shaolin) KIM CHUNG TRAO: Clean C1-Continuous 2D SDF Golden Bell Shield (zero top horizontal bar, zero square finial)!
+  // #3 (T3 Shaolin) KIM CHUNG TRAO: Subtle warm NOSTRA Shaolin golden body backlight + floating chime sparks inside the true 3D Dai Hong Chung mesh!
+  // (The 3D revolved temple bell itself is rendered in real 3D world space by Ws3dKimChungBell3d at renderOrder 17 BackSide + 19 FrontSide!)
   if (arch == 3) {
-    float bellTop = mix(1.56, 1.24, uResting01);
-    float domeCy = mix(1.00, 0.78, uResting01);
-    float domeRy = max(0.25, bellTop - domeCy);
-    float scaleE = mix(0.86, 1.0, emerge01);
-    float domeRx = 0.44 * scaleE;
-    float skirtSpan = max(0.30, domeCy - 0.04);
-    float skirtT = clamp((domeCy - pm.y) / skirtSpan, 0.0, 1.15);
-    float bellHalfW = domeRx + (0.045 * min(1.0, skirtT) + 0.135 * pow(clamp((skirtT - 0.52) / 0.48, 0.0, 1.0), 1.85)) * scaleE;
+    float innerBellQi = smoothstep(0.045, 0.46, haloSum) * (0.84 + 0.16 * qiWave) * bodyVertical * emerge01;
+    vec3 bronzeAmber = vec3(0.80, 0.50, 0.10);
+    vec3 buddhaGold = vec3(1.0, 0.82, 0.28);
+    vec3 ivoryGold = vec3(1.0, 0.97, 0.78);
 
-    float xMouth = clamp(abs(pm.x) / max(0.10, bellHalfW), 0.0, 1.0);
-    float botMouthY = 0.05 - 0.052 * sqrt(max(0.0, 1.0 - xMouth * xMouth));
-
-    // True unmasked 2D Euclidean distance to the smooth elliptical dome arch and flared skirt walls:
-    vec2 qDome = vec2(pm.x / max(0.08, domeRx), (pm.y - domeCy) / domeRy);
-    float qLen = length(qDome);
-    float dDome = abs(qLen - 1.0) / max(0.5, length(vec2(qDome.x / max(0.08, domeRx), qDome.y / domeRy)));
-    float dWall = abs(abs(pm.x) - bellHalfW);
-    float dMouth = abs(pm.y - botMouthY);
-
-    bool inDome = (pm.y > domeCy) && (qLen <= 1.0);
-    bool inSkirt = (pm.y <= domeCy) && (pm.y >= botMouthY) && (abs(pm.x) <= bellHalfW);
-    bool insideBell = inDome || inSkirt;
-
-    float shellOutsideDist = (pm.y > domeCy)
-      ? max(0.0, (qLen - 1.0) * domeRx)
-      : max(max(0.0, abs(pm.x) - bellHalfW), max(0.0, botMouthY - pm.y));
-    float outsideBloom = smoothstep(0.17, 0.0, shellOutsideDist) * smoothstep(-0.08, 0.06, pm.y) * 0.28 * emerge01;
-
-    vec3 bronzeAmber = vec3(0.76, 0.46, 0.08);
-    vec3 buddhaGold = vec3(1.0, 0.82, 0.26);
-    vec3 ivoryGold = vec3(1.0, 0.97, 0.76);
-
-    outRgb = bronzeAmber * outsideBloom;
-    outAlpha = outsideBloom * 0.42;
-
-    if (insideBell) {
-      float radialRatio = (pm.y > domeCy) ? clamp(qLen, 0.0, 1.0) : clamp(abs(pm.x) / max(0.10, bellHalfW), 0.0, 1.0);
-      float fresnel = pow(radialRatio, 2.35);
-      float acousticShimmer = 0.82 + 0.18 * sin(pm.y * 19.0 + tStep * 4.8);
-      float shellStrength = fresnel * 0.80 * acousticShimmer;
-      float bandMid = step(0.38, shellStrength);
-      float bandRim = step(0.68, shellStrength);
-      float fillLum = 0.11 + 0.28 * bandMid + 0.26 * bandRim;
-      vec3 fillCol = bandRim > 0.5 ? ivoryGold : (bandMid > 0.5 ? buddhaGold : bronzeAmber);
-      outRgb = max(outRgb, fillCol * (fillLum * (0.88 + 0.18 * activeState01 + 0.22 * uPulse01)));
-      outAlpha = max(outAlpha, 0.07 + 0.17 * bandMid + 0.18 * bandRim);
-    }
-
-    float archRim = (pm.y > domeCy)
-      ? step(dDome, 0.023)
-      : (step(dWall, 0.023) * step(botMouthY, pm.y));
-    float mouthRim = step(dMouth, 0.021) * step(abs(pm.x), bellHalfW + 0.015);
-    float waistRing = insideBell ? (step(abs(pm.y - (botMouthY + 0.16)), 0.012) * 0.55) : 0.0;
-    float crispContour = max(max(archRim, mouthRim), waistRing);
-
-    if (crispContour > 0.4) {
-      float rimScale = crispContour > 0.8 ? 1.0 : 0.72;
-      outRgb = max(outRgb, mix(buddhaGold, ivoryGold, 0.55 + 0.40 * uPulse01) * ((0.84 + 0.08 * lumBoost) * rimScale));
-      outAlpha = max(outAlpha, 0.50 * rimScale);
-    }
+    outRgb = mix(bronzeAmber, buddhaGold, 0.45) * (innerBellQi * 0.28);
+    outAlpha = innerBellQi * 0.13;
     if (moteSpark > 0.05) {
       outRgb = max(outRgb, ivoryGold * (0.88 * moteSpark));
       outAlpha = max(outAlpha, 0.54 * moteSpark);

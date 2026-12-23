@@ -159,8 +159,7 @@ void main() {
   if (arch == 1 || arch == 3) moteCountF = 10.0;
   else if (arch == 2) moteCountF = 8.0;
   else if (arch == 4 || arch == 5 || arch == 7 || arch == 8 || arch == 10 || arch == 15) moteCountF = 12.0;
-  else if (arch == 6) moteCountF = 14.0;
-  else if (arch == 11) moteCountF = 9.0;
+  else if (arch == 6 || arch == 11) moteCountF = 14.0;
   else if (arch == 13) moteCountF = 16.0;
   else if (arch == 14) moteCountF = 6.0;
 
@@ -217,8 +216,9 @@ void main() {
       frontFx = max(frontFx, pearl);
       inCol = mix(vec3(0.24, 0.92, 0.82), vec3(1.0, 0.82, 0.34), pearl > frontFx * 0.8 ? 0.85 : 0.35);
     } else if (arch == 3) {
-      frontFx = deepInterior * (0.09 + 0.06 * sin(pm.y * 20.0 + tStep * 5.0)) * smoothstep(0.05, 0.20, pm.y);
-      inCol = vec3(1.0, 0.86, 0.34);
+      // Gentle Shaolin golden inner chest warmth while true 3D Dai Hong Chung mesh wraps around hero:
+      frontFx = max(frontFx * 0.60, torsoMask * 0.11);
+      inCol = vec3(1.0, 0.86, 0.36);
     } else if (arch == 6) {
       inCol = vec3(0.68, 0.92, 1.0);
       frontFx = max(frontFx, torsoMask * 0.15);
@@ -237,13 +237,13 @@ void main() {
       frontFx = max(frontFx, soulHeart);
       inCol = vec3(1.0, 0.84, 0.48);
     } else if (arch == 11) {
-      // Gentle meditative Zen warmth inside chest (zero flashing scan sweep):
-      frontFx = max(frontFx * 0.65, torsoMask * (0.10 + 0.04 * breath01));
-      inCol = vec3(0.98, 0.88, 0.56);
+      // Serene Tier-5 Bodhi heart warmth pulsing softly inside chest:
+      frontFx = max(frontFx * 0.70, torsoMask * (0.14 + 0.05 * breath01));
+      inCol = vec3(0.99, 0.90, 0.60);
     } else if (arch == 13) {
-      // Keep character sprite crisp with subtle starlight accent (zero hazy face/lower-body wash):
-      frontFx *= 0.55;
-      inCol = vec3(0.84, 0.93, 1.0);
+      // Pure downward starlight kiss on top of head/shoulders only (zero upward fire, zero lower blur):
+      frontFx = deepInterior * smoothstep(0.66, 0.96, h01) * 0.08;
+      inCol = vec3(0.88, 0.95, 1.0);
     } else if (arch == 14) {
       inCol = vec3(0.38, 0.82, 0.96);
     }

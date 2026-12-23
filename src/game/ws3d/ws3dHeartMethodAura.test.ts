@@ -93,21 +93,22 @@ describe('ws3dHeartMethodAura', () => {
       'uPropSide',
       'localSubPx',
       'evalCuuDuongBlazingFire',
-      'bellHalfW',
-      'dDome',
-      'botMouthY',
+      'innerBellQi',
       'frostPlume',
       'slashEdge',
+      'marbledField',
+      'confluence',
       'yangPol',
       'softColumn',
       'downShimmer',
-      'astralMid',
-      'zenHalo',
+      'starRim',
+      'lotusMandala',
+      'dharmaRibbon',
       'spiralArm',
     ]) {
       expect(mat.fragmentShader).toContain(token)
     }
-    for (const banned of ['finialRim', 'swordFilament', 'silverTendril', 'goldArc']) {
+    for (const banned of ['finialRim', 'swordFilament', 'silverTendril', 'goldArc', 'astralSculpt', 'bellHalfW']) {
       expect(mat.fragmentShader).not.toContain(banned)
     }
 
@@ -261,6 +262,27 @@ describe('ws3dHeartMethodAura', () => {
       expect(mat.uniforms.uStack01!.value).toBeCloseTo(0.65, 3)
       expect(mat.uniforms.uFusion01!.value).toBe(isBacMinh ? 1 : 0)
       expect(mat.uniforms.uPulse01!.value).toBe(0)
+
+      const groundMat = ctrl.getGroundSealMaterial()
+      if (scrollId === 'vo_dang_thai_cuc_than_cong') {
+        expect(ctrl.getLastGroundDiameterM()).toBeCloseTo(1.32, 2)
+        expect(groundMat.uniforms.uMode!.value).toBe(1)
+        expect((groundMat.uniforms.uOuterYaw!.value as number) * (groundMat.uniforms.uInnerYaw!.value as number)).toBeLessThan(0)
+      } else if (scrollId === 'thieu_lam_dich_can_kinh') {
+        expect(ctrl.getLastGroundDiameterM()).toBeCloseTo(1.36, 2)
+        expect(groundMat.uniforms.uMode!.value).toBe(2)
+        expect((groundMat.uniforms.uOuterYaw!.value as number) * (groundMat.uniforms.uInnerYaw!.value as number)).toBeLessThan(0)
+      } else {
+        expect(ctrl.getLastGroundDiameterM()).toBe(0)
+      }
+
+      if (scrollId === 'thieu_lam_kim_chung_trao') {
+        expect(ctrl.isKimChungBell3dActive()).toBe(true)
+        expect(ctrl.getKimChungBell3dMaterial()?.fragmentShader).toContain('sutraGlyph')
+        expect(ctrl.getKimChungBell3dMaterial()?.fragmentShader).toContain('studMasks')
+      } else {
+        expect(ctrl.isKimChungBell3dActive()).toBe(false)
+      }
     }
 
     dummyTex.dispose()

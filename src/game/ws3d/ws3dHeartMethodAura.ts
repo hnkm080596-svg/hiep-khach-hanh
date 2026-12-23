@@ -10,7 +10,9 @@ import {
   createHeartFlowSealShaderMaterial,
   createHeartSpriteAuraGeometry,
 } from './ws3dHeartMethodAuraFlowShaders'
+import { resolveHeartGroundSealMode, Ws3dHeartMethodGroundSeal } from './ws3dHeartMethodGroundSeal'
 import { resolveHeartMethodAuraSpec, type HeartMethodAuraSpec } from './ws3dHeartMethodAuraSpecs'
+import { Ws3dKimChungBell3d } from './ws3dKimChungBell3d'
 import type { HeroSilhouetteBounds, HeroSpriteFrameAuraBinding } from './ws3dTravelRespawnParticles'
 
 const NOOP_RAYCAST = (): void => undefined
@@ -55,6 +57,8 @@ export class Ws3dHeartMethodAuraController {
   private readonly uvAttr: THREE.BufferAttribute
   private readonly auraMat: THREE.ShaderMaterial
   private readonly spriteAuraMesh: THREE.Mesh
+  private readonly groundSeal: Ws3dHeartMethodGroundSeal
+  private readonly kimChungBell3d: Ws3dKimChungBell3d
 
   private activeSpec: HeartMethodAuraSpec | null = null
   private lastPulseSeq = 0
@@ -89,6 +93,8 @@ export class Ws3dHeartMethodAuraController {
     this.spriteAuraMesh.raycast = NOOP_RAYCAST
     this.spriteAuraMesh.rotation.order = 'YXZ'
     this.root.add(this.spriteAuraMesh)
+    this.groundSeal = new Ws3dHeartMethodGroundSeal(fallback, assetBank.getAssetCache())
+    this.kimChungBell3d = new Ws3dKimChungBell3d()
   }
 
   public update(input: Ws3dHeartMethodAuraSyncInput): void {
@@ -99,31 +105,11 @@ export class Ws3dHeartMethodAuraController {
     const rawSpec = resolveHeartMethodAuraSpec(input.aura?.scrollId)
     const nextSpec = rawSpec && rawSpec.designed ? rawSpec : null
     const active = input.alive && !input.vanished && nextSpec !== null
-
-    if (nextSpec) {
-      if (this.activeSpec?.scrollId !== nextSpec.scrollId) {
-        this.activeSpec = nextSpec
-        this.lastPulseSeq = input.aura?.reactivePulseSeq ?? 0
-        this.pulseRemainingSec = 0
-      } else if ((input.aura?.reactivePulseSeq ?? 0) > this.lastPulseSeq) {
-        this.lastPulseSeq = input.aura?.reactivePulseSeq ?? 0
-        this.pulseRemainingSec = PULSE_DURATION_SEC
-      }
-    }
-
-    this.pulseRemainingSec = Math.max(0, this.pulseRemainingSec - dt)
+    this.advancePulseState(nextSpec, input.aura?.reactivePulseSeq ?? 0, dt)
     this.fade01 = active ? Math.min(1, this.fade01 + dt * 3.6) : Math.max(0, this.fade01 - dt * 5.0)
 
     if ((!active && this.fade01 <= 0.005) || !this.activeSpec) {
-      this.root.visible = false
-      this.spriteAuraMesh.visible = false
-      this.activeSpec = null
-      this.currentOpacity = 0
-      this.lastPulseSeq = 0
-      this.lastSpriteBound = false
-      this.lastFusionActive = Boolean(input.fusionActive && rawSpec?.scrollId === 'giang_ho_bac_minh_than_cong')
-      this.lastWidthM = 0
-      this.lastHeightM = 0
+      this.resetInactiveState(input, rawSpec, dt)
       return
     }
 
@@ -148,6 +134,55 @@ export class Ws3dHeartMethodAuraController {
       this.lastSpriteBound = false
     }
 
+    this.applyAuraUniforms(spec, stack01, reactive01, pulse01, input.isResting)
+    this.syncAuxiliaryLayers(input, spec, sf, dt, pulse01, reactive01)
+  }
+
+  private advancePulseState(nextSpec: HeartMethodAuraSpec | null, pulseSeq: number, dt: number): void {
+    if (nextSpec) {
+      if (this.activeSpec?.scrollId !== nextSpec.scrollId) {
+        this.activeSpec = nextSpec
+        this.lastPulseSeq = pulseSeq
+        this.pulseRemainingSec = 0
+      } else if (pulseSeq > this.lastPulseSeq) {
+        this.lastPulseSeq = pulseSeq
+        this.pulseRemainingSec = PULSE_DURATION_SEC
+      }
+    }
+    this.pulseRemainingSec = Math.max(0, this.pulseRemainingSec - dt)
+  }
+
+  private resetInactiveState(
+    input: Ws3dHeartMethodAuraSyncInput,
+    rawSpec: HeartMethodAuraSpec | null,
+    dt: number,
+  ): void {
+    this.root.visible = false
+    this.spriteAuraMesh.visible = false
+    this.groundSeal.sync({
+      parentGroup: this.root, mode: 0, elapsedSec: this.elapsedSec, opacity: 0,
+      heroWx: input.heroWx, heroFootY: input.heroY, heroWz: input.heroWz, rootWorldY: this.root.position.y,
+    })
+    this.kimChungBell3d.sync({
+      parentGroup: this.root, active: false, dtSec: dt, elapsedSec: this.elapsedSec, opacity: 0,
+      pulse01: 0, reactive01: 0, isResting: input.isResting, footWorldY: input.heroY, rootWorldY: this.root.position.y,
+    })
+    this.activeSpec = null
+    this.currentOpacity = 0
+    this.lastPulseSeq = 0
+    this.lastSpriteBound = false
+    this.lastFusionActive = Boolean(input.fusionActive && rawSpec?.scrollId === 'giang_ho_bac_minh_than_cong')
+    this.lastWidthM = 0
+    this.lastHeightM = 0
+  }
+
+  private applyAuraUniforms(
+    spec: HeartMethodAuraSpec,
+    stack01: number,
+    reactive01: number,
+    pulse01: number,
+    isResting: boolean,
+  ): void {
     this.auraMat.uniforms.uTime!.value = this.elapsedSec
     this.auraMat.uniforms.uOpacity!.value = this.currentOpacity
     this.auraMat.uniforms.uTier!.value = spec.tier
@@ -155,12 +190,45 @@ export class Ws3dHeartMethodAuraController {
     this.auraMat.uniforms.uFusion01!.value = this.lastFusionActive ? 1 : 0
     this.auraMat.uniforms.uReactive01!.value = reactive01
     this.auraMat.uniforms.uPulse01!.value = pulse01
-    this.auraMat.uniforms.uResting01!.value = input.isResting ? 1 : 0
+    this.auraMat.uniforms.uResting01!.value = isResting ? 1 : 0
     this.auraMat.uniforms.uArchetype!.value = spec.shroudArchetype
     ;(this.auraMat.uniforms.uInkColor!.value as THREE.Color).setHex(spec.inkHex)
     ;(this.auraMat.uniforms.uPrimaryColor!.value as THREE.Color).setHex(spec.primaryHex)
     ;(this.auraMat.uniforms.uAccentColor!.value as THREE.Color).setHex(spec.accentHex)
     ;(this.auraMat.uniforms.uReactiveColor!.value as THREE.Color).setHex(spec.reactiveHex)
+  }
+
+  private syncAuxiliaryLayers(
+    input: Ws3dHeartMethodAuraSyncInput,
+    spec: HeartMethodAuraSpec,
+    sf: HeroSpriteFrameAuraBinding | undefined,
+    dt: number,
+    pulse01: number,
+    reactive01: number,
+  ): void {
+    this.groundSeal.sync({
+      parentGroup: this.root,
+      mode: resolveHeartGroundSealMode(spec.scrollId),
+      elapsedSec: this.elapsedSec,
+      opacity: this.currentOpacity,
+      heroWx: sf ? sf.worldX : input.heroWx,
+      heroFootY: input.heroY,
+      heroWz: sf ? sf.worldZ : input.heroWz,
+      rootWorldY: this.root.position.y,
+      groundHeightFn: input.groundHeightFn,
+    })
+    this.kimChungBell3d.sync({
+      parentGroup: this.root,
+      active: spec.scrollId === 'thieu_lam_kim_chung_trao',
+      dtSec: dt,
+      elapsedSec: this.elapsedSec,
+      opacity: this.currentOpacity,
+      pulse01,
+      reactive01,
+      isResting: input.isResting,
+      footWorldY: Number.isFinite(input.heroY) ? input.heroY : this.root.position.y,
+      rootWorldY: this.root.position.y,
+    })
   }
 
   private syncToHeroSpriteFrame(sf: HeroSpriteFrameAuraBinding, isResting: boolean): void {
@@ -247,7 +315,7 @@ export class Ws3dHeartMethodAuraController {
   }
 
   public invalidateGroundCache(): void {
-    // Sprite-clinging aura owns zero ground vertices.
+    this.groundSeal.invalidateCache()
   }
 
   public isActive(): boolean { return this.root.visible && this.fade01 > 0.01 }
@@ -256,8 +324,10 @@ export class Ws3dHeartMethodAuraController {
   public getActiveArchetype(): number | null { return this.isActive() ? (this.activeSpec?.shroudArchetype ?? null) : null }
   public getSpriteAuraMaterial(): THREE.ShaderMaterial { return this.auraMat }
   public getBodyShroudMaterial(): THREE.ShaderMaterial { return this.auraMat }
-  public getGroundSealMaterial(): THREE.ShaderMaterial { return this.auraMat }
-  public getLastGroundDiameterM(): number { return 0 }
+  public getGroundSealMaterial(): THREE.ShaderMaterial { return this.groundSeal.material }
+  public getLastGroundDiameterM(): number { return this.groundSeal.getLastDiameterM() }
+  public isKimChungBell3dActive(): boolean { return this.kimChungBell3d.isActive() }
+  public getKimChungBell3dMaterial(): THREE.ShaderMaterial | null { return this.kimChungBell3d.getFrontMaterial() }
   public getBodyShroudDimensionsM(): { readonly widthM: number; readonly heightM: number } {
     return { widthM: this.lastWidthM, heightM: this.lastHeightM }
   }
@@ -278,6 +348,8 @@ export class Ws3dHeartMethodAuraController {
     this.disposed = true
     this.auraGeo.dispose()
     this.auraMat.dispose()
+    this.groundSeal.dispose()
+    this.kimChungBell3d.dispose()
     this.spriteAuraMesh.parent?.remove(this.spriteAuraMesh)
     this.root.parent?.remove(this.root)
   }
