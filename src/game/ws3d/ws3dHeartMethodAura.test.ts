@@ -467,6 +467,61 @@ describe('ws3dHeartMethodAura', () => {
     const hExhale = updateAtTopY(1.4588)
     expect(hInhale).toBeCloseTo(hExhale, 6)
 
+    // Simulate 8-frame walk/run stride where silhouetteBottomY lifts 0..2px and spriteFrame.worldY texel-snaps:
+    // Kim Chung Bell 3D world Y and XZ must stay 100% smooth without vertical bobbing!
+    const footLifts = [0, 0.0456, 0.0912, 0.0456, 0, 0.0456, 0.0912, 0]
+    const texelJitters = [0, 0.0456, -0.0228, 0.0456, -0.0456, 0.0228, 0.0456, 0]
+    for (let i = 0; i < footLifts.length; i += 1) {
+      const lift = footLifts[i]!
+      const jit = texelJitters[i]!
+      const smoothX = 12 + i * 0.18
+      ctrl.update({
+        dtSec: 0.05,
+        heroWx: smoothX + jit,
+        heroY: 0.5 + lift,
+        heroWz: -3 - jit,
+        smoothHeroWx: smoothX,
+        smoothHeroWz: -3,
+        heroGroundY: 0.5,
+        camYawRad: 0.3,
+        aura: { scrollId: 'thieu_lam_kim_chung_trao', tier: 3, reactiveIntensity01: 0.2, reactivePulseSeq: 1, stackRatio01: 0 },
+        inCombat: false,
+        isResting: false,
+        alive: true,
+        vanished: false,
+        heroSilhouetteBounds: {
+          bottomY: lift,
+          topY: 1.5044,
+          widthM: 0.912,
+          spriteFrame: {
+            texture: dummyTex,
+            atlasWidthPx: 1024,
+            atlasHeightPx: 1144,
+            u0: 0.1,
+            v0: 0.1,
+            u1: 0.1 + 20 / 1024,
+            v1: 0.1 + 33 / 1144,
+            x0: -0.456,
+            y0: lift,
+            x1: 0.456,
+            y1: 1.5044,
+            texelM: 0.0456,
+            worldX: smoothX + jit,
+            worldY: 0.5 + jit,
+            worldZ: -3 - jit,
+            rotX: -RIG2D_WORLD_ELEV_RAD,
+            rotY: 0.3,
+          },
+        },
+      })
+      const bellGroup = ctrl.root.children.find((c) => c.name === 'WS3D_KimChungBell3dGroup')!
+      expect(bellGroup).toBeDefined()
+      expect(ctrl.getKimChungBell3dWorldY()).toBeCloseTo(0.5, 6)
+      expect(ctrl.root.position.y + bellGroup.position.y).toBeCloseTo(0.5, 6)
+      expect(ctrl.root.position.x + bellGroup.position.x).toBeCloseTo(smoothX, 6)
+      expect(ctrl.root.position.z + bellGroup.position.z).toBeCloseTo(-3, 6)
+    }
+
     dummyTex.dispose()
     ctrl.dispose()
     bank.dispose()

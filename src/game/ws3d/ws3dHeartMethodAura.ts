@@ -33,6 +33,9 @@ export interface Ws3dHeartMethodAuraSyncInput {
   readonly isResting: boolean
   readonly alive: boolean
   readonly vanished: boolean
+  readonly smoothHeroWx?: number
+  readonly smoothHeroWz?: number
+  readonly heroGroundY?: number
   readonly pixelSnap?: boolean
   readonly fusionActive?: boolean
   readonly fusionYawRad?: number
@@ -159,13 +162,15 @@ export class Ws3dHeartMethodAuraController {
   ): void {
     this.root.visible = false
     this.spriteAuraMesh.visible = false
+    const rx = this.root.position.x, ry = this.root.position.y, rz = this.root.position.z
     this.groundSeal.sync({
       parentGroup: this.root, mode: 0, elapsedSec: this.elapsedSec, opacity: 0,
-      heroWx: input.heroWx, heroFootY: input.heroY, heroWz: input.heroWz, rootWorldY: this.root.position.y,
+      heroWx: input.heroWx, heroFootY: input.heroY, heroWz: input.heroWz, rootWorldX: rx, rootWorldY: ry, rootWorldZ: rz,
     })
     this.kimChungBell3d.sync({
-      parentGroup: this.root, active: false, dtSec: dt, elapsedSec: this.elapsedSec, opacity: 0,
-      pulse01: 0, reactive01: 0, isResting: input.isResting, footWorldY: input.heroY, rootWorldY: this.root.position.y,
+      parentGroup: this.root, active: false, dtSec: dt, elapsedSec: this.elapsedSec, opacity: 0, fade01: 0,
+      pulse01: 0, reactive01: 0, isResting: input.isResting, heroWx: input.heroWx, heroWz: input.heroWz,
+      footWorldY: input.heroY, rootWorldX: rx, rootWorldY: ry, rootWorldZ: rz,
     })
     this.activeSpec = null
     this.currentOpacity = 0
@@ -198,6 +203,22 @@ export class Ws3dHeartMethodAuraController {
     ;(this.auraMat.uniforms.uReactiveColor!.value as THREE.Color).setHex(spec.reactiveHex)
   }
 
+  private resolveSmoothHeroAnchor(input: Ws3dHeartMethodAuraSyncInput, sf: HeroSpriteFrameAuraBinding | undefined): {
+    readonly wx: number
+    readonly wz: number
+    readonly cleanFootY: number
+  } {
+    const wx = input.smoothHeroWx !== undefined && Number.isFinite(input.smoothHeroWx)
+      ? input.smoothHeroWx
+      : (sf ? sf.worldX : input.heroWx)
+    const wz = input.smoothHeroWz !== undefined && Number.isFinite(input.smoothHeroWz)
+      ? input.smoothHeroWz
+      : (sf ? sf.worldZ : input.heroWz)
+    const baseFootY = Number.isFinite(input.heroY) ? input.heroY : this.root.position.y
+    const walkFootLiftM = Math.max(0, input.heroSilhouetteBounds?.bottomY ?? 0)
+    return { wx, wz, cleanFootY: baseFootY - walkFootLiftM }
+  }
+
   private syncAuxiliaryLayers(
     input: Ws3dHeartMethodAuraSyncInput,
     spec: HeartMethodAuraSpec,
@@ -206,15 +227,19 @@ export class Ws3dHeartMethodAuraController {
     pulse01: number,
     reactive01: number,
   ): void {
+    const anchor = this.resolveSmoothHeroAnchor(input, sf)
+    const rx = this.root.position.x, ry = this.root.position.y, rz = this.root.position.z
     this.groundSeal.sync({
       parentGroup: this.root,
       mode: resolveHeartGroundSealMode(spec.scrollId),
       elapsedSec: this.elapsedSec,
       opacity: this.currentOpacity,
-      heroWx: sf ? sf.worldX : input.heroWx,
-      heroFootY: input.heroY,
-      heroWz: sf ? sf.worldZ : input.heroWz,
-      rootWorldY: this.root.position.y,
+      heroWx: anchor.wx,
+      heroFootY: anchor.cleanFootY,
+      heroWz: anchor.wz,
+      rootWorldX: rx,
+      rootWorldY: ry,
+      rootWorldZ: rz,
       groundHeightFn: input.groundHeightFn,
     })
     this.kimChungBell3d.sync({
@@ -223,11 +248,17 @@ export class Ws3dHeartMethodAuraController {
       dtSec: dt,
       elapsedSec: this.elapsedSec,
       opacity: this.currentOpacity,
+      fade01: this.fade01,
       pulse01,
       reactive01,
       isResting: input.isResting,
-      footWorldY: Number.isFinite(input.heroY) ? input.heroY : this.root.position.y,
-      rootWorldY: this.root.position.y,
+      heroWx: anchor.wx,
+      heroWz: anchor.wz,
+      footWorldY: anchor.cleanFootY,
+      groundWorldY: input.heroGroundY,
+      rootWorldX: rx,
+      rootWorldY: ry,
+      rootWorldZ: rz,
     })
   }
 
@@ -328,6 +359,7 @@ export class Ws3dHeartMethodAuraController {
   public getLastGroundDiameterM(): number { return this.groundSeal.getLastDiameterM() }
   public isKimChungBell3dActive(): boolean { return this.kimChungBell3d.isActive() }
   public getKimChungBell3dMaterial(): THREE.ShaderMaterial | null { return this.kimChungBell3d.getFrontMaterial() }
+  public getKimChungBell3dWorldY(): number { return this.kimChungBell3d.getSmoothWorldY() }
   public getBodyShroudDimensionsM(): { readonly widthM: number; readonly heightM: number } {
     return { widthM: this.lastWidthM, heightM: this.lastHeightM }
   }

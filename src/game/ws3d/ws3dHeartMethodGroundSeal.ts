@@ -350,7 +350,9 @@ export class Ws3dHeartMethodGroundSeal {
     readonly heroWx: number
     readonly heroFootY: number
     readonly heroWz: number
+    readonly rootWorldX: number
     readonly rootWorldY: number
+    readonly rootWorldZ: number
     readonly groundHeightFn?: (wx: number, wz: number) => number
   }): void {
     if (this.disposed) return
@@ -388,7 +390,7 @@ export class Ws3dHeartMethodGroundSeal {
       this.lastMode = input.mode
     }
 
-    this.mesh.position.set(0, footY - input.rootWorldY, 0)
+    this.mesh.position.set(input.heroWx - input.rootWorldX, footY - input.rootWorldY, input.heroWz - input.rootWorldZ)
     this.mesh.visible = true
     this.applyModeUniforms(input.mode, input.elapsedSec, input.opacity)
   }

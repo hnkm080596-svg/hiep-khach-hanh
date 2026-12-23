@@ -275,6 +275,7 @@ export class Ws3dKimChungBell3d {
   private backMesh: THREE.Mesh | null = null
   private frontMesh: THREE.Mesh | null = null
   private heightScale = 1
+  private smoothWorldY = Number.NaN
   private disposed = false
 
   constructor() {
@@ -335,22 +336,45 @@ export class Ws3dKimChungBell3d {
     return this.frontMat
   }
 
+  public getSmoothWorldY(): number {
+    return this.smoothWorldY
+  }
+
+  private resolveSmoothBellY(cleanFootY: number, groundWorldY: number | undefined, dtSec: number): number {
+    const hasGround = groundWorldY !== undefined && Number.isFinite(groundWorldY)
+    const targetY = hasGround && Math.abs(cleanFootY - groundWorldY) <= 0.14 ? groundWorldY : cleanFootY
+    if (!Number.isFinite(this.smoothWorldY) || Math.abs(targetY - this.smoothWorldY) > 1.5) {
+      this.smoothWorldY = targetY
+      return targetY
+    }
+    const alpha = dtSec > 0 ? Math.min(1, Math.max(0.14, dtSec * 16)) : 1
+    this.smoothWorldY += (targetY - this.smoothWorldY) * alpha
+    return this.smoothWorldY
+  }
+
   public sync(input: {
     readonly parentGroup: THREE.Group
     readonly active: boolean
     readonly dtSec: number
     readonly elapsedSec: number
     readonly opacity: number
+    readonly fade01: number
     readonly pulse01: number
     readonly reactive01: number
     readonly isResting: boolean
+    readonly heroWx: number
+    readonly heroWz: number
     readonly footWorldY: number
+    readonly groundWorldY?: number
+    readonly rootWorldX: number
     readonly rootWorldY: number
+    readonly rootWorldZ: number
   }): void {
     if (this.disposed) return
     if (!input.active || input.opacity <= 0.01) {
       this.group.visible = false
       if (this.group.parent) this.group.parent.remove(this.group)
+      this.smoothWorldY = Number.NaN
       return
     }
 
@@ -358,14 +382,15 @@ export class Ws3dKimChungBell3d {
     if (!this.group.parent) input.parentGroup.add(this.group)
 
     const targetScaleY = input.isResting ? 0.80 : 1.0
-    const lerpT = Math.min(1, input.dtSec * 8.0)
-    this.heightScale += (targetScaleY - this.heightScale) * (lerpT > 0 ? lerpT : 1)
+    const lerpT = input.dtSec > 0 ? Math.min(1, input.dtSec * 8.0) : 1
+    this.heightScale += (targetScaleY - this.heightScale) * lerpT
 
-    const emerge01 = Math.min(1, Math.max(0, input.opacity / 0.82))
-    const radialScale = 0.90 + 0.10 * emerge01
-    this.group.position.set(0, input.footWorldY - input.rootWorldY, 0)
-    this.group.scale.set(radialScale, this.heightScale * (0.92 + 0.08 * emerge01), radialScale)
-    // Slow majestic 3D revolution so ribs, Nhu Dinh studs, scalloped mouth, and Sanskrit runes orbit around hero:
+    const bellY = this.resolveSmoothBellY(input.footWorldY, input.groundWorldY, input.dtSec)
+    const emerge01 = Math.min(1, Math.max(0, input.fade01))
+    const radialScale = 0.92 + 0.08 * emerge01
+    // Cancel parent root's texel-snapped sprite position so the 3D bell glides smoothly at (heroWx, bellY, heroWz):
+    this.group.position.set(input.heroWx - input.rootWorldX, bellY - input.rootWorldY, input.heroWz - input.rootWorldZ)
+    this.group.scale.set(radialScale, this.heightScale * (0.94 + 0.06 * emerge01), radialScale)
     this.group.rotation.set(0, input.elapsedSec * 0.28, 0)
     this.group.visible = true
 

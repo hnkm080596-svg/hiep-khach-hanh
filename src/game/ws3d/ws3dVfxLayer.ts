@@ -372,7 +372,7 @@ export class Ws3dVfxLayer {
       this.debuffVisuals.syncEnemies(options.activeEnemies, this.coordMapper, this.groundHeightFn, dt, undefined, yawAngle)
       this.bossTelegraph.syncActiveEnemies(options.activeEnemies)
     }
-    this.stepSectControllers(dt, yawAngle, options)
+    this.stepSectControllers(dt, yawAngle, options, heroW.wx, heroW.wz)
     if (this.bossTelegraph.getActiveCount() > 0) this.bossTelegraph.update(dt)
     if (this.bossKit.getActiveCount() + this.bossKit.getActiveProjectileCount() + this.bossKit.getActiveZoneCount() > 0) this.bossKit.update(dt, yawAngle); else this.bossKit.syncCameraYaw(yawAngle, dt)
     this.kyNgoVfx.syncSatTran(options.bacMinhSatTran, this.coordMapper, this.groundHeightFn, dt, this.lastNightFactor)
@@ -399,7 +399,7 @@ export class Ws3dVfxLayer {
     setWs3dSubtreeActive(this.kyNgoVfx.root, this.kyNgoVfx.getActiveCount() > 0)
   }
 
-  private stepSectControllers(dt: number, yawAngle: number, options: Ws3dVfxUpdateOptions): void {
+  private stepSectControllers(dt: number, yawAngle: number, options: Ws3dVfxUpdateOptions, coreWx = this.lastHeroWx, coreWz = this.lastHeroWz): void {
     const alive = options.playerAlive ?? true
     const heroAuraHidden = this.isHeroVisualVanished() || Boolean(options.playerTransitionHidden)
     const langBaActive = alive && !heroAuraHidden && Boolean(options.playerLangBaStanceActive)
@@ -430,7 +430,7 @@ export class Ws3dVfxLayer {
       alive, vanished: heroAuraHidden,
     })
     this.heartMethodAura.update({
-      dtSec: dt, heroWx: this.lastHeroWx, heroY: this.lastHeroFootY, heroWz: this.lastHeroWz, camYawRad: yawAngle,
+      dtSec: dt, heroWx: this.lastHeroWx, heroY: this.lastHeroFootY, heroWz: this.lastHeroWz, smoothHeroWx: coreWx, smoothHeroWz: coreWz, heroGroundY: this.lastHeroY, camYawRad: yawAngle,
       aura: options.playerHeartMethodAura, inCombat: Boolean(options.playerInCombat), isResting: Boolean(options.playerIsResting),
       alive, vanished: heroAuraHidden, pixelSnap: Boolean(options.playerHeartMethodAuraPixelSnap),
       fusionActive: langBaFusionActive, fusionYawRad, groundHeightFn: this.groundHeightFn, heroSilhouetteBounds: options.heroSilhouetteBounds,
