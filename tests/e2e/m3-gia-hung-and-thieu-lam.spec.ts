@@ -394,7 +394,7 @@ test('M3 vertical slice: 3-zone full-scene travel, Living HD-2D tiles, Thieu Lam
 
   await closeHudDrawer(page)
 
-  // 5. Save game, verify persisted Shaolin sect + starter V3 Heart Method, and reload (F5) checking Law 4 home spawn + full state parity.
+  // 5. Save game, verify persisted Shaolin sect + starter V3 Heart Method, and reload (F5) checking R1-A zone preservation + full state parity.
   await saveProgressViaSettings(page)
   const preReloadSave = await readSavedM3Envelope(page)
   expect(preReloadSave.version).toBe(3)
@@ -407,7 +407,7 @@ test('M3 vertical slice: 3-zone full-scene travel, Living HD-2D tiles, Thieu Lam
   await enterWorldFromAuth(page)
   await waitForWorldReady(page, 45_000)
   await expect(page.getByTestId('offline-report-modal')).toHaveCount(0)
-  await expect(page.getByTestId('hud-zone')).toHaveText('Vân Tê Đảo')
+  await expect(page.getByTestId('hud-zone')).toHaveText('Thiếu Lâm Tự')
 
   await openHudDrawer(page, 'sect')
   await expect(page.getByTestId('sect-affiliation-pill')).toContainText('Thiếu Lâm Tự')

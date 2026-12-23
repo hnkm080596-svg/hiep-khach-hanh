@@ -30,6 +30,7 @@ interface SavedM4EnvelopeShape {
   savedAtMs: number
   slices: {
     clock: { lastSavedWallMs: number; lastSettledAtMs: number; totalPlaySeconds: number }
+    world: { currentZoneId: string; position: { x: number; y: number } }
     player: {
       realmId: string
       combatExp: number
@@ -278,6 +279,8 @@ test('M4 vertical slice: Equipment V3 + 13 Ming Ji, 0-Stamina Wu Xing Profession
       slices: { unitStatsV3?: { silverBalance?: number } }
     }
     if (!parsed.slices.equipment) throw new Error('Missing equipment slice')
+    parsed.slices.world.currentZoneId = 'tieu_vien_gia_vien'
+    parsed.slices.world.position = { x: 2208, y: 1368 }
     parsed.slices.equipment.silver = 500
     if (parsed.slices.unitStatsV3) {
       parsed.slices.unitStatsV3.silverBalance = 500

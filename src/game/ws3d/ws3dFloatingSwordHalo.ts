@@ -86,6 +86,7 @@ function createHaloSheenMaterial(): THREE.ShaderMaterial {
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
+    forceSinglePass: true,
     blending: THREE.NormalBlending,
     toneMapped: false,
   })

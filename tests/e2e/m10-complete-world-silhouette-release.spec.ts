@@ -925,17 +925,17 @@ test('M10 complete world release: 14/14 Relay & [F] Kim Tuyen Dan Lo, multi-tier
   await saveProgressViaSettings(page)
   const beforeReloadSave = await readSavedM10Envelope(page)
 
-  // Law 4 Home-Spawn on F5 reload: always restores into Van Te Dao (tieu_vien_gia_vien) with full progression parity.
+  // R1-A land-position preservation on F5 reload: restores active valid zone (sect_ngu_doc) with full progression parity.
   await page.reload()
   await enterWorldFromAuth(page)
   await waitForWorldReady(page, 45_000)
   await ensureMutedAtBootOrReload(page)
   await expect(page.getByTestId('offline-report-modal')).toHaveCount(0)
-  await expect(page.getByTestId('hud-zone')).toHaveText('Vân Tê Đảo')
+  await expect(page.getByTestId('hud-zone')).toHaveText('Ngũ Độc Giáo')
 
   await saveProgressViaSettings(page)
   const afterReloadSave = await readSavedM10Envelope(page)
-  expect(afterReloadSave.slices.world.currentZoneId).toBe('tieu_vien_gia_vien')
+  expect(afterReloadSave.slices.world.currentZoneId).toBe(beforeReloadSave.slices.world.currentZoneId)
   expect(afterReloadSave.slices.player.combatExp).toBe(beforeReloadSave.slices.player.combatExp)
   expect(afterReloadSave.slices.equipment?.materials?.doan_truong_thao).toBe(
     beforeReloadSave.slices.equipment?.materials?.doan_truong_thao,

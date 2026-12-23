@@ -283,6 +283,15 @@ describe('Action 3D Combat Mechanics & Wuxia v3.2 9-Step Runtime Wiring', () => 
 
     const eq = createDefaultEquipmentSlice()
     eq.silver = 100_000
+    const tier3Armor = createEquipmentItemInstance({
+      instanceId: 'eq_t3_armor',
+      templateId: 'tpl_t3_armor',
+      nameKey: 'items.test',
+      slotId: 'armor',
+      rarity: 'epic',
+      tierIndex: 3,
+      origin: 'crafted',
+    })
     const tier3Weapon = createEquipmentItemInstance({
       instanceId: 'eq_t3_sword',
       templateId: 'tpl_t3_sword',
@@ -292,11 +301,20 @@ describe('Action 3D Combat Mechanics & Wuxia v3.2 9-Step Runtime Wiring', () => 
       tierIndex: 3,
       origin: 'crafted',
     })
-    eq.bag.push(tier3Weapon)
-    const washed = washEquipmentSubAffixes(eq, 'eq_t3_sword', () => 0.4)
-    expect(washed.ok).toBe(true)
-    for (const sub of tier3Weapon.subAffixes) {
+    eq.bag.push(tier3Armor, tier3Weapon)
+    const washedArmor = washEquipmentSubAffixes(eq, 'eq_t3_armor', () => 0.4)
+    expect(washedArmor.ok).toBe(true)
+    for (const sub of tier3Armor.subAffixes) {
       expect(sub.stat).not.toBe('speed')
+    }
+    const washedWeapon = washEquipmentSubAffixes(eq, 'eq_t3_sword', () => 0.4)
+    expect(washedWeapon.ok).toBe(true)
+    for (const sub of tier3Weapon.subAffixes) {
+      if (sub.stat === 'speed') {
+        // Weapon-only attackSpeedPct maps to bounded fractional speed without 10^tierIndex explosion.
+        expect(sub.flat ?? 0).toBeLessThanOrEqual(0.25)
+        expect(sub.percent ?? 0).toBeLessThanOrEqual(0.25)
+      }
     }
   })
 

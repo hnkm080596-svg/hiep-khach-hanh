@@ -455,6 +455,8 @@ test('M7 vertical slice: 9-btn dock, muted 0-.wav, solo M7 lock, 100% PvE Convoy
     const raw = window.localStorage.getItem(key)
     if (!raw) throw new Error('Missing guest save before M7 grandmaster realm seed')
     const parsed = JSON.parse(raw) as SavedM7EnvelopeShape
+    parsed.slices.world.currentZoneId = 'tieu_vien_gia_vien'
+    parsed.slices.world.position = { x: 2208, y: 1368 }
     parsed.slices.player.realmId = 'grandmaster'
     if (parsed.slices.unitStatsV3) {
       parsed.slices.unitStatsV3.realmId = 'grandmaster'
@@ -672,7 +674,7 @@ test('M7 vertical slice: 9-btn dock, muted 0-.wav, solo M7 lock, 100% PvE Convoy
   expect(afterDeliverSave.slices.sect?.satKhi ?? 0).toBe(0)
   await expect(page.getByTestId('hud-zone')).toHaveText('Thất Bàn Sơn Đạo')
 
-  // 8. Final Save v3 & F5 reload Law 4 home-spawn parity verification across convoy & silver.
+  // 8. Final Save v3 & F5 reload R1-A land-position parity verification across convoy & silver.
   await saveProgressViaSettings(page)
   const beforeReloadSave = await readSavedM7Envelope(page)
 
@@ -681,11 +683,11 @@ test('M7 vertical slice: 9-btn dock, muted 0-.wav, solo M7 lock, 100% PvE Convoy
   await ensureMutedAtBootOrReload(page)
   await waitForWorldReady(page, 45_000)
   await expect(page.getByTestId('offline-report-modal')).toHaveCount(0)
-  await expect(page.getByTestId('hud-zone')).toHaveText('Vân Tê Đảo')
+  await expect(page.getByTestId('hud-zone')).toHaveText('Thất Bàn Sơn Đạo')
 
   await saveProgressViaSettings(page)
   const afterReloadSave = await readSavedM7Envelope(page)
-  expect(afterReloadSave.slices.world.currentZoneId).toBe('tieu_vien_gia_vien')
+  expect(afterReloadSave.slices.world.currentZoneId).toBe(beforeReloadSave.slices.world.currentZoneId)
   expect(afterReloadSave.slices.equipment?.silver).toBe(beforeReloadSave.slices.equipment?.silver)
   expect(afterReloadSave.slices.multiplayer?.duelWins).toBe(beforeReloadSave.slices.multiplayer?.duelWins)
   expect(afterReloadSave.slices.multiplayer?.coopClears).toBe(beforeReloadSave.slices.multiplayer?.coopClears)

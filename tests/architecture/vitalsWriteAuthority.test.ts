@@ -7,7 +7,7 @@ import {
 } from './helpers/scanFiles'
 
 const VITALS_MUTATION_PATTERN =
-  /\.(?:currentHp|currentMp|ward|earthArmor|currentWard|currentEarthArmor|alive)\s*(?:\+|-|\*|\/)?=(?!=)/
+  /\.(?:currentHp|currentMp|ward|externalWard|earthArmor|currentWard|currentEarthArmor|alive)\s*(?:\+|-|\*|\/)?=(?!=)/
 
 describe('architecture: single vitals write authority', () => {
   it('only EntityVitalsSystem.ts may mutate combat vitals fields', () => {

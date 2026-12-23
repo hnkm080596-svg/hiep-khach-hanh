@@ -27,7 +27,7 @@ import {
   Ws3dHeroDissolveController,
 } from './ws3dPlayerDissolve'
 import { Ws3dRig2dAssetStore } from './ws3dRig2dLoader'
-import { createSyntheticRig2dV3Fixtures } from './ws3dRig2d.test'
+import { createSyntheticRig2dV3Fixtures } from '../../../tests/helpers/ws3dRig2dTestFixtures'
 import { Ws3dRig2dPool } from './ws3dRig2dRenderer'
 import { Ws3dRig2dSheetRenderer } from './ws3dRig2dSheetRenderer'
 import {

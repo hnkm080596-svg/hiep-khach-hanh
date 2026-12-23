@@ -333,6 +333,8 @@ test('M6 vertical slice: 5/5 Sects, Wave 3 maps & relays, Commerce Hall Consignm
     if (parsed.slices.equipment) {
       parsed.slices.equipment.silver = 600
     }
+    parsed.slices.world.currentZoneId = 'tieu_vien_gia_vien'
+    parsed.slices.world.position = { x: 2208, y: 1368 }
     parsed.slices.world.storyFlags = {
       ...(parsed.slices.world.storyFlags ?? {}),
       wave2_sect_cai_bang_open: true,
@@ -712,7 +714,7 @@ test('M6 vertical slice: 5/5 Sects, Wave 3 maps & relays, Commerce Hall Consignm
     await page.screenshot({ path: 'test-results/m6-wave3-sect-world-raw.png' })
   }
 
-  // 7. Final Save v3 & F5 reload Law 4 home-spawn parity verification.
+  // 7. Final Save v3 & F5 reload R1-A land-position parity verification.
   await saveProgressViaSettings(page)
   const beforeFinalReload = await readSavedM6Envelope(page)
 
@@ -721,7 +723,7 @@ test('M6 vertical slice: 5/5 Sects, Wave 3 maps & relays, Commerce Hall Consignm
   await waitForWorldReady(page, 45_000)
   await expect(page.getByTestId('offline-report-modal')).toHaveCount(0)
 
-  await expect(page.getByTestId('hud-zone')).toHaveText('Vân Tê Đảo')
+  await expect(page.getByTestId('hud-zone')).toHaveText('Cái Bang · Động Đình Đà')
   await openHudDrawer(page, 'progression')
   await expect(page.getByTestId('character-realm-line')).toContainText('Tiên Thiên')
   await closeHudDrawer(page)
@@ -731,7 +733,7 @@ test('M6 vertical slice: 5/5 Sects, Wave 3 maps & relays, Commerce Hall Consignm
 
   await saveProgressViaSettings(page)
   const afterReloadSave = await readSavedM6Envelope(page)
-  expect(afterReloadSave.slices.world.currentZoneId).toBe('tieu_vien_gia_vien')
+  expect(afterReloadSave.slices.world.currentZoneId).toBe(beforeFinalReload.slices.world.currentZoneId)
   expect(afterReloadSave.slices.world.unlockedZoneIds).toContain('sect_cai_bang')
   expect(afterReloadSave.slices.world.unlockedZoneIds).toContain('sect_dao_hoa_dao')
   expect(afterReloadSave.slices.world.unlockedZoneIds).toContain('sect_ngu_doc')

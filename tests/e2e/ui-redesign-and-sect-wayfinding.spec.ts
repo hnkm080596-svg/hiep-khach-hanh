@@ -277,9 +277,7 @@ test('Wuxia v3.2 UI: Xuat Than starter stats, 2-Tab Bespoke 5-Sect UI (3 locked)
   await reloadWithPendingGuestSave(page, voDangSeedSave)
   await enterWorldFromAuth(page)
   await waitForWorldReady(page, 30_000)
-  await expect(page.getByTestId('hud-zone')).toHaveText('Vân Tê Đảo')
-
-  await sailFromVanTeDaoToThuyVan(page)
+  await expect(page.getByTestId('hud-zone')).toHaveText('Thủy Vân Trấn')
   await travelRelayFromMainland(page, 'relay_vo_dang_tu_tieu', 'Huyền Nhạc Sơn Lộ', 'foot_vo_dang')
   await walkWaypointsWithWasd(
     page,

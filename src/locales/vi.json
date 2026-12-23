@@ -5342,7 +5342,8 @@
       "dungeon_already_active": "Đang ở trong một Bí Cảnh khác.",
       "convoy_blocks_dungeon": "Đang hộ tiêu, không thể vào Bí Cảnh.",
       "activity_already_active": "Đang thực hiện một thử thách khác, không thể vào Bí Cảnh.",
-      "locked_in_combat": "Đang trong giao tranh, không thể vào Bí Cảnh."
+      "locked_in_combat": "Đang trong giao tranh, không thể vào Bí Cảnh.",
+      "live_combat_required": "Phải chiến đấu trực tiếp trong thế giới 3D để hoàn tất mục tiêu này."
     }
   },
   "multiplayer": {

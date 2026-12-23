@@ -507,6 +507,8 @@ test('M8 vertical slice: WebGL VRAM eviction, 11-zone Wave 1 topology, core citi
       if (parsed.slices.equipment) {
         parsed.slices.equipment.silver = 300
       }
+      parsed.slices.world.currentZoneId = 'tieu_vien_gia_vien'
+      parsed.slices.world.position = { x: 2208, y: 1368 }
       parsed.slices.world.unlockedZoneIds = [...zoneIds]
       parsed.slices.world.unlockedRelayStationIds = Array.from(
         new Set([...(parsed.slices.world.unlockedRelayStationIds ?? []), 'relay_town_gia_hung', 'relay_town_lac_duong']),
@@ -694,7 +696,7 @@ test('M8 vertical slice: WebGL VRAM eviction, 11-zone Wave 1 topology, core citi
   }
   await closeHudDrawer(page)
 
-  // 4. Final Save v3 & F5 reload Law 4 home-spawn parity verification across world, sect, silver, Sat Khi, and clean assertions.
+  // 4. Final Save v3 & F5 reload R1-A land-position parity verification across world, sect, silver, Sat Khi, and clean assertions.
   await saveProgressViaSettings(page)
   const beforeReloadSave = await readSavedM8Envelope(page)
 
@@ -703,14 +705,14 @@ test('M8 vertical slice: WebGL VRAM eviction, 11-zone Wave 1 topology, core citi
   await ensureMutedAtBootOrReload(page)
   await waitForWorldReady(page, 45_000)
   await expect(page.getByTestId('offline-report-modal')).toHaveCount(0)
-  await expect(page.getByTestId('hud-zone')).toHaveText('Vân Tê Đảo')
+  await expect(page.getByTestId('hud-zone')).toHaveText('Ô Nham Biên Trấn')
   await openHudDrawer(page, 'sect')
   await expect(page.getByTestId('sect-affiliation-pill')).toContainText('Vô Môn Vô Phái')
   await closeHudDrawer(page)
 
   await saveProgressViaSettings(page)
   const afterReloadSave = await readSavedM8Envelope(page)
-  expect(afterReloadSave.slices.world.currentZoneId).toBe('tieu_vien_gia_vien')
+  expect(afterReloadSave.slices.world.currentZoneId).toBe(beforeReloadSave.slices.world.currentZoneId)
   expect(afterReloadSave.slices.sect?.activeSectId).toBeNull()
   expect(afterReloadSave.slices.sect?.satKhi ?? 0).toBe(0)
   expect(afterReloadSave.slices.equipment?.silver).toBe(beforeReloadSave.slices.equipment?.silver)

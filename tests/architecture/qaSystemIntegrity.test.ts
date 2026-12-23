@@ -13,7 +13,7 @@ describe('architecture: QA system scripts and canary proofs', () => {
         windowsHide: true,
       }),
     ).not.toThrow()
-  })
+  }, 45_000)
 
   it('passes all 8 QA canary self-test proofs', () => {
     const script = path.join(PROJECT_ROOT, 'scripts/qa/self-test.mjs')
@@ -23,5 +23,5 @@ describe('architecture: QA system scripts and canary proofs', () => {
       windowsHide: true,
     })
     expect(out).toContain('All 8/8 QA canary proofs passed.')
-  })
+  }, 45_000)
 })

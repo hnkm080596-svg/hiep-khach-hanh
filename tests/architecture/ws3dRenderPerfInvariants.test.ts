@@ -174,8 +174,21 @@ describe('architecture: WS3D render perf, HUD CSS compositing, and asset budgets
     for (const req of requiredTargets) {
       expect(existsSync(join(PROJECT_ROOT, req))).toBe(true)
     }
+    const liveOverlayDirs = [
+      'src/components/world',
+      'src/components/convoy',
+      'src/components/dungeon',
+      'src/components/fx',
+      'src/components/homestead',
+      'src/components/jianghu',
+      'src/components/multiplayer',
+      'src/components/profession',
+      'src/components/sect',
+      'src/components/shell',
+      'src/components/breakthrough',
+    ]
     const targets = [
-      ...walkRepoFiles('src/components/world', ['.vue']),
+      ...liveOverlayDirs.flatMap((dir) => walkRepoFiles(dir, ['.vue'])),
       ...requiredTargets,
     ]
     const violations: string[] = []

@@ -25,51 +25,6 @@ import WorldTopLeftDock from './WorldTopLeftDock.vue'
 import WorldZoneMinimap from './WorldZoneMinimap.vue'
 import { createDefaultEquipmentSlice } from '@/core/equipment/EquipmentSystem'
 
-function setNestedKey(target: Record<string, unknown>, dotPath: string, value: string): void {
-  const parts = dotPath.split('.')
-  let cur: Record<string, unknown> = target
-  for (let i = 0; i < parts.length - 1; i += 1) {
-    const seg = parts[i]!
-    const existing = cur[seg]
-    if (!existing || typeof existing !== 'object') cur[seg] = {}
-    cur = cur[seg] as Record<string, unknown>
-  }
-  cur[parts[parts.length - 1]!] = value
-}
-
-function buildMergedMessages(): { vi: typeof viLocale; en: typeof en } {
-  const viMsg = structuredClone(viLocale)
-  const enMsg = structuredClone(en)
-  const additions: Record<string, readonly [string, string]> = {
-    'hud.worldMode.solo': ['Độc Hành', 'Solo'],
-    'hud.layerTag': ['Tầng {layer}', 'Layer {layer}'],
-    'hud.traDao.title': ['Trà Đạo Chuyển Khí (3 Nguồn 24g)', 'Tea Dao Qi Exchange (3x 24h Pools)'],
-    'hud.traDao.subtitle': ['Phí chuyển 20% | Giới hạn 30%/ngày', '20% fee | 30%/day cap'],
-    'hud.traDao.fromLabel': ['Nguồn xuất', 'Source Pool'],
-    'hud.traDao.toLabel': ['Nguồn nhận', 'Target Pool'],
-    'hud.traDao.convertPctBtn': ['Chuyển {pct}%', 'Transfer {pct}%'],
-    'hud.traDao.dailyOut': ['Đã xuất: {pct}% / 30%', 'Out: {pct}% / 30%'],
-    'hud.traDao.dailyIn': ['Đã nhập: {pct}% / 30%', 'In: {pct}% / 30%'],
-    'hud.traDao.success': ['Chuyển khí thành công.', 'Qi transferred successfully.'],
-    'hud.minimap.openMapHint': ['Mở Sơn Hà Đồ [M]', 'Open World Map [M]'],
-    'hud.combatV3.basicGuardBadge': ['Hộ Thủ 0.15g', 'Basic Guard 0.15s'],
-    'hud.combatV3.offNatureBadge': ['Nghịch Tướng x0.67', 'Off-Nature x0.67'],
-    'hud.combatV3.exchangeBypassBadge': ['Đổi Tướng', 'Nature Swap'],
-    'hud.combatV3.wrongWeaponBadge': ['Sai Binh Khí', 'Wrong Weapon'],
-    'hud.combatV3.breakGaugeLabel': ['Thế Phá', 'Posture'],
-    'hud.combatV3.postureBrokenLabel': ['Vỡ Thế!', 'Posture Broken!'],
-    'hud.combatV3.windupLabel': ['Chuẩn bị ra chiêu', 'Winding up strike'],
-    'hud.combatV3.interactPrefix': ['[E] Tương tác: {target}', '[E] Interact: {target}'],
-    'hud.combatV3.cycleTargetBtn': ['Đổi [T]', 'Next [T]'],
-    'hud.combatV3.pulseWindBtn': ['Kim Tuyến [F]', 'Thread [F]'],
-  }
-  for (const [k, [v, e]] of Object.entries(additions)) {
-    setNestedKey(viMsg as unknown as Record<string, unknown>, k, v)
-    setNestedKey(enMsg as unknown as Record<string, unknown>, k, e)
-  }
-  return { vi: viMsg, en: enMsg }
-}
-
 function mountReactive(component: Component, propsObj: Record<string, unknown>) {
   const pinia = createPinia()
   setActivePinia(pinia)
@@ -77,7 +32,7 @@ function mountReactive(component: Component, propsObj: Record<string, unknown>) 
     legacy: false,
     locale: 'vi',
     fallbackLocale: 'en',
-    messages: buildMergedMessages(),
+    messages: { vi: viLocale, en },
   })
   const host = document.createElement('div')
   const state = reactive(propsObj)
@@ -220,7 +175,7 @@ describe('Wave 2 HUD, Minimap, Resource Pools, and A* Guiding Wind', () => {
     expect(chatBox.host.querySelector('[data-testid="world-chat-input"]')).not.toBeNull()
     chatBox.unmount()
 
-    expect(overlay.host.querySelector('[data-testid="skill-v3-badge-auto"]')?.textContent).toContain('x0.67')
+    expect(overlay.host.querySelector('[data-testid="skill-v3-badge-auto"]')?.textContent).toContain('Lệch Hệ')
     expect(overlay.host.querySelector('[data-testid="skill-v3-badge-agile"]')?.textContent).toContain('Sai Binh Khí')
 
     // Dropping player & target HP spawns ghost drain bars

@@ -52,8 +52,8 @@ function createInnateHeroSession(nowMs: number, wuXing: number, equipQuyTuc = fa
       netPaidCombatExp: 0,
       spellJingjieLevels: {},
     }
-    if (!slices.xinfaV3.unlockedPassiveIds.includes('passive_gh_than_chieu_quy_tuc')) {
-      slices.xinfaV3.unlockedPassiveIds.push('passive_gh_than_chieu_quy_tuc')
+    if (!slices.xinfaV3.unlockedPassiveIds.includes('passive_gh_quy_tuc_phuc_sinh')) {
+      slices.xinfaV3.unlockedPassiveIds.push('passive_gh_quy_tuc_phuc_sinh')
     }
     slices.xinfaV3.xinfaDeck.mainScrollId = 'giang_ho_than_chieu_cong'
   }

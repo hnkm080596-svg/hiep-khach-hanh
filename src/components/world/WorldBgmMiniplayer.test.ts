@@ -23,46 +23,7 @@ import WorldTopLeftDock from './WorldTopLeftDock.vue'
 function buildI18n(withTrack1Keys: boolean) {
   const viMsg = structuredClone(viLocale) as Record<string, unknown>
   const enMsg = structuredClone(en) as Record<string, unknown>
-  if (withTrack1Keys) {
-    const hudVi = viMsg.hud as Record<string, unknown>
-    const hudEn = enMsg.hud as Record<string, unknown>
-    hudVi.bgmPlayer = {
-      title: 'Cầm Phổ Nhạc Nền',
-      zoneDefault: 'Mặc Định Theo Khu Vực',
-      themeSong: 'Giang Sơn Hữu Mộng',
-      muteBgm: 'Tắt Nhạc Nền',
-      unmuteBgm: 'Mở Nhạc Nền',
-      lockedHint: 'Đàn ở Cầm Đài để mở',
-      unlockedCount: '{unlocked}/{total}',
-      nowPlayingPrefix: 'Đang phát:',
-      zoneTrackNames: {
-        bgm001: 'Bình Sa Lạc Nhạn',
-        bgm002: 'Tiếu Ngạo Thanh Phong',
-        bgm004: 'Bích Thủy Tùng Đào',
-        bgm007: 'Dạ Vũ Độc Chước',
-        bgm012: 'Giang Hồ Tàn Ảnh',
-        giang_son_huu_mong: 'Giang Sơn Hữu Mộng',
-      },
-    }
-    hudEn.bgmPlayer = {
-      title: 'Jianghu BGM',
-      zoneDefault: 'Zone Default',
-      themeSong: 'Giang Son Huu Mong',
-      muteBgm: 'Mute BGM',
-      unmuteBgm: 'Unmute BGM',
-      lockedHint: 'Play at Zither Pavilion to unlock',
-      unlockedCount: '{unlocked}/{total}',
-      nowPlayingPrefix: 'Now playing:',
-      zoneTrackNames: {
-        bgm001: 'Wild Geese on the Sandbank',
-        bgm002: 'Carefree Mountain Breeze',
-        bgm004: 'Emerald Waters and Pines',
-        bgm007: 'Solitary Rain at Night',
-        bgm012: 'Wandering Jianghu Echo',
-        giang_son_huu_mong: 'Giang Son Huu Mong',
-      },
-    }
-  } else {
+  if (!withTrack1Keys) {
     delete (viMsg.hud as Record<string, unknown>).bgmPlayer
     delete (enMsg.hud as Record<string, unknown>).bgmPlayer
   }
@@ -120,7 +81,7 @@ describe('WorldBgmMiniplayer, WorldTopLeftDock BGM Controls, and authSettingsSto
     })
 
     expect(mounted.host.querySelector('[data-testid="world-bgm-miniplayer"]')).not.toBeNull()
-    expect(mounted.host.querySelector('[data-testid="world-bgm-track-name"]')?.textContent?.trim()).toBe('Giang Hồ Tàn Ảnh')
+    expect(mounted.host.querySelector('[data-testid="world-bgm-track-name"]')?.textContent?.trim()).toBe('Vân Tê Tĩnh Thủy')
     expect(mounted.host.querySelector('[data-testid="world-bgm-popover"]')).toBeNull()
 
     ;(mounted.host.querySelector('[data-testid="btn-toggle-bgm-mute"]') as HTMLButtonElement).click()
@@ -129,13 +90,13 @@ describe('WorldBgmMiniplayer, WorldTopLeftDock BGM Controls, and authSettingsSto
     ;(mounted.host.querySelector('[data-testid="btn-toggle-bgm-list"]') as HTMLButtonElement).click()
     await nextTick()
     expect(mounted.host.querySelector('[data-testid="world-bgm-popover"]')).not.toBeNull()
-    expect(mounted.host.querySelector('[data-testid="world-bgm-unlocked-badge"]')?.textContent?.trim()).toBe('2/5')
+    expect(mounted.host.querySelector('[data-testid="world-bgm-unlocked-badge"]')?.textContent?.trim()).toBe('Đã mở 2/5')
 
     // Locked track disabled with padlock SVG and readable locked hint; unlocked tracks clickable.
     const lockedBtn = mounted.host.querySelector('[data-testid="btn-bgm-select-bgm002"]') as HTMLButtonElement
     expect(lockedBtn.disabled).toBe(true)
     expect(mounted.host.querySelector('[data-testid="bgm-lock-bgm002"]')).not.toBeNull()
-    expect(mounted.host.querySelector('[data-testid="world-bgm-locked-hint"]')?.textContent?.trim()).toBe('Đàn ở Cầm Đài để mở')
+    expect(mounted.host.querySelector('[data-testid="world-bgm-locked-hint"]')?.textContent?.trim()).toBe('Mở ở Cầm Đài')
 
     const themeBtn = mounted.host.querySelector('[data-testid="btn-bgm-select-giang_son_huu_mong"]') as HTMLButtonElement
     expect(themeBtn.disabled).toBe(false)

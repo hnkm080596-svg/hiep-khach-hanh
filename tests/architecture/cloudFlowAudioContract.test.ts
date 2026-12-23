@@ -12,7 +12,7 @@ import { PROJECT_ROOT } from './helpers/scanFiles'
 
 const SCRIPT_PATH = path.join(PROJECT_ROOT, 'infra/cloud/audio/process_flow_audio.py')
 
-function resolvePythonExecutable(): string {
+function resolvePythonExecutable(): string | null {
   const candidates = process.platform === 'win32' ? ['python', 'python3'] : ['python3', 'python']
   for (const bin of candidates) {
     try {
@@ -22,8 +22,10 @@ function resolvePythonExecutable(): string {
       // Try next candidate executable on PATH.
     }
   }
-  throw new Error('No working Python executable (python3/python) found on PATH')
+  return null
 }
+
+const PYTHON_BIN = resolvePythonExecutable()
 
 function makeSampleFlowReport(): Record<string, unknown> {
   return {
@@ -92,8 +94,8 @@ function makeSampleFlowReport(): Record<string, unknown> {
 }
 
 describe('architecture: cloud Google Flow audio manifest contract', () => {
-  it('merges dual-format flow-audio-report.json into strict unique-ID audio-manifest.json with all 6 categories', () => {
-    const pyBin = resolvePythonExecutable()
+  it.skipIf(!PYTHON_BIN)('merges dual-format flow-audio-report.json into strict unique-ID audio-manifest.json with all 6 categories', () => {
+    const pyBin = PYTHON_BIN!
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hkh-flow-audio-'))
 
     try {
@@ -146,8 +148,8 @@ describe('architecture: cloud Google Flow audio manifest contract', () => {
     }
   })
 
-  it('replaces existing entry by id across formats without creating duplicate IDs', () => {
-    const pyBin = resolvePythonExecutable()
+  it.skipIf(!PYTHON_BIN)('replaces existing entry by id across formats without creating duplicate IDs', () => {
+    const pyBin = PYTHON_BIN!
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hkh-flow-audio-merge-'))
 
     try {

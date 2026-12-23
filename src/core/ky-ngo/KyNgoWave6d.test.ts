@@ -344,7 +344,7 @@ describe('Wave 6D: Ky Ngo #5 Bao Vu Le Hoa Cham (kn_05a -> kn_05b)', () => {
     expect(lowGem.session.getDetachedSlices().equipment?.materials.doan_bao_thach).toBe(1)
     expect(lowGem.session.getDetachedSlices().equipment?.materials.tinh_luyen_thiet).toBe(1)
 
-    // ALL 3 met + wuXing = 54 (< 55): deducts exact 4 huyen_thiet_tinh + 2 doan_bao_thach, plays forge VFX, awards cong_tuong + amkhi + Silver, 0 manual!
+    // ALL 3 met + wuXing = 54 (< 55): D8-01 preserves materials (0 deducted) on minWuXing failure, plays forge VFX, awards consolation stats + Silver, 0 manual!
     // Must show comprehension clue (clueWuXing), NEVER the missing-kn_05a predecessor clue!
     const lowWx = createWave6dSession({
       realmId: 'grandmaster',
@@ -360,10 +360,10 @@ describe('Wave 6D: Ky Ngo #5 Bao Vu Le Hoa Cham (kn_05a -> kn_05b)', () => {
     expect(resLowWx.outcome.narrativeKey).toBe('kyNgo.steps.kn_05b.outcomeLowWuXing')
     expect(resLowWx.outcome.clueKey).toBe('kyNgo.steps.kn_05b.clueWuXing')
     expect(resLowWx.outcome.awardedScrollId).toBeUndefined()
-    expect(resLowWx.outcome.consumedMaterials).toEqual({ huyen_thiet_tinh: 4, doan_bao_thach: 2 })
+    expect(resLowWx.outcome.consumedMaterials).toBeUndefined()
     expect(resLowWx.outcome.sfxIds).toContain('uise_party_craftforge01')
-    expect(lowWx.session.getDetachedSlices().equipment?.materials.huyen_thiet_tinh).toBe(2)
-    expect(lowWx.session.getDetachedSlices().equipment?.materials.doan_bao_thach).toBe(1)
+    expect(lowWx.session.getDetachedSlices().equipment?.materials.huyen_thiet_tinh).toBe(6)
+    expect(lowWx.session.getDetachedSlices().equipment?.materials.doan_bao_thach).toBe(3)
     expect(lowWx.session.getDetachedSlices().xinfaV3?.ownedScrollIds).not.toContain('giang_ho_bao_vu_le_hoa_cham')
     lowWx.advanceMs(16)
     expect(lowWx.session.stepFrame(16).vfxEvents.some((e) => e.burstKind === 'ky_ngo_needle_burst')).toBe(true)

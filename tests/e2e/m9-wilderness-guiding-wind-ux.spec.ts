@@ -503,6 +503,8 @@ test('M9 vertical slice: Concept B 9-btn dock + zero Combat Power, 2D foliage al
           'relay_town_lac_duong',
         ]),
       )
+      parsed.slices.world.currentZoneId = 'tieu_vien_gia_vien'
+      parsed.slices.world.position = { x: 2208, y: 1368 }
       parsed.slices.player.realmId = 'grandmaster'
       if (parsed.slices.equipment) parsed.slices.equipment.silver = Math.max(parsed.slices.equipment.silver, 300)
       if (parsed.slices.unitStatsV3) {

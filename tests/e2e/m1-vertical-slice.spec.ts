@@ -7,6 +7,7 @@ import {
   readWorldSceneDiag,
   toggleAutoCombatWithKeyG,
   travelFromVanTeDaoToThachKhe,
+  travelRelayFromMainland,
   walkWithWasdToPoint,
 } from './helpers/qcbhWorldActions'
 
@@ -288,11 +289,13 @@ test('M1 vertical slice: boot, Van Te Dao ferry, enemy patrol, WASD move, [G] au
   const beforeReload = await readSavedEnvelope(page)
   expect(beforeReload.slices.player.combatExp).toBeGreaterThan(0)
 
+  const expectedReloadZoneTitle =
+    beforeReload.slices.world.currentZoneId === 'tieu_vien_gia_vien' ? 'Vân Tê Đảo' : 'Thạch Khê Thôn'
   await page.reload()
   await enterWorldFromAuth(page)
   await waitForWorldReady(page, 45_000)
   await expect(page.getByTestId('offline-report-modal')).toHaveCount(0)
-  await expect(page.getByTestId('hud-zone')).toHaveText('Vân Tê Đảo')
+  await expect(page.getByTestId('hud-zone')).toHaveText(expectedReloadZoneTitle)
   await expect
     .poll(async () => readHeaderCurrency(page, 'combat-exp'), { timeout: 10_000 })
     .toBe(Math.floor(beforeReload.slices.player.combatExp))
@@ -300,7 +303,12 @@ test('M1 vertical slice: boot, Van Te Dao ferry, enemy patrol, WASD move, [G] au
   await saveProgressViaSettings(page)
   const afterReload = await readSavedEnvelope(page)
   expect(afterReload.slices.player.combatExp).toBe(beforeReload.slices.player.combatExp)
-  expect(afterReload.slices.world.currentZoneId).toBe('tieu_vien_gia_vien')
+  expect(afterReload.slices.world.currentZoneId).toBe(beforeReload.slices.world.currentZoneId)
+
+  if (afterReload.slices.world.currentZoneId !== 'tieu_vien_gia_vien') {
+    await travelRelayFromMainland(page, 'relay_town_gia_hung', 'Thủy Vân Trấn', 'town_gia_hung')
+    await travelRelayFromMainland(page, 'relay_tieu_vien_gia_vien', 'Vân Tê Đảo', 'tieu_vien_gia_vien')
+  }
 
   // 6. Verify starter Heart Method (co_ban_noi_cong, permanent 0.45/s root Chu Thien), activate 1440s Chu Thien meditation on Van Te Dao via [E], backdate savedAtMs (2h) -> Offline modal -> Idempotent reload.
   await openHudDrawer(page, 'heart_methods')

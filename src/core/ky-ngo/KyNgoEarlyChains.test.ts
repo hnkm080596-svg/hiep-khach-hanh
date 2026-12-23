@@ -57,7 +57,7 @@ function createConfiguredSession(opts: {
       netPaidCombatExp: 0,
       spellJingjieLevels: {},
     }
-    slices.xinfaV3.unlockedPassiveIds.push('passive_gh_than_chieu_quy_tuc')
+    slices.xinfaV3.unlockedPassiveIds.push('passive_gh_quy_tuc_phuc_sinh')
     slices.xinfaV3.xinfaDeck.mainScrollId = 'giang_ho_than_chieu_cong'
   }
   if (opts.hpRatio !== undefined) {

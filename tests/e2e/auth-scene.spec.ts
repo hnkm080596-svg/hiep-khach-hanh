@@ -426,7 +426,7 @@ test('purchases Tier 1 Mount at Ma Phu in Thuy Van Tran, auto-mounts hero_mortal
   // Sail from Van Te Dao to Thuy Van Tran (safe Ma Phu mount town) via boat dock.
   await sailFromVanTeDaoToThuyVan(page)
 
-  // Seed Tier 1 mount silver & mats into live guest save, reload cleanly (spawns Van Te Dao), sail back to Thuy Van Tran, and buy via real Merchant/Ma Phu UI.
+  // Seed Tier 1 mount silver & mats into live guest save, reload cleanly (R1-A preserves Thuy Van Tran), and buy via real Merchant/Ma Phu UI.
   await saveProgressViaSettings(page)
   const seededEnvelope = await page.evaluate(() => {
     const key = 'hiep_khach_hanh.save.v1.guest'
@@ -446,8 +446,7 @@ test('purchases Tier 1 Mount at Ma Phu in Thuy Van Tran, auto-mounts hero_mortal
   await reloadWithPendingGuestSave(page, seededEnvelope)
   await page.getByTestId('auth-continue-button').click()
   await waitForWorldReady(page, 45_000)
-  await expect(page.getByTestId('hud-zone')).toHaveText('Vân Tê Đảo', { timeout: 15_000 })
-  await sailFromVanTeDaoToThuyVan(page)
+  await expect(page.getByTestId('hud-zone')).toHaveText('Thủy Vân Trấn', { timeout: 15_000 })
 
   // Press KeyH once again BEFORE buying mount to ensure pre-ownership KeyH stays a pure no-op.
   await blurFocusedWorldUi(page)

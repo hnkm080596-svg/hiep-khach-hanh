@@ -258,6 +258,14 @@ export function createWorldM6Controller(deps: {
   }
 
   function handleM6Action(cmd: M6ActionCommand): M6ActionResult {
+    if (
+      cmd.kind === 'dungeon_complete' ||
+      cmd.kind === 'assassin_complete' ||
+      cmd.kind === 'golden_boss_contribute'
+    ) {
+      deps.hudStore.setM6StatusKey(resolveM6ErrorKey('live_combat_required'))
+      return { ok: false, reason: 'live_combat_required' }
+    }
     const coordinator = deps.getCoordinator()
     if (!coordinator) return { ok: false, reason: 'coordinator_unavailable' }
 

@@ -501,11 +501,11 @@ test('M2 vertical slice: Heart Methods, Body/Training, Merchant/Equipment, and V
   await expect(page.getByTestId('character-realm-line')).toContainText('Tông Sư', { timeout: 10_000 })
   await closeHudDrawer(page)
 
-  // F5 reload preserves automatic Canh Gioi progress cleanly with zero legacy Do Kiep Arena (and spawns at Van Te Dao home).
+  // F5 reload preserves automatic Canh Gioi progress cleanly with zero legacy Do Kiep Arena and R1-A land position parity.
   await page.reload()
   await enterWorldFromAuth(page)
   await waitForWorldReady(page, 30_000)
-  await expect(page.getByTestId('hud-zone')).toHaveText('Vân Tê Đảo')
+  await expect(page.getByTestId('hud-zone')).toHaveText('Thủy Vân Trấn')
   await openHudDrawer(page, 'progression')
   await expect(page.getByTestId('character-realm-line')).toContainText('Tông Sư', { timeout: 10_000 })
   await closeHudDrawer(page)
@@ -514,7 +514,7 @@ test('M2 vertical slice: Heart Methods, Body/Training, Merchant/Equipment, and V
 
   await saveProgressViaSettings(page)
   const postBreakthroughSave = await readSavedM2Envelope(page)
-  expect(postBreakthroughSave.slices.world.currentZoneId).toBe('tieu_vien_gia_vien')
+  expect(postBreakthroughSave.slices.world.currentZoneId).toBe('town_gia_hung')
   expect(postBreakthroughSave.slices.player.realmId).toBe('grandmaster')
   expect(postBreakthroughSave.slices.player.totalInsightGained).toBeGreaterThanOrEqual(90_000)
   expect(postBreakthroughSave.slices.equipment?.equipped.weapon?.locked).toBe(true)

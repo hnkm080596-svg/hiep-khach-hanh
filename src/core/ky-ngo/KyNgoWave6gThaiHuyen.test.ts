@@ -135,8 +135,8 @@ function createHeroSession(opts: HeroSetupOpts): {
       netPaidCombatExp: 0,
       spellJingjieLevels: {},
     }
-    if (!xinfa.unlockedPassiveIds.includes('passive_gh_than_chieu_quy_tuc')) {
-      xinfa.unlockedPassiveIds.push('passive_gh_than_chieu_quy_tuc')
+    if (!xinfa.unlockedPassiveIds.includes('passive_gh_quy_tuc_phuc_sinh')) {
+      xinfa.unlockedPassiveIds.push('passive_gh_quy_tuc_phuc_sinh')
     }
     xinfa.xinfaDeck.mainScrollId = 'giang_ho_than_chieu_cong'
   }

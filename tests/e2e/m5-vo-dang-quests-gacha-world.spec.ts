@@ -637,14 +637,14 @@ test('M5 vertical slice: Wave 2 travel + relays, Vo Dang Phai, 5-tier quests + 0
   await waitForWorldReady(page, 45_000)
   await expect(page.getByTestId('offline-report-modal')).toHaveCount(0)
 
-  await expect(page.getByTestId('hud-zone')).toHaveText('Vân Tê Đảo')
+  await expect(page.getByTestId('hud-zone')).toHaveText('Võ Đang Sơn')
   await openHudDrawer(page, 'sect')
   await expect(page.getByTestId('sect-affiliation-pill')).toContainText('Võ Đang Phái')
   await closeHudDrawer(page)
 
   await saveProgressViaSettings(page)
   const afterFinalReload = await readSavedM5Envelope(page)
-  expect(afterFinalReload.slices.world.currentZoneId).toBe('tieu_vien_gia_vien')
+  expect(afterFinalReload.slices.world.currentZoneId).toBe(beforeFinalReload.slices.world.currentZoneId)
   expect(afterFinalReload.slices.world.unlockedZoneIds).toContain('sect_vo_dang')
   expect(afterFinalReload.slices.sect?.activeSectId).toBe('vo_dang')
   expect(afterFinalReload.slices.sect?.contribution).toBe(beforeFinalReload.slices.sect?.contribution)

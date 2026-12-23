@@ -15,7 +15,9 @@ import {
   EQUIPMENT_OVERFLOW_CAP,
   EQUIPMENT_SLOT_IDS,
   equipmentSliceSchema,
+  MAX_STACK_AMOUNT,
 } from '@/core/contracts/equipment'
+import { getStorageBagCapacity } from '@/core/equipment/EquipmentBagPageSystem'
 import {
   NGU_CAN_TRAINING_GAME_IDS,
   NGU_CAN_TRAINING_STATUSES,
@@ -39,7 +41,17 @@ import {
   MASTERWORK_BLUEPRINT_CATALOG,
   PRECIOUS_MINERAL_CATALOG,
 } from '@/data/equipment/blueprintsAndMineralsCatalog'
+import { buildFallbackPlayerAssembledStats } from '@/core/combat/assembledCombatAdapter'
+import { resolveWuxiaDamageHit } from '@/core/combat/WuxiaDamagePipeline'
+import { DEFAULT_FIVE_BASE_STATS } from '@/core/contracts/stats'
+import { createDefaultSilverLedger, creditSilver, SILVER_ESCROW_TTL_MS } from '@/core/economy/SilverLedger'
+import {
+  canAddStorageStack,
+  creditMaterialWithStorageGuard,
+} from '@/core/equipment/InventoryBagCatalog'
+import { createDefaultProfessionEconomySlice } from '@/core/profession/WuXingProfessionSystem'
 import { createEquipmentItemInstance } from '@/data/equipment/gemsAndItemsCatalog'
+import { REAL_HERBS_CATALOG } from '@/data/professions/realHerbsCatalog'
 
 const decimalBaseOrExtremeStatArb = fc
   .integer({ min: FIVE_BASE_STAT_MIN * 100, max: FIVE_BASE_STAT_EXTREME_MAX * 100 })
@@ -277,5 +289,144 @@ describe('property: M2 Progression, Body, Training, Equipment, and Breakthrough 
     )
     void createDefaultPlayerSlice
     void createDefaultProgressionSlice
+  })
+
+  it('SilverLedger enforces UTC daily general caps, 14-day FIFO escrow conservation, and market_sale bypass', () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 0, max: 300 }),
+        fc.array(
+          fc.record({
+            amount: fc.integer({ min: 1, max: 25_000 }),
+            isMarket: fc.boolean(),
+            dayOffset: fc.integer({ min: 0, max: 20 }),
+          }),
+          { minLength: 1, maxLength: 25 },
+        ),
+        (lucCanSum, steps) => {
+          const eq = createDefaultEquipmentSlice(0)
+          const ledger = createDefaultSilverLedger(1_700_000_000_000)
+          let dayCursor = 0
+          for (const step of steps) {
+            dayCursor += step.dayOffset
+            const nowMs = 1_700_000_000_000 + dayCursor * 86_400_000
+            const silverBefore = eq.silver
+            const res = creditSilver(
+              eq,
+              ledger,
+              step.amount,
+              step.isMarket ? 'market_sale' : 'quest',
+              lucCanSum,
+              nowMs,
+            )
+            if (step.isMarket) {
+              expect(res.bypassedDailyCap).toBe(true)
+              expect(res.credited).toBe(step.amount)
+              expect(res.escrowedAmount).toBe(0)
+            } else {
+              expect(
+                res.credited - res.escrowReleased + res.escrowedAmount + res.cappedRemainder,
+              ).toBe(step.amount)
+              expect(ledger.dailyGeneralEarned).toBeLessThanOrEqual(res.dailyCap)
+            }
+            expect(eq.silver).toBe(silverBefore + res.credited)
+            expect(SILVER_ESCROW_TTL_MS).toBe(14 * 86_400_000)
+          }
+        },
+      ),
+    )
+  })
+
+  it('Storage 70-slot sub-tab capacity guard never overflows unlockedStorageSlots and routes excess cleanly', () => {
+    const herbIds = REAL_HERBS_CATALOG.map((h) => h.id)
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 70, max: 74 }),
+        fc.array(
+          fc.record({
+            herbIdx: fc.integer({ min: 0, max: herbIds.length - 1 }),
+            qty: fc.integer({ min: 1, max: MAX_STACK_AMOUNT * 2 }),
+          }),
+          { minLength: 3, maxLength: 18 },
+        ),
+        (slotCap, ops) => {
+          const eq = createDefaultEquipmentSlice(0)
+          const econ = createDefaultProfessionEconomySlice(1_700_000_000_000)
+          eq.unlockedStorageSlots = slotCap
+          eq.materials = {}
+          for (let i = 0; i < 68; i += 1) {
+            eq.materials[`prefill_mat_${i}`] = 1
+          }
+          expect(getStorageBagCapacity(eq)).toBe(slotCap)
+
+          for (const op of ops) {
+            const itemId = herbIds[op.herbIdx]!
+            const canFitFull = canAddStorageStack({ equipment: eq, itemId, amount: op.qty })
+            const outcome = creditMaterialWithStorageGuard(eq, itemId, op.qty, {
+              economySlice: econ,
+              nowMs: 1_700_000_000_000,
+            })
+            expect(outcome.addedToBag + outcome.mailedOverflow).toBe(op.qty)
+            if (canFitFull) {
+              expect(outcome.addedToBag).toBe(op.qty)
+              expect(outcome.mailedOverflow).toBe(0)
+            }
+            let usedMaterialSlots = 0
+            for (const q of Object.values(eq.materials)) {
+              if (q > 0) usedMaterialSlots += Math.ceil(q / MAX_STACK_AMOUNT)
+            }
+            expect(usedMaterialSlots).toBeLessThanOrEqual(slotCap)
+          }
+        },
+      ),
+    )
+  })
+
+  it('WuxiaDamagePipeline preserves finite non-negative conservation and single-pass external reduction monotonicity', () => {
+    const baseUnit = buildFallbackPlayerAssembledStats({
+      realmId: 'grandmaster',
+      baseStats: DEFAULT_FIVE_BASE_STATS,
+    })
+    fc.assert(
+      fc.property(
+        fc.double({ min: 0, max: 0.75, noNaN: true }),
+        fc.double({ min: 0, max: 0.75, noNaN: true }),
+        fc.integer({ min: 0, max: 1_500 }),
+        (redA, redB, shield) => {
+          const lowRed = Math.min(redA, redB)
+          const highRed = Math.max(redA, redB)
+          const defenderLow = { ...baseUnit, externalReductionPct: lowRed }
+          const defenderHigh = { ...baseUnit, externalReductionPct: highRed }
+          const skill = {
+            skillId: 'prop_ext_strike',
+            damageType: 'external' as const,
+            pianxiang: 'gang' as const,
+            weaponKey: 'kiem' as const,
+            baseValue: 12_000,
+          }
+          const rolls = { hit01: 0.01, block01: 0.99, crit01: 0.99, critTier01: 0.5, multiHit01: 0.99 }
+          const hitLow = resolveWuxiaDamageHit({
+            attacker: baseUnit,
+            defender: defenderLow,
+            skill,
+            defenderCurrentShield: shield,
+            rolls,
+          })
+          const hitHigh = resolveWuxiaDamageHit({
+            attacker: baseUnit,
+            defender: defenderHigh,
+            skill,
+            defenderCurrentShield: shield,
+            rolls,
+          })
+          expect(hitLow.outcome).toBe('hit')
+          expect(hitHigh.outcome).toBe('hit')
+          expect(Number.isFinite(hitLow.finalDamage)).toBe(true)
+          expect(hitLow.finalDamage).toBeGreaterThanOrEqual(0)
+          expect(hitLow.hpDamage + hitLow.shieldAbsorbed).toBe(hitLow.finalDamage)
+          expect(hitHigh.finalDamage).toBeLessThanOrEqual(hitLow.finalDamage)
+        },
+      ),
+    )
   })
 })

@@ -8,7 +8,7 @@ import {
 
 const FORBIDDEN_WALL_CLOCK = /\bDate\.now\s*\(|\bnew\s+Date\s*\(/
 const FORBIDDEN_DIRECT_STATE_WRITES =
-  /\.(?:currentHp|currentMp|ward|earthArmor|insightCurrent|totalInsightGained|combatExp|professionExp)\s*(?:\+|-|\*|\/)?=(?!=)/
+  /\.(?:currentHp|currentMp|ward|externalWard|earthArmor|insightCurrent|totalInsightGained|realmInsightAccumulated|silverBalance|activityEnergy|cultivationSpirit|combatStamina|combatExp|professionExp)\s*(?:\+|-|\*|\/)?=(?!=)/
 
 describe('architecture: presentation authority boundary', () => {
   it('presentation, game, components, and stores never use wall clock or mutate core gameplay fields', () => {

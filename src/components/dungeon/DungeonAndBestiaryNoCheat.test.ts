@@ -23,87 +23,10 @@ import viBase from '@/locales/vi.json'
 import { buildFallbackPlayerAssembledStats, buildResolvedCombatStatsFromAssembled } from '@/core/combat/assembledCombatAdapter'
 import { DEFAULT_FIVE_BASE_STATS } from '@/core/contracts/stats'
 import { asCombatEntityId } from '@/core/foundation/ids'
+import { createPinia, setActivePinia } from 'pinia'
+import { createWorldM6Controller } from '@/components/world/useWorldM6Controller'
+import { useWorldHudStore } from '@/stores/worldHudStore'
 import DungeonBestiaryPanel from './DungeonBestiaryPanel.vue'
-
-function deepMerge(target: Record<string, unknown>, source: Record<string, unknown>): Record<string, unknown> {
-  const out: Record<string, unknown> = { ...target }
-  for (const [key, val] of Object.entries(source)) {
-    if (val && typeof val === 'object' && !Array.isArray(val) && out[key] && typeof out[key] === 'object') {
-      out[key] = deepMerge(out[key] as Record<string, unknown>, val as Record<string, unknown>)
-    } else {
-      out[key] = val
-    }
-  }
-  return out
-}
-
-const TEST_NEW_VI_KEYS: Record<string, unknown> = {
-  dungeon: {
-    tanTuScrollChanceTag: 'Tỷ lệ rơi Tâm Pháp Tán Tu',
-    arenaStageLabel: 'Tầng {current}/{total}',
-    stages: {
-      idle: 'Chưa Vào Trận',
-      wave_1_elites: 'Đợt 1 · Tinh Anh',
-      wave_2_elites: 'Đợt 2 · Tinh Anh',
-      wave_3_boss: 'Đợt 3 · Thủ Lĩnh Bí Cảnh',
-      victory: 'Đã Phá Bí Cảnh',
-      defeat: 'Bại Trận',
-      retreated: 'Đã Rút Lui',
-    },
-    bossPhaseBadge: 'Giai Đoạn {phase}/2',
-    arenaEnemiesRemaining: 'Địch còn lại: {alive}/{total}',
-    liveFightRequiredHint: 'Chiến đấu trực tiếp trong Bí Cảnh 3D để mở khóa Rương Thể Lực.',
-    bonusScrollDropped: 'Nhận thêm Tâm Pháp Tán Tu: {name}',
-  },
-  bestiary: {
-    liveSpawnAlive: 'Đang Hiện Diện',
-    liveRespawnIn: 'Hồi sinh sau {time}',
-    guideBtn: 'Chỉ Đường',
-    assassinSpawnedTag: 'Đã Xuất Hiện Tại Bản Đồ',
-    assassinDefeatedTag: 'Đã Hạ Gục',
-    assassinWorldHuntHint: 'Nhận lệnh sẽ sinh mục tiêu thực tại giang hồ, dùng Chỉ Đường [F] để truy sát.',
-  },
-  convoy: {
-    agencyTitle: 'Trấn Nam Tiêu Cục · Hộ Tiêu',
-    agencySubtitle: 'Nhận tiêu tuyến Quan Đạo bằng Hoạt Lực, bảo vệ xe tiêu qua các đợt Sơn Tặc phục kích.',
-    pveOnlyBadge: '100% Hộ Tiêu PvE',
-    depositRule: 'Đặt cọc 25% Bạc khi nhận tiêu — hoàn cọc khi giao thành công, vỡ xe hoặc hủy sẽ mất cọc và nhận 0 Bạc',
-    activityEnergyShort: 'Hoạt Lực {cur}/{max}',
-    status: {
-      idle: 'Chưa Nhận Tiêu',
-      in_progress: 'Đang Hộ Tiêu',
-      completed: 'Giao Tiêu Thành Công',
-      cart_broken: 'Xe Tiêu Bị Phá',
-      abandoned: 'Đã Hủy Hộ Tiêu',
-    },
-    ambushAlert: 'Sơn Tặc phục kích ({count})',
-    cartHpLabel: 'Độ Bền Xe Tiêu',
-    routeProgressLabel: 'Tiến Độ Quan Đạo',
-    ambushCounter: 'Đợt phục kích: {done}/{total}',
-    settledPayoutLabel: 'Tổng kết: +{silver} Bạc (Hoàn cọc {deposit} · Mất cọc {lost})',
-    guideRoadBtn: 'Chỉ Đường Quan Đạo',
-    abandonBtn: 'Hủy Hộ Tiêu',
-    tiers: { normal: 'Thường Tiêu', precious: 'Trân Bảo Tiêu', secret_ledger: 'Mật Sổ Tiêu' },
-    routes: {
-      normal: { name: 'Thường Tiêu Giang Nam', desc: 'Tuyến Thủy Vân đi Trung Châu.' },
-      precious: { name: 'Trân Bảo Tiêu Trung Nguyên', desc: 'Tuyến Thủy Vân đi Trung Châu.' },
-      secret_ledger: { name: 'Mật Sổ Tiêu Thất Bàn', desc: 'Tuyến Trung Châu đi Ô Nham.' },
-    },
-    silverPayoutLabel: 'Thưởng tối đa {silver} Bạc',
-    depositCostLabel: 'Đặt cọc {deposit} Bạc',
-    energyCostLabel: 'Tốn {cost} Hoạt Lực',
-    cartSpecLabel: 'Xe Tiêu {hp} HP · {waves} đợt phục kích',
-    readyToDepartHint: 'Sẵn sàng xuất tiêu ngay',
-    acceptEscortBtn: 'Nhận Tiêu',
-    errors: {
-      escortActive: 'Đang có chuyến tiêu tiến hành',
-      realmRequired: 'Cần cảnh giới {realm}',
-      insufficientEnergy: 'Cần tối thiểu {cost} Hoạt Lực',
-    },
-  },
-}
-
-const mergedVi = deepMerge(TEST_NEW_VI_KEYS, viBase as unknown as Record<string, unknown>) as typeof viBase
 
 function mountWithLocales(component: Component, propsObj: Record<string, unknown>) {
   const host = document.createElement('div')
@@ -112,7 +35,7 @@ function mountWithLocales(component: Component, propsObj: Record<string, unknown
     legacy: false,
     locale: 'vi',
     fallbackLocale: 'en',
-    messages: { vi: mergedVi, en: enBase },
+    messages: { vi: viBase, en: enBase },
   })
   const app = createApp({ render: () => h(component, state) }).use(i18n)
   app.mount(host)
@@ -334,5 +257,32 @@ describe('DungeonRunTab & BestiaryBossTab no-1-click enforcement + EscortAgencyM
     const intlifyWarns = warnSpy.mock.calls.filter((args) => String(args[0] ?? '').includes('[intlify]'))
     expect(intlifyWarns).toEqual([])
     warnSpy.mockRestore()
+  })
+
+  it('blocks UI-emitted 1-click dungeon_complete, assassin_complete, and golden_boss_contribute in useWorldM6Controller', () => {
+    setActivePinia(createPinia())
+    const hudStore = useWorldHudStore()
+    const performSpy = vi.fn()
+    const m6Ctrl = createWorldM6Controller({
+      hudStore,
+      getCoordinator: () => ({ performM6Action: performSpy }) as never,
+      onAfterMutation: () => {},
+    })
+    expect(m6Ctrl.handleM6Action({ kind: 'dungeon_complete', dungeonId: 'dungeon_co_lo_ren' })).toEqual({
+      ok: false,
+      reason: 'live_combat_required',
+    })
+    expect(m6Ctrl.handleM6Action({ kind: 'assassin_complete' })).toEqual({
+      ok: false,
+      reason: 'live_combat_required',
+    })
+    expect(
+      m6Ctrl.handleM6Action({ kind: 'golden_boss_contribute', bossId: 'boss_gold_metal', damageDealt: 1500 }),
+    ).toEqual({
+      ok: false,
+      reason: 'live_combat_required',
+    })
+    expect(performSpy).not.toHaveBeenCalled()
+    expect(hudStore.m6StatusKey).toBe('m6.errors.live_combat_required')
   })
 })

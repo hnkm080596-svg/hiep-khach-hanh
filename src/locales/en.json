@@ -5342,7 +5342,8 @@
       "dungeon_already_active": "A Secret Realm run is already active.",
       "convoy_blocks_dungeon": "Cannot enter a Secret Realm during an escort convoy.",
       "activity_already_active": "Another trial is already active.",
-      "locked_in_combat": "Cannot enter a Secret Realm while in combat."
+      "locked_in_combat": "Cannot enter a Secret Realm while in combat.",
+      "live_combat_required": "Live 3D combat is required to complete this objective."
     }
   },
   "multiplayer": {
