@@ -1,16 +1,26 @@
-// NOSTRA-inspired Pixel-Art T4..T5 Aura Envelopes (GLSL) for Wuxia v3.4 Heart Methods (#8..#15).
-// Zero flat 2D vector stickers: every T4..T5 scroll blends lush organic full-body + head NOSTRA illumination
-// with crisp 1px-5px pixel micro-VFX (Hearthguard fire, Astral Path tall starlight column, swirling dual-polarity
-// vortex + twin spirit comets, Imperial sunburst + 1px golden lightning, shooting 1px sword-qi rays, and
-// shadowy abyssal ink-mist pulling silver wisps inward).
-// ASCII-only comments enforced by tests/architecture/asciiComments.test.ts.
+/**
+ * Bespoke per-Heart-Method outer aura renderer (Tier 4-5 + delegation to Tier 1-3).
+ *
+ * Strictly NOSTRA volumetric pixel-plume & soft-light aesthetic:
+ * - #8 Thieu Lam Cuu Duong / #4 Vo Dang Cuu Duong / #15 Nga Mi Cuu Duong:
+ *   Unified NOSTRA Hearthguard blazing fire tongues recolored per sect.
+ * - #9 Thai Cuc Than Cong: Authentic Black & White (Sumi-Ink Yin x Luminous Snow-White Yang)
+ *   revolving plumes + counter-orbiting Black & White spirit pearls with opposite-polarity eyes.
+ * - #10 Than Chieu Cong: Warm Chieu Menh Golden-Amber & Peach-Ivory soul radiance pulsing from chest.
+ * - #11 Dich Can Kinh: Imperial Buddha-Gold sunburst + 1px crackling golden meridian arcs.
+ * - #12 Thuan Duong Vo Cuc: Returns false so main shader executes user-approved Royal Violet + Gold clouds.
+ * - #13 Thai Huyen Than Cong: Zero swords; authentic NOSTRA "Stars of the Astral Path" tall Gaussian-soft
+ *   celestial starlight beam shining DOWNWARD from the heavens with twinkling descending pixel stars.
+ * - #14 Bac Minh Than Cong: Zero white-on-black dot speckles; smooth Northern-Abyss dark ocean shroud
+ *   with 3 wide silky moonlit sea-cyan logarithmic vortex streams curling inward into the Dantian.
+ */
 
 export const HEART_AURA_TIER4_TO_5_OUTER_GLSL = /* glsl */ `
 bool evalBespokeOuterArchetype(
   int arch,
   vec2 fragLocalM,
   vec2 pm,
-  vec2 subPx,
+  vec2 noisePx,
   float haloSum,
   float plumeEmit,
   float qiWave,
@@ -29,125 +39,152 @@ bool evalBespokeOuterArchetype(
 ) {
   outRgb = vec3(0.0);
   outAlpha = 0.0;
-  if (arch == 12) return false; // #12 Thuan Duong Vo Cuc runs its dedicated user-approved lightning-cloud path!
 
   if (arch <= 7) {
     return evalTier1To3OuterArchetype(
-      arch, fragLocalM, pm, subPx, haloSum, plumeEmit, qiWave, fineWave, h01, bodyVertical,
+      arch, fragLocalM, pm, noisePx, haloSum, plumeEmit, qiWave, fineWave, h01, bodyVertical,
       tStep, sizeBoost, activeState01, lumBoost, emerge01, moteSpark, moteTone01, outRgb, outAlpha
     );
   }
 
-  // #8 (T4 Shaolin) THIEU LAM CUU DUONG CONG & #15 (Future Nga Mi) NGA MI CUU DUONG CONG:
-  // Shared NOSTRA Hearthguard 3-Tone Blazing Cuu Duong Fire!
+  // #8 Thieu Lam Cuu Duong & #15 Nga Mi Cuu Duong share the exact NOSTRA blazing fire with sect colors:
   if (arch == 8 || arch == 15) {
-    evalCuuDuongBlazingFire(arch, subPx, haloSum, plumeEmit, h01, lumBoost, emerge01, moteSpark, outRgb, outAlpha);
+    evalCuuDuongBlazingFire(arch, noisePx, haloSum, plumeEmit, h01, lumBoost, emerge01, moteSpark, outRgb, outAlpha);
     return true;
   }
 
-  // #9 (T4 Vo Dang) THAI CUC THAN CONG: Lush Revolving Two-Tone Mystic Teal-Azure x Warm Moon-Ivory Vortex + Twin Spirit Comets!
+  // #12 Thuan Duong Vo Cuc uses its dedicated user-approved Royal Violet + Gold block in main():
+  if (arch == 12) {
+    return false;
+  }
+
+  // #9 (T4 Vo Dang) THAI CUC THAN CONG: Authentic Monochrome Black & White (Den - Trang) Yin-Yang Qi!
+  // Revolving Pitch-Black Sumi-Ink Yin plumes x Pure Luminous Snow-White Yang plumes + Black/White spirit pearls!
   if (arch == 9) {
-    vec2 rel = fragLocalM - vec2(0.0, mix(0.84, 0.62, uResting01));
-    float ang = atan(rel.y, rel.x);
-    float rad = length(rel);
-    // Smooth revolving S-curve Yin-Yang polarity split across the soft full-body + head NOSTRA aura!
-    float yangPol = smoothstep(-0.32, 0.32, sin(ang - uTime * 1.75 + rad * 5.2));
-    float swirlNoise = fbmQi(vec2(subPx.x * 0.13 + sin(subPx.y * 0.11 - tStep * 2.1) * 0.9, subPx.y * 0.08 - tStep * 2.2), tStep);
+    vec2 tcCenter = vec2(0.0, mix(0.76, 0.56, uResting01));
+    vec2 tcRel = pm - tcCenter;
+    float rotA = uTime * (1.15 + 0.45 * uFusion01);
+    vec2 tcRot = vec2(
+      tcRel.x * cos(rotA) - tcRel.y * sin(rotA),
+      tcRel.x * sin(rotA) + tcRel.y * cos(rotA)
+    );
+    float sCurve = tcRot.x + 0.22 * sin(tcRot.y * 4.4);
+    float yangPol = smoothstep(-0.075, 0.075, sCurve);
 
-    float halo01 = smoothstep(0.028, 0.44, haloSum) * (0.82 + 0.18 * swirlNoise) * bodyVertical * emerge01;
-    float vortexGlow = exp(-pow(length(rel / vec2(0.46, 0.56)), 2.0)) * smoothstep(0.005, 0.12, haloSum + 0.04) * 0.46 * emerge01;
-    halo01 = max(halo01, vortexGlow);
+    float taijiWave = fbmQi(vec2(
+      noisePx.x * 0.13 + sin(noisePx.y * 0.10 - tStep * 2.1) * 0.75,
+      noisePx.y * 0.085 - tStep * 2.0
+    ), tStep);
+    float halo01 = smoothstep(0.028, 0.45, haloSum) * (0.82 + 0.18 * taijiWave)
+      * bodyVertical * emerge01 * (0.94 + 0.22 * sizeBoost);
+    float sculpted = (plumeEmit * 0.76 + haloSum * 0.30) * (0.26 + 1.10 * taijiWave)
+      * (0.84 + 0.22 * fineWave) * bodyVertical * emerge01 * (0.96 + 0.20 * sizeBoost);
 
-    float sculpted = (plumeEmit * 0.76 + haloSum * 0.30) * (0.26 + 1.12 * swirlNoise) * bodyVertical * emerge01;
+    float midBand = step(0.26, sculpted);
+    float coreBand = step(0.47, sculpted);
+    float seam = exp(-pow(sCurve / 0.042, 2.0)) * halo01;
+
+    // Premultiplied Sumi-Ink Black vs Luminous Snow-White:
+    vec3 yinHaloRgb = vec3(0.016, 0.018, 0.024) * halo01;
+    float yinHaloA = halo01 * 0.48;
+    vec3 yangHaloRgb = vec3(0.84, 0.87, 0.91) * (halo01 * 0.50);
+    float yangHaloA = halo01 * 0.24;
+
+    outRgb = mix(yinHaloRgb, yangHaloRgb, yangPol) + vec3(0.20, 0.22, 0.25) * seam;
+    outAlpha = mix(yinHaloA, yangHaloA, yangPol);
+
+    if (midBand > 0.5) {
+      // Yin plumes: deep opaque Sumi-Ink core with subtle silver-charcoal outer edge so black reads on dark night ground!
+      vec3 yinPlumeRgb = coreBand > 0.5 ? vec3(0.010, 0.012, 0.016) : vec3(0.11, 0.12, 0.14);
+      float yinPlumeA = coreBand > 0.5 ? 0.64 : 0.48;
+      // Yang plumes: pure luminous snow-white & warm ivory-white core!
+      vec3 yangPlumeRgb = (coreBand > 0.5 ? vec3(0.92, 0.93, 0.95) : vec3(0.74, 0.77, 0.82))
+        * (coreBand > 0.5 ? (0.84 + 0.08 * lumBoost) : (0.58 + 0.10 * lumBoost));
+      float yangPlumeA = coreBand > 0.5 ? 0.44 : 0.28;
+
+      outRgb = mix(yinPlumeRgb, max(outRgb, yangPlumeRgb), yangPol);
+      outAlpha = max(outAlpha, mix(yinPlumeA, yangPlumeA, yangPol));
+    }
+
+    if (moteSpark > 0.05) {
+      bool isDarkOrb = (moteTone01 < 0.15) || (moteTone01 >= 0.60 && moteTone01 <= 0.85);
+      if (isDarkOrb) {
+        float orbA = clamp(0.74 * moteSpark, 0.0, 0.74);
+        outRgb = mix(outRgb, vec3(0.012, 0.014, 0.018), clamp(moteSpark, 0.0, 1.0));
+        outAlpha = max(outAlpha, orbA);
+      } else {
+        outRgb = max(outRgb, vec3(0.90, 0.91, 0.92) * moteSpark);
+        outAlpha = max(outAlpha, 0.58 * moteSpark);
+      }
+    }
+    return true;
+  }
+
+  // #10 (T4 Giang Ho) THAN CHIEU CONG: Warm Chieu Menh Golden-Amber & Peach-Ivory heart-soul revival radiance!
+  if (arch == 10) {
+    vec2 heartCenter = vec2(0.0, mix(0.68, 0.50, uResting01));
+    vec2 hRel = vec2((pm.x - heartCenter.x) / 0.42, (pm.y - heartCenter.y) / 0.48);
+    float hDist = length(hRel);
+    float heartBloom = exp(-hDist * hDist * 1.45) * smoothstep(0.008, 0.18, haloSum + 0.02) * emerge01;
+    float pulsePhase = fract(uTime * (0.48 + 0.18 * activeState01));
+    float soulRipple = exp(-pow((hDist - mix(0.18, 0.98, pulsePhase)) / 0.11, 2.0))
+      * smoothstep(0.0, 0.18, pulsePhase) * smoothstep(1.0, 0.52, pulsePhase)
+      * smoothstep(0.006, 0.14, haloSum + 0.02) * emerge01;
+
+    float warmWave = fbmQi(vec2(noisePx.x * 0.13, noisePx.y * 0.09 - tStep * 2.0), tStep);
+    float halo01 = max(
+      smoothstep(0.030, 0.45, haloSum) * (0.82 + 0.18 * warmWave) * bodyVertical,
+      heartBloom * 0.85
+    ) * emerge01;
+    float sculpted = (plumeEmit * 0.74 + haloSum * 0.30) * (0.26 + 1.08 * warmWave) * bodyVertical * emerge01;
+    float midBand = step(0.27, sculpted);
+    float coreBand = step(0.48, sculpted);
+
+    vec3 deepAmber = vec3(0.86, 0.48, 0.14);
+    vec3 warmGold = vec3(1.0, 0.82, 0.42);
+    vec3 peachIvory = vec3(1.0, 0.95, 0.80);
+
+    outRgb = mix(deepAmber, warmGold, heartBloom * 0.70) * (halo01 * 0.46) + peachIvory * (soulRipple * 0.44);
+    outAlpha = max(halo01 * 0.22, soulRipple * 0.32);
+    if (midBand > 0.5) {
+      outRgb = max(outRgb, (coreBand > 0.5 ? peachIvory : warmGold) * (coreBand > 0.5 ? (0.72 + 0.10 * lumBoost) : 0.50));
+      outAlpha = max(outAlpha, coreBand > 0.5 ? 0.40 : 0.26);
+    }
+    if (moteSpark > 0.05) {
+      outRgb = max(outRgb, peachIvory * (0.88 * moteSpark));
+      outAlpha = max(outAlpha, 0.56 * moteSpark);
+    }
+    return true;
+  }
+
+  // #11 (T5 Thieu Lam) DICH CAN KINH: Supreme Buddha-Gold body luminescence + radiant crown sunburst + 1px golden meridian arcs!
+  if (arch == 11) {
+    vec2 crownCenter = vec2(0.0, mix(0.98, 0.74, uResting01));
+    vec2 cRel = pm - crownCenter;
+    float cRad = length(vec2(cRel.x / 0.56, cRel.y / 0.64));
+    float rayAng = atan(cRel.y, cRel.x);
+    float rays = 0.78 + 0.22 * cos(rayAng * 12.0 - uTime * 1.4);
+    float sunburst = smoothstep(1.05, 0.14, cRad) * rays * smoothstep(0.008, 0.15, haloSum + 0.025) * emerge01;
+
+    float vajraWave = fbmQi(vec2(noisePx.x * 0.15, noisePx.y * 0.085 - tStep * 2.8), tStep);
+    float halo01 = max(smoothstep(0.028, 0.44, haloSum) * bodyVertical, sunburst * 0.88) * emerge01;
+    float sculpted = (plumeEmit * 0.78 + haloSum * 0.30) * (0.28 + 1.12 * vajraWave) * bodyVertical * emerge01 * (1.0 + 0.22 * sizeBoost);
     float midBand = step(0.25, sculpted);
     float coreBand = step(0.46, sculpted);
+    float goldArc = step(0.86, 1.0 - abs(fineWave * 2.0 - 1.0)) * smoothstep(0.06, 0.25, plumeEmit + haloSum * 0.5) * bodyVertical;
 
-    vec3 yinDeep = vec3(0.08, 0.54, 0.62);
-    vec3 yinBright = vec3(0.44, 0.96, 0.90);
-    vec3 yangSoft = vec3(0.88, 0.92, 0.96);
-    vec3 yangGold = vec3(1.0, 0.92, 0.62);
+    vec3 bronzeGold = vec3(0.88, 0.56, 0.08);
+    vec3 imperialGold = vec3(1.0, 0.84, 0.26);
+    vec3 diamondGold = vec3(1.0, 0.97, 0.80);
 
-    vec3 sideHalo = mix(yinDeep, yangSoft, yangPol);
-    vec3 sideMid = mix(mix(yinDeep, yinBright, 0.48), mix(yangSoft, yangGold, 0.45), yangPol);
-    vec3 sideCore = mix(yinBright, yangGold, yangPol);
-
-    outRgb = sideHalo * (halo01 * 0.42);
-    outAlpha = halo01 * 0.20;
+    outRgb = mix(bronzeGold, imperialGold, sunburst * 0.65) * (halo01 * 0.50);
+    outAlpha = halo01 * 0.25;
     if (midBand > 0.5) {
-      outRgb = max(outRgb, (coreBand > 0.5 ? sideCore : sideMid) * (coreBand > 0.5 ? 0.68 : 0.46));
-      outAlpha = max(outAlpha, coreBand > 0.5 ? 0.40 : 0.24);
-    }
-    if (moteSpark > 0.05) {
-      vec3 cometCol = moteTone01 > 0.5 ? yangGold : yinBright;
-      outRgb = max(outRgb, cometCol * (0.90 * moteSpark));
-      outAlpha = max(outAlpha, 0.58 * moteSpark);
-    }
-    return true;
-  }
-
-  // #10 (T4 Giang Ho) THAN CHIEU CONG: Pure NOSTRA "Stars of the Astral Path" (00:07..00:09)
-  // Silky Gaussian-soft vertical Champagne-Gold & Moonlight pillar tapering high into the sky + 16 ascending pixel stars!
-  if (arch == 10) {
-    float tallV = smoothstep(-0.04, 0.16, fragLocalM.y) * smoothstep(2.14, 0.92, fragLocalM.y);
-    float colSigma = mix(0.32, 0.18, clamp((fragLocalM.y - 0.5) / 1.5, 0.0, 1.0));
-    float softColumn = exp(-pow(fragLocalM.x / max(0.08, colSigma), 2.0)) * tallV * emerge01;
-    float bodyBacklight = smoothstep(0.025, 0.44, haloSum) * bodyVertical * emerge01;
-    float astralGlow = max(softColumn * 0.78, bodyBacklight * 0.92);
-
-    float gentleShimmer = fbmQi(vec2(subPx.x * 0.16, subPx.y * 0.07 - tStep * 2.0), tStep);
-    float innerSheen = step(0.42, (plumeEmit * 0.65 + softColumn * 0.45) * (0.45 + 0.75 * gentleShimmer) * tallV * emerge01);
-    float brightCore = step(0.66, (plumeEmit * 0.65 + softColumn * 0.45) * (0.45 + 0.75 * gentleShimmer) * tallV * emerge01);
-
-    vec3 astralWarm = vec3(0.86, 0.72, 0.40);
-    vec3 astralCream = vec3(1.0, 0.93, 0.68);
-    vec3 starWhite = vec3(1.0, 0.99, 0.88);
-
-    outRgb = mix(astralWarm, astralCream, softColumn * 0.65) * (astralGlow * 0.48);
-    outAlpha = astralGlow * 0.22;
-    if (innerSheen > 0.5) {
-      outRgb = max(outRgb, (brightCore > 0.5 ? starWhite : astralCream) * (brightCore > 0.5 ? 0.72 : 0.50));
-      outAlpha = max(outAlpha, brightCore > 0.5 ? 0.40 : 0.25);
-    }
-    if (moteSpark > 0.05) {
-      outRgb = max(outRgb, starWhite * (0.90 * moteSpark));
-      outAlpha = max(outAlpha, 0.58 * moteSpark);
-    }
-    return true;
-  }
-
-  // #11 (T5 Shaolin) DICH CAN KINH: Supreme Imperial Buddha-Gold NOSTRA Sunburst + Soft God-Rays + 1px Golden Power Arcs!
-  if (arch == 11) {
-    vec2 sunRel = fragLocalM - vec2(0.0, mix(0.98, 0.74, uResting01));
-    float sr = length(sunRel / vec2(0.54, 0.58));
-    float sAng = atan(sunRel.y, sunRel.x) - uTime * 0.35;
-    // Soft volumetric sinusoidal God-rays (smooth atmospheric light, ZERO hard cartwheel spokes!):
-    float softRays = 0.68 + 0.32 * pow(0.5 + 0.5 * cos(sAng * 10.0), 1.8);
-    float sunburst = exp(-sr * sr * 1.45) * softRays * 0.76 * emerge01;
-
-    float halo01 = max(smoothstep(0.025, 0.44, haloSum) * bodyVertical, sunburst * smoothstep(0.0, 0.08, haloSum + 0.06));
-    float sculpted = (plumeEmit * 0.78 + haloSum * 0.30) * (0.26 + 1.14 * qiWave) * (0.84 + 0.24 * fineWave) * bodyVertical * emerge01;
-    float midBand = step(0.23, sculpted);
-    float coreBand = step(0.43, sculpted);
-    float crestBand = step(0.61, sculpted);
-
-    // NOSTRA Iron Council style 1px crackling Golden Arhat Power Arcs!
-    float ridge = 1.0 - abs(fineWave * 2.0 - 1.0);
-    float goldArc = step(0.855, ridge) * smoothstep(0.06, 0.26, plumeEmit + haloSum * 0.5) * bodyVertical;
-
-    vec3 warmAmber = vec3(0.86, 0.50, 0.10);
-    vec3 buddhaGold = vec3(1.0, 0.82, 0.26);
-    vec3 diamondGold = vec3(1.0, 0.98, 0.80);
-
-    outRgb = mix(warmAmber, buddhaGold, 0.55) * (halo01 * 0.46);
-    outAlpha = halo01 * 0.22;
-    if (midBand > 0.5) {
-      vec3 pCol = crestBand > 0.5 ? diamondGold : (coreBand > 0.5 ? buddhaGold : mix(warmAmber, buddhaGold, 0.45));
-      float pLum = crestBand > 0.5 ? 0.76 : (coreBand > 0.5 ? 0.62 : 0.44);
-      outRgb = max(outRgb, pCol * pLum);
-      outAlpha = max(outAlpha, crestBand > 0.5 ? 0.44 : (coreBand > 0.5 ? 0.36 : 0.24));
+      outRgb = max(outRgb, (coreBand > 0.5 ? diamondGold : imperialGold) * (coreBand > 0.5 ? (0.78 + 0.10 * lumBoost) : 0.56));
+      outAlpha = max(outAlpha, coreBand > 0.5 ? 0.44 : 0.29);
     }
     if (goldArc > 0.05) {
-      outRgb = max(outRgb, diamondGold * (0.84 * goldArc));
+      outRgb = max(outRgb, diamondGold * (0.86 * goldArc));
       outAlpha = max(outAlpha, 0.48 * goldArc);
     }
     if (moteSpark > 0.05) {
@@ -157,72 +194,80 @@ bool evalBespokeOuterArchetype(
     return true;
   }
 
-  // #13 (T5 Giang Ho) THAI HUYEN THAN CONG: Deep Astral Midnight-Blue Starlight Nebula + Shooting 1px Silver-Cyan Sword-Qi Rays!
+  // #13 (T5 Giang Ho) THAI HUYEN THAN CONG: Authentic NOSTRA "Stars of the Astral Path" (00:07..00:09)!
+  // Zero swords! Tall, silky Gaussian-soft celestial starlight shaft shining DOWNWARD from heaven + descending twinkling stars!
   if (arch == 13) {
-    float astralWave = fbmQi(vec2(subPx.x * 0.20, subPx.y * 0.058 - tStep * 3.8), tStep);
-    float halo01 = smoothstep(0.026, 0.44, haloSum) * (0.82 + 0.18 * astralWave) * bodyVertical * emerge01;
-    // Crisp vertical sword-intent filaments inside the soft midnight-blue nebula:
-    float swordFilament = pow(0.5 + 0.5 * cos(subPx.x * 0.76 + sin(subPx.y * 0.09 - tStep * 3.2) * 0.8), 3.0);
-    float sculpted = (plumeEmit * 0.80 + haloSum * 0.28) * (0.24 + 1.15 * astralWave) * (0.78 + 0.42 * swordFilament) * bodyVertical * emerge01;
-    float midBand = step(0.24, sculpted);
-    float coreBand = step(0.45, sculpted);
-    float razorStreak = step(0.76, swordFilament) * step(0.32, plumeEmit + haloSum * 0.35) * bodyVertical;
+    float skyV = smoothstep(-0.02, 0.14, pm.y) * smoothstep(2.42, 1.56, pm.y);
+    float topRatio = clamp(pm.y / 2.25, 0.0, 1.0);
+    // Gentle heavenly shaft narrowing slightly aloft and softly enveloping crown & shoulders below:
+    float beamSigma = mix(0.32, 0.23, topRatio) * (1.0 + 0.14 * sizeBoost) * mix(0.84, 1.0, emerge01);
+    float softColumn = exp(-pow(pm.x / max(0.08, beamSigma), 2.0)) * skyV * emerge01;
+    float coreColumn = exp(-pow(pm.x / max(0.05, beamSigma * 0.46), 2.0)) * skyV * emerge01;
 
-    vec3 midnightAzure = vec3(0.10, 0.34, 0.68);
-    vec3 swordCyan = vec3(0.40, 0.86, 1.0);
-    vec3 starSilver = vec3(0.95, 0.99, 1.0);
+    // Silky downward-streaming astral light curtains (+tStep in Y makes light pour DOWNWARD from the stars!):
+    float downStreamA = fbmQi(vec2(noisePx.x * 0.14, noisePx.y * 0.055 + tStep * 2.5), -tStep);
+    float downStreamB = vnoise(vec2(noisePx.x * 0.28 + 5.7, noisePx.y * 0.08 + tStep * 3.6));
+    float downShimmer = 0.72 + 0.28 * mix(downStreamA, downStreamB, 0.45);
+    float crownRim = smoothstep(0.030, 0.44, haloSum) * bodyVertical * emerge01;
 
-    outRgb = midnightAzure * (halo01 * 0.50);
-    outAlpha = halo01 * 0.24;
-    if (midBand > 0.5) {
-      outRgb = max(outRgb, (coreBand > 0.5 ? swordCyan : mix(midnightAzure, swordCyan, 0.52)) * (coreBand > 0.5 ? 0.68 : 0.46));
-      outAlpha = max(outAlpha, coreBand > 0.5 ? 0.38 : 0.24);
-    }
-    if (razorStreak > 0.5) {
-      outRgb = max(outRgb, starSilver * 0.84);
-      outAlpha = max(outAlpha, 0.50);
-    }
+    vec3 deepAstral = vec3(0.24, 0.52, 0.94);
+    vec3 astralBlue = vec3(0.58, 0.82, 1.0);
+    vec3 starlightWhite = vec3(0.93, 0.98, 1.0);
+
+    float beamLum = (softColumn * 0.34 + coreColumn * 0.30) * downShimmer * (0.92 + 0.16 * lumBoost);
+    vec3 beamCol = mix(deepAstral, astralBlue, clamp(coreColumn * 0.85 + topRatio * 0.25, 0.0, 1.0));
+    beamCol = mix(beamCol, starlightWhite, coreColumn * 0.55);
+
+    outRgb = beamCol * beamLum + mix(astralBlue, starlightWhite, 0.45) * (crownRim * 0.38);
+    outAlpha = clamp(softColumn * 0.22 * downShimmer + coreColumn * 0.16 + crownRim * 0.18, 0.0, 0.52);
+
     if (moteSpark > 0.05) {
-      outRgb = max(outRgb, starSilver * (0.90 * moteSpark));
-      outAlpha = max(outAlpha, 0.58 * moteSpark);
+      outRgb = max(outRgb, starlightWhite * (0.90 * moteSpark));
+      outAlpha = max(outAlpha, 0.62 * moteSpark);
     }
     return true;
   }
 
-  // #14 (T5 Giang Ho) BAC MINH THAN CONG: Organic Shadowy Sumi-Ink NOSTRA Shroud + Inward-Curling Silver Tendrils & 16 Inward Wisps!
+  // #14 (T5 Giang Ho) BAC MINH THAN CONG: Smooth Deep Northern-Abyss (Bac Minh) dark ocean vortex!
+  // Zero high-frequency white-on-black dot speckles! Smooth dark-ocean shroud + 3 wide silky moonlit sea-cyan inward spiral arms!
   if (arch == 14) {
-    // Reversed inward-flowing FBM coordinates pulling vapor DOWN & INWARD toward the body!
-    vec2 rel = fragLocalM - vec2(0.0, mix(0.74, 0.54, uResting01));
-    vec2 pullDir = normalize(rel + vec2(1e-4));
-    vec2 pullGrid = vec2(subPx.x * 0.14, subPx.y * 0.09) + pullDir * (tStep * (2.6 + 1.2 * uFusion01));
-    float inWave = fbmQi(pullGrid, -tStep);
-    float inFine = vnoise(pullGrid * 2.1);
+    vec2 dantianCenter = vec2(0.0, mix(0.72, 0.52, uResting01));
+    vec2 rel = vec2((pm.x - dantianCenter.x) / 0.52, (pm.y - dantianCenter.y) / 0.60);
+    float rad = length(rel);
+    float ang = atan(rel.y, rel.x);
 
-    float shadowHalo = smoothstep(0.024, 0.44, haloSum) * (0.82 + 0.18 * inWave) * bodyVertical * emerge01;
-    // Soft premultiplied dark sumi-ink shroud gently darkens background around the silhouette (zero hard flat circle!):
-    float inkAlpha = clamp(shadowHalo * 0.52, 0.0, 0.52);
-    outRgb = vec3(0.015, 0.024, 0.038) * inkAlpha;
-    outAlpha = inkAlpha;
+    // Smooth abyssal midnight-ocean depth around silhouette + vortex basin:
+    float basinMask = smoothstep(1.12, 0.14, rad) * smoothstep(0.0, 0.12, pm.y + 0.04) * emerge01;
+    float oceanHalo = max(smoothstep(0.030, 0.45, haloSum) * bodyVertical, basinMask * 0.78) * emerge01;
 
-    // Crisp 1px-2px Silver-White & Pale-Cyan inward energy tendrils & suction ridges!
-    float suctionRidge = 1.0 - abs(inFine * 2.0 - 1.0);
-    float silverTendril = step(0.81 - 0.04 * uFusion01, suctionRidge) * smoothstep(0.05, 0.30, haloSum + plumeEmit * 0.4) * bodyVertical;
-    float innerSilverBand = step(0.52, (haloSum * 0.55 + plumeEmit * 0.45) * (0.30 + 1.10 * inWave) * bodyVertical * emerge01);
+    // 3 wide, continuous logarithmic spiral currents curling smoothly INWARD (+uTime with +log(rad)):
+    float logR = log(max(0.07, rad));
+    float spinPhase = ang * 3.0 + logR * 5.2 + uTime * (2.5 + 1.1 * uFusion01);
+    float waveMod = 0.5 + 0.5 * cos(spinPhase);
+    float smoothFlow = fbmQi(vec2(ang * 1.9 + logR * 2.4, rad * 3.2 + tStep * 1.6), tStep);
 
-    vec3 abyssCyan = vec3(0.62, 0.86, 0.98);
-    vec3 pureSilver = vec3(0.95, 0.98, 1.0);
+    float spiralEnvelope = smoothstep(1.08, 0.24, rad) * smoothstep(0.05, 0.22, rad) * emerge01;
+    float spiralArm = pow(waveMod, 2.2) * (0.76 + 0.24 * smoothFlow) * spiralEnvelope;
+    float spiralCrest = smoothstep(0.56, 0.86, spiralArm) * spiralEnvelope;
+    float sinkEye = exp(-rad * rad * 11.0) * emerge01;
 
-    if (innerSilverBand > 0.5) {
-      outRgb = max(outRgb, abyssCyan * 0.56);
-      outAlpha = max(outAlpha, 0.38);
-    }
-    if (silverTendril > 0.5) {
-      outRgb = max(outRgb, pureSilver * (0.80 + 0.10 * lumBoost));
-      outAlpha = max(outAlpha, 0.52);
-    }
+    vec3 abyssInk = vec3(0.02, 0.08, 0.16);
+    vec3 deepSeaTeal = vec3(0.09, 0.40, 0.58);
+    vec3 moonSeaCyan = vec3(0.42, 0.84, 0.95);
+    vec3 seafoamGlow = vec3(0.82, 0.97, 1.0);
+
+    // Dark abyssal ocean water backdrop + smooth glowing inward tidal currents:
+    outRgb = abyssInk * (oceanHalo * 0.42)
+      + mix(deepSeaTeal, moonSeaCyan, clamp(spiralArm * 1.15, 0.0, 1.0)) * (spiralArm * (0.58 + 0.14 * lumBoost))
+      + seafoamGlow * (spiralCrest * 0.34);
+    outAlpha = clamp(oceanHalo * 0.36 + spiralArm * 0.24 + sinkEye * 0.14, 0.0, 0.54);
+
+    // Dark whirlpool eye gently drawing surrounding light inward at the Dantian core:
+    outRgb = mix(outRgb, abyssInk * 0.25, sinkEye * 0.45);
+
     if (moteSpark > 0.05) {
-      outRgb = max(outRgb, pureSilver * (0.90 * moteSpark));
-      outAlpha = max(outAlpha, 0.58 * moteSpark);
+      outRgb = max(outRgb, mix(moonSeaCyan, seafoamGlow, 0.55) * (0.76 * moteSpark));
+      outAlpha = max(outAlpha, 0.48 * moteSpark);
     }
     return true;
   }

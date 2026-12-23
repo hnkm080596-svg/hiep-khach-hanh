@@ -329,6 +329,12 @@ export function selectRig2dSteppedFrameIndex(
   return reverse ? (frameCount - 1) - idx : idx
 }
 
+export function smoothHeroMortalIdleFrameIndex(packId: string, clipName: string, frameIdx: number, frameCount: number): number {
+  if (packId !== 'hero_mortal_auth' || frameCount !== 4) return frameIdx
+  if (clipName !== 'idle' && clipName !== 'lantern_idle' && clipName !== 'umbrella_idle' && clipName !== 'idle_relaxed_03') return frameIdx
+  return frameIdx >= 2 ? 1 : 0
+}
+
 function snapMetersToTexelGrid(meters: number, texelM = RIG2D_TEXEL_M): number {
   if (!Number.isFinite(meters) || texelM <= 0) return 0
   return Math.round(meters / texelM) * texelM

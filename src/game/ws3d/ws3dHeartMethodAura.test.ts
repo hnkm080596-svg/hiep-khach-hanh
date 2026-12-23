@@ -13,7 +13,7 @@ import {
 } from './ws3dHeartMethodAuraSpecs'
 import { createHeroAgileMotionState, triggerLangBaMicroSidestep } from './ws3dHeroAgileMotion'
 import { DEFAULT_WS3D_LIVE_TUNER_OVERRIDES } from './ws3dLivingWorldTypes'
-import { RIG2D_WORLD_ELEV_RAD } from './ws3dRig2dMath'
+import { RIG2D_WORLD_ELEV_RAD, smoothHeroMortalIdleFrameIndex } from './ws3dRig2dMath'
 import { Ws3dSkillPreviewDriver } from './ws3dSkillPreviewDriver'
 import { Ws3dVfxAssetBank } from './ws3dVfxAssetBank'
 import { Ws3dVfxLayer } from './ws3dVfxLayer'
@@ -54,6 +54,12 @@ describe('ws3dHeartMethodAura', () => {
       designed: true,
     })
 
+    const thaiCuc = resolveHeartMethodAuraSpec('vo_dang_thai_cuc_than_cong')!
+    expect(thaiCuc.monochrome).toBe(true)
+    expect(thaiCuc.inkHex).toBe(0x050608)
+    expect(thaiCuc.accentHex).toBe(0xf4f6fa)
+    expect(thaiCuc.reactiveHex).toBe(0xffffff)
+
     const bacMinh = resolveHeartMethodAuraSpec('giang_ho_bac_minh_than_cong')!
     expect(bacMinh.tier).toBe(5)
     expect(bacMinh.outerRadiusM).toBe(1.56)
@@ -82,20 +88,26 @@ describe('ws3dHeartMethodAura', () => {
     expect(mat.fragmentShader).toContain('evalArchetypeMotes')
     expect(mat.fragmentShader).toContain('evalBespokeOuterArchetype')
     expect(mat.fragmentShader).toContain('lateralGuard')
-    // Ensure NOSTRA-faithful bespoke envelopes, shared Cuu Duong fire, roomy Kim Chung bell, and localized lantern cutout:
+    // Ensure NOSTRA-faithful bespoke envelopes, shared Cuu Duong fire, clean Kim Chung SDF dome, Astral downward shaft, and smooth Bac Minh spiral:
     for (const token of [
       'uPropSide',
+      'localSubPx',
       'evalCuuDuongBlazingFire',
       'bellHalfW',
+      'dDome',
       'botMouthY',
+      'frostPlume',
       'slashEdge',
       'yangPol',
       'softColumn',
+      'downShimmer',
       'sunburst',
-      'swordFilament',
-      'silverTendril',
+      'spiralArm',
     ]) {
       expect(mat.fragmentShader).toContain(token)
+    }
+    for (const banned of ['finialRim', 'swordFilament', 'silverTendril']) {
+      expect(mat.fragmentShader).not.toContain(banned)
     }
 
     const dummyTex = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, THREE.RGBAFormat)
@@ -370,5 +382,70 @@ describe('ws3dHeartMethodAura', () => {
       reactivePulseSeq: 3,
       stackRatio01: 0.8,
     })
+  })
+
+  it('eliminates hero mortal 4-frame idle squat/head-jerk and locks aura quad height across idle breathing', () => {
+    for (const clip of ['idle', 'lantern_idle', 'umbrella_idle', 'idle_relaxed_03']) {
+      expect([0, 1, 2, 3].map((f) => smoothHeroMortalIdleFrameIndex('hero_mortal_auth', clip, f, 4))).toEqual([
+        0, 0, 1, 1,
+      ])
+    }
+    expect([0, 1, 2, 3].map((f) => smoothHeroMortalIdleFrameIndex('hero_mortal_auth', 'walk', f, 4))).toEqual([
+      0, 1, 2, 3,
+    ])
+    expect([0, 1, 2, 3].map((f) => smoothHeroMortalIdleFrameIndex('bandit_01', 'idle', f, 4))).toEqual([
+      0, 1, 2, 3,
+    ])
+
+    const bank = new Ws3dVfxAssetBank(null)
+    const ctrl = new Ws3dHeartMethodAuraController(bank)
+    const dummyTex = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, THREE.RGBAFormat)
+    const updateAtTopY = (y1: number): number => {
+      ctrl.update({
+        dtSec: 0.5,
+        heroWx: 0,
+        heroY: 0,
+        heroWz: 0,
+        camYawRad: 0,
+        aura: { scrollId: 'giang_ho_thai_huyen_than_cong', tier: 5, reactiveIntensity01: 0.2, reactivePulseSeq: 1, stackRatio01: 0 },
+        inCombat: false,
+        isResting: false,
+        alive: true,
+        vanished: false,
+        heroSilhouetteBounds: {
+          bottomY: 0,
+          topY: y1,
+          widthM: 0.912,
+          spriteFrame: {
+            texture: dummyTex,
+            atlasWidthPx: 1024,
+            atlasHeightPx: 1144,
+            u0: 0.1,
+            v0: 0.1,
+            u1: 0.1 + 20 / 1024,
+            v1: 0.1 + y1 / 0.0456 / 1144,
+            x0: -0.456,
+            y0: 0,
+            x1: 0.456,
+            y1,
+            texelM: 0.0456,
+            worldX: 0,
+            worldY: 0,
+            worldZ: 0,
+            rotX: -RIG2D_WORLD_ELEV_RAD,
+            rotY: 0,
+          },
+        },
+      })
+      return ctrl.getBodyShroudDimensionsM().heightM
+    }
+
+    const hInhale = updateAtTopY(1.5044)
+    const hExhale = updateAtTopY(1.4588)
+    expect(hInhale).toBeCloseTo(hExhale, 6)
+
+    dummyTex.dispose()
+    ctrl.dispose()
+    bank.dispose()
   })
 })

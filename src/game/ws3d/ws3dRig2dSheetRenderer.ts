@@ -9,7 +9,7 @@ import type { Rig2dLoadedSheetBundle, Ws3dRig2dAssetStore } from './ws3dRig2dLoa
 import {
   computeRig2dTexelM, computeRig2dWarmLight01, createRig2dJadeXrayMaterial, createRig2dLitQuadMaterial,
   RIG2D_WORLD_ELEV_RAD, RIG2D_XRAY_OPACITY, RIG2D_XRAY_RENDER_ORDER,
-  resolveActorWorldYawRad, selectRig2dSteppedFrameIndex, snapDir8Index, snapRig2dAnchorToTexelGrid,
+  resolveActorWorldYawRad, selectRig2dSteppedFrameIndex, smoothHeroMortalIdleFrameIndex, snapDir8Index, snapRig2dAnchorToTexelGrid,
   type Rig2dLitQuadMaterialHandle, type Rig2dWarmLightSource,
 } from './ws3dRig2dMath'
 import {
@@ -275,7 +275,8 @@ export class Ws3dRig2dSheetRenderer {
     if (!clipMeta) return false
 
     const isReverse = Boolean(input.reversePlayback) && (step.clipName === 'walk' || step.clipName === 'run')
-    const frameIdx = selectRig2dSteppedFrameIndex(step.normalizedTimeSec, clipMeta.durationMs, clipMeta.frameCount, clipMeta.loop, isReverse)
+    const rawFrameIdx = selectRig2dSteppedFrameIndex(step.normalizedTimeSec, clipMeta.durationMs, clipMeta.frameCount, clipMeta.loop, isReverse)
+    const frameIdx = smoothHeroMortalIdleFrameIndex(input.packId, step.clipName, rawFrameIdx, clipMeta.frameCount)
     const absFrameIdx = Math.max(0, Math.min(sheet.def.frames3d.length - 1, clipMeta.firstFrameIdx + frameIdx))
     const actorYawRad = resolveActorWorldYawRad(input.facing, input.aimAngleRad)
     const dirCount = Math.max(1, sheet.def.dirs.length)

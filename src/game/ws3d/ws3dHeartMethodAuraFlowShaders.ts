@@ -2,12 +2,10 @@
 // Modeled directly on Runecraft Studios NOSTRA set auras (Oath of the Iron Council, Hearthguard, Stars of the Astral Path,
 // The Graustein Watch, Regalia of the Quiet Choir):
 //   - Zero 1-2px sprite selection outline (protects 100% of the hero dark pixel-art outline).
+//   - Spine-and-foot-anchored localSubPx pixel grid (zero atlas-cell noise/particle jump during idle frames!).
 //   - Localized uPropSide night-lantern mask excludes handheld night lanterns (|x|=0.43..0.84m, y=0.07..0.71m)
 //     WITHOUT squeezing wide auras (such as Kim Chung Trao 1.24m Golden Bell) onto the body!
 //   - Smooth emerge01 gather-in on equip (zero wide flare on activation).
-//   - Full-body + head illumination on EVERY scroll (restores full head coverage on Co Ban Noi Cong, shared Cuu Duong
-//     Hearthguard fire across Thieu Lam / Vo Dang / Nga Mi, spacious Kim Chung Trao Golden Bell, boosted Thien Nhan slashes,
-//     and verbatim Thuan Duong Vo Cuc royal-violet & gold lightning).
 // Follows ws3d-vfx-shader-craft: toneMapped=false, depthWrite=false, premultiplied luminous blend, rest RGB <= 0.92.
 
 import * as THREE from 'three'
@@ -112,16 +110,16 @@ void main() {
 
   vec2 quad01 = (vUv - uQuadUvBounds.xy) / max(vec2(1e-4), uQuadUvBounds.zw - uQuadUvBounds.xy);
   float quadFade = smoothstep(0.0, 0.10, quad01.x) * smoothstep(1.0, 0.90, quad01.x)
-    * smoothstep(0.0, 0.08, quad01.y) * smoothstep(1.0, 0.86, quad01.y);
+    * smoothstep(0.0, 0.08, quad01.y) * smoothstep(1.0, 0.88, quad01.y);
   if (quadFade <= 0.005) discard;
 
   int arch = int(floor(uArchetype + 0.5));
   float tierIdx = clamp(uTier - 1.0, 0.0, 4.0);
   vec2 fragLocalM = uvToLocalMeters(vUv);
 
-  // Localized night-lantern cutout: during normal combat/idle/walk/rest (uPropSide == 0), lateralGuard is a wide,
-  // roomy 0.92m so spacious skills like Kim Chung Trao (0.63m bell radius) are NEVER squashed onto the body!
-  // During night-lantern frames (uPropSide == +-1), carves out ONLY the hanging paper lantern box (x=0.38..0.92m, y=0.02..0.76m)!
+  // Localized night-lantern cutout: during normal combat/idle/walk/rest (uPropSide == 0), lateralGuard is a wide
+  // 0.94m so spacious skills like Kim Chung Trao (0.62m bell radius) are NEVER squashed onto the body!
+  // During night-lantern frames (uPropSide == +-1), carves out ONLY the hanging paper lantern box!
   float lateralGuard = smoothstep(0.94, 0.78, abs(fragLocalM.x));
   if (abs(uPropSide) > 0.5) {
     float sideX = fragLocalM.x * uPropSide;
@@ -135,12 +133,17 @@ void main() {
   vec2 texel = 1.0 / safeAtlas;
   vec2 pxIdx = floor(vUv * safeAtlas);
   vec2 heroUv = (pxIdx + 0.5) / safeAtlas;
-  vec2 subAtlas = safeAtlas * 2.0;
-  vec2 subPx = floor(vUv * subAtlas);
-  vec2 plumeUv = (subPx + 0.5) / subAtlas;
-  vec2 pm = uvToLocalMeters(plumeUv);
 
-  float h01 = clamp(fragLocalM.y / 1.46, -0.25, 1.95);
+  // Spine-and-foot-locked local 2x sub-pixel grid: immune to sprite-sheet atlas cell jumps on idle frames!
+  vec2 texelM2 = max(vec2(0.015), abs(uUvToMeter) / safeAtlas);
+  vec2 subTexelM2 = 0.5 * texelM2;
+  vec2 localSubPx = floor(fragLocalM / subTexelM2 + 0.5);
+  vec2 noisePx = localSubPx + vec2(256.0, 128.0);
+  vec2 pm = localSubPx * subTexelM2;
+  vec2 plumeUv = uSpineFootUv + pm / uUvToMeter;
+  vec2 meterToSub = 1.0 / subTexelM2;
+
+  float h01 = clamp(fragLocalM.y / 1.46, -0.25, 1.98);
   float tStep = floor(uTime * 12.0) / 12.0;
   float breath01 = 0.5 + 0.5 * sin(uTime * 2.1);
   float activeState01 = clamp(max(uResting01, max(uReactive01 * 0.85, uStack01 * 0.75)), 0.0, 1.0);
@@ -148,21 +151,22 @@ void main() {
   float sizeBoost = clamp(0.34 * activeState01 + 0.15 * breath01, 0.0, 1.0);
   float lumBoost = clamp(sizeBoost + 0.45 * uPulse01, 0.0, 1.0);
 
-  vec2 flowGrid = vec2(subPx.x * 0.130, subPx.y * 0.074 - tStep * 2.75);
+  vec2 flowGrid = vec2(noisePx.x * 0.130, noisePx.y * 0.074 - tStep * 2.75);
   float qiWave = fbmQi(flowGrid, tStep);
-  float fineWave = vnoise(vec2(subPx.x * 0.27 + 9.4, subPx.y * 0.18 - tStep * 3.80));
+  float fineWave = vnoise(vec2(noisePx.x * 0.27 + 9.4, noisePx.y * 0.18 - tStep * 3.80));
 
   float moteCountF = 6.0 + 2.0 * tierIdx;
   if (arch == 1 || arch == 3) moteCountF = 10.0;
   else if (arch == 2) moteCountF = 8.0;
-  else if (arch == 4 || arch == 5 || arch == 7 || arch == 8 || arch == 15) moteCountF = 12.0;
+  else if (arch == 4 || arch == 5 || arch == 7 || arch == 8 || arch == 10 || arch == 15) moteCountF = 12.0;
   else if (arch == 6) moteCountF = 14.0;
-  else if (arch == 10 || arch == 11 || arch == 13 || arch == 14) moteCountF = 16.0;
+  else if (arch == 11 || arch == 13) moteCountF = 16.0;
+  else if (arch == 14) moteCountF = 6.0;
 
   float backMote = 0.0;
   float frontMote = 0.0;
   float moteTone01 = 0.5;
-  evalArchetypeMotes(arch, moteCountF, subPx, subAtlas, tStep, sizeBoost, backMote, frontMote, moteTone01);
+  evalArchetypeMotes(arch, moteCountF, localSubPx, meterToSub, tStep, sizeBoost, backMote, frontMote, moteTone01);
 
   float rawCenterA = sampleRawSpriteAlpha(heroUv);
   float topFadeEnd = 1.36 + 0.085 * tierIdx;
@@ -177,6 +181,28 @@ void main() {
     float aU1 = sampleRawSpriteAlpha(heroUv + vec2(0.0,  texel.y));
     float aD1 = sampleRawSpriteAlpha(heroUv + vec2(0.0, -texel.y));
     float deepInterior = min(min(aL1, aR1), min(aU1, aD1));
+    float fadeIn = uOpacity * quadFade * lateralGuard;
+
+    // Special monochrome Black & White Yin-Yang front spirit comet pass for #9 Thai Cuc Than Cong!
+    if (arch == 9) {
+      float mHit9 = frontMote * deepInterior * smoothstep(0.06, 0.18, h01);
+      float taijiSheen = torsoMaskFromQi(deepInterior, h01, fragLocalM.x, qiWave, tierIdx, lumBoost) * 0.65;
+      if (mHit9 > 0.15) {
+        bool isDark = (moteTone01 < 0.15) || (moteTone01 >= 0.60 && moteTone01 <= 0.85);
+        if (isDark) {
+          float darkA = clamp(0.74 * mHit9 * fadeIn, 0.0, 0.74);
+          gl_FragColor = vec4(vec3(0.012, 0.014, 0.018) * darkA, darkA);
+          return;
+        }
+        float whiteA = clamp(0.56 * mHit9 * fadeIn, 0.0, 0.56);
+        gl_FragColor = vec4(vec3(0.88, 0.90, 0.92) * whiteA, whiteA);
+        return;
+      }
+      if (taijiSheen * fadeIn <= 0.012) discard;
+      float sA = clamp(taijiSheen * 0.30, 0.0, 0.36) * fadeIn;
+      gl_FragColor = vec4(vec3(0.86, 0.88, 0.90) * (taijiSheen * fadeIn * 0.76), sA);
+      return;
+    }
 
     float chestTop = 0.66 + 0.03 * tierIdx;
     float torsoMask = deepInterior * smoothstep(0.08, 0.24, h01) * smoothstep(chestTop, chestTop - 0.22, h01)
@@ -190,9 +216,11 @@ void main() {
       frontFx = max(frontFx, pearl);
       inCol = mix(vec3(0.24, 0.92, 0.82), vec3(1.0, 0.82, 0.34), pearl > frontFx * 0.8 ? 0.85 : 0.35);
     } else if (arch == 3) {
-      // Airy translucent golden bell sheen across front robe!
       frontFx = deepInterior * (0.09 + 0.06 * sin(pm.y * 20.0 + tStep * 5.0)) * smoothstep(0.05, 0.20, pm.y);
       inCol = vec3(1.0, 0.86, 0.34);
+    } else if (arch == 6) {
+      inCol = vec3(0.68, 0.92, 1.0);
+      frontFx = max(frontFx, torsoMask * 0.15);
     } else if (arch == 8) {
       inCol = vec3(1.0, 0.62, 0.18);
       frontFx = max(frontFx, torsoMask * 0.18);
@@ -202,21 +230,31 @@ void main() {
     } else if (arch == 15) {
       inCol = vec3(1.0, 0.58, 0.74);
       frontFx = max(frontFx, torsoMask * 0.16);
+    } else if (arch == 10) {
+      float hy = mix(0.66, 0.48, uResting01);
+      float soulHeart = deepInterior * exp(-pow(length(vec2(fragLocalM.x / 0.14, (fragLocalM.y - hy) / 0.16)), 2.0)) * 0.24;
+      frontFx = max(frontFx, soulHeart);
+      inCol = vec3(1.0, 0.84, 0.48);
     } else if (arch == 11) {
       float sweepPos = fract(uTime * 0.45) * 1.15;
       frontFx = max(frontFx, deepInterior * exp(-pow((h01 - sweepPos) / 0.14, 2.0)) * 0.24);
       inCol = vec3(1.0, 0.86, 0.32);
+    } else if (arch == 13) {
+      // Soft NOSTRA Astral Path starlight wash descending over crown and shoulders!
+      float crownWash = deepInterior * smoothstep(0.44, 0.96, h01) * (0.14 + 0.06 * breath01);
+      frontFx = max(frontFx * 0.7, crownWash);
+      inCol = vec3(0.84, 0.93, 1.0);
     } else if (arch == 14) {
-      inCol = vec3(0.82, 0.92, 1.0);
+      inCol = vec3(0.38, 0.82, 0.96);
     }
 
     float moteHit = frontMote * deepInterior * smoothstep(0.06, 0.18, h01) * (0.76 + 0.22 * lumBoost);
-    float inGlow = clamp((frontFx + moteHit) * uOpacity * quadFade * lateralGuard, 0.0, 0.78);
+    float inGlow = clamp((frontFx + moteHit) * fadeIn, 0.0, 0.78);
     if (inGlow <= 0.012) discard;
 
     vec3 finalInCol = mix(inCol, uAccentColor, moteHit > 0.2 ? 0.65 : 0.0);
     finalInCol = mix(finalInCol, uReactiveColor, clamp(uPulse01 * 0.40, 0.0, 0.40));
-    float inAlpha = clamp(moteHit * 0.48 + frontFx * 0.32, 0.0, 0.50) * uOpacity * quadFade * lateralGuard;
+    float inAlpha = clamp(moteHit * 0.48 + frontFx * 0.32, 0.0, 0.50) * fadeIn;
     gl_FragColor = vec4(min(vec3(0.88), finalInCol * inGlow * 0.88), inAlpha);
     return;
   }
@@ -234,8 +272,8 @@ void main() {
     + 0.042 * (sampleHeroBodyAlpha(vUv + vec2(-6.4 * haloSpan * texel.x, 1.5 * texel.y)) + sampleHeroBodyAlpha(vUv + vec2(6.4 * haloSpan * texel.x, 1.5 * texel.y)))
     + 0.025 * (sampleHeroBodyAlpha(vUv + vec2(-8.2 * haloSpan * texel.x, 2.0 * texel.y)) + sampleHeroBodyAlpha(vUv + vec2(8.2 * haloSpan * texel.x, 2.0 * texel.y)));
 
-  float swayA = sin(subPx.y * 0.18 - tStep * 2.8) * 1.1;
-  float swayB = sin(subPx.y * 0.12 - tStep * 2.8 + 1.3) * 1.9;
+  float swayA = sin(noisePx.y * 0.18 - tStep * 2.8) * 1.1;
+  float swayB = sin(noisePx.y * 0.12 - tStep * 2.8 + 1.3) * 1.9;
   float plumeReach = mix(0.68, 1.0, emerge01) * (1.0 + 0.17 * tierIdx) * (1.0 + 0.22 * sizeBoost);
   float plumeEmit =
       0.24 * sampleHeroBodyAlpha(plumeUv + vec2(swayA * 0.35 * texel.x, -1.4 * plumeReach * texel.y))
@@ -253,13 +291,13 @@ void main() {
   vec3 bespokeRgb = vec3(0.0);
   float bespokeAlpha = 0.0;
   if (evalBespokeOuterArchetype(
-    arch, fragLocalM, pm, subPx, haloSum, plumeEmit, qiWave, fineWave, h01, bodyVertical,
+    arch, fragLocalM, pm, noisePx, haloSum, plumeEmit, qiWave, fineWave, h01, bodyVertical,
     tStep, sizeBoost, activeState01, lumBoost, emerge01, moteSpark, moteTone01, bespokeRgb, bespokeAlpha
   )) {
     if (max(bespokeAlpha, max(max(bespokeRgb.r, bespokeRgb.g), bespokeRgb.b)) <= 0.008) discard;
     bespokeRgb = mix(bespokeRgb, uReactiveColor * (0.84 * bespokeAlpha), clamp(uPulse01 * 0.36, 0.0, 0.36));
     vec3 finalRgb = min(vec3(0.92), bespokeRgb * fadeWeight);
-    float finalA = clamp(bespokeAlpha * fadeWeight, 0.0, 0.66);
+    float finalA = clamp(bespokeAlpha * fadeWeight, 0.0, 0.76);
     if (max(finalA, max(max(finalRgb.r, finalRgb.g), finalRgb.b)) <= 0.010) discard;
     gl_FragColor = vec4(finalRgb, finalA);
     return;

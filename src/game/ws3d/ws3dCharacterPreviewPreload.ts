@@ -19,6 +19,7 @@ import {
   RIG2D_SPAN_M,
   Rig2dDrawBatch,
   selectRig2dSteppedFrameIndex,
+  smoothHeroMortalIdleFrameIndex,
 } from './ws3dRig2dMath'
 import {
   populateRig2dDrawBatch,
@@ -187,7 +188,8 @@ function renderSheetFrameToTargetCanvas(
   const { sheet } = input
   const clipMeta = sheet.clips.get(input.clipName) ?? sheet.clips.get('idle') ?? sheet.clips.values().next().value
   if (!clipMeta) return
-  const frameIdx = selectRig2dSteppedFrameIndex(input.timeSec, clipMeta.durationMs, clipMeta.frameCount, clipMeta.loop)
+  const rawFrameIdx = selectRig2dSteppedFrameIndex(input.timeSec, clipMeta.durationMs, clipMeta.frameCount, clipMeta.loop)
+  const frameIdx = smoothHeroMortalIdleFrameIndex(sheet.def.id ?? '', input.clipName, rawFrameIdx, clipMeta.frameCount)
   const dirCount = Math.max(1, sheet.def.dirs.length)
   const dirIdx = Math.max(0, Math.min(dirCount - 1, input.dirIdx ?? 0))
   const absFrameIdx = Math.max(0, Math.min(sheet.def.frames3d.length - 1, clipMeta.firstFrameIdx + frameIdx))

@@ -141,7 +141,7 @@ export class Ws3dHeartMethodAuraController {
 
     const sf = input.heroSilhouetteBounds?.spriteFrame
     if (sf) {
-      this.syncToHeroSpriteFrame(sf)
+      this.syncToHeroSpriteFrame(sf, input.isResting)
       this.lastSpriteBound = true
     } else {
       this.syncFallbackQuad(input)
@@ -163,7 +163,7 @@ export class Ws3dHeartMethodAuraController {
     ;(this.auraMat.uniforms.uReactiveColor!.value as THREE.Color).setHex(spec.reactiveHex)
   }
 
-  private syncToHeroSpriteFrame(sf: HeroSpriteFrameAuraBinding): void {
+  private syncToHeroSpriteFrame(sf: HeroSpriteFrameAuraBinding, isResting: boolean): void {
     const duSpan = Math.max(1e-5, sf.u1 - sf.u0)
     const dvSpan = Math.max(1e-5, sf.v1 - sf.v0)
     const frameW = Math.max(0.1, sf.x1 - sf.x0)
@@ -179,12 +179,12 @@ export class Ws3dHeartMethodAuraController {
     const spineU = sf.u0 + (-sf.x0 / frameW) * duSpan
     const footV = sf.v0 + (-sf.y0 / frameH) * dvSpan
 
-    // Symmetric roomy quad around spine x=0 so wide skills (e.g. Kim Chung Trao bell) breathe freely,
-    // while flagging asymmetric handheld prop side (uPropSide = +1/-1 on night lantern) for localized cutout!
-    const ax0 = Math.max(-MAX_AURA_HALF_WIDTH_M, Math.min(-0.82, sf.x0 - PAD_SIDE_PX * pxWorldX))
-    const ax1 = Math.min(MAX_AURA_HALF_WIDTH_M, Math.max(0.82, sf.x1 + PAD_SIDE_PX * pxWorldX))
+    // Lock minimum standing top-Y reference (1.52m standing, 1.18m meditating) so 1px idle breathing never bounces the quad!
+    const refTopY = isResting ? Math.max(1.18, sf.y1) : Math.max(1.52, sf.y1)
+    const ax0 = Math.max(-MAX_AURA_HALF_WIDTH_M, Math.min(-0.86, sf.x0 - PAD_SIDE_PX * pxWorldX))
+    const ax1 = Math.min(MAX_AURA_HALF_WIDTH_M, Math.max(0.86, sf.x1 + PAD_SIDE_PX * pxWorldX))
     const ay0 = Math.max(-0.35, sf.y0 - PAD_BOTTOM_PX * pxWorldY)
-    const ay1 = Math.min(2.42, sf.y1 + PAD_TOP_PX * pxWorldY)
+    const ay1 = Math.min(2.46, refTopY + PAD_TOP_PX * pxWorldY)
     const propSide = sf.x1 > 0.62 && sf.x1 > -sf.x0 + 0.18 ? 1 : sf.x0 < -0.62 && -sf.x0 > sf.x1 + 0.18 ? -1 : 0
 
     const au0 = spineU + ax0 / uvToMeterX

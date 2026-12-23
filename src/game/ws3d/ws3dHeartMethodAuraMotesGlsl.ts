@@ -1,14 +1,21 @@
 // NOSTRA-inspired Pixel-Art Micro-VFX Particles & T1..T3 Aura Envelopes (GLSL) for Wuxia v3.4 Heart Methods.
 // Modeled directly on Runecraft Studios NOSTRA pixel-art set auras: soft organic full-body + head atmospheric glow
-// paired with crisp 1px-5px pixel particles (snowflakes, embers, comet orbs, popping bubbles, chime sparks).
+// paired with crisp 1px-5px pixel particles (snowflakes, embers, Yin-Yang orbs, popping bubbles, descending astral stars).
 // ASCII-only comments enforced by tests/architecture/asciiComments.test.ts.
 
 export const HEART_AURA_ARCHETYPE_MOTES_GLSL = /* glsl */ `
+float torsoMaskFromQi(float deepInterior, float h01, float localX, float qiWave, float tierIdx, float lumBoost) {
+  float chestTop = 0.66 + 0.03 * tierIdx;
+  float torso = deepInterior * smoothstep(0.08, 0.24, h01) * smoothstep(chestTop, chestTop - 0.22, h01)
+    * smoothstep(0.28, 0.14, abs(localX));
+  return smoothstep(0.54, 0.80, qiWave) * torso * ((0.14 + 0.015 * tierIdx) + 0.12 * lumBoost);
+}
+
 void evalArchetypeMotes(
   int arch,
   float moteCountF,
-  vec2 subPx,
-  vec2 subAtlas,
+  vec2 localSubPx,
+  vec2 meterToSub,
   float tStep,
   float sizeBoost,
   out float backMote,
@@ -19,44 +26,49 @@ void evalArchetypeMotes(
   frontMote = 0.0;
   moteTone01 = 0.5;
 
-  float spineSubX = floor(uSpineFootUv.x * subAtlas.x + 0.5);
-  float footSubY = floor(uSpineFootUv.y * subAtlas.y + 0.5);
-  float meterToSubX = subAtlas.x / max(0.2, abs(uUvToMeter.x));
-  float meterToSubY = subAtlas.y / max(0.2, abs(uUvToMeter.y));
   float tierIdx = clamp(uTier - 1.0, 0.0, 4.0);
-  float spreadX = clamp((0.24 + 0.025 * tierIdx) * meterToSubX, 6.0, 18.0);
-  float bodySubH = clamp(1.40 * meterToSubY, 36.0, 76.0);
+  float spreadX = clamp((0.24 + 0.025 * tierIdx) * meterToSub.x, 6.0, 18.0);
+  float bodySubH = clamp(1.40 * meterToSub.y, 36.0, 76.0);
 
-  // Special twin counter-orbiting Spirit Comets (Am Chau & Duong Chau with 5-pixel curved wakes) for #9 Thai Cuc!
+  // #9 Thai Cuc: Twin counter-orbiting Black Yin & White Yang Spirit Comets (each with opposite Yin/Yang eye dot)!
   if (arch == 9) {
-    float centerY = footSubY + floor(bodySubH * mix(0.56, 0.42, uResting01));
+    float centerY = floor(bodySubH * mix(0.56, 0.42, uResting01));
     for (int c = 0; c < 2; c++) {
       float fc = float(c);
-      float baseAng = uTime * 2.1 + fc * 3.14159;
+      float baseAng = uTime * 2.0 + fc * 3.14159;
       for (int t = 0; t < 5; t++) {
         float ft = float(t);
         float a = baseAng - ft * 0.19;
-        float rx = spreadX * 1.10;
-        float ry = bodySubH * 0.34;
-        float cx = spineSubX + floor(cos(a) * rx + 0.5);
-        float cy = centerY + floor(sin(a * 1.0) * ry + sin(a * 2.0) * 3.0 + 0.5);
-        vec2 d = abs(subPx - vec2(cx, cy));
-        float rSz = t == 0 ? 0.95 : 0.45;
-        float hit = step(d.x, rSz) * step(d.y, rSz) * (1.0 - ft * 0.17);
-        if (hit > max(backMote, frontMote)) moteTone01 = fc;
+        float rx = spreadX * 1.12;
+        float ry = bodySubH * 0.33;
+        float cx = floor(cos(a) * rx + 0.5);
+        float cy = centerY + floor(sin(a) * ry + sin(a * 2.0) * 3.0 + 0.5);
+        vec2 d = abs(localSubPx - vec2(cx, cy));
+        float hit = 0.0;
+        if (t == 0) {
+          // Rounded 3x3 Taiji spirit pearl with 1px opposite-polarity center eye:
+          hit = step(d.x, 1.45) * step(d.y, 1.45) * step(d.x + d.y, 2.1);
+        } else {
+          hit = step(d.x, 0.45) * step(d.y, 0.45) * (1.0 - ft * 0.16);
+        }
+        if (hit > max(backMote, frontMote)) {
+          bool isEye = (t == 0) && (d.x <= 0.45) && (d.y <= 0.45);
+          moteTone01 = (c == 0) ? (isEye ? 0.28 : 0.0) : (isEye ? 0.72 : 1.0);
+        }
         if (sin(a) >= 0.0) frontMote = max(frontMote, hit);
         else backMote = max(backMote, hit);
       }
     }
+    return;
   }
 
   float speedRate = 0.35;
   if (arch == 1 || arch == 3 || arch == 5) speedRate = 0.25;
-  else if (arch == 6) speedRate = 0.22;
-  else if (arch == 10) speedRate = 0.26;
+  else if (arch == 6) speedRate = 0.20;
+  else if (arch == 10) speedRate = 0.24;
   else if (arch == 4 || arch == 7 || arch == 8 || arch == 15) speedRate = 0.54;
-  else if (arch == 13) speedRate = 0.58;
-  else if (arch == 14) speedRate = 0.48 + 0.16 * uFusion01;
+  else if (arch == 13) speedRate = 0.32;
+  else if (arch == 14) speedRate = 0.38 + 0.14 * uFusion01;
 
   for (int i = 0; i < 16; i++) {
     float fi = float(i);
@@ -68,63 +80,70 @@ void evalArchetypeMotes(
     float seed = hash12(vec2(fi * 13.7 + float(arch) * 19.3, cycleIdx));
     float side = mod(fi, 2.0) < 0.5 ? -1.0 : 1.0;
 
-    float mx = spineSubX;
-    float my = footSubY;
+    float mx = 0.0;
+    float my = 0.0;
 
     if (arch == 2) {
-      // #2 Noi Dan: 8 orbiting Golden & Jade Elixir Orbs with 3-pixel comet wakes circling waist-to-head!
+      // #2 Noi Dan: 8 orbiting Golden & Jade Elixir Orbs with comet wakes circling waist-to-head!
       float ang = phase * 6.28318 + fi * 0.7854;
-      float bandY = footSubY + floor(bodySubH * (0.26 + 0.54 * fract(fi * 0.39)));
+      float bandY = floor(bodySubH * (0.26 + 0.54 * fract(fi * 0.39)));
       float rx = spreadX * (0.88 + 0.20 * fract(fi * 0.61));
-      mx = spineSubX + floor(sin(ang) * rx + 0.5);
+      mx = floor(sin(ang) * rx + 0.5);
       my = bandY + floor(cos(ang) * 4.5 + 0.5);
       fade = 0.50 + 0.50 * cos(ang);
-      vec2 d0 = abs(subPx - vec2(mx, my));
+      vec2 d0 = abs(localSubPx - vec2(mx, my));
       float headHit = step(d0.x, 0.85) * step(d0.y, 0.85) * max(step(d0.x, 0.45), step(d0.y, 0.45));
-      float mxTail = spineSubX + floor(sin(ang - 0.24) * rx + 0.5);
-      float tailHit = step(abs(subPx.x - mxTail), 0.45) * step(abs(subPx.y - my), 0.45) * 0.55;
+      float mxTail = floor(sin(ang - 0.24) * rx + 0.5);
+      float tailHit = step(abs(localSubPx.x - mxTail), 0.45) * step(abs(localSubPx.y - my), 0.45) * 0.55;
       float orbVal = max(headHit, tailHit) * (0.45 + 0.55 * fade);
       if (orbVal > max(backMote, frontMote)) moteTone01 = mod(fi, 2.0) < 0.5 ? 0.0 : 1.0;
       if (cos(ang) > 0.0) frontMote = max(frontMote, orbVal);
       else backMote = max(backMote, orbVal);
       continue;
     } else if (arch == 3) {
-      // #3 Kim Chung Trao: golden chime sparkles floating around the wide 1.24m flared bell rim & dome!
-      float bellW = clamp(0.58 * meterToSubX, 12.0, 28.0);
-      mx = spineSubX + floor(side * (0.45 + 0.58 * fract(fi * 0.43)) * bellW + sin(phase * 6.28 + fi) * 1.5 + 0.5);
-      my = footSubY + floor(bodySubH * (0.06 + 0.78 * fract(fi * 0.67)) + phase * 8.0 + 0.5);
+      // #3 Kim Chung Trao: golden chime sparkles floating gently around the wide 1.24m flared bell rim & dome!
+      float bellW = clamp(0.56 * meterToSub.x, 12.0, 28.0);
+      mx = floor(side * (0.44 + 0.56 * fract(fi * 0.43)) * bellW + sin(phase * 6.28 + fi) * 1.5 + 0.5);
+      my = floor(bodySubH * (0.08 + 0.74 * fract(fi * 0.67)) + phase * 7.0 + 0.5);
     } else if (arch == 6) {
-      // #6 Huyen Am (NOSTRA Quiet Choir): delicate snowflakes floating & gently descending all around & above head!
-      float laneX = side * (0.15 + 0.92 * fract(fi * 0.37)) * (spreadX * 1.15) + sin(phase * 5.0 + fi) * 2.0;
-      mx = spineSubX + floor(laneX + 0.5);
-      float topStart = 0.32 + 0.86 * fract(fi * 0.53);
-      my = footSubY + floor(bodySubH * topStart - (10.0 + 5.0 * seed) * phase + 0.5);
+      // #6 Huyen Am (NOSTRA Quiet Choir): delicate crystal snowflakes hovering & gently drifting close around shoulders & crown!
+      float laneX = side * (0.28 + 0.74 * fract(fi * 0.37)) * (spreadX * 0.96) + sin(phase * 5.2 + fi * 1.7) * 1.6;
+      mx = floor(laneX + 0.5);
+      float topStart = 0.34 + 0.78 * fract(fi * 0.53);
+      my = floor(bodySubH * topStart - (6.0 + 4.0 * seed) * phase + 0.5);
     } else if (arch == 10) {
-      // #10 Than Chieu Cong (NOSTRA Stars of the Astral Path): twinkling stars ascending HIGH into the sky!
-      float colSpread = spreadX * (0.78 - 0.32 * phase);
-      mx = spineSubX + floor(side * fract(fi * 0.41 + seed * 0.3) * colSpread + sin(phase * 5.0 + fi) * 1.2 + 0.5);
-      float startRatio = 0.22 + 0.55 * fract(fi * 0.63);
-      my = footSubY + floor(bodySubH * startRatio + (28.0 + 12.0 * seed) * phase + 0.5);
+      // #10 Than Chieu Cong: warm golden spirit-lantern fireflies rising gently from the chest & shoulders!
+      float laneX = side * (0.18 + 0.72 * fract(fi * 0.41)) * (spreadX * 0.92) + sin(phase * 6.0 + fi) * 1.8;
+      mx = floor(laneX + 0.5);
+      float startRatio = 0.24 + 0.48 * fract(fi * 0.63);
+      my = floor(bodySubH * startRatio + (14.0 + 6.0 * seed) * phase + 0.5);
+    } else if (arch == 13) {
+      // #13 Thai Huyen Kinh (NOSTRA Stars of the Astral Path): twinkling celestial stars shining & descending DOWNWARD from the sky!
+      float colSpread = spreadX * (0.58 + 0.24 * phase);
+      mx = floor(side * fract(fi * 0.41 + seed * 0.25) * colSpread + sin(phase * 4.5 + fi) * 1.0 + 0.5);
+      float highStart = 0.88 + 0.72 * fract(fi * 0.59);
+      my = floor(bodySubH * highStart - (26.0 + 12.0 * seed) * phase + 0.5);
+      fade = smoothstep(0.0, 0.14, phase) * smoothstep(1.0, 0.72, phase);
     } else if (arch == 14) {
-      // #14 Bac Minh: 16 silver energy wisps spawning in surrounding air & streaming INWARD into torso!
-      float targetY = footSubY + floor(bodySubH * (mix(0.32, 0.24, uResting01) + 0.46 * fract(fi * 0.47)));
-      float outerX = side * (0.75 + 0.65 * fract(fi * 0.31)) * (spreadX * 1.25);
-      float outerY = targetY + floor((seed - 0.45) * 16.0);
-      float pull = phase * phase;
-      mx = floor(mix(spineSubX + outerX, spineSubX + side * 2.0, pull) + 0.5);
-      my = floor(mix(outerY, targetY, pull) + 0.5);
-      fade = smoothstep(0.0, 0.18, phase) * smoothstep(1.0, 0.82, phase);
+      // #14 Bac Minh: 6 soft curving sea-cyan vortex wisps spiralling smoothly inward along the dark ocean streams!
+      float centerY = bodySubH * mix(0.52, 0.38, uResting01);
+      float baseAng = fi * 1.0472 + cycleIdx * 0.7;
+      float curAng = baseAng + phase * 1.85;
+      float curR = mix(spreadX * 1.32, spreadX * 0.22, phase * phase);
+      mx = floor(cos(curAng) * curR + 0.5);
+      my = floor(centerY + sin(curAng) * (curR * 0.85) + 0.5);
+      fade = smoothstep(0.0, 0.22, phase) * smoothstep(1.0, 0.74, phase) * 0.70;
     } else {
       float laneX = side * (0.16 + 0.84 * fract(fi * 0.37)) * spreadX + (seed - 0.5) * 3.2;
-      float swayPx = floor(sin(phase * 6.2831 + fi * 1.9) * (arch == 13 ? 0.6 : 1.8) + 0.5);
+      float swayPx = floor(sin(phase * 6.2831 + fi * 1.9) * 1.8 + 0.5);
       if (arch == 7) swayPx = floor((phase - 0.25) * 8.0 * side + 0.5);
-      mx = spineSubX + floor(laneX + 0.5) + swayPx;
+      mx = floor(laneX + 0.5) + swayPx;
       float startRatio = 0.16 + 0.52 * fract(fi * 0.61);
-      float travel = 15.0 + 3.5 * tierIdx + ((arch == 4 || arch == 8 || arch == 13 || arch == 15) ? 7.0 : 0.0);
-      my = footSubY + floor(bodySubH * startRatio) + floor((travel + 6.0 * sizeBoost) * phase + 0.5);
+      float travel = 15.0 + 3.5 * tierIdx + ((arch == 4 || arch == 8 || arch == 15) ? 7.0 : 0.0);
+      my = floor(bodySubH * startRatio) + floor((travel + 6.0 * sizeBoost) * phase + 0.5);
     }
 
-    vec2 bd = subPx - vec2(mx, my);
+    vec2 bd = localSubPx - vec2(mx, my);
     vec2 d = abs(bd);
     float hitCore = step(d.x, 0.45) * step(d.y, 0.45);
     float mVal = 0.0;
@@ -152,14 +171,14 @@ void evalArchetypeMotes(
         mVal = hitCore * fade;
       }
     } else if (arch == 6) {
-      // NOSTRA Quiet Choir pixel snowflakes: mix of 1x1 sparkles, 3x3 + crosses, and ornate 5x5 crystal flakes!
-      float twinkle = 0.72 + 0.28 * sin(phase * 12.56 + fi * 2.1);
-      if (mod(fi, 4.0) < 0.5) {
-        float arm5 = max(step(d.x, 0.45) * step(d.y, 2.45), step(d.y, 0.45) * step(d.x, 2.45)) * 0.72;
-        float diag3 = step(abs(d.x - 1.0), 0.45) * step(abs(d.y - 1.0), 0.45) * 0.65;
+      // NOSTRA Quiet Choir crystal snowflakes: crisp twinkling 1x1 frost dust, 3x3 + ice stars, and fine 5x5 crystal stars!
+      float twinkle = 0.64 + 0.36 * sin(phase * 15.7 + fi * 2.3);
+      if (mod(fi, 5.0) < 0.5) {
+        float arm5 = max(step(d.x, 0.45) * step(d.y, 2.45), step(d.y, 0.45) * step(d.x, 2.45)) * (1.0 - max(d.x, d.y) * 0.24);
+        float diag3 = step(abs(d.x - 1.0), 0.45) * step(abs(d.y - 1.0), 0.45) * 0.52;
         mVal = max(hitCore, max(arm5, diag3)) * fade * twinkle;
       } else if (mod(fi, 2.0) < 0.5) {
-        float plus3 = max(step(d.x, 0.45) * step(d.y, 1.45), step(d.y, 0.45) * step(d.x, 1.45)) * 0.68;
+        float plus3 = max(step(d.x, 0.45) * step(d.y, 1.45), step(d.y, 0.45) * step(d.x, 1.45)) * 0.66;
         mVal = max(hitCore, plus3) * fade * twinkle;
       } else {
         mVal = hitCore * fade * twinkle;
@@ -167,24 +186,23 @@ void evalArchetypeMotes(
     } else if (arch == 7) {
       mVal = max(hitCore, step(abs(bd.x - bd.y * side), 0.55) * step(max(d.x, d.y), 1.55) * 0.86) * fade;
     } else if (arch == 13) {
-      // Thai Huyen: razor-sharp 1px vertical Silver-Cyan Sword-Qi Rays (6..8 subPx long) + tip star glint!
-      if (mod(fi, 3.0) < 1.5) {
-        float rayLen = 4.5 + 3.0 * seed;
-        float shaft = step(d.x, 0.45) * step(-rayLen, bd.y) * step(bd.y, 0.45) * (1.0 - abs(bd.y) / (rayLen + 1.0));
-        float tipCross = step(d.y, 0.45) * step(d.x, 1.45) * 0.65;
-        mVal = max(hitCore, max(shaft * 0.90, tipCross)) * fade;
+      // NOSTRA Stars of the Astral Path: twinkling 1x1 & 3x3 4-point celestial stars descending gently (zero swords!):
+      float twinkle = 0.60 + 0.40 * sin(phase * 18.8 + fi * 2.7);
+      if (mod(fi, 3.0) < 1.0) {
+        float starArms = max(step(d.x, 0.45) * step(d.y, 1.45), step(d.y, 0.45) * step(d.x, 1.45)) * 0.68;
+        mVal = max(hitCore, starArms) * fade * twinkle;
       } else {
-        mVal = hitCore * fade;
+        float trailUp = step(d.x, 0.45) * step(abs(bd.y - 1.0), 0.45) * 0.45;
+        mVal = max(hitCore, trailUp) * fade * twinkle;
       }
     } else if (arch == 14) {
-      // Bac Minh: 2-pixel horizontal/radial inward suction wisp!
-      float wispTail = step(abs(bd.x - side), 0.55) * step(d.y, 0.45) * 0.62;
-      mVal = max(hitCore, wispTail) * fade;
+      float softOrb = step(d.x, 0.95) * step(d.y, 0.95) * (1.0 - 0.35 * (d.x + d.y));
+      mVal = max(hitCore, softOrb) * fade;
     } else if ((arch == 3 || arch == 10 || arch == 11 || arch == 12) && mod(fi, 3.0) < 0.5) {
       float arms = max(step(d.x, 0.45) * step(d.y, 1.45), step(d.y, 0.45) * step(d.x, 1.45)) * 0.60;
       mVal = max(hitCore, arms) * fade * (0.76 + 0.24 * sin(phase * 12.56 + fi));
     } else {
-      float tail = step(d.x, 0.45) * step(abs(subPx.y - (my - 1.0)), 0.45) * 0.48;
+      float tail = step(d.x, 0.45) * step(abs(localSubPx.y - (my - 1.0)), 0.45) * 0.48;
       mVal = max(hitCore, tail) * fade;
     }
 
@@ -202,7 +220,7 @@ export const HEART_AURA_CUU_DUONG_AND_T1_T3_GLSL = /* glsl */ `
 //   - arch == 15: Nga Mi Cuu Duong Cong    (Rosy Dawn Magenta -> Sakura-Coral -> Peach-Ivory)
 void evalCuuDuongBlazingFire(
   int arch,
-  vec2 subPx,
+  vec2 noisePx,
   float haloSum,
   float plumeEmit,
   float h01,
@@ -213,8 +231,8 @@ void evalCuuDuongBlazingFire(
   out float outAlpha
 ) {
   float tFire = floor(uTime * 15.0) / 15.0;
-  float fNoise1 = vnoise(vec2(subPx.x * 0.17, subPx.y * 0.10 - tFire * 4.8));
-  float fNoise2 = vnoise(vec2(subPx.x * 0.33 + 4.1, subPx.y * 0.19 - tFire * 6.4));
+  float fNoise1 = vnoise(vec2(noisePx.x * 0.17, noisePx.y * 0.10 - tFire * 4.8));
+  float fNoise2 = vnoise(vec2(noisePx.x * 0.33 + 4.1, noisePx.y * 0.19 - tFire * 6.4));
   float flameTurb = pow(fNoise1 * 0.65 + fNoise2 * 0.35, 1.25);
   float fireField = (plumeEmit * 0.88 + haloSum * 0.36) * (0.26 + 1.34 * flameTurb)
     * smoothstep(0.0, 0.14, h01) * smoothstep(1.62, 0.90, h01) * emerge01;
@@ -255,7 +273,7 @@ bool evalTier1To3OuterArchetype(
   int arch,
   vec2 fragLocalM,
   vec2 pm,
-  vec2 subPx,
+  vec2 noisePx,
   float haloSum,
   float plumeEmit,
   float qiWave,
@@ -301,7 +319,7 @@ bool evalTier1To3OuterArchetype(
     float headY = mix(1.16, 0.90, uResting01);
     float headGlow = exp(-pow(length(vec2(fragLocalM.x / 0.34, (fragLocalM.y - headY) / 0.36)), 2.0)) * 0.52;
     float halo01 = max(smoothstep(0.032, 0.46, haloSum) * bodyVertical * 0.88, headGlow * smoothstep(0.005, 0.12, haloSum + 0.04)) * emerge01;
-    float calmColumns = 0.86 + 0.18 * cos(fragLocalM.x * 22.0 + sin(subPx.y * 0.10 - tStep * 1.8) * 0.7);
+    float calmColumns = 0.86 + 0.18 * cos(fragLocalM.x * 22.0 + sin(noisePx.y * 0.10 - tStep * 1.8) * 0.7);
     float sculpted = (plumeEmit * 0.74 + haloSum * 0.28) * (0.26 + 1.04 * qiWave) * calmColumns * bodyVertical * emerge01;
     float midBand = step(0.28, sculpted);
     float coreBand = step(0.49, sculpted);
@@ -324,7 +342,7 @@ bool evalTier1To3OuterArchetype(
 
   // #2 (T2 Vo Dang) NOI DAN TAM PHAP: Full-body Jade-Cyan NOSTRA mist + warm Golden Dantian glow + 8 orbiting Golden/Cyan Comet Orbs!
   if (arch == 2) {
-    float swirlWave = fbmQi(vec2(subPx.x * 0.14 + sin(subPx.y * 0.11 - tStep * 2.2) * 0.85, subPx.y * 0.082 - tStep * 2.2), tStep);
+    float swirlWave = fbmQi(vec2(noisePx.x * 0.14 + sin(noisePx.y * 0.11 - tStep * 2.2) * 0.85, noisePx.y * 0.082 - tStep * 2.2), tStep);
     float dantianY = mix(0.58, 0.40, uResting01);
     float dantianWarm = exp(-pow(length(vec2(fragLocalM.x / 0.32, (fragLocalM.y - dantianY) / 0.32)), 2.0)) * smoothstep(0.02, 0.22, haloSum);
     float halo01 = smoothstep(0.032, 0.46, haloSum) * (0.80 + 0.20 * swirlWave) * bodyVertical * emerge01;
@@ -348,28 +366,35 @@ bool evalTier1To3OuterArchetype(
     return true;
   }
 
-  // #3 (T3 Shaolin) KIM CHUNG TRAO: Wide, Spacious (1.24m flared mouth!) Luminous NOSTRA Translucent Golden Bell Shield!
+  // #3 (T3 Shaolin) KIM CHUNG TRAO: Clean C1-Continuous 2D SDF Golden Bell Shield (zero top horizontal bar, zero square finial)!
   if (arch == 3) {
-    float bellTop = mix(1.54, 1.24, uResting01);
-    float bellSpanH = max(0.4, bellTop - 0.04);
-    float bellT = clamp((pm.y - 0.04) / bellSpanH, 0.0, 1.08);
-    float dome = bellT > 0.66 ? sqrt(max(0.0, 1.0 - pow((bellT - 0.66) / 0.34, 2.0))) : 1.0;
-    float flare = 0.135 * pow(1.0 - clamp(bellT / 0.26, 0.0, 1.0), 1.85);
-    float bellHalfW = (mix(0.49, 0.43, min(1.0, bellT)) * dome + flare) * mix(0.84, 1.0, emerge01);
-    // 3D foreshortened curved bottom bell mouth opening!
-    float xNorm = clamp(abs(pm.x) / max(0.08, bellHalfW), 0.0, 1.2);
-    float botMouthY = 0.05 - 0.055 * sqrt(max(0.0, 1.0 - min(1.0, xNorm * xNorm)));
+    float bellTop = mix(1.56, 1.24, uResting01);
+    float domeCy = mix(1.00, 0.78, uResting01);
+    float domeRy = max(0.25, bellTop - domeCy);
+    float scaleE = mix(0.86, 1.0, emerge01);
+    float domeRx = 0.44 * scaleE;
+    float skirtSpan = max(0.30, domeCy - 0.04);
+    float skirtT = clamp((domeCy - pm.y) / skirtSpan, 0.0, 1.15);
+    float bellHalfW = domeRx + (0.045 * min(1.0, skirtT) + 0.135 * pow(clamp((skirtT - 0.52) / 0.48, 0.0, 1.0), 1.85)) * scaleE;
 
-    float inBell = step(botMouthY, pm.y) * step(pm.y, bellTop) * step(abs(pm.x), bellHalfW);
-    float wallEdgeDist = abs(abs(pm.x) - bellHalfW) * step(botMouthY, pm.y) * step(pm.y, bellTop - 0.02);
-    float mouthDist = abs(pm.y - botMouthY) * step(abs(pm.x), bellHalfW + 0.02);
-    // Small glowing golden Bo Lao crown loop finial above the dome apex:
-    float finialD = length(vec2(pm.x / 0.055, (pm.y - (bellTop + 0.035)) / 0.045));
-    float finialRim = step(0.45, finialD) * step(finialD, 1.05);
+    float xMouth = clamp(abs(pm.x) / max(0.10, bellHalfW), 0.0, 1.0);
+    float botMouthY = 0.05 - 0.052 * sqrt(max(0.0, 1.0 - xMouth * xMouth));
 
-    // Soft NOSTRA golden atmospheric bloom outside the wide bell + airy Fresnel rim inside!
-    float outsideBloom = smoothstep(bellHalfW + 0.16, bellHalfW - 0.02, abs(pm.x))
-      * smoothstep(-0.08, 0.08, pm.y) * smoothstep(bellTop + 0.14, bellTop - 0.10, pm.y) * 0.28 * emerge01;
+    // True unmasked 2D Euclidean distance to the smooth elliptical dome arch and flared skirt walls:
+    vec2 qDome = vec2(pm.x / max(0.08, domeRx), (pm.y - domeCy) / domeRy);
+    float qLen = length(qDome);
+    float dDome = abs(qLen - 1.0) / max(0.5, length(vec2(qDome.x / max(0.08, domeRx), qDome.y / domeRy)));
+    float dWall = abs(abs(pm.x) - bellHalfW);
+    float dMouth = abs(pm.y - botMouthY);
+
+    bool inDome = (pm.y > domeCy) && (qLen <= 1.0);
+    bool inSkirt = (pm.y <= domeCy) && (pm.y >= botMouthY) && (abs(pm.x) <= bellHalfW);
+    bool insideBell = inDome || inSkirt;
+
+    float shellOutsideDist = (pm.y > domeCy)
+      ? max(0.0, (qLen - 1.0) * domeRx)
+      : max(max(0.0, abs(pm.x) - bellHalfW), max(0.0, botMouthY - pm.y));
+    float outsideBloom = smoothstep(0.17, 0.0, shellOutsideDist) * smoothstep(-0.08, 0.06, pm.y) * 0.28 * emerge01;
 
     vec3 bronzeAmber = vec3(0.76, 0.46, 0.08);
     vec3 buddhaGold = vec3(1.0, 0.82, 0.26);
@@ -378,27 +403,30 @@ bool evalTier1To3OuterArchetype(
     outRgb = bronzeAmber * outsideBloom;
     outAlpha = outsideBloom * 0.42;
 
-    if (inBell > 0.5) {
-      float fresnel = pow(clamp(xNorm, 0.0, 1.0), 2.3);
-      float topFresnel = smoothstep(0.72, 0.98, bellT);
-      float acousticShimmer = 0.80 + 0.20 * sin(pm.y * 20.0 + tStep * 5.0);
-      float shellStrength = clamp(max(fresnel * 0.78, topFresnel * 0.72), 0.0, 1.0) * acousticShimmer;
+    if (insideBell) {
+      float radialRatio = (pm.y > domeCy) ? clamp(qLen, 0.0, 1.0) : clamp(abs(pm.x) / max(0.10, bellHalfW), 0.0, 1.0);
+      float fresnel = pow(radialRatio, 2.35);
+      float acousticShimmer = 0.82 + 0.18 * sin(pm.y * 19.0 + tStep * 4.8);
+      float shellStrength = fresnel * 0.80 * acousticShimmer;
       float bandMid = step(0.38, shellStrength);
       float bandRim = step(0.68, shellStrength);
-      // Airy crystal-clear center (0.06) rising into 2 crisp golden pixel Fresnel bands near the bell curve!
-      float fillLum = 0.12 + 0.30 * bandMid + 0.26 * bandRim;
+      float fillLum = 0.11 + 0.28 * bandMid + 0.26 * bandRim;
       vec3 fillCol = bandRim > 0.5 ? ivoryGold : (bandMid > 0.5 ? buddhaGold : bronzeAmber);
       outRgb = max(outRgb, fillCol * (fillLum * (0.88 + 0.18 * activeState01 + 0.22 * uPulse01)));
-      outAlpha = max(outAlpha, 0.07 + 0.18 * bandMid + 0.18 * bandRim);
+      outAlpha = max(outAlpha, 0.07 + 0.17 * bandMid + 0.18 * bandRim);
     }
 
-    float crispContour = max(
-      step(wallEdgeDist, 0.024) * step(botMouthY, pm.y) * step(pm.y, bellTop) * step(0.03, dome),
-      max(step(mouthDist, 0.022) * step(abs(pm.x), bellHalfW), finialRim)
-    );
-    if (crispContour > 0.5) {
-      outRgb = max(outRgb, mix(buddhaGold, ivoryGold, 0.55 + 0.40 * uPulse01) * (0.84 + 0.08 * lumBoost));
-      outAlpha = max(outAlpha, 0.52);
+    float archRim = (pm.y > domeCy)
+      ? step(dDome, 0.023)
+      : (step(dWall, 0.023) * step(botMouthY, pm.y));
+    float mouthRim = step(dMouth, 0.021) * step(abs(pm.x), bellHalfW + 0.015);
+    float waistRing = insideBell ? (step(abs(pm.y - (botMouthY + 0.16)), 0.012) * 0.55) : 0.0;
+    float crispContour = max(max(archRim, mouthRim), waistRing);
+
+    if (crispContour > 0.4) {
+      float rimScale = crispContour > 0.8 ? 1.0 : 0.72;
+      outRgb = max(outRgb, mix(buddhaGold, ivoryGold, 0.55 + 0.40 * uPulse01) * ((0.84 + 0.08 * lumBoost) * rimScale));
+      outAlpha = max(outAlpha, 0.50 * rimScale);
     }
     if (moteSpark > 0.05) {
       outRgb = max(outRgb, ivoryGold * (0.88 * moteSpark));
@@ -409,13 +437,13 @@ bool evalTier1To3OuterArchetype(
 
   // #4 (T3 Vo Dang) VO DANG CUU DUONG CONG: Shared Cuu Duong blazing fire in Taoist Azure-Cyan-White!
   if (arch == 4) {
-    evalCuuDuongBlazingFire(arch, subPx, haloSum, plumeEmit, h01, lumBoost, emerge01, moteSpark, outRgb, outAlpha);
+    evalCuuDuongBlazingFire(arch, noisePx, haloSum, plumeEmit, h01, lumBoost, emerge01, moteSpark, outRgb, outAlpha);
     return true;
   }
 
   // #5 (T3 Giang Ho) VAN DOC CHAN KINH: Full-body Toxic-Violet NOSTRA miasma + Venom-Emerald wisps + Popping 3x3 Poison Bubbles!
   if (arch == 5) {
-    float boilWave = fbmQi(vec2(subPx.x * 0.12 + cos(subPx.y * 0.11 + tStep * 1.6) * 0.55, subPx.y * 0.09 - tStep * 1.8), tStep);
+    float boilWave = fbmQi(vec2(noisePx.x * 0.12 + cos(noisePx.y * 0.11 + tStep * 1.6) * 0.55, noisePx.y * 0.09 - tStep * 1.8), tStep);
     boilWave = mix(boilWave, 1.0 - abs(boilWave * 2.0 - 1.0), 0.48);
     float halo01 = smoothstep(0.028, 0.44, haloSum) * (0.82 + 0.18 * boilWave) * bodyVertical * emerge01;
     float sculpted = (plumeEmit * 0.76 + haloSum * 0.30) * (0.26 + 1.12 * boilWave) * bodyVertical * emerge01;
@@ -439,26 +467,36 @@ bool evalTier1To3OuterArchetype(
     return true;
   }
 
-  // #6 (T3 Giang Ho) HUYEN AM TAM PHAP: Pure NOSTRA "Regalia of the Quiet Choir" powdery Ice-Blue mist + 5x5/3x3 Snowflakes!
+  // #6 (T3 Giang Ho) HUYEN AM TAM PHAP: Authentic NOSTRA "Regalia of the Quiet Choir" (00:13..00:15)!
+  // Tight silhouette-clinging 3-tone glacial frost-white -> ice-cyan -> arctic-cobalt mist + 1px ice facets + crystal snowflakes!
   if (arch == 6) {
-    float frostWave = vnoise(vec2(subPx.x * 0.15, subPx.y * 0.11 + tStep * 1.5));
-    float softBodyGlow = smoothstep(0.025, 0.44, haloSum) * (0.82 + 0.18 * frostWave) * bodyVertical * emerge01;
-    float crownMist = exp(-pow(length(vec2(fragLocalM.x / 0.40, (fragLocalM.y - mix(0.86, 0.64, uResting01)) / 0.66)), 2.0)) * 0.42 * emerge01;
-    float chill = max(softBodyGlow, crownMist * smoothstep(0.0, 0.10, haloSum + 0.05));
-    float frostWisp = step(0.42, chill * (0.70 + 0.45 * frostWave));
+    float frostWave = fbmQi(vec2(noisePx.x * 0.15 + sin(noisePx.y * 0.10 + tStep * 1.4) * 0.45, noisePx.y * 0.09 + tStep * 1.6), -tStep);
+    float frostHalo = smoothstep(0.026, 0.45, haloSum) * (0.84 + 0.16 * frostWave) * bodyVertical * emerge01 * (0.90 + 0.20 * sizeBoost);
+    float frostPlume = (plumeEmit * 0.68 + haloSum * 0.36) * (0.28 + 1.06 * frostWave) * (0.84 + 0.22 * fineWave)
+      * bodyVertical * emerge01 * (0.92 + 0.18 * sizeBoost);
 
-    vec3 iceBlue = vec3(0.24, 0.62, 0.96);
-    vec3 choirCyan = vec3(0.68, 0.92, 1.0);
-    vec3 snowWhite = vec3(0.95, 0.99, 1.0);
+    float mistBand = step(0.28, frostPlume);
+    float rimeBand = step(0.50, frostPlume);
+    float iceFacet = step(0.86, 1.0 - abs(fineWave * 2.0 - 1.0)) * smoothstep(0.08, 0.28, haloSum + plumeEmit * 0.4) * bodyVertical;
 
-    outRgb = mix(iceBlue, choirCyan, 0.45) * (chill * 0.42);
-    outAlpha = chill * 0.20;
-    if (frostWisp > 0.5) {
-      outRgb = max(outRgb, choirCyan * (0.46 + 0.10 * lumBoost));
-      outAlpha = max(outAlpha, 0.26);
+    vec3 arcticCobalt = vec3(0.16, 0.50, 0.90);
+    vec3 choirCyan = vec3(0.58, 0.89, 1.0);
+    vec3 hoarfrostWhite = vec3(0.94, 0.99, 1.0);
+
+    outRgb = mix(arcticCobalt, choirCyan, smoothstep(0.12, 0.42, haloSum)) * (frostHalo * 0.44);
+    outAlpha = frostHalo * 0.20;
+    if (mistBand > 0.5) {
+      vec3 fCol = rimeBand > 0.5 ? hoarfrostWhite : choirCyan;
+      float fLum = rimeBand > 0.5 ? (0.72 + 0.12 * lumBoost) : (0.48 + 0.10 * lumBoost);
+      outRgb = max(outRgb, fCol * fLum);
+      outAlpha = max(outAlpha, rimeBand > 0.5 ? 0.39 : 0.25);
+    }
+    if (iceFacet > 0.05) {
+      outRgb = max(outRgb, hoarfrostWhite * (0.80 * iceFacet));
+      outAlpha = max(outAlpha, 0.44 * iceFacet);
     }
     if (moteSpark > 0.05) {
-      outRgb = max(outRgb, snowWhite * (0.90 * moteSpark));
+      outRgb = max(outRgb, hoarfrostWhite * (0.90 * moteSpark));
       outAlpha = max(outAlpha, 0.58 * moteSpark);
     }
     return true;
@@ -466,7 +504,7 @@ bool evalTier1To3OuterArchetype(
 
   // #7 (T3 Giang Ho) THIEN NHAN QUYET: Full-body Graustein Blood-Crimson glow + High-Clarity Crisscrossing Razor Crescent Slashes!
   if (arch == 7) {
-    float slashWave = fbmQi(vec2(subPx.x * 0.17 - subPx.y * 0.06, subPx.y * 0.09 - tStep * 4.0), tStep);
+    float slashWave = fbmQi(vec2(noisePx.x * 0.17 - noisePx.y * 0.06, noisePx.y * 0.09 - tStep * 4.0), tStep);
     float bloodHalo = smoothstep(0.028, 0.46, haloSum) * (0.80 + 0.20 * slashWave) * bodyVertical * emerge01;
     float bloodWisp = step(0.34, (plumeEmit * 0.72 + haloSum * 0.32) * (0.30 + 1.05 * slashWave) * bodyVertical * emerge01);
 
