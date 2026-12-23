@@ -19,7 +19,7 @@ import { Ws3dVfxAssetBank } from './ws3dVfxAssetBank'
 import { Ws3dVfxLayer } from './ws3dVfxLayer'
 
 describe('ws3dHeartMethodAura', () => {
-  it('covers all 15 canonical heart_method scrolls in registry while activating ONLY designed scrolls (#1 co_ban_noi_cong)', () => {
+  it('covers and activates all 15 bespoke-designed canonical heart_method scrolls (T1..T5, archetypes 0..14)', () => {
     const manifest = vfxManifest as { readonly textures: readonly { readonly id: string }[] }
     const validTexIds = new Set(manifest.textures.map((t) => t.id))
     const seenFlowPaths = new Set<string>()
@@ -28,6 +28,7 @@ describe('ws3dHeartMethodAura', () => {
     for (const scroll of HEART_METHOD_SCROLLS_V3) {
       const spec = resolveHeartMethodAuraSpec(scroll.scrollId)
       expect(spec, `Missing aura spec for ${scroll.scrollId}`).not.toBeNull()
+      expect(spec?.designed, `Expected ${scroll.scrollId} to be designed`).toBe(true)
       expect(spec?.tier).toBe(scroll.tier)
       expect(spec?.auraFlowTexPath).toMatch(/^assets\/hd2d\/auras\/aura_[a-z0-9_]+\.webp$/)
       seenFlowPaths.add(spec!.auraFlowTexPath)
@@ -41,10 +42,11 @@ describe('ws3dHeartMethodAura', () => {
     expect(Object.keys(HEART_METHOD_AURA_SPECS)).toHaveLength(15)
     expect(HEART_METHOD_AURA_ORDERED_IDS).toHaveLength(15)
     expect(seenFlowPaths.size).toBe(15)
-    expect(seenArchetypes.size).toBe(15)
-    expect(HEART_METHOD_AURA_SPECS.co_ban_noi_cong?.designed).toBe(true)
+    expect(Array.from(seenArchetypes).sort((a, b) => a - b)).toEqual([
+      0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14,
+    ])
     const designedIds = Object.values(HEART_METHOD_AURA_SPECS).filter((s) => s.designed).map((s) => s.scrollId)
-    expect(designedIds).toEqual(['co_ban_noi_cong'])
+    expect(designedIds).toHaveLength(15)
     expect(resolveHeartMethodAuraSpec('thieu_lam_la_han_phuc_ma_cong')?.scrollId).toBe('thieu_lam_thien_tong_van_thu')
 
     const bacMinh = resolveHeartMethodAuraSpec('giang_ho_bac_minh_than_cong')!
@@ -55,7 +57,7 @@ describe('ws3dHeartMethodAura', () => {
     expect(bacMinh.fusionAuraFlowTexPath).toBe('assets/hd2d/auras/aura_giang_ho_bac_minh_fusion.webp')
   })
 
-  it('strips all legacy 3D cylinder/dome/ribbon clutter and locks #1 co_ban_noi_cong pixel-for-pixel onto Rig2dQuad_hero', () => {
+  it('renders bespoke pixel-plume auras for all 15 scrolls with zero equip flare and strict night-lantern exclusion', () => {
     const bank = new Ws3dVfxAssetBank(null)
     const ctrl = new Ws3dHeartMethodAuraController(bank)
 
@@ -64,9 +66,16 @@ describe('ws3dHeartMethodAura', () => {
     const mat = ctrl.getSpriteAuraMaterial()
     expect(mat.toneMapped).toBe(false)
     expect(mat.depthWrite).toBe(false)
+    expect(mat.blending).toBe(THREE.CustomBlending)
+    expect(mat.blendSrc).toBe(THREE.OneFactor)
+    expect(mat.blendDst).toBe(THREE.OneMinusSrcAlphaFactor)
     expect(mat.fragmentShader).not.toContain('#include <tonemapping_fragment>')
     expect(mat.fragmentShader).not.toContain('#include <colorspace_fragment>')
-    expect(mat.fragmentShader).toContain('sampleHeroAlpha')
+    expect(mat.fragmentShader).not.toContain('isEdge1')
+    expect(mat.fragmentShader).toContain('sampleHeroBodyAlpha')
+    expect(mat.fragmentShader).toContain('plumeEmit')
+    expect(mat.fragmentShader).toContain('evalArchetypeMotes')
+    expect(mat.fragmentShader).toContain('lateralGuard')
 
     const dummyTex = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, THREE.RGBAFormat)
     ctrl.update({
@@ -118,25 +127,105 @@ describe('ws3dHeartMethodAura', () => {
     expect(ctrl.root.position.y).toBeCloseTo(1.22, 3)
     expect(ctrl.root.position.z).toBeCloseTo(-3.98, 3)
     expect(mat.uniforms.uHasSprite!.value).toBe(1)
+    expect(mat.uniforms.uPulse01!.value).toBe(0)
     expect((mat.uniforms.uCellBounds!.value as THREE.Vector4).x).toBeCloseTo(0.125, 4)
 
-    // Undesigned T2..T5 scrolls remain cleanly OFF until designed one by one!
-    for (let i = 0; i < 6; i += 1) {
+    // Verify Scroll #2 (Shaolin T2 Thien Tong Van Thu) during asymmetric night lantern_idle frame (x0=-0.456, x1=+0.957):
+    // Spine UV locks strictly to localX=0 and lateral quad width clamps around hero body instead of stretching over lantern!
+    ctrl.update({
+      dtSec: 0.35,
+      heroWx: 10,
+      heroY: 1.2,
+      heroWz: -4,
+      camYawRad: 0.4,
+      aura: { scrollId: 'thieu_lam_thien_tong_van_thu', tier: 2, reactiveIntensity01: 0.2, reactivePulseSeq: 1, stackRatio01: 0 },
+      inCombat: false,
+      isResting: false,
+      alive: true,
+      vanished: false,
+      heroSilhouetteBounds: {
+        bottomY: 0,
+        topY: 1.504,
+        widthM: 1.413,
+        spriteFrame: {
+          texture: dummyTex,
+          atlasWidthPx: 1024,
+          atlasHeightPx: 1144,
+          u0: 0.893555,
+          v0: 0.282343,
+          u1: 0.922852,
+          v1: 0.312937,
+          x0: -0.456,
+          y0: 0,
+          x1: 0.957,
+          y1: 1.504,
+          texelM: 0.0456,
+          worldX: 10.02,
+          worldY: 1.22,
+          worldZ: -3.98,
+          rotX: -RIG2D_WORLD_ELEV_RAD,
+          rotY: 0.4,
+        },
+      },
+    })
+    expect(ctrl.getStats()).toMatchObject({
+      activeScrollId: 'thieu_lam_thien_tong_van_thu',
+      tier: 2,
+      archetype: 1,
+      spriteBound: true,
+    })
+    expect(mat.uniforms.uPulse01!.value).toBe(0)
+    const expectedSpineU = 0.893555 + (0.456 / 1.413) * (0.922852 - 0.893555)
+    expect((mat.uniforms.uSpineFootUv!.value as THREE.Vector2).x).toBeCloseTo(expectedSpineU, 5)
+    const clampedLanternWidthM = ctrl.getBodyShroudDimensionsM().widthM
+    expect(clampedLanternWidthM).toBeLessThanOrEqual(1.93)
+
+    // Reactive pulse increments boost luminosity without expanding quad width:
+    ctrl.update({
+      dtSec: 0.05,
+      heroWx: 10,
+      heroY: 1.2,
+      heroWz: -4,
+      camYawRad: 0.4,
+      aura: { scrollId: 'thieu_lam_thien_tong_van_thu', tier: 2, reactiveIntensity01: 0.5, reactivePulseSeq: 2, stackRatio01: 0.4 },
+      inCombat: true,
+      isResting: false,
+      alive: true,
+      vanished: false,
+    })
+    expect(mat.uniforms.uPulse01!.value).toBeGreaterThan(0)
+
+    // Verify all 15 ordered T1..T5 Heart Methods activate cleanly with zero initial flare and exact tier/archetype/fusion uniforms:
+    for (const scrollId of HEART_METHOD_AURA_ORDERED_IDS) {
+      const spec = resolveHeartMethodAuraSpec(scrollId)!
+      const isBacMinh = scrollId === 'giang_ho_bac_minh_than_cong'
       ctrl.update({
-        dtSec: 0.1,
+        dtSec: 0.35,
         heroWx: 10,
         heroY: 1.2,
         heroWz: -4,
         camYawRad: 0.4,
-        aura: { scrollId: 'thieu_lam_dich_can_kinh', tier: 5, reactiveIntensity01: 0.8, reactivePulseSeq: 2, stackRatio01: 1 },
+        aura: { scrollId, tier: spec.tier, reactiveIntensity01: 0.45, reactivePulseSeq: 5, stackRatio01: 0.65 },
         inCombat: true,
         isResting: false,
         alive: true,
         vanished: false,
+        fusionActive: isBacMinh,
       })
+      expect(ctrl.isActive(), `Expected ${scrollId} active`).toBe(true)
+      expect(ctrl.getActiveCount()).toBe(1)
+      expect(ctrl.getStats()).toMatchObject({
+        activeScrollId: scrollId,
+        tier: spec.tier,
+        archetype: spec.shroudArchetype,
+        fusionActive: isBacMinh,
+      })
+      expect(mat.uniforms.uTier!.value).toBe(spec.tier)
+      expect(mat.uniforms.uArchetype!.value).toBe(spec.shroudArchetype)
+      expect(mat.uniforms.uStack01!.value).toBeCloseTo(0.65, 3)
+      expect(mat.uniforms.uFusion01!.value).toBe(isBacMinh ? 1 : 0)
+      expect(mat.uniforms.uPulse01!.value).toBe(0)
     }
-    expect(ctrl.isActive()).toBe(false)
-    expect(ctrl.getActiveCount()).toBe(0)
 
     dummyTex.dispose()
     ctrl.dispose()

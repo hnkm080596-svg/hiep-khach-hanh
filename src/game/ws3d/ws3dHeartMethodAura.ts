@@ -1,7 +1,7 @@
-// Clean-slate NOSTRA-style Texel-Locked Sprite-Alpha Heart Method Aura Controller.
+// Clean-slate NOSTRA-style Sprite-Emitted Volumetric Pixel-Plume Heart Method Aura Controller.
 // Zero 3D cylinders, zero 3D domes, zero 3D ribbons, zero floating backdrop ovals, zero boot preloads.
-// Clings pixel-for-pixel onto the live Rig2dQuad_hero sprite frame (inner robe sheen + stepped pixel contour).
-// Currently enables ONLY designed scrolls (starting one-by-one with #1: co_ban_noi_cong).
+// Emits bespoke T1..T5 pixel-plume Qi & spirit motes across all 15 canonical Wuxia v3.4 Heart Methods
+// while excluding handheld night lanterns, sticks, umbrellas, and fishing rods.
 
 import * as THREE from 'three'
 import type { HeartMethodAuraVisualState } from '@/core/contracts/worldRuntime'
@@ -15,9 +15,10 @@ import type { HeroSilhouetteBounds, HeroSpriteFrameAuraBinding } from './ws3dTra
 
 const NOOP_RAYCAST = (): void => undefined
 const PULSE_DURATION_SEC = 0.45
-const PAD_SIDE_PX = 10
-const PAD_BOTTOM_PX = 4
-const PAD_TOP_PX = 14
+const PAD_SIDE_PX = 16
+const PAD_BOTTOM_PX = 6
+const PAD_TOP_PX = 24
+const MAX_AURA_HALF_WIDTH_M = 0.96
 
 export interface Ws3dHeartMethodAuraSyncInput {
   readonly dtSec: number
@@ -103,7 +104,7 @@ export class Ws3dHeartMethodAuraController {
       if (this.activeSpec?.scrollId !== nextSpec.scrollId) {
         this.activeSpec = nextSpec
         this.lastPulseSeq = input.aura?.reactivePulseSeq ?? 0
-        this.pulseRemainingSec = 0.36
+        this.pulseRemainingSec = 0
       } else if ((input.aura?.reactivePulseSeq ?? 0) > this.lastPulseSeq) {
         this.lastPulseSeq = input.aura?.reactivePulseSeq ?? 0
         this.pulseRemainingSec = PULSE_DURATION_SEC
@@ -111,7 +112,7 @@ export class Ws3dHeartMethodAuraController {
     }
 
     this.pulseRemainingSec = Math.max(0, this.pulseRemainingSec - dt)
-    this.fade01 = active ? Math.min(1, this.fade01 + dt * 5.0) : Math.max(0, this.fade01 - dt * 5.0)
+    this.fade01 = active ? Math.min(1, this.fade01 + dt * 3.6) : Math.max(0, this.fade01 - dt * 5.0)
 
     if ((!active && this.fade01 <= 0.005) || !this.activeSpec) {
       this.root.visible = false
@@ -149,10 +150,14 @@ export class Ws3dHeartMethodAuraController {
 
     this.auraMat.uniforms.uTime!.value = this.elapsedSec
     this.auraMat.uniforms.uOpacity!.value = this.currentOpacity
+    this.auraMat.uniforms.uTier!.value = spec.tier
+    this.auraMat.uniforms.uStack01!.value = stack01
+    this.auraMat.uniforms.uFusion01!.value = this.lastFusionActive ? 1 : 0
     this.auraMat.uniforms.uReactive01!.value = reactive01
     this.auraMat.uniforms.uPulse01!.value = pulse01
     this.auraMat.uniforms.uResting01!.value = input.isResting ? 1 : 0
     this.auraMat.uniforms.uArchetype!.value = spec.shroudArchetype
+    ;(this.auraMat.uniforms.uInkColor!.value as THREE.Color).setHex(spec.inkHex)
     ;(this.auraMat.uniforms.uPrimaryColor!.value as THREE.Color).setHex(spec.primaryHex)
     ;(this.auraMat.uniforms.uAccentColor!.value as THREE.Color).setHex(spec.accentHex)
     ;(this.auraMat.uniforms.uReactiveColor!.value as THREE.Color).setHex(spec.reactiveHex)
@@ -166,21 +171,25 @@ export class Ws3dHeartMethodAuraController {
 
     const atlasW = Math.max(64, sf.atlasWidthPx)
     const atlasH = Math.max(64, sf.atlasHeightPx)
-    const texelU = 1 / atlasW
-    const texelV = 1 / atlasH
-
     const pxWorldX = frameW / Math.max(1, duSpan * atlasW)
     const pxWorldY = frameH / Math.max(1, dvSpan * atlasH)
 
-    const ax0 = sf.x0 - PAD_SIDE_PX * pxWorldX
-    const ax1 = sf.x1 + PAD_SIDE_PX * pxWorldX
-    const ay0 = sf.y0 - PAD_BOTTOM_PX * pxWorldY
-    const ay1 = sf.y1 + PAD_TOP_PX * pxWorldY
+    const uvToMeterX = frameW / duSpan
+    const uvToMeterY = frameH / dvSpan
+    const spineU = sf.u0 + (-sf.x0 / frameW) * duSpan
+    const footV = sf.v0 + (-sf.y0 / frameH) * dvSpan
 
-    const au0 = sf.u0 - PAD_SIDE_PX * texelU
-    const au1 = sf.u1 + PAD_SIDE_PX * texelU
-    const av0 = sf.v0 - PAD_BOTTOM_PX * texelV
-    const av1 = sf.v1 + PAD_TOP_PX * texelV
+    // Clamp lateral quad reach around spine x=0 so handheld night lanterns (x=+0.66m) or fishing rods (x=+5.5m)
+    // do not stretch the aura quad sideways across props!
+    const ax0 = Math.max(-MAX_AURA_HALF_WIDTH_M, sf.x0 - PAD_SIDE_PX * pxWorldX)
+    const ax1 = Math.min(MAX_AURA_HALF_WIDTH_M, sf.x1 + PAD_SIDE_PX * pxWorldX)
+    const ay0 = Math.max(-0.35, sf.y0 - PAD_BOTTOM_PX * pxWorldY)
+    const ay1 = Math.min(2.35, sf.y1 + PAD_TOP_PX * pxWorldY)
+
+    const au0 = spineU + ax0 / uvToMeterX
+    const au1 = spineU + ax1 / uvToMeterX
+    const av0 = footV + ay0 / uvToMeterY
+    const av1 = footV + ay1 / uvToMeterY
 
     this.writeQuad(ax0, ay0, ax1, ay1, au0, av0, au1, av1)
     this.root.position.set(sf.worldX, sf.worldY, sf.worldZ)
@@ -191,21 +200,28 @@ export class Ws3dHeartMethodAuraController {
     this.auraMat.uniforms.uHasSprite!.value = 1
     ;(this.auraMat.uniforms.uAtlasSize!.value as THREE.Vector2).set(atlasW, atlasH)
     ;(this.auraMat.uniforms.uCellBounds!.value as THREE.Vector4).set(sf.u0, sf.v0, sf.u1, sf.v1)
+    ;(this.auraMat.uniforms.uQuadUvBounds!.value as THREE.Vector4).set(au0, av0, au1, av1)
+    ;(this.auraMat.uniforms.uSpineFootUv!.value as THREE.Vector2).set(spineU, footV)
+    ;(this.auraMat.uniforms.uUvToMeter!.value as THREE.Vector2).set(uvToMeterX, uvToMeterY)
   }
 
   private syncFallbackQuad(input: Ws3dHeartMethodAuraSyncInput): void {
     const w = input.heroSilhouetteBounds?.widthM ?? 0.82
     const y0 = input.heroSilhouetteBounds?.bottomY ?? 0
     const y1 = input.heroSilhouetteBounds?.topY ?? 1.50
-    this.writeQuad(-w * 0.65, y0 - 0.08, w * 0.65, y1 + 0.24, -0.1, -0.05, 1.1, 1.15)
+    const h = Math.max(0.4, y1 - y0)
+    this.writeQuad(-w * 0.72, y0 - 0.14, w * 0.72, y1 + 0.44, -0.22, -0.10, 1.22, 1.30)
     this.root.position.set(input.heroWx, input.heroY, input.heroWz)
     this.spriteAuraMesh.position.set(0, 0, 0)
     this.spriteAuraMesh.rotation.set(-THREE.MathUtils.degToRad(20.6), input.camYawRad, 0)
 
     this.auraMat.uniforms.uSpriteMap!.value = this.assetBank.getFallbackTexture()
     this.auraMat.uniforms.uHasSprite!.value = 0
-    ;(this.auraMat.uniforms.uAtlasSize!.value as THREE.Vector2).set(64, 64)
+    ;(this.auraMat.uniforms.uAtlasSize!.value as THREE.Vector2).set(24, 34)
     ;(this.auraMat.uniforms.uCellBounds!.value as THREE.Vector4).set(0, 0, 1, 1)
+    ;(this.auraMat.uniforms.uQuadUvBounds!.value as THREE.Vector4).set(-0.22, -0.10, 1.22, 1.30)
+    ;(this.auraMat.uniforms.uSpineFootUv!.value as THREE.Vector2).set(0.5, 0.0)
+    ;(this.auraMat.uniforms.uUvToMeter!.value as THREE.Vector2).set(w, h)
   }
 
   private writeQuad(
