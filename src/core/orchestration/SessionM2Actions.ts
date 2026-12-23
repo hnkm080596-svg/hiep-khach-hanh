@@ -342,6 +342,7 @@ export function execBuyMerchantItem(
   return buyFromStarterMerchant({
     slice: equipment,
     entryId,
+    playerRealmId: slices.player.realmId,
     discountRatio: priced.discountRatio,
     surchargeRatio: priced.surchargeRatio,
     instanceId,

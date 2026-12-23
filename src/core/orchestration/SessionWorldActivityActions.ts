@@ -397,6 +397,7 @@ export class SessionWorldActivityManager {
       availableSilver: Math.max(0, Math.floor(equipment.silver)),
       availableActivityEnergy: readLiveActivityEnergy(this.deps.kernel, slices),
       spendActivityEnergy: (amount) => spendLiveActivityEnergy(this.deps.kernel, slices, amount),
+      spendDepositSilver: (dep) => { if (equipment.silver < dep) return false; equipment.silver -= dep; return true },
     })
     if (!res.ok) return { ok: false, reason: res.reason }
     professionEconomy.dailyConvoyCount += 1
@@ -585,8 +586,9 @@ export class SessionWorldActivityManager {
     if (rounded <= 0) return
     const dungeonSlice = ensureM6SlicePresent(this.deps.getSlices(), nowMs)
     syncDungeonSchedule(dungeonSlice, nowMs)
-    dungeonSlice.weeklyWorldBossDamage += rounded
-    this.goldenBossDamageByActorId.set(target.id, (this.goldenBossDamageByActorId.get(target.id) ?? 0) + rounded)
+    const nextAccum = (this.goldenBossDamageByActorId.get(target.id) ?? 0) + rounded
+    this.goldenBossDamageByActorId.set(target.id, nextAccum)
+    dungeonSlice.weeklyWorldBossDamage = Math.max(dungeonSlice.weeklyWorldBossDamage, nextAccum)
   }
 
   private handleWorldEnemyDefeated(target: WorldEnemyActor): void {

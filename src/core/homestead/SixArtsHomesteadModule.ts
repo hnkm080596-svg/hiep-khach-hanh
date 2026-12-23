@@ -84,6 +84,7 @@ export { MUSIC_CHESS_ACTIVITY_ENERGY_COST, MUSIC_CHESS_SIX_ART_EXP_GAIN } from '
 import { executePlayCamDai, executePlayKyBan } from './HomesteadMusicChessHandlers'
 
 const PERMANENT_FOOD_STAT_CAP = 12
+let persistentFallbackConvoyLedger: SilverLedgerState | null = null
 
 type HomesteadPayload = Readonly<Record<string, unknown>> | undefined
 type HomesteadActionHandler = (
@@ -329,7 +330,10 @@ const HOMESTEAD_ACTION_HANDLERS: Readonly<Record<string, HomesteadActionHandler>
       let creditedSilver = boostedReward
       if (boostedReward > 0) {
         const externalLedger = payload?.silverLedger as SilverLedgerState | undefined
-        const ledger = externalLedger ?? createDefaultSilverLedger(ctx.nowMs())
+        if (!externalLedger && !persistentFallbackConvoyLedger) {
+          persistentFallbackConvoyLedger = createDefaultSilverLedger(ctx.nowMs())
+        }
+        const ledger = externalLedger ?? persistentFallbackConvoyLedger!
         const tempEquip = { silver: 0 } as EquipmentSlice
         const outcome = creditSilver(tempEquip, ledger, boostedReward, 'convoy', readSelfLucCanSum(ctx), ctx.nowMs())
         creditedSilver = outcome.credited
@@ -394,6 +398,7 @@ export function createSixArtsHomesteadFeatureModule(): GameFeatureModule<SixArts
     },
     resetRuntime(): void {
       activityTracker.reset()
+      persistentFallbackConvoyLedger = null
     },
     settleOffline(state: SixArtsHomesteadState, input: KernelOfflineSettleInput) {
       syncHomesteadDailyBuckets(state, input.nowMs)

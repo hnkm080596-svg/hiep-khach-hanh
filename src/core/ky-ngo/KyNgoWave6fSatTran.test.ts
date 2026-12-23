@@ -313,7 +313,7 @@ describe('Wave 6F: Ky Ngo #8 Bac Minh Than Cong (kn_08a -> kn_08b -> kn_08c Sat 
       expect(fb.outcome.awardedScrollId).toBeUndefined()
       expect(fb.outcome.clueKey).toBe('kyNgo.steps.kn_08c.clue')
       expect(fb.outcome.reward?.silver).toBe(320)
-      expect(fb.outcome.reward?.materials).toEqual({ thien_son_tuyet_lien: 2, ngu_hanh_tinh_hoa: 2 })
+      expect(fb.outcome.reward?.materials).toEqual({ thien_son_tuyet_lien: 2, linh_chi: 2 })
       expect(session.getDetachedSlices().xinfaV3?.ownedScrollIds).not.toContain('giang_ho_bac_minh_than_cong')
     }
   })
@@ -472,7 +472,7 @@ describe('Wave 6F: Ky Ngo #8 Bac Minh Than Cong (kn_08a -> kn_08b -> kn_08c Sat 
       expect(lowPending.outcome.awardedScrollId).toBeUndefined()
       expect(lowPending.outcome.clueKey).toBe('kyNgo.steps.kn_08c.clueWuXing')
       expect(lowPending.outcome.reward?.insight).toBe(640)
-      expect(lowPending.outcome.reward?.materials).toEqual({ thien_son_tuyet_lien: 3, ngu_hanh_tinh_hoa: 3 })
+      expect(lowPending.outcome.reward?.materials).toEqual({ thien_son_tuyet_lien: 3, linh_chi: 3 })
     }
     expect(lowWx.session.getDetachedSlices().xinfaV3?.ownedScrollIds).not.toContain('giang_ho_bac_minh_than_cong')
 

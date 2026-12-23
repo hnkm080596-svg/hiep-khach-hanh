@@ -258,10 +258,12 @@ export function execSessionBuyFromMerchant(input: {
   readonly entryId: string
   readonly instanceId: string
   readonly nowMs: number
+  readonly inCombat?: boolean
   readonly rng?: () => number
   readonly impartScroll: (scrollId: string) => KernelCommandResult
   readonly syncM2Context: () => void
 }) {
+  if (input.inCombat) return { ok: false, reason: 'blocked_in_combat' as const, finalPrice: undefined as number | undefined }
   const scrollId = resolveMerchantScrollId(input.entryId)
   if (scrollId) {
     const r = buyStarterMerchantScrollManual({

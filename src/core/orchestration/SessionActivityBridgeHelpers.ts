@@ -279,7 +279,7 @@ export function buyStarterMerchantScrollManual(input: {
   readonly impartScroll: (scrollId: string) => KernelCommandResult
 }): {
   readonly ok: boolean
-  readonly reason?: 'unknown_entry' | 'insufficient_silver' | 'scroll_already_owned' | 'impart_failed'
+  readonly reason?: 'unknown_entry' | 'realm_too_low' | 'insufficient_silver' | 'scroll_already_owned' | 'impart_failed'
   readonly finalPrice?: number
   readonly scrollId?: string
 } {
@@ -291,6 +291,9 @@ export function buyStarterMerchantScrollManual(input: {
   }
   const entry = STARTER_MERCHANT_BY_ID.get(input.entryId)
   if (!entry) return { ok: false, reason: 'unknown_entry' }
+  if (entry.minRealmId && getRealmTierIndex(input.slices.player.realmId) < getRealmTierIndex(entry.minRealmId)) {
+    return { ok: false, reason: 'realm_too_low' }
+  }
   const { equipment } = ensureM2SlicesPresent(input.slices)
   const zoneTaxExempt = getResolvedZoneDef(input.slices.world.currentZoneId)?.taxPunishExemptForEvilSect === true
   const priced = resolveFinalUnitCost({

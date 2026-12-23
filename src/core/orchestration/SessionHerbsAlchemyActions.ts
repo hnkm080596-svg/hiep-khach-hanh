@@ -32,7 +32,9 @@ import {
   execSellIslandFish,
   tryExecIslandFishConsumable,
 } from './SessionIslandCraftActions'
+import { creditMaterialWithStorageGuard, decrementMaterialClean } from '../equipment/InventoryBagCatalog'
 import { ensureM2SlicesPresent } from './SessionM2Actions'
+import { ensureM4SlicesPresent } from './SessionM4Actions'
 
 export interface HerbsAlchemyActionContext {
   readonly kernel: GameKernel
@@ -94,7 +96,7 @@ function execCraftAlchemyOrPoisonRecipe(
   if (!craftRes.ok) return craftRes
 
   for (const ing of recipe.ingredients) {
-    equipment.materials[ing.itemId] = Math.max(0, (equipment.materials[ing.itemId] ?? 0) - ing.qty * batchCount)
+    decrementMaterialClean(equipment.materials, ing.itemId, ing.qty * batchCount)
   }
   equipment.silver = Math.max(0, equipment.silver - totalSilver)
   syncEquipmentSilverToKernel(ctx.kernel, ctx.slices)
@@ -104,7 +106,11 @@ function execCraftAlchemyOrPoisonRecipe(
     grade,
     rng: ctx.rng,
   })
-  equipment.materials[recipe.outputItemId] = (equipment.materials[recipe.outputItemId] ?? 0) + rolled.totalQty
+  const { professionEconomy } = ensureM4SlicesPresent(ctx.slices, ctx.nowMs)
+  creditMaterialWithStorageGuard(equipment, recipe.outputItemId, rolled.totalQty, {
+    economySlice: professionEconomy,
+    nowMs: ctx.nowMs,
+  })
   for (let i = 0; i < batchCount; i += 1) {
     ctx.onAlchemyPoisonCrafted?.(recipe.profession, recipe.id)
   }
@@ -155,7 +161,7 @@ function tryExecAlchemyOrPoisonConsumable(
       },
     })
     if (res.ok) {
-      equipment.materials[itemKey] = Math.max(0, owned - 1)
+      decrementMaterialClean(equipment.materials, itemKey, 1)
     }
     return res
   }
@@ -171,7 +177,7 @@ function tryExecAlchemyOrPoisonConsumable(
         : {}),
     }
   }
-  equipment.materials[itemKey] = Math.max(0, owned - 1)
+  decrementMaterialClean(equipment.materials, itemKey, 1)
   return {
     ok: true,
     data: {

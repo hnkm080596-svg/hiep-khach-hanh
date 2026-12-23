@@ -11,7 +11,7 @@ import type { ProfessionEconomySlice } from '../contracts/professionEconomy'
 import { resolveWineDrinkCooldownRemainingMs } from '../profession/WuXingProfessionSystem'
 import type { SaveV1SlicesBundle } from '../contracts/saveSlices'
 import type { WorldCombatStateSnapshot } from '../contracts/worldRuntime'
-import { getConsumableMetaById } from '../equipment/InventoryBagCatalog'
+import { decrementMaterialClean, getConsumableMetaById } from '../equipment/InventoryBagCatalog'
 import { CHU_THIEN_MEDITATION_CYCLE_SECONDS, DEFAULT_MAX_OFFLINE_SECONDS } from '../foundation/clock'
 import { utcDayBucket } from '../idle/GameClock'
 import { DU_TIEN_DAO_ZONE_ID } from '../homestead/DuTienDaoIslandCatalog'
@@ -520,7 +520,7 @@ function execConsumeFoodWineCommand(input: {
     payload: buildConsumePayload(rawPayload, meta, gauge.blocksAlcoholConsumables, gauge.blocksMeatConsumables === true),
   })
   if (res.ok && consumableKey) {
-    applyConsumableSideEffects(input.slices, consumableKey, input.nowMs)
+    applyConsumableSideEffects(input.slices, consumableKey, input.nowMs, input.kernel)
   }
   return res
 }
@@ -541,7 +541,7 @@ function execGiftNpcCommand(input: {
   }
   const res = input.kernel.dispatchCommand(input.command)
   if (res.ok) {
-    equipment.materials[giftKey] = Math.max(0, (equipment.materials[giftKey] ?? 0) - 1)
+    decrementMaterialClean(equipment.materials, giftKey, 1)
   }
   return res
 }

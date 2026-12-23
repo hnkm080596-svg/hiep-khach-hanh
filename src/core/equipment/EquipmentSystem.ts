@@ -18,9 +18,9 @@ import type { WeaponQualificationKey } from '../contracts/qualifications'
 import { inferWeaponQualificationFromTemplateId } from '../stats/QualificationSystem'
 import { isPlayerBareHanded } from './UnarmedMastery'
 import type { StatModifier } from '../contracts/stats'
-import type { SilverLedgerState } from '../contracts/professionEconomy'
+import type { ProfessionEconomySlice, SilverLedgerState } from '../contracts/professionEconomy'
 import { creditSilver } from '../economy/SilverLedger'
-import type { RealmId } from '../foundation/realm'
+import { getRealmTierIndex, type RealmId } from '../foundation/realm'
 import {
   evaluateEquipmentStatRequirement,
   type EquipmentStatRequirementResult,
@@ -36,7 +36,7 @@ import {
   resolveCongTuongForgePerks,
   rollV3SubAffixesForWash,
 } from './CongTuongForgePolicy'
-import { resolveItemForgeUses, v3SubAffixesToStatModifiers } from './V3SubAffixCatalog'
+import { ITEM_RARITY_FORGE_USES, resolveItemForgeUses, v3SubAffixesToStatModifiers } from './V3SubAffixCatalog'
 
 export function createDefaultEquipmentSlice(
   initialSilver = 0,
@@ -232,7 +232,7 @@ export function washEquipmentSubAffixes(
     | 'pending_forge_preview_exists'
   readonly previewPending?: boolean
 } {
-  if (slice.pendingForgePreview && slice.pendingForgePreview.instanceId !== instanceId) {
+  if (slice.pendingForgePreview) {
     return { ok: false, reason: 'pending_forge_preview_exists' }
   }
   const item = findItemByInstanceId(slice, instanceId)
@@ -275,9 +275,6 @@ export function washEquipmentSubAffixes(
 
   item.v3SubAffixes = rolled.entries
   item.subAffixes = v3SubAffixesToStatModifiers(item)
-  if (slice.pendingForgePreview?.instanceId === item.instanceId) {
-    slice.pendingForgePreview = undefined
-  }
   return { ok: true, previewPending: false }
 }
 
@@ -318,9 +315,18 @@ export function refineEquipmentItem(
   options?: RefineEquipmentOptions,
 ): {
   readonly ok: boolean
-  readonly reason?: 'not_found' | 'no_sub_affixes' | 'no_forge_uses' | 'already_max_refined' | 'insufficient_silver'
+  readonly reason?:
+    | 'not_found'
+    | 'no_sub_affixes'
+    | 'no_forge_uses'
+    | 'already_max_refined'
+    | 'insufficient_silver'
+    | 'pending_forge_preview_exists'
   readonly rarity?: EquipmentRarity
 } {
+  if (slice.pendingForgePreview) {
+    return { ok: false, reason: 'pending_forge_preview_exists' }
+  }
   const item = findItemByInstanceId(slice, instanceId)
   if (!item) return { ok: false, reason: 'not_found' }
   if (!item.v3SubAffixes || item.v3SubAffixes.length === 0) {
@@ -372,6 +378,7 @@ export function dissolveBagEquipment(
   instanceId: string,
   ledgerContext?: {
     readonly ledger: SilverLedgerState
+    readonly economySlice?: ProfessionEconomySlice
     readonly selfLucCanSum?: number
     readonly nowMs: number
     readonly congTuongScore?: number
@@ -410,7 +417,7 @@ export function dissolveBagEquipment(
   } else {
     slice.silver += rawSilver
   }
-  creditMaterialWithStorageGuard(slice, 'iron_scrap', rarityIdx + 1)
+  creditMaterialWithStorageGuard(slice, 'iron_scrap', rarityIdx + 1, { economySlice: ledgerContext?.economySlice, nowMs: ledgerContext?.nowMs })
   claimOverflowToBag(slice)
   return { ok: true, silverGained }
 }
@@ -461,7 +468,7 @@ export function buyFromStarterMerchant(input: {
   readonly v3SubAffixes?: readonly V3SubAffixEntry[]
 }): {
   readonly ok: boolean
-  readonly reason?: 'unknown_entry' | 'insufficient_silver' | 'bag_full'
+  readonly reason?: 'unknown_entry' | 'realm_too_low' | 'insufficient_silver' | 'bag_full'
   readonly item?: EquipmentItemInstance
   readonly materialId?: string
   readonly materialQty?: number
@@ -469,6 +476,9 @@ export function buyFromStarterMerchant(input: {
 } {
   const entry = STARTER_MERCHANT_BY_ID.get(input.entryId)
   if (!entry) return { ok: false, reason: 'unknown_entry' }
+  if (input.playerRealmId && entry.minRealmId && getRealmTierIndex(input.playerRealmId) < getRealmTierIndex(entry.minRealmId)) {
+    return { ok: false, reason: 'realm_too_low' }
+  }
   const discount = Math.max(0, Math.min(0.4, input.discountRatio ?? 0))
   const surcharge = Math.max(0, Math.min(0.5, input.surchargeRatio ?? 0))
   const finalPrice = Math.max(1, Math.round(entry.silverPrice * (1 - discount) * (1 + surcharge)))
@@ -495,6 +505,8 @@ export function buyFromStarterMerchant(input: {
   const unitRoll = Number.isFinite(rawRoll) ? Math.max(0, Math.min(0.999999, rawRoll)) : 0.5
   const baseRollFactor = Number((0.9 + unitRoll * 0.2).toFixed(4))
   const slotId = entry.slotId ?? 'weapon'
+  const rarity: EquipmentRarity = entry.rarity ?? 'common'
+  const forgeTotal = ITEM_RARITY_FORGE_USES[rarity] ?? 2
   const item = createEquipmentItemInstance({
     instanceId: input.instanceId,
     templateId: entry.templateId,
@@ -502,12 +514,12 @@ export function buyFromStarterMerchant(input: {
     slotId,
     ...(entry.weaponType ? { weaponType: entry.weaponType } : {}),
     tierIndex: entry.tierIndex,
-    rarity: 'common',
+    rarity,
     origin: 'merchant',
     tierOrigin: 'merchant',
     baseRollFactor,
-    forgeUsesTotal: 2,
-    forgeUsesRemaining: 2,
+    forgeUsesTotal: forgeTotal,
+    forgeUsesRemaining: forgeTotal,
     rng,
     ...(input.v3SubAffixes !== undefined
       ? { v3SubAffixes: input.v3SubAffixes }

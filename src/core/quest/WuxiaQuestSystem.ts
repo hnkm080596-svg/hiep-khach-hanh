@@ -3,6 +3,7 @@
 
 import { WUXIA_LIVE_QUEST_CATALOG, WUXIA_QUESTS_BY_ID } from '../../data/quests/wuxiaQuestCatalog'
 import { DEFAULT_STARTER_OUTFIT_ID, STARTER_OUTFIT_TOKENS, type WuxiaContentSlice } from '../contracts/wuxiaContent'
+import { getRealmTierIndex } from '../foundation/realm'
 import { createDefaultKyNgoPlayerSlice } from '../ky-ngo/KyNgoContracts'
 import { getEquippedProfessionElement } from '../profession/WuXingProfessionSystem'
 import type { SixArtsProgressMap } from '../six-arts/SixArtsSystem'
@@ -124,6 +125,9 @@ function checkQuestEligibility(input: {
   if (def.prerequisiteQuestIds?.some((pre) => !hasQuestReceipt(wuxiaSlice.questReceipts, pre))) {
     return 'quest_prerequisite_unmet'
   }
+  if (def.requiredRealmId && getRealmTierIndex(rewardCtx.playerSlice.realmId) < getRealmTierIndex(def.requiredRealmId)) {
+    return 'realm_requirement_unmet'
+  }
   if (def.requiredSectId && activeSectId !== def.requiredSectId) return 'sect_requirement_unmet'
   return checkQuestProfessionRequirement(def, rewardCtx)
 }
@@ -205,7 +209,15 @@ export function claimWuxiaQuest(input: {
   syncSixArtsQuestProgress(wuxiaSlice, rewardCtx.sixArts)
   const active = wuxiaSlice.activeQuests[idx]!
 
-  if (def.targetZoneId && currentZoneId === def.targetZoneId && active.targetCount <= 1 && !active.readyToClaim) {
+  if (
+    def.tier === 'unique_side' &&
+    !def.requiredSixArtKey &&
+    !def.requiredSectId &&
+    def.targetZoneId &&
+    currentZoneId === def.targetZoneId &&
+    active.targetCount <= 1 &&
+    !active.readyToClaim
+  ) {
     active.progressCount = active.targetCount
     active.readyToClaim = true
   }

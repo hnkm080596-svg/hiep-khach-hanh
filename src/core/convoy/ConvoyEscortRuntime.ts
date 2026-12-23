@@ -206,6 +206,7 @@ export class ConvoyEscortRuntime {
   private activityEnergySpent = 0
   private silverPayout = 0
   private depositSilver = 0
+  private depositDebited = false
   private depositReturned = 0
   private depositLost = 0
   private startedAtMs = 0
@@ -232,8 +233,10 @@ export class ConvoyEscortRuntime {
     if (deposit > 0 && input.availableSilver !== undefined && input.availableSilver < deposit) {
       return { ok: false, reason: 'insufficient_silver' }
     }
-    if (deposit > 0 && input.spendDepositSilver && !input.spendDepositSilver(deposit)) {
-      return { ok: false, reason: 'insufficient_silver' }
+    let debitedDeposit = false
+    if (deposit > 0 && input.spendDepositSilver) {
+      if (!input.spendDepositSilver(deposit)) return { ok: false, reason: 'insufficient_silver' }
+      debitedDeposit = true
     }
     this.route = route
     this.status = 'in_progress'
@@ -250,6 +253,7 @@ export class ConvoyEscortRuntime {
     this.pendingSpendEnergyFn = input.spendActivityEnergy
     this.silverPayout = 0
     this.depositSilver = deposit
+    this.depositDebited = debitedDeposit
     this.depositReturned = 0
     this.depositLost = 0
     this.startedAtMs = Math.max(0, Math.trunc(input.nowMs ?? 0))
@@ -302,7 +306,7 @@ export class ConvoyEscortRuntime {
       this.silverPayout = paidEnergy
         ? computeEscortSilverPayout(this.route.baseSilverPayout, this.cartHp, this.cartMaxHp)
         : 0
-      this.depositReturned = this.depositSilver
+      this.depositReturned = this.depositDebited ? this.depositSilver : 0
       this.depositLost = 0
       this.endedAtMs = Math.max(this.startedAtMs, Math.trunc(nowMs))
     }

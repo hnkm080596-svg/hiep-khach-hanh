@@ -2,6 +2,7 @@
 // reward queue, 1x/2x/3x tiered claims on success only, zero completed gear drops).
 
 import type {
+  DungeonDef,
   DungeonRewardSlice,
   OfferSourceKind,
   PendingBattleRewardOffer,
@@ -17,8 +18,14 @@ import type { EquipmentSlice } from '../contracts/equipment'
 import type { ProfessionEconomySlice } from '../contracts/professionEconomy'
 import type { PlayerSlice } from '../contracts/saveSlices'
 import type { WuxiaContentSlice } from '../contracts/wuxiaContent'
+import {
+  GOLDEN_WORLD_BOSSES_BY_ID,
+  WUXIA_DUNGEONS_BY_ID,
+} from '../../data/dungeons/wuxiaDungeonsCatalog'
+type DungeonRareDropSpec = NonNullable<DungeonDef['rareDrops']>[number]
 import { creditSilver } from '../economy/SilverLedger'
 import { computeCombatStaminaMaxFromSelfGenGu } from '../economy/ResourcePoolsV3'
+import { creditMaterialWithStorageGuard } from '../equipment/InventoryBagCatalog'
 import { CLAIM_POOL_FULL_REFILL_SECONDS } from '../foundation/clock'
 
 export const FULL_REFILL_SECONDS = CLAIM_POOL_FULL_REFILL_SECONDS
@@ -86,7 +93,8 @@ export function createPendingRewardOffer(input: {
   })
 
   while (slice.pendingOffers.length >= MAX_PENDING_REWARD_OFFERS) {
-    slice.pendingOffers.shift()
+    const nonBossIdx = slice.pendingOffers.findIndex((o) => o.sourceKind === 'dungeon')
+    slice.pendingOffers.splice(nonBossIdx >= 0 ? nonBossIdx : 0, 1)
   }
   slice.pendingOffers.push(offer)
   return offer
@@ -132,6 +140,33 @@ function resolveFortuneMultiplier(bonusRate: number | undefined): number {
   return 1 + Math.max(0, Math.min(1, safe))
 }
 
+function resolveOfferRareDrops(offer: PendingBattleRewardOffer): readonly DungeonRareDropSpec[] {
+  if (offer.sourceKind === 'dungeon') return WUXIA_DUNGEONS_BY_ID.get(offer.sourceId)?.rareDrops ?? []
+  if (offer.sourceKind === 'golden_world_boss') return GOLDEN_WORLD_BOSSES_BY_ID.get(offer.sourceId)?.rareDrops ?? []
+  return []
+}
+
+function rollIndependentRareDropsForClaim(
+  rareDrops: readonly DungeonRareDropSpec[],
+  tier: RewardClaimTier,
+  rng: () => number,
+): Record<string, number> {
+  const out: Record<string, number> = {}
+  for (let t = 0; t < tier; t += 1) {
+    for (const drop of rareDrops) {
+      const raw = rng()
+      const unit = Number.isFinite(raw) ? Math.max(0, Math.min(0.999999, raw)) : 0.5
+      if (unit >= drop.chance) continue
+      const span = Math.max(1, drop.maxQty - drop.minQty + 1)
+      const qRaw = rng()
+      const qUnit = Number.isFinite(qRaw) ? Math.max(0, Math.min(0.999999, qRaw)) : 0
+      const qty = drop.minQty + Math.floor(qUnit * span)
+      out[drop.materialId] = (out[drop.materialId] ?? 0) + qty
+    }
+  }
+  return out
+}
+
 export function claimPendingRewardOffer(input: {
   readonly offerId: string
   readonly tier: RewardClaimTier
@@ -143,6 +178,8 @@ export function claimPendingRewardOffer(input: {
   readonly wuxiaSlice?: WuxiaContentSlice
   readonly poolPort?: CombatStaminaPoolPort
   readonly fortuneYieldBonusRate?: number
+  readonly selfLucCanSum?: number
+  readonly rng?: () => number
 }): ClaimOfferResult {
   if (input.tier !== 1 && input.tier !== 2 && input.tier !== 3) {
     return { ok: false, reason: 'invalid_claim_tier' }
@@ -178,17 +215,33 @@ export function claimPendingRewardOffer(input: {
       input.economySlice.silverLedger,
       Math.round(offer.rewards.silver * input.tier * fortuneMult),
       'combat',
-      0,
+      input.selfLucCanSum ?? 0,
       safeNow,
-      { bypassDailyCap: true },
     ).credited
   }
   if (offer.rewards.combatExp > 0) {
     input.playerSlice.combatExp += offer.rewards.combatExp * input.tier
   }
   for (const [matId, qty] of Object.entries(offer.rewards.materials)) {
-    input.equipmentSlice.materials[matId] =
-      (input.equipmentSlice.materials[matId] ?? 0) + Math.max(1, Math.round(qty * input.tier * fortuneMult))
+    creditMaterialWithStorageGuard(
+      input.equipmentSlice,
+      matId,
+      Math.max(1, Math.round(qty * input.tier * fortuneMult)),
+      { economySlice: input.economySlice, nowMs: safeNow },
+    )
+  }
+  const rolledRare = rollIndependentRareDropsForClaim(
+    resolveOfferRareDrops(offer),
+    input.tier,
+    input.rng ?? Math.random,
+  )
+  for (const [matId, qty] of Object.entries(rolledRare)) {
+    creditMaterialWithStorageGuard(
+      input.equipmentSlice,
+      matId,
+      Math.max(1, Math.round(qty * fortuneMult)),
+      { economySlice: input.economySlice, nowMs: safeNow },
+    )
   }
   if (input.wuxiaSlice && offer.rewards.outfitTokens > 0) {
     input.wuxiaSlice.cosmeticGacha.outfitTokens += offer.rewards.outfitTokens * input.tier

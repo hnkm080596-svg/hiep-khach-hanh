@@ -40,6 +40,7 @@ export function syncDungeonSchedule(slice: DungeonRewardSlice, nowMs: number): v
   if (slice.dailyAssassinUtcDayBucket !== dayBucket) {
     slice.dailyAssassinUtcDayBucket = dayBucket
     slice.dailyAssassinContractsUsed = 0
+    slice.activeAssassinContract = null
   }
   const weekBucket = Math.max(0, utcWeekBucket(Number.isFinite(nowMs) && nowMs >= 0 ? nowMs : 0))
   if (slice.weeklyDamageUtcWeekBucket !== weekBucket) {
@@ -106,24 +107,12 @@ export function completeDungeonRun(input: {
     const playerDmg = computeWeeklyLeaderboardDamage(
       typeof input.damageDealt === 'number' ? input.damageDealt : 1_000,
     )
-    input.dungeonSlice.weeklyWorldBossDamage += playerDmg
+    input.dungeonSlice.weeklyWorldBossDamage = Math.max(input.dungeonSlice.weeklyWorldBossDamage, playerDmg)
   }
 
   const effectiveTier = dungeon.zoneTierIndex
-
-  const rng = input.rng ?? Math.random
+  // R10-A: rareDrops roll strictly when spending Stamina in ClaimResourcePool, never at 0 Stamina.
   const rolledMaterials: Record<string, number> = { ...dungeon.rewards.materials }
-  for (const drop of dungeon.rareDrops ?? []) {
-    const raw = rng()
-    const unit = Number.isFinite(raw) ? Math.max(0, Math.min(0.999999, raw)) : 0.5
-    if (unit < drop.chance) {
-      const span = Math.max(1, drop.maxQty - drop.minQty + 1)
-      const qRaw = rng()
-      const qUnit = Number.isFinite(qRaw) ? Math.max(0, Math.min(0.999999, qRaw)) : 0
-      const qty = drop.minQty + Math.floor(qUnit * span)
-      rolledMaterials[drop.materialId] = (rolledMaterials[drop.materialId] ?? 0) + qty
-    }
-  }
 
   const offer = createPendingRewardOffer({
     slice: input.dungeonSlice,
@@ -168,6 +157,17 @@ export function acceptAssassinContract(input: {
   }
   input.dungeonSlice.activeAssassinContract = contract
   return { ok: true, contract }
+}
+
+export function abandonAssassinContract(input: {
+  readonly dungeonSlice: DungeonRewardSlice
+  readonly nowMs: number
+}): { readonly ok: boolean; readonly reason?: 'no_active_contract'; readonly abandonedContractId?: string } {
+  syncDungeonSchedule(input.dungeonSlice, input.nowMs)
+  const active = input.dungeonSlice.activeAssassinContract
+  if (!active) return { ok: false, reason: 'no_active_contract' }
+  input.dungeonSlice.activeAssassinContract = null
+  return { ok: true, abandonedContractId: active.contractId }
 }
 
 export function completeAssassinContract(input: {
@@ -232,23 +232,14 @@ export function recordGoldenBossContribution(input: {
   }
   syncDungeonSchedule(input.dungeonSlice, input.nowMs)
   if (!input.skipWeeklyDamageIncrement) {
-    input.dungeonSlice.weeklyWorldBossDamage += leaderboardDamage
+    input.dungeonSlice.weeklyWorldBossDamage = Math.max(
+      input.dungeonSlice.weeklyWorldBossDamage,
+      leaderboardDamage,
+    )
   }
   const effectiveTier = boss.zoneTierIndex
-
-  const rng = input.rng ?? Math.random
+  // R10-A: rareDrops roll strictly when spending Stamina in ClaimResourcePool, never at 0 Stamina.
   const rolledMaterials: Record<string, number> = { ...boss.rewards.materials }
-  for (const drop of boss.rareDrops ?? []) {
-    const raw = rng()
-    const unit = Number.isFinite(raw) ? Math.max(0, Math.min(0.999999, raw)) : 0.5
-    if (unit < drop.chance) {
-      const span = Math.max(1, drop.maxQty - drop.minQty + 1)
-      const qRaw = rng()
-      const qUnit = Number.isFinite(qRaw) ? Math.max(0, Math.min(0.999999, qRaw)) : 0
-      const qty = drop.minQty + Math.floor(qUnit * span)
-      rolledMaterials[drop.materialId] = (rolledMaterials[drop.materialId] ?? 0) + qty
-    }
-  }
 
   const offer = createPendingRewardOffer({
     slice: input.dungeonSlice,

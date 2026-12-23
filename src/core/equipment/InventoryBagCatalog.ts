@@ -19,6 +19,7 @@ import {
   FARM_CROPS_BY_ID,
   FARM_CROPS_BY_SEED_ID,
   ISLAND_FISH_CATALOG,
+  WUXIA_VEGETARIAN_RECIPES,
   WUXIA_WINE_RECIPES,
 } from '../../data/professions/wineFishSilkCatalog'
 import {
@@ -205,6 +206,23 @@ const WINE_FISH_CONSUMABLE_MAP: ReadonlyMap<string, StorageItemMeta> = new Map([
       isAlcohol: false,
       isMeat: f.isMeat,
       moodRecovery: f.moodRecovery,
+    },
+  ]),
+  ...WUXIA_VEGETARIAN_RECIPES.map((v): [string, StorageItemMeta] => [
+    v.outputItemId,
+    {
+      id: v.outputItemId,
+      tab: 'food_wine' as const,
+      category: 'food_tea_wine' as const,
+      quality: v.rarity,
+      nameKey: v.nameKey,
+      descKey: v.descKey,
+      sourceKey: 'equipment.storage.source.craft',
+      canConsume: true,
+      usableInCombat: v.outputItemId === 'thanh_tam_tra',
+      isAlcohol: false,
+      isMeat: false,
+      moodRecovery: v.moodRecovery,
     },
   ]),
 ])
@@ -460,6 +478,18 @@ export function buildStorageStacksForTab(input: {
     capacity: getStorageBagCapacity(input.equipment),
     uniqueKinds,
   }
+}
+
+export function decrementMaterialClean(materials: Record<string, number>, itemId: string, amount = 1): number {
+  const debit = Math.max(0, Math.floor(Number.isFinite(amount) ? amount : 0))
+  const cur = Math.max(0, Math.floor(Number.isFinite(materials[itemId]) ? (materials[itemId] ?? 0) : 0))
+  const next = Math.max(0, cur - debit)
+  if (next <= 0) {
+    if (Object.prototype.hasOwnProperty.call(materials, itemId)) materials[itemId] = 0
+  } else {
+    materials[itemId] = next
+  }
+  return next
 }
 
 export function getQualityRank(rarity: EquipmentRarity): number {

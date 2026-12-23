@@ -10,6 +10,8 @@ import { isMountMerchantTown, upgradeMountLinear } from '../equipment/MountUpgra
 import type { GameKernel } from '../kernel/GameKernel'
 import type { MartialSectRegistry } from '../sect/MartialSectRegistry'
 import { syncEquipmentSilverToKernel, syncEquipmentToKernelV3 } from './SessionCoordinatorHelpers'
+import { isItemEquippedOnAnyPage } from '../equipment/ChienBaoPhoSystem'
+import { creditMaterialWithStorageGuard, decrementMaterialClean } from '../equipment/InventoryBagCatalog'
 import { ensureM2SlicesPresent } from './SessionM2Actions'
 import { getResolvedZoneDef } from './SessionM3Actions'
 import { ensureM4SlicesPresent } from './SessionM4Actions'
@@ -134,7 +136,11 @@ function restoreReturnedMailItem(
       : undefined
   const qty = Math.max(0, Math.trunc(input.quantity ?? payloadQty ?? 1))
   if (materialId && qty > 0) {
-    equipment.materials[materialId] = (equipment.materials[materialId] ?? 0) + qty
+    const { professionEconomy } = ensureM4SlicesPresent(input.slices, input.nowMs ?? 0)
+    creditMaterialWithStorageGuard(equipment, materialId, qty, {
+      economySlice: professionEconomy,
+      nowMs: input.nowMs ?? 0,
+    })
   }
   return { ok: true }
 }
@@ -149,6 +155,13 @@ function reconcileRemoveListed(
     const target = equipment.bag[idx]!
     if (target.slotId === 'mount') return { ok: false, reason: 'mount_cannot_be_listed' }
     if (target.isBound) return { ok: false, reason: 'item_is_bound' }
+    if (target.locked) return { ok: false, reason: 'item_is_locked' }
+    if (equipment.pendingForgePreview?.instanceId === target.instanceId) {
+      return { ok: false, reason: 'pending_forge_preview_exists' }
+    }
+    if (isItemEquippedOnAnyPage(equipment, target.instanceId)) {
+      return { ok: false, reason: 'item_is_equipped' }
+    }
     equipment.bag.splice(idx, 1)
   } else if (input.itemKind === 'material' && input.materialId) {
     if (input.materialId.startsWith('bound_')) return { ok: false, reason: 'item_is_bound' }
@@ -157,7 +170,7 @@ function reconcileRemoveListed(
     if ((equipment.materials[input.materialId] ?? 0) < qty) {
       return { ok: false, reason: 'insufficient_materials' }
     }
-    equipment.materials[input.materialId] = Math.max(0, (equipment.materials[input.materialId] ?? 0) - qty)
+    decrementMaterialClean(equipment.materials, input.materialId, qty)
   } else {
     return { ok: false, reason: 'invalid_listing' }
   }
@@ -178,13 +191,18 @@ function reconcileDeliverPurchased(
   if (input.itemKind === 'equipment' && input.equipmentItem) {
     const added = addEquipmentToBag(equipment, {
       ...structuredClone(input.equipmentItem),
+      locked: false,
       origin: 'consignment',
     })
     if (!added.ok) return { ok: false, reason: 'buyer_bag_full' }
   } else if (input.itemKind === 'material' && input.materialId) {
     const qty = Math.trunc(input.quantity ?? 0)
     if (qty > 0) {
-      equipment.materials[input.materialId] = (equipment.materials[input.materialId] ?? 0) + qty
+      const { professionEconomy } = ensureM4SlicesPresent(input.slices, input.nowMs ?? 0)
+      creditMaterialWithStorageGuard(equipment, input.materialId, qty, {
+        economySlice: professionEconomy,
+        nowMs: input.nowMs ?? 0,
+      })
     }
   }
   applyOnlineSilverReconciliation(

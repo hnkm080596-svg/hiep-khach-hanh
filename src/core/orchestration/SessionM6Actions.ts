@@ -31,7 +31,9 @@ import {
 import type { GameKernel } from '../kernel/GameKernel'
 import { assembleKernelUnitStats } from '../kernel/registerV3CoreModules'
 import { resolveSessionSelfCultivatedStats } from './SessionM2Actions'
+import { rollUnalignedTanTuScrollForClaim } from '../dungeon/DungeonArenaRuntime'
 import {
+  abandonAssassinContract,
   abandonDungeonRun,
   acceptAssassinContract,
   completeAssassinContract,
@@ -41,6 +43,8 @@ import {
   recordGoldenBossContribution,
   syncDungeonSchedule,
 } from '../dungeon/DungeonSystem'
+import type { XinfaPersistedState } from '../xinfa/XinfaContracts'
+import { XINFA_MODULE_ID } from '../xinfa/XinfaModule'
 import {
   claimPendingRewardOffer,
   dismissPendingRewardOffer,
@@ -61,6 +65,7 @@ export type M6ActionCommand =
   | { readonly kind: 'reward_claim'; readonly offerId: string; readonly tier: RewardClaimTier }
   | { readonly kind: 'reward_dismiss'; readonly offerId: string }
   | { readonly kind: 'assassin_accept'; readonly zoneTierIndex?: number }
+  | { readonly kind: 'assassin_abandon' }
   | { readonly kind: 'assassin_complete' }
   | { readonly kind: 'golden_boss_contribute'; readonly bossId: string; readonly damageDealt: number; readonly skipWeeklyDamageIncrement?: boolean }
   | { readonly kind: 'pool_refill' }
@@ -203,6 +208,105 @@ function execDungeonAction(input: {
   }
 }
 
+function execPoolRefillAction(slices: SaveV1SlicesBundle, nowMs: number, kernel?: GameKernel): M6ActionResult {
+  if (kernel?.hasModule(RESOURCE_POOLS_MODULE_ID)) {
+    kernel.dispatchCommand({ moduleId: RESOURCE_POOLS_MODULE_ID, action: 'sync_claim_refill' })
+    const refreshed = kernel.getDetachedSlice<ResourcePoolsV3State>(RESOURCE_POOLS_MODULE_ID)
+    if (refreshed) {
+      slices.player.staminaMax = getResourcePoolMax(
+        'combatStamina',
+        resolveSessionSelfCultivatedStats(slices, kernel).genGu,
+      )
+      slices.player.staminaCurrent = Number(
+        Math.max(0, Math.min(slices.player.staminaMax, refreshed.combatStamina)).toFixed(4),
+      )
+      slices.player.staminaLastRefillMs = refreshed.lastRefillAtMs
+      return { ok: true, details: { staminaCurrent: slices.player.staminaCurrent, gained: 0 } }
+    }
+  }
+  const res = refillClaimPool(slices.player, nowMs)
+  return { ok: true, details: { ...res } }
+}
+
+function tryGrantClaimBonusTanTuScroll(input: {
+  readonly slices: SaveV1SlicesBundle
+  readonly dungeonId: string
+  readonly tier: 1 | 2 | 3
+  readonly kernel?: GameKernel
+  readonly rng?: () => number
+}): string | null {
+  const { slices, dungeonId, tier, kernel, rng } = input
+  const ownedScrollIds = kernel?.hasModule(XINFA_MODULE_ID)
+    ? (kernel.getDetachedSlice<XinfaPersistedState>(XINFA_MODULE_ID)?.ownedScrollIds ?? [])
+    : (slices.xinfaV3?.ownedScrollIds ?? [])
+  const rolledScroll = rollUnalignedTanTuScrollForClaim({
+    dungeonId,
+    tier,
+    ownedScrollIds,
+    ...(rng ? { rng } : {}),
+  })
+  if (!rolledScroll) return null
+  if (kernel?.hasModule(XINFA_MODULE_ID)) {
+    const imparted = kernel.dispatchCommand({
+      moduleId: XINFA_MODULE_ID,
+      action: 'impart_scroll',
+      payload: { scrollId: rolledScroll },
+    })
+    return imparted.ok ? rolledScroll : null
+  }
+  if (slices.xinfaV3 && !slices.xinfaV3.ownedScrollIds.includes(rolledScroll)) {
+    slices.xinfaV3.ownedScrollIds.push(rolledScroll)
+    return rolledScroll
+  }
+  return null
+}
+
+function execRewardClaimAction(input: {
+  readonly slices: SaveV1SlicesBundle
+  readonly offerId: string
+  readonly tier: 1 | 2 | 3
+  readonly nowMs: number
+  readonly kernel?: GameKernel
+  readonly rng?: () => number
+}): M6ActionResult {
+  const { slices, offerId, tier, nowMs, kernel, rng } = input
+  const { equipment } = ensureM2SlicesPresent(slices)
+  const { professionEconomy } = ensureM4SlicesPresent(slices, nowMs)
+  const wuxiaSlice = ensureM5SlicePresent(slices, nowMs)
+  const dungeonSlice = ensureM6SlicePresent(slices, nowMs)
+  const targetOffer = dungeonSlice.pendingOffers.find((o) => o.offerId === offerId)
+  const res = claimPendingRewardOffer({
+    offerId,
+    tier,
+    nowMs,
+    playerSlice: slices.player,
+    equipmentSlice: equipment,
+    economySlice: professionEconomy,
+    dungeonSlice,
+    wuxiaSlice,
+    poolPort: buildPoolPort(slices, kernel),
+    fortuneYieldBonusRate: kernel ? assembleKernelUnitStats(kernel).fortuneYieldBonusRate : 0,
+    selfLucCanSum: resolveSessionSelfCultivatedStats(slices, kernel).lucCanSum,
+    ...(rng ? { rng } : {}),
+  })
+  const bonusTanTuScrollId =
+    res.ok && targetOffer?.sourceKind === 'dungeon'
+      ? tryGrantClaimBonusTanTuScroll({ slices, dungeonId: targetOffer.sourceId, tier, kernel, rng })
+      : null
+  if (res.ok && kernel) syncEquipmentSilverToKernel(kernel, slices)
+  return {
+    ok: res.ok,
+    reason: res.reason,
+    details: res.ok
+      ? {
+          staminaSpent: res.staminaSpent,
+          silverCredited: res.silverCredited,
+          ...(bonusTanTuScrollId ? { bonusTanTuScrollId } : {}),
+        }
+      : undefined,
+  }
+}
+
 export function execPerformM6Action(input: {
   readonly slices: SaveV1SlicesBundle
   readonly cmd: M6ActionCommand
@@ -212,56 +316,19 @@ export function execPerformM6Action(input: {
   readonly rng?: () => number
 }): M6ActionResult {
   const { slices, cmd, nowMs, kernel, rng } = input
-  const { equipment } = ensureM2SlicesPresent(slices)
-  const { professionEconomy } = ensureM4SlicesPresent(slices, nowMs)
-  const wuxiaSlice = ensureM5SlicePresent(slices, nowMs)
+  ensureM2SlicesPresent(slices)
+  ensureM4SlicesPresent(slices, nowMs)
+  ensureM5SlicePresent(slices, nowMs)
   const dungeonSlice = ensureM6SlicePresent(slices, nowMs)
 
   if (cmd.kind === 'pool_refill') {
-    if (kernel?.hasModule(RESOURCE_POOLS_MODULE_ID)) {
-      kernel.dispatchCommand({ moduleId: RESOURCE_POOLS_MODULE_ID, action: 'sync_claim_refill' })
-      const refreshed = kernel.getDetachedSlice<ResourcePoolsV3State>(RESOURCE_POOLS_MODULE_ID)
-      if (refreshed) {
-        slices.player.staminaMax = getResourcePoolMax(
-          'combatStamina',
-          resolveSessionSelfCultivatedStats(slices, kernel).genGu,
-        )
-        slices.player.staminaCurrent = Number(
-          Math.max(0, Math.min(slices.player.staminaMax, refreshed.combatStamina)).toFixed(4),
-        )
-        slices.player.staminaLastRefillMs = refreshed.lastRefillAtMs
-        return { ok: true, details: { staminaCurrent: slices.player.staminaCurrent, gained: 0 } }
-      }
-    }
-    const res = refillClaimPool(slices.player, nowMs)
-    return { ok: true, details: { ...res } }
+    return execPoolRefillAction(slices, nowMs, kernel)
   }
   if (cmd.kind === 'dungeon_enter' || cmd.kind === 'dungeon_abandon' || cmd.kind === 'dungeon_complete') {
     return execDungeonAction({ cmd, slices, dungeonSlice, nowMs, kernel, rng })
   }
   if (cmd.kind === 'reward_claim') {
-    const poolPort = buildPoolPort(slices, kernel)
-    const fortuneYieldBonusRate = kernel ? assembleKernelUnitStats(kernel).fortuneYieldBonusRate : 0
-    const res = claimPendingRewardOffer({
-      offerId: cmd.offerId,
-      tier: cmd.tier,
-      nowMs,
-      playerSlice: slices.player,
-      equipmentSlice: equipment,
-      economySlice: professionEconomy,
-      dungeonSlice,
-      wuxiaSlice,
-      poolPort,
-      fortuneYieldBonusRate,
-    })
-    if (res.ok && kernel) {
-      syncEquipmentSilverToKernel(kernel, slices)
-    }
-    return {
-      ok: res.ok,
-      reason: res.reason,
-      details: res.ok ? { staminaSpent: res.staminaSpent, silverCredited: res.silverCredited } : undefined,
-    }
+    return execRewardClaimAction({ slices, offerId: cmd.offerId, tier: cmd.tier, nowMs, kernel, rng })
   }
   if (cmd.kind === 'reward_dismiss') {
     return dismissPendingRewardOffer(dungeonSlice, cmd.offerId)
@@ -272,6 +339,14 @@ export function execPerformM6Action(input: {
       zoneTierIndex: cmd.zoneTierIndex ?? 0,
       nowMs,
     })
+  }
+  if (cmd.kind === 'assassin_abandon') {
+    const res = abandonAssassinContract({ dungeonSlice, nowMs })
+    return {
+      ok: res.ok,
+      reason: res.reason,
+      details: res.abandonedContractId ? { abandonedContractId: res.abandonedContractId } : undefined,
+    }
   }
   if (cmd.kind === 'assassin_complete') {
     const res = completeAssassinContract({ dungeonSlice, nowMs })

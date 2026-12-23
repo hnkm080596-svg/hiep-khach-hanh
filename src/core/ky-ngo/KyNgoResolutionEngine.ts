@@ -288,11 +288,7 @@ function evaluateWuXingOutcomeIfBlocked(
   choice: KyNgoChoiceSpec,
   step: KyNgoStepDef,
   input: ResolveKyNgoAttemptInput,
-  extras: {
-    readonly combatEffect?: KyNgoCombatEffectSpec
-    readonly consumedItemId?: string
-    readonly consumedMaterials?: Readonly<Record<string, number>>
-  },
+  extras: { readonly combatEffect?: KyNgoCombatEffectSpec },
 ): KyNgoResolutionOutcome | null {
   if (!choice.requiredWuXingCheck && !step.isFinalChainStep) return null
   const gate = evaluateManualWuXingGate(
@@ -316,8 +312,6 @@ function evaluateWuXingOutcomeIfBlocked(
     narrativeKey,
     clueKey: choice.lowWuXingClueKey ?? step.fallbackClueKey,
     reward,
-    ...(extras.consumedItemId ? { consumedItemId: extras.consumedItemId } : {}),
-    ...(extras.consumedMaterials ? { consumedMaterials: extras.consumedMaterials } : {}),
     ...(choice.requiredHeroClip ? { triggerHeroClip: choice.requiredHeroClip } : {}),
     ...(extras.combatEffect ? { combatEffect: extras.combatEffect } : {}),
     ...(choice.lowWuXingSfxIds ? { sfxIds: choice.lowWuXingSfxIds } : {}),
@@ -573,11 +567,7 @@ function resolveSecretChoiceAttempt(
       ? Math.trunc(choice.requiredSilver)
       : undefined
   const combatEffect = buildSuccessCombatEffect(step, choice)
-  const wuXingBlocked = evaluateWuXingOutcomeIfBlocked(choice, step, input, {
-    combatEffect,
-    consumedItemId,
-    consumedMaterials,
-  })
+  const wuXingBlocked = evaluateWuXingOutcomeIfBlocked(choice, step, input, { combatEffect })
   if (wuXingBlocked) return wuXingBlocked
 
   return finalizeSecretSuccessOutcome(step, choice, input, {

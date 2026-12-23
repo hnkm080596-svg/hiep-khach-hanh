@@ -3,6 +3,7 @@
 
 import { SHARED_WORLD_RESOURCE_NODES } from '../../data/professions/wuXingWorldNodes'
 import type { EquipmentSlice } from '../contracts/equipment'
+import { creditMaterialWithStorageGuard } from '../equipment/InventoryBagCatalog'
 import type {
   ProfessionEconomySlice,
   SharedResourceNodeDef,
@@ -42,7 +43,9 @@ function rollNormalized01(rng: () => number, fallback = 0.5): number {
 
 function applyRareNodeDrops(
   rareDrops: SharedResourceNodeDef['rareDrops'],
-  materials: Record<string, number>,
+  equipmentSlice: EquipmentSlice,
+  economySlice: ProfessionEconomySlice,
+  nowMs: number,
   totalRewards: Record<string, number>,
   rng: () => number,
 ): void {
@@ -50,7 +53,7 @@ function applyRareNodeDrops(
     if (rollNormalized01(rng, 0.5) >= drop.chance) continue
     const span = Math.max(1, drop.maxQty - drop.minQty + 1)
     const qty = drop.minQty + Math.floor(rollNormalized01(rng, 0) * span)
-    materials[drop.materialId] = (materials[drop.materialId] ?? 0) + qty
+    creditMaterialWithStorageGuard(equipmentSlice, drop.materialId, qty, { economySlice, nowMs })
     totalRewards[drop.materialId] = (totalRewards[drop.materialId] ?? 0) + qty
   }
 }
@@ -92,10 +95,13 @@ export class LocalSharedResourceWorld implements SharedResourceWorldPort {
 
     const totalRewards: Record<string, number> = {}
     for (const [matId, qty] of Object.entries(node.rewardMaterials)) {
-      input.equipmentSlice.materials[matId] = (input.equipmentSlice.materials[matId] ?? 0) + qty
+      creditMaterialWithStorageGuard(input.equipmentSlice, matId, qty, {
+        economySlice: input.economySlice,
+        nowMs: safeNow,
+      })
       totalRewards[matId] = (totalRewards[matId] ?? 0) + qty
     }
-    applyRareNodeDrops(node.rareDrops, input.equipmentSlice.materials, totalRewards, input.rng ?? Math.random)
+    applyRareNodeDrops(node.rareDrops, input.equipmentSlice, input.economySlice, safeNow, totalRewards, input.rng ?? Math.random)
     input.economySlice.professionExpByElement[node.element] += node.professionExpGain
     return {
       ok: true,

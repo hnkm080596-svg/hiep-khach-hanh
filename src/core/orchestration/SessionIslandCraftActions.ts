@@ -44,6 +44,7 @@ import type { MartialSectRegistry } from '../sect/MartialSectRegistry'
 import { evaluateActiveSectCombatGauge } from '../sect/MartialSectSystem'
 import { UNIT_STATS_MODULE_ID, type UnitStatsLayer0State } from '../stats/UnitStatsModule'
 import type { WorldCombatRuntime } from '../world-combat/WorldCombatRuntime'
+import { creditMaterialWithStorageGuard, decrementMaterialClean } from '../equipment/InventoryBagCatalog'
 import { applyConsumableSideEffects } from './SessionConsumableEffects'
 import { syncEquipmentSilverToKernel } from './SessionSilverSync'
 import { ensureM2SlicesPresent, resolveSessionSelfCultivatedStats } from './SessionM2Actions'
@@ -134,7 +135,7 @@ export function execBrewIslandWine(
   if (!craftRes.ok) return craftRes
 
   for (const ing of recipe.ingredients) {
-    equipment.materials[ing.itemId] = Math.max(0, (equipment.materials[ing.itemId] ?? 0) - ing.qty * batchCount)
+    decrementMaterialClean(equipment.materials, ing.itemId, ing.qty * batchCount)
   }
   equipment.silver = Math.max(0, equipment.silver - totalSilver)
   syncEquipmentSilverToKernel(ctx.kernel, ctx.slices)
@@ -144,7 +145,11 @@ export function execBrewIslandWine(
     grade,
     rng: ctx.rng,
   })
-  equipment.materials[recipe.outputItemId] = (equipment.materials[recipe.outputItemId] ?? 0) + rolled.totalQty
+  const { professionEconomy } = ensureM4SlicesPresent(ctx.slices, ctx.nowMs)
+  creditMaterialWithStorageGuard(equipment, recipe.outputItemId, rolled.totalQty, {
+    economySlice: professionEconomy,
+    nowMs: ctx.nowMs,
+  })
 
   return {
     ok: true,
@@ -184,7 +189,8 @@ export function execCatchIslandFish(
     minigameGrade,
     rng: ctx.rng,
   })
-  equipment.materials[caught.fish.id] = (equipment.materials[caught.fish.id] ?? 0) + caught.qty
+  const { professionEconomy } = ensureM4SlicesPresent(ctx.slices, ctx.nowMs)
+  creditMaterialWithStorageGuard(equipment, caught.fish.id, caught.qty, { economySlice: professionEconomy, nowMs: ctx.nowMs })
   ctx.kernel.emitEvent('homestead:island_fish_caught', { fishId: caught.fish.id, qty: caught.qty, minigameGrade })
   return {
     ok: true,
@@ -243,7 +249,7 @@ export function execSellIslandFish(
     return { ok: false, reason: 'daily_fishing_silver_cap_reached' }
   }
 
-  equipment.materials[fish.id] = Math.max(0, owned - sellQty)
+  decrementMaterialClean(equipment.materials, fish.id, sellQty)
   syncEquipmentSilverToKernel(ctx.kernel, ctx.slices)
   return { ok: true, data: { fishId: fish.id, qty: sellQty, silverGained: outcome.credited, silverEscrowed: outcome.escrowedAmount } }
 }
@@ -284,8 +290,9 @@ export function execCompleteGardenMatch2(
     : undefined
   const rewards = rollVuonDuocRewards({ poolId, masteryScore, grade, matchedMaterialIds, rng: ctx.rng })
   const { equipment } = ensureM2SlicesPresent(ctx.slices)
+  const { professionEconomy } = ensureM4SlicesPresent(ctx.slices, ctx.nowMs)
   for (const [matId, qty] of Object.entries(rewards)) {
-    if (qty > 0) equipment.materials[matId] = (equipment.materials[matId] ?? 0) + qty
+    if (qty > 0) creditMaterialWithStorageGuard(equipment, matId, qty, { economySlice: professionEconomy, nowMs: ctx.nowMs })
   }
   ctx.kernel.emitEvent('homestead:garden_match2_completed', { poolId, grade, rewards })
   ctx.kernel.emitEvent('homestead:plot_harvested', { poolId, grade, rewards })
@@ -318,8 +325,9 @@ export function execCompleteMiningMatch3(
 
   const rewards = rollKhaiKhoangRewards({ congTuongScore, grade, veinBursts, coreDetonations, rng: ctx.rng })
   const { equipment } = ensureM2SlicesPresent(ctx.slices)
+  const { professionEconomy } = ensureM4SlicesPresent(ctx.slices, ctx.nowMs)
   for (const [matId, qty] of Object.entries(rewards)) {
-    if (qty > 0) equipment.materials[matId] = (equipment.materials[matId] ?? 0) + qty
+    if (qty > 0) creditMaterialWithStorageGuard(equipment, matId, qty, { economySlice: professionEconomy, nowMs: ctx.nowMs })
   }
   ctx.kernel.emitEvent('homestead:mining_match3_completed', { grade, rewards, veinBursts, coreDetonations })
   return {
@@ -368,9 +376,6 @@ function execEatIslandFish(
     iconPath: `/assets/ui/wuxia-ui/icons/items/fish/${fish.id}.png`,
     effect: { usableInCombat: false, cooldownSec: 0, hpRestoreFlat: fish.hpRecovery },
   }
-  const healRes = ctx.combatRuntime.useAlchemyConsumable(fishHealRecipe, 0, ctx.nowMs)
-  if (!healRes.ok) return { ok: false, reason: healRes.reason ?? 'consumable_use_failed' }
-
   const moodRes = ctx.kernel.dispatchCommand({
     moduleId: SIX_ARTS_HOMESTEAD_MODULE_ID,
     action: 'consume_food_wine',
@@ -383,8 +388,8 @@ function execEatIslandFish(
     },
   })
   if (!moodRes.ok) return moodRes
-
-  equipment.materials[fish.id] = Math.max(0, owned - 1)
+  const healRes = ctx.combatRuntime.useAlchemyConsumable(fishHealRecipe, 0, ctx.nowMs)
+  decrementMaterialClean(equipment.materials, fish.id, 1)
   return {
     ok: true,
     data: {
@@ -427,9 +432,6 @@ function execEatVegetarianDish(
       mpRestoreFlat: dish.mpRestoreFlat,
     },
   }
-  const healRes = ctx.combatRuntime.useAlchemyConsumable(dishRestoreRecipe, 0, ctx.nowMs)
-  if (!healRes.ok) return { ok: false, reason: healRes.reason ?? 'consumable_use_failed' }
-
   const moodRes = ctx.kernel.dispatchCommand({
     moduleId: SIX_ARTS_HOMESTEAD_MODULE_ID,
     action: 'consume_food_wine',
@@ -441,8 +443,8 @@ function execEatVegetarianDish(
     },
   })
   if (!moodRes.ok) return moodRes
-
-  applyConsumableSideEffects(ctx.slices, dish.outputItemId, ctx.nowMs)
+  const healRes = ctx.combatRuntime.useAlchemyConsumable(dishRestoreRecipe, 0, ctx.nowMs)
+  applyConsumableSideEffects(ctx.slices, dish.outputItemId, ctx.nowMs, ctx.kernel)
   return {
     ok: true,
     data: {

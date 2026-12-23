@@ -66,6 +66,16 @@ export function getMaxSubMingJiSlots(selfCultivatedNeiLi: number): number {
   return 0
 }
 
+export function clampSubMingJiSlotsForNeiLi(
+  state: MingJiPersistedState,
+  selfCultivatedNeiLi: number,
+): void {
+  const maxSubs = getMaxSubMingJiSlots(selfCultivatedNeiLi)
+  if (state.subMingJiIds.length > maxSubs) {
+    state.subMingJiIds = state.subMingJiIds.slice(0, maxSubs)
+  }
+}
+
 export function recordMingJiTelemetry(
   state: MingJiPersistedState,
   wordId: MingJiWordId,

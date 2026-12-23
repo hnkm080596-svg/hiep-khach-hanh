@@ -276,6 +276,7 @@ export function execPostForgeMutation(input: {
   const selfStats = resolveSessionSelfCultivatedStats(input.slices, input.kernel)
   const res = dissolveBagEquipment(equipment, input.instanceId, {
     ledger: professionEconomy.silverLedger,
+    economySlice: professionEconomy,
     selfLucCanSum: selfStats.lucCanSum,
     nowMs: input.nowMs,
     congTuongScore,

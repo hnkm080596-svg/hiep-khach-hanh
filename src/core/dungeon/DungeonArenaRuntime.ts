@@ -290,12 +290,16 @@ function spawnStageUnits(
   const totalCount = eliteCount + normalCount
   const tag = stage === 'wave_1_elites' ? 'w1' : 'w2'
   const wavePositions = resolveDungeonWaveEnemyPositions(dungeon.dungeonId, totalCount)
+  const hpMult = computeDungeonBossHpMultiplier({
+    worldMode: partySize > 1 ? 'coop_instance' : 'solo',
+    humanPlayerCount: partySize,
+  })
   return Array.from({ length: totalCount }, (_, i) => {
     const isCaptain = i < eliteCount
     const tier: WorldEnemyTier = isCaptain ? 'elite' : 'normal'
     const auras: readonly Jx1AuraAffixId[] = isCaptain ? [bp.eliteAura] : []
     const id = `${dungeon.dungeonId}_${tag}_${isCaptain ? 'e' : 'n'}${i + 1}`
-    const built = buildArenaEnemyEntity(id, bp.eliteTemplateId, bp.element, dungeon.zoneTierIndex, tier, auras)
+    const built = buildArenaEnemyEntity(id, bp.eliteTemplateId, bp.element, dungeon.zoneTierIndex, tier, auras, hpMult)
     return {
       id, nameKey: bp.eliteNameKey, spritePackId: bp.eliteSpritePackId, isBoss: false, tier,
       element: bp.element, weaponQualification: bp.eliteWeapon, attackStyle: bp.eliteAttackStyle,
@@ -393,7 +397,7 @@ export class DungeonArenaRuntime {
     }
     this.startedAtMs = Math.max(0, Math.trunc(input.nowMs ?? 0))
     this.endedAtMs = null
-    this.activeUnits = spawnStageUnits(dungeon, blueprint, 'wave_1_elites')
+    this.activeUnits = spawnStageUnits(dungeon, blueprint, 'wave_1_elites', this.partySize)
     if (this.dungeonSlice) this.dungeonSlice.activeDungeonId = dungeon.dungeonId
     return { ok: true }
   }
@@ -538,7 +542,7 @@ export class DungeonArenaRuntime {
     if (!this.dungeon || !this.blueprint || this.activeUnits.some((u) => u.entity.alive)) return { stageAdvanced: false }
     if (this.stage === 'wave_1_elites') {
       this.stage = 'wave_2_elites'
-      this.activeUnits = spawnStageUnits(this.dungeon, this.blueprint, 'wave_2_elites')
+      this.activeUnits = spawnStageUnits(this.dungeon, this.blueprint, 'wave_2_elites', this.partySize)
       return { stageAdvanced: true }
     }
     if (this.stage === 'wave_2_elites') {

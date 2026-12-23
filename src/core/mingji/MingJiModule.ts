@@ -14,6 +14,7 @@ import { UNIT_STATS_MODULE_ID, type UnitStatsLayer0State } from '../stats/UnitSt
 import type { XinfaPersistedState } from '../xinfa/XinfaContracts'
 import { MING_JI_WORD_IDS, type MingJiWordId } from './MingJiCatalog'
 import {
+  clampSubMingJiSlotsForNeiLi,
   createInitialMingJiState,
   getMaxSubMingJiSlots,
   inscribeOrSwapMingJi,
@@ -28,10 +29,10 @@ export const MING_JI_MODULE_ID = 'mingji_v3'
 const SIX_ART_TO_MING_JI: Readonly<Record<string, MingJiWordId>> = {
   cong_tuong: 'khi',
   y_thuat: 'dan',
-  doc_thuat: 'dan',
+  doc_thuat: 'thao',
   tuu_nghe: 'tuu',
   cam_nghe: 'cam',
-  ky_nghe: 'cam',
+  ky_nghe: 'tinh',
 }
 
 const COMBAT_KIND_TO_MING_JI: Readonly<Record<string, MingJiWordId>> = {
@@ -84,6 +85,7 @@ function handleMingJiCommand(
   ctx: KernelModuleContext,
 ): KernelCommandResult {
   const selfCultivatedNeiLi = readSelfCultivatedNeiLi(ctx)
+  clampSubMingJiSlotsForNeiLi(state, selfCultivatedNeiLi)
   if (action === 'record_telemetry') {
     const wordId = payload?.wordId as MingJiWordId | undefined
     const delta = Number(payload?.delta ?? 0)
@@ -142,6 +144,7 @@ export function createMingJiFeatureModule(): GameFeatureModule<MingJiPersistedSt
     onEvent: handleMingJiKernelEvent,
     exportUiContract(state: MingJiPersistedState, ctx: KernelModuleContext): Readonly<Record<string, unknown>> {
       const selfCultivatedNeiLi = readSelfCultivatedNeiLi(ctx)
+      clampSubMingJiSlotsForNeiLi(state, selfCultivatedNeiLi)
       return {
         unlockedWordIds: [...state.unlockedWordIds],
         mainMingJiId: state.mainMingJiId,

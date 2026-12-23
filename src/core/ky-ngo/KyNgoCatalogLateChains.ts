@@ -441,7 +441,7 @@ export const KY_NGO_LATE_CHAIN_STEPS: readonly KyNgoStepDef[] = [
         lowWuXingClueKey: 'kyNgo.steps.kn_08c.clueWuXing',
         lowWuXingReward: {
           insight: 640,
-          materials: { thien_son_tuyet_lien: 3, ngu_hanh_tinh_hoa: 3 },
+          materials: { thien_son_tuyet_lien: 3, linh_chi: 3 },
         },
         lowWuXingSfxIds: ['uise_common_reward01'],
         onMinigameFail: {
@@ -462,7 +462,7 @@ export const KY_NGO_LATE_CHAIN_STEPS: readonly KyNgoStepDef[] = [
     ],
     normalFallbackReward: {
       silver: 320,
-      materials: { thien_son_tuyet_lien: 2, ngu_hanh_tinh_hoa: 2 },
+      materials: { thien_son_tuyet_lien: 2, linh_chi: 2 },
     },
     secretReward: { silver: 640, insight: 800, scrollId: 'giang_ho_bac_minh_than_cong' },
   },

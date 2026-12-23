@@ -20,6 +20,7 @@ import {
 } from '../xinfa/XinfaContracts'
 import type { CombatTelemetryEvent, SkillSlotId } from '../contracts/combat'
 import { SOCKETABLE_COMBAT_SLOTS } from '../contracts/equipment'
+import { creditMaterialWithStorageGuard } from '../equipment/InventoryBagCatalog'
 import type { RealmId } from '../foundation/realm'
 import type { CombatSlice, OfflineSettlementReport, PlayerSlice, SaveV1SlicesBundle } from '../contracts/saveSlices'
 import type { WorldCombatStateSnapshot } from '../contracts/worldRuntime'
@@ -440,7 +441,10 @@ function applyCombatFrameRewards(
   }
   if (tickOutcome.materialDrops) {
     const { equipment } = M2.ensureM2SlicesPresent(slices)
-    for (const [matId, qty] of Object.entries(tickOutcome.materialDrops)) { if (qty > 0) equipment.materials[matId] = (equipment.materials[matId] ?? 0) + qty }
+    const { professionEconomy } = ensureM4SlicesPresent(slices, nowMs)
+    for (const [matId, qty] of Object.entries(tickOutcome.materialDrops)) {
+      if (qty > 0) creditMaterialWithStorageGuard(equipment, matId, qty, { economySlice: professionEconomy, nowMs })
+    }
   }
 }
 
