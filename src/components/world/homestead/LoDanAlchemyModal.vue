@@ -285,6 +285,14 @@ function handleClaim(): void {
   emit('complete', { grade: outcome.grade, quality: outcome.quality })
 }
 
+function handleDismissOrClaim(): void {
+  if (snap.value.status === 'won') {
+    handleClaim()
+    return
+  }
+  handleCancel()
+}
+
 function isShiftKey(e: KeyboardEvent): boolean {
   return e.key === 'Shift' || e.code === 'ShiftLeft' || e.code === 'ShiftRight'
 }
@@ -320,7 +328,7 @@ function handlePlayingKeydown(event: KeyboardEvent): void {
 
 function handleWindowKeydown(event: KeyboardEvent): void {
   if (event.key === 'Escape' || event.code === 'Escape') {
-    event.preventDefault(); event.stopImmediatePropagation(); handleCancel(); return
+    event.preventDefault(); event.stopImmediatePropagation(); handleDismissOrClaim(); return
   }
   const isStartKey = isSpaceKey(event) || event.code === 'Enter' || event.key === 'Enter'
   if (isStartKey && phase.value !== 'playing') {
@@ -419,7 +427,7 @@ onBeforeUnmount(() => {
       </template>
 
       <template #actions>
-        <WuxiaActionButton :filter-art="false" :gold="false" data-testid="btn-alchemy-cancel" @click="handleCancel">
+        <WuxiaActionButton :filter-art="false" :gold="false" data-testid="btn-alchemy-cancel" @click="handleDismissOrClaim">
           {{ isSessionActive ? tr('homestead.craftMinigames.cancelBtn') : tr('common.close') }}
         </WuxiaActionButton>
       </template>

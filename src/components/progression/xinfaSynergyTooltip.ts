@@ -4,6 +4,7 @@
 import type { WuxiaTooltipLine, WuxiaTooltipPayload } from '@/composables/useTooltip'
 import { PIANXIANG_IDS } from '@/core/pianxiang/pianxiang'
 import {
+  computeMartialSkillLevelMultiplier,
   computeXinfaNodeLevelMultiplier,
   type AoyiComboDef,
   type GuantongRuleDef,
@@ -207,8 +208,9 @@ export function buildNodeMasteryTierTooltip(input: {
   readonly te: (key: string) => boolean
 }): WuxiaTooltipPayload {
   const { scroll, node, tierLevel, currentLevel, tr, te } = input
-  const tierMult = computeXinfaNodeLevelMultiplier(tierLevel)
-  const curMult = currentLevel >= 1 && currentLevel !== tierLevel ? computeXinfaNodeLevelMultiplier(currentLevel) : null
+  const calcMult = node.unlocksSkillId ? computeMartialSkillLevelMultiplier : computeXinfaNodeLevelMultiplier
+  const tierMult = calcMult(tierLevel)
+  const curMult = currentLevel >= 1 && currentLevel !== tierLevel ? calcMult(currentLevel) : null
   const descriptionLines: WuxiaTooltipLine[] = [{ text: tr(`v3.xinfa.masteryTierLore.t${tierLevel}`) }]
   const effectLines: WuxiaTooltipLine[] = []
   if (node.isRoot && scroll.chuThienPerSec > 0) {

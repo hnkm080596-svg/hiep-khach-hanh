@@ -1,6 +1,8 @@
 <script setup lang="ts">
 // Tab 2 (Tong Mon) Bespoke Enrolled Sect Sanctum orchestrating Banner, RankCard, GaugeCard, and CodexCard (Rule A13 pure).
+import { getActivePinia } from 'pinia'
 import { computed } from 'vue'
+import { useWorldHudStore } from '@/stores/worldHudStore'
 import { useI18n } from 'vue-i18n'
 import type { SectPanelAction } from '@/components/world/dispatchM3Action'
 import type { ProgressionSlice } from '@/core/contracts/progression'
@@ -18,6 +20,7 @@ import { getSectPresentationTheme } from './sectPresentationThemes'
 interface Props {
   sectSnapshot: SectUiSnapshot
   progression: ProgressionSlice
+  currentZoneId?: string
   rejoinCooldownDays?: number
   v3Contracts?: V3OwnerUiContractsBundle | null
   activeSectExitTrial?: SectExitTrialSnapshot | null
@@ -76,6 +79,13 @@ const ownedV3ScrollIds = computed<readonly string[]>(() => {
 const currentActivityEnergy = computed(() =>
   Number(props.v3Contracts?.hudHeaderAndPools.pools?.activityEnergy ?? 240),
 )
+const inCombat = computed(() => {
+  try {
+    return getActivePinia() ? Boolean(useWorldHudStore().isInCombat) : false
+  } catch {
+    return false
+  }
+})
 const codexBookIcon = computed(() => wuxiaXinfaBookUrl(theme.value.nature))
 </script>
 
@@ -113,6 +123,8 @@ const codexBookIcon = computed(() => wuxiaXinfaBookUrl(theme.value.nature))
         :next-rank-info="nextRankInfo"
         :title-text="sectText('rankCardTitle', 'sects.sanctum.rankCardTitle')"
         :rejoin-cooldown-days="rejoinCooldownDays"
+        :is-lawful-exit-cleared="isLawfulExitCleared"
+        :in-combat="inCombat"
         @action="emit('action', $event)"
       />
 
@@ -125,6 +137,8 @@ const codexBookIcon = computed(() => wuxiaXinfaBookUrl(theme.value.nature))
         :has-convertible-branch="hasConvertibleBranch"
         :is-lawful-exit-cleared="isLawfulExitCleared"
         :active-sect-exit-trial="activeSectExitTrial"
+        :current-zone-id="currentZoneId"
+        :in-combat="inCombat"
         @action="emit('action', $event)"
         @start-sect-exit-trial="(formationId) => emit('startSectExitTrial', formationId)"
       />

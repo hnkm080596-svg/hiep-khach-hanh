@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // Station interaction modal opened after walking to / clicking a Du Tien Dao island station (v3.2 #3, #15, #16).
+import type { RealmId } from '@/core/foundation/realm'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { watchSystemNotification } from '@/composables/useSystemNotification'
@@ -19,6 +20,7 @@ import { formatStatNumber } from '@/components/progression/characterProgressionH
 
 import { resolveSixArtTierProgress } from '@/core/six-arts/SixArtsSystem'
 import {
+  getRealmDuongThanhCaps,
   WEAPON_MASTERY_KEYS,
   type Layer0BaseStatKey,
   type SixArtKey,
@@ -188,13 +190,22 @@ const layer0Summary = computed(
       | undefined) ?? null,
 )
 
+const liveRealmId = computed<RealmId>(
+  () => (props.v3Contracts?.hudHeaderAndPools?.realmId as RealmId | undefined) ?? 'postnatal',
+)
 const liveBaseStats = computed(() => layer0Summary.value?.layer0BaseStats ?? null)
 const liveWeaponMasteries = computed(() => layer0Summary.value?.layer0WeaponMasteries ?? null)
 const liveCoreSubCap = computed(
-  () => layer0Summary.value?.layer0SubCap ?? props.v3Contracts?.hudHeaderAndPools.layer0SubCap ?? 300,
+  () =>
+    layer0Summary.value?.layer0SubCap ??
+    props.v3Contracts?.hudHeaderAndPools.layer0SubCap ??
+    getRealmDuongThanhCaps(liveRealmId.value).lucCanCap,
 )
 const liveMasteryCap = computed(
-  () => layer0Summary.value?.weaponMasteryCap ?? props.v3Contracts?.hudHeaderAndPools.weaponMasteryCap ?? 200,
+  () =>
+    layer0Summary.value?.weaponMasteryCap ??
+    props.v3Contracts?.hudHeaderAndPools.weaponMasteryCap ??
+    getRealmDuongThanhCaps(liveRealmId.value).weaponMasteryCap,
 )
 const liveAwarenessCap = computed(
   () => layer0Summary.value?.awarenessSubCap ?? liveCoreSubCap.value,
@@ -226,7 +237,7 @@ const genericDrillProgress = computed(() => {
   })
   const atCap =
     baseStats && masteries
-      ? isTrainingDrillAtCap({ drillId, baseStats, weaponMasteries: masteries })
+      ? isTrainingDrillAtCap({ drillId, realmId: liveRealmId.value, baseStats, weaponMasteries: masteries })
       : rows.length > 0 && rows.every((r) => r.val >= r.cap)
   return { rows, atCap }
 })
@@ -247,6 +258,7 @@ const weaponMasteryStates = computed(() => {
       baseStats && masteries
         ? isTrainingDrillAtCap({
             drillId: 'dien_vo_binh_khi',
+            realmId: liveRealmId.value,
             targetWeaponKey: key,
             baseStats,
             weaponMasteries: masteries,
@@ -518,6 +530,7 @@ watchSystemNotification(
               <WuxiaActionButton
                 :filter-art="false"
                 :gold="!w.atCap"
+                :disabled="w.atCap"
                 :data-testid="`btn-station-drill-weapon-${w.key}`"
                 @click="emit('action', { kind: 'start_spot', spotId: 'drill_dien_vo', targetWeaponKey: w.key })"
               >
@@ -539,6 +552,7 @@ watchSystemNotification(
             <WuxiaActionButton
               :filter-art="false"
               :gold="!noiCongStatProgress.atCap"
+              :disabled="noiCongStatProgress.atCap"
               data-testid="btn-station-start-activity"
               @click="emit('action', { kind: 'start_spot', spotId: 'drill_noi_cong_rest' })"
             >
@@ -589,6 +603,7 @@ watchSystemNotification(
             <WuxiaActionButton
               :filter-art="false"
               :gold="!genericDrillProgress.atCap"
+              :disabled="genericDrillProgress.atCap"
               data-testid="btn-station-start-activity"
               @click="emit('action', { kind: 'start_spot', spotId })"
             >

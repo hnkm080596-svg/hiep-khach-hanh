@@ -70,11 +70,12 @@ const { showTooltip, hideTooltip } = useTooltip()
 const pourSpec = ref<BodyPourSpec | null>(null)
 let pourSeq = 0
 let investAttemptSeq = 0
+let autoAdvancingChapter = false
 
 async function confirmInvestNotification(attemptId: number, errSeqBefore: number): Promise<void> {
   await nextTick()
   if (attemptId !== investAttemptSeq) return
-  if ((props.v3ActionErrorSeq ?? 0) > errSeqBefore || props.v3ActionError) {
+  if ((props.v3ActionErrorSeq ?? 0) > errSeqBefore) {
     pourSpec.value = null
     return
   }
@@ -146,11 +147,16 @@ function isTabLocked(tabId: BodyChapterKey): boolean {
 
 watch(frontierChapter, (nextFrontier, prevFrontier) => {
   if (chapter.value === prevFrontier || isTabLocked(chapter.value)) {
+    autoAdvancingChapter = pourSpec.value !== null
     chapter.value = nextFrontier
   }
 })
 
 watch(chapter, () => {
+  if (autoAdvancingChapter) {
+    autoAdvancingChapter = false
+    return
+  }
   pourSpec.value = null
 })
 

@@ -219,6 +219,7 @@ export function createWorldHomesteadController(deps: {
   function isDirectDrillAtCap(coordinator: SessionCoordinator, spotId: string): boolean {
     const spec = DU_TIEN_DAO_ACTIVITY_SPOTS.find((item) => item.spotId === spotId)
     if (!spec || spec.kind !== 'duong_thanh' || !spec.linkedTrainingDrillId) return false
+    // drill_dien_vo and drill_noi_cong_rest open multi-action station modal (6 weapons or Chu Thien).
     if (spec.spotId === 'drill_dien_vo' || spec.spotId === 'drill_noi_cong_rest') return false
     const stats = coordinator.kernel.getDetachedSlice<UnitStatsLayer0State>(UNIT_STATS_MODULE_ID)
     if (!stats) return false

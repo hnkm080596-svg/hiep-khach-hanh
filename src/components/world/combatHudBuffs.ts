@@ -3,7 +3,17 @@ import type { M4UiSnapshot } from '@/core/orchestration/SessionM4Actions'
 import { CAM_DAI_BGM_TRACKS } from '@/core/homestead/HomesteadSystem'
 import { PROFESSION_CONSUMABLES_BY_ID } from '@/data/professions/wuXingProfessionCatalog'
 import { WUXIA_WINE_RECIPES_BY_OUTPUT_ID } from '@/data/professions/wineFishSilkCatalog'
-import { SHARED_PASSIVES_BY_ID_V3 } from '@/data/xinfa/sharedPassivesV3'
+import { createDefaultMartialSectRegistry } from '@/core/sect/defaultSectRegistry'
+import { buildCombinedSharedPassivesMap } from '@/core/xinfa/V3SkillAndPassiveRegistry'
+import type { SharedPassiveModifierDef } from '@/data/xinfa/sharedPassivesV3'
+
+let cachedHudPassivesMap: ReadonlyMap<string, SharedPassiveModifierDef> | null = null
+function getHudCombinedPassivesMap(): ReadonlyMap<string, SharedPassiveModifierDef> {
+  if (!cachedHudPassivesMap) {
+    cachedHudPassivesMap = buildCombinedSharedPassivesMap(createDefaultMartialSectRegistry())
+  }
+  return cachedHudPassivesMap
+}
 import { wuxiaHudV3Url } from '@/ui/wuxiaChrome'
 
 export type ActiveConsumableBuffEntry = M4UiSnapshot['professionEconomy']['activeConsumableBuffs'][number]
@@ -190,7 +200,7 @@ export function buildCombatHudMedallions(
 
   if (input.activeXinfaPassiveIds.length > 0) {
     const lines = input.activeXinfaPassiveIds.map((pid) => {
-      const def = SHARED_PASSIVES_BY_ID_V3.get(pid)
+      const def = getHudCombinedPassivesMap().get(pid)
       const pname = def && input.hasKey(def.nameKey)
         ? input.translate(def.nameKey)
         : tr(`xinfa.passive.${pid}`, pid)

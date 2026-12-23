@@ -2,6 +2,9 @@
 // Tab 2 (Tam Phap): Codex Grid | Fixed-Viewport Zero-Pan/Zero-Zoom 5-Tier DAG + Bottom-Right Lotus Tan Cong | Noi Thi Inspector.
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { getActivePinia } from 'pinia'
+import ConfirmModal from '@/components/common/ConfirmModal.vue'
+import { useWorldHudStore } from '@/stores/worldHudStore'
 import WuxiaCard from '@/components/common/WuxiaCard.vue'
 import type { V3KernelAction } from '@/core/contracts/v3Actions'
 import type { V3OwnerUiContractsBundle } from '@/core/contracts/v3UiContracts'
@@ -256,8 +259,16 @@ const selectedNodeLevel = computed(() =>
   selectedNode.value ? getGraphNodeLevel(selectedGraph.value, selectedNode.value.nodeId) : 0,
 )
 
+const confirmTanCongOpen = ref(false)
+const inCombat = computed(() => {
+  try {
+    return getActivePinia() ? Boolean(useWorldHudStore().isInCombat) : false
+  } catch {
+    return false
+  }
+})
 const canTanCong = computed(() => {
-  if (!selectedScroll.value) return false
+  if (!selectedScroll.value || inCombat.value) return false
   const g = selectedGraph.value
   const hasNodes = Boolean(g && Object.values(g.nodeLevels).some((lv) => lv > 0))
   const hasCompleted = Boolean(
@@ -272,6 +283,13 @@ const emptyLibraryText = computed(() =>
 const needPrefixText = computed(() => trFallback('v3.xinfa.ui.needPrefix', 'Cần:'))
 
 const startBlockedReason = computed<string | null>(() => getBlockedReasonForNode(selectedNode.value))
+
+function handleConfirmTanCong(): void {
+  const scrollId = selectedScroll.value?.scrollId
+  confirmTanCongOpen.value = false
+  if (!scrollId || inCombat.value) return
+  emit('v3Action', { kind: 'xinfa_v3.tan_cong_scroll', scrollId })
+}
 </script>
 
 <template>
@@ -369,7 +387,7 @@ const startBlockedReason = computed<string | null>(() => getBlockedReasonForNode
             :title="tr('v3.xinfa.ui.tanCongTooltip')"
             :aria-label="tr('v3.xinfa.ui.tanCongShort')"
             data-testid="btn-v3-tan-cong"
-            @click="emit('v3Action', { kind: 'xinfa_v3.tan_cong_scroll', scrollId: selectedScroll.scrollId })"
+            @click="confirmTanCongOpen = true"
           >
             <img
               v-if="!tanCongImgFailed"
@@ -407,6 +425,14 @@ const startBlockedReason = computed<string | null>(() => getBlockedReasonForNode
       :start-blocked-reason="startBlockedReason"
       :now-ms="nowMs"
       @v3-action="emit('v3Action', $event)"
+    />
+    <ConfirmModal
+      :open="confirmTanCongOpen"
+      :title="tr('v3.xinfa.ui.tanCongShort')"
+      :message="tr('v3.xinfa.ui.tanCongTooltip')"
+      danger
+      @confirm="handleConfirmTanCong"
+      @cancel="confirmTanCongOpen = false"
     />
   </div>
 </template>

@@ -93,17 +93,17 @@ function resolveBoatDockCandidate(
     return { id: 'du_tien_dao_boat_dock', position: DU_TIEN_DAO_BOAT_DOCK_POSITION, radiusPx: 140 }
   }
   if (zone.id === 'town_gia_hung') {
-    const boatPortal = zone.portals.find((p) => p.portalVisualStyle === 'boat')
+    const boatPortal = zone.portals.find((p) => p.portalVisualStyle === 'boat' && !p.requiredStoryFlag)
     const pos = boatPortal ? { x: boatPortal.x, y: boatPortal.y } : { x: 2208, y: 1460 }
     return { id: 'gia_hung_boat_dock', position: pos, radiusPx: 130 }
   }
   if (zone.id === 'sect_dao_hoa_dao') {
-    const boatPortal = zone.portals.find((p) => p.portalVisualStyle === 'boat')
+    const boatPortal = zone.portals.find((p) => p.portalVisualStyle === 'boat' && !p.requiredStoryFlag)
     const pos = boatPortal ? { x: boatPortal.x, y: boatPortal.y } : { x: 955, y: 1728 }
     return { id: 'dao_hoa_dao_boat_dock', position: pos, radiusPx: 130 }
   }
   if (zone.id === 'dao_hiep_khach') {
-    const boatPortal = zone.portals.find((p) => p.portalVisualStyle === 'boat')
+    const boatPortal = zone.portals.find((p) => p.portalVisualStyle === 'boat' && !p.requiredStoryFlag)
     const pos = boatPortal ? { x: boatPortal.x, y: boatPortal.y } : { x: 2898, y: 2430 }
     return { id: 'dao_hiep_khach_boat_dock', position: pos, radiusPx: 130 }
   }
@@ -128,7 +128,7 @@ export function resolveNearestWorldInteractable(input: {
   }
   const boatDockCandidate = resolveBoatDockCandidate(zone)
   for (const portal of zone.portals) {
-    if (boatDockCandidate && portal.portalVisualStyle === 'boat') continue
+    if (boatDockCandidate && portal.portalVisualStyle === 'boat' && !portal.requiredStoryFlag) continue
     if (portal.requiredStoryFlag && !storyFlags?.[portal.requiredStoryFlag]) continue
     const targetZone = getWorldZone(portal.targetZoneId)
     if (targetZone && !isZoneUnlockedByStoryFlags(targetZone, storyFlags)) continue

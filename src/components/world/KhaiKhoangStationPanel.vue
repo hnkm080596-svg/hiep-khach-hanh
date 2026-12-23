@@ -5,6 +5,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import WuxiaActionButton from '@/components/common/WuxiaActionButton.vue'
 import type { EquipmentSlice } from '@/core/contracts/equipment'
+import { canAddStorageStack } from '@/core/equipment/InventoryBagCatalog'
 import { MINING_MINIGAME_HOAT_LUC_COST } from '@/core/homestead/HomesteadSystem'
 import type { KhaiKhoangGrade } from '@/core/homestead/KhaiKhoangMatch3Engine'
 import KhaiKhoangMatch3Modal from './homestead/KhaiKhoangMatch3Modal.vue'
@@ -17,7 +18,7 @@ const DROP_TIERS: readonly {
 }[] = [
   { minScore: 0, materials: ['quang_sat', 'than_cui', 'go_tho'], bonus: 'tinh_luyen_thiet' },
   { minScore: 50, materials: ['tinh_luyen_thiet', 'go_than', 'nuoc_toi_thep'], bonus: 'doan_bao_thach' },
-  { minScore: 100, materials: ['huyen_thiet_tinh', 'doan_bao_thach', 'huyet_tinh_thach'], bonus: 'thien_tinh_thiet' },
+  { minScore: 100, materials: ['huyen_thiet_tinh', 'doan_bao_thach', 'tinh_luyen_thiet'], bonus: 'thien_tinh_thiet' },
   { minScore: 150, materials: ['thien_tinh_thiet', 'huyen_thiet_tinh', 'doan_bao_thach'], bonus: 'hoa_vi_phoi' },
 ]
 
@@ -63,8 +64,17 @@ const currentTier = computed(() => {
 })
 
 const dailyRemaining = computed(() => Math.max(0, props.dailyRunCap - props.dailyRunCount))
+const hasWarehouseSpace = computed(() => {
+  if (!props.equipment) return true
+  return currentTier.value.materials.some((itemId) =>
+    canAddStorageStack({ equipment: props.equipment!, itemId, amount: 1 }),
+  )
+})
 const canLaunch = computed(
-  () => dailyRemaining.value > 0 && props.activityEnergy + 1e-6 >= MINING_MINIGAME_HOAT_LUC_COST,
+  () =>
+    dailyRemaining.value > 0 &&
+    props.activityEnergy + 1e-6 >= MINING_MINIGAME_HOAT_LUC_COST &&
+    hasWarehouseSpace.value,
 )
 const ownedQty = (matId: string) => Math.max(0, Math.floor(props.equipment?.materials[matId] ?? 0))
 const lastRewardEntries = computed(() => Object.entries(props.lastRewards ?? {}).filter(([, q]) => q > 0))

@@ -8,7 +8,7 @@ import WuxiaRichText from '@/components/common/WuxiaRichText.vue'
 import type { V3KernelAction } from '@/core/contracts/v3Actions'
 import type { V3OwnerUiContractsBundle } from '@/core/contracts/v3UiContracts'
 import type { RealmId } from '@/core/foundation/realm'
-import { SHARED_PASSIVES_BY_ID_V3 } from '@/data/xinfa/sharedPassivesV3'
+import { getCombinedSharedPassivesMap } from './tamPhapTreeVisuals'
 import { wuxiaBackdropUrl, wuxiaRealmArtUrl } from '@/ui/wuxiaChrome'
 import TamPhapCircleSlot from './TamPhapCircleSlot.vue'
 import TamPhapCodexSidebar from './TamPhapCodexSidebar.vue'
@@ -95,7 +95,7 @@ watch([learnedHeartScrollIds, () => ui.value.maxSubScrollSlots], ([learned, maxS
 
 const activeAutoPassives = computed(() =>
   ui.value.activeAutoPassiveIds.map((passiveId) => {
-    const def = SHARED_PASSIVES_BY_ID_V3.get(passiveId)
+    const def = getCombinedSharedPassivesMap().get(passiveId)
     const mainOnly = Boolean(def?.mainOnly)
     return {
       passiveId,

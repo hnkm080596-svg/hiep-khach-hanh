@@ -2695,10 +2695,10 @@
         "sinh_mach_dan": "Usable in combat: restores 160 Qi plus 35% max Qi, boosts combat stats for 8s (18s cooldown).",
         "dai_hoan_dan": "Usable in combat: restores 30% max HP, restores 50% max Qi, boosts combat stats for 10s (28s cooldown).",
         "thien_linh_nguyen_duong_dan": "Usable in combat: restores 80% max Qi, boosts combat stats for 10s (38s cooldown).",
-        "thanh_tam_giai_doc_dan": "Usable in combat: boosts combat stats for 12s (22s cooldown).",
-        "dai_luc_ho_cot_hoan": "Usable in combat: boosts combat stats for 45s (60s cooldown).",
-        "ngung_than_tu_khi_dan": "Usable in combat: boosts combat stats for 45s (60s cooldown).",
-        "tuyet_lien_bang_tam_dan": "Usable in combat: boosts combat stats for 30s (65s cooldown).",
+        "thanh_tam_giai_doc_dan": "Usable in combat: cleanses all poisons and heal-cut, grants poison immunity and +35% Ailment Resist for 12s (22s cooldown).",
+        "dai_luc_ho_cot_hoan": "Usable in combat: grants +15 Arm Strength, +12% External Damage, and +10% Damage Reduction for 45s (60s cooldown).",
+        "ngung_than_tu_khi_dan": "Usable in combat: grants +18 Inner Qi, +12% Internal Damage, +8% Crit Rate, and +10% Accuracy for 45s (60s cooldown).",
+        "tuyet_lien_bang_tam_dan": "Usable in combat: cleanses all debuffs, grants 8s debuff immunity, +20% All Damage, and +15% Healing Effectiveness for 30s (65s cooldown).",
         "man_luc_long_cot_dan": "Out-of-combat root elixir permanently granting +1 Might (shared 0/12 lifetime cap).",
         "tat_phong_khinh_than_dan": "Out-of-combat root elixir permanently granting +1 Agility (shared 0/12 lifetime cap).",
         "thai_hu_can_cot_dan": "Out-of-combat root elixir permanently granting +1 Vitality (shared 0/12 lifetime cap).",
@@ -5120,7 +5120,7 @@
     },
     "dungeon_huyet_tri_luyen_cot": {
       "name": "Blood Pond Temper Forge",
-      "desc": "Temper sinew and bone to gather Blood Crystal Stones and rare Valley Herbs."
+      "desc": "Temper sinew and bone to gather Black Iron Essence and rare Valley Herbs."
     },
     "dungeon_co_lo_ren": {
       "name": "Central Plains Ancient Forge",
@@ -5650,7 +5650,7 @@
     "defeatDock": {
       "badge": "GRAVELY WOUNDED",
       "title": "Inner Breath Exhausted",
-      "subtitle": "True qi has scattered and inner breath is depleted. Recover at Cloudrest Isle with 30% HP & MP (loses 10% carried Silver).",
+      "subtitle": "True qi has scattered and inner breath is depleted. Recover at Cloudrest Isle with 30% HP & MP (0 carried Silver lost).",
       "respawnBtn": "⛵ Return to Cloudrest Isle"
     }
   },
@@ -7890,7 +7890,7 @@
       "da_cau_linh_hoat": "+4 Agility · +8 Break-Block · +4% Dodge · +6 Soft.",
       "passive_starter_phan_ban_hoi_khi": "While equipped, restores 2% Max Vitality every 2s and reduces incoming damage by 4%.",
       "passive_starter_huyen_nguyen_cuong_the": "Grants +5% External Damage, +80 Max Vitality, and +4% Internal Defense while equipped.",
-      "passive_starter_kim_nhan_tat_anh": "Grants +6% Dodge, +40 Max Inner Qi, -5% Inner Qi cost, and +15 Qinggong while equipped.",
+      "passive_starter_kim_nhan_tat_anh": "Grants +6% Dodge, +5% Max Inner Qi, -5% Inner Qi cost, and +15 Qinggong while equipped.",
       "passive_tl_thien_tong_van_thu": "Restores 2.5% Max Vitality every 2s, grants +6% Healing Effectiveness, and adds +6 Hard nature.",
       "passive_tl_la_han_ho_the": "Grants +10 Passive Block Rating, +4% Internal Defense, and +4% External Damage with Fist/Palm strikes.",
       "passive_tl_dao_thuong_bat_nhap": "Reduces incoming damage by 8%, grants +6% Internal Defense, and opens combat with a 12% Max Vitality Ward.",
@@ -8745,7 +8745,7 @@
     "agencyTitle": "Zhennan Escort Agency · Convoy",
     "agencySubtitle": "Spend Activity Energy to escort cargo carts along imperial highways through bandit ambushes.",
     "pveOnlyBadge": "Overland Escort",
-    "depositRule": "Requires 25% Silver deposit on accept — refunded on delivery; cart break or abandon forfeits deposit and awards 0 Silver",
+    "depositRule": "Requires 25% Silver deposit on accept — full deposit refunded on delivery, cart break, or abandon (break/abandon awards 0 Silver payout)",
     "activityEnergyShort": "Activity {cur}/{max}",
     "status": {
       "idle": "No Active Escort",
@@ -8971,7 +8971,7 @@
       "escort_agency": {
         "title": "Escort Agency Guide",
         "badge": "3D Convoy",
-        "body": "• Escort Contracts: Select one of three highway routes with a 25% Silver deposit and Activity Energy settled on delivery (deposit refunded upon completion).\n• Defend the Wagon: Repel bandit ambushes along the road to deliver the convoy safely for Silver rewards (wagon loss or abort forfeits deposit).\n• Travel Lock: Relay fast travel is disabled while an active escort is underway."
+        "body": "• Escort Contracts: Select one of three highway routes with a 25% Silver deposit and Activity Energy settled on delivery (deposit refunded upon settlement).\n• Defend the Wagon: Repel bandit ambushes along the road to deliver the convoy safely for Silver rewards (wagon loss or abort refunds deposit with 0 Silver reward).\n• Travel Lock: Relay fast travel is disabled while an active escort is underway."
       },
       "relay_travel": {
         "title": "Relay Network Guide",

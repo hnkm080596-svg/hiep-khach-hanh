@@ -2,7 +2,7 @@
 // martial skills, and empty slot roles).
 
 import type { WuxiaTooltipLine, WuxiaTooltipPayload } from '@/composables/useTooltip'
-import { computeXinfaNodeLevelMultiplier } from '@/core/xinfa/XinfaContracts'
+import { computeMartialSkillLevelMultiplier } from '@/core/xinfa/XinfaContracts'
 import { resolveStaticV3MartialSkill } from '@/data/xinfa/v3MartialSkillsCatalog'
 import { resolveV34SkillTierBonus, type V34SkillTierBonus } from '@/data/xinfa/v34SkillTierBonuses'
 import type { VoHocDiamondSlotVm, VoHocSkillItemVm } from './voHocViewModel'
@@ -101,8 +101,8 @@ export function buildSkillMasteryTierTooltip(input: {
   readonly tr: TranslateFn
 }): WuxiaTooltipPayload {
   const { skill, tierLevel, castThreshold, tr } = input
-  const tierMult = computeXinfaNodeLevelMultiplier(tierLevel)
-  const curMult = skill.skillNodeLevel >= 1 && skill.skillNodeLevel !== tierLevel ? computeXinfaNodeLevelMultiplier(skill.skillNodeLevel) : null
+  const tierMult = computeMartialSkillLevelMultiplier(tierLevel)
+  const curMult = skill.skillNodeLevel >= 1 && skill.skillNodeLevel !== tierLevel ? computeMartialSkillLevelMultiplier(skill.skillNodeLevel) : null
   const isPureMobility = Boolean(skill.formulaPreview?.mobility?.isPureMobility)
   const descriptionLines: WuxiaTooltipLine[] = [
     { text: tr(`v3.voHoc.masteryTierLore.t${tierLevel}`) },

@@ -206,6 +206,24 @@ function buildPurchasedReconcilePayload(
   }
 }
 
+function checkCachedBuyOrCancelErr(
+  cmd: M4ActionCommand,
+  listings: readonly { readonly listingId: string; readonly sellerId: string; readonly totalPriceSilver: number }[],
+  onlineUserId: string | null,
+  walletSilver: number,
+): string | null {
+  if (cmd.kind === 'market_buy_listing') {
+    const cached = listings.find((entry) => entry.listingId === cmd.listingId)
+    return cached && walletSilver < cached.totalPriceSilver ? 'insufficient_silver' : null
+  }
+  if (cmd.kind === 'market_cancel_listing') {
+    const cached = listings.find((entry) => entry.listingId === cmd.listingId)
+    if (!cached || cached.sellerId === onlineUserId || cached.sellerId === 'local_player') return null
+    return 'not_listing_owner'
+  }
+  return null
+}
+
 export function createWorldM4Controller(deps: {
   readonly hudStore: WorldHudStore
   readonly getCoordinator: () => SessionCoordinator | null
@@ -536,6 +554,22 @@ export function createWorldM4Controller(deps: {
     }
   }
 
+  function precheckOnlineMarketSync(
+    coordinator: SessionCoordinator,
+    cmd: M4ActionCommand,
+  ): string | null {
+    if (onlineMarketBusy) return 'market_operation_in_flight'
+    const listings = deps.hudStore.m4Snapshot?.activeMarketListings ?? []
+    const slices = coordinator.getDetachedSlices()
+    if (cmd.kind === 'market_create_listing') {
+      const ownCount = listings.filter((l) => l.sellerId === deps.hudStore.onlineUserId).length
+      const pre = precheckOnlineCreateListing(cmd, slices, ownCount)
+      return pre.ok ? null : (pre.reason ?? 'blocked')
+    }
+    const wallet = deps.hudStore.onlineWalletSilver ?? Math.max(0, Math.trunc(slices.equipment?.silver ?? 0))
+    return checkCachedBuyOrCancelErr(cmd, listings, deps.hudStore.onlineUserId, wallet)
+  }
+
   function handleM4Action(cmd: M4ActionCommand): M4ActionResult {
     const coordinator = deps.getCoordinator()
     if (!coordinator) return { ok: false, reason: 'coordinator_unavailable' }
@@ -553,9 +587,8 @@ export function createWorldM4Controller(deps: {
         pushMarketToast(key, 'warning')
         return { ok: false, reason: 'guest_online_required' }
       }
-      if (onlineMarketBusy) {
-        return failOnlineMarket('market_operation_in_flight')
-      }
+      const preErr = precheckOnlineMarketSync(coordinator, cmd)
+      if (preErr) return failOnlineMarket(preErr)
       void executeOnlineMarketCommand(coordinator, cmd)
       return { ok: true }
     }

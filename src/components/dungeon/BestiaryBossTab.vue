@@ -232,7 +232,7 @@ function formatBossNature(pianxiang: GoldenWorldBossDef['pianxiang']): string {
           <div class="assassin-copy">
             <div class="boss-title-row">
               <strong class="contract-name">{{ t(activeContract.targetNameKey) }}</strong>
-              <span class="spawn-pill is-alive" data-testid="assassin-live-status">
+              <span class="spawn-pill" :class="activeAssassinTarget.status === 'spawned' ? 'is-alive' : 'is-respawning'" data-testid="assassin-live-status">
                 {{
                   activeAssassinTarget.status === 'spawned'
                     ? t('bestiary.assassinSpawnedTag')

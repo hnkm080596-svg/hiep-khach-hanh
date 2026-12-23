@@ -200,7 +200,7 @@ onBeforeUnmount(() => {
     aria-modal="true"
     aria-labelledby="ky-ban-dialog-title"
     data-testid="ky-ban-caro-modal"
-    @click.self="handleRequestDismiss"
+    @click.self="!challengeSpec && !isPlaying && handleRequestDismiss()"
   >
     <WuxiaPanel
       variant="paper"

@@ -327,11 +327,19 @@ function handleClaim(): void {
   })
 }
 
+function handleDismissOrClaim(): void {
+  if (authSnap.value.status === 'completed') {
+    handleClaim()
+    return
+  }
+  handleCancel()
+}
+
 function handleWindowKeydown(event: KeyboardEvent): void {
   if (event.key !== 'Escape' && event.code !== 'Escape') return
   event.preventDefault()
   event.stopImmediatePropagation()
-  handleCancel()
+  handleDismissOrClaim()
 }
 
 onMounted(() => {
@@ -375,7 +383,7 @@ onBeforeUnmount(() => {
       </template>
 
       <template #actions>
-        <WuxiaActionButton :filter-art="false" :gold="false" data-testid="btn-mining-match3-cancel" @click="handleCancel">
+        <WuxiaActionButton :filter-art="false" :gold="false" data-testid="btn-mining-match3-cancel" @click="handleDismissOrClaim">
           {{ isPlaying ? tr('homestead.miningMatch3.cancelBtn') : tr('common.close') }}
         </WuxiaActionButton>
       </template>

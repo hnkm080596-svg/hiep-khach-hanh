@@ -17,7 +17,7 @@ import {
   type XinfaLearningJob,
   type XinfaScrollDef,
 } from '@/core/xinfa/XinfaContracts'
-import { SHARED_PASSIVES_BY_ID_V3 } from '@/data/xinfa/sharedPassivesV3'
+import { getCombinedSharedPassivesMap } from './tamPhapTreeVisuals'
 import { WUXIA_VO_HOC_SEAL, wuxiaSealIconUrl, wuxiaXinfaBookUrl } from '@/ui/wuxiaChrome'
 import {
   buildInspectorTierMedalTooltip,
@@ -200,7 +200,7 @@ function buildNodeEffectLines(node: TalentNodeDef): readonly NodeEffectLine[] {
     }
   }
   if (node.unlocksPassiveId) {
-    const pDef = SHARED_PASSIVES_BY_ID_V3.get(node.unlocksPassiveId)
+    const pDef = getCombinedSharedPassivesMap().get(node.unlocksPassiveId)
     const scopeLabel = resolveTalentPassiveScopeLabel(Boolean(pDef?.mainOnly), tr, te)
     lines.push({
       text: trFallback('v3.xinfa.ui.passiveScopeLine', `Phạm vi: ${scopeLabel}`, { scope: scopeLabel }),

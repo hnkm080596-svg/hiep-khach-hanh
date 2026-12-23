@@ -25,6 +25,7 @@ interface Props {
   originId?: string | null
   onlineWalletSilver?: number | null
   onlineLoading?: boolean
+  onlineBusy?: boolean
 }
 
 const props = defineProps<Props>()
@@ -67,6 +68,7 @@ watchSystemNotification(
       :origin-id="originId"
       :online-wallet-silver="onlineWalletSilver"
       :online-loading="onlineLoading"
+      :online-busy="onlineBusy"
       @action="(cmd) => emit('action', cmd)"
       @update:mail-popover-open="(val) => emit('update:mailPopoverOpen', val)"
     />

@@ -221,7 +221,6 @@ onBeforeUnmount(() => {
     aria-modal="true"
     :aria-label="tr('kyNgo.lacThu.title')"
     data-testid="lac-thu-puzzle-modal"
-    @click.self="handleLeave"
   >
     <section class="lac-thu-stele">
       <header class="lac-thu-head">

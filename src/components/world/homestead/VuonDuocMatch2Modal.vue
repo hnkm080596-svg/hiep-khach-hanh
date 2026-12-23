@@ -184,11 +184,19 @@ function handleClaim(): void {
   })
 }
 
+function handleDismissOrClaim(): void {
+  if (snap.value.status === 'won') {
+    handleClaim()
+    return
+  }
+  handleCancel()
+}
+
 function handleWindowKeydown(event: KeyboardEvent): void {
   if (event.key !== 'Escape' && event.code !== 'Escape') return
   event.preventDefault()
   event.stopImmediatePropagation()
-  handleCancel()
+  handleDismissOrClaim()
 }
 
 onMounted(() => {
@@ -228,7 +236,7 @@ onBeforeUnmount(() => {
       </template>
 
       <template #actions>
-        <WuxiaActionButton :filter-art="false" :gold="false" data-testid="btn-garden-match2-cancel" @click="handleCancel">
+        <WuxiaActionButton :filter-art="false" :gold="false" data-testid="btn-garden-match2-cancel" @click="handleDismissOrClaim">
           {{ isLive ? tr('homestead.gardenMatch2.cancelBtn') : tr('common.close') }}
         </WuxiaActionButton>
       </template>

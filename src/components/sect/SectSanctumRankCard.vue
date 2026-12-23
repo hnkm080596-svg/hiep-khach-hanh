@@ -17,10 +17,14 @@ interface Props {
   nextRankInfo: SectRankDuty | null
   titleText: string
   rejoinCooldownDays?: number
+  isLawfulExitCleared?: boolean
+  inCombat?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   rejoinCooldownDays: 7,
+  isLawfulExitCleared: true,
+  inCombat: false,
 })
 
 const emit = defineEmits<{ (e: 'action', payload: SectPanelAction): void }>()
@@ -30,6 +34,13 @@ const { showTooltip, hideTooltip } = useTooltip()
 const confirmBetrayOpen = ref(false)
 
 const isOrnatePlaque = computed(() => props.theme.sanctumPlaqueStyle === 'ornate')
+const canPromote = computed(
+  () =>
+    !props.inCombat &&
+    Boolean(props.nextRankInfo) &&
+    props.contribution >= (props.nextRankInfo?.requiredContribution ?? Number.POSITIVE_INFINITY),
+)
+const canLeaveLawfully = computed(() => !props.inCombat && Boolean(props.isLawfulExitCleared))
 
 const contribProgressPct = computed(() => {
   const req = props.nextRankInfo?.requiredContribution ?? 0
@@ -121,6 +132,7 @@ onBeforeUnmount(hideTooltip)
           <button
             type="button"
             class="s-btn s-btn--gold is-full"
+            :disabled="!canPromote"
             :title="t('sects.promoteBtn')"
             data-testid="btn-sect-promote"
             @click="emit('action', { kind: 'promote_rank' })"
@@ -132,6 +144,7 @@ onBeforeUnmount(hideTooltip)
             <button
               type="button"
               class="s-btn s-btn--dark-bronze"
+              :disabled="!canLeaveLawfully"
               :title="t('sects.leaveLawfullyBtn')"
               data-testid="btn-sect-leave-lawfully"
               @click="emit('action', { kind: 'leave_lawfully' })"
@@ -141,6 +154,7 @@ onBeforeUnmount(hideTooltip)
             <button
               type="button"
               class="s-btn s-btn--crimson"
+              :disabled="inCombat"
               :title="t('sects.betrayBtn')"
               data-testid="btn-sect-betray-open"
               @click="confirmBetrayOpen = true"
@@ -188,6 +202,7 @@ onBeforeUnmount(hideTooltip)
               <button
                 type="button"
                 class="s-btn s-btn--xuan-gold"
+                :disabled="!canPromote"
                 :title="t('sects.promoteBtn')"
                 data-testid="btn-sect-promote"
                 @click="emit('action', { kind: 'promote_rank' })"
@@ -197,6 +212,7 @@ onBeforeUnmount(hideTooltip)
               <button
                 type="button"
                 class="s-btn s-btn--xuan-silver"
+                :disabled="!canLeaveLawfully"
                 :title="t('sects.leaveLawfullyBtn')"
                 data-testid="btn-sect-leave-lawfully"
                 @click="emit('action', { kind: 'leave_lawfully' })"
@@ -206,6 +222,7 @@ onBeforeUnmount(hideTooltip)
               <button
                 type="button"
                 class="s-btn s-btn--xuan-crimson"
+                :disabled="inCombat"
                 :title="t('sects.betrayBtn')"
                 data-testid="btn-sect-betray-open"
                 @click="confirmBetrayOpen = true"
@@ -282,6 +299,7 @@ onBeforeUnmount(hideTooltip)
 .s-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 30px; padding: 4px 10px; border-radius: 4px; font-family: var(--pc-font-body, 'PC Paper Serif', serif); font-size: 12px; font-weight: 700; white-space: nowrap; cursor: pointer; transition: transform 120ms ease, opacity 140ms ease; }
 .s-btn.is-full { width: 100%; }
 .s-btn:not(:disabled):hover { transform: translateY(-1px); }
+.s-btn:disabled { opacity: 0.44; cursor: not-allowed; }
 .s-btn--gold { border: 1px solid #e4b558; background: linear-gradient(180deg, #b8822e 0%, #734d16 100%); color: #fff2c8; box-shadow: inset 0 1px 0 rgba(255, 232, 168, 0.36); }
 .s-btn--dark-bronze { border: 1px solid rgba(215, 158, 52, 0.56); background: linear-gradient(180deg, rgba(44, 32, 16, 0.92), rgba(24, 17, 9, 0.96)); color: #f4dfae; }
 .s-btn--crimson { border: 1px solid #c95a49; background: linear-gradient(180deg, #7c241c 0%, #4e1510 100%); color: #ffdcd4; }

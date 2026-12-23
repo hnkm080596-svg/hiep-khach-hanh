@@ -42,10 +42,13 @@ const bossSealUrl = wuxiaHudV3Url('boss-nature-seal')
 
 const AURA_ICON_BY_ID: Readonly<Record<string, HudV3AssetId>> = {
   doc_vu: 'boss-aura-1',
+  tat_phong: 'boss-aura-1',
   ban_tu: 'boss-aura-1',
   phan_chan: 'boss-aura-2',
+  thiet_huyet: 'boss-aura-2',
   lu_nhuoc: 'boss-aura-2',
   cuong_bao: 'boss-aura-3',
+  ho_khang: 'boss-aura-3',
   tuyet_kich: 'boss-aura-3',
 }
 const FALLBACK_AURA_ICONS: readonly HudV3AssetId[] = ['boss-aura-1', 'boss-aura-2', 'boss-aura-3']

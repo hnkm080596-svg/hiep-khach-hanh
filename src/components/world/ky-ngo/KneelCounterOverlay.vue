@@ -4,7 +4,7 @@
 // Enforces 350ms anti-macro cadence on explicit presses, atmospheric whispers at 10/30/50/75/90/99,
 // and immediate ritual abort on WASD / Arrow movement or Escape at count < 100.
 
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import WuxiaActionButton from '@/components/common/WuxiaActionButton.vue'
 import WuxiaButton from '@/components/common/WuxiaButton.vue'
@@ -37,7 +37,15 @@ function tr(key: string, params?: Record<string, string | number>): string {
 
 const lastBowAtMs = ref(0)
 const pulseActive = ref(false)
+const targetSubmitted = ref(false)
 let pulseTimer: ReturnType<typeof setTimeout> | null = null
+
+watch(
+  () => props.count,
+  (next) => {
+    if (next <= 0) targetSubmitted.value = false
+  },
+)
 
 const clampedCount = computed(() => Math.max(0, Math.min(props.targetCount, Math.trunc(props.count))))
 const progressPct = computed(() => Math.round((clampedCount.value / Math.max(1, props.targetCount)) * 100))
@@ -54,12 +62,15 @@ const whisperKey = computed(() => {
 })
 
 function triggerBow(): void {
-  if (clampedCount.value >= props.targetCount) return
+  if (targetSubmitted.value || clampedCount.value >= props.targetCount) return
   const now = typeof performance !== 'undefined' ? performance.now() : 0
   if (lastBowAtMs.value > 0 && now - lastBowAtMs.value < props.stepCooldownMs) {
     return
   }
   lastBowAtMs.value = now
+  if (clampedCount.value + 1 >= props.targetCount) {
+    targetSubmitted.value = true
+  }
   pulseActive.value = true
   if (pulseTimer !== null) clearTimeout(pulseTimer)
   pulseTimer = setTimeout(() => {
@@ -70,7 +81,7 @@ function triggerBow(): void {
 }
 
 function triggerAbort(): void {
-  if (clampedCount.value >= props.targetCount) return
+  if (targetSubmitted.value || clampedCount.value >= props.targetCount) return
   emit('abort', clampedCount.value)
 }
 
@@ -87,7 +98,7 @@ const ABORT_KEY_CODES = new Set([
 ])
 
 function handleKeydown(event: KeyboardEvent): void {
-  if (clampedCount.value >= props.targetCount) return
+  if (targetSubmitted.value || clampedCount.value >= props.targetCount) return
   if (ABORT_KEY_CODES.has(event.code)) {
     event.preventDefault()
     event.stopPropagation()

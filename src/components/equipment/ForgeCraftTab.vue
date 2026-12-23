@@ -167,7 +167,8 @@ const silverCost = computed(() =>
 
 const availableActivityEnergy = computed(() => {
   const raw = props.v3Contracts?.hudHeaderAndPools?.pools?.activityEnergy
-  return typeof raw === 'number' && Number.isFinite(raw) ? Math.floor(raw) : 240
+  if (typeof raw === 'number' && Number.isFinite(raw)) return Math.floor(raw)
+  return props.v3Contracts === undefined ? 240 : 0
 })
 
 const materialRows = computed(() =>
@@ -244,6 +245,8 @@ const selectedMineralPreview = computed(() =>
 )
 
 const isReadyToForge = computed(() => {
+  const bagCap = props.equipment.unlockedBagSlots ?? 40
+  if (props.equipment.bag.length >= bagCap) return false
   if (ownedBlueprintCount.value < 1) return false
   if (props.congTuongScore < activeRecipe.value.minCongTuongScore) return false
   if (availableActivityEnergy.value < activeRecipe.value.activityEnergyCost) return false

@@ -800,9 +800,14 @@ describe('Tam Phap skill tree SkillPaperTree artstyle + V3 contracts', () => {
       nodeId: 'bktllhq_skill',
     })
 
-    // Bottom-right lotus Tan Cong icon button emits reset command.
+    // Bottom-right lotus Tan Cong icon button opens ConfirmModal before emitting reset command.
     const tanCongBtn = mounted.host.querySelector('[data-testid="btn-v3-tan-cong"]') as HTMLButtonElement
     tanCongBtn.click()
+    await nextTick()
+    const confirmTanCongBtn = mounted.host.querySelector('[data-testid="wx-confirm-accept"]') as HTMLButtonElement
+    expect(confirmTanCongBtn).not.toBeNull()
+    confirmTanCongBtn.click()
+    await nextTick()
     expect(mounted.emitted.at(-1)).toEqual({
       kind: 'xinfa_v3.tan_cong_scroll',
       scrollId: 'bk_tl_la_han_quyen',

@@ -48,7 +48,7 @@ export const KHAI_KHOANG_TILE_VISUALS: Readonly<Record<KhaiKhoangTileKind, KhaiK
     spark: '#c8a8ff',
   },
   crimson: {
-    iconUrl: '/assets/ui/wuxia-ui/icons/items/materials/huyet_tinh_thach.png',
+    iconUrl: '/assets/ui/wuxia-ui/icons/items/materials/thien_tinh_thiet.png',
     hot: '#ffd9d4',
     mid: '#e04638',
     deep: '#661c16',

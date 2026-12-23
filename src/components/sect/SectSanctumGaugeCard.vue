@@ -28,11 +28,15 @@ interface Props {
   hasConvertibleBranch: boolean
   isLawfulExitCleared: boolean
   activeSectExitTrial?: SectExitTrialSnapshot | null
+  currentZoneId?: string
+  inCombat?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   dutyBoard: undefined,
   activeSectExitTrial: null,
+  currentZoneId: undefined,
+  inCombat: false,
 })
 
 const emit = defineEmits<{
@@ -98,6 +102,9 @@ const sutraShortLabel = computed(() =>
 
 const exitFormationId = computed<SectExitFormationId | null>(() => resolveSectExitFormationId(props.sectId))
 const isExitTrialActive = computed(() => props.activeSectExitTrial?.status === 'active')
+const isOutsideSectHq = computed(
+  () => Boolean(props.currentZoneId) && props.currentZoneId !== props.theme.hqZoneId,
+)
 
 const lawfulExitButtonLabel = computed(() => {
   if (props.isLawfulExitCleared) {
@@ -115,7 +122,15 @@ const lawfulExitButtonLabel = computed(() => {
 })
 
 function handleStartSectExitTrial(): void {
-  if (!exitFormationId.value || props.isLawfulExitCleared || isExitTrialActive.value) return
+  if (
+    !exitFormationId.value ||
+    props.isLawfulExitCleared ||
+    isExitTrialActive.value ||
+    props.inCombat ||
+    isOutsideSectHq.value
+  ) {
+    return
+  }
   emit('startSectExitTrial', exitFormationId.value)
 }
 
@@ -302,7 +317,7 @@ onBeforeUnmount(hideTooltip)
             type="button"
             class="s-btn"
             :class="isOrnatePlaque ? 's-btn--dark-bronze' : 's-btn--dark-amber'"
-            :disabled="!exitFormationId || isLawfulExitCleared || isExitTrialActive"
+            :disabled="!exitFormationId || isLawfulExitCleared || isExitTrialActive || inCombat || isOutsideSectHq"
             data-testid="btn-duty-clear-lawful-exit"
             @click="handleStartSectExitTrial"
             @mouseenter="showExitTrialTooltip($event)"

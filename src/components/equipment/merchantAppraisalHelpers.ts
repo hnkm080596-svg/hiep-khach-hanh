@@ -15,7 +15,7 @@ import {
   type EquipmentStatRequirementResult,
   type SelfCultivatedBaseStats,
 } from '@/core/stats/SelfCultivatedStats'
-import { REAL_HERBS_BY_SEED_ID } from '@/data/professions/realHerbsCatalog'
+import { REAL_HERBS_BY_ID, REAL_HERBS_BY_SEED_ID } from '@/data/professions/realHerbsCatalog'
 import { resolveMerchantScrollId } from '@/data/shops/starterMerchantCatalog'
 import {
   formatV3StatLabel,
@@ -280,7 +280,7 @@ export function buildMerchantComparisonRows(
         },
       ]
     }
-    const herb = entry.materialId ? REAL_HERBS_BY_SEED_ID.get(entry.materialId) : null
+    const herb = entry.materialId ? (REAL_HERBS_BY_ID.get(entry.materialId) ?? REAL_HERBS_BY_SEED_ID.get(entry.materialId)) : null
     if (!herb) return []
     return [
       {

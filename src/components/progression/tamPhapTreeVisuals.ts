@@ -22,7 +22,17 @@ import {
   type XinfaScrollDef,
 } from '@/core/xinfa/XinfaContracts'
 import { resolveStaticV3MartialSkill } from '@/data/xinfa/v3MartialSkillsCatalog'
-import { SHARED_PASSIVES_BY_ID_V3 } from '@/data/xinfa/sharedPassivesV3'
+import { createDefaultMartialSectRegistry } from '@/core/sect/defaultSectRegistry'
+import { buildCombinedSharedPassivesMap } from '@/core/xinfa/V3SkillAndPassiveRegistry'
+import type { SharedPassiveModifierDef } from '@/data/xinfa/sharedPassivesV3'
+
+let cachedCombinedPassivesMap: ReadonlyMap<string, SharedPassiveModifierDef> | null = null
+export function getCombinedSharedPassivesMap(): ReadonlyMap<string, SharedPassiveModifierDef> {
+  if (!cachedCombinedPassivesMap) {
+    cachedCombinedPassivesMap = buildCombinedSharedPassivesMap(createDefaultMartialSectRegistry())
+  }
+  return cachedCombinedPassivesMap
+}
 import { getRootNodeForScroll } from '@/data/xinfa/xinfaCatalogV3'
 import {
   WUXIA_VO_HOC_SEAL,
@@ -440,7 +450,7 @@ export function buildTamPhapNodeTooltipLines(input: {
     }
   }
   if (input.node.unlocksPassiveId) {
-    const pDef = SHARED_PASSIVES_BY_ID_V3.get(input.node.unlocksPassiveId)
+    const pDef = getCombinedSharedPassivesMap().get(input.node.unlocksPassiveId)
     const scopeLabel = resolveTalentPassiveScopeLabel(Boolean(pDef?.mainOnly), input.tr, input.te)
     lines.push({
       text: trWithFallback(

@@ -253,7 +253,11 @@ onBeforeUnmount(hideTooltip)
           <footer
             class="dossier-gate-footer"
             :class="{ 'is-centered': isSymmetricalAltar }"
+            role="button"
             tabindex="0"
+            data-testid="btn-sect-guide-hq"
+            @click="emit('guideZone', selectedTheme.hqZoneId)"
+            @keydown.enter.prevent="emit('guideZone', selectedTheme.hqZoneId)"
             @mouseenter="showHqTooltip($event)"
             @focus="showHqTooltip($event)"
             @mouseleave="hideTooltip"

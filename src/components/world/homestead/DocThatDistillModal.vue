@@ -222,9 +222,17 @@ function handleClaim(): void {
   emit('complete', { grade: outcome.grade, purity: outcome.purity })
 }
 
+function handleDismissOrClaim(): void {
+  if (snap.value.status === 'won') {
+    handleClaim()
+    return
+  }
+  handleCancel()
+}
+
 function handleWindowKeydown(event: KeyboardEvent): void {
   if (event.key === 'Escape' || event.code === 'Escape') {
-    event.preventDefault(); event.stopImmediatePropagation(); handleCancel(); return
+    event.preventDefault(); event.stopImmediatePropagation(); handleDismissOrClaim(); return
   }
   const isSpace = event.code === 'Space' || event.key === ' '
   const isStartKey = isSpace || event.code === 'Enter' || event.key === 'Enter'
@@ -307,7 +315,7 @@ onBeforeUnmount(() => {
       </template>
 
       <template #actions>
-        <WuxiaActionButton :filter-art="false" :gold="false" data-testid="btn-poison-cancel" @click="handleCancel">
+        <WuxiaActionButton :filter-art="false" :gold="false" data-testid="btn-poison-cancel" @click="handleDismissOrClaim">
           {{ isSessionActive ? tr('homestead.craftMinigames.cancelBtn') : tr('common.close') }}
         </WuxiaActionButton>
       </template>

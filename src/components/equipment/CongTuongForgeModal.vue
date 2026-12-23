@@ -108,11 +108,19 @@ function handleClaim(): void {
   emit('complete', { grade: outcome.grade, score: outcome.score })
 }
 
+function handleDismissOrClaim(): void {
+  if (snap.value.status === 'won') {
+    handleClaim()
+    return
+  }
+  handleCancel()
+}
+
 function handleWindowKeydown(event: KeyboardEvent): void {
   if (event.key === 'Escape' || event.code === 'Escape') {
     event.preventDefault()
     event.stopImmediatePropagation()
-    handleCancel()
+    handleDismissOrClaim()
     return
   }
   const isStartKey = event.code === 'Space' || event.key === ' ' || event.code === 'Enter' || event.key === 'Enter'
@@ -162,7 +170,7 @@ onBeforeUnmount(() => {
       </template>
 
       <template #actions>
-        <WuxiaActionButton :filter-art="false" :gold="false" data-testid="btn-forge-minigame-cancel" @click="handleCancel">
+        <WuxiaActionButton :filter-art="false" :gold="false" data-testid="btn-forge-minigame-cancel" @click="handleDismissOrClaim">
           {{ isSessionActive ? tr('homestead.craftMinigames.cancelBtn') : tr('common.close') }}
         </WuxiaActionButton>
       </template>

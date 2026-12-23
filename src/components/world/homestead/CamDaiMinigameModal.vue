@@ -425,7 +425,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="cam-backdrop" data-testid="cam-dai-minigame-modal" @click.self="handleRequestDismiss">
+  <div class="cam-backdrop" data-testid="cam-dai-minigame-modal" @click.self="!challengeSpec && phase !== 'playing' && handleRequestDismiss()">
     <section class="cam-pavilion" :style="PAVILION_STYLE">
       <span class="cam-pavilion-bg" aria-hidden="true" />
       <img class="cam-watermark" :src="WATERMARK_URL" alt="" aria-hidden="true" draggable="false" />

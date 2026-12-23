@@ -301,7 +301,7 @@ const filteredListings = computed(() => {
               <WuxiaActionButton
                 v-else
                 :filter-art="false"
-                :disabled="isMarketBusy"
+                :disabled="isMarketBusy || unifiedSilverBalance < listing.totalPriceSilver"
                 :data-testid="`btn-buy-listing-${listing.listingId}`"
                 @click="emitMarketAction({ kind: 'market_buy_listing', listingId: listing.listingId })"
               >

@@ -1,10 +1,11 @@
 <script setup lang="ts">
 // Dedicated Lo Dan (y_thuat) & Doc That (doc_thuat) crafting panel (Wave 3: x1/x3/x5 batch + crafting minigames).
 // Strictly craft-only EXP with real medicinal/toxic herbs, Hoat Luc, and Silver (zero no-material practice button).
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import WuxiaActionButton from '@/components/common/WuxiaActionButton.vue'
 import type { EquipmentSlice } from '@/core/contracts/equipment'
+import { canAddStorageStack } from '@/core/equipment/InventoryBagCatalog'
 import {
   CRAFT_BATCH_SIZES,
   type CraftBatchSize,
@@ -46,6 +47,14 @@ const tr = (key: string, params?: Record<string, string | number>) =>
 const selectedBatch = ref<CraftBatchSize>(1)
 const activeRecipe = ref<AlchemyPoisonRecipeDef | null>(null)
 
+watch(
+  () => props.profession,
+  () => {
+    selectedBatch.value = 1
+    activeRecipe.value = null
+  },
+)
+
 function formatReqProfTier(requiredProfLevel: number): string {
   const req = resolveSixArtRequiredTier(requiredProfLevel)
   return req.subPct > 0
@@ -65,6 +74,16 @@ function canCraft(recipe: AlchemyPoisonRecipeDef): boolean {
   if (props.professionScore < recipe.requiredProfLevel) return false
   if (props.activityEnergy + 1e-6 < recipe.hoatLucCost * b) return false
   if (silver.value < recipe.silverCost * b) return false
+  if (
+    props.equipment &&
+    !canAddStorageStack({
+      equipment: props.equipment,
+      itemId: recipe.outputItemId,
+      amount: recipe.outputQty * b,
+    })
+  ) {
+    return false
+  }
   return recipe.ingredients.every((ing) => ownedCount(ing.itemId) >= ing.qty * b)
 }
 

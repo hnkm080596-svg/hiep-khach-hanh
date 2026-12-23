@@ -5,6 +5,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import WuxiaActionButton from '@/components/common/WuxiaActionButton.vue'
 import type { EquipmentSlice } from '@/core/contracts/equipment'
+import { canAddStorageStack } from '@/core/equipment/InventoryBagCatalog'
 import {
   CRAFT_BATCH_SIZES,
   type CraftBatchSize,
@@ -67,6 +68,16 @@ function canBrew(recipe: WuxiaWineRecipeDef | WuxiaVegetarianDishRecipeDef): boo
   const b = selectedBatch.value
   if (props.tuuNgheScore < recipe.requiredProfLevel) return false
   if (props.activityEnergy + 1e-6 < recipe.hoatLucCost * b || silver.value < recipe.silverCost * b) return false
+  if (
+    props.equipment &&
+    !canAddStorageStack({
+      equipment: props.equipment,
+      itemId: recipe.outputItemId,
+      amount: recipe.outputQty * b,
+    })
+  ) {
+    return false
+  }
   return recipe.ingredients.every((ing) => ownedCount(ing.itemId) >= ing.qty * b)
 }
 

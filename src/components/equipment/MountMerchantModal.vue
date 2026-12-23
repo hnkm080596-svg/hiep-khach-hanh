@@ -85,6 +85,14 @@ const canAffordNext = computed(() => {
 
     <div v-if="!inSafeMountTown" class="ma-phu-town-warn" data-testid="ma-phu-town-warning">
       <span>{{ tr('equipment.mounts.ui.townRequiredHint') }}</span>
+      <WuxiaButton
+        variant="secondary"
+        size="sm"
+        data-testid="btn-guide-ma-phu-town"
+        @click="emit('guideZone', 'town_gia_hung')"
+      >
+        {{ tr('world.giaHungTown') }}
+      </WuxiaButton>
     </div>
 
     <div class="ma-phu-grid">

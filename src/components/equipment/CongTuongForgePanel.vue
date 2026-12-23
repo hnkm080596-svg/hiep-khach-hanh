@@ -118,15 +118,27 @@ watch(
     if (!entries.some((e) => e.item.instanceId === selectedInstanceId.value)) {
       selectedInstanceId.value = entries[0]?.item.instanceId ?? null
     }
-    lockedAffixIndices.value = []
   },
   { immediate: true },
 )
+
+watch(selectedInstanceId, () => {
+  lockedAffixIndices.value = []
+})
 
 const selectedEntry = computed(
   () => itemList.value.find((e) => e.item.instanceId === selectedInstanceId.value) ?? itemList.value[0] ?? null,
 )
 const selectedItem = computed(() => selectedEntry.value?.item ?? null)
+
+watch(
+  () => selectedItem.value?.v3SubAffixes?.length ?? 0,
+  (subCount) => {
+    if (lockedAffixIndices.value.some((idx) => idx >= subCount)) {
+      lockedAffixIndices.value = lockedAffixIndices.value.filter((idx) => idx < subCount)
+    }
+  },
+)
 const forgeUses = computed(() => resolveItemForgeUsesDisplay(selectedItem.value ?? undefined))
 const selectedTierOriginKey = computed(() =>
   selectedItem.value ? resolveItemTierOriginKey(selectedItem.value) : null,
@@ -149,12 +161,19 @@ const forgeMeta = computed(() =>
 const baseRows = computed(() =>
   selectedItem.value ? resolveItemV3BaseRows(selectedItem.value, forgeMeta.value.slotEnhanceLevel) : [],
 )
+const hasPendingWashPreview = computed(() => Boolean(props.equipment.pendingForgePreview))
 const canWashOrRefine = computed(() => {
   const item = selectedItem.value
-  if (!item || item.slotId === 'mount') return false
+  if (!item || item.slotId === 'mount' || hasPendingWashPreview.value) return false
   if ((item.v3SubAffixes?.length ?? 0) === 0) return false
   return (forgeUses.value?.remaining ?? 0) > 0
 })
+const canWash = computed(
+  () => canWashOrRefine.value && props.equipment.silver >= forgeMeta.value.washCost,
+)
+const canRefine = computed(
+  () => canWashOrRefine.value && props.equipment.silver >= forgeMeta.value.refineCost,
+)
 
 function toggleAffixLock(idx: number): void {
   const cur = [...lockedAffixIndices.value]
@@ -382,17 +401,17 @@ watchSystemNotification(
           </div>
 
           <div class="forge-actions-row">
-            <WuxiaActionButton :filter-art="false" :disabled="!canWashOrRefine" data-testid="btn-forge-wash" @click="triggerWashPreview">
+            <WuxiaActionButton :filter-art="false" :disabled="!canWash" data-testid="btn-forge-wash" @click="triggerWashPreview">
               {{ tr('v3.forge.washBtn', { cost: forgeMeta.washCost }) }}
             </WuxiaActionButton>
-            <WuxiaActionButton :filter-art="false" :disabled="!canWashOrRefine" data-testid="btn-forge-refine" @click="emit('refineItem', selectedItem.instanceId)">
+            <WuxiaActionButton :filter-art="false" :disabled="!canRefine" data-testid="btn-forge-refine" @click="emit('refineItem', selectedItem.instanceId)">
               {{ tr('v3.forge.refineBtn', { cost: forgeMeta.refineCost }) }}
             </WuxiaActionButton>
             <WuxiaActionButton
               v-if="selectedEntry?.source === 'bag'"
               :filter-art="false"
               :danger="true"
-              :disabled="Boolean(selectedItem.locked)"
+              :disabled="Boolean(selectedItem.locked) || hasPendingWashPreview"
               data-testid="btn-forge-dissolve"
               @click="triggerDissolve"
             >

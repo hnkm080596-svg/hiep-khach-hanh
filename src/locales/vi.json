@@ -2695,10 +2695,10 @@
         "sinh_mach_dan": "Dùng được trong chiến đấu: hồi 160 Nội Lực và 35% Nội Lực, tăng cường chiến lực trong 8s (hồi chiêu 18s).",
         "dai_hoan_dan": "Dùng được trong chiến đấu: hồi 30% Khí Huyết tối đa, hồi 50% Nội Lực, tăng cường chiến lực trong 10 giây (hồi chiêu 28 giây).",
         "thien_linh_nguyen_duong_dan": "Dùng được trong chiến đấu: hồi 80% Nội Lực, tăng cường chiến lực trong 10s (hồi chiêu 38s).",
-        "thanh_tam_giai_doc_dan": "Dùng được trong chiến đấu: tăng cường chiến lực trong 12s (hồi chiêu 22s).",
-        "dai_luc_ho_cot_hoan": "Dùng được trong chiến đấu: tăng cường chiến lực trong 45s (hồi chiêu 60s).",
-        "ngung_than_tu_khi_dan": "Dùng được trong chiến đấu: tăng cường chiến lực trong 45s (hồi chiêu 60s).",
-        "tuyet_lien_bang_tam_dan": "Dùng được trong chiến đấu: tăng cường chiến lực trong 30s (hồi chiêu 65s).",
+        "thanh_tam_giai_doc_dan": "Dùng được trong chiến đấu: giải toàn bộ độc và giảm hồi phục, miễn nhiễm trúng độc và +35% Kháng Dị Trạng trong 12s (hồi chiêu 22s).",
+        "dai_luc_ho_cot_hoan": "Dùng được trong chiến đấu: +15 Tý Lực, +12% sát thương Ngoại Công và +10% Giảm Sát Thương Nhận trong 45s (hồi chiêu 60s).",
+        "ngung_than_tu_khi_dan": "Dùng được trong chiến đấu: +18 Nội Lực, +12% sát thương Nội Công, +8% Bạo Kích và +10% Chính Xác trong 45s (hồi chiêu 60s).",
+        "tuyet_lien_bang_tam_dan": "Dùng được trong chiến đấu: thanh tẩy mọi bất lợi, miễn nhiễm bất lợi 8s, +20% Tổng Sát Thương và +15% Hiệu Quả Hồi Phục trong 30s (hồi chiêu 65s).",
         "man_luc_long_cot_dan": "Đan dược bổ căn ngoài chiến đấu, tăng vĩnh viễn +1 Tý Lực (giới hạn chung 0/12 đan cả đời).",
         "tat_phong_khinh_than_dan": "Đan dược bổ căn ngoài chiến đấu, tăng vĩnh viễn +1 Thân Pháp (giới hạn chung 0/12 đan cả đời).",
         "thai_hu_can_cot_dan": "Đan dược bổ căn ngoài chiến đấu, tăng vĩnh viễn +1 Căn Cốt (giới hạn chung 0/12 đan cả đời).",
@@ -5120,7 +5120,7 @@
     },
     "dungeon_huyet_tri_luyen_cot": {
       "name": "Huyết Trì Luyện Cốt",
-      "desc": "Tôi luyện cân cốt giữa ao khoáng thảo, thu thập Huyết Tinh Thạch."
+      "desc": "Tôi luyện cân cốt giữa ao khoáng thảo, thu thập Huyền Thiết Tinh và thảo dược quý."
     },
     "dungeon_co_lo_ren": {
       "name": "Cổ Lò Rèn Trung Nguyên",
@@ -5650,7 +5650,7 @@
     "defeatDock": {
       "badge": "TRỌNG THƯƠNG",
       "title": "Nội Tức Suy Kiệt",
-      "subtitle": "Chân khí tán loạn, nội tức suy kiệt. Hồi phục về Vân Tê Đảo với 30% Khí Huyết và Nội Lực (tổn thất 10% Bạc mang theo).",
+      "subtitle": "Chân khí tán loạn, nội tức suy kiệt. Hồi phục về Vân Tê Đảo với 30% Khí Huyết và Nội Lực (không tổn thất Bạc mang theo).",
       "respawnBtn": "⛵ Về Vân Tê Đảo Điều Tức"
     }
   },
@@ -7916,11 +7916,11 @@
       "passive_vd_luong_nghi_vien_chuyen": "Khi đặt ở Ô Chủ Tâm Pháp: kích hoạt Chuyển Hóa Thiên Hướng, miễn phạt trái hệ và cộng hưởng 85% tổng 5 Thiên Hướng.",
       "passive_gh_ngu_phong_kiem_y": "Tăng +6 Kiếm Pháp, +4 Thân Pháp, +4% Bạo Kích và +4% Né Tránh khi trang bị.",
       "passive_gh_khinh_phong_phan_luc": "Tăng +60 Chân Khí tối đa, +14 Khinh Công, giảm 5% hao Chân Khí và +4% tổng sát thương.",
-      "passive_gh_cuong_phong_liet_nhan": "Tăng +6 Đao Pháp, +4 Thể Lực, +6% sát thương Ngoại Công và +5% Xuyên Phòng.",
+      "passive_gh_cuong_phong_liet_nhan": "Tăng +6 Đao Pháp, +4 Tý Lực, +6% sát thương Ngoại Công và +5% Xuyên Phòng.",
       "passive_gh_thiet_cot_cuong_dao": "Tăng +110 Khí Huyết tối đa, +10 Đỡ Đòn Bị Động, giảm 5% sát thương nhận vào và +3% Kháng Bạo.",
       "passive_gh_huyen_am_nhiep_khi": "Giảm 18% hao Nội Lực chiêu thức; Võ Kỹ tích tối đa 4 tầng trong 5 giây tăng 4% Nội Công mỗi tầng; khi Bạo Kích hồi 2.5% Nội Lực tối đa (hồi 1.2 giây).",
       "passive_gh_am_luat_lanh_tinh": "Tăng +4 Thân Pháp, +4 Cảnh Giác, +5% Né Tránh và +4% Bạo Kích.",
-      "passive_gh_hiep_khach_duong_kinh": "Tăng +5 Thể Lực, +5 Nội Lực, +130 Khí Huyết tối đa, +7% tổng sát thương và hồi 2.5% Khí Huyết mỗi 2 giây.",
+      "passive_gh_hiep_khach_duong_kinh": "Tăng +5 Tý Lực, +5 Nội Lực, +130 Khí Huyết tối đa, +7% tổng sát thương và hồi 2.5% Khí Huyết mỗi 2 giây.",
       "passive_gh_thai_huyen_vo_tuong": "Tăng +5 Căn Cốt, +12 Đỡ Đòn Bị Động, +80 Chân Khí tối đa, +6% Nội Phòng và giảm 6% sát thương nhận vào.",
       "passive_gh_van_doc_thuc_cot": "Mỗi đòn Võ Kỹ gieo 1 tầng kịch độc trong 5 giây (tối đa 6 tầng): đốt độc liên tục theo Nội Công mỗi giây, làm chậm 3% Tốc Độ Đánh địch (tối đa 18%) và khiến chúng chịu thêm 4% sát thương mỗi tầng (tối đa 24%).",
       "passive_gh_doc_kinh_ho_tam": "Tăng +115 Khí Huyết tối đa, +75 Chân Khí tối đa, +4 Thân Pháp, +6% Né Tránh và +5% Bạo Kích.",
@@ -8745,7 +8745,7 @@
     "agencyTitle": "Trấn Nam Tiêu Cục · Hộ Tiêu",
     "agencySubtitle": "Nhận tiêu tuyến Quan Đạo bằng Hoạt Lực, bảo vệ xe tiêu qua các đợt Sơn Tặc phục kích.",
     "pveOnlyBadge": "Hộ Tiêu Đường Dài",
-    "depositRule": "Đặt cọc 25% Bạc khi nhận tiêu — hoàn cọc khi giao thành công, vỡ xe hoặc hủy sẽ mất cọc và nhận 0 Bạc",
+    "depositRule": "Đặt cọc 25% Bạc khi nhận tiêu — hoàn trả toàn bộ tiền cọc khi giao xong, vỡ xe hoặc hủy tiêu (vỡ xe/hủy tiêu nhận 0 Bạc thù lao)",
     "activityEnergyShort": "Hoạt Lực {cur}/{max}",
     "status": {
       "idle": "Chưa Nhận Tiêu",
@@ -8971,7 +8971,7 @@
       "escort_agency": {
         "title": "Hướng Dẫn Tiêu Cục",
         "badge": "Hộ Tiêu 3D",
-        "body": "• Áp Tiêu Thực Chiến: Chọn một trong 3 tuyến Quan Đạo, đặt cọc 25% Bạc và tiêu hao Hoạt Lực khi hoàn thành; hoàn cọc khi giao tiêu thành công.\n• Bảo Vệ Xe Tiêu: Đánh tan các đợt sơn tặc phục kích dọc đường để đưa xe tiêu tới đích an toàn và nhận Bạc thưởng (vỡ xe hoặc hủy sẽ mất tiền cọc).\n• Lưu Ý: Dịch Trạm tạm khóa trong suốt thời gian đang áp tiêu."
+        "body": "• Áp Tiêu Thực Chiến: Chọn một trong 3 tuyến Quan Đạo, đặt cọc 25% Bạc và tiêu hao Hoạt Lực khi hoàn thành; hoàn trả toàn bộ tiền cọc khi kết thúc.\n• Bảo Vệ Xe Tiêu: Đánh tan các đợt sơn tặc phục kích dọc đường để đưa xe tiêu tới đích an toàn và nhận Bạc thưởng (vỡ xe hoặc hủy tiêu vẫn hoàn cọc nhưng nhận 0 Bạc thưởng).\n• Lưu Ý: Dịch Trạm tạm khóa trong suốt thời gian đang áp tiêu."
       },
       "relay_travel": {
         "title": "Hướng Dẫn Dịch Trạm",
