@@ -101,12 +101,13 @@ describe('ws3dHeartMethodAura', () => {
       'yangPol',
       'softColumn',
       'downShimmer',
-      'sunburst',
+      'astralMid',
+      'zenHalo',
       'spiralArm',
     ]) {
       expect(mat.fragmentShader).toContain(token)
     }
-    for (const banned of ['finialRim', 'swordFilament', 'silverTendril']) {
+    for (const banned of ['finialRim', 'swordFilament', 'silverTendril', 'goldArc']) {
       expect(mat.fragmentShader).not.toContain(banned)
     }
 

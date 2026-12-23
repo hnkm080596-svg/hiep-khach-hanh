@@ -63,11 +63,12 @@ void evalArchetypeMotes(
   }
 
   float speedRate = 0.35;
-  if (arch == 1 || arch == 3 || arch == 5) speedRate = 0.25;
+  if (arch == 11) speedRate = 0.17;
+  else if (arch == 1 || arch == 3 || arch == 5) speedRate = 0.25;
   else if (arch == 6) speedRate = 0.20;
   else if (arch == 10) speedRate = 0.24;
   else if (arch == 4 || arch == 7 || arch == 8 || arch == 15) speedRate = 0.54;
-  else if (arch == 13) speedRate = 0.32;
+  else if (arch == 13) speedRate = 0.30;
   else if (arch == 14) speedRate = 0.38 + 0.14 * uFusion01;
 
   for (int i = 0; i < 16; i++) {
@@ -118,12 +119,12 @@ void evalArchetypeMotes(
       float startRatio = 0.24 + 0.48 * fract(fi * 0.63);
       my = floor(bodySubH * startRatio + (14.0 + 6.0 * seed) * phase + 0.5);
     } else if (arch == 13) {
-      // #13 Thai Huyen Kinh (NOSTRA Stars of the Astral Path): twinkling celestial stars shining & descending DOWNWARD from the sky!
-      float colSpread = spreadX * (0.58 + 0.24 * phase);
+      // #13 Thai Huyen Kinh (NOSTRA Stars of the Astral Path): twinkling celestial stars descending gently onto crown & shoulders!
+      float colSpread = spreadX * (0.56 + 0.18 * phase);
       mx = floor(side * fract(fi * 0.41 + seed * 0.25) * colSpread + sin(phase * 4.5 + fi) * 1.0 + 0.5);
-      float highStart = 0.88 + 0.72 * fract(fi * 0.59);
-      my = floor(bodySubH * highStart - (26.0 + 12.0 * seed) * phase + 0.5);
-      fade = smoothstep(0.0, 0.14, phase) * smoothstep(1.0, 0.72, phase);
+      float highStart = 0.90 + 0.70 * fract(fi * 0.59);
+      my = floor(bodySubH * highStart - (18.0 + 9.0 * seed) * phase + 0.5);
+      fade = smoothstep(0.0, 0.14, phase) * smoothstep(1.0, 0.66, phase);
     } else if (arch == 14) {
       // #14 Bac Minh: 6 soft curving sea-cyan vortex wisps spiralling smoothly inward along the dark ocean streams!
       float centerY = bodySubH * mix(0.52, 0.38, uResting01);
@@ -138,9 +139,9 @@ void evalArchetypeMotes(
       float swayPx = floor(sin(phase * 6.2831 + fi * 1.9) * 1.8 + 0.5);
       if (arch == 7) swayPx = floor((phase - 0.25) * 8.0 * side + 0.5);
       mx = floor(laneX + 0.5) + swayPx;
-      float startRatio = 0.16 + 0.52 * fract(fi * 0.61);
-      float travel = 15.0 + 3.5 * tierIdx + ((arch == 4 || arch == 8 || arch == 15) ? 7.0 : 0.0);
-      my = floor(bodySubH * startRatio) + floor((travel + 6.0 * sizeBoost) * phase + 0.5);
+      float startRatio = (arch == 11 ? 0.22 : 0.16) + 0.50 * fract(fi * 0.61);
+      float travel = arch == 11 ? 13.0 : (15.0 + 3.5 * tierIdx + ((arch == 4 || arch == 8 || arch == 15) ? 7.0 : 0.0));
+      my = floor(bodySubH * startRatio) + floor((travel + (arch == 11 ? 2.5 : 6.0) * sizeBoost) * phase + 0.5);
     }
 
     vec2 bd = localSubPx - vec2(mx, my);

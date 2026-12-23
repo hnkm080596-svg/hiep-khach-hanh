@@ -160,7 +160,8 @@ void main() {
   else if (arch == 2) moteCountF = 8.0;
   else if (arch == 4 || arch == 5 || arch == 7 || arch == 8 || arch == 10 || arch == 15) moteCountF = 12.0;
   else if (arch == 6) moteCountF = 14.0;
-  else if (arch == 11 || arch == 13) moteCountF = 16.0;
+  else if (arch == 11) moteCountF = 9.0;
+  else if (arch == 13) moteCountF = 16.0;
   else if (arch == 14) moteCountF = 6.0;
 
   float backMote = 0.0;
@@ -236,13 +237,12 @@ void main() {
       frontFx = max(frontFx, soulHeart);
       inCol = vec3(1.0, 0.84, 0.48);
     } else if (arch == 11) {
-      float sweepPos = fract(uTime * 0.45) * 1.15;
-      frontFx = max(frontFx, deepInterior * exp(-pow((h01 - sweepPos) / 0.14, 2.0)) * 0.24);
-      inCol = vec3(1.0, 0.86, 0.32);
+      // Gentle meditative Zen warmth inside chest (zero flashing scan sweep):
+      frontFx = max(frontFx * 0.65, torsoMask * (0.10 + 0.04 * breath01));
+      inCol = vec3(0.98, 0.88, 0.56);
     } else if (arch == 13) {
-      // Soft NOSTRA Astral Path starlight wash descending over crown and shoulders!
-      float crownWash = deepInterior * smoothstep(0.44, 0.96, h01) * (0.14 + 0.06 * breath01);
-      frontFx = max(frontFx * 0.7, crownWash);
+      // Keep character sprite crisp with subtle starlight accent (zero hazy face/lower-body wash):
+      frontFx *= 0.55;
       inCol = vec3(0.84, 0.93, 1.0);
     } else if (arch == 14) {
       inCol = vec3(0.38, 0.82, 0.96);

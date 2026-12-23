@@ -7,10 +7,10 @@
  * - #9 Thai Cuc Than Cong: Authentic Black & White (Sumi-Ink Yin x Luminous Snow-White Yang)
  *   revolving plumes + counter-orbiting Black & White spirit pearls with opposite-polarity eyes.
  * - #10 Than Chieu Cong: Warm Chieu Menh Golden-Amber & Peach-Ivory soul radiance pulsing from chest.
- * - #11 Dich Can Kinh: Imperial Buddha-Gold sunburst + 1px crackling golden meridian arcs.
+ * - #11 Dich Can Kinh: Serene, gentle Zen Buddhist golden-ivory breath + delicate Bodhi wisps (zero lightning).
  * - #12 Thuan Duong Vo Cuc: Returns false so main shader executes user-approved Royal Violet + Gold clouds.
- * - #13 Thai Huyen Than Cong: Zero swords; authentic NOSTRA "Stars of the Astral Path" tall Gaussian-soft
- *   celestial starlight beam shining DOWNWARD from the heavens with twinkling descending pixel stars.
+ * - #13 Thai Huyen Than Cong: Zero swords; NOSTRA "Stars of the Astral Path" downward sky shaft tapering cleanly
+ *   at shoulder/chest height + crisp pixel-stepped body wisps (zero blurry lower-body fog).
  * - #14 Bac Minh Than Cong: Zero white-on-black dot speckles; smooth Northern-Abyss dark ocean shroud
  *   with 3 wide silky moonlit sea-cyan logarithmic vortex streams curling inward into the Dantian.
  */
@@ -157,50 +157,55 @@ bool evalBespokeOuterArchetype(
     return true;
   }
 
-  // #11 (T5 Thieu Lam) DICH CAN KINH: Supreme Buddha-Gold body luminescence + radiant crown sunburst + 1px golden meridian arcs!
+  // #11 (T5 Thieu Lam) DICH CAN KINH: Serene, tranquil Zen Buddhist golden-ivory breath (zero lightning / zero spiky rays)!
   if (arch == 11) {
-    vec2 crownCenter = vec2(0.0, mix(0.98, 0.74, uResting01));
+    float zenBreath = 0.5 + 0.5 * sin(uTime * 1.35);
+    vec2 crownCenter = vec2(0.0, mix(1.04, 0.80, uResting01));
     vec2 cRel = pm - crownCenter;
-    float cRad = length(vec2(cRel.x / 0.56, cRel.y / 0.64));
-    float rayAng = atan(cRel.y, cRel.x);
-    float rays = 0.78 + 0.22 * cos(rayAng * 12.0 - uTime * 1.4);
-    float sunburst = smoothstep(1.05, 0.14, cRad) * rays * smoothstep(0.008, 0.15, haloSum + 0.025) * emerge01;
+    float cRad = length(vec2(cRel.x / 0.42, cRel.y / 0.46));
+    float zenHalo = exp(-cRad * cRad * 1.65) * (0.88 + 0.12 * zenBreath)
+      * smoothstep(0.010, 0.16, haloSum + 0.02) * emerge01;
 
-    float vajraWave = fbmQi(vec2(noisePx.x * 0.15, noisePx.y * 0.085 - tStep * 2.8), tStep);
-    float halo01 = max(smoothstep(0.028, 0.44, haloSum) * bodyVertical, sunburst * 0.88) * emerge01;
-    float sculpted = (plumeEmit * 0.78 + haloSum * 0.30) * (0.28 + 1.12 * vajraWave) * bodyVertical * emerge01 * (1.0 + 0.22 * sizeBoost);
-    float midBand = step(0.25, sculpted);
-    float coreBand = step(0.46, sculpted);
-    float goldArc = step(0.86, 1.0 - abs(fineWave * 2.0 - 1.0)) * smoothstep(0.06, 0.25, plumeEmit + haloSum * 0.5) * bodyVertical;
+    // Slow, peaceful temple-incense drift (less than half the turbulence speed, airy delicate wisps):
+    float zenWave = fbmQi(vec2(
+      noisePx.x * 0.12 + sin(noisePx.y * 0.08 - tStep * 1.1) * 0.35,
+      noisePx.y * 0.075 - tStep * 1.15
+    ), tStep * 0.6);
+    float halo01 = max(
+      smoothstep(0.036, 0.48, haloSum) * (0.86 + 0.14 * zenWave) * bodyVertical * 0.85,
+      zenHalo * 0.72
+    ) * emerge01;
+    float sculpted = (plumeEmit * 0.70 + haloSum * 0.28) * (0.26 + 0.96 * zenWave)
+      * bodyVertical * emerge01 * (0.92 + 0.12 * sizeBoost);
+    float midBand = step(0.32, sculpted);
+    float coreBand = step(0.54, sculpted);
 
-    vec3 bronzeGold = vec3(0.88, 0.56, 0.08);
-    vec3 imperialGold = vec3(1.0, 0.84, 0.26);
-    vec3 diamondGold = vec3(1.0, 0.97, 0.80);
+    vec3 warmSandalwood = vec3(0.78, 0.54, 0.16);
+    vec3 lotusGold = vec3(0.96, 0.84, 0.48);
+    vec3 zenIvory = vec3(1.0, 0.96, 0.82);
 
-    outRgb = mix(bronzeGold, imperialGold, sunburst * 0.65) * (halo01 * 0.50);
-    outAlpha = halo01 * 0.25;
+    outRgb = mix(warmSandalwood, lotusGold, zenHalo * 0.60) * (halo01 * 0.34);
+    outAlpha = halo01 * 0.16;
     if (midBand > 0.5) {
-      outRgb = max(outRgb, (coreBand > 0.5 ? diamondGold : imperialGold) * (coreBand > 0.5 ? (0.78 + 0.10 * lumBoost) : 0.56));
-      outAlpha = max(outAlpha, coreBand > 0.5 ? 0.44 : 0.29);
-    }
-    if (goldArc > 0.05) {
-      outRgb = max(outRgb, diamondGold * (0.86 * goldArc));
-      outAlpha = max(outAlpha, 0.48 * goldArc);
+      vec3 wispCol = coreBand > 0.5 ? zenIvory : lotusGold;
+      float wispLum = coreBand > 0.5 ? (0.56 + 0.08 * lumBoost) : (0.40 + 0.06 * lumBoost);
+      outRgb = max(outRgb, wispCol * wispLum);
+      outAlpha = max(outAlpha, coreBand > 0.5 ? 0.30 : 0.19);
     }
     if (moteSpark > 0.05) {
-      outRgb = max(outRgb, diamondGold * (0.90 * moteSpark));
-      outAlpha = max(outAlpha, 0.58 * moteSpark);
+      outRgb = max(outRgb, mix(lotusGold, zenIvory, 0.65) * (0.76 * moteSpark));
+      outAlpha = max(outAlpha, 0.44 * moteSpark);
     }
     return true;
   }
 
   // #13 (T5 Giang Ho) THAI HUYEN THAN CONG: Authentic NOSTRA "Stars of the Astral Path" (00:07..00:09)!
-  // Zero swords! Tall, silky Gaussian-soft celestial starlight shaft shining DOWNWARD from heaven + descending twinkling stars!
+  // Upper sky shaft preserved intact; lower-body Gaussian fog eliminated and replaced with crisp NOSTRA pixel wisps!
   if (arch == 13) {
-    float skyV = smoothstep(-0.02, 0.14, pm.y) * smoothstep(2.42, 1.56, pm.y);
+    float upperBaseY = mix(0.84, 0.62, uResting01);
+    float skyV = smoothstep(upperBaseY - 0.22, upperBaseY + 0.30, pm.y) * smoothstep(2.42, 1.56, pm.y);
     float topRatio = clamp(pm.y / 2.25, 0.0, 1.0);
-    // Gentle heavenly shaft narrowing slightly aloft and softly enveloping crown & shoulders below:
-    float beamSigma = mix(0.32, 0.23, topRatio) * (1.0 + 0.14 * sizeBoost) * mix(0.84, 1.0, emerge01);
+    float beamSigma = mix(0.26, 0.22, topRatio) * (1.0 + 0.12 * sizeBoost) * mix(0.84, 1.0, emerge01);
     float softColumn = exp(-pow(pm.x / max(0.08, beamSigma), 2.0)) * skyV * emerge01;
     float coreColumn = exp(-pow(pm.x / max(0.05, beamSigma * 0.46), 2.0)) * skyV * emerge01;
 
@@ -208,7 +213,13 @@ bool evalBespokeOuterArchetype(
     float downStreamA = fbmQi(vec2(noisePx.x * 0.14, noisePx.y * 0.055 + tStep * 2.5), -tStep);
     float downStreamB = vnoise(vec2(noisePx.x * 0.28 + 5.7, noisePx.y * 0.08 + tStep * 3.6));
     float downShimmer = 0.72 + 0.28 * mix(downStreamA, downStreamB, 0.45);
-    float crownRim = smoothstep(0.030, 0.44, haloSum) * bodyVertical * emerge01;
+
+    // Crisp silhouette-hugging NOSTRA pixel-stepped starlight wisps on the body (zero wide blurry lower-body fog!):
+    float tightRim = smoothstep(0.065, 0.46, haloSum) * bodyVertical * emerge01;
+    float astralSculpt = (plumeEmit * 0.66 + haloSum * 0.34) * (0.28 + 1.04 * downStreamA)
+      * (0.85 + 0.20 * fineWave) * bodyVertical * emerge01;
+    float astralMid = step(0.31, astralSculpt);
+    float astralCore = step(0.52, astralSculpt);
 
     vec3 deepAstral = vec3(0.24, 0.52, 0.94);
     vec3 astralBlue = vec3(0.58, 0.82, 1.0);
@@ -218,9 +229,15 @@ bool evalBespokeOuterArchetype(
     vec3 beamCol = mix(deepAstral, astralBlue, clamp(coreColumn * 0.85 + topRatio * 0.25, 0.0, 1.0));
     beamCol = mix(beamCol, starlightWhite, coreColumn * 0.55);
 
-    outRgb = beamCol * beamLum + mix(astralBlue, starlightWhite, 0.45) * (crownRim * 0.38);
-    outAlpha = clamp(softColumn * 0.22 * downShimmer + coreColumn * 0.16 + crownRim * 0.18, 0.0, 0.52);
+    outRgb = beamCol * beamLum + deepAstral * (tightRim * 0.22);
+    outAlpha = clamp(softColumn * 0.22 * downShimmer + coreColumn * 0.16 + tightRim * 0.10, 0.0, 0.52);
 
+    if (astralMid > 0.5) {
+      vec3 aCol = astralCore > 0.5 ? starlightWhite : astralBlue;
+      float aLum = astralCore > 0.5 ? (0.68 + 0.10 * lumBoost) : (0.45 + 0.08 * lumBoost);
+      outRgb = max(outRgb, aCol * aLum);
+      outAlpha = max(outAlpha, astralCore > 0.5 ? 0.36 : 0.23);
+    }
     if (moteSpark > 0.05) {
       outRgb = max(outRgb, starlightWhite * (0.90 * moteSpark));
       outAlpha = max(outAlpha, 0.62 * moteSpark);
