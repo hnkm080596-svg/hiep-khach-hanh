@@ -1,15 +1,15 @@
-// Zero-GC 15-Heart-Method Wave 5C WC3-inspired Flow-Phase aura controller around the Hero.
+// Zero-GC 15-Heart-Method body-enveloping Flow-Phase qi aura controller around the Hero.
 // Lazily loads bespoke 256x256 lossless WebP R/G/B/A flow-phase maps (zero boot preloads!),
-// conforms ground silhouettes to terrain, renders flowing qi light streams & Bac Minh x Lang Ba
-// hidden fusion bridge conduits, plus restrained vertical curtains, domes, ribbons, and motes.
+// disables flat ground-circle projection completely, and envelops the hero body in an upright
+// meridian qi shroud, rising 3D cylindrical curtain, ward/bell dome, helical ribbons, and motes
+// anchored directly to the hero 3D foot elevation (even while jumping or gliding midair).
 
 import * as THREE from 'three'
 import type { HeartMethodAuraVisualState } from '@/core/contracts/worldRuntime'
 import { swapWs3dMaterialMap } from './ws3dMaterialPolicy'
 import type { Ws3dVfxAssetBank } from './ws3dVfxAssetBank'
 import {
-  conformHeartFlowGroundGeometry,
-  createHeartFlowGroundGeometry,
+  createHeartBodyShroudGeometry,
   createHeartFlowSealShaderMaterial,
 } from './ws3dHeartMethodAuraFlowShaders'
 import {
@@ -30,7 +30,6 @@ const DEG2RAD = Math.PI / 180
 const TWO_PI = Math.PI * 2
 const MAX_MOTE_COUNT = 10
 const PULSE_DURATION_SEC = 0.45
-const GROUND_LIFT_M = 0.052
 
 export interface Ws3dHeartMethodAuraSyncInput {
   readonly dtSec: number
@@ -76,8 +75,7 @@ function isRealTexture(tex: THREE.Texture): boolean {
 export class Ws3dHeartMethodAuraController {
   public readonly root = new THREE.Group()
   private readonly assetBank: Ws3dVfxAssetBank
-  private readonly flowGeo: THREE.PlaneGeometry
-  private readonly flowCliffAttr: THREE.BufferAttribute
+  private readonly shroudGeo: THREE.PlaneGeometry
   private readonly surgeGeo: THREE.PlaneGeometry
   private readonly outerMat: THREE.ShaderMaterial
   private readonly surgeMat: THREE.ShaderMaterial
@@ -112,9 +110,8 @@ export class Ws3dHeartMethodAuraController {
   private currentOpacity = 0
   private lastPixelSnap = false
   private lastFusionActive = false
-  private lastGroundWx = Number.NaN
-  private lastGroundWz = Number.NaN
-  private lastGroundDiamM = 0
+  private lastShroudWidthM = 0
+  private lastShroudHeightM = 0
   private disposed = false
 
   constructor(assetBank: Ws3dVfxAssetBank) {
@@ -124,31 +121,28 @@ export class Ws3dHeartMethodAuraController {
     this.assetBank = assetBank
 
     const fallback = assetBank.getFallbackTexture()
-    const ground = createHeartFlowGroundGeometry()
-    this.flowGeo = ground.geometry
-    this.flowCliffAttr = ground.cliffAttr
-    this.surgeGeo = new THREE.PlaneGeometry(2, 2)
-    this.surgeGeo.rotateX(-Math.PI * 0.5)
+    this.shroudGeo = createHeartBodyShroudGeometry()
+    this.surgeGeo = new THREE.PlaneGeometry(1, 1)
 
     this.outerMat = createHeartFlowSealShaderMaterial(fallback)
-    this.outerMesh = this.buildMesh(this.flowGeo, this.outerMat, 14, 0, true)
+    this.outerMesh = this.buildMesh(this.shroudGeo, this.outerMat, 19, 0.84, true)
 
     this.surgeMat = createHeartSurgeShaderMaterial()
-    this.surgeMesh = this.buildMesh(this.surgeGeo, this.surgeMat, 15, 0.058, false)
+    this.surgeMesh = this.buildMesh(this.surgeGeo, this.surgeMat, 24, 0.86, false)
 
     this.wallGeo = createHeartAuraWallGeometry()
     this.wallMat = createHeartAuraWallShaderMaterial(fallback)
-    this.wallMesh = this.buildMesh(this.wallGeo, this.wallMat, 22, 0.03, false)
+    this.wallMesh = this.buildMesh(this.wallGeo, this.wallMat, 22, 0.04, false)
 
     this.domeGeo = createHeartAuraDomeGeometry()
     this.domeMat = createHeartAuraDomeShaderMaterial(fallback)
     this.domeMesh = this.buildMesh(this.domeGeo, this.domeMat, 24, 0.02, false)
 
     this.ribbonGeoA = createHeartAuraRibbonGeometry({
-      radiusM: 0.70, arcSpanRad: Math.PI * 1.42, yStartM: 0.24, yEndM: 1.46, waveAmpM: 0.036, ribbonHeightM: 0.115,
+      radiusM: 0.64, arcSpanRad: Math.PI * 1.44, yStartM: 0.22, yEndM: 1.48, waveAmpM: 0.036, ribbonHeightM: 0.115,
     })
     this.ribbonGeoB = createHeartAuraRibbonGeometry({
-      radiusM: 0.78, arcSpanRad: Math.PI * 1.36, yStartM: 0.34, yEndM: 1.58, waveAmpM: -0.036, ribbonHeightM: 0.105,
+      radiusM: 0.72, arcSpanRad: Math.PI * 1.38, yStartM: 0.32, yEndM: 1.60, waveAmpM: -0.036, ribbonHeightM: 0.105,
     })
     this.ribbonMatA = createHeartRibbonShaderMaterial(fallback, 0.34, 1)
     this.ribbonMatB = createHeartRibbonShaderMaterial(fallback, -0.30, -1)
@@ -216,9 +210,9 @@ export class Ws3dHeartMethodAuraController {
     return mesh
   }
 
-  private requestFlowTexture(spec: HeartMethodAuraSpec, useFusion = false): THREE.Texture | null {
-    const texKey = useFusion && spec.fusionAuraFlowTexPath ? `${spec.scrollId}:fusion` : spec.scrollId
-    const texPath = useFusion && spec.fusionAuraFlowTexPath ? spec.fusionAuraFlowTexPath : spec.auraFlowTexPath
+  private requestFlowTexture(spec: HeartMethodAuraSpec): THREE.Texture | null {
+    const texKey = spec.scrollId
+    const texPath = spec.auraFlowTexPath
     const loaded = this.loadedFlowTexByScroll.get(texKey)
     if (loaded) return loaded
     const cache = this.assetBank.getAssetCache()
@@ -273,7 +267,6 @@ export class Ws3dHeartMethodAuraController {
         this.lastPulseSeq = input.aura?.reactivePulseSeq ?? 0
         this.pulseRemainingSec = 0.36
         this.reactivePulseActive = false
-        this.lastGroundDiamM = 0
       } else if ((input.aura?.reactivePulseSeq ?? 0) > this.lastPulseSeq) {
         this.lastPulseSeq = input.aura?.reactivePulseSeq ?? 0
         this.pulseRemainingSec = PULSE_DURATION_SEC
@@ -289,10 +282,13 @@ export class Ws3dHeartMethodAuraController {
       this.root.visible = false
       this.wallMesh.visible = false
       this.domeMesh.visible = false
+      this.surgeMesh.visible = false
       this.activeSpec = null
       this.currentOpacity = 0
       this.lastPulseSeq = 0
       this.lastFusionActive = false
+      this.lastShroudWidthM = 0
+      this.lastShroudHeightM = 0
       return
     }
 
@@ -307,24 +303,22 @@ export class Ws3dHeartMethodAuraController {
     const breath = 0.97 + 0.03 * Math.sin(this.elapsedSec * 2.4)
     const pixelSnap = this.lastPixelSnap ? 1 : 0
 
-    this.currentOpacity = Math.min(0.96, spec.restOpacity * contextBoost * (1 + 0.10 * Math.max(stack01, reactive01)) * breath * this.fade01)
+    this.currentOpacity = Math.min(0.94, spec.restOpacity * contextBoost * (1 + 0.10 * Math.max(stack01, reactive01)) * breath * this.fade01)
     this.root.visible = this.currentOpacity > 0.01
     if (!this.root.visible) return
 
     this.root.position.set(input.heroWx, input.heroY, input.heroWz)
-    this.syncGroundFlowSeal(spec, input, spinBoost, reactive01, pulse01, pixelSnap, fusionActive)
+    this.syncBodyFlowShroud(spec, input, spinBoost, reactive01, pulse01, pixelSnap, fusionActive, breath)
     this.syncWallAndDome(spec, spinBoost, reactive01, pulse01, pixelSnap)
     this.syncRibbons(spec, spinBoost, reactive01, pixelSnap)
     this.syncMotes(spec, input.camYawRad, spinBoost, reactive01, pulse01)
   }
 
   public invalidateGroundCache(): void {
-    this.lastGroundWx = Number.NaN
-    this.lastGroundWz = Number.NaN
-    this.lastGroundDiamM = 0
+    // Heart Method auras are strictly body-enveloping (zero terrain ground ring).
   }
 
-  private syncGroundFlowSeal(
+  private syncBodyFlowShroud(
     spec: HeartMethodAuraSpec,
     input: Ws3dHeartMethodAuraSyncInput,
     spinBoost: number,
@@ -332,42 +326,29 @@ export class Ws3dHeartMethodAuraController {
     pulse01: number,
     pixelSnap: number,
     fusionActive: boolean,
+    breath: number,
   ): void {
-    const useFusionTex = fusionActive && Boolean(spec.fusionAuraFlowTexPath)
-    const flowTex = this.requestFlowTexture(spec, useFusionTex)
+    const flowTex = this.requestFlowTexture(spec)
     const hasFlowTex = flowTex !== null && isRealTexture(flowTex)
-    const diamM = spec.outerRadiusM * 2
     const yawRad = fusionActive && typeof input.fusionYawRad === 'number'
       ? input.fusionYawRad
       : this.elapsedSec * spec.outerSpinRadSec * spinBoost
 
-    const moved =
-      !Number.isFinite(this.lastGroundWx)
-      || Math.hypot(input.heroWx - this.lastGroundWx, input.heroWz - this.lastGroundWz) > 0.25
-      || Math.abs(diamM - this.lastGroundDiamM) > 0.25
+    const shroudWidthM = Math.max(1.04, Math.min(1.54, spec.outerRadiusM * 0.98)) * breath
+    const shroudHeightM = Math.max(1.48, Math.min(1.92, shroudWidthM * 1.25))
+    const bodyCenterYM = 0.78 + (spec.tier - 1) * 0.025
+    this.lastShroudWidthM = shroudWidthM
+    this.lastShroudHeightM = shroudHeightM
 
-    if (moved) {
-      conformHeartFlowGroundGeometry({
-        geometry: this.flowGeo,
-        cliffAttr: this.flowCliffAttr,
-        mesh: this.outerMesh,
-        wx: input.heroWx,
-        wz: input.heroWz,
-        diamM,
-        yawRad: 0,
-        liftM: GROUND_LIFT_M,
-        groundHeightFn: input.groundHeightFn,
-      })
-      this.lastGroundWx = input.heroWx
-      this.lastGroundWz = input.heroWz
-      this.lastGroundDiamM = diamM
-    }
+    this.outerMesh.position.set(0, bodyCenterYM, 0)
+    this.outerMesh.rotation.set(0, input.camYawRad, 0)
+    this.outerMesh.scale.set(shroudWidthM, shroudHeightM, 1)
 
     this.outerMat.uniforms.uMap!.value = flowTex ?? this.assetBank.getFallbackTexture()
     this.outerMat.uniforms.uHasMap!.value = hasFlowTex ? 1 : 0
     this.outerMat.uniforms.uTime!.value = this.elapsedSec
     this.outerMat.uniforms.uYawRad!.value = yawRad
-    this.outerMat.uniforms.uOpacity!.value = this.currentOpacity
+    this.outerMat.uniforms.uOpacity!.value = this.currentOpacity * 0.88
     this.outerMat.uniforms.uReactive01!.value = reactive01
     this.outerMat.uniforms.uPulse01!.value = pulse01
     this.outerMat.uniforms.uFlowSpeed!.value = spec.flowSpeed
@@ -382,8 +363,10 @@ export class Ws3dHeartMethodAuraController {
     const showSurge = pulse01 > 0.008 || reactive01 > 0.10
     this.surgeMesh.visible = showSurge
     if (showSurge) {
-      const expandScale = spec.outerRadiusM * (1.03 + (1 - pulse01) * 0.14 * (pulse01 > 0 ? 1 : 0))
-      this.surgeMesh.scale.set(expandScale, 1, expandScale)
+      const expand = 1.04 + (1 - pulse01) * 0.16 * (pulse01 > 0 ? 1 : 0)
+      this.surgeMesh.position.set(0, bodyCenterYM, 0)
+      this.surgeMesh.rotation.set(0, input.camYawRad, 0)
+      this.surgeMesh.scale.set(shroudWidthM * expand, shroudHeightM * expand, 1)
       this.surgeMat.uniforms.uTime!.value = this.elapsedSec
       this.surgeMat.uniforms.uPulse01!.value = pulse01
       this.surgeMat.uniforms.uReactive01!.value = reactive01
@@ -404,17 +387,19 @@ export class Ws3dHeartMethodAuraController {
   ): void {
     const wallTex = spec.wallTex ? this.assetBank.getTexture(spec.wallTex).texture : null
     const hasWallTex = wallTex !== null && isRealTexture(wallTex)
-    const wallOpacity = Math.min(0.45, spec.wallOpacity * this.fade01)
+    const wallOpacity = Math.min(0.58, Math.max(0.30, spec.wallOpacity * 1.85) * this.fade01)
+    const effectiveWallHeightM = Math.max(1.26, spec.wallHeightM * 1.10)
+    const effectiveWallRadiusM = Math.max(0.46, Math.min(0.74, spec.wallRadiusBottomM * 0.90))
 
-    this.wallMesh.visible = wallOpacity > 0.01 && spec.wallHeightM > 0.05
+    this.wallMesh.visible = wallOpacity > 0.01 && effectiveWallHeightM > 0.05
     if (this.wallMesh.visible) {
       const breathRadius = 1 + 0.025 * Math.sin(this.elapsedSec * 2.1)
       this.wallMesh.scale.set(
-        spec.wallRadiusBottomM * breathRadius,
-        spec.wallHeightM * (1 + 0.06 * pulse01),
-        spec.wallRadiusBottomM * breathRadius,
+        effectiveWallRadiusM * breathRadius,
+        effectiveWallHeightM * (1 + 0.06 * pulse01),
+        effectiveWallRadiusM * breathRadius,
       )
-      this.wallMesh.rotation.y = this.elapsedSec * (spec.wallStyle === 2 ? 0.52 : 0.22) * spinBoost
+      this.wallMesh.rotation.y = this.elapsedSec * (spec.wallStyle === 2 ? 0.52 : 0.24) * spinBoost
       this.wallMat.uniforms.uMap!.value = wallTex ?? this.assetBank.getFallbackTexture()
       this.wallMat.uniforms.uHasMap!.value = hasWallTex ? 1 : 0
       this.wallMat.uniforms.uTime!.value = this.elapsedSec
@@ -435,10 +420,10 @@ export class Ws3dHeartMethodAuraController {
       || (spec.shieldDomeMode === 'reactive' && (reactive01 > 0.08 || (this.reactivePulseActive && pulse01 > 0.05)))
     this.domeMesh.visible = showDome && this.fade01 > 0.02
     if (this.domeMesh.visible) {
-      const restDome = spec.shieldDomeMode === 'always_subtle' ? 0.20 : 0.0
-      const domeIntensity = Math.min(0.56, (restDome + 0.34 * reactive01 + 0.20 * pulse01) * this.fade01)
-      const domeR = Math.min(1.05, spec.wallRadiusBottomM * 1.18) * (1.0 + 0.05 * pulse01)
-      const domeH = Math.max(1.52, spec.wallHeightM * 1.06)
+      const restDome = spec.shieldDomeMode === 'always_subtle' ? 0.22 : 0.0
+      const domeIntensity = Math.min(0.58, (restDome + 0.34 * reactive01 + 0.20 * pulse01) * this.fade01)
+      const domeR = Math.min(0.98, effectiveWallRadiusM * 1.24) * (1.0 + 0.05 * pulse01)
+      const domeH = Math.max(1.54, effectiveWallHeightM * 1.04)
       this.domeMesh.scale.set(domeR, domeH, domeR)
       this.domeMesh.rotation.y = -this.elapsedSec * 0.26 * spinBoost
       const domeTex = this.assetBank.getTexture('tex_fx_caustics_gold').texture
@@ -469,7 +454,7 @@ export class Ws3dHeartMethodAuraController {
 
     const ribbonTex = this.assetBank.getTexture('tex_vd_luu_van_ribbon').texture
     const hasTex = isRealTexture(ribbonTex)
-    const ribbonOpacity = Math.min(0.68, this.currentOpacity * (0.58 + 0.20 * reactive01))
+    const ribbonOpacity = Math.min(0.72, this.currentOpacity * (0.62 + 0.20 * reactive01))
 
     if (showA) {
       this.syncRibbonMat(this.ribbonMatA, spec, ribbonTex, hasTex, ribbonOpacity, reactive01, pixelSnap)
@@ -513,7 +498,9 @@ export class Ws3dHeartMethodAuraController {
     const tex = this.assetBank.getTexture(spec.moteTex).texture
     const moteTex = isRealTexture(tex) ? tex : this.assetBank.getFallbackTexture()
     const count = Math.min(MAX_MOTE_COUNT, spec.moteCount)
-    const riseSpan = Math.max(0.55, spec.wallHeightM * 1.04)
+    const riseSpan = Math.max(1.18, spec.wallHeightM * 1.12)
+    const baseRadius = Math.max(0.46, Math.min(0.74, spec.wallRadiusBottomM * 0.90))
+    const topRadius = Math.max(0.52, Math.min(0.84, spec.wallRadiusTopM * 0.88))
 
     for (let i = 0; i < MAX_MOTE_COUNT; i += 1) {
       const slot = this.motes[i]!
@@ -531,14 +518,14 @@ export class Ws3dHeartMethodAuraController {
       const rawPhase = ((this.elapsedSec * lifeSpeed) + i / Math.max(1, count)) % 1
       const lifeEnv = Math.sin(rawPhase * Math.PI)
       const ang = (i / Math.max(1, count)) * TWO_PI + this.elapsedSec * (0.55 + (i % 2) * 0.25) * spinBoost
-      const radial = (spec.wallRadiusBottomM + (spec.wallRadiusTopM - spec.wallRadiusBottomM) * rawPhase) * (0.86 + (i % 3) * 0.09)
-      const y = 0.10 + rawPhase * riseSpan
+      const radial = (baseRadius + (topRadius - baseRadius) * rawPhase) * (0.86 + (i % 3) * 0.09)
+      const y = 0.14 + rawPhase * riseSpan
 
       slot.mesh.position.set(Math.sin(ang) * radial, y, Math.cos(ang) * radial)
       slot.mesh.rotation.set(0, camYawRad, 0)
       const baseScale = 0.68 + 0.28 * reactive01 + 0.34 * pulse01 + 0.20 * lifeEnv
       slot.mesh.scale.set(baseScale * (spec.moteAdditive ? 0.76 : 1.02), baseScale * (spec.moteAdditive ? 1.18 : 1.0), 1)
-      activeMat.opacity = Math.min(0.84, this.currentOpacity * lifeEnv * (0.72 + 0.22 * reactive01))
+      activeMat.opacity = Math.min(0.86, this.currentOpacity * lifeEnv * (0.74 + 0.22 * reactive01))
     }
   }
 
@@ -556,8 +543,12 @@ export class Ws3dHeartMethodAuraController {
   }
 
   public getActiveScrollId(): string | null { return this.isActive() ? (this.activeSpec?.scrollId ?? null) : null }
+  public getBodyShroudMaterial(): THREE.ShaderMaterial { return this.outerMat }
   public getGroundSealMaterial(): THREE.ShaderMaterial { return this.outerMat }
-  public getLastGroundDiameterM(): number { return this.lastGroundDiamM }
+  public getLastGroundDiameterM(): number { return 0 }
+  public getBodyShroudDimensionsM(): { readonly widthM: number; readonly heightM: number } {
+    return { widthM: this.lastShroudWidthM, heightM: this.lastShroudHeightM }
+  }
 
   public getStats(): HeartMethodAuraStatsSnapshot {
     return {
@@ -577,7 +568,7 @@ export class Ws3dHeartMethodAuraController {
   public dispose(): void {
     if (this.disposed) return
     this.disposed = true
-    this.flowGeo.dispose()
+    this.shroudGeo.dispose()
     this.surgeGeo.dispose()
     this.outerMat.dispose()
     this.surgeMat.dispose()

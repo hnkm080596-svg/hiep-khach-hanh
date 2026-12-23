@@ -13,7 +13,6 @@ import { Ws3dDayNightController, attachWarmLanternPool } from './ws3dDayNight'
 import { Ws3dDynamicLightPool } from './ws3dDynamicLightPool'
 import { Ws3dElevationField } from './ws3dElevation'
 import { Ws3dGroundWakeField } from './ws3dGroundWakeField'
-import { Ws3dHeartMethodAuraController } from './ws3dHeartMethodAura'
 import { isCompactShadowZone, updateTelephotoCamera, WS3D_CAMERA_FOV_DEG } from './ws3dHostInput'
 import { stepHostGroundWakeAndPush } from './ws3dHostPrewarm'
 import { Ws3dHoverHighlightController, registerHoverHighlightTarget } from './ws3dHoverHighlight'
@@ -28,7 +27,6 @@ import {
 import { ws3dWutongSceneSchema } from './ws3dProtoSchema'
 import { Ws3dKitLoader } from './ws3dSceneLoader'
 import { resolveWs3dHeartAndLangBaState } from './ws3dHeartMethodAuraSpecs'
-import { Ws3dVfxAssetBank } from './ws3dVfxAssetBank'
 import { Ws3dVfxLayer } from './ws3dVfxLayer'
 import { Ws3dWalkableSurfaceIndex } from './ws3dWalkableSurface'
 import { createPlanarWaterReflection } from './ws3dWaterReflection'
@@ -679,29 +677,39 @@ describe('game/ws3d: v2 multi-tier schema, elevation field, Skin Slots, shaders,
     for (const d of disposables) d.dispose()
   })
 
-  it('rotates heart aura seal via shader uYawRad without re-conforming vertices on pure in-place spin', () => {
+  it('renders Heart Method aura strictly on body (0 terrain probes) while rotating and foot-tracking Cuu Cung Do with 0 redundant spin probes', () => {
     const cache = new Ws3dAssetCache()
-    const bank = new Ws3dVfxAssetBank(cache)
-    const aura = new Ws3dHeartMethodAuraController(bank)
+    const vfx = new Ws3dVfxLayer(cache)
     let heightCalls = 0
     const groundHeightFn = () => {
       heightCalls += 1
       return 0.5
     }
+    vfx.setGroundHeightResolver(groundHeightFn)
+    const aura = vfx.getHeartMethodAuraController()
+    const cuuCung = vfx.getBasicAndAgileVfxController().getThanPhapController().getCuuCungController()
 
+    // 1) Heart Method alone is a body-wrapping shroud -> ZERO groundHeightFn vertex probes!
     aura.update({
       dtSec: 0.016, heroWx: 4, heroY: 0.5, heroWz: 2, camYawRad: 0,
       aura: { scrollId: 'co_ban_noi_cong', tier: 1, reactiveIntensity01: 0, reactivePulseSeq: 0, stackRatio01: 0 },
       inCombat: false, isResting: false, alive: true, vanished: false,
       fusionActive: false, fusionYawRad: 0.25, groundHeightFn,
     })
+    expect(heightCalls).toBe(0)
+    expect(aura.getLastGroundDiameterM()).toBe(0)
+    const shroudMat = aura.getBodyShroudMaterial()
+    const yaw0 = shroudMat.uniforms.uYawRad!.value as number
+
+    // 2) Underfoot Than Phap Cuu Cung Do probes terrain once at (4, 2) and spins via shader uYawRad with 0 extra terrain probes!
+    cuuCung.update({
+      dtSec: 0.016, active: true, palaceRadiusM: 1.2, heroWx: 4, heroY: 0.5, heroWz: 2,
+      groundHeightFn, fusionActive: false, syncYawRad: 0.25,
+    })
     const initialCalls = heightCalls
     expect(initialCalls).toBeGreaterThan(0)
-    const sealMat = aura.getGroundSealMaterial()
-    expect(sealMat.uniforms.uYawRad).toBeDefined()
-    const yaw0 = sealMat.uniforms.uYawRad!.value as number
+    const ccYaw0 = cuuCung.getShaderMaterial().uniforms.uYawRad!.value as number
 
-    // Subsequent frames with Hero stationary only rotate uYawRad (0 extra terrain vertex probes!).
     for (let i = 0; i < 10; i += 1) {
       aura.update({
         dtSec: 0.033, heroWx: 4, heroY: 0.5, heroWz: 2, camYawRad: 0,
@@ -709,20 +717,31 @@ describe('game/ws3d: v2 multi-tier schema, elevation field, Skin Slots, shaders,
         inCombat: false, isResting: false, alive: true, vanished: false,
         fusionActive: false, fusionYawRad: 0.5 + i * 0.2, groundHeightFn,
       })
+      cuuCung.update({
+        dtSec: 0.033, active: true, palaceRadiusM: 1.2, heroWx: 4, heroY: 0.5, heroWz: 2,
+        groundHeightFn, fusionActive: false, syncYawRad: 0.5 + i * 0.2,
+      })
     }
     expect(heightCalls).toBe(initialCalls)
-    expect(sealMat.uniforms.uYawRad!.value as number).not.toBeCloseTo(yaw0, 2)
+    expect(shroudMat.uniforms.uYawRad!.value as number).not.toBeCloseTo(yaw0, 2)
+    expect(cuuCung.getShaderMaterial().uniforms.uYawRad!.value as number).not.toBeCloseTo(ccYaw0, 2)
 
-    // Moving Hero > 0.02m re-conforms onto new terrain cleanly.
-    aura.update({
-      dtSec: 0.033, heroWx: 4.5, heroY: 0.5, heroWz: 2.3, camYawRad: 0,
-      aura: { scrollId: 'co_ban_noi_cong', tier: 1, reactiveIntensity01: 0, reactivePulseSeq: 0, stackRatio01: 0 },
-      inCombat: false, isResting: false, alive: true, vanished: false,
-      groundHeightFn,
+    // 3) Jumping midair at (4, 2) lifts Cuu Cung Do directly to heroY=1.75m with 0 extra ground grid probes!
+    cuuCung.update({
+      dtSec: 0.033, active: true, palaceRadiusM: 1.2, heroWx: 4, heroY: 1.75, heroWz: 2,
+      groundHeightFn, fusionActive: false, syncYawRad: 1.2,
+    })
+    expect(heightCalls).toBe(initialCalls)
+    expect(cuuCung.getMesh().position.y).toBeCloseTo(1.75, 3)
+
+    // 4) Landing and moving > 0.02m on ground re-conforms Cuu Cung Do cleanly onto new terrain.
+    cuuCung.update({
+      dtSec: 0.033, active: true, palaceRadiusM: 1.2, heroWx: 4.5, heroY: 0.5, heroWz: 2.3,
+      groundHeightFn, fusionActive: false,
     })
     expect(heightCalls).toBeGreaterThan(initialCalls)
 
-    aura.dispose(); bank.dispose(); cache.disposeAll()
+    vfx.dispose(); cache.disposeAll()
   })
 
   it('snaps blocked coastal goals in WorldPathDetour without running 7200-node stalls', () => {

@@ -458,8 +458,8 @@ export class Ws3dWorldHost {
   }
 
   private stepVfxAndWeatherPass(dtSec: number, snapshot: WorldCombatStateSnapshot, camYawRad: number, dayNightState: ReturnType<Ws3dDayNightController['update']>, pWorld: { readonly wx: number; readonly wz: number }, activeWeather: string, previewFrame: SkillPreviewStepResult, bossFrame: BossPreviewStepResult, enemiesForFrame: WorldCombatStateSnapshot['enemies'], cachedGroundY: number): void {
-    const hasHeroBodyPos = this.actorLayer.sampleHeroBodyWorldPosition(TMP_HERO_BODY_POS)
-    const heroSilhouetteBounds = this.actorLayer.getHeroSilhouetteBounds(TMP_HERO_SILHOUETTE)
+    const hasHeroBodyPos = this.actorLayer.sampleHeroBodyWorldPosition(TMP_HERO_BODY_POS); const heroFootPos = this.actorLayer.getHeroVisualWorldPosition(TMP_FISH_HERO_POS)
+    const heroSilhouetteBounds = this.actorLayer.getHeroSilhouetteBounds(TMP_HERO_SILHOUETTE); const heroFootY = heroFootPos.y + Math.max(0, heroSilhouetteBounds.bottomY)
     const equipWep = (previewFrame.active ? previewFrame.playerForActorLayer.equippedWeaponType : snapshot.player.equippedWeaponType) ?? null
     this.vfxLayer.setPlayerEquippedWeaponType(equipWep); this.vfxLayer.setPlayerAttackSpeed(snapshot.player.attackSpeed ?? snapshot.player.animTimeScale ?? 1)
     const activeZonesForFrame = bossFrame.groundZones.length > 0 ? [...(snapshot.activeGroundZones ?? []), ...bossFrame.groundZones] : snapshot.activeGroundZones
@@ -472,7 +472,7 @@ export class Ws3dWorldHost {
     this.vfxLayer.update(dtSec, effPlayer.x, effPlayer.y, camYawRad, {
       activeProjectiles: projForFrame, activeGroundZones: activeZonesForFrame, activeEnemies: enemiesForFrame, nightFactor: dayNightState.nightFactor,
       playerEquippedWeaponType: effPlayer.equippedWeaponType ?? null,
-      ...(hasHeroBodyPos ? { playerBodyWx: TMP_HERO_BODY_POS.x, playerBodyWz: TMP_HERO_BODY_POS.z } : {}),
+      playerBodyWx: hasHeroBodyPos ? TMP_HERO_BODY_POS.x : heroFootPos.x, playerBodyWz: hasHeroBodyPos ? TMP_HERO_BODY_POS.z : heroFootPos.z, playerFootY: heroFootY,
       playerActiveAnimClip: effPlayer.activeAnimClip ?? null,
       ...heartAndLangBa,
       playerWeaponAuraKind: snapshot.player.weaponAuraKind ?? null, playerBodyAuraKind: snapshot.player.bodyAuraKind ?? null,

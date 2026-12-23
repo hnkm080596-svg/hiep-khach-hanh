@@ -134,7 +134,7 @@ describe('Slice D: Than Phap HD-2D Flipbooks, Leap Sync & Dormant Parry Purge', 
     expect(requestedImages.some((u) => u.includes('tp_the_van_'))).toBe(false)
     expect(requestedImages.some((u) => u.includes('tp_lang_ba_'))).toBe(false)
 
-    vfx.update(0.05, 500, 500, 0, { playerLangBaStanceActive: true, playerLangBaPalaceRadiusM: 1.2 })
+    vfx.update(0.05, 500, 500, 0, { playerLangBaStanceActive: false, playerLangBaPalaceRadiusM: 1.2 })
     await new Promise((r) => setTimeout(r, 25))
     expect(requestedImages.some((u) => u.includes('tp_lang_ba_cuu_cung_flow.webp'))).toBe(false)
 
@@ -218,18 +218,17 @@ describe('Slice D: Than Phap HD-2D Flipbooks, Leap Sync & Dormant Parry Purge', 
     expect(spawnedGhosts.filter((g) => g.clip === 'khinh_cong_leap')).toHaveLength(1)
     for (let i = 0; i < 12; i += 1) vfx.update(0.1, 660, 500, 0, { nightFactor: 0.9 })
 
-    // 4) Lang Ba Vi Bo: NO persistent idle ground circle; flashes compact B&W Cuu Cung Do briefly on activation/sidestep and hides during Bac Minh fusion.
+    // 4) Lang Ba Vi Bo: persistent underfoot Cuu Cung Do (1.2m radius -> 2.4m diam), expands to 2.4m radius (4.8m diam) on Bac Minh fusion, and tracks airborne foot Y!
     spawnedGhosts.length = 0
-    vfx.update(0.05, 600, 500, 0, { nightFactor: 0.9, playerLangBaStanceActive: true, playerLangBaPalaceRadiusM: 1.2 })
-    const cuuCung = tpCtrl.getCuuCungController()
-    expect(cuuCung.isActive()).toBe(false)
-    expect(cuuCung.getMesh().visible).toBe(false)
-
     vfx.enqueueEvents([makeAgileEvt('tp_lbvb_stance', 'lang_ba_cuu_cung_stance', 'water')])
-    vfx.update(0.05, 600, 500, 0, { nightFactor: 0.9, playerLangBaStanceActive: true, playerLangBaPalaceRadiusM: 1.2 })
+    for (let f = 0; f < 16; f += 1) {
+      vfx.update(0.10, 600, 500, 0, { nightFactor: 0.9, playerLangBaStanceActive: true, playerLangBaPalaceRadiusM: 1.2 })
+    }
+    const cuuCung = tpCtrl.getCuuCungController()
     expect(cuuCung.isActive()).toBe(true)
     expect(cuuCung.getMesh().visible).toBe(true)
-    expect(cuuCung.getLastDiameterM()).toBeCloseTo(2.21, 1)
+    expect(cuuCung.getLastRadiusM()).toBeCloseTo(1.2, 2)
+    expect(cuuCung.getLastDiameterM()).toBeCloseTo(2.4, 2)
     const ccMat = cuuCung.getShaderMaterial()
     expect(ccMat.toneMapped).toBe(false)
     expect(ccMat.uniforms.uTime).toBeDefined()
@@ -238,12 +237,25 @@ describe('Slice D: Than Phap HD-2D Flipbooks, Leap Sync & Dormant Parry Purge', 
     expect(ccMat.fragmentShader).not.toContain('tonemapping_fragment')
     expect(ccMat.fragmentShader).not.toContain('colorspace_fragment')
 
+    // Fused with Bac Minh while jumping midair -> expands to 2.4m radius (4.8m diam) and rises with playerFootY!
+    const baseSlopeY = slopeGround(600 / 46, 500 / 28.52)
     vfx.enqueueEvents([makeAgileEvt('tp_lbvb_dodge', 'lang_ba_micro_sidestep', 'water', { amount: 0.78 })])
-    vfx.update(0.10, 600, 500, 0, { nightFactor: 0.9, playerLangBaStanceActive: true, playerLangBaPalaceRadiusM: 1.2, playerLangBaFusionActive: true })
-    expect(cuuCung.isActive()).toBe(false)
-    expect(cuuCung.getMesh().visible).toBe(false)
+    vfx.update(0.10, 600, 500, 0, {
+      nightFactor: 0.9,
+      playerLangBaStanceActive: true,
+      playerLangBaPalaceRadiusM: 2.4,
+      playerLangBaFusionActive: true,
+      heroGroundY: baseSlopeY,
+      playerFootY: baseSlopeY + 1.15,
+    })
+    expect(cuuCung.isActive()).toBe(true)
+    expect(cuuCung.getMesh().visible).toBe(true)
+    expect(cuuCung.getLastRadiusM()).toBeCloseTo(2.4, 2)
+    expect(cuuCung.getLastDiameterM()).toBeCloseTo(4.8, 2)
+    expect(cuuCung.getMesh().position.y).toBeCloseTo(baseSlopeY + 1.15, 2)
+    expect(ccMat.uniforms.uFusion01!.value).toBe(1)
     const lbSlots = tpPool.getActiveSlots()
-    expect(lbSlots.some((s) => s.fxId === 'combat/tp-nhat-vi-water-ripple' && s.usesTerrainGeo && s.monochrome && s.mat.uniforms.uMono!.value === 1)).toBe(true)
+    expect(lbSlots.some((s) => s.fxId === 'combat/tp-nhat-vi-water-ripple' && s.monochrome && s.mat.uniforms.uMono!.value === 1)).toBe(true)
     expect(spawnedGhosts).toHaveLength(1)
     expect(spawnedGhosts[0]!.clip).toBe('skill_vd_luu_van_dash')
     expect(internal.decals.burstPool.filter((d) => d.active && d.textureSlot === 'tex_vd_bagua_8trigram')).toHaveLength(0)
@@ -508,6 +520,8 @@ describe('Slice D: Than Phap HD-2D Flipbooks, Leap Sync & Dormant Parry Purge', 
         vfx.update(dt, snap.player.x, snap.player.y, 0, {
           playerLangBaStanceActive: snap.player.langBaStanceActive,
           playerLangBaPalaceRadiusM: snap.player.langBaPalaceRadiusM,
+          heroGroundY: hGround,
+          playerFootY: hPos.y,
         })
 
         const slots = tpPool.getActiveSlots()

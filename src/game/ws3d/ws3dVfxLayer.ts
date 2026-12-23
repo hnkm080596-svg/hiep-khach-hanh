@@ -57,7 +57,7 @@ interface Ws3dVfxUpdateOptions {
   readonly activeEnemies?: readonly WorldActorVisualState[]; readonly nightFactor?: number
   readonly playerEquippedWeaponType?: string | null
   readonly playerAttackSpeed?: number
-  readonly playerBodyWx?: number; readonly playerBodyWz?: number; readonly heroGroundY?: number
+  readonly playerBodyWx?: number; readonly playerBodyWz?: number; readonly playerFootY?: number; readonly heroGroundY?: number
   readonly playerActiveAnimClip?: string | null; readonly playerWeaponAuraKind?: string | null
   readonly playerBodyAuraKind?: string | null; readonly playerWard?: number; readonly playerMaxHp?: number; readonly playerAlive?: boolean
   readonly playerGroundAuraKind?: string | null; readonly playerBaguaLitMask?: number
@@ -137,7 +137,7 @@ export class Ws3dVfxLayer {
   private readonly pendingEvents: PendingDelayedEvent[] = []
   private currentZoneDef: WorldZoneDef | null = null; private currentHeightfield: Ws3dHeightfield | null = null
   private elapsedClockSec = 0; private lastNightFactor = 0
-  private lastHeroWx = 0; private lastHeroY = 0; private lastHeroWz = 0
+  private lastHeroWx = 0; private lastHeroY = 0; private lastHeroFootY = 0; private lastHeroWz = 0
   private lastPlayerWeaponType: string | null = null
   private lastPlayerSkillPreset: string | null = null
   private pendingHitstopMs = 0; private pendingShakePx = 0; private dmgPopupSlot = 0; private calloutStackSlot = 0; private lastCalloutClockSec = -1
@@ -342,8 +342,9 @@ export class Ws3dVfxLayer {
     const bodyWz = options.playerBodyWz ?? heroW.wz
     this.lastHeroWx = bodyWx; this.lastHeroWz = bodyWz
     this.lastHeroY = options.heroGroundY !== undefined && Number.isFinite(options.heroGroundY) ? options.heroGroundY : this.groundHeightFn(bodyWx, bodyWz)
+    this.lastHeroFootY = options.playerFootY !== undefined && Number.isFinite(options.playerFootY) ? options.playerFootY : this.lastHeroY
     if (options.heroActiveActionClip !== undefined) {
-      this.stepDrillOverheadVoY(dt, options.heroActiveActionClip, this.lastPlayerWeaponType, { wx: this.lastHeroWx, wy: this.lastHeroY, wz: this.lastHeroWz })
+      this.stepDrillOverheadVoY(dt, options.heroActiveActionClip, this.lastPlayerWeaponType, { wx: this.lastHeroWx, wy: this.lastHeroFootY, wz: this.lastHeroWz })
     }
 
     for (let i = this.pendingEvents.length - 1; i >= 0; i -= 1) {
@@ -407,16 +408,16 @@ export class Ws3dVfxLayer {
     const pRadius = options.playerLangBaPalaceRadiusM
     const resolvedPalaceRadiusM = typeof pRadius === 'number' && Number.isFinite(pRadius) && pRadius > 0 ? pRadius : (langBaFusionActive ? 2.4 : 1.2)
     this.basicAndAgileVfx.syncLangBaStance({
-      dtSec: dt, active: langBaActive, palaceRadiusM: resolvedPalaceRadiusM, heroWx: this.lastHeroWx, heroWz: this.lastHeroWz,
+      dtSec: dt, active: langBaActive, palaceRadiusM: resolvedPalaceRadiusM, heroWx: this.lastHeroWx, heroY: this.lastHeroFootY, heroWz: this.lastHeroWz,
       groundHeightFn: this.groundHeightFn, fusionActive: langBaFusionActive, syncYawRad: fusionYawRad,
     })
-    if (this.basicAndAgileVfx.getActiveCount() > 0) this.basicAndAgileVfx.update(dt, yawAngle); else this.basicAndAgileVfx.syncCameraYaw(yawAngle)
+    if (this.basicAndAgileVfx.getActiveCount() > 0) this.basicAndAgileVfx.update(dt, yawAngle, this.lastHeroWx, this.lastHeroFootY, this.lastHeroWz); else this.basicAndAgileVfx.syncCameraYaw(yawAngle)
     if (this.giangHoVfx.getActiveCount() + this.giangHoVfx.getActiveProjectileCount() > 0) this.giangHoVfx.update(dt, yawAngle); else this.giangHoVfx.syncCameraYaw(yawAngle)
     if (this.thieuLamVfx.getActiveCount() + this.thieuLamVfx.getActiveProjectileCount() > 0) {
-      this.thieuLamVfx.update(dt, yawAngle, this.lastHeroWx, this.lastHeroY, this.lastHeroWz, options.playerActiveAnimClip)
+      this.thieuLamVfx.update(dt, yawAngle, this.lastHeroWx, this.lastHeroFootY, this.lastHeroWz, options.playerActiveAnimClip)
     } else this.thieuLamVfx.syncCameraYaw(yawAngle)
     if (this.voDangPixelVfx.getActiveCount() + this.voDangPixelVfx.getActiveProjectileCount() > 0) this.voDangPixelVfx.update(dt, yawAngle); else this.voDangPixelVfx.syncCameraYaw(yawAngle)
-    this.overheadWeaponVfx.update(dt, this.lastHeroWx, this.lastHeroY, this.lastHeroWz, yawAngle)
+    this.overheadWeaponVfx.update(dt, this.lastHeroWx, this.lastHeroFootY, this.lastHeroWz, yawAngle)
     this.legacy.update({
       dt, heroWx: this.lastHeroWx, heroY: this.lastHeroY, heroWz: this.lastHeroWz, yawAngle, alive,
       activeAnimClip: options.playerActiveAnimClip, weaponAuraKind: options.playerWeaponAuraKind,
@@ -424,12 +425,12 @@ export class Ws3dVfxLayer {
       facingYawRad: options.playerFacingYawRad ?? 0, baguaLitMask: options.playerBaguaLitMask ?? 0,
     })
     this.bodyAura.update({
-      dtSec: dt, heroWx: this.lastHeroWx, heroY: this.lastHeroY, heroWz: this.lastHeroWz, camYawRad: yawAngle,
+      dtSec: dt, heroWx: this.lastHeroWx, heroY: this.lastHeroFootY, heroWz: this.lastHeroWz, camYawRad: yawAngle,
       bodyAuraKind: options.playerBodyAuraKind, ward: options.playerWard ?? 0, maxHp: options.playerMaxHp ?? 100,
       alive, vanished: heroAuraHidden,
     })
     this.heartMethodAura.update({
-      dtSec: dt, heroWx: this.lastHeroWx, heroY: this.lastHeroY, heroWz: this.lastHeroWz, camYawRad: yawAngle,
+      dtSec: dt, heroWx: this.lastHeroWx, heroY: this.lastHeroFootY, heroWz: this.lastHeroWz, camYawRad: yawAngle,
       aura: options.playerHeartMethodAura, inCombat: Boolean(options.playerInCombat), isResting: Boolean(options.playerIsResting),
       alive, vanished: heroAuraHidden, pixelSnap: Boolean(options.playerHeartMethodAuraPixelSnap),
       fusionActive: langBaFusionActive, fusionYawRad, groundHeightFn: this.groundHeightFn,

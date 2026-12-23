@@ -53,7 +53,7 @@ describe('ws3dHeartMethodAura', () => {
     expect(bacMinh.fusionAuraFlowTexPath).toBe('assets/hd2d/auras/aura_giang_ho_bac_minh_fusion.webp')
   })
 
-  it('enforces strict zero boot preload for all 15 aura WebPs and lazy-loads only when equipped, plus Bac Minh x Lang Ba interlocking fusion', () => {
+  it('enforces strict zero boot preload, zero ground circle on Heart Methods (body shroud), persistent underfoot Cuu Cung Do expanding to 2.4m on Bac Minh fusion, and airborne foot tracking', () => {
     const requestedUrls: string[] = []
     const cache = new Ws3dAssetCache({
       fetchFn: (async () => new Response('{}', { status: 404 })) as unknown as typeof fetch,
@@ -64,42 +64,53 @@ describe('ws3dHeartMethodAura', () => {
     })
     const vfx = new Ws3dVfxLayer(cache)
 
-    // Boot idle frame with NO Heart Method equipped -> ZERO aura WebP loads!
+    // Boot idle frame with NO Heart Method equipped and Lang Ba OFF -> ZERO aura WebP loads!
     vfx.update(0.05, 500, 500, 0, { playerHeartMethodAura: null, playerLangBaStanceActive: false })
     expect(requestedUrls.filter((u) => u.includes('/auras/'))).toEqual([])
 
-    // Equip Bac Minh alone -> lazy-loads ONLY aura_giang_ho_bac_minh_than_cong.webp at 3.12m outer diameter, uFusion01 = 0!
-    vfx.update(0.3, 500, 500, 0, {
+    // Equip Bac Minh alone -> lazy-loads ONLY aura_giang_ho_bac_minh_than_cong.webp onto upright body shroud (0 ground circle)!
+    vfx.update(0.3, 500, 500, 0.35, {
       playerHeartMethodAura: { scrollId: 'giang_ho_bac_minh_than_cong', tier: 5, reactiveIntensity01: 0, reactivePulseSeq: 0, stackRatio01: 0 },
       playerLangBaStanceActive: false,
+      heroGroundY: 0.5,
+      playerFootY: 0.5,
     })
     const auraCtrl = vfx.getHeartMethodAuraController()
     expect(requestedUrls.filter((u) => u.includes('/auras/'))).toEqual(['/assets/hd2d/auras/aura_giang_ho_bac_minh_than_cong.webp'])
-    expect(auraCtrl.getLastGroundDiameterM()).toBeCloseTo(3.12, 2)
-    expect(auraCtrl.getGroundSealMaterial().uniforms.uFusion01!.value).toBe(0)
-    expect(auraCtrl.getGroundSealMaterial().uniforms.uMonochrome!.value).toBe(1)
+    expect(auraCtrl.getLastGroundDiameterM()).toBe(0)
+    expect(auraCtrl.getBodyShroudDimensionsM().widthM).toBeGreaterThan(1.3)
+    expect(auraCtrl.getBodyShroudDimensionsM().heightM).toBeGreaterThan(1.7)
+    expect(auraCtrl.getBodyShroudMaterial().uniforms.uFusion01!.value).toBe(0)
+    expect(auraCtrl.getBodyShroudMaterial().uniforms.uMonochrome!.value).toBe(1)
 
-    // Activate Lang Ba Vi Bo -> suppresses separate Cuu Cung ring, loads fused Bac Minh Cuu Cung flow WebP at same 3.12m diam!
-    vfx.update(0.05, 500, 500, 0, {
+    // Activate Lang Ba Vi Bo with Bac Minh Main -> keeps Cuu Cung Do active underfoot, expands radius to 2.4m (4.8m diam), and tracks airborne foot Y!
+    vfx.update(0.05, 500, 500, 0.35, {
       playerHeartMethodAura: { scrollId: 'giang_ho_bac_minh_than_cong', tier: 5, reactiveIntensity01: 0.4, reactivePulseSeq: 1, stackRatio01: 0.5 },
       playerLangBaStanceActive: true,
       playerLangBaPalaceRadiusM: 2.4,
       playerLangBaFusionActive: true,
+      heroGroundY: 0.5,
+      playerFootY: 2.15,
     })
     const cuuCung = vfx.getBasicAndAgileVfxController().getThanPhapController().getCuuCungController()
-    expect(cuuCung.isActive()).toBe(false)
-    expect(cuuCung.getMesh().visible).toBe(false)
+    expect(cuuCung.isActive()).toBe(true)
+    expect(cuuCung.getMesh().visible).toBe(true)
+    expect(cuuCung.getLastRadiusM()).toBeCloseTo(2.4, 2)
+    expect(cuuCung.getLastDiameterM()).toBeCloseTo(4.8, 2)
+    expect(cuuCung.getMesh().position.y).toBeCloseTo(2.15, 3)
+    expect(auraCtrl.root.position.y).toBeCloseTo(2.15, 3)
+    expect(cuuCung.getShaderMaterial().uniforms.uFusion01!.value).toBe(1)
     expect(requestedUrls.filter((u) => u.includes('/auras/'))).toEqual([
       '/assets/hd2d/auras/aura_giang_ho_bac_minh_than_cong.webp',
       '/assets/hd2d/auras/aura_giang_ho_bac_minh_fusion.webp',
     ])
-    expect(auraCtrl.getLastGroundDiameterM()).toBeCloseTo(3.12, 2)
-    expect(auraCtrl.getGroundSealMaterial().uniforms.uFusion01!.value).toBe(1)
+    expect(auraCtrl.getLastGroundDiameterM()).toBe(0)
+    expect(auraCtrl.getBodyShroudMaterial().uniforms.uFusion01!.value).toBe(1)
     expect(auraCtrl.getStats().fusionActive).toBe(true)
 
-    // Both fusion bridge conduits (Bac Minh) & perimeter socket nodes (Lang Ba) align to k*PI/4 + PI/8 with NaN-safe pow!
-    expect(auraCtrl.getGroundSealMaterial().fragmentShader).toContain('mod(ang + TWO_PI, QUARTER_PI) - EIGHTH_PI')
-    expect(auraCtrl.getGroundSealMaterial().fragmentShader).toContain('pow(max(1e-4, flowWave), 0.74)')
+    // Both body meridian resonance (Bac Minh) and perimeter socket nodes (Lang Ba) align to k*PI/4 + PI/8 with NaN-safe pow!
+    expect(auraCtrl.getBodyShroudMaterial().fragmentShader).toContain('mod(ang + TWO_PI, QUARTER_PI) - EIGHTH_PI')
+    expect(auraCtrl.getBodyShroudMaterial().fragmentShader).toContain('pow(max(1e-4, flowWave), 0.74)')
     expect(cuuCung.getShaderMaterial().fragmentShader).toContain('mod(ang + 6.2831853, 0.78539816) - 0.39269908')
     expect(cuuCung.getShaderMaterial().fragmentShader).toContain('pow(max(1e-4, flowWave), 0.74)')
 

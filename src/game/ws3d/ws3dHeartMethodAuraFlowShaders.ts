@@ -1,30 +1,23 @@
-// Wave 5C HDR-safe Flow-Phase ShaderMaterial for all 15 bespoke WC3-inspired Heart Method Auras.
-// Renders dedicated 256x256 lossless WebP R/G/B/A flow-phase maps:
-//   R = crisp dark sumi-e structural ink outline & silhouette base
+// Body-enveloping HDR-safe Flow-Phase ShaderMaterial for all 15 Wuxia v3.4 Heart Method Auras.
+// Projects dedicated 256x256 lossless WebP R/G/B/A flow-phase maps onto an upright camera-facing
+// body shroud enveloping the hero torso, shoulders, and crown (zero flat ground circle):
+//   R = dark sumi-e structural ink contour & qi shroud silhouette
 //   G = internal qi meridian flow-conduit mask
-//   B = continuous 0..1 path-parameterized Flow-Phase (zero linear phase-seam bleed via 5-tap Nearest pick)
-//   A = crisp master alpha
-// Plus procedural 8-conduit radial bridge ignition when uFusion01 > 0 (Bac Minh x Lang Ba hidden synergy).
-// Follows ws3d-vfx-shader-craft: toneMapped=false, linear HDR rest <= 0.94, tight comet tips <= 1.28.
+//   B = continuous 0..1 path-parameterized Flow-Phase (5-tap Nearest pick, zero seam bleed)
+//   A = master alpha
+// Follows ws3d-vfx-shader-craft: toneMapped=false, center hero clearance, linear HDR rest <= 0.94.
 
 import * as THREE from 'three'
 
-const HEART_AURA_GROUND_SEGMENTS = 12
-const CLIFF_FADE_START_M = 1.25
-const CLIFF_FADE_SPAN_M = 0.85
-
-const FLOW_SEAL_VERT = /* glsl */ `
-attribute float aCliffAlpha;
+const BODY_SHROUD_VERT = /* glsl */ `
 varying vec2 vUv;
-varying float vCliffAlpha;
 void main() {
   vUv = uv;
-  vCliffAlpha = aCliffAlpha;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }
 `
 
-const FLOW_SEAL_FRAG = /* glsl */ `
+const BODY_SHROUD_FRAG = /* glsl */ `
 uniform sampler2D uMap;
 uniform float uHasMap;
 uniform float uTime;
@@ -41,7 +34,6 @@ uniform vec3 uPrimaryColor;
 uniform vec3 uAccentColor;
 uniform vec3 uReactiveColor;
 varying vec2 vUv;
-varying float vCliffAlpha;
 
 const float TWO_PI = 6.2831853;
 const float EIGHTH_PI = 0.39269908;
@@ -49,22 +41,30 @@ const float QUARTER_PI = 0.78539816;
 
 void main() {
   if (uHasMap < 0.5) discard;
-  vec2 centered = vec2(vUv.x - 0.5, (1.0 - vUv.y) - 0.5);
+  float y01 = clamp(vUv.y, 0.0, 1.0);
+  float t = uPixelSnap > 0.5 ? floor(uTime * 12.0) / 12.0 : uTime;
+  float speed = uFlowSpeed * mix(1.0, 1.38, clamp(uReactive01, 0.0, 1.0));
+
+  // Upright body-hugging qi silhouette: gentle rising sway and shoulder-to-crown taper, zero ground ring.
+  vec2 p = vec2((vUv.x - 0.5) * 2.0, (y01 - 0.48) * 2.0);
+  float sway = sin(y01 * 5.4 - t * speed * 2.6) * 0.042 * smoothstep(0.06, 0.70, y01);
+  float bodyWidthProfile = mix(0.84, 1.05, sin(clamp(y01 * 0.94 + 0.04, 0.0, 1.0) * 3.14159265));
+  vec2 q = vec2((p.x + sway) / max(0.35, bodyWidthProfile), p.y);
+  float rBody = length(q);
+  if (rBody > 1.02) discard;
+
   float cosY = cos(uYawRad);
   float sinY = sin(uYawRad);
-  vec2 rawUv = vec2(
-    centered.x * cosY - centered.y * sinY,
-    centered.x * sinY + centered.y * cosY
-  ) + 0.5;
+  vec2 rotQ = vec2(q.x * cosY - q.y * sinY, q.x * sinY + q.y * cosY);
+  vec2 rawUv = rotQ * 0.49 + 0.5;
   if (rawUv.x < 0.0 || rawUv.x > 1.0 || rawUv.y < 0.0 || rawUv.y > 1.0) discard;
+
   vec2 uv = uPixelSnap > 0.5
     ? (floor(clamp(rawUv, 0.002, 0.998) * 76.0) + 0.5) / 76.0
     : clamp(rawUv, 0.002, 0.998);
-  float t = uPixelSnap > 0.5 ? floor(uTime * 12.0) / 12.0 : uTime;
 
-  // Lightweight 5-tap Nearest-safe supersample prevents horizontal line dropout under 23.09 deg camera
-  // while picking flowPhase strictly from the strongest conduit tap (zero 0..1 phase seam bleed).
-  vec2 px = vec2(0.0046, 0.0074);
+  // 5-tap Nearest-safe supersample picks flowPhase strictly from strongest conduit tap.
+  vec2 px = vec2(0.0048, 0.0064);
   vec4 s0 = texture2D(uMap, uv);
   vec4 s1 = texture2D(uMap, clamp(uv + vec2(0.0, px.y), 0.002, 0.998));
   vec4 s2 = texture2D(uMap, clamp(uv - vec2(0.0, px.y), 0.002, 0.998));
@@ -81,43 +81,40 @@ void main() {
   if (s4.g > conduitMask) { conduitMask = s4.g; flowPhase = s4.b; }
   conduitMask = smoothstep(0.05, 0.68, clamp(conduitMask, 0.0, 1.0));
 
-  // Hidden Bac Minh x Lang Ba Fusion: ignite 8 luminous radial bridge conduits across the r=0.50 seam!
+  // Bac Minh x Lang Ba body meridian resonance: 8 radial qi filaments pulsing around the body shroud.
   float fusionBridgeInk = 0.0;
   float fusionBridgeCond = 0.0;
   float fusionBridgeWave = 0.0;
   if (uFusion01 > 0.01) {
-    vec2 p = uv * 2.0 - 1.0;
-    float rNorm = length(p);
-    if (rNorm >= 0.425 && rNorm <= 0.600) {
-      float ang = atan(p.y, p.x);
-      // Zero at k*PI/4 + PI/8 so all 8 radial bridges lock directly onto Lang Ba octagon corners & Bac Minh clasps.
+    float rNorm = length(q);
+    if (rNorm >= 0.42 && rNorm <= 0.94) {
+      float ang = atan(q.y, q.x);
       float angWrap = mod(ang + TWO_PI, QUARTER_PI) - EIGHTH_PI;
       float perpDist = abs(angWrap) * max(0.01, rNorm);
-      float radialEnv = smoothstep(0.432, 0.458, rNorm) * smoothstep(0.594, 0.562, rNorm);
-      float spokeInk = (1.0 - smoothstep(0.018, 0.032, perpDist)) * radialEnv;
-      float spokeCond = (1.0 - smoothstep(0.008, 0.018, perpDist)) * radialEnv;
-      float seamRingInk = 1.0 - smoothstep(0.015, 0.028, abs(rNorm - 0.505));
-      float seamRingCond = 1.0 - smoothstep(0.007, 0.016, abs(rNorm - 0.505));
-      float nodeDist = length(vec2(rNorm - 0.505, perpDist));
-      float nodeInk = 1.0 - smoothstep(0.028, 0.044, nodeDist);
-      float nodeCond = 1.0 - smoothstep(0.016, 0.030, nodeDist);
-      fusionBridgeInk = clamp(max(max(spokeInk, seamRingInk * 0.94), nodeInk) * uFusion01, 0.0, 1.0);
-      fusionBridgeCond = clamp(max(max(spokeCond, seamRingCond * 0.92), nodeCond) * uFusion01, 0.0, 1.0);
-      float radU = clamp((rNorm - 0.438) / 0.145, 0.0, 1.0);
-      float bWaveA = exp(-fract(t * 1.35 - radU) * 3.6);
-      float bWaveB = exp(-fract(-t * 1.05 - (ang / TWO_PI + 1.0)) * 5.0);
-      fusionBridgeWave = clamp(max(max(bWaveA, bWaveB * 0.88), nodeCond * 0.92), 0.0, 1.0);
+      float radialEnv = smoothstep(0.43, 0.50, rNorm) * smoothstep(0.94, 0.82, rNorm);
+      float spokeInk = (1.0 - smoothstep(0.018, 0.034, perpDist)) * radialEnv;
+      float spokeCond = (1.0 - smoothstep(0.008, 0.020, perpDist)) * radialEnv;
+      fusionBridgeInk = clamp(spokeInk * uFusion01, 0.0, 1.0);
+      fusionBridgeCond = clamp(spokeCond * uFusion01, 0.0, 1.0);
+      float radU = clamp((rNorm - 0.43) / 0.48, 0.0, 1.0);
+      fusionBridgeWave = clamp(exp(-fract(t * 1.35 - radU) * 3.6), 0.0, 1.0);
     }
   }
 
+  // Keep center over pixel-art face and torso clear while illuminating the body outline.
+  float innerHeroDist = length(vec2(p.x / 0.38, (p.y + 0.04) / 0.54));
+  float heroClearance = mix(0.14, 1.0, smoothstep(0.36, 0.90, innerHeroDist));
+  float outerFeather = smoothstep(1.01, 0.70, rBody) * smoothstep(0.0, 0.10, y01) * smoothstep(1.0, 0.86, y01);
+  float risingWisp = 0.82 + 0.18 * sin(y01 * 9.0 - t * speed * 4.2 + p.x * 3.5);
+  float bodyEnvelope = heroClearance * outerFeather * risingWisp;
+
   float mergedRawA = max(rawA, fusionBridgeInk);
-  float baseAlpha = clamp(mergedRawA * uOpacity * vCliffAlpha, 0.0, 1.0);
+  float baseAlpha = clamp(mergedRawA * uOpacity * bodyEnvelope, 0.0, 0.92);
   if (baseAlpha <= 0.01) discard;
 
-  float speed = uFlowSpeed * mix(1.0, 1.38, clamp(uReactive01, 0.0, 1.0));
-  float d1 = fract(t * speed - flowPhase);
+  float d1 = fract(t * speed - flowPhase + y01 * 0.22);
   float c1 = exp(-d1 * 5.6) * (1.0 - smoothstep(0.92, 1.0, d1)) + smoothstep(0.92, 1.0, d1) * 0.92;
-  float d2 = fract(-t * (speed * 1.30) - flowPhase + 0.5);
+  float d2 = fract(-t * (speed * 1.30) - flowPhase + 0.5 - y01 * 0.18);
   float c2 = exp(-d2 * 7.2) * (1.0 - smoothstep(0.94, 1.0, d2)) + smoothstep(0.94, 1.0, d2) * 0.82;
   float flowWave = clamp(max(c1, c2 * 0.88), 0.0, 1.0);
   if (fusionBridgeCond > conduitMask) {
@@ -127,7 +124,6 @@ void main() {
   float finalInkMask = max(inkMask, fusionBridgeInk);
   float finalCondMask = max(conduitMask, fusionBridgeCond);
 
-  // True linear HDR colors: pitch-dark sumi-e ink outline vs vivid racing qi light streams (<=0.94 rest, <=1.32 reactive).
   vec3 inkCol = uMonochrome > 0.5 ? vec3(0.004, 0.006, 0.009) : uInkColor * 0.18;
   vec3 priCol = uMonochrome > 0.5 ? vec3(0.76, 0.78, 0.80) : uPrimaryColor;
   vec3 accCol = uMonochrome > 0.5 ? vec3(0.92, 0.935, 0.95) : uAccentColor;
@@ -139,66 +135,23 @@ void main() {
 
   float restBase = uMonochrome > 0.5 ? 0.24 : 0.34;
   float burst01 = clamp(uReactive01 * 0.70 + uPulse01 * 0.80 + uFusion01 * 0.25, 0.0, 1.0);
-  float peakBody = mix(0.78, 1.04, burst01);
-  float streamLum = mix(restBase, peakBody, pow(max(1e-4, flowWave), 0.74)) + tipGlint * mix(0.16, 0.28, burst01);
-  vec3 conduitRgb = qiTint * min(1.32, streamLum);
+  float peakBody = mix(0.78, 1.02, burst01);
+  float streamLum = mix(restBase, peakBody, pow(max(1e-4, flowWave), 0.74)) + tipGlint * mix(0.14, 0.26, burst01);
+  vec3 conduitRgb = qiTint * min(1.28, streamLum);
 
   vec3 outRgb = mix(inkCol, conduitRgb, finalCondMask);
-  float finalAlpha = clamp(baseAlpha * max(finalInkMask * 0.98, finalCondMask * (0.92 + 0.08 * flowWave)), 0.0, 0.98);
+  float finalAlpha = clamp(baseAlpha * max(finalInkMask * 0.92, finalCondMask * (0.90 + 0.10 * flowWave)), 0.0, 0.92);
   if (finalAlpha <= 0.01) discard;
   gl_FragColor = vec4(outRgb, finalAlpha);
 }
 `
 
-/** Builds a subdivided terrain-conformable unit ground plane with cliff-fade attribute. */
-export function createHeartFlowGroundGeometry(): {
-  readonly geometry: THREE.PlaneGeometry
-  readonly cliffAttr: THREE.BufferAttribute
-} {
-  const geometry = new THREE.PlaneGeometry(1, 1, HEART_AURA_GROUND_SEGMENTS, HEART_AURA_GROUND_SEGMENTS)
-  const cliffAttr = new THREE.BufferAttribute(new Float32Array(geometry.getAttribute('position').count).fill(1), 1)
-  geometry.setAttribute('aCliffAlpha', cliffAttr)
-  return { geometry, cliffAttr }
+/** Builds an upright unit billboard plane for the body-enveloping Heart Method qi shroud. */
+export function createHeartBodyShroudGeometry(): THREE.PlaneGeometry {
+  return new THREE.PlaneGeometry(1, 1, 1, 1)
 }
 
-/** Conforms the subdivided ground seal mesh cleanly onto arbitrary terrain heights around the Hero. */
-export function conformHeartFlowGroundGeometry(input: {
-  readonly geometry: THREE.PlaneGeometry
-  readonly cliffAttr: THREE.BufferAttribute
-  readonly mesh: THREE.Mesh
-  readonly wx: number
-  readonly wz: number
-  readonly diamM: number
-  readonly yawRad?: number
-  readonly liftM: number
-  readonly groundHeightFn?: (wx: number, wz: number) => number
-}): void {
-  const heightFn = input.groundHeightFn
-  const rawBase = heightFn ? heightFn(input.wx, input.wz) : 0
-  const baseY = Number.isFinite(rawBase) ? rawBase : 0
-  const pos = input.geometry.getAttribute('position') as THREE.BufferAttribute
-  const yaw = input.yawRad ?? 0
-  const cosR = Math.cos(yaw)
-  const sinR = Math.sin(yaw)
-  const cols = HEART_AURA_GROUND_SEGMENTS + 1
-  for (let i = 0; i < pos.count; i += 1) {
-    const lx = ((i % cols) / HEART_AURA_GROUND_SEGMENTS - 0.5) * input.diamM
-    const lz = (Math.floor(i / cols) / HEART_AURA_GROUND_SEGMENTS - 0.5) * input.diamM
-    const rx = lx * cosR + lz * sinR
-    const rz = -lx * sinR + lz * cosR
-    const rawH = heightFn ? heightFn(input.wx + rx, input.wz + rz) : baseY
-    const delta = Number.isFinite(rawH) ? rawH - baseY : 0
-    const absD = Math.abs(delta)
-    const fade = absD <= CLIFF_FADE_START_M ? 1 : Math.max(0, 1 - (absD - CLIFF_FADE_START_M) / CLIFF_FADE_SPAN_M)
-    pos.setXYZ(i, rx, Math.max(-1.2, Math.min(1.6, delta)) + input.liftM, rz)
-    input.cliffAttr.setX(i, fade)
-  }
-  pos.needsUpdate = true
-  input.cliffAttr.needsUpdate = true
-  input.mesh.position.set(0, 0, 0)
-}
-
-/** Creates the Wave 5C WC3-inspired R/G/B/A Flow-Phase ShaderMaterial for ground heart method auras. */
+/** Creates the HDR-safe R/G/B/A Flow-Phase ShaderMaterial for body-wrapping Heart Method auras. */
 export function createHeartFlowSealShaderMaterial(fallbackTex: THREE.Texture): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
@@ -218,13 +171,10 @@ export function createHeartFlowSealShaderMaterial(fallbackTex: THREE.Texture): T
       uAccentColor: { value: new THREE.Color(0xffe6a8) },
       uReactiveColor: { value: new THREE.Color(0xfff4c8) },
     },
-    vertexShader: FLOW_SEAL_VERT,
-    fragmentShader: FLOW_SEAL_FRAG,
+    vertexShader: BODY_SHROUD_VERT,
+    fragmentShader: BODY_SHROUD_FRAG,
     transparent: true,
     depthWrite: false,
-    polygonOffset: true,
-    polygonOffsetFactor: -1,
-    polygonOffsetUnits: -1,
     side: THREE.DoubleSide,
     forceSinglePass: true,
     blending: THREE.NormalBlending,

@@ -43,10 +43,11 @@ void main() {
     arcBand *= 0.65 + 0.35 * sin(qStep * 3.1 + ang * 5.0);
   }
 
-  float energy = (ring * 1.05 + arcBand * 0.74) * smoothstep(0.98, 0.84, r);
+  float centerClear = mix(0.24, 1.0, smoothstep(0.20, 0.58, rRaw));
+  float energy = (ring * 1.05 + arcBand * 0.74) * smoothstep(0.98, 0.82, r) * centerClear;
   if (energy < 0.006) discard;
   vec3 rgb = mix(uAccentColor, uReactiveColor, clamp(uPulse01 + 0.35, 0.0, 1.0)) * (energy * uHdrPeak);
-  gl_FragColor = vec4(rgb, clamp(energy, 0.0, 0.95));
+  gl_FragColor = vec4(rgb, clamp(energy, 0.0, 0.94));
 }`
 
 const RIBBON_VERT = /* glsl */ `

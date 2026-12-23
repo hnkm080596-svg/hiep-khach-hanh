@@ -102,6 +102,8 @@ export class Ws3dVfxThanPhapController {
   private heroAfterimageSpawner: HeroAfterimageSpawnerFn | null = null
   private langBaSidestepListener: LangBaMicroSidestepListener | null = null
   private lastCamYawRad = 0
+  private lastHeroFootY = 0
+  private hasHeroFootY = false
   private disposed = false
 
   constructor(assetBank: Ws3dVfxAssetBank, pools: Ws3dVfxPools) {
@@ -110,7 +112,7 @@ export class Ws3dVfxThanPhapController {
     this.pools = pools
     // Zero eager preloadIds: all Than Phap sheets lazy-load strictly on first cast or stance activation.
     this.flipbookPool = new Ws3dVfxPixelFlipbookPool(assetBank.getAssetCache(), 28, 'WS3D_ThanPhapFlipbooks')
-    this.cuuCungFormation = new Ws3dVfxLangBaCuuCungController(this.flipbookPool, assetBank.getFallbackTexture())
+    this.cuuCungFormation = new Ws3dVfxLangBaCuuCungController(this.flipbookPool, assetBank.getFallbackTexture(), assetBank.getAssetCache())
     this.root.add(this.flipbookPool.root, this.cuuCungFormation.root)
   }
 
@@ -143,12 +145,17 @@ export class Ws3dVfxThanPhapController {
     readonly active: boolean
     readonly palaceRadiusM: number
     readonly heroWx: number
+    readonly heroY?: number
     readonly heroWz: number
     readonly groundHeightFn: (wx: number, wz: number) => number
     readonly fusionActive?: boolean
     readonly syncYawRad?: number
   }): void {
     if (this.disposed) return
+    if (typeof input.heroY === 'number' && Number.isFinite(input.heroY)) {
+      this.lastHeroFootY = input.heroY
+      this.hasHeroFootY = true
+    }
     this.cuuCungFormation.update(input)
   }
 
@@ -183,6 +190,7 @@ export class Ws3dVfxThanPhapController {
     readonly fxId: string
     readonly wx: number
     readonly wz: number
+    readonly footY?: number
     readonly diamM: number
     readonly delaySec: number
     readonly ttlSec: number
@@ -194,18 +202,20 @@ export class Ws3dVfxThanPhapController {
     readonly groundHeightFn: (wx: number, wz: number) => number
   }): void {
     const lift = opts.groundLiftM ?? 0.075
-    const wy = opts.groundHeightFn(opts.wx, opts.wz)
+    const groundY = opts.groundHeightFn(opts.wx, opts.wz)
+    const airborneFoot = opts.footY !== undefined && Number.isFinite(opts.footY) && opts.footY - groundY > 0.04
+    const baseY = airborneFoot ? opts.footY! : groundY
     this.flipbookPool.spawn({
       fxId: opts.fxId,
       wx: opts.wx,
-      wy: wy + lift,
+      wy: baseY + lift,
       wz: opts.wz,
       widthM: opts.diamM,
       heightM: opts.diamM,
       delaySec: opts.delaySec,
       ttlSec: opts.ttlSec,
       groundYawRad: opts.yawRad,
-      groundHeightFn: opts.groundHeightFn,
+      ...(airborneFoot ? {} : { groundHeightFn: opts.groundHeightFn }),
       groundLiftM: lift,
       orientation: 'ground_flat',
       opacity: opts.opacity ?? 0.96,
@@ -371,11 +381,13 @@ export class Ws3dVfxThanPhapController {
   }
 
   private spawnLangBaStanceActivation(ctx: ShaolinVfxDispatchContext): void {
+    const footY = this.hasHeroFootY ? this.lastHeroFootY : ctx.heroY
     this.cuuCungFormation.triggerFlash(0.55)
     this.spawnGroundStep({
       fxId: 'combat/tp-nhat-vi-water-ripple',
       wx: ctx.heroWx,
       wz: ctx.heroWz,
+      footY,
       diamM: 2.4,
       delaySec: 0,
       ttlSec: 0.44,
@@ -385,11 +397,12 @@ export class Ws3dVfxThanPhapController {
       monochrome: true,
       groundHeightFn: ctx.groundHeightFn,
     })
-    this.pools.spawnImpactLight(ctx.heroWx, ctx.heroY, ctx.heroWz, 0xeef4f8, 2.2, 0.56, ctx.nightFactor)
+    this.pools.spawnImpactLight(ctx.heroWx, footY, ctx.heroWz, 0xeef4f8, 2.2, 0.56, ctx.nightFactor)
   }
 
-  // Lang Ba Vi Bo "Ne Nhe Sat Mep" auto-micro-sidestep: monochrome silver-white Rig2D anchor afterimage + brief Cuu Cung flash + water-ink ripple.
+  // Lang Ba Vi Bo Ne Nhe Sat Mep auto-micro-sidestep: monochrome silver-white Rig2D anchor afterimage + Cuu Cung pulse + foot-locked ripple.
   private spawnLangBaMicroSidestep(evt: SkillVfxEvent, ctx: ShaolinVfxDispatchContext): void {
+    const footY = this.hasHeroFootY ? this.lastHeroFootY : ctx.heroY
     this.cuuCungFormation.triggerFlash(0.42)
     let dirX = ctx.endWx - ctx.heroWx
     let dirZ = ctx.endWz - ctx.heroWz
@@ -409,7 +422,7 @@ export class Ws3dVfxThanPhapController {
       clipName: 'skill_vd_luu_van_dash',
       tintHex: 0xe6eef6,
       wx: ctx.heroWx,
-      wy: ctx.heroY,
+      wy: footY,
       wz: ctx.heroWz,
       yawRad: sidestepYaw,
       delaySec: 0,
@@ -422,6 +435,7 @@ export class Ws3dVfxThanPhapController {
       fxId: 'combat/tp-nhat-vi-water-ripple',
       wx: ctx.heroWx,
       wz: ctx.heroWz,
+      footY,
       diamM: 1.85,
       delaySec: 0,
       ttlSec: 0.44,
@@ -433,7 +447,7 @@ export class Ws3dVfxThanPhapController {
     })
 
     this.langBaSidestepListener?.(dirX, dirZ, offsetM, durSec)
-    this.pools.spawnImpactLight(ctx.heroWx, ctx.heroY, ctx.heroWz, 0xeef4f8, 2.0, 0.54, ctx.nightFactor)
+    this.pools.spawnImpactLight(ctx.heroWx, footY, ctx.heroWz, 0xeef4f8, 2.0, 0.54, ctx.nightFactor)
   }
 
   private stepPendingNhatViLandings(dt: number): void {
@@ -501,12 +515,16 @@ export class Ws3dVfxThanPhapController {
     this.flipbookPool.syncCameraYaw(camYawRad)
   }
 
-  public update(dtSec: number, camYawRad: number): void {
+  public update(dtSec: number, camYawRad: number, heroWx?: number, heroY?: number, heroWz?: number): void {
     if (this.disposed) return
     const dt = Math.max(0, Math.min(0.1, dtSec))
     this.lastCamYawRad = camYawRad
+    if (typeof heroY === 'number' && Number.isFinite(heroY)) {
+      this.lastHeroFootY = heroY
+      this.hasHeroFootY = true
+    }
     this.stepPendingNhatViLandings(dt)
-    this.flipbookPool.update(dt, camYawRad)
+    this.flipbookPool.update(dt, camYawRad, heroWx, heroY, heroWz)
     this.stepActiveAfterimages(dt, camYawRad)
   }
 
