@@ -84,7 +84,7 @@ function createHaloSheenMaterial(): THREE.ShaderMaterial {
     vertexShader: HALO_SWORD_VERT,
     fragmentShader: HALO_SWORD_FRAG,
     transparent: true,
-    depthWrite: true,
+    depthWrite: false,
     side: THREE.DoubleSide,
     blending: THREE.NormalBlending,
     toneMapped: false,
@@ -177,7 +177,7 @@ export class Ws3dFloatingSwordHalo {
         if (hasTex && orig) {
           const mat = orig.clone()
           mat.transparent = true
-          mat.depthWrite = true
+          mat.depthWrite = false
           mat.blending = THREE.NormalBlending
           if ('emissive' in mat) {
             ;(mat as THREE.MeshStandardMaterial).emissive = new THREE.Color(0x28c8be)

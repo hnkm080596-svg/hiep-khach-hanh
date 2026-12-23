@@ -22,7 +22,7 @@ import {
   type Ws3dPlacementDef,
   type Ws3dSceneManifest,
 } from './ws3dSchema'
-import { applyWsArchShader, type Ws3dShaderUniforms } from './ws3dShaders'
+import { applyWsArchShader, applyWsDepthWindShader, type Ws3dShaderUniforms } from './ws3dShaders'
 
 export interface Ws3dSceneBuildOutcome {
   readonly root: THREE.Group
@@ -165,7 +165,8 @@ function flushInstancedKitBatches(
       inst.setMatrixAt(i, bucket.matrices[i]!)
     }
     inst.instanceMatrix.needsUpdate = true
-    disposables.push(mat)
+    inst.computeBoundingSphere()
+    disposables.push(mat, inst)
     root.add(inst)
     if (key.startsWith('bridges:')) bridgeMeshes.push(inst)
     batchCount += 1
@@ -183,7 +184,7 @@ export class Ws3dKitLoader {
     this.gltfLoader.setMeshoptDecoder(MeshoptDecoder)
   }
 
-  private async loadSkinAtlasBundle(skinTheme: string, disposables: { dispose: () => void }[]): Promise<KitAtlasBundle> {
+  private async loadSkinAtlasBundle(skinTheme: string, sharedUniforms: Ws3dShaderUniforms, disposables: { dispose: () => void }[]): Promise<KitAtlasBundle> {
     const [albedoRaw, normalRaw, emissiveRaw] = await Promise.all([
       this.assetCache.loadSkinTexture(skinTheme, 'arch_albedo.png', { srgb: true, repeat: false, fallbackColorHex: 0x8b7e6d }),
       this.assetCache.loadSkinTexture(skinTheme, 'arch_normal.png', { srgb: false, repeat: false, fallbackColorHex: 0x8080ff }),
@@ -208,6 +209,8 @@ export class Ws3dKitLoader {
       alphaTest: 0.5,
       side: THREE.DoubleSide,
     })
+    applyWsDepthWindShader(foliageMeshDepthMat, sharedUniforms, { isFoliage: true, foliageSway: 0.45 })
+    applyWsDepthWindShader(foliageInstancedDepthMat, sharedUniforms, { isFoliage: true, foliageSway: 0.45 })
     disposables.push(albedo, normal, emissive, foliageMeshDepthMat, foliageInstancedDepthMat)
     return { albedo, normal, emissive, foliageMeshDepthMat, foliageInstancedDepthMat }
   }
@@ -240,7 +243,7 @@ export class Ws3dKitLoader {
     const root = new THREE.Group()
     root.name = `WS3D_KitScene_${scene3d.slug}`
     const disposables: { dispose: () => void }[] = []
-    const atlas = await this.loadSkinAtlasBundle(scene3d.skinTheme, disposables)
+    const atlas = await this.loadSkinAtlasBundle(scene3d.skinTheme, sharedUniforms, disposables)
 
     const modelEntries = [...collectModelFiles(scene3d).entries()]
     const loadedParts = new Map<string, KitMeshPart[]>()

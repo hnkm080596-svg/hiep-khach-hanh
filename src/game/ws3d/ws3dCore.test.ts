@@ -347,7 +347,7 @@ describe('game/ws3d: v2 multi-tier schema, elevation field, Skin Slots, shaders,
       expect(cache.resolveUrl('assets/ws3d/original_kits/core_song_ming/meshes/')).toBe(
         '/assets/ws3d/original_kits/core_song_ming/meshes/',
       )
-      expect(cache.resolveUrl('assets/sprites/foo.json')).toBe('/assets/sprites/foo.json')
+      expect(cache.resolveUrl('assets/sprites/foo.json')).toBe('/assets/sprites/foo.json?v=20261206')
       expect(cache.resolveUrl('assets/ws3d/original_zones/du_tien_dao/scene.json?existing=1')).toBe(
         '/assets/ws3d/original_zones/du_tien_dao/scene.json?existing=1',
       )

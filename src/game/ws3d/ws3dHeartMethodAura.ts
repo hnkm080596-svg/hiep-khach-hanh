@@ -318,6 +318,12 @@ export class Ws3dHeartMethodAuraController {
     this.syncMotes(spec, input.camYawRad, spinBoost, reactive01, pulse01)
   }
 
+  public invalidateGroundCache(): void {
+    this.lastGroundWx = Number.NaN
+    this.lastGroundWz = Number.NaN
+    this.lastGroundDiamM = 0
+  }
+
   private syncGroundFlowSeal(
     spec: HeartMethodAuraSpec,
     input: Ws3dHeartMethodAuraSyncInput,

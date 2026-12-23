@@ -285,7 +285,7 @@ export class Ws3dVoDangQuyenVfxController {
       || activeAnimClip === 'attack_vd_du_than_counter'
       || activeAnimClip === 'skill_vd_di_hoa_taunt'
     this.stepDotAura(dt, heroWx, heroY, heroWz, alive && !suppressDotRing && groundAuraKind === 'luong_nghi_dot_ring')
-    this.stepLockedBagua(dt); this.stepReturnOrbs(dt, heroWx, heroY + 1.08, heroWz); this.stepGhosts(dt)
+    this.stepLockedBagua(dt); this.stepReturnOrbs(dt, heroWx, heroY + 1.08, heroWz); this.stepGhosts(dt, camYawRad)
     for (const s of this.slotPool) if (s.active && s.spec) this.stepSlot(s, dt, heroWx, heroY, heroWz, camYawRad)
   }
 
@@ -323,7 +323,7 @@ export class Ws3dVoDangQuyenVfxController {
     }
   }
 
-  private stepGhosts(dt: number): void {
+  private stepGhosts(dt: number, camYawRad?: number): void {
     for (let i = this.activeGhosts.length - 1; i >= 0; i -= 1) {
       const g = this.activeGhosts[i]!; g.elapsedSec += dt
       if (g.elapsedSec < g.delaySec) continue
@@ -332,11 +332,11 @@ export class Ws3dVoDangQuyenVfxController {
       const op = HERO_GHOST_PEAK_OPACITY * (1 - u * u)
       if (!g.started) {
         g.started = true
-        if (g.handle) g.handle.update(g.poseOffsetSec, op)
+        if (g.handle) { g.handle.root.visible = op > 0.02; g.handle.update(g.poseOffsetSec, op, camYawRad) }
         else if (g.fallbackMat && g.fallbackMesh) { g.fallbackMat.opacity = op; g.fallbackMesh.visible = op > 0.02 }
         continue
       }
-      if (g.handle) g.handle.update(g.freezePose ? 0 : dt * 0.25, op)
+      if (g.handle) { g.handle.root.visible = op > 0.02; g.handle.update(g.freezePose ? 0 : dt * 0.25, op, camYawRad) }
       else if (g.fallbackMat && g.fallbackMesh) { g.fallbackMat.opacity = op; g.fallbackMesh.visible = op > 0.02 }
     }
   }

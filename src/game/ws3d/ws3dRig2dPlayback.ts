@@ -585,6 +585,10 @@ export function stepRig2dPlayback(
     state.timeSec = resolveTransitionStartSec(state, prevClip, prevDurationSec, nextClip, nextDurationSec, input)
     state.clipName = nextClip
     state.requestedClip = input.requestedClip
+  } else if (!state.hasSteppedOnce && input.npcPhaseSeedId && loop && !state.npcPhaseSeeded) {
+    state.npcPhaseOffsetSec = computeNpcDeterministicPhaseSec(input.npcPhaseSeedId, Math.max(0.5, nextDurationSec))
+    state.npcPhaseSeeded = true
+    state.timeSec = nextDurationSec > 1e-4 ? state.npcPhaseOffsetSec % nextDurationSec : 0
   }
 
   const dt = Number.isFinite(input.dtSec) ? Math.max(0, input.dtSec) : 0

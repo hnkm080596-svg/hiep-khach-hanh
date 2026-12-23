@@ -1,6 +1,5 @@
 import { CONVOY_ESCORT_ROUTES } from '@/core/convoy/ConvoyEscortRuntime'
 import { DUNGEON_ARENA_BLUEPRINTS } from '@/core/dungeon/DungeonArenaRuntime'
-import { KY_NGO_9D_BOSS_TEMPLATE_ID } from '@/core/ky-ngo/KyNgoCombatTrialHelper'
 import { SECT_EXIT_FORMATIONS, type SectExitFormationId } from '@/core/sect/SectExitTrialRuntime'
 import { V34_MARTIAL_SKILL_SPECS_BY_ID } from '@/data/xinfa/v34MartialSkillSpecs'
 
@@ -15,7 +14,6 @@ const KY_NGO_TRIAL_PACKS: readonly string[] = [
   KY_NGO_4B_PACK_ID,
   KY_NGO_5A_PACK_ID,
   KY_NGO_9D_PACK_ID,
-  KY_NGO_9D_BOSS_TEMPLATE_ID,
 ]
 
 function dedupeNonEmpty(ids: readonly (string | null | undefined)[]): string[] {
@@ -56,7 +54,7 @@ export function resolveActivityPreloadPacksFor(
   if (normalized.includes('4b')) return [KY_NGO_4B_PACK_ID]
   if (normalized.includes('5a')) return [KY_NGO_5A_PACK_ID]
   if (normalized.includes('9d') || normalized.includes('8c')) {
-    return [KY_NGO_9D_PACK_ID, KY_NGO_9D_BOSS_TEMPLATE_ID]
+    return [KY_NGO_9D_PACK_ID]
   }
   return [...KY_NGO_TRIAL_PACKS]
 }

@@ -321,8 +321,9 @@ export function stepActorSpriteSheet(
 
   const baseTex = assetCache.getTexture(sheetKey)
   if (!baseTex) {
+    const spriteBaseDir = assetCache.resolveSpritePackBaseDir(manifest.packId, manifest.filterMode)
     void assetCache
-      .loadTexture(sheetKey, `assets/hd2d/sprites/${manifest.packId}/${relPath}`, {
+      .loadTexture(sheetKey, `${spriteBaseDir}/${manifest.packId}/${relPath}`, {
         srgb: true,
         repeat: true,
         linearFilter: manifest.filterMode === 'LINEAR',

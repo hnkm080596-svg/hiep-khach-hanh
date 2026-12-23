@@ -511,7 +511,7 @@ export class Ws3dVfxLayer {
     const wt = this.lastPlayerWeaponType
     const allowWeaponImpact = wt === 'staff' || wt === 'spear_staff' || wt === 'saber' || (wt === null && this.legacy.getStaffActiveCount() > 0)
     if (!allowWeaponImpact) return
-    if (isLegacyWeaponImpactSuppressedPreset(this.lastPlayerSkillPreset)) return
+    if (!this.lastPlayerSkillPreset || isLegacyWeaponImpactSuppressedPreset(this.lastPlayerSkillPreset)) return
     const p = this.coordMapper.coreToWorldXZ(evt.x, evt.y + 28)
     const cellKey = `${Math.round(p.wx)}:${Math.round(p.wz)}`
     const lastHitSec = this.lastWeaponImpactTimeByCell.get(cellKey) ?? -Infinity

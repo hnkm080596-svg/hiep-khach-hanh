@@ -506,7 +506,7 @@ export function createProceduralFireflyPool(
   coreMesh.name = 'WS3D_ProceduralFireflyCores'; haloMesh.name = 'WS3D_ProceduralFireflyHalos'
   coreMesh.frustumCulled = false; haloMesh.frustumCulled = false; coreMesh.renderOrder = 7; haloMesh.renderOrder = 7
   coreMesh.visible = false; haloMesh.visible = false; coreMesh.raycast = NOOP_FIREFLY_RAYCAST; haloMesh.raycast = NOOP_FIREFLY_RAYCAST
-  disposables.push(coreGeo, haloGeo, coreMat, haloMat); root.add(haloMesh, coreMesh)
+  disposables.push(coreGeo, haloGeo, coreMat, haloMat, coreMesh, haloMesh); root.add(haloMesh, coreMesh)
   return { coreMesh, haloMesh, coreMat, haloMat, motes }
 }
 

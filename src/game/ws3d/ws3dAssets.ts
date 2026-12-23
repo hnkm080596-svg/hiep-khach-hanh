@@ -55,7 +55,7 @@ export function resolveWs3dAssetUrl(
   const url = `${normBase}${clean}`
   if (
     assetRev.length > 0 &&
-    (clean.startsWith('assets/ws3d/') || clean.startsWith('assets/hd2d/')) &&
+    (clean.startsWith('assets/ws3d/') || clean.startsWith('assets/hd2d/') || clean.startsWith('assets/sprites/')) &&
     !clean.endsWith('/') &&
     !clean.includes('?')
   ) {
@@ -260,19 +260,30 @@ export class Ws3dAssetCache {
     return this.fxManifestPromise
   }
 
+  private readonly spritePackBaseDirs = new Map<string, string>()
+
+  public resolveSpritePackBaseDir(packId: string, filterMode?: string): string {
+    return this.spritePackBaseDirs.get(packId) ?? (filterMode === 'LINEAR' ? 'assets/sprites' : 'assets/hd2d/sprites')
+  }
+
   public loadSpritePackManifest(packId: string): Promise<Hd2dSpritePackManifest | null> {
     const cached = this.spriteManifests.get(packId)
     if (cached) return cached
     const promise = (async (): Promise<Hd2dSpritePackManifest | null> => {
+      const primary = await this.fetchJson(`assets/sprites/${packId}/manifest.json`, (raw) => {
+        const parsed = hd2dSpritePackSchema.safeParse(raw)
+        return parsed.success ? parsed.data : null
+      })
+      if (primary) {
+        this.spritePackBaseDirs.set(packId, 'assets/sprites')
+        return primary
+      }
       const hd2d = await this.fetchJson(`assets/hd2d/sprites/${packId}/manifest.json`, (raw) => {
         const parsed = hd2dSpritePackSchema.safeParse(raw)
         return parsed.success ? parsed.data : null
       })
-      if (hd2d) return hd2d
-      return this.fetchJson(`assets/sprites/${packId}/manifest.json`, (raw) => {
-        const parsed = hd2dSpritePackSchema.safeParse(raw)
-        return parsed.success ? parsed.data : null
-      })
+      if (hd2d) this.spritePackBaseDirs.set(packId, 'assets/hd2d/sprites')
+      return hd2d
     })()
     this.spriteManifests.set(packId, promise)
     return promise

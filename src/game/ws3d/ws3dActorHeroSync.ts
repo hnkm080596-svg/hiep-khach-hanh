@@ -372,7 +372,10 @@ export function syncHeroPostRigEffects(input: {
 }): number {
   const { player, heroVisible, rig2dActive, heroUsesSheet } = input
   input.floatingSwordHalo.update({ dtSec: input.dtSec, active: heroVisible && player.alive && player.stanceVisualMode === 'floating_back_swords', swordCount: player.floatingSwordCount, heroYawRad: input.heroYawRad })
-  const hasBlade = !heroUsesSheet && rig2dActive && heroVisible && input.rig2dPool.getHeroBladeSpanWorld(TMP_GUARD, TMP_TIP)
+  const hasSheetBlade = heroUsesSheet && rig2dActive && heroVisible && Boolean(player.weaponAuraKind)
+    && input.sheetRenderer.sampleSockets('hero', TMP_PELVIS, TMP_GUARD, TMP_TIP, TMP_PELVIS)
+    && TMP_GUARD.distanceToSquared(TMP_TIP) > 1e-4
+  const hasBlade = hasSheetBlade || (!heroUsesSheet && rig2dActive && heroVisible && input.rig2dPool.getHeroBladeSpanWorld(TMP_GUARD, TMP_TIP))
   input.weaponAura.update(input.dtSec, TMP_GUARD, TMP_TIP, input.yawAngle, hasBlade, player.weaponAuraKind, input.weaponAuraTex)
   const spectralActive = !heroUsesSheet && heroVisible && player.alive && (player.activeTransformBuffRemainingSec ?? 0) > 0
   const spectralTex = input.rig2dPool.setHeroSpectralActive(spectralActive)

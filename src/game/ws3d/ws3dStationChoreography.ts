@@ -551,8 +551,17 @@ export function resolveHeroStationChoreographyFrame(input: {
       })
     : null
   const clipOverride = resolveHeroChoreoClipOverride(input, maiHoaStep)
+  const activeClipTrimmed = (clipOverride ?? player.activeAnimClip ?? '').trim()
+  const isCeremonyOrFishingClip =
+    activeClipTrimmed === 'kneel_pray' ||
+    activeClipTrimmed === 'drink_wine' ||
+    activeClipTrimmed === 'drink_seated' ||
+    activeClipTrimmed === 'bow' ||
+    activeClipTrimmed === 'open_chest' ||
+    activeClipTrimmed.startsWith('art_cau_ca')
   const hideHandWeapon = Boolean(
     fishingActive ||
+      isCeremonyOrFishingClip ||
       (!maiHoaStep &&
         !resolveDienVoWeaponClip(input.activeIslandActivity, player.equippedWeaponType) &&
         player.activeAnimClip &&
@@ -580,6 +589,7 @@ function clearStandingMeditationIfActive(input: {
   readonly getSnapshot: () => WorldCombatStateSnapshot
   readonly toggleChuThien?: () => unknown
 }): { readonly ok: boolean; readonly reason?: string } {
+  if (!input.getSnapshot().isResting) return { ok: true }
   const res = input.dispatch({ kind: 'toggle_rest', active: false })
   if (input.getSnapshot().isResting && input.toggleChuThien) {
     input.toggleChuThien()

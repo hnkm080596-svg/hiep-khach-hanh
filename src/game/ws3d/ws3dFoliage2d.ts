@@ -176,7 +176,8 @@ export async function buildWs3dFoliage2dLayer(
       inst.setMatrixAt(i, batch.matrices[i]!)
     }
     inst.instanceMatrix.needsUpdate = true
-    disposables.push(mat)
+    inst.computeBoundingSphere()
+    disposables.push(mat, inst)
     root.add(inst)
   }
 

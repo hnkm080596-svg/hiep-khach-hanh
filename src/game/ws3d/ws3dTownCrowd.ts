@@ -404,6 +404,7 @@ export class Ws3dTownCrowdController {
     this.vendors.length = 0
     this.disciples.length = 0
     this.activeZoneId = ''
+    this.duskDepartStartSec = null
   }
 
   public dispose(): void { this.disposed = true; this.clear() }

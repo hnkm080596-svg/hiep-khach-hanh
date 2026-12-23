@@ -379,9 +379,10 @@ transformed.z += sway * tip * tip * uWindDir.y;
     instanced.setColorAt(i, tints[i]!)
   }
   instanced.instanceMatrix.needsUpdate = true
+  instanced.computeBoundingSphere()
   if (instanced.instanceColor) instanced.instanceColor.needsUpdate = true
   freezeWs3dStaticSubtree(instanced)
-  disposables.push(geo, mat)
+  disposables.push(geo, mat, instanced)
   zoneGroup.add(instanced)
   return instanced
 }

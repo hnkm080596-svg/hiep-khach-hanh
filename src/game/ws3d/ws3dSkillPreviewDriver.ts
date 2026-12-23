@@ -532,7 +532,7 @@ export class Ws3dSkillPreviewDriver {
   }
 
   private projectAimPoint(x: number, y: number, distPx: number): { readonly x: number; readonly y: number } {
-    return { x: x + Math.cos(this.aimAngleRad) * distPx, y: y + Math.sin(this.aimAngleRad) * distPx }
+    return { x: x + Math.cos(this.aimAngleRad) * distPx, y: y + Math.sin(this.aimAngleRad) * distPx * 0.62 }
   }
 
   private makeStageEvent(

@@ -53,7 +53,8 @@ export function isHeroSheetCombatActionClip(clipName: string): boolean {
   return (
     clipName === 'agile_dash' ||
     clipName === 'khinh_cong_leap' ||
-    clipName === 'khinh_cong_descend'
+    clipName === 'khinh_cong_descend' ||
+    clipName === 'spin_attack'
   )
 }
 

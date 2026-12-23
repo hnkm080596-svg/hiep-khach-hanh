@@ -1,3 +1,4 @@
+import { isIndoorOrDungeonZoneId } from './ws3dLivingWorldTypes'
 // Canonical 1:1 proto & original Three.js zone composer: smooth splat landscape, water, lights, 4 seasons, and episodic wind.
 
 import * as THREE from 'three'
@@ -495,7 +496,8 @@ export async function buildWs3dProtoZone(options: Ws3dProtoZoneOptions): Promise
   zoneRoot.name = `WS3D_Proto_${route.slug}_${zoneDef.id}`
 
   const smoothGround = scene.landscape.smoothGroundFilter ?? scene.smoothGroundFilter ?? theme.smoothGroundFilter === true
-  const enableFourSeasons = scene.landscape.enableFourSeasons ?? scene.enableFourSeasons ?? theme.enableFourSeasons === true
+  const rawFourSeasons = scene.landscape.enableFourSeasons ?? scene.enableFourSeasons ?? theme.enableFourSeasons === true
+  const enableFourSeasons = rawFourSeasons && !isIndoorOrDungeonZoneId(zoneDef.id)
   const disposables: { dispose: () => void }[] = []
   const waterHandles: Ws3dWaterUpdater[] = []
   const embeddedWaterAreas: Ws3dWaterArea[] = []

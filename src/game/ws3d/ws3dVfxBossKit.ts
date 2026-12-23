@@ -66,37 +66,44 @@ const HOSTILE_PROJECTILE_PRESETS: Readonly<Record<string, PixelProjectileSpec>> 
   boss_proj_amber_bolt: BOSS_AMBER_BOLT_SPEC,
 }
 
+const HOSTILE_SKILL_SPEC_RULES: ReadonlyArray<readonly [(sid: string) => boolean, PixelProjectileSpec]> = [
+  [(s) => s.includes('cung_thu_luc_lam'), MOB_ARROW_SPEC],
+  [(s) => s.includes('am_khi_thu_giang_ho'), MOB_DART_SPEC],
+  [(s) => s.includes('doc_su_mieu_cuong'), MOB_NEEDLE_SPEC],
+  [(s) => s.startsWith('dtb_') || s.includes('kim_tien') || s.includes('thien_kim'), BOSS_GOLD_COIN_SPEC],
+  [(s) => s.startsWith('dtt_chu_tuoc') || s.includes('hoa_vu'), BOSS_FIRE_FEATHER_SPEC],
+  [(s) => s.startsWith('tm_') || s.includes('huyet_cot') || s.includes('quy_ma'), BOSS_DEMON_SWORD_SPEC],
+  [(s) => s.startsWith('gm_') || s.includes('kim_dao'), BOSS_GOLD_SABER_SPEC],
+  [(s) => s.startsWith('gw_') || s.startsWith('ddv_') || s.includes('doc_long') || s.includes('van_doc'), BOSS_VENOM_FANG_SPEC],
+  [(s) => s.startsWith('gwa_') || s.includes('bich_ba'), BOSS_AZURE_SWORD_SPEC],
+  [(s) => s.startsWith('elite_'), BOSS_AMBER_BOLT_SPEC],
+]
+
+const PIANXIANG_PROJ_SPECS: Readonly<Record<string, PixelProjectileSpec>> = {
+  gang: BOSS_GOLD_SABER_SPEC,
+  du: BOSS_VENOM_FANG_SPEC,
+  yin: BOSS_AZURE_SWORD_SPEC,
+  yang: BOSS_FIRE_FEATHER_SPEC,
+}
+
+function isHostileDartPresetOrSkill(presetId: string | undefined, sid: string): boolean {
+  if (presetId) return presetId.startsWith('boss_proj_') || presetId.startsWith('mob_proj_')
+  return sid.includes('cung_thu_luc_lam') || sid.includes('am_khi_thu_giang_ho') || sid.includes('doc_su_mieu_cuong')
+}
+
 export function resolveHostilePixelProjectileSpec(
   p: Pick<WorldProjectileVisualState, 'ownerId' | 'skillId' | 'element' | 'vfx3d'>,
 ): PixelProjectileSpec | undefined {
   const presetId = p.vfx3d?.presetId
   if (presetId && HOSTILE_PROJECTILE_PRESETS[presetId]) return HOSTILE_PROJECTILE_PRESETS[presetId]
-  // Never hijack player projectiles (player ownerId or non-hostile vfx3d presetId).
-  if (
-    p.ownerId === 'player'
-    || p.ownerId.startsWith('hero')
-    || (presetId && !presetId.startsWith('boss_proj_') && !presetId.startsWith('mob_proj_'))
-  ) {
-    return undefined
-  }
+  if (presetId && !presetId.startsWith('boss_proj_') && !presetId.startsWith('mob_proj_')) return undefined
   const sid = p.skillId.toLowerCase()
-  if (sid.includes('cung_thu_luc_lam')) return MOB_ARROW_SPEC
-  if (sid.includes('am_khi_thu_giang_ho')) return MOB_DART_SPEC
-  if (sid.includes('doc_su_mieu_cuong')) return MOB_NEEDLE_SPEC
-  if (sid.startsWith('dtb_') || sid.includes('kim_tien') || sid.includes('thien_kim')) return BOSS_GOLD_COIN_SPEC
-  if (sid.startsWith('dtt_chu_tuoc') || sid.includes('hoa_vu')) return BOSS_FIRE_FEATHER_SPEC
-  if (sid.startsWith('tm_') || sid.includes('huyet_cot') || sid.includes('quy_ma')) return BOSS_DEMON_SWORD_SPEC
-  if (sid.startsWith('gm_') || sid.includes('kim_dao')) return BOSS_GOLD_SABER_SPEC
-  if (sid.startsWith('gw_') || sid.startsWith('ddv_') || sid.includes('doc_long') || sid.includes('van_doc')) return BOSS_VENOM_FANG_SPEC
-  if (sid.startsWith('gwa_') || sid.includes('bich_ba')) return BOSS_AZURE_SWORD_SPEC
-  if (sid.startsWith('elite_')) return BOSS_AMBER_BOLT_SPEC
-
-  const px = resolveBossPianxiang(p.element)
-  if (px === 'gang') return BOSS_GOLD_SABER_SPEC
-  if (px === 'du') return BOSS_VENOM_FANG_SPEC
-  if (px === 'yin') return BOSS_AZURE_SWORD_SPEC
-  if (px === 'yang') return BOSS_FIRE_FEATHER_SPEC
-  return BOSS_AMBER_BOLT_SPEC
+  const isHeroOwner = p.ownerId === 'player' || p.ownerId.startsWith('hero')
+  if (isHeroOwner && !isHostileDartPresetOrSkill(presetId, sid)) return undefined
+  for (const [match, spec] of HOSTILE_SKILL_SPEC_RULES) {
+    if (match(sid)) return spec
+  }
+  return PIANXIANG_PROJ_SPECS[resolveBossPianxiang(p.element)] ?? BOSS_AMBER_BOLT_SPEC
 }
 
 export interface BossPianxiangVisualSet {

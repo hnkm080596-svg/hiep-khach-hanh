@@ -392,7 +392,7 @@ export class Ws3dWorldHost {
     this.inputController.stepContinuousMovementGuard()
     const snapshot = this.options.coordinator.stepFrame(deltaMs)
     this.lastSnapshot = snapshot
-    if (snapshot.zoneId !== this.activeZoneDef.id) { const n = resolveWs3dZoneAndManifest(this.options.coordinator, snapshot.zoneId, this.activeZoneDef, this.activeManifest); void this.loadZoneScene(n.zoneDef, n.groundManifest, false) }
+    if (snapshot.zoneId !== this.activeZoneDef.id) { const n = resolveWs3dZoneAndManifest(this.options.coordinator, snapshot.zoneId, this.activeZoneDef, this.activeManifest); void this.loadZoneScene(n.zoneDef, n.groundManifest, false); this.options.onSnapshot?.(snapshot); return }
     const dtSec = Math.min(0.1, Math.max(0, deltaMs * 0.001))
     const activeSeason = resolveActiveSeason(this.seasonMode, snapshot.simElapsedSeconds, snapshot.worldDayCount)
     const activeWeather = resolveEffectiveWeather(this.envMode.weather, resolveSeasonWeatherDefault(activeSeason, this.zoneHandle?.weatherDefault ?? 'clear'))

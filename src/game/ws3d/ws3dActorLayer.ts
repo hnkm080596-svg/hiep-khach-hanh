@@ -7,7 +7,7 @@ import type { ActiveIslandActivitySnapshotMeta } from '@/core/world-combat/World
 import type { WorldNpcPlacementDef } from '@/core/world/WorldMapContract'
 import { evaluateFunctionalNpcSchedule, type EffectiveScheduleState } from '@/core/world/WorldScheduleSystem'
 import { createContactShadowTexture, paintNpcPlate } from './ws3dActorCanvas'
-import { drainEnemyBindingPool, syncEnemyActorEntries, type EnemyActorEntry, type PooledEnemySlot, type StepEnemyRigOptions } from './ws3dActorEnemySync'
+import { disposeEnemyActorEntry, drainEnemyBindingPool, syncEnemyActorEntries, type EnemyActorEntry, type PooledEnemySlot, type StepEnemyRigOptions } from './ws3dActorEnemySync'
 import {
   buildHeroSheetStepInput, collectHeroWarmLightSources, isHeroCombatEngageActive, resolveHeroSheetMotionFlags,
   resolveHeroSyncFramePlan, stepHeroAfterimageEntries, stepHeroFallbackSprite, syncHeroPostRigEffects,
@@ -144,7 +144,7 @@ export class Ws3dActorLayer {
     this.root.name = 'WS3D_Actors'
     this.sharedAssets = createActorSharedAssets(this.shadowTex)
     this.hero = createActorBinding('hero', this.sharedAssets, null, HERO_MORTAL_FOOT_LABEL_Y)
-    this.hero.requestedPackId = DEFAULT_HERO_PACK
+    this.hero.requestedPackId = ''
     this.hero.group.userData.ws3dKeepMatrixWhenHidden = true
     this.heroLanternLight.root.userData.ws3dHasLight = true
     const restRing = createHeroRestRingMesh()
@@ -167,7 +167,6 @@ export class Ws3dActorLayer {
     this.transientKyNgo = new Ws3dTransientKyNgoActorController(this.root, this.sharedAssets, this.assetCache, this.rig2dPool, this.sheetRenderer, this.translate)
     this.vfxWeaponLoader = new Ws3dVfxWeaponLoader((p) => this.assetCache.resolveUrl(p))
     this.vfxWeaponLoader.subscribeSpiritSwordTemplate((wp) => this.floatingSwordHalo.attachModularSwordTemplate(wp))
-    void this.preloadActorFallback(this.hero, DEFAULT_HERO_PACK)
     void this.assetCache.loadTexture(HERO_WEAPON_AURA_TEX_KEY, HERO_WEAPON_AURA_TEX_PATH, { srgb: true, repeat: true, linearFilter: true })
       .then((tex) => { if (!this.disposed) this.weaponAuraTex = tex })
     this.scheduleLabelFontRepaint()
@@ -191,7 +190,7 @@ export class Ws3dActorLayer {
 
   public attachRenderer(renderer: THREE.WebGLRenderer | null): void {
     this.renderer = renderer; this.rig2dPool.setRenderer(renderer); this.afterimagePool.setRenderer(renderer)
-    if (renderer) { void this.rig2dStore.loadActorOrSheet(this.hero.requestedPackId || DEFAULT_HERO_PACK); void this.vfxWeaponLoader.loadSpiritSwordTemplate() }
+    if (renderer) { void this.preloadActorFallback(this.hero, this.hero.requestedPackId || DEFAULT_HERO_PACK); void this.vfxWeaponLoader.loadSpiritSwordTemplate() }
   }
   public preloadHeroSheet(): Promise<unknown> { return this.renderer ? this.rig2dStore.loadActorOrSheet(this.hero.requestedPackId || DEFAULT_HERO_PACK) : Promise.resolve(null) }
   public preloadActorPacks(packIds: readonly string[]): void {
@@ -254,7 +253,7 @@ export class Ws3dActorLayer {
     this.bossDissolve.clearAll(); const removed = new Set<string>()
     for (const e of this.enemies.values()) {
       this.rig2dPool.disposeSlot(`enemy_${e.id}`); this.sheetRenderer.disposeSlot(`enemy_${e.id}`)
-      if (e.binding.loadedPackId) removed.add(e.binding.loadedPackId); if (e.binding.requestedPackId) removed.add(e.binding.requestedPackId); disposeActorBinding(e.binding)
+      if (e.binding.loadedPackId) removed.add(e.binding.loadedPackId); if (e.binding.requestedPackId) removed.add(e.binding.requestedPackId); disposeEnemyActorEntry(e)
     }
     this.enemies.clear(); drainEnemyBindingPool(this.enemyBindingPool); this.rebuildInteractiveMeshes(); const keep = this.collectActiveKeepPacks()
     for (const p of removed) this.evictPackIfUnused(p, keep); this.rig2dStore.evictUnusedSheets(keep)
@@ -445,7 +444,8 @@ export class Ws3dActorLayer {
       const { res, triggeredClip } = sheetFrame
       this.heroMountedActive = res.isMounted; this.heroShadowScaleX = res.shadowScaleX; this.heroShadowScaleZ = res.shadowScaleZ
       this.hero.labelMesh.position.y = res.labelOffsetY; this.hero.lastAction = res.clipName
-      this.hero.desiredWeaponVisible = false; this.hero.desiredModularWeaponId = null
+      const hasSword = player.equippedWeaponType === 'sword'
+      this.hero.desiredWeaponVisible = hasSword && !choreo.hideHandWeapon; this.hero.desiredModularWeaponId = hasSword ? HERO_SWORD_WEAPON_ID : null
       const nightFactor = ctx.dayNight?.nightFactor ?? 0, inCombat = Boolean(player.inCombat)
       const suppressNightLantern = this.heroLanternSuppressRemainingSec > 0.001 || this.activeZoneId.startsWith('bi_canh_') || this.activeZoneId.startsWith('dungeon_') || this.activeZoneId.startsWith('arena_') || this.activeZoneId.startsWith('trial_')
       const lanternActive = isHeroSaddleOrHandheldLanternLit({ heroVisible, clipName: res.clipName, isMounted: res.isMounted, nightFactor, inCombat, suppressNightLantern, activeStationSpotId: heldSpotId })
@@ -691,7 +691,7 @@ export class Ws3dActorLayer {
     this.disposed = true; this.spiritSwordUnsub?.(); this.spiritSwordUnsub = null; this.bossDissolveListener = null; this.bossDissolve.clearAll()
     this.floatingSwordHalo.dispose(); this.heroLanternLight.dispose(); this.weaponAura.dispose(); this.spectralPhapTuong.dispose(); this.nhanNhiVfx.dispose(); this.meditationParticles.dispose()
     this.afterimagePool.dispose(); this.townCrowd.dispose(); this.transientKyNgo.dispose(); this.sheetRenderer.dispose(); this.rig2dPool.dispose(); this.rig2dStore.disposeAll(); this.vfxWeaponLoader.dispose()
-    disposeActorBinding(this.hero); for (const e of this.enemies.values()) disposeActorBinding(e.binding); for (const n of this.npcs) disposeActorBinding(n.binding)
+    disposeActorBinding(this.hero); for (const e of this.enemies.values()) disposeEnemyActorEntry(e); for (const n of this.npcs) disposeActorBinding(n.binding)
     this.enemies.clear(); drainEnemyBindingPool(this.enemyBindingPool); this.npcs.length = 0; this.interactiveMeshes.length = 0; for (const a of this.maiHoaAfterimages) a.handle.dispose(); this.maiHoaAfterimages.length = 0
     disposeActorSharedAssets(this.sharedAssets); this.heroRestGeo.dispose(); this.shadowTex.dispose(); this.root.parent?.remove(this.root)
   }

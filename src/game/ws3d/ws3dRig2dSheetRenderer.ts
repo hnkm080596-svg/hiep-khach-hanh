@@ -321,20 +321,21 @@ export class Ws3dRig2dSheetRenderer {
     slot.quadMesh.rotation.order = 'YXZ'
     slot.quadMesh.rotation.set(-RIG2D_WORLD_ELEV_RAD, input.camYawRad, 0)
 
-    this.applySheetSockets(slot, rootPos, frame3d, actorYawRad)
+    this.applySheetSockets(slot, rootPos, frame3d, actorYawRad, visualScale)
     this.applySheetMaterialState(slot, input, dissolve, showVisual, effectiveOpacity)
   }
 
   private applySheetSockets(
     slot: SheetSlot, rootPos: THREE.Vector3,
-    frame3d: Rig2dLoadedSheetBundle['def']['frames3d'][number] | undefined, actorYawRad: number,
+    frame3d: Rig2dLoadedSheetBundle['def']['frames3d'][number] | undefined, actorYawRad: number, visualScale: number,
   ): void {
+    const s = 0.001 * visualScale
     const hL = frame3d?.[1] ?? [0, 0, 0]
     const hR = frame3d?.[2] ?? [0, 0, 0]
     const tip = frame3d?.[3] ?? [0, 0, 0]
-    rotateLocalOffsetByYaw(rootPos, this.tmpVecScratch.set(hL[0] * 0.001, hL[1] * 0.001, hL[2] * 0.001), actorYawRad, 1, slot.handLWorld)
-    rotateLocalOffsetByYaw(rootPos, this.tmpVecScratch.set(hR[0] * 0.001, hR[1] * 0.001, hR[2] * 0.001), actorYawRad, 1, slot.handRWorld)
-    rotateLocalOffsetByYaw(rootPos, this.tmpVecScratch.set(tip[0] * 0.001, tip[1] * 0.001, tip[2] * 0.001), actorYawRad, 1, slot.weaponRTipWorld)
+    rotateLocalOffsetByYaw(rootPos, this.tmpVecScratch.set(hL[0] * s, hL[1] * s, hL[2] * s), actorYawRad, 1, slot.handLWorld)
+    rotateLocalOffsetByYaw(rootPos, this.tmpVecScratch.set(hR[0] * s, hR[1] * s, hR[2] * s), actorYawRad, 1, slot.handRWorld)
+    rotateLocalOffsetByYaw(rootPos, this.tmpVecScratch.set(tip[0] * s, tip[1] * s, tip[2] * s), actorYawRad, 1, slot.weaponRTipWorld)
   }
 
   private applyOverlayMaterialState(
@@ -437,18 +438,18 @@ export class Ws3dRig2dSheetRenderer {
   private syncFrameQuad(
     slot: SheetSlot, sheet: Rig2dLoadedSheetBundle, absFrameIdx: number, dirIdx: number, dirCount: number, visualScale: number, suppressBakedJumpLift: boolean,
   ): void {
-    const geoSig = `${sheet.def.id}|${absFrameIdx}|${dirIdx}|${visualScale.toFixed(3)}|${suppressBakedJumpLift ? 1 : 0}`
-    if (slot.lastGeoSig === geoSig) return
-    slot.lastGeoSig = geoSig
-
     const fdIdx = absFrameIdx * dirCount + dirIdx
     const fd = sheet.def.framesDir[fdIdx] ?? sheet.def.framesDir[0]
     if (!fd) return
     const [pageIdx, u0, v0, u1, v1, rawWM, rawHM, anchorX, rawAnchorY] = fd
+    const tex = sheet.textures[pageIdx] ?? sheet.textures[0] ?? this.placeholderTex
+    const geoSig = `${sheet.def.id}|${absFrameIdx}|${dirIdx}|${visualScale.toFixed(3)}|${suppressBakedJumpLift ? 1 : 0}`
+    if (slot.lastGeoSig === geoSig && slot.quadMat.map === tex) return
+    slot.lastGeoSig = geoSig
+
     const anchorY = suppressBakedJumpLift ? Math.max(0, rawAnchorY) : rawAnchorY
     const wM = rawWM * visualScale
     const hM = rawHM * visualScale
-    const tex = sheet.textures[pageIdx] ?? sheet.textures[0] ?? this.placeholderTex
     if (slot.quadMat.map !== tex) {
       swapWs3dMaterialMap(slot.quadMat, tex)
       swapWs3dMaterialMap(slot.depthMat, tex)
@@ -532,6 +533,7 @@ export class Ws3dRig2dSheetRenderer {
 
   public hideSlot(id: string): void {
     const slot = this.slots.get(id); if (!slot) return
+    slot.lastGeoSig = ''
     slot.group.visible = false
     if (slot.xrayMesh) slot.xrayMesh.visible = false
     if (slot.overlay) {

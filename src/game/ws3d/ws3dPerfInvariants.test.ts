@@ -237,9 +237,10 @@ describe('game/ws3d: WS3D render performance runtime invariants', () => {
     for (const f of Object.values(SECT_EXIT_FORMATIONS)) expect(allPacks.has(f.spritePackId)).toBe(true)
     expect(CONVOY_ESCORT_ROUTES.length).toBeGreaterThan(0)
     expect(resolveActivityPreloadPacksFor('convoy')).toContain('mob_son_tac_bc003')
-    for (const id of ['mob_son_tac_bc003', 'mob_am_khi_thu_giang_ho', 'mob_dao_khach_giang_ho', 'boss_tam_ma_tong_su', KY_NGO_9D_BOSS_TEMPLATE_ID]) {
+    for (const id of ['mob_son_tac_bc003', 'mob_am_khi_thu_giang_ho', 'mob_dao_khach_giang_ho', 'boss_tam_ma_tong_su']) {
       expect(allPacks.has(id)).toBe(true)
     }
+    expect(allPacks.has(KY_NGO_9D_BOSS_TEMPLATE_ID)).toBe(false)
     const vdPresets = resolveEquippedSkillPreloadPresets(['vo_dang_thai_cuc_kiem', 'vd_chan_vo_that_tiet_kiem', 'the_van_dap_khong'])
     expect(vdPresets).toEqual(expect.arrayContaining(['vd_thai_cuc_kiem_climax', 'vd_cv_sky_sword_drop', 'vd_cv_sky_sword_impact', 'tp_the_van_cloud_step']))
     stdA.dispose(); stdB.dispose(); shA.dispose(); shB.dispose(); swappable.dispose(); bare.dispose(); dm.dispose(); nextTex.dispose()

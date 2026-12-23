@@ -232,18 +232,18 @@ export class Ws3dSaberAfterimageController {
     })
   }
 
-  public update(dt: number, _heroWx = 0, _heroY = 0, _heroWz = 0): void {
+  public update(dt: number, _heroWx = 0, _heroY = 0, _heroWz = 0, camYawRad?: number): void {
     if (this.disposed) return
     if (this.heroVanishRemainingSec > 1e-6) {
       this.vanishElapsedSec += dt
       this.heroVanishRemainingSec = Math.max(0, this.heroVanishRemainingSec - dt)
     }
-    this.stepPasses(dt)
+    this.stepPasses(dt, camYawRad)
     this.stepDetonation(dt)
     this.stepSuspendedArms(dt)
   }
 
-  private stepPasses(dt: number): void {
+  private stepPasses(dt: number, camYawRad?: number): void {
     for (let i = this.activePasses.length - 1; i >= 0; i -= 1) {
       const p = this.activePasses[i]!
       p.elapsedSec += dt
@@ -274,7 +274,8 @@ export class Ws3dSaberAfterimageController {
       const pz = p.startZ + (p.endZ - p.startZ) * ease
       const opacity = p.kind === 'origin_ghost' ? 0.78 * (1 - localT) : (localT < 0.2 ? (localT / 0.2) * 0.86 : (1 - (localT - 0.2) / 0.8) * 0.86)
       if (p.handle) {
-        p.handle.root.position.set(px, py, pz); p.handle.root.rotation.set(0, p.yawRad, 0); p.handle.update(dt, opacity)
+        p.handle.root.visible = opacity > 0.02
+        p.handle.root.position.set(px, py, pz); p.handle.root.rotation.set(0, p.yawRad, 0); p.handle.update(dt, opacity, camYawRad)
       } else if (p.fallbackMesh && p.fallbackMat) {
         p.fallbackMesh.position.set(px, py, pz); p.fallbackMesh.visible = opacity > 0.02; p.fallbackMat.opacity = opacity
       }

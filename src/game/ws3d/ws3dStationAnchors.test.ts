@@ -370,11 +370,13 @@ describe('Du Tien Dao Wave 2 anchors, Nhan Nhi VFX, kata mapping, and East strea
       expect(sheetCall[4]?.z).toBeCloseTo(20.5, 2)
       expect(sheetCall[5]).toBe(true)
 
-      // 2. Hero Model Lock normalizes legacy spritePackId ('vo_mon_nam_ba026') -> 'hero_mortal_auth' (hide3dRod = true).
+      // 2. R2-A preserves owned cosmetic outfit spritePackId ('vo_mon_nam_ba026') and drives 3D rod (hide3dRod = false).
       const legacySlices = coordinator.getDetachedSlices()
       legacySlices.player.spritePackId = 'vo_mon_nam_ba026'
+      legacySlices.wuxiaContent!.cosmeticGacha.ownedOutfitIds.push('outfit_giang_ho_lang_khach')
+      legacySlices.wuxiaContent!.cosmeticGacha.equippedOutfitId = 'outfit_giang_ho_lang_khach'
       coordinator.restoreAndSettle({ version: 3, savedAtMs: 2000, slices: legacySlices }, 2000)
-      expect(coordinator.getDetachedSlices().player.spritePackId).toBe('hero_mortal_auth')
+      expect(coordinator.getDetachedSlices().player.spritePackId).toBe('vo_mon_nam_ba026')
       host.setOverworldFishingState(activeFishState)
       hostPriv.heroWorldPos.set(99, 9, 99)
       host.stepSimulationFrame(16)
@@ -385,7 +387,7 @@ describe('Du Tien Dao Wave 2 anchors, Nhan Nhi VFX, kata mapping, and East strea
       expect(legacyCall[1].z).toBeCloseTo(20.5, 2)
       expect(legacyCall[4]?.x).toBeCloseTo(-6.5, 2)
       expect(legacyCall[4]?.z).toBeCloseTo(20.5, 2)
-      expect(legacyCall[5]).toBe(true)
+      expect(legacyCall[5]).toBe(false)
     } finally {
       host.destroy()
     }

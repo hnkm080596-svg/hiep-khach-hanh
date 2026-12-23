@@ -221,6 +221,11 @@ export function createProtoGltfLoader(
         textures?: Array<{ source?: number; sampler?: number; extensions?: Record<string, { source?: number }> }>
         images?: Array<{ uri?: string; bufferView?: number }>
         samplers?: Array<{ wrapS?: number; wrapT?: number }>
+        materials?: Array<{
+          normalTexture?: { index?: number }
+          occlusionTexture?: { index?: number }
+          pbrMetallicRoughness?: { metallicRoughnessTexture?: { index?: number } }
+        }>
       }
       const texDef = json.textures?.[textureIndex]
       const sourceIdx =
@@ -232,22 +237,29 @@ export function createProtoGltfLoader(
       if (typeof uri === 'string') {
         const relPath = resolveProtoRelativeTextureUri(uri)
         if (!relPath) return null
-        let pending = sharedPromises.get(relPath)
+        const isNonColor = Boolean(json.materials?.some((m) =>
+          m.normalTexture?.index === textureIndex
+          || m.occlusionTexture?.index === textureIndex
+          || m.pbrMetallicRoughness?.metallicRoughnessTexture?.index === textureIndex,
+        ))
+        const isSrgb = !isNonColor
+        const promiseKey = `${relPath}:${isSrgb ? 'srgb' : 'lin'}`
+        let pending = sharedPromises.get(promiseKey)
         if (!pending) {
           const cacheKey = sharedAssetDir === PROTO_SHARED_ASSET_DIR
-            ? Ws3dAssetCache.sharedAssetKey('proto_wutong', relPath)
-            : Ws3dAssetCache.zoneAssetKey(textureNamespace, relPath)
+            ? Ws3dAssetCache.sharedAssetKey('proto_wutong', promiseKey)
+            : Ws3dAssetCache.zoneAssetKey(textureNamespace, promiseKey)
           pending = assetCache
             .loadTexture(cacheKey, `${sharedAssetDir}/${relPath}`, {
-              srgb: true, repeat: true, fallbackColorHex: 0x8b8474,
+              srgb: isSrgb, repeat: true, fallbackColorHex: isSrgb ? 0x8b8474 : 0x8080ff,
             })
             .then((tex) => {
-              configureProtoPixelTexture(tex, true, false)
+              configureProtoPixelTexture(tex, isSrgb, false)
               tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping
               tex.userData.ws3dSharedProtoTex = true
               return tex
             })
-          sharedPromises.set(relPath, pending)
+          sharedPromises.set(promiseKey, pending)
         }
         return pending
       }

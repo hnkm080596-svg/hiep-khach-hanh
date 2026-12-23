@@ -19,6 +19,21 @@ export const WS3D_VFX_MESH_KINDS = [
 
 export type Ws3dVfxMeshKind = (typeof WS3D_VFX_MESH_KINDS)[number]
 
+type Ws3dVfxCustomMeshId =
+  | 'buddha_palm_sky'
+  | 'rock_chunk_gold'
+  | 'cyclone_funnel_wide'
+  | 'cyclone_ribbon_sweep'
+  | 'cyclone_cone_shell'
+  | 'staff_spin_twist'
+  | 'fluid_shock_disc'
+  | 'buddha_phap_tuong_avatar'
+  | 'buddha_halo_ring'
+  | 'saber_wave_crescent'
+  | 'saber_flurry_arc'
+  | 'flying_sword_dao'
+  | 'palm_shock_cone'
+
 const SAFE_REL_RE = /^[A-Za-z0-9._/-]+$/
 const isSafeRelPath = (v: string): boolean =>
   v.length > 0 && !v.startsWith('/') && !v.includes('..') && SAFE_REL_RE.test(v)
@@ -329,7 +344,7 @@ export class Ws3dVfxAssetBank {
     return this.fallbackGeos[meshKind]
   }
 
-  public getCustomMeshGeometry(meshId: string): THREE.BufferGeometry {
+  public getCustomMeshGeometry(meshId: Ws3dVfxCustomMeshId | (string & {})): THREE.BufferGeometry {
     const loaded = this.loadedGeos.get(meshId)
     if (loaded) return loaded
     if (this.manifest) this.requestMeshLoad(meshId)

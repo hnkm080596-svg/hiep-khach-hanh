@@ -34,7 +34,7 @@ export interface Rig2dActorStepInput {
   readonly attackSpeed?: number; readonly hurtAnimSeq?: number; readonly comboEntryMode?: 'chained' | 'from_stance'
   readonly hairId?: ModularHairId | null; readonly outfitId?: ModularOutfitId | null
   readonly rightWeaponId?: string | null; readonly leftWeaponId?: string | null
-  readonly dissolve?: HeroDissolveFrameState | null; readonly npcPhaseSeedId?: string | null
+  readonly dissolve?: HeroDissolveFrameState | null; readonly npcPhaseSeedId?: string | null; readonly inCombat?: boolean
   readonly blendFromClip?: string | null; readonly blendFromTimeSec?: number; readonly blendT?: number
 }
 
@@ -61,6 +61,7 @@ interface Rig2dSlot {
   hasWeaponBladeSpan: boolean
 }
 
+function slotIsHeroRes(resPx: number): boolean { return resPx === RIG2D_RES_PX }
 const SPECTRAL_COPY_VERT = /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`
 const SPECTRAL_COPY_FRAG = /* glsl */ `uniform sampler2D uRawMap; varying vec2 vUv; void main() { vec4 c = texture2D(uRawMap, vUv); if (c.a <= 0.1) discard; gl_FragColor = vec4(c.rgb, 1.0); }`
 
@@ -69,6 +70,8 @@ export class Ws3dRig2dPool {
   private poolResPx = RIG2D_RES_PX
   private readonly slots = new Map<string, Rig2dSlot>()
   private rawTarget = createNearestTarget(true, RIG2D_RES_PX)
+  private readonly rawTargetsByRes = new Map<number, THREE.WebGLRenderTarget>([[RIG2D_RES_PX, this.rawTarget]])
+  private readonly rawOwnerSigByRes = new Map<number, string>()
   private readonly rawScene = new THREE.Scene()
   private readonly outlineScene = new THREE.Scene()
   private readonly offscreenCam: THREE.OrthographicCamera
@@ -126,10 +129,11 @@ export class Ws3dRig2dPool {
       return null
     }
     if (!this.spectralTarget) {
-      this.spectralTarget = createNearestTarget(false, this.poolResPx)
+      const heroRaw = this.rawTargetsByRes.get(RIG2D_RES_PX) ?? this.rawTarget
+      this.spectralTarget = createNearestTarget(false, RIG2D_RES_PX)
       this.spectralScene = new THREE.Scene()
       const mat = new THREE.ShaderMaterial({
-        uniforms: { uRawMap: { value: this.rawTarget.texture } },
+        uniforms: { uRawMap: { value: heroRaw.texture } },
         vertexShader: SPECTRAL_COPY_VERT, fragmentShader: SPECTRAL_COPY_FRAG,
         transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
       })
@@ -141,18 +145,19 @@ export class Ws3dRig2dPool {
 
   private ensurePoolResolution(resPx: number): void {
     if (resPx <= 0 || resPx === this.poolResPx) return
-    this.poolResPx = resPx
-    this.rawTarget.dispose()
-    this.rawTarget = createNearestTarget(true, resPx)
-    if (this.outlineMat.uniforms.uRawMap) this.outlineMat.uniforms.uRawMap.value = this.rawTarget.texture
-    ;(this.outlineMat.uniforms.uTexelSize?.value as THREE.Vector2 | undefined)?.set(1 / resPx, 1 / resPx)
-    if (this.spectralTarget) {
-      this.spectralTarget.dispose()
-      this.spectralTarget = createNearestTarget(false, resPx)
+    let nextRaw = this.rawTargetsByRes.get(resPx)
+    if (!nextRaw) {
+      nextRaw = createNearestTarget(true, resPx)
+      this.rawTargetsByRes.set(resPx, nextRaw)
     }
-    if (this.spectralCopyMat?.uniforms.uRawMap) this.spectralCopyMat.uniforms.uRawMap.value = this.rawTarget.texture
-    this.rawTargetOwnerSig = ''
-    this.spectralLastSig = ''
+    this.poolResPx = resPx
+    this.rawTarget = nextRaw
+    if (this.outlineMat.uniforms.uRawMap) this.outlineMat.uniforms.uRawMap.value = nextRaw.texture
+    ;(this.outlineMat.uniforms.uTexelSize?.value as THREE.Vector2 | undefined)?.set(1 / resPx, 1 / resPx)
+    if (slotIsHeroRes(resPx) && this.spectralCopyMat?.uniforms.uRawMap) {
+      this.spectralCopyMat.uniforms.uRawMap.value = nextRaw.texture
+    }
+    this.rawTargetOwnerSig = this.rawOwnerSigByRes.get(resPx) ?? ''
   }
 
   private getOrCreateSlot(input: Rig2dActorStepInput, resPx: number, spanM: number, camCenterY: number): Rig2dSlot {
@@ -258,7 +263,7 @@ export class Ws3dRig2dPool {
       hasClip: (id) => bank.clips.has(id), getDurationSec: (id) => (bank.clips.get(id)?.durationMs ?? 1000) / 1000,
       animSeq: input.activeAnimSeq, hurtSeq: input.hurtAnimSeq, startOffsetSec: input.activeAnimStartOffsetSec,
       comboEntryMode: input.comboEntryMode, animTimeScale: input.animTimeScale, attackSpeed: input.attackSpeed,
-      npcPhaseSeedId: input.npcPhaseSeedId,
+      npcPhaseSeedId: input.npcPhaseSeedId, inCombat: input.inCombat,
     })
     const clipMeta = bank.clips.get(step.clipName) ?? bank.clips.values().next().value
     if (!clipMeta) return false
@@ -272,7 +277,10 @@ export class Ws3dRig2dPool {
     const texelM = computeRig2dTexelM(spanM, resPx)
     const dissolve = input.dissolve ?? (input.isHero && this.renderer ? getBoundHeroDissolveController(this.renderer)?.getCurrentFrame() ?? null : null)
     const poseFlags = this.applySlotPlacementAndVisibility(slot, bank, input, absFrameIdx, actorYawRad, texelM, dissolve)
-    this.syncSlotOffscreenRender(slot, actor, outfit, hair, weaponR, weaponL, absFrameIdx, dirIdx, poseFlags, spanM, dissolve, input)
+    const effInput = input.blendFromClip === undefined && step.blendFromClip
+      ? { ...input, blendFromClip: step.blendFromClip, blendFromTimeSec: step.blendFromTimeSec, blendT: step.blendT }
+      : input
+    this.syncSlotOffscreenRender(slot, actor, outfit, hair, weaponR, weaponL, absFrameIdx, dirIdx, poseFlags, spanM, dissolve, effInput)
     this.applyHeroBladeWorldPositions(slot)
     if (slot.isHero) this.heroStepCount += 1
     return true
@@ -479,6 +487,7 @@ export class Ws3dRig2dPool {
       if (needRawRender) {
         renderer.setRenderTarget(this.rawTarget); renderer.clear(); renderer.render(this.rawScene, this.offscreenCam)
         this.rawTargetOwnerSig = ownerSig
+        this.rawOwnerSigByRes.set(this.poolResPx, ownerSig)
       }
       if (bakedDirty) {
         renderer.setRenderTarget(slot.bakedTarget); renderer.clear(); renderer.render(this.outlineScene, this.outlineCam)
@@ -558,7 +567,9 @@ export class Ws3dRig2dPool {
     if (this.disposed) return
     this.disposed = true
     for (const id of [...this.slots.keys()]) this.disposeSlot(id)
-    this.batch.dispose(); this.rawTarget.dispose(); this.outlineQuad.geometry.dispose(); this.outlineMat.dispose()
+    for (const rt of this.rawTargetsByRes.values()) rt.dispose()
+    this.rawTargetsByRes.clear(); this.rawOwnerSigByRes.clear()
+    this.batch.dispose(); this.outlineQuad.geometry.dispose(); this.outlineMat.dispose()
     this.spectralTarget?.dispose(); this.spectralTarget = null
     this.spectralScene?.traverse((obj) => {
       const m = obj as THREE.Mesh

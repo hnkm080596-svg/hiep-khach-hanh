@@ -300,9 +300,11 @@ export class Ws3dPostPipeline {
     this.composer.renderTarget2 = this.rtNoDepth
     this.composer.setSize(safeW, safeH)
 
+    const initBloomW = Math.max(1, Math.floor(rtWidth * 0.5))
+    const initBloomH = Math.max(1, Math.floor(rtHeight * 0.5))
     this.renderPass = new RenderPass(scene, initialCamera)
     this.bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(Math.max(1, Math.floor(safeW * 0.5)), Math.max(1, Math.floor(safeH * 0.5))),
+      new THREE.Vector2(initBloomW, initBloomH),
       0.50,
       0.44,
       1.0,
@@ -319,12 +321,14 @@ export class Ws3dPostPipeline {
     this.composer.addPass(this.bloomPass)
     this.composer.addPass(this.dofPass)
     this.composer.addPass(this.outputPass)
-    this.syncBloomHalfSize(safeW, safeH)
   }
 
-  private syncBloomHalfSize(width: number, height: number): void {
-    const halfW = Math.max(1, Math.floor(width * 0.5))
-    const halfH = Math.max(1, Math.floor(height * 0.5))
+  private userDofPreference: boolean | undefined
+
+  private syncBloomHalfSize(rtWidth: number, rtHeight: number): void {
+    const halfW = Math.max(1, Math.floor(rtWidth * 0.5))
+    const halfH = Math.max(1, Math.floor(rtHeight * 0.5))
+    if (this.bloomPass.resolution.x === halfW && this.bloomPass.resolution.y === halfH) return
     this.bloomPass.resolution.set(halfW, halfH)
     this.bloomPass.setSize(halfW, halfH)
   }
@@ -350,7 +354,9 @@ export class Ws3dPostPipeline {
     const spec = WS3D_QUALITY_SPECS[profile]
     this.qualityBloomEnabled = spec.bloomEnabled
     this.qualityIgnEnabled = spec.ignDitherEnabled
-    this.setDofEnabled(spec.dofEnabled)
+    const effectiveDof = spec.dofEnabled && (this.userDofPreference ?? true)
+    this.dofEnabled = effectiveDof
+    this.dofPass.uniforms.uDofEnabled!.value = effectiveDof ? 1.0 : 0.0
     this.syncPassStates()
   }
 
@@ -368,6 +374,7 @@ export class Ws3dPostPipeline {
   }
 
   public setDofEnabled(enabled: boolean): void {
+    this.userDofPreference = enabled
     this.dofEnabled = enabled
     this.dofPass.uniforms.uDofEnabled!.value = enabled ? 1.0 : 0.0
   }
@@ -401,24 +408,18 @@ export class Ws3dPostPipeline {
     const safeH = Math.max(1, height)
     const pixelRatio = this.renderer.getPixelRatio()
     if (safeW === this.lastWidth && safeH === this.lastHeight && pixelRatio === this.lastPixelRatio) return
-    const sizeChanged = safeW !== this.lastWidth || safeH !== this.lastHeight
     this.lastWidth = safeW
     this.lastHeight = safeH
-    if (pixelRatio !== this.lastPixelRatio) {
-      this.lastPixelRatio = pixelRatio
-      if (sizeChanged) {
-        // Defer single pass resize to composer.setSize(safeW, safeH) below instead of double-resizing passes.
-        ;(this.composer as unknown as { _pixelRatio: number })._pixelRatio = pixelRatio
-      } else {
-        this.composer.setPixelRatio(pixelRatio)
-      }
-    }
-    if (sizeChanged) this.composer.setSize(safeW, safeH)
-    this.syncBloomHalfSize(safeW, safeH)
-    ;(this.dofPass.uniforms.uResolution!.value as THREE.Vector2).set(
-      Math.max(1, Math.floor(safeW * pixelRatio)),
-      Math.max(1, Math.floor(safeH * pixelRatio)),
-    )
+    this.lastPixelRatio = pixelRatio
+    const rtWidth = Math.max(1, Math.floor(safeW * pixelRatio))
+    const rtHeight = Math.max(1, Math.floor(safeH * pixelRatio))
+    ;(this.composer as unknown as { _pixelRatio: number; _width: number; _height: number })._pixelRatio = pixelRatio
+    ;(this.composer as unknown as { _width: number; _height: number })._width = safeW
+    ;(this.composer as unknown as { _width: number; _height: number })._height = safeH
+    this.hdrTarget.setSize(rtWidth, rtHeight)
+    this.rtNoDepth.setSize(rtWidth, rtHeight)
+    this.syncBloomHalfSize(rtWidth, rtHeight)
+    ;(this.dofPass.uniforms.uResolution!.value as THREE.Vector2).set(rtWidth, rtHeight)
     this.dofPass.setSceneDepthTexture(this.hdrTarget.depthTexture)
   }
 
@@ -460,10 +461,10 @@ export function syncWs3dPostPipelineForQuality(input: {
   }
   const pipeline = current ?? new Ws3dPostPipeline(renderer, scene, camera, width, height)
   pipeline.setSize(width, height)
-  pipeline.applyQualityProfile(profile)
-  if (preferredDofEnabled !== undefined && WS3D_QUALITY_SPECS[profile].dofEnabled) {
-    pipeline.setDofEnabled(preferredDofEnabled)
+  if (preferredDofEnabled !== undefined) {
+    pipeline.setDofEnabled(preferredDofEnabled && WS3D_QUALITY_SPECS[profile].dofEnabled)
   }
+  pipeline.applyQualityProfile(profile)
   pipeline.applyTunerOverrides(overrides)
   return pipeline
 }

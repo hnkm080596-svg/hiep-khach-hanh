@@ -44,16 +44,23 @@ function disposeTargetRing(ring: THREE.Mesh): void {
   }
 }
 
+export function disposeEnemyActorEntry(entry: Pick<EnemyActorEntry, 'binding' | 'targetRing'>): void {
+  disposeThaiHuyenPhantomAura(entry.binding)
+  disposeTargetRing(entry.targetRing)
+  disposeActorBinding(entry.binding)
+}
+
 export function drainEnemyBindingPool(pool: PooledEnemySlot[]): void {
   while (pool.length > 0) {
     const slot = pool.pop()!
-    disposeActorBinding(slot.binding)
-    disposeTargetRing(slot.targetRing)
+    disposeEnemyActorEntry(slot)
   }
 }
 
 function resetPooledEnemySlot(slot: PooledEnemySlot): void {
   const { binding, targetRing } = slot
+  disposeThaiHuyenPhantomAura(binding)
+  binding.lastEnemyHurtSeq = undefined
   targetRing.visible = false
   targetRing.scale.set(1, 1, 1)
   binding.group.visible = false
