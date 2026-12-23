@@ -86,6 +86,8 @@ const emit = defineEmits<{
   (e: 'v3Action', payload: V3KernelAction): void
   (e: 'openDrawer', drawerId: M2DrawerId): void
   (e: 'openMountMerchant'): void
+  (e: 'guideZone', zoneId: string, npcId?: string | null): void
+  (e: 'guideToWorldTarget', zoneId: string, pos: { readonly x: number; readonly y: number }): void
   (e: 'close'): void
 }>()
 
@@ -308,6 +310,7 @@ function handleV3Action(cmd: V3KernelAction): void {
             :closable="true"
             @action="(payload: SectPanelAction) => emit('sectAction', payload)"
             @start-sect-exit-trial="(formationId: SectExitFormationId) => emit('startSectExitTrial', formationId)"
+            @guide-zone="(zoneId: string, npcId?: string | null) => emit('guideZone', zoneId, npcId)"
             @close="emit('close')"
           />
         </KeepAlive>
@@ -409,6 +412,7 @@ function handleV3Action(cmd: V3KernelAction): void {
           :requested-tab="hudStore?.dungeonDrawerRequestedTab ?? null" :requested-tab-seq="hudStore?.dungeonDrawerTabSeq ?? 0"
           @action="(cmd: M6ActionCommand) => emit('m6Action', cmd)" @v3-action="handleV3Action"
           @enter-dungeon-arena="(dungeonId: string) => emit('enterDungeonArena', dungeonId)"
+          @guide-to-world-target="(zoneId: string, pos: { x: number; y: number }) => emit('guideToWorldTarget', zoneId, pos)"
         />
         <component
           :is="drawerEntry.component" v-else-if="activeDrawer === 'merchant' && resolvedEquipment"
@@ -422,6 +426,7 @@ function handleV3Action(cmd: V3KernelAction): void {
           @buy-entry="(entryId: string) => emit('action', { kind: 'buy_merchant_entry', entryId })"
           @upgrade-mount="emit('action', { kind: 'upgrade_mount' })"
           @m4-action="(cmd: M4ActionCommand) => emit('m4Action', cmd)"
+          @guide-zone="(zoneId: string) => emit('guideZone', zoneId)"
           @v3-action="handleV3Action"
         />
         </KeepAlive>

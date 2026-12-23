@@ -333,7 +333,7 @@ describe('M3 & 2-Tab Bespoke 5-Sect SectPanel UI + Guiding Wind', () => {
     }
   })
 
-  it('keeps selectGuidingTarget as a zero-handholding no-op clearing any guiding wind target', () => {
+  it('routes selectGuidingTarget to mainland portal or island boat dock and pulses Guiding Wind [F]', () => {
     setActivePinia(createPinia())
     const hudStore = useWorldHudStore()
     const setTargetSpy = vi.fn()
@@ -355,10 +355,10 @@ describe('M3 & 2-Tab Bespoke 5-Sect SectPanel UI + Guiding Wind', () => {
     })
     mainlandCtrls.selectGuidingTarget('sect_tung_son_thieu_lam', 'npc_thieu_lam_huyen_tu')
     expect(hudStore.activeM2Drawer).toBe('sect')
-    expect(hudStore.guidedZoneId).toBeNull()
-    expect(hudStore.guidedTargetNpcId).toBeNull()
-    expect(setTargetSpy).toHaveBeenLastCalledWith(null)
-    expect(pulseSpy).not.toHaveBeenCalled()
+    expect(hudStore.guidedZoneId).toBe('sect_tung_son_thieu_lam')
+    expect(hudStore.guidedTargetNpcId).toBe('npc_thieu_lam_huyen_tu')
+    expect(setTargetSpy).toHaveBeenLastCalledWith({ x: 2162, y: 1700 })
+    expect(pulseSpy).toHaveBeenCalledTimes(1)
 
     const islandSlices = mainlandCoord.getDetachedSlices()
     islandSlices.world.currentZoneId = DU_TIEN_DAO_ZONE_ID
@@ -377,9 +377,9 @@ describe('M3 & 2-Tab Bespoke 5-Sect SectPanel UI + Guiding Wind', () => {
       dispatchWorldCommand: vi.fn(),
     })
     islandCtrls.selectGuidingTarget('sect_vo_dang', 'npc_vo_dang_truong_mon')
-    expect(hudStore.guidedZoneId).toBeNull()
-    expect(setTargetSpy).toHaveBeenLastCalledWith(null)
-    expect(pulseSpy).not.toHaveBeenCalled()
+    expect(hudStore.guidedZoneId).toBe('sect_vo_dang')
+    expect(setTargetSpy).toHaveBeenLastCalledWith({ x: 757, y: 1787 })
+    expect(pulseSpy).toHaveBeenCalledTimes(2)
   })
 
   it('disables btn-duty-sutra-chant when Hoat Luc < 15 or daily cap 3/3 is reached', () => {

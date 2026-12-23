@@ -490,6 +490,12 @@ describe('WorldTravelSystem & 14-Zone WS 3D World Catalog', () => {
       zone: DU_TIEN_DAO_ZONE_DEF,
     })
     expect(dockHit?.kind).toBe('boat')
+    const daoHoaDockHit = resolveNearestWorldInteractable({
+      playerPos: { x: 955, y: 1728 },
+      zone: DAO_HOA_ZONE_DEF,
+      storyFlags: { wave2_sect_dao_hoa_open: true },
+    })
+    expect(daoHoaDockHit?.kind).toBe('boat')
     expect(
       resolveWorldInteractLabel({
         kind: 'boat',

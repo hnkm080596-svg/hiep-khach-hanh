@@ -124,19 +124,27 @@ export function resolvePointerActionForContext(ctx: PointerActionContext): Point
   return button === 0 ? { action: 'cast_auto' } : { action: 'ignore' }
 }
 
+const WS3D_GROUND_Y_RATIO = 0.62
+const WS3D_REF_PX_PER_M = 46
+
 export function resolveEnemyClickEngagement(
   heroPos: { readonly x: number; readonly y: number } | undefined,
   enemies: readonly SimpleEnemyPoint[] | undefined,
   targetId: string,
   engageRangePx: number = DEFAULT_AUTO_ENGAGE_RANGE_PX,
+  zonePxPerMeter: number = WS3D_REF_PX_PER_M,
 ): EnemyClickEngagement {
   if (!heroPos || !enemies || enemies.length === 0) return { mode: 'cast_now' }
   const target = enemies.find((e) => e.id === targetId)
   if (!target) return { mode: 'cast_now' }
-  const reachPx = Math.max(96, engageRangePx + 20)
-  const dist = Math.hypot(target.x - heroPos.x, target.y - heroPos.y)
-  if (dist <= reachPx) return { mode: 'cast_now' }
-  const stopRadiusPx = Math.max(36, Math.min(92, Math.round(reachPx * 0.72)))
+  const reachPx46 = Math.max(96, engageRangePx + 20)
+  const safePxPerM = Number.isFinite(zonePxPerMeter) && zonePxPerMeter > 0 ? zonePxPerMeter : WS3D_REF_PX_PER_M
+  const pxScaleTo46 = WS3D_REF_PX_PER_M / safePxPerM
+  const dx = target.x - heroPos.x
+  const dy = (target.y - heroPos.y) / WS3D_GROUND_Y_RATIO
+  const groundDistPx46 = Math.hypot(dx, dy) * pxScaleTo46
+  if (groundDistPx46 <= reachPx46) return { mode: 'cast_now' }
+  const stopRadiusPx = Math.max(36, Math.min(92, Math.round((reachPx46 / pxScaleTo46) * WS3D_GROUND_Y_RATIO * 0.92)))
   return { mode: 'approach', target, stopRadiusPx }
 }
 

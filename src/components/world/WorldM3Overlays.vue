@@ -87,6 +87,8 @@ const emit = defineEmits<{
   (e: 'closeEscortModal'): void
   (e: 'startEscort', routeId: ConvoyEscortRouteId): void
   (e: 'abandonEscort'): void
+  (e: 'guideZone', zoneId: string): void
+  (e: 'guideEscortRoad', zoneId: string, pos: { readonly x: number; readonly y: number }): void
 }>()
 
 const hudStore = getActivePinia() ? useWorldHudStore() : null
@@ -291,6 +293,7 @@ function forwardStartEscort(routeId: ConvoyEscortRouteId): void {
         :equipment="equipment"
         :current-zone-id="currentZoneId"
         @upgrade-mount="emit('upgradeMount')"
+        @guide-zone="(zoneId: string) => { emit('closeMountModal'); emit('guideZone', zoneId) }"
         @close="emit('closeMountModal')"
       />
     </div>
@@ -308,6 +311,7 @@ function forwardStartEscort(routeId: ConvoyEscortRouteId): void {
       @close="emit('closeEscortModal')"
       @start-escort="forwardStartEscort"
       @abandon-escort="emit('abandonEscort')"
+      @guide-escort-road="(zoneId: string, pos: { x: number; y: number }) => emit('guideEscortRoad', zoneId, pos)"
     />
 
     <KyNgoAmbientToast

@@ -54,6 +54,7 @@ export interface WorldKyNgoController {
   readonly forceSpawnAtCanonical: (stepId: KyNgoStepId, zoneId?: string) => KyNgoActiveSpawn | null
   readonly triggerHeroPoseClip: (clipName: string, durationSec?: number) => boolean
   readonly installDebugBridge: () => void
+  readonly dispose: () => void
 }
 
 let activeKyNgoController: WorldKyNgoController | null = null
@@ -67,7 +68,7 @@ export function createWorldKyNgoController(deps: {
   readonly getCoordinator: () => SessionCoordinator | null
   readonly getPhaserHost: () => MountedPhaserHost | null
   readonly onAfterMutation: () => void
-  readonly selectGuidingZone?: (zoneId: string) => void
+  readonly selectGuidingZone?: (zoneId: string, point?: { readonly x: number; readonly y: number }) => void
 }): WorldKyNgoController {
   let pollInFlight = false
   let remoteSettlementInFlight = false
@@ -148,15 +149,16 @@ export function createWorldKyNgoController(deps: {
     pollInFlight = true
     try {
       const kyNgoSnap = coord.getKyNgoSnapshot()
-      if (kyNgoSnap.worldMode === 'solo') {
-        coord.rollOrFetchActiveKyNgoSpawn(
-          deps.hudStore.onlineUserId || deps.hudStore.playerDisplayName || 'guest',
-          deps.getPhaserHost()?.getSimulationEnvironmentState?.()?.weather ?? 'clear',
-        )
+      if (kyNgoSnap.worldMode !== 'solo') {
         syncProjection()
         return
       }
-      await pollRemoteSpawn(coord, kyNgoSnap, nowMs)
+      coord.rollOrFetchActiveKyNgoSpawn(
+        deps.hudStore.onlineUserId || deps.hudStore.playerDisplayName || 'guest',
+        deps.getPhaserHost()?.getSimulationEnvironmentState?.()?.weather ?? 'clear',
+      )
+      syncProjection()
+      void pollRemoteSpawn
     } finally {
       pollInFlight = false
     }
@@ -532,7 +534,24 @@ export function createWorldKyNgoController(deps: {
   }
 
   function guideToActiveSpawn(): void {
-    // Guiding wind disabled under A2 zero-handholding.
+    const coord = deps.getCoordinator()
+    const active = coord?.getKyNgoSnapshot().activeSpawn
+    if (!active) return
+    deps.selectGuidingZone?.(active.zoneId, active.position)
+  }
+
+  function dispose(): void {
+    cancelPendingKyNgoSfxSequence()
+    if (satTranBgmActive) {
+      deps.getPhaserHost()?.setBgmOverride?.(null)
+      satTranBgmActive = false
+    }
+    if (activeKyNgoController === controller) {
+      activeKyNgoController = null
+    }
+    if (typeof window !== 'undefined' && '__HKH_KY_NGO_TEST__' in window) {
+      delete (window as { __HKH_KY_NGO_TEST__?: unknown }).__HKH_KY_NGO_TEST__
+    }
   }
 
   function performDailyKarma(): { readonly ok: boolean; readonly reason?: string } {
@@ -660,6 +679,7 @@ export function createWorldKyNgoController(deps: {
     forceSpawnAtCanonical,
     triggerHeroPoseClip,
     installDebugBridge,
+    dispose,
   }
   activeKyNgoController = controller
   return controller

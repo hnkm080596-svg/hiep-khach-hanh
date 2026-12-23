@@ -303,20 +303,21 @@ describe('NpcInteractionEngine (5-Port Modular NPC Shell)', () => {
     )
     expect(shaolinSummary.eligibleImpartCount).toBe(1)
     expect(shaolinSummary.impartOffers.find((o) => o.offer.scrollId === 'thieu_lam_thien_tong_van_thu')?.eligible).toBe(true)
-    expect(shaolinSummary.impartOffers.find((o) => o.offer.scrollId === 'vo_dang_noi_dan_tam_phap')?.eligible).toBe(false)
+    expect(shaolinSummary.impartOffers.find((o) => o.offer.scrollId === 'vo_dang_noi_dan_tam_phap')).toBeUndefined()
 
+    const wudangEnvoy = resolveNpcDialogueProfile('npc_vo_dang_truong_mon')
     const wudangBlocked = buildNpcPortSummary(
-      sectEnvoy,
+      wudangEnvoy,
       makeContext({ playerRealmId: 'innate', activeSectId: 'vo_dang', affinity: 65, selfNeiLi: 10, ownedScrollIds: [] }),
     )
     expect(wudangBlocked.eligibleImpartCount).toBe(0)
 
     const wudangSummary = buildNpcPortSummary(
-      sectEnvoy,
+      wudangEnvoy,
       makeContext({ playerRealmId: 'innate', activeSectId: 'vo_dang', affinity: 65, selfNeiLi: 45, ownedScrollIds: [] }),
     )
     expect(wudangSummary.eligibleImpartCount).toBe(1)
     expect(wudangSummary.impartOffers.find((o) => o.offer.scrollId === 'vo_dang_noi_dan_tam_phap')?.eligible).toBe(true)
-    expect(wudangSummary.impartOffers.find((o) => o.offer.scrollId === 'thieu_lam_thien_tong_van_thu')?.eligible).toBe(false)
+    expect(wudangSummary.impartOffers.find((o) => o.offer.scrollId === 'thieu_lam_thien_tong_van_thu')).toBeUndefined()
   })
 })

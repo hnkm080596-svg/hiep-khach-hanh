@@ -225,7 +225,7 @@ describe('Out-of-Combat vs In-Combat WS3D input controller & worldInteractResolv
     expect(commands.filter((c) => c.kind === 'cast_skill' && c.slotId === 'agile')).toHaveLength(2)
     expect(commands).toContainEqual({ kind: 'toggle_rest' })
     expect(callbacks.onContextInteract).toHaveBeenCalledTimes(1)
-    expect(callbacks.onGuidingWindPulse).toHaveBeenCalledTimes(0)
+    expect(callbacks.onGuidingWindPulse).toHaveBeenCalledTimes(1)
     expect(callbacks.onToggleAutoCombat).toHaveBeenCalledTimes(1)
 
     ctrl.dispose()

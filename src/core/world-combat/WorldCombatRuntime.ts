@@ -510,9 +510,7 @@ export class WorldCombatRuntime {
     return dodged
   }
 
-  // Inside the Bac Minh Sat Tran ring a Lang Ba sidestep must not move the player: the ring would
-  // either settle the trial as 'fled' (left_arena) or park them on the edge for the next detonation.
-  // The dodge still counts and still refunds MP; only the positional shift is suppressed.
+  // Inside Bac Minh Sat Tran (6.2m ring), preserve anchor position so micro-sidesteps never drift out of bounds.
   private keepPlayerInsideSatTranArena(player: PlayerActorState, prevX: number, prevY: number): void {
     if (!this.satTran.controller.isActive()) return
     player.position.x = prevX

@@ -92,8 +92,8 @@ export const NPC_TEACHING_PROFILES: readonly NpcSkillTeachingProfile[] = [
     },
     directTeaching: {
       requiredAffinity: 60,
-      scrollId: 'thieu_lam_thien_tong_van_thu',
-      nameKey: 'xinfa.scrolls.thieu_lam_thien_tong_van_thu',
+      scrollId: 'giang_ho_kim_nhan_cong',
+      nameKey: 'xinfa.scrolls.giang_ho_kim_nhan_cong',
     },
     masterLegacy: {
       requiredAffinity: 90,
@@ -115,13 +115,13 @@ export const NPC_TEACHING_PROFILES: readonly NpcSkillTeachingProfile[] = [
     },
     directTeaching: {
       requiredAffinity: 60,
-      scrollId: 'thieu_lam_thien_tong_van_thu',
-      nameKey: 'xinfa.scrolls.thieu_lam_thien_tong_van_thu',
+      scrollId: 'giang_ho_ngu_phong_kiem_quyet',
+      nameKey: 'xinfa.scrolls.giang_ho_ngu_phong_kiem_quyet',
     },
     masterLegacy: {
       requiredAffinity: 90,
-      scrollId: 'thieu_lam_kim_chung_trao',
-      nameKey: 'xinfa.scrolls.thieu_lam_kim_chung_trao',
+      scrollId: 'giang_ho_thien_nhan_quyet',
+      nameKey: 'xinfa.scrolls.giang_ho_thien_nhan_quyet',
     },
   },
   {
@@ -138,8 +138,8 @@ export const NPC_TEACHING_PROFILES: readonly NpcSkillTeachingProfile[] = [
     },
     directTeaching: {
       requiredAffinity: 60,
-      scrollId: 'vo_dang_noi_dan_tam_phap',
-      nameKey: 'xinfa.scrolls.vo_dang_noi_dan_tam_phap',
+      scrollId: 'giang_ho_kim_nhan_cong',
+      nameKey: 'xinfa.scrolls.giang_ho_kim_nhan_cong',
     },
     masterLegacy: {
       requiredAffinity: 90,
@@ -161,13 +161,13 @@ export const NPC_TEACHING_PROFILES: readonly NpcSkillTeachingProfile[] = [
     },
     directTeaching: {
       requiredAffinity: 60,
-      scrollId: 'vo_dang_noi_dan_tam_phap',
-      nameKey: 'xinfa.scrolls.vo_dang_noi_dan_tam_phap',
+      scrollId: 'giang_ho_ngu_phong_kiem_quyet',
+      nameKey: 'xinfa.scrolls.giang_ho_ngu_phong_kiem_quyet',
     },
     masterLegacy: {
       requiredAffinity: 90,
-      scrollId: 'vo_dang_cuu_duong_cong',
-      nameKey: 'xinfa.scrolls.vo_dang_cuu_duong_cong',
+      scrollId: 'giang_ho_huyen_am_tam_phap',
+      nameKey: 'xinfa.scrolls.giang_ho_huyen_am_tam_phap',
     },
   },
 ]

@@ -8,6 +8,7 @@ import type { KernelCommandResult } from '@/core/kernel/GameModule'
 import type { SessionCoordinator } from '@/core/orchestration/SessionCoordinator'
 import { isDungeonInstanceZoneId } from '@/core/world/dungeonInstanceZones'
 import type { MountedPhaserHost } from '@/game/PhaserHost'
+import { resolveCrossZoneGuidingPoint, resolveDefaultGuidingPoint } from './worldInteractResolver'
 import { useWorldTransitionDirector } from '@/composables/useWorldTransitionDirector'
 import type { M2DrawerId, useWorldHudStore } from '@/stores/worldHudStore'
 import {
@@ -42,6 +43,8 @@ export function createWorldViewportControllers(deps: {
   let lastM5BackgroundSyncSec = -1
   let lastKyNgoPollSec = -1
   let lastDrawerSyncKey = ''
+  let activeGuidingPoint: { readonly x: number; readonly y: number } | null = null
+  let explicitZoneTargetPoint: { readonly zoneId: string; readonly x: number; readonly y: number } | null = null
 
   const transition = useWorldTransitionDirector({
     hudStore: deps.hudStore,
@@ -118,6 +121,7 @@ export function createWorldViewportControllers(deps: {
     hudStore: deps.hudStore,
     getCoordinator: deps.getCoordinator,
     getPhaserHost: deps.getPhaserHost,
+    selectGuidingTarget: (zoneId, npcId, pt) => selectGuidingTarget(zoneId, npcId, pt),
     onAfterMutation: () => {
       m2.syncM2Projection(false)
       m4.syncM4Projection()
@@ -159,23 +163,96 @@ export function createWorldViewportControllers(deps: {
     translate: deps.translate,
   })
 
-  function syncM9Guidance(_refreshRoute: boolean): void {
+  function resolveGuidingPointForCurrentZone(
+    coord: SessionCoordinator,
+    targetZoneId: string,
+    targetNpcId: string | null,
+  ): { readonly x: number; readonly y: number } | null {
+    const explicitPoint =
+      explicitZoneTargetPoint && explicitZoneTargetPoint.zoneId === targetZoneId
+        ? explicitZoneTargetPoint
+        : null
+    return resolveCrossZoneGuidingPoint({ coord, targetZoneId, targetNpcId, explicitPoint })
+  }
+
+  function clearGuidingWindState(): void {
+    explicitZoneTargetPoint = null
+    activeGuidingPoint = null
+    deps.hudStore.setGuidingGuidance(null, null)
+    deps.getPhaserHost()?.setGuidingWindTarget(null)
+  }
+
+  function syncM9Guidance(refreshRoute: boolean): void {
     const coord = deps.getCoordinator()
     if (!coord) return
     deps.hudStore.syncM9Guidance({
       bottlenecks: [],
       defeatReport: coord.getLastDefeatTelemetryReport(),
     })
-    if (deps.hudStore.guidedZoneId) {
-      deps.hudStore.setGuidingGuidance(null, null)
-      deps.getPhaserHost()?.setGuidingWindTarget(null)
+    if (refreshRoute && deps.hudStore.guidedZoneId) {
+      const nextPt = resolveGuidingPointForCurrentZone(
+        coord,
+        deps.hudStore.guidedZoneId,
+        deps.hudStore.guidedTargetNpcId,
+      )
+      if (!nextPt) {
+        clearGuidingWindState()
+      } else if (!activeGuidingPoint || activeGuidingPoint.x !== nextPt.x || activeGuidingPoint.y !== nextPt.y) {
+        activeGuidingPoint = nextPt
+        deps.getPhaserHost()?.setGuidingWindTarget(nextPt)
+      }
     }
   }
 
-  function selectGuidingTarget(_zoneId: string | null, _targetNpcId?: string | null): void {
-    // Guiding wind disabled under A2 zero-handholding: keep state cleared.
-    deps.hudStore.setGuidingGuidance(null, null)
-    deps.getPhaserHost()?.setGuidingWindTarget(null)
+  function selectGuidingTarget(
+    zoneId: string | null,
+    targetNpcId?: string | null,
+    worldPoint?: { readonly x: number; readonly y: number } | null,
+  ): void {
+    if (!zoneId) {
+      clearGuidingWindState()
+      return
+    }
+    explicitZoneTargetPoint = worldPoint ? { zoneId, x: worldPoint.x, y: worldPoint.y } : null
+    const coord = deps.getCoordinator()
+    const pt = coord ? resolveGuidingPointForCurrentZone(coord, zoneId, targetNpcId ?? null) : (worldPoint ?? null)
+    if (!pt) {
+      clearGuidingWindState()
+      return
+    }
+    activeGuidingPoint = pt
+    deps.hudStore.setGuidingGuidance(zoneId, coord ? coord.getZoneGuidanceRoute(zoneId) : null, targetNpcId ?? null)
+    const host = deps.getPhaserHost()
+    host?.setGuidingWindTarget(pt)
+    host?.triggerGuidingWindPulse?.()
+  }
+
+  function pulseGuidingWind(): boolean {
+    const host = deps.getPhaserHost()
+    if (activeGuidingPoint) {
+      host?.setGuidingWindTarget(activeGuidingPoint)
+      return host?.triggerGuidingWindPulse?.() ?? true
+    }
+    const coord = deps.getCoordinator()
+    if (!coord) return false
+    const kySnap = coord.getKyNgoSnapshot()
+    if (kySnap.worldMode === 'solo' && kySnap.activeSpawn) {
+      selectGuidingTarget(kySnap.activeSpawn.zoneId, null, kySnap.activeSpawn.position)
+      return activeGuidingPoint !== null
+    }
+    const snap = coord.getSnapshot()
+    const curZone = coord.getResolvedWorldZone(snap.zoneId)
+    const def = resolveDefaultGuidingPoint(
+      curZone ?? null,
+      { x: snap.player.x, y: snap.player.y },
+      coord.getDetachedSlices().world.storyFlags,
+    )
+    if (!def.point) return false
+    activeGuidingPoint = def.point
+    const nextZoneId = def.zoneId ?? snap.zoneId
+    deps.hudStore.setGuidingGuidance(nextZoneId, coord.getZoneGuidanceRoute(nextZoneId), null)
+    host?.setGuidingWindTarget(def.point)
+    return host?.triggerGuidingWindPulse?.() ?? true
   }
 
   function dismissDefeatReport(): void {
@@ -232,7 +309,7 @@ export function createWorldViewportControllers(deps: {
     getCoordinator: deps.getCoordinator,
     getPhaserHost: deps.getPhaserHost,
     onAfterMutation: () => syncAllProjections(),
-    selectGuidingZone: (zoneId) => selectGuidingTarget(zoneId),
+    selectGuidingZone: (zoneId, point) => selectGuidingTarget(zoneId, null, point),
   })
 
   function handleToggleDrawer(drawerId: M2DrawerId): void {
@@ -385,6 +462,8 @@ export function createWorldViewportControllers(deps: {
     syncDrawersOnTick,
     syncM9Guidance,
     selectGuidingTarget,
+    pulseGuidingWind,
+    getGuidingTargetPoint: () => activeGuidingPoint,
     dismissDefeatReport,
     openDrawerExclusiveOrToggle,
     handleV3Action,

@@ -531,7 +531,7 @@ export class SessionCoordinator {
   interactWorldNpc(npcId: string) { return M3.execInteractWorldNpc(this.slices, npcId, this.sectRegistry) }
   getResolvedWorldZone(zoneId: ZoneId) { return M3.getResolvedZoneDef(zoneId) }
   listResolvedTravelZones() { return M3.listResolvedTravelZones() }
-  getZoneGuidanceRoute(targetZoneId: ZoneId) { return M3.execGetZoneGuidanceRoute(this.slices, targetZoneId) }
+  getZoneGuidanceRoute(targetZoneId: ZoneId) { return M3.execGetZoneGuidanceRoute(this.slices, targetZoneId, this.sectRegistry) }
   getProgressionBottlenecks() { return buildSessionProgressionBottlenecks(this.slices, this.sectRegistry, this.kernel) }
   getLastDefeatTelemetryReport() { return this.combatRuntime.getLastDefeatTelemetryReport() }
   dismissDefeatTelemetryReport() { this.combatRuntime.dismissDefeatTelemetryReport() }

@@ -44,7 +44,7 @@ const ALLOWED_COMBAT_GLB_PACKS = new Set([
 
 describe('Data: safeZoneBounds and outer combat spawn isolation', () => {
   it('marks homestead and major towns always safe, and open highways always unsafe', () => {
-    for (const safeZoneId of ['tieu_vien_gia_vien', 'town_gia_hung', 'town_lac_duong', 'city_lac_duong', 'town_hac_thuy']) {
+    for (const safeZoneId of ['tieu_vien_gia_vien', 'town_gia_hung', 'town_lac_duong', 'city_lac_duong', 'town_hac_thuy', 'vo_luong_son']) {
       expect(isZoneAlwaysSafe(safeZoneId)).toBe(true)
       expect(isPositionInSafeRegion(safeZoneId, { x: 100, y: 100 })).toBe(true)
       expect(isPositionInSafeRegion(safeZoneId, { x: 3500, y: 1500 })).toBe(true)

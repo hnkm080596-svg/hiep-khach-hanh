@@ -5,14 +5,14 @@ import type { NpcDialogueProfile } from '../../core/npc/NpcDialogueContracts'
 
 const TRUONG_THON_PROFILE: NpcDialogueProfile = {
   npcId: 'npc_truong_thon',
-  nameKey: 'npc.truong_thon.name',
+  nameKey: 'npc.thanh_phong_truong_thon.name',
   titleKey: 'npc.dialogue.fallback.title',
   realmId: 'postnatal',
   entryNodeId: 'truong_thon_root',
   dialogueNodes: [
     {
       nodeId: 'truong_thon_root',
-      textKey: 'npc.truong_thon.dialog',
+      textKey: 'npc.thanh_phong_truong_thon.dialog',
       speakerMood: 'warm',
       choices: [
         {
@@ -53,14 +53,14 @@ const TRUONG_THON_PROFILE: NpcDialogueProfile = {
 
 const GARRISON_WARDEN_PROFILE: NpcDialogueProfile = {
   npcId: 'npc_road_hiem_dia_garrison_warden',
-  nameKey: 'npc.hiem_dia_warden.name',
+  nameKey: 'npc.road_hiem_dia_garrison_warden.name',
   titleKey: 'npc.dialogue.fallback.title',
   realmId: 'innate',
   entryNodeId: 'warden_root',
   dialogueNodes: [
     {
       nodeId: 'warden_root',
-      textKey: 'npc.hiem_dia_warden.dialog',
+      textKey: 'npc.road_hiem_dia_garrison_warden.dialog',
       speakerMood: 'stern',
       choices: [
         {
@@ -118,6 +118,14 @@ export function resolveDedicatedNpcProfile(
   }
   if (npcId === 'npc_road_hiem_dia_garrison_warden') {
     return nameKeyHint ? { ...GARRISON_WARDEN_PROFILE, nameKey: nameKeyHint } : GARRISON_WARDEN_PROFILE
+  }
+  if (npcId === 'npc_gia_hung_thieu_lam_envoy') {
+    return {
+      ...sectGateTemplate,
+      npcId,
+      nameKey: nameKeyHint ?? sectGateTemplate.nameKey,
+      impartOffers: sectGateTemplate.impartOffers.filter((o) => o.condition?.requiredSectId === 'thieu_lam'),
+    }
   }
   if (npcId === 'npc_thieu_lam_huyen_tu') {
     return {

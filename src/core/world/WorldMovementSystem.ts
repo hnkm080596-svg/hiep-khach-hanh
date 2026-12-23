@@ -274,6 +274,7 @@ export function isZoneGroundPointBlocked(
   zoneHeight?: number,
   usePlannerFootprint = false,
   extraPaddingPx = 0,
+  footprintScale = 1,
 ): boolean {
   const manifest = getZoneGroundManifest(zoneId)
   if (!manifest || manifest.walkableSurfaces.length === 0) {
@@ -290,9 +291,13 @@ export function isZoneGroundPointBlocked(
     return true
   }
 
-  const rx = manifest.actorFoot.radiusX
-  const ry = manifest.actorFoot.radiusY
-  if (isCardinalFootprintBlocked(u, v, rx, ry, surfaces, obstacles)) {
+  const clampedScale = Number.isFinite(footprintScale) ? Math.max(0, Math.min(1, footprintScale)) : 1
+  if (clampedScale <= 0 && !usePlannerFootprint && extraPaddingPx <= 0) {
+    return false
+  }
+  const rx = manifest.actorFoot.radiusX * clampedScale
+  const ry = manifest.actorFoot.radiusY * clampedScale
+  if (rx > 0 && ry > 0 && isCardinalFootprintBlocked(u, v, rx, ry, surfaces, obstacles)) {
     return true
   }
 
@@ -326,19 +331,21 @@ export function isZonePointBlocked(
     return true
   }
 
+  const safePad = Number.isFinite(padding) ? Math.max(0, padding) : DEFAULT_COLLISION_PADDING_PX
   for (const col of zone.colliders) {
     if (
-      x + padding > col.x &&
-      x - padding < col.x + col.width &&
-      y + padding > col.y &&
-      y - padding < col.y + col.height
+      x + safePad > col.x &&
+      x - safePad < col.x + col.width &&
+      y + safePad > col.y &&
+      y - safePad < col.y + col.height
     ) {
       return true
     }
   }
 
   if (has25dGroundForZone(zone)) {
-    const extraPad = Math.max(0, padding - DEFAULT_COLLISION_PADDING_PX)
+    const footScale = safePad < DEFAULT_COLLISION_PADDING_PX ? safePad / DEFAULT_COLLISION_PADDING_PX : 1
+    const extraPad = Math.max(0, safePad - DEFAULT_COLLISION_PADDING_PX)
     return isZoneGroundPointBlocked(
       zone.id,
       x,
@@ -347,6 +354,7 @@ export function isZonePointBlocked(
       zone.height,
       extraPad > 0,
       extraPad,
+      footScale,
     )
   }
 

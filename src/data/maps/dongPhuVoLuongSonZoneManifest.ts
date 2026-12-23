@@ -21,7 +21,7 @@ export const DONG_PHU_VO_LUONG_SON_ZONE_DEF: WorldZoneDef = {
   pxPerMeter: 46.0,
   safeSpawn: adaptedDongPhuVoLuongSonBundle.safeSpawn,
   defaultUnlocked: false,
-  unlockStoryFlag: 'unlocked_vo_luong_son',
+  unlockStoryFlag: 'ky_ngo_7b_opened_cavern',
   regionCategory: 'wilderness',
   taxPunishExemptForEvilSect: false,
   colliders: [],

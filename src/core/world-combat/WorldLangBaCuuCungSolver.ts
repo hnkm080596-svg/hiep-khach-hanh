@@ -203,6 +203,7 @@ export function solveCuuCungSafeSpot(input: CuuCungSolveInput): CuuCungSolveResu
   if (!Number.isFinite(palaceRadiusM) || palaceRadiusM <= 0.1) return { dodged: false }
   const pxPerM = resolveZonePxPerMeter(input.zonePxPerMeter)
   const threatAxis = resolveThreatAxisDir(threat, playerPos, pxPerM)
+  const navPadPx = Math.min(14, Math.max(1, playerBodyRadiusPx))
 
   let bestScore = Number.POSITIVE_INFINITY
   let bestRes: CuuCungSolveResult = { dodged: false }
@@ -212,8 +213,8 @@ export function solveCuuCungSafeSpot(input: CuuCungSolveInput): CuuCungSolveResu
     const deltaPx = worldDirToLogicalDeltaPx(cand.dirX, cand.dirZ, offsetM, pxPerM)
     const safePoint: WorldPoint = { x: playerPos.x + deltaPx.dxPx, y: playerPos.y + deltaPx.dyPx }
 
-    if (collisionWorld.isPointBlocked(safePoint.x, safePoint.y, playerBodyRadiusPx)) continue
-    if (!collisionWorld.isSegmentClearWithRadius(playerPos, safePoint, playerBodyRadiusPx)) continue
+    if (collisionWorld.isPointBlocked(safePoint.x, safePoint.y, navPadPx)) continue
+    if (!collisionWorld.isSegmentClearWithRadius(playerPos, safePoint, navPadPx)) continue
     if (isPointInsideIncomingThreat(safePoint, playerBodyRadiusPx, threat, pxPerM)) continue
 
     // Prefer minimal crisp edge-dodge distance and graceful perpendicular sidestep.

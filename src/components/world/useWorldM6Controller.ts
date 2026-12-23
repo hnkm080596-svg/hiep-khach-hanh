@@ -8,6 +8,7 @@ import type { SessionCoordinator } from '@/core/orchestration/SessionCoordinator
 import type { M6ActionCommand, M6ActionResult } from '@/core/orchestration/SessionM6Actions'
 import type { SectExitFormationId, SectExitTrialSnapshot } from '@/core/sect/SectExitTrialRuntime'
 import { isDungeonInstanceZoneId } from '@/core/world/dungeonInstanceZones'
+import { resolveCrossZoneGuidingPoint } from './worldInteractResolver'
 import type { MountedPhaserHost } from '@/game/PhaserHost'
 import { resolveActivityPreloadPacksFor } from '@/game/ws3d/ws3dActivityPreload'
 import { useUiNotificationStore, type UiToastTone } from '@/stores/uiNotificationStore'
@@ -50,6 +51,11 @@ export function createWorldM6Controller(deps: {
   readonly hudStore: WorldHudStore
   readonly getCoordinator: () => SessionCoordinator | null
   readonly getPhaserHost?: () => MountedPhaserHost | null
+  readonly selectGuidingTarget?: (
+    zoneId: string | null,
+    targetNpcId?: string | null,
+    worldPoint?: WorldGuidePoint | null,
+  ) => void
   readonly onAfterMutation: () => void
 }) {
   function syncLiveActivityStates(): void {
@@ -172,12 +178,30 @@ export function createWorldM6Controller(deps: {
   }
 
   function guideToWorldTarget(
-    _zoneId: string,
-    _position: WorldGuidePoint,
-    _phaserHost?: MountedPhaserHost | null,
+    zoneId: string,
+    position: WorldGuidePoint,
+    phaserHost?: MountedPhaserHost | null,
     _formatZoneLabel?: (id: string) => string,
   ): void {
-    // Guiding wind disabled under A2 zero-handholding.
+    if (deps.hudStore.activeM2Drawer) deps.hudStore.setActiveM2Drawer(null)
+    if (deps.hudStore.escortModalOpen) deps.hudStore.setEscortModalOpen(false)
+    if (deps.selectGuidingTarget && !phaserHost) {
+      deps.selectGuidingTarget(zoneId, null, position)
+      return
+    }
+    const coord = deps.getCoordinator()
+    const host = phaserHost ?? deps.getPhaserHost?.() ?? null
+    const targetPt = coord
+      ? resolveCrossZoneGuidingPoint({ coord, targetZoneId: zoneId, explicitPoint: position })
+      : position
+    if (!targetPt) {
+      deps.hudStore.setGuidingGuidance(null, null)
+      host?.setGuidingWindTarget(null)
+      return
+    }
+    deps.hudStore.setGuidingGuidance(zoneId, coord ? coord.getZoneGuidanceRoute(zoneId) : null, null)
+    host?.setGuidingWindTarget(targetPt)
+    host?.triggerGuidingWindPulse?.()
   }
 
   function openEscortAgencyModal(): void {

@@ -142,9 +142,11 @@ function isPointInRect(pos: { readonly x: number; readonly y: number }, rect: Sa
   return pos.x >= rect.minX && pos.x <= rect.maxX && pos.y >= rect.minY && pos.y <= rect.maxY
 }
 
+const SAFE_CIRCLE_GROUND_Y_RATIO = 0.62
+
 function isPointInCircle(pos: { readonly x: number; readonly y: number }, circle: SafeRegionCircle): boolean {
   const dx = pos.x - circle.cx
-  const dy = pos.y - circle.cy
+  const dy = (pos.y - circle.cy) / SAFE_CIRCLE_GROUND_Y_RATIO
   return dx * dx + dy * dy <= circle.radiusPx * circle.radiusPx
 }
 

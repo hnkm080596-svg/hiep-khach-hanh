@@ -199,6 +199,7 @@ export function tryAutoDodgeIncomingThreat(input: {
   readonly threat: IncomingThreatGeometry
   readonly collisionWorld: WorldCollisionWorld
   readonly zonePxPerMeter?: number
+  readonly worldSlice?: { position: { x: number; y: number } }
   readonly vitals: EntityVitalsSystem
   readonly nextEventSeq: () => number
   readonly pushVfxEvent: (event: SkillVfxEvent) => void
@@ -224,6 +225,9 @@ export function tryAutoDodgeIncomingThreat(input: {
   const safePt: WorldPoint = solve.safePoint
   player.position.x = safePt.x
   player.position.y = safePt.y
+  if (input.worldSlice) {
+    input.worldSlice.position = { x: Math.round(safePt.x), y: Math.round(safePt.y) }
+  }
 
   // Refund % maxMP and trigger dodge passives only when off refund ICD (prevents rapid multi-proc loops).
   if (state.refundIcdRemainingSec <= 1e-6) {

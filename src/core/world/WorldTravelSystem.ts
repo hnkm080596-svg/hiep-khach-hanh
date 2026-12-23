@@ -324,8 +324,10 @@ export function validateTeleportToZone(
   const hasUnlockedRelayInZone = targetZone.relayStations.some((r) =>
     world.unlockedRelayStationIds.includes(r.id),
   )
+  const storyOnlyZone = Boolean(targetZone.unlockStoryFlag) && targetZone.relayStations.length === 0
   if (
-    !targetZone.unlockStoryFlag &&
+    !crossesSea &&
+    !storyOnlyZone &&
     !targetZone.defaultUnlocked &&
     !world.unlockedZoneIds.includes(targetZone.id) &&
     !hasUnlockedRelayInZone

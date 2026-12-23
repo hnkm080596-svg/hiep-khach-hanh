@@ -571,6 +571,9 @@ const PROFILE_ALIAS_TO_CANONICAL_ID: Readonly<Record<string, string>> = {
   npc_hac_thuy_smithy: 'npc_master_metal',
   npc_lo_ren: 'npc_master_metal',
   npc_town_ma_phu: 'npc_ma_phu',
+  npc_gia_hung_ma_phu: 'npc_ma_phu',
+  npc_lac_duong_ma_phu: 'npc_ma_phu',
+  npc_hac_thuy_ma_phu: 'npc_ma_phu',
   npc_hac_thuy_convoy_master: 'npc_lac_duong_escort',
   npc_tong_tieu_dau: 'npc_lac_duong_escort',
   npc_son_mon_tiep_dan: 'npc_gia_hung_thieu_lam_envoy',
@@ -605,7 +608,11 @@ function createFallbackNpcDialogueProfile(
   const effectiveDialogKind =
     hints?.dialogKind === 'open_profession_master' && hints?.professionElement === 'earth'
       ? 'open_escort_agency'
-      : hints?.dialogKind
+      : hints?.dialogKind === 'open_profession_master' &&
+          hints?.professionElement !== undefined &&
+          hints.professionElement !== 'metal'
+        ? 'open_merchant'
+        : hints?.dialogKind
   const mappedService = effectiveDialogKind ? DIALOG_KIND_TO_SERVICE[effectiveDialogKind] : undefined
   return {
     npcId,

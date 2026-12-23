@@ -177,7 +177,7 @@ describe('Wave 2 Combat Autonomy & Cross-System Audit Fixes', () => {
     expect(footVd?.portals.find((p) => p.id === 'portal_foot_vo_dang_to_road_so_cap')?.targetSpawn).toEqual({ x: 1380, y: 390 })
     expect(footTl?.portals.find((p) => p.id === 'portal_foot_thieu_lam_to_road_so_cap')?.targetSpawn).toEqual({ x: 3220, y: 390 })
     expect(vls?.portals.find((p) => p.targetZoneId === 'dong_phu_vo_luong_son')?.requiredStoryFlag).toBe('ky_ngo_7b_opened_cavern')
-    expect(cavern?.unlockStoryFlag).toBe('unlocked_vo_luong_son')
+    expect(cavern?.unlockStoryFlag).toBe('ky_ngo_7b_opened_cavern')
     expect(STARTER_ZONE_DEF.id).toBe(STARTER_ZONE_ID)
   })
 })

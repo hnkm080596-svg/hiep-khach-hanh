@@ -92,7 +92,7 @@ describe('Wave 6E UI: Relay Gating, LacThu9PuzzleModal, KneelCounterOverlay, & Z
     expect(mounted.host.querySelector('[data-zone-card="vo_luong_son"]')).toBeNull()
     expect(mounted.host.querySelector('[data-zone-card="dong_phu_vo_luong_son"]')).toBeNull()
 
-    mounted.state.storyFlags = { unlocked_vo_luong_son: true }
+    mounted.state.storyFlags = { unlocked_vo_luong_son: true, ky_ngo_7b_opened_cavern: true }
     mounted.state.unlockedZoneIds = ['road_hiem_dia_tay_nam', 'vo_luong_son', 'dong_phu_vo_luong_son']
     await nextTick()
 

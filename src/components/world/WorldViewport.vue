@@ -195,7 +195,7 @@ const liveWorldTelemetry = computed(() => {
     aimAngleRad: snap?.player.aimAngleRad,
     enemies: snap?.enemies ?? [],
     boats: phaserHost?.getBoatPositions?.() ?? [],
-    guidingWaypoints: [] as readonly { readonly x: number; readonly y: number }[],
+    guidingWaypoints: phaserHost?.getGuidingWindWaypoints?.() ?? ([] as readonly { readonly x: number; readonly y: number }[]),
     nearestInteractable: hit
       ? {
           ...hit,
@@ -214,9 +214,7 @@ const liveWorldTelemetry = computed(() => {
 
 const overlayNearestInteractable = computed(() => {
   const hit = liveWorldTelemetry.value.nearestInteractable
-  if (!hit) return null
-  if (hit.kind === 'boat') return { id: hit.id, label: hit.label, kind: 'relay' as const }
-  return { id: hit.id, label: hit.label, kind: hit.kind }
+  return hit ? { id: hit.id, label: hit.label, kind: hit.kind } : null
 })
 
 function formatZoneLabelById(zoneId: string): string {
@@ -329,7 +327,7 @@ watch(() => hudStore.equipment?.mountState?.tier ?? 0, (next, prev) => { if ((pr
 function handleRespawn(): void { transitionDirector.triggerDefeatRespawn(DU_TIEN_DAO_ZONE_ID) }
 const {
   handleClickResourceNode, handleCycleTarget, handleClearTarget,
-  handleConvertPool, handleContextInteract, handleGlobalKeydown,
+  handleConvertPool, handleContextInteract, handleGuidingWindPulse, handleGlobalKeydown,
 } = createWorldViewportInputHandlers({
   hudStore,
   toastStore,
@@ -351,7 +349,7 @@ const {
   handleIncenseShrineClick,
   openRelayModal: m3Controller.openRelayModal,
   openBoatMapModal: m3Controller.openBoatMapModal,
-  selectGuidingTarget: controllers.selectGuidingTarget,
+  selectGuidingTarget: controllers.selectGuidingTarget, pulseGuidingWind: controllers.pulseGuidingWind,
   harvestResourceNode: (nodeId) => m4Controller.handleM4Action({ kind: 'world_harvest_node', nodeId }),
   triggerQuickConsumableSlot: (slotIndex) => {
     const entry = resolveQuickCombatConsumableForSlot(hudStore.equipment, slotIndex)
@@ -408,14 +406,10 @@ watch(() => hudStore.travelToastKey, (key) => {
 
 watch(() => hudStore.playerAlive, (alive) => {
   if (alive) return
-  hudStore.setActiveM2Drawer(null)
-  hudStore.setActiveIslandStationSpotId(null)
-  hudStore.setRelayModalOpen(false)
-  hudStore.setMountModalOpen(false)
-  hudStore.setEscortModalOpen(false)
-  hudStore.setActiveNpcDialog(null)
-  hudStore.setSettingsDrawerOpen(false)
-  poolPopoverOpen.value = false
+  hudStore.setActiveM2Drawer(null); hudStore.setActiveIslandStationSpotId(null); hudStore.setRelayModalOpen(false)
+  hudStore.setMountModalOpen(false); hudStore.setEscortModalOpen(false); hudStore.setActiveNpcDialog(null)
+  hudStore.setSettingsDrawerOpen(false); poolPopoverOpen.value = false
+  if (controllers.homestead.overworldFishingOpen.value) { controllers.homestead.closeOverworldFishing(); phaserHost?.setOverworldFishingState?.(null) }
 })
 
 onMounted(async () => {
@@ -424,7 +418,7 @@ onMounted(async () => {
     hostEl: canvasContainer.value, userId: props.userId, authMode: props.authMode, initialCreation: props.initialCreation, skipInitialCloudReconcile: props.skipInitialCloudReconcile,
     hudStore, authPrefs: { ...authSettings.$state, musicVolume: authSettings.effectiveMusicVolume }, controllers, isOverlayBlockingWorld: () => isOverlayBlockingWorld.value, isDisposed: () => disposed,
     translate: (key) => t(key), onCreationApplied: () => emit('creationApplied'), onClickNpc: handleWorldNpcClick, onClickResourceNode: handleClickResourceNode,
-    onClickEncounterSpot: handleEncounterSpotInteract, onClickIncenseShrine: handleIncenseShrineClick, onContextInteract: handleContextInteract,
+    onClickEncounterSpot: handleEncounterSpotInteract, onClickIncenseShrine: handleIncenseShrineClick, onContextInteract: handleContextInteract, onGuidingWindPulse: handleGuidingWindPulse,
     onToggleAutoCombat: handleToggleAutoCombat, onToggleMount: handleToggleMount, onCycleTarget: handleCycleTarget, onCommandRejected: (reason, cmd) => handleCombatGuardRejection(reason, cmd),
     onCoordinatorReady: (activeCoordinator) => { coordinator = activeCoordinator },
     onInitialCloudCasConflict: cloudLifecycle.triggerCasQuarantine,
@@ -445,7 +439,7 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleWorldKeydown)
   if (cloudAutosaveTimer !== null && typeof window !== 'undefined') { window.clearInterval(cloudAutosaveTimer); cloudAutosaveTimer = null }
-  uninstallUnloadFlush?.(); uninstallUnloadFlush = null; disposed = true; transitionDirector.dispose(); phaserHost?.destroy(); phaserHost = null; coordinator = null
+  uninstallUnloadFlush?.(); uninstallUnloadFlush = null; disposed = true; controllers.kyNgo.dispose(); transitionDirector.dispose(); phaserHost?.destroy(); phaserHost = null; coordinator = null
   hudStore.setSettingsDrawerOpen(false); hudStore.setPhaserReady(false); hudStore.setZoneTransition(false, null)
 })
 </script>
@@ -491,7 +485,7 @@ onBeforeUnmount(() => {
           :player-pos="liveWorldTelemetry.playerPos" :player-facing="liveWorldTelemetry.playerFacing" :aim-angle-rad="liveWorldTelemetry.aimAngleRad"
           :enemies="liveWorldTelemetry.enemies" :boats="liveWorldTelemetry.boats"
           :resource-nodes="hudStore.m4Snapshot?.zoneResourceNodes ?? []"
-          :guiding-waypoints="[]" :guiding-target="null"
+          :guiding-waypoints="liveWorldTelemetry.guidingWaypoints" :guiding-target="controllers.getGuidingTargetPoint()"
           :sim-tick-count="hudStore.simTickCount" :sim-elapsed-seconds="hudStore.simElapsedSeconds"
           :audio-muted="hudStore.audioMuted"
           :unlocked-bgm-track-ids="(hudStore.v3Contracts?.sixArtsHomestead?.musicChessPavilion as { unlockedBgmTrackIds?: readonly string[] } | undefined)?.unlockedBgmTrackIds ?? []"
@@ -555,12 +549,12 @@ onBeforeUnmount(() => {
           :skill-bar-contracts="hudStore.v3Contracts?.skillBarHud ?? []"
           :auto-combat-enabled="hudStore.autoCombatEnabled" :auto-attack-enabled="hudStore.autoAttackEnabled" :mount-ride-enabled="mountRideEnabled"
           :nearest-interactable="overlayNearestInteractable"
-          :can-pulse-guiding-wind="false"
+          :can-pulse-guiding-wind="Boolean(hudStore.guidedZoneId || controllers.getGuidingTargetPoint())"
           :dock-open="!dockCollapsed" :top-target-offset-px="topBannerOffsetPx" :equipment="hudStore.equipment"
           :enemies="liveWorldTelemetry.enemies" :player-pos="liveWorldTelemetry.playerPos"
           @respawn="handleRespawn" @cast-skill="handleCastSkill"
           @toggle-rest="handleToggleRest" @toggle-auto-combat="handleToggleAutoCombat" @toggle-auto-attack="handleToggleAutoAttack" @toggle-mount="handleToggleMount"
-          @interact="handleContextInteract"
+          @interact="handleContextInteract" @pulse-wind="handleGuidingWindPulse"
           @cycle-target="handleCycleTarget"
           @clear-target="handleClearTarget"
           @use-consumable="handleUseQuickConsumable"
@@ -602,8 +596,8 @@ onBeforeUnmount(() => {
             @claim-prologue-milestone="m3Controller.claimPrologueMilestone"
             @homestead-action="handleHomesteadOrChuThienAction"
             @open-drawer="handleToggleDrawer"
-            @open-mount-merchant="hudStore.setActiveM2Drawer(null); hudStore.setMountModalOpen(true)"
-            @close="hudStore.setActiveM2Drawer(null)"
+            @open-mount-merchant="hudStore.setActiveM2Drawer(null); hudStore.setMountModalOpen(true)" @guide-zone="controllers.selectGuidingTarget"
+            @guide-to-world-target="(z, pos) => m6Controller.guideToWorldTarget(z, pos)" @close="hudStore.setActiveM2Drawer(null)"
           />
         </KeepAlive>
       </SceneDesignCanvas>
@@ -636,8 +630,8 @@ onBeforeUnmount(() => {
           @start-escort="m6Controller.startEscortConvoy" @abandon-escort="m6Controller.abandonEscortConvoy"
           @close-relays="hudStore.setRelayModalOpen(false)" @close-npc-dialog="hudStore.setActiveNpcDialog(null)"
           @open-profession="m3Controller.openProfessionDrawer" @open-npc-service="m3Controller.openNpcService"
-          @npc-gift="m3Controller.handleNpcGift" @npc-dialogue-affinity="m3Controller.handleNpcDialogueAffinity" @npc-spar="m3Controller.handleNpcSpar"
-          @clear-toast="hudStore.setTravelToastKey(null)"
+          @npc-gift="m3Controller.handleNpcGift" @npc-dialogue-affinity="m3Controller.handleNpcDialogueAffinity" @npc-spar="m3Controller.handleNpcSpar" @npc-impart="m3Controller.handleNpcImpart"
+          @guide-zone="controllers.selectGuidingTarget" @guide-escort-road="(z, pos) => m6Controller.guideToWorldTarget(z, pos)" @clear-toast="hudStore.setTravelToastKey(null)"
         />
         <OfflineReportModal v-if="hudStore.offlineReport" :report="hudStore.offlineReport" @dismiss="hudStore.dismissOfflineReport()" />
         <SettingsDrawer :open="hudStore.settingsDrawerOpen" :in-world="true" @close="hudStore.setSettingsDrawerOpen(false)" @save-now="handleSaveNow" @return-to-title="requestReturnToTitle" @open-live-tuner="visualSync.openLiveTuner()" />

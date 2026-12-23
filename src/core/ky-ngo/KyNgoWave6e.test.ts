@@ -102,7 +102,7 @@ describe('Wave 6E: Vo Luong Son, Dong Phu Vo Luong Son & Ky Ngo #7 Lang Ba Vi Bo
     const portalToDp = vlsZone.portals.find((p) => p.targetZoneId === 'dong_phu_vo_luong_son')!
 
     expect(vlsZone.unlockStoryFlag).toBe('unlocked_vo_luong_son')
-    expect(dpZone.unlockStoryFlag).toBe('unlocked_vo_luong_son')
+    expect(dpZone.unlockStoryFlag).toBe('ky_ngo_7b_opened_cavern')
     expect(portalToVls.requiredStoryFlag).toBe('unlocked_vo_luong_son')
     expect(portalToDp.requiredStoryFlag).toBe('ky_ngo_7b_opened_cavern')
 

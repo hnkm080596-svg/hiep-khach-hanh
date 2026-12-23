@@ -172,9 +172,9 @@ export const LAC_DUONG_TOWN_DEF: WorldZoneDef = {
       "professionElement": "fire"
     },
     {
-      "npcId": "npc_ma_phu",
+      "npcId": "npc_lac_duong_ma_phu",
       "nameKey": "npc.dialogue.profiles.mount_merchant.name",
-      "role": "relay_station",
+      "role": "merchant",
       "position": {
         "x": 4065,
         "y": 1245

@@ -526,6 +526,7 @@ export class Ws3dHostInputController {
         this.opts.getAliveEnemyTargets?.(),
         decision.targetId,
         this.opts.getAutoAttackRangePx?.() ?? DEFAULT_AUTO_ENGAGE_RANGE_PX,
+        this.opts.getCoordMapper?.()?.pxPerMeterX,
       )
       if (engage.mode === 'approach') {
         this.lmbHoldMode = 'none'
@@ -628,6 +629,7 @@ export class Ws3dHostInputController {
     }
     if (event.code === 'KeyZ') { this.opts.onToggleRest ? this.opts.onToggleRest() : this.opts.onCommand({ kind: 'toggle_rest' }); return }
     if (event.code === 'KeyE') { this.opts.onContextInteract?.(); return }
+    if (event.code === 'KeyF') { this.opts.onGuidingWindPulse?.(); return }
     if (event.code === 'KeyG') { this.opts.onToggleAutoCombat?.(); return }
     if (event.code === 'KeyH') { this.opts.onToggleMount?.() }
   }

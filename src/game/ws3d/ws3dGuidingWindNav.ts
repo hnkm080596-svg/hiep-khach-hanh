@@ -105,12 +105,41 @@ function smoothWaypoints(
   return out
 }
 
-function popLowestF(open: Array<{ readonly idx: number; readonly f: number }>): number {
-  let bestPos = 0
-  for (let i = 1; i < open.length; i += 1) {
-    if (open[i]!.f < open[bestPos]!.f) bestPos = i
+function pushOpenMinHeap(heapIdx: number[], heapF: number[], idx: number, f: number): void {
+  let pos = heapIdx.length
+  heapIdx.push(idx)
+  heapF.push(f)
+  while (pos > 0) {
+    const parentPos = (pos - 1) >> 1
+    if (heapF[parentPos]! <= f) break
+    heapIdx[pos] = heapIdx[parentPos]!
+    heapF[pos] = heapF[parentPos]!
+    pos = parentPos
   }
-  return open.splice(bestPos, 1)[0]!.idx
+  heapIdx[pos] = idx
+  heapF[pos] = f
+}
+
+function popOpenMinHeap(heapIdx: number[], heapF: number[]): number {
+  const topIdx = heapIdx[0]!
+  const lastIdx = heapIdx.pop()!
+  const lastF = heapF.pop()!
+  const len = heapIdx.length
+  if (len === 0) return topIdx
+  let pos = 0
+  while (true) {
+    const left = (pos << 1) + 1
+    if (left >= len) break
+    const right = left + 1
+    const bestChild = right < len && heapF[right]! < heapF[left]! ? right : left
+    if (lastF <= heapF[bestChild]!) break
+    heapIdx[pos] = heapIdx[bestChild]!
+    heapF[pos] = heapF[bestChild]!
+    pos = bestChild
+  }
+  heapIdx[pos] = lastIdx
+  heapF[pos] = lastF
+  return topIdx
 }
 
 function reconstructAStarPath(
@@ -145,10 +174,12 @@ function runGridAStar(input: {
   const startIdx = startCell.gy * cols + startCell.gx
   const goalIdx = goalCell.gy * cols + goalCell.gx
   gScore[startIdx] = 0
-  const open: Array<{ readonly idx: number; readonly f: number }> = [{ idx: startIdx, f: 0 }]
+  const openIdx: number[] = []
+  const openF: number[] = []
+  pushOpenMinHeap(openIdx, openF, startIdx, 0)
   let expansions = 0
-  while (open.length > 0 && expansions < MAX_ASTAR_EXPANSIONS) {
-    const cur = popLowestF(open)
+  while (openIdx.length > 0 && expansions < MAX_ASTAR_EXPANSIONS) {
+    const cur = popOpenMinHeap(openIdx, openF)
     if (cur === goalIdx) return reconstructAStarPath(goalIdx, cols, cellPx, parent)
     if (closed[cur] === 1) continue
     closed[cur] = 1
@@ -166,7 +197,7 @@ function runGridAStar(input: {
       if (tentativeG < gScore[nIdx]!) {
         parent[nIdx] = cur
         gScore[nIdx] = tentativeG
-        open.push({ idx: nIdx, f: tentativeG + Math.hypot(goalCell.gx - nx, goalCell.gy - ny) })
+        pushOpenMinHeap(openIdx, openF, nIdx, tentativeG + Math.hypot(goalCell.gx - nx, goalCell.gy - ny))
       }
     }
   }

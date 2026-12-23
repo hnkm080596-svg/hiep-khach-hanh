@@ -339,7 +339,9 @@ export function createWorldM3Controller(deps: {
       return
     }
     if (outcome.kind === 'open_profession_master') {
-      openProfessionDrawer()
+      if (outcome.professionElement === 'earth') openEscortAgencyModal()
+      else if (outcome.professionElement && outcome.professionElement !== 'metal') openDrawerExclusive('merchant')
+      else openProfessionDrawer()
       return
     }
     if (outcome.kind === 'enter_breakthrough_gate') {

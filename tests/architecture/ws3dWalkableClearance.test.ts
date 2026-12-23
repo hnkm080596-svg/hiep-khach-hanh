@@ -150,11 +150,12 @@ describe('architecture: WS 3D v2 multi-tier walkable clearance, stairs, bridges,
       }
 
       for (const npc of zone.npcPlacements ?? []) {
-        if (['npc_ma_phu', 'npc_tong_tieu_dau', 'npc_gia_hung_breakthrough_gate'].includes(npc.npcId)) {
+        const isMaPhuNpc = npc.npcId === 'npc_ma_phu' || npc.npcId.endsWith('_ma_phu')
+        if (isMaPhuNpc || ['npc_tong_tieu_dau', 'npc_gia_hung_breakthrough_gate'].includes(npc.npcId)) {
           const nw = mapper.coreToWorldXZ(npc.position.x, npc.position.y)
           expect(hf.isWalkable(nw.wx, nw.wz), `${route.slug} npc ${npc.npcId} heightfield walkable`).toBe(true)
           expect(isZonePointBlocked(zone, npc.position.x, npc.position.y, 24), `${route.slug} npc ${npc.npcId} >=24px bundle clearance`).toBe(false)
-          if (npc.npcId === 'npc_ma_phu') {
+          if (isMaPhuNpc) {
             for (const relay of zone.relayStations) {
               const rw = mapper.coreToWorldXZ(relay.position.x, relay.position.y)
               expect(

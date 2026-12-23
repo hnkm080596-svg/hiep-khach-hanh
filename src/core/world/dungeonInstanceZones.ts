@@ -177,9 +177,24 @@ function buildDungeonInstanceSpec(input: DungeonInstanceBlueprintInput): Dungeon
     npcPlacements: [],
     islandSpots: [],
   }
+  const excludedIds = input.excludedStaticActorIds ?? []
+  const filteredObstacles =
+    excludedIds.length > 0
+      ? input.baseGroundManifest.walkableObstacles.filter(
+          (obs) =>
+            !excludedIds.some(
+              (actorId) =>
+                obs.id === actorId ||
+                obs.id === `obs_${actorId}` ||
+                obs.id.startsWith(`${actorId}_`) ||
+                obs.id.startsWith(`obs_${actorId}_`),
+            ),
+        )
+      : input.baseGroundManifest.walkableObstacles
   const groundManifest: WorldZoneGroundManifestDef = {
     ...input.baseGroundManifest,
     zoneId: input.dungeonId,
+    walkableObstacles: filteredObstacles,
   }
   return {
     dungeonId: input.dungeonId,

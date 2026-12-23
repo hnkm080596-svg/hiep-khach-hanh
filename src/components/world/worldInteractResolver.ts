@@ -3,7 +3,8 @@ import type { WorldPoint } from '@/core/foundation/spatial25d'
 import { getKyNgoStepDef } from '@/core/ky-ngo/KyNgoCatalog'
 import { decodeKyNgoEncounterTargetId } from '@/core/ky-ngo/KyNgoContracts'
 import type { WorldZoneDef } from '@/core/world/WorldMapContract'
-import { isZoneUnlockedByStoryFlags } from '@/core/world/WorldTravelSystem'
+import type { SessionCoordinator } from '@/core/orchestration/SessionCoordinator'
+import { hasBoatHarbor, isZoneUnlockedByStoryFlags, resolveZoneBoatDockPoint } from '@/core/world/WorldTravelSystem'
 import { getWorldZone } from '@/core/world/WorldZoneRegistry'
 import type { ActiveWorldEncounterSpot } from '@/core/world/WorldScheduleSystem'
 import { DU_TIEN_DAO_BOAT_DOCK_POSITION } from '@/data/maps/duTienDaoZoneManifest'
@@ -96,6 +97,11 @@ function resolveBoatDockCandidate(
     const pos = boatPortal ? { x: boatPortal.x, y: boatPortal.y } : { x: 2208, y: 1460 }
     return { id: 'gia_hung_boat_dock', position: pos, radiusPx: 130 }
   }
+  if (zone.id === 'sect_dao_hoa_dao') {
+    const boatPortal = zone.portals.find((p) => p.portalVisualStyle === 'boat')
+    const pos = boatPortal ? { x: boatPortal.x, y: boatPortal.y } : { x: 955, y: 1728 }
+    return { id: 'dao_hoa_dao_boat_dock', position: pos, radiusPx: 130 }
+  }
   if (zone.id === 'dao_hiep_khach') {
     const boatPortal = zone.portals.find((p) => p.portalVisualStyle === 'boat')
     const pos = boatPortal ? { x: boatPortal.x, y: boatPortal.y } : { x: 2898, y: 2430 }
@@ -120,7 +126,9 @@ export function resolveNearestWorldInteractable(input: {
   for (const relay of zone.relayStations) {
     best = considerCandidate(best, playerPos, relay.position, 180, 'relay', relay.id)
   }
+  const boatDockCandidate = resolveBoatDockCandidate(zone)
   for (const portal of zone.portals) {
+    if (boatDockCandidate && portal.portalVisualStyle === 'boat') continue
     if (portal.requiredStoryFlag && !storyFlags?.[portal.requiredStoryFlag]) continue
     const targetZone = getWorldZone(portal.targetZoneId)
     if (targetZone && !isZoneUnlockedByStoryFlags(targetZone, storyFlags)) continue
@@ -138,7 +146,6 @@ export function resolveNearestWorldInteractable(input: {
   for (const shrine of getIncenseShrinesForZone(zone.id)) {
     best = considerCandidate(best, playerPos, shrine.position, Math.min(180, Math.max(120, shrine.interactRadiusPx)), 'incenseShrine', shrine.shrineId)
   }
-  const boatDockCandidate = resolveBoatDockCandidate(zone)
   if (boatDockCandidate) {
     best = considerCandidate(best, playerPos, boatDockCandidate.position, boatDockCandidate.radiusPx, 'boat', boatDockCandidate.id)
   }
@@ -166,6 +173,55 @@ export function resolveDefaultGuidingPoint(
   if (bestPortal) return { zoneId: bestPortal.targetZoneId, point: bestPortal.point }
   const firstRelay = zone.relayStations[0]
   return firstRelay ? { zoneId: null, point: { ...firstRelay.position } } : { zoneId: null, point: null }
+}
+
+
+function resolveSameZoneGuidingPoint(
+  coord: SessionCoordinator,
+  curZone: WorldZoneDef,
+  targetZoneId: string,
+  targetNpcId: string | null,
+  explicitPoint: WorldPoint | null,
+): WorldPoint | null {
+  if (explicitPoint) return { x: explicitPoint.x, y: explicitPoint.y }
+  if (targetNpcId) {
+    const npc = curZone.npcPlacements?.find((n) => n.npcId === targetNpcId)
+    return npc ? { x: npc.position.x, y: npc.position.y } : null
+  }
+  const kySpawn = coord.getKyNgoSnapshot().activeSpawn
+  return kySpawn && kySpawn.zoneId === targetZoneId ? { x: kySpawn.position.x, y: kySpawn.position.y } : null
+}
+
+function resolveRouteHopPoint(curZone: WorldZoneDef, nextPortalId: string | null, directRelayId: string | null): WorldPoint | null {
+  if (nextPortalId) {
+    const portal = curZone.portals.find((p) => p.id === nextPortalId)
+    if (portal) return { x: portal.x, y: portal.y }
+    if (hasBoatHarbor(curZone.id)) return resolveZoneBoatDockPoint(curZone)
+  }
+  if (directRelayId && curZone.relayStations[0]) {
+    return { x: curZone.relayStations[0].position.x, y: curZone.relayStations[0].position.y }
+  }
+  return null
+}
+
+export function resolveCrossZoneGuidingPoint(input: {
+  readonly coord: SessionCoordinator
+  readonly targetZoneId: string
+  readonly targetNpcId?: string | null
+  readonly explicitPoint?: WorldPoint | null
+}): WorldPoint | null {
+  const { coord, targetZoneId, targetNpcId = null, explicitPoint = null } = input
+  const snap = coord.getSnapshot()
+  const curZone = coord.getResolvedWorldZone(snap.zoneId)
+  if (!curZone) return null
+  if (snap.zoneId === targetZoneId) {
+    return resolveSameZoneGuidingPoint(coord, curZone, targetZoneId, targetNpcId, explicitPoint)
+  }
+  const route = coord.getZoneGuidanceRoute(targetZoneId)
+  if (!route.found) return null
+  const hop = resolveRouteHopPoint(curZone, route.nextPortalId, route.directRelayId)
+  if (hop) return hop
+  return resolveDefaultGuidingPoint(curZone, { x: snap.player.x, y: snap.player.y }, coord.getDetachedSlices().world.storyFlags).point
 }
 
 export interface WorldResourceNodeLabel {

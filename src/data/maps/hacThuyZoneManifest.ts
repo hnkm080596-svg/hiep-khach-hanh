@@ -138,9 +138,9 @@ export const HAC_THUY_TOWN_DEF: WorldZoneDef = {
       dialogKey: 'npc.hac_thuy_beggar_intel.dialog',
     },
     {
-      npcId: 'npc_ma_phu',
+      npcId: 'npc_hac_thuy_ma_phu',
       nameKey: 'npc.dialogue.profiles.mount_merchant.name',
-      role: 'relay_station',
+      role: 'merchant',
       position: { x: 455, y: 1680 },
       interactRadiusPx: 110,
       dialogKey: 'npc.dialogue.profiles.mount_merchant.nodes.root',

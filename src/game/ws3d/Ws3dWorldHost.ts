@@ -237,7 +237,7 @@ export class Ws3dWorldHost {
       onClickResourceNode: options.onClickResourceNode,
       onClickEncounterSpot: options.onClickEncounterSpot,
       onClickIncenseShrine: (id) => { invokeZoneClick(options.onClickIncenseShrine, id) },
-      onContextInteract: options.onContextInteract,
+      onContextInteract: options.onContextInteract, onGuidingWindPulse: () => { if (options.onGuidingWindPulse) options.onGuidingWindPulse(); else this.triggerGuidingWindPulse() },
       onToggleAutoCombat: options.onToggleAutoCombat, onToggleMount: options.onToggleMount, onCycleTarget: options.onCycleTarget,
       onToggleRest: () => this.dispatchCommand({ kind: 'toggle_rest' }),
     })

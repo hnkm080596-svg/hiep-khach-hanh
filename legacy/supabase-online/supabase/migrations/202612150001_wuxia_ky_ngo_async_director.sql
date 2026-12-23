@@ -537,8 +537,8 @@ AS $$
       'any', 'grandmaster', 0, 80, NULL,
       ARRAY['dong_phu_vo_luong_son'],
       '{"dong_phu_vo_luong_son":{"x":1932,"y":656}}'::jsonb,
-      '{"kn_08c_trigger_sat_tran":{"kind":"secret","requiresMinigame":true,"chainedFallbackNarrativeKey":"kyNgo.steps.kn_08c.outcomeNoPredecessor","chainedFallbackSfxIds":["sfx_climax_taiji_chime","uise_common_reward01"],"successSfxIds":["btse_levelup01"],"lowWuXingNarrativeKey":"kyNgo.steps.kn_08c.outcomeLowWuXing","lowWuXingClueKey":"kyNgo.steps.kn_08c.clueWuXing","lowWuXingReward":{"insight":640,"materials":{"thien_son_tuyet_lien":3,"ngu_hanh_tinh_hoa":3}},"lowWuXingSfxIds":["uise_common_reward01"],"minigameFail":{"status":"combat_failed","narrativeKey":"kyNgo.steps.kn_08c.outcomeSatTranFail","sfxIds":["uise_common_cancel01"]}},"kn_08c_step_away":{"kind":"normal","suppressReward":true,"narrativeKey":"kyNgo.steps.kn_08c.outcomeStepAway","sfxIds":["uise_common_cancel01"]}}'::jsonb,
-      '{"silver":320,"materials":{"thien_son_tuyet_lien":2,"ngu_hanh_tinh_hoa":2}}'::jsonb,
+      '{"kn_08c_trigger_sat_tran":{"kind":"secret","requiresMinigame":true,"chainedFallbackNarrativeKey":"kyNgo.steps.kn_08c.outcomeNoPredecessor","chainedFallbackSfxIds":["sfx_climax_taiji_chime","uise_common_reward01"],"successSfxIds":["btse_levelup01"],"lowWuXingNarrativeKey":"kyNgo.steps.kn_08c.outcomeLowWuXing","lowWuXingClueKey":"kyNgo.steps.kn_08c.clueWuXing","lowWuXingReward":{"insight":640,"materials":{"thien_son_tuyet_lien":3,"linh_chi":3}},"lowWuXingSfxIds":["uise_common_reward01"],"minigameFail":{"status":"combat_failed","narrativeKey":"kyNgo.steps.kn_08c.outcomeSatTranFail","sfxIds":["uise_common_cancel01"]}},"kn_08c_step_away":{"kind":"normal","suppressReward":true,"narrativeKey":"kyNgo.steps.kn_08c.outcomeStepAway","sfxIds":["uise_common_cancel01"]}}'::jsonb,
+      '{"silver":320,"materials":{"thien_son_tuyet_lien":2,"linh_chi":2}}'::jsonb,
       '{"silver":640,"insight":800}'::jsonb
     ),
     (

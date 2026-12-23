@@ -100,9 +100,9 @@ describe('M9 UX UI: 0-Tab Son Ha Do World Map and Combat Defeat Telemetry Card',
     await nextTick()
     expect(relayModal.host.querySelector('[data-testid="map-node-popover"]')).not.toBeNull()
     controllers.selectGuidingTarget('town_gia_hung')
-    expect(hudStore.guidedZoneId).toBeNull()
+    expect(hudStore.guidedZoneId).toBe('town_gia_hung')
     expect(dispatchSpy).not.toHaveBeenCalled()
-    expect(setWindSpy).toHaveBeenLastCalledWith(null)
+    expect(setWindSpy).toHaveBeenLastCalledWith({ x: 757, y: 1787 })
 
     ;(relayModal.host.querySelector('[data-testid="btn-confirm-map-travel"]') as HTMLButtonElement).click()
     expect(teleportedZones).toEqual(['town_gia_hung'])

@@ -81,9 +81,9 @@ export const GIA_HUNG_TOWN_DEF: WorldZoneDef = {
       dialogKey: 'npc.gia_hung_merchant.dialog',
     },
     {
-      npcId: 'npc_ma_phu',
+      npcId: 'npc_gia_hung_ma_phu',
       nameKey: 'npc.dialogue.profiles.mount_merchant.name',
-      role: 'relay_station',
+      role: 'merchant',
       position: { x: 575, y: 1064 },
       interactRadiusPx: 110,
       dialogKey: 'npc.dialogue.profiles.mount_merchant.nodes.root',

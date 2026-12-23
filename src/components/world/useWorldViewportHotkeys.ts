@@ -37,6 +37,7 @@ export interface WorldViewportHotkeyDeps {
   readonly openRelayModal: () => void
   readonly openBoatMapModal?: () => void
   readonly selectGuidingTarget: (zoneId: string | null) => void
+  readonly pulseGuidingWind?: () => boolean
   readonly harvestResourceNode: (nodeId: string) => { readonly ok: boolean }
   readonly triggerQuickConsumableSlot?: (slotIndex: number) => void
   readonly isOverworldFishingOpen?: () => boolean
@@ -121,7 +122,7 @@ export function createWorldViewportInputHandlers(deps: WorldViewportHotkeyDeps) 
       zone: zone ?? null,
       resourceNodes: deps.hudStore.m4Snapshot?.zoneResourceNodes,
       encounterSpots,
-      storyFlags: deps.hudStore.storyFlags,
+      storyFlags: coordinator.getDetachedSlices().world.storyFlags,
     })
     if (!hit) {
       deps.toastStore.pushToast({ key: 'world.errors.noInteractableInRange', tone: 'info' })
@@ -138,7 +139,11 @@ export function createWorldViewportInputHandlers(deps: WorldViewportHotkeyDeps) 
   }
 
   function handleGuidingWindPulse(): void {
-    // Guiding wind disabled under A2 zero-handholding.
+    if (deps.pulseGuidingWind) {
+      deps.pulseGuidingWind()
+      return
+    }
+    deps.getPhaserHost()?.triggerGuidingWindPulse?.()
   }
 
   function handleToggleCollisionDebug(): void {
