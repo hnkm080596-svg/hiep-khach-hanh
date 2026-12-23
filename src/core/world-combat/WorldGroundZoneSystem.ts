@@ -87,6 +87,16 @@ export class WorldGroundZoneSystem {
     return this.zones.length
   }
 
+  clearZonesByOwnerId(ownerId: string): void {
+    if (!ownerId || this.zones.length === 0) return
+    this.zones = this.zones.filter((z) => z.ownerId !== ownerId)
+  }
+
+  clearZonesByOwnerIds(ownerIds: ReadonlySet<string>): void {
+    if (ownerIds.size === 0 || this.zones.length === 0) return
+    this.zones = this.zones.filter((z) => !ownerIds.has(z.ownerId))
+  }
+
   spawnZone(input: {
     readonly ownerId: string
     readonly skill: CombatSkillDef
@@ -198,6 +208,38 @@ export class WorldGroundZoneSystem {
     }))
   }
 
+  private emitZoneTickBurstVfx(
+    zone: ActiveWorldGroundZone,
+    casterPos: WorldPoint,
+    nextSeq?: () => number,
+    pushVfx?: (ev: SkillVfxEvent) => void,
+  ): void {
+    const burstKind = zone.spec.tickBurstKind
+    if (!burstKind || !pushVfx || !nextSeq) return
+    const seq = nextSeq()
+    pushVfx({
+      id: `vfx_gz_tick_${seq}`,
+      seq,
+      kind: 'skill_burst',
+      burstKind,
+      vfxPackId: zone.stage.vfx.vfxPackId ?? 'vfx_wuxing_burst',
+      x: zone.center.x,
+      y: zone.center.y,
+      fromX: casterPos.x,
+      fromY: casterPos.y,
+      rotationRad: 0,
+      radiusPx: zone.spec.radiusPx,
+      worldScale: zone.stage.vfx.worldScale,
+      anchorPlane: 'ground_25d',
+      verticalOffsetPx: 0,
+      element: zone.skill.element,
+      amount: zone.tickIndex,
+      delayMs: 0,
+      ttlMs: 560,
+      ...(zone.stage.vfx.vfx3d ? { vfx3d: { ...zone.stage.vfx.vfx3d, presetId: burstKind } } : {}),
+    })
+  }
+
   private executeZonePulse(input: {
     readonly zone: ActiveWorldGroundZone
     readonly collisionWorld: WorldCollisionWorld
@@ -214,30 +256,10 @@ export class WorldGroundZoneSystem {
     const { zone, collisionWorld, casterPos, casterEntity, enemies, vitals, timedStatuses, combatContext, onZoneHitEnemy } = input
     const { spec } = zone
 
-    if (spec.tickBurstKind && input.pushVfx && input.nextSeq) {
-      const seq = input.nextSeq()
-      input.pushVfx({
-        id: `vfx_gz_tick_${seq}`,
-        seq,
-        kind: 'skill_burst',
-        burstKind: spec.tickBurstKind,
-        vfxPackId: zone.stage.vfx.vfxPackId ?? 'vfx_wuxing_burst',
-        x: zone.center.x,
-        y: zone.center.y,
-        fromX: casterPos.x,
-        fromY: casterPos.y,
-        rotationRad: 0,
-        radiusPx: spec.radiusPx,
-        worldScale: zone.stage.vfx.worldScale,
-        anchorPlane: 'ground_25d',
-        verticalOffsetPx: 0,
-        element: zone.skill.element,
-        amount: zone.tickIndex,
-        delayMs: 0,
-        ttlMs: 560,
-        ...(zone.stage.vfx.vfx3d ? { vfx3d: { ...zone.stage.vfx.vfx3d, presetId: spec.tickBurstKind } } : {}),
-      })
-    }
+    // Hostile visual ground rings are driven against the player by WorldCombatActivityBridge.hostileZones.
+    if (spec.zoneVisualId === 'enemy_poison_zone' || zone.ownerId !== casterEntity.id) return
+
+    this.emitZoneTickBurstVfx(zone, casterPos, input.nextSeq, input.pushVfx)
 
     const applySeal = zone.tickIndex % spec.applySealEveryNTicks === 0
     const targets = collisionWorld.queryActorsInCircle(zone.center, spec.radiusPx, enemies)

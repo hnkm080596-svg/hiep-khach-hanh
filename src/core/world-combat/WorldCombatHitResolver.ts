@@ -510,7 +510,7 @@ export class WorldCombatHitResolver {
       const damageTaken = outcome.hpDamage + outcome.wardAbsorbed + outcome.externalWardAbsorbed + outcome.earthArmorAbsorbed
       this.ports.defeatTelemetry?.recordDamageTaken({ sourceId: proj.originOwnerId, sourceSkillId, damageTaken, isTelegraph: false, dodged: false, timestampMs: nowMs })
       triggerXinfaPlayerDamagedWorldEffects({
-        runtime: this.getXinfaRuntime(), activePassiveIds: input.activePassives, player, allEnemies: enemies,
+        runtime: this.getXinfaRuntime(), activePassiveIds: input.activePassives, player, allEnemies: enemies, pxPerMeter: this.ports.getPxPerMeter?.(),
         totalWardBefore: input.totalWardBefore, wasParry: false, playerGenGu: input.playerAssembled.genGu, damageTaken, isHeavyHit: input.isTelegraphHit, manaShieldAbsorbed: outcome.manaShieldAbsorbed,
         vitals: this.ports.hitPipeline.vitals, timedStatuses: this.ports.timedStatuses,
         minTargetHp: this.ports.timedStatuses?.getCasterNonLethalFloorHp(player.id) ?? 0, nextSeq: this.ports.nextSeq, pushVfx: this.ports.pushVfx,
@@ -586,6 +586,7 @@ export class WorldCombatHitResolver {
         aimAngleRad: input.aimAngleRad, dashOrigin: input.dashOrigin, wasWindup: input.isWindupCounter,
         minTargetHp: input.minTargetHp, vitals: this.ports.hitPipeline.vitals, timedStatuses: this.ports.timedStatuses,
         reduceAgileCooldown: (sec) => this.ports.reduceAgileCooldown?.(sec), nextSeq: this.ports.nextSeq, pushVfx: this.ports.pushVfx,
+        applyDelegatedAuxDamage: (enemy, dmg) => this.routeDelegatedDamage(enemy, dmg, input.nowMs, input.minTargetHp, player.id),
       })
     }
     this.ports.m2Hook?.onPlayerHit({ player, target, isCrit: outcome.critical, nowMs: input.nowMs, damageElement: skill.element, hpDamage: outcome.hpDamage })
@@ -609,7 +610,7 @@ export class WorldCombatHitResolver {
     const wardBrokeNow = input.totalWardBefore > 0 && totalWardAfter <= 0
     this.ports.m2Hook?.onPlayerDamaged({ player, enemy, damageTaken, hpDamage: outcome.hpDamage, wardAbsorbed: totalWardAbsorbed, wardBrokeNow })
     triggerXinfaPlayerDamagedWorldEffects({
-      runtime: this.getXinfaRuntime(), activePassiveIds: this.ports.getV3AutoActivePassiveIds?.(), player, allEnemies,
+      runtime: this.getXinfaRuntime(), activePassiveIds: this.ports.getV3AutoActivePassiveIds?.(), player, allEnemies, pxPerMeter: this.ports.getPxPerMeter?.(),
       wardBrokeNow, wasParry: false, playerGenGu: input.playerAssembled?.genGu ?? 20, damageTaken, isHeavyHit: input.isTelegraphHit, manaShieldAbsorbed: outcome.manaShieldAbsorbed,
       vitals: this.ports.hitPipeline.vitals, timedStatuses: this.ports.timedStatuses,
       minTargetHp: this.ports.timedStatuses?.getCasterNonLethalFloorHp(player.id) ?? 0, nextSeq: this.ports.nextSeq, pushVfx: this.ports.pushVfx,

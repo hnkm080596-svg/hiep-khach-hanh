@@ -226,6 +226,8 @@ export interface VitalHitResolutionInput {
   readonly reduceAgileCooldown: (sec: number) => void
   readonly nextSeq: () => number
   readonly pushVfx: (ev: SkillVfxEvent) => void
+  readonly applyDelegatedAuxDamage?: (enemy: WorldEnemyActor, damage: number) => number | void
+  readonly onExtraEnemyDamaged?: (enemy: WorldEnemyActor) => void
 }
 
 export class WorldDirectionalVitalTracker {
@@ -320,25 +322,40 @@ export class WorldDirectionalVitalTracker {
     return true
   }
 
+  private resolveVitalBonusStrike(
+    vitalAttacker: AssembledUnitStats,
+    skillId: string,
+    powerMultiplier: number,
+    hitPrefix: string,
+    input: VitalHitResolutionInput,
+  ): number {
+    const { player, target, vitals, nextSeq } = input
+    const useDelegate = Boolean(input.applyDelegatedAuxDamage)
+    const outcome = resolveWuxiaAuxBonusHit({
+      attacker: vitalAttacker,
+      attackerEntity: player.combatEntity,
+      targetEntity: target.combatEntity,
+      targetElement: target.spawnSpec.element,
+      hitGroupId: `${hitPrefix}_${nextSeq()}`,
+      element: 'earth',
+      skillId,
+      powerMultiplier,
+      minTargetHp: input.minTargetHp,
+      skipVitalsApply: useDelegate,
+      vitals,
+    })
+    const delegated = useDelegate && outcome.finalDamage > 0 ? input.applyDelegatedAuxDamage!(target, outcome.finalDamage) : undefined
+    input.onExtraEnemyDamaged?.(target)
+    return typeof delegated === 'number' ? delegated : outcome.hpDamage
+  }
+
   private applyVitalPopPayoff(
     st: EnemyDirectionalVitalState, q: number, spec: SkillPassiveDirectionalVitalSpec, input: VitalHitResolutionInput,
   ): void {
     const { player, target, vitals, timedStatuses, pushVfx, nextSeq } = input
     st.vitalMask &= ~(1 << q)
     const vitalAttacker = input.attackerStats ?? buildEntityAssembledStatsFromResolved(player.combatEntity, 'earth')
-    const vitalOutcome = resolveWuxiaAuxBonusHit({
-      attacker: vitalAttacker,
-      attackerEntity: player.combatEntity,
-      targetEntity: target.combatEntity,
-      targetElement: target.spawnSpec.element,
-      hitGroupId: `hg_vital_${nextSeq()}`,
-      element: 'earth',
-      skillId: spec.debuffId,
-      powerMultiplier: Math.max(0.1, spec.vitalBonusMightMultiplier),
-      minTargetHp: input.minTargetHp,
-      vitals,
-    })
-    const vitalDmg = vitalOutcome.hpDamage
+    const vitalDmg = this.resolveVitalBonusStrike(vitalAttacker, spec.debuffId, Math.max(0.1, spec.vitalBonusMightMultiplier), 'hg_vital', input)
 
     const baseWard = Math.round(player.combatEntity.maxHp * spec.wardRefillMaxHpFraction)
     const wardAmt = input.wasWindup ? baseWard * 2 : baseWard
@@ -371,21 +388,9 @@ export class WorldDirectionalVitalTracker {
       return
     }
     if (st.vitalMask === 0) {
-      const detOutcome = target.combatEntity.alive
-        ? resolveWuxiaAuxBonusHit({
-            attacker: vitalAttacker,
-            attackerEntity: player.combatEntity,
-            targetEntity: target.combatEntity,
-            targetElement: target.spawnSpec.element,
-            hitGroupId: `hg_vital_det_${nextSeq()}`,
-            element: 'earth',
-            skillId: `${spec.debuffId}_detonate`,
-            powerMultiplier: Math.max(0.2, spec.grandArrayBonusMightMultiplier),
-            minTargetHp: input.minTargetHp,
-            vitals,
-          })
-        : null
-      const detDmg = detOutcome?.hpDamage ?? 0
+      const detDmg = target.combatEntity.alive
+        ? this.resolveVitalBonusStrike(vitalAttacker, `${spec.debuffId}_detonate`, Math.max(0.2, spec.grandArrayBonusMightMultiplier), 'hg_vital_det', input)
+        : 0
       const detSeq = nextSeq()
       pushVfx({
         id: `vfx_vital_detonate_${detSeq}`, seq: detSeq, kind: 'skill_burst', burstKind: spec.grandArrayDetonateBurstKind, vfxPackId: 'vfx_wuxing_burst',

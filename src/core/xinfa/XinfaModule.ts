@@ -320,13 +320,17 @@ const XINFA_ACTION_HANDLERS: Readonly<Record<string, XinfaActionHandler>> = {
       },
     }
   },
-  equip_skill: (state, payload, ctx, sectRegistry) =>
-    equipSkillToSlot(
+  equip_skill: (state, payload, ctx, sectRegistry) => {
+    const betrayedSectIds = Array.isArray(payload?.betrayedSectIds)
+      ? payload.betrayedSectIds.filter((x): x is string => typeof x === 'string')
+      : undefined
+    return equipSkillToSlot(
       state,
       payload?.slotKey as SkillSlotKey,
       payload?.skillId === null ? null : String(payload?.skillId ?? ''),
-      { activeSectId: resolveEffectiveAffiliation(payload, ctx), sectRegistry },
-    ),
+      { activeSectId: resolveEffectiveAffiliation(payload, ctx), betrayedSectIds, sectRegistry },
+    )
+  },
   sync_external_unlocks: (state, payload, ctx, sectRegistry) => {
     applyExternalSkillAndPassiveSync(state, payload, sectRegistry, resolveEffectiveAffiliation(payload, ctx))
     return { ok: true }

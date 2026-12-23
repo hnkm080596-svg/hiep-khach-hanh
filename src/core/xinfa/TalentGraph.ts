@@ -324,14 +324,30 @@ export function resetScrollGraph(input: {
   if (!scroll) return { ok: false, reason: 'unknown_scroll' }
 
   const graph = input.state.scrollGraphsById[input.scrollId]
-  if (!hasScrollGraphInvestment(graph) && !input.allowEmptyCompletedGraph) {
+  const hasActiveJobs = input.state.activeLearningJobs.some((j) => j.scrollId === input.scrollId)
+  if (!hasScrollGraphInvestment(graph) && !hasActiveJobs && !input.allowEmptyCompletedGraph) {
     return { ok: false, reason: 'scroll_graph_already_empty' }
   }
 
-  const refundedInsight = graph ? Math.floor(Math.max(0, graph.netPaidInsight) * TAN_CONG_REFUND_RATIO) : 0
-  const refundedCombatExp = graph
-    ? Math.floor(Math.max(0, graph.netPaidCombatExp ?? 0) * TAN_CONG_REFUND_RATIO)
-    : 0
+  let cancelledInsight = 0
+  let cancelledCombatExp = 0
+  if (hasActiveJobs) {
+    const keptJobs = []
+    for (const job of input.state.activeLearningJobs) {
+      if (job.scrollId === input.scrollId) {
+        cancelledInsight += Math.floor(Math.max(0, job.paidInsight) * TAN_CONG_REFUND_RATIO)
+        cancelledCombatExp += Math.floor(Math.max(0, job.paidCombatExp ?? 0) * TAN_CONG_REFUND_RATIO)
+      } else {
+        keptJobs.push(job)
+      }
+    }
+    input.state.activeLearningJobs = keptJobs
+  }
+  const refundedInsight =
+    cancelledInsight + (graph ? Math.floor(Math.max(0, graph.netPaidInsight) * TAN_CONG_REFUND_RATIO) : 0)
+  const refundedCombatExp =
+    cancelledCombatExp +
+    (graph ? Math.floor(Math.max(0, graph.netPaidCombatExp ?? 0) * TAN_CONG_REFUND_RATIO) : 0)
   if (graph) {
     graph.nodeLevels = {}
     graph.netPaidInsight = 0

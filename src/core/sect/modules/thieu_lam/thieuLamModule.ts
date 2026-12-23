@@ -408,12 +408,13 @@ export const thieuLamModule: MartialSectModule<ShaolinPersistedState> = {
     },
     offlineSettlementHook: {
       onOfflineChuThienSettled(offlineSeconds, state, ctx) {
+        if (!Number.isFinite(offlineSeconds) || offlineSeconds <= 0 || !state || typeof state !== 'object') return
         const s = state as unknown as ShaolinPersistedState
-        if (s.penanceRemainingSeconds > 0) {
+        if (typeof s.penanceRemainingSeconds === 'number' && Number.isFinite(s.penanceRemainingSeconds) && s.penanceRemainingSeconds > 0) {
           s.penanceRemainingSeconds = Math.max(0, s.penanceRemainingSeconds - offlineSeconds)
           if (s.penanceRemainingSeconds === 0) s.tangKinhCacFrozen = false
         }
-        if (s.branch === 'xuat_gia') {
+        if (s.branch === 'xuat_gia' && typeof s.phatPhapPoints === 'number' && Number.isFinite(s.phatPhapPoints)) {
           const rankFloor =
             (ctx?.rankId ? RANK_FLOOR_PHAT_PHAP[ctx.rankId] : undefined) ??
             RANK_FLOOR_PHAT_PHAP.tl_sa_di ??

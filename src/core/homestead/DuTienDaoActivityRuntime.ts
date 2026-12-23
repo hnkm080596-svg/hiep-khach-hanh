@@ -286,6 +286,7 @@ export function executeStartIslandActivity(
       isTrainingDrillAtCap({
         drillId: spot.linkedTrainingDrillId,
         targetWeaponKey,
+        realmId: stats.realmId,
         baseStats: stats.layer0BaseStats,
         weaponMasteries: stats.layer0WeaponMasteries,
       })

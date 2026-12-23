@@ -12,7 +12,7 @@ import { elementToPianxiang, qualificationToWeaponMasteryKey, skillSlotIdToSlotK
 import type { CastableSkillDescriptor } from '../combat/WeaponCastValidator'
 import { buildV3OwnerUiContracts, type V3OwnerUiContractsBundle } from '../contracts/v3UiContracts'
 import { collectSessionLiveBuffContributions } from './SessionLiveBuffAssembler'
-import { buildSkillNodeLevelMap, resolveV3MartialSkill } from '../xinfa/V3SkillAndPassiveRegistry'
+import { buildCombinedSharedPassivesMap, buildSkillNodeLevelMap, resolveV3MartialSkill } from '../xinfa/V3SkillAndPassiveRegistry'
 import {
   type SkillSlotKey,
   type XinfaPersistedState,
@@ -88,7 +88,8 @@ export function syncSessionMetaToKernel(kernel: GameKernel, slices: SaveV1Slices
   const bodyState = kernel.getDetachedSlice<BodyChaptersV3State>(BODY_MERIDIANS_MODULE_ID) ?? slices.bodyChaptersV3
   const xinfaState = kernel.getDetachedSlice<XinfaPersistedState>(XINFA_MODULE_ID) ?? slices.xinfaV3
   const basePrevRealm = slices.player.realmRecalibratedV35 ? slices.player.realmId : 'postnatal'
-  const autoRealm = resolveAutomaticRealmTitle(prevStats ?? slices.unitStatsV3, bodyState, xinfaState, basePrevRealm)
+  const sharedMap = buildCombinedSharedPassivesMap(createDefaultMartialSectRegistry())
+  const autoRealm = resolveAutomaticRealmTitle(prevStats ?? slices.unitStatsV3, bodyState, xinfaState, basePrevRealm, sharedMap)
   slices.player.realmId = autoRealm
   slices.player.realmRecalibratedV35 = true
   const playerIns = Math.max(0, Math.floor(slices.player.insightCurrent))
@@ -160,7 +161,7 @@ export function syncKernelToSlices(kernel: GameKernel, slices: SaveV1SlicesBundl
     }
   }
   if (slices.resourcePools) {
-    const selfStats = computeSelfCultivatedBaseStats(slices.unitStatsV3, slices.bodyChaptersV3, slices.xinfaV3)
+    const selfStats = computeSelfCultivatedBaseStats(slices.unitStatsV3, slices.bodyChaptersV3, slices.xinfaV3, buildCombinedSharedPassivesMap(createDefaultMartialSectRegistry()))
     slices.player.staminaMax = getResourcePoolMax('combatStamina', selfStats.genGu)
     slices.player.staminaCurrent = Number(
       Math.max(0, Math.min(slices.player.staminaMax, slices.resourcePools.combatStamina)).toFixed(4),
@@ -222,10 +223,11 @@ export function syncCombatKitSkillsToXinfaKernel(
     for (const s of kit.skills) autoEquipSlots[skillSlotIdToSlotKey(s.slotId)] = s.skillId
   }
   const activeSectId = slices.sect?.activeSectId ?? slices.player.sectId ?? null
+  const betrayedSectIds = slices.sect?.betrayalRecords.map((b) => b.sectId) ?? []
   kernel.dispatchCommand({
     moduleId: XINFA_MODULE_ID,
     action: 'sync_external_unlocks',
-    payload: { skillIds, activeSectId, ...(autoEquip ? { autoEquipSlots } : {}) },
+    payload: { skillIds, activeSectId, betrayedSectIds, ...(autoEquip ? { autoEquipSlots } : {}) },
   })
 }
 
@@ -579,7 +581,7 @@ export function buildSessionV3UiContracts(input: {
     kernel, nowMs, worldMode, currentZoneId: slices.world.currentZoneId,
     isCultivatingChuThien: Boolean(slices.player.isCultivatingChuThien), currentMp: snapshot.player.mp,
     equippedWeaponOverride: snapshot.player.equippedWeaponType ? qualificationToWeaponMasteryKey(snapshot.player.equippedWeaponType) : undefined,
-    cooldownsBySlot, extraMpReductionBySlot, talentMpMultiplierBySlot, activeSkillsForHud, sectRegistry, extraLiveContributions,
+    cooldownsBySlot, extraMpReductionBySlot, talentMpMultiplierBySlot, activeSkillsForHud, betrayedSectIds: slices.sect?.betrayalRecords.map((b) => b.sectId), sectRegistry, extraLiveContributions,
     worldTimeOfDay01: clockState.worldTimeOfDay01, worldDayCount: clockState.worldDayCount, playedDayCount: syncPlayerPlayedDayCount(slices.clock, nowMs),
     ...(activeGauge
       ? {
@@ -604,5 +606,5 @@ export function evaluateSessionAutomaticRealmProgress(
       : undefined) ?? slices.unitStatsV3
   const bodyState = kernel.getDetachedSlice<BodyChaptersV3State>(BODY_MERIDIANS_MODULE_ID) ?? slices.bodyChaptersV3
   const xinfaState = kernel.getDetachedSlice<XinfaPersistedState>(XINFA_MODULE_ID) ?? slices.xinfaV3
-  return evaluateAutomaticRealmProgress(unitStats, bodyState, xinfaState, slices.player.realmId)
+  return evaluateAutomaticRealmProgress(unitStats, bodyState, xinfaState, slices.player.realmId, buildCombinedSharedPassivesMap(createDefaultMartialSectRegistry()))
 }

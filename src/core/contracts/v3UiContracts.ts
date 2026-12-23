@@ -109,6 +109,7 @@ export interface BuildV3OwnerUiContractsInput {
   readonly extraMpReductionBySlot?: Readonly<Partial<Record<SkillSlotKey, number>>>
   readonly talentMpMultiplierBySlot?: Readonly<Partial<Record<SkillSlotKey, number>>>
   readonly activeSkillsForHud?: Readonly<Partial<Record<SkillSlotKey, CastableSkillDescriptor | null>>>
+  readonly betrayedSectIds?: readonly string[]
   readonly sectRegistry?: V3SectSkillPassivePort
   readonly extraLiveContributions?: readonly StatContribution[]
   readonly worldTimeOfDay01?: number
@@ -246,6 +247,7 @@ function buildHudSkillSlotContracts(input: {
         equippedWeaponType,
         isSkillLearned: isLearned,
         currentAffiliation: input.activeSectId,
+        betrayedSectIds: input.buildOpts.betrayedSectIds,
         currentMp,
         mpCostReductionRate: slotMpReductionRate,
         talentMpMultiplier: slotTalentMpMultiplier,

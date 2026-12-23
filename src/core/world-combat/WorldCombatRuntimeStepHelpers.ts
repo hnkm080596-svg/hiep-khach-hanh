@@ -38,6 +38,7 @@ export interface RuntimeStepHost {
   readonly collisionWorld: WorldCollisionWorld
   readonly projectiles: WorldProjectileSystem
   readonly groundZones: WorldGroundZoneSystem
+  readonly consumableTracker?: { isPoisonImmune(nowMs: number): boolean }
   readonly vitalTracker: WorldDirectionalVitalTracker
   readonly baguaTracker: WorldBaguaAndYinYangTracker
   readonly v34Effects: WorldMartialSkillEffectsV34
@@ -99,7 +100,7 @@ export function executeRuntimeEnemyAiStep(input: {
   const { host, player, playerSlice, worldSlice, dtSeconds, nowMs } = input
   const activePassiveIds = host.m2Context?.xinfaAutoActivePassiveIds
   const liveAssembled = host.m2Bridge.getLastLiveAssembledStats() ?? host.m2Context?.getV3AssembledStats?.()
-  const isPoisonImmune = Boolean(liveAssembled?.pianxiangResonance.poisonImmune || liveAssembled?.debuffImmune)
+  const isPoisonImmune = Boolean(liveAssembled?.pianxiangResonance.poisonImmune || liveAssembled?.debuffImmune || host.consumableTracker?.isPoisonImmune(nowMs))
   const onEnemyDamaged = (e: WorldEnemyActor) =>
     host.hitResolver.settleEnemyDefeatIfDead(player.id, e, host.enemies, playerSlice, worldSlice, nowMs)
   const applyAuxDamageToEnemy = (e: WorldEnemyActor, dmg: number, floorHp: number) => {
@@ -136,6 +137,7 @@ export function executeRuntimeEnemyAiStep(input: {
       host.vitalTracker.clearTarget(enemy.id)
       host.baguaTracker.clearTarget(enemy.id)
       host.v34Effects.clearTarget(enemy.id)
+      host.groundZones.clearZonesByOwnerId(enemy.id)
     },
     onResolveEnemyStrike: (ev) => host.hitResolver.resolveEnemyStrike(ev),
     onSpawnHostileGroundZone: (ev) => host.activityBridge.registerHostileGroundZone(ev),

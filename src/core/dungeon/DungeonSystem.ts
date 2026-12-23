@@ -111,8 +111,19 @@ export function completeDungeonRun(input: {
   }
 
   const effectiveTier = dungeon.zoneTierIndex
-  // R10-A: rareDrops roll strictly when spending Stamina in ClaimResourcePool, never at 0 Stamina.
+  const rng = input.rng ?? Math.random
   const rolledMaterials: Record<string, number> = { ...dungeon.rewards.materials }
+  for (const drop of dungeon.rareDrops ?? []) {
+    const raw = rng()
+    const unit = Number.isFinite(raw) ? Math.max(0, Math.min(0.999999, raw)) : 0.5
+    if (unit < drop.chance) {
+      const span = Math.max(1, drop.maxQty - drop.minQty + 1)
+      const qRaw = rng()
+      const qUnit = Number.isFinite(qRaw) ? Math.max(0, Math.min(0.999999, qRaw)) : 0
+      const qty = drop.minQty + Math.floor(qUnit * span)
+      rolledMaterials[drop.materialId] = (rolledMaterials[drop.materialId] ?? 0) + qty
+    }
+  }
 
   const offer = createPendingRewardOffer({
     slice: input.dungeonSlice,
@@ -238,8 +249,19 @@ export function recordGoldenBossContribution(input: {
     )
   }
   const effectiveTier = boss.zoneTierIndex
-  // R10-A: rareDrops roll strictly when spending Stamina in ClaimResourcePool, never at 0 Stamina.
+  const rng = input.rng ?? Math.random
   const rolledMaterials: Record<string, number> = { ...boss.rewards.materials }
+  for (const drop of boss.rareDrops ?? []) {
+    const raw = rng()
+    const unit = Number.isFinite(raw) ? Math.max(0, Math.min(0.999999, raw)) : 0.5
+    if (unit < drop.chance) {
+      const span = Math.max(1, drop.maxQty - drop.minQty + 1)
+      const qRaw = rng()
+      const qUnit = Number.isFinite(qRaw) ? Math.max(0, Math.min(0.999999, qRaw)) : 0
+      const qty = drop.minQty + Math.floor(qUnit * span)
+      rolledMaterials[drop.materialId] = (rolledMaterials[drop.materialId] ?? 0) + qty
+    }
+  }
 
   const offer = createPendingRewardOffer({
     slice: input.dungeonSlice,

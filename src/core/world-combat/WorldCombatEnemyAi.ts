@@ -108,21 +108,17 @@ function stepChaseSeparation(
   const dx = targetPos.x - actor.position.x
   const dy = targetPos.y - actor.position.y
   const dist = Math.hypot(dx, dy)
-  let dirX = dist > 0.001 ? dx / dist : 0
-  let dirY = dist > 0.001 ? dy / dist : 0
   const { sepX, sepY } = computeEnemySeparation(actor, allAlive)
-  const combX = dirX + sepX * SEPARATION_WEIGHT
-  const combY = dirY + sepY * SEPARATION_WEIGHT
-  const combLen = Math.hypot(combX, combY)
-  if (combLen > 0.001) {
-    dirX = combX / combLen
-    dirY = combY / combLen
-  }
   const slowScale = Math.max(0.55, 1 - Math.max(0, slowFraction))
   const chaseSpeed = Math.round(110 * Math.sqrt(Math.max(10, actor.combatEntity.stats.speed) / 100) * slowScale * auraMoveMult)
-  const stepDist = Math.min(chaseSpeed * dtSeconds, Math.max(0.1, dist))
   const actorPad = Math.max(12, Math.min(28, (actor.bodyRadiusPx ?? 14) - 2))
-  const res = stepActorMoveToward(actor.position, { x: actor.position.x + dirX * stepDist, y: actor.position.y + dirY * stepDist }, chaseSpeed, dtSeconds, 0.1, collisionWorld, actorPad, actor.id)
+  const sepMag = Math.hypot(sepX, sepY)
+  const sepOffset = sepMag > 0.05 ? Math.min(28, Math.max(6, dist * 0.35)) : 0
+  const rawGoal = sepOffset > 0
+    ? { x: targetPos.x + (sepX / sepMag) * sepOffset * SEPARATION_WEIGHT, y: targetPos.y + (sepY / sepMag) * sepOffset * SEPARATION_WEIGHT }
+    : targetPos
+  const chaseTarget = sepOffset > 0 && collisionWorld.isPointBlocked(rawGoal.x, rawGoal.y, actorPad) ? targetPos : rawGoal
+  const res = stepActorMoveToward(actor.position, chaseTarget, chaseSpeed, dtSeconds, 0.1, collisionWorld, actorPad, actor.id)
   actor.aimAngleRad = Math.atan2(dy, dx)
   actor.facing = velocityToCompassDirection(dx, dy, actor.facing)
   actor.currentMoveSpeedPxPerSec = res.moved ? chaseSpeed : 0

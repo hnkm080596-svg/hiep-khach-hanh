@@ -202,7 +202,7 @@ function accumulateEquippedItemContributionV3(
       effectiveTierIndex: getRealmTierIndex(item.realmId),
       ...(item.infusedMineralId ? { infusedMineralId: item.infusedMineralId } : {}),
       ...(item.blueprintPassiveId ? { blueprintPassiveId: item.blueprintPassiveId } : {}),
-      ...(typeof clampedFlats.maxHp === 'number' ? { baseSlotMaxHp: clampedFlats.maxHp } : {}),
+      ...(typeof clampedFlats.maxHp === 'number' ? { baseSlotMaxHp: Math.round(clampedFlats.maxHp * enhanceScale) } : {}),
     })
   }
 }

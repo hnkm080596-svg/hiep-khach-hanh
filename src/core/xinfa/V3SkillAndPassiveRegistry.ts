@@ -165,14 +165,16 @@ function syncAutoEquipSlotsV34(
   state: XinfaPersistedState,
   autoEquipSlots: Readonly<Record<string, unknown>>,
   sectRegistry?: V3SectSkillPassivePort,
-  activeSectId: string | null = null,
+  betrayedSectIds?: readonly string[],
 ): void {
   for (const [slotKey, rawSkillId] of Object.entries(autoEquipSlots)) {
     if (slotKey !== 'slot1' && slotKey !== 'slot3') continue
     if (typeof rawSkillId !== 'string' || rawSkillId.length === 0) continue
     pushUniqueNonEmpty(state.learnedSkillIds, rawSkillId)
     const entry = resolveV3MartialSkill(rawSkillId, sectRegistry)
-    const sectBlocked = Boolean(entry?.sectExclusiveAffiliation && entry.sectExclusiveAffiliation !== activeSectId)
+    const sectBlocked = Boolean(
+      entry?.sectExclusiveAffiliation && betrayedSectIds?.includes(entry.sectExclusiveAffiliation),
+    )
     if (entry && (entry.slotRole !== slotKey || sectBlocked)) continue
     state.equippedSkillLoadout[slotKey] = rawSkillId
   }
@@ -183,13 +185,25 @@ export function applyExternalSkillAndPassiveSync(
   state: XinfaPersistedState,
   payload: Readonly<Record<string, unknown>> | undefined,
   sectRegistry?: V3SectSkillPassivePort,
-  activeSectId: string | null = null,
+  _activeSectId: string | null = null,
 ): void {
+  const betrayedSectIds = Array.isArray(payload?.betrayedSectIds)
+    ? payload.betrayedSectIds.filter((x): x is string => typeof x === 'string')
+    : undefined
   const skillIds = Array.isArray(payload?.skillIds) ? payload.skillIds : []
   for (const rawId of skillIds) pushUniqueNonEmpty(state.learnedSkillIds, rawId)
   const passiveIds = Array.isArray(payload?.passiveIds) ? payload.passiveIds : []
   for (const rawId of passiveIds) pushUniqueNonEmpty(state.unlockedPassiveIds, rawId)
+  if (betrayedSectIds && betrayedSectIds.length > 0) {
+    for (const slotKey of ['slot1', 'slot3'] as const) {
+      const cur = state.equippedSkillLoadout[slotKey]
+      const entry = cur ? resolveV3MartialSkill(cur, sectRegistry) : undefined
+      if (entry?.sectExclusiveAffiliation && betrayedSectIds.includes(entry.sectExclusiveAffiliation)) {
+        state.equippedSkillLoadout[slotKey] = null
+      }
+    }
+  }
   if (payload?.autoEquipSlots && typeof payload.autoEquipSlots === 'object') {
-    syncAutoEquipSlotsV34(state, payload.autoEquipSlots as Readonly<Record<string, unknown>>, sectRegistry, activeSectId)
+    syncAutoEquipSlotsV34(state, payload.autoEquipSlots as Readonly<Record<string, unknown>>, sectRegistry, betrayedSectIds)
   }
 }

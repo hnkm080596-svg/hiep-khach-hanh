@@ -97,16 +97,23 @@ export class CombatHitPipeline {
   ): number {
     const dotRes = Math.min(DOT_RESISTANCE_CAP, Math.max(DOT_RESISTANCE_FLOOR, target.stats.dotResistancePercent))
     const finalDot = Math.max(1, Math.round(Math.max(0, rawAmount) * (1 - dotRes)))
-    const hpLost = this.vitals.applyDirectDamage(target, finalDot, 'dot', sourceId, minTargetHp)
+    const absorb = this.vitals.resolveLandedHitAbsorbAndDamage(target, {
+      incomingDamage: finalDot,
+      manaShieldFraction: 0,
+      reason: 'dot',
+      sourceId,
+      minTargetHp,
+    })
+    const hpLost = absorb.hpDamage
     this.eventBus.emit('damage', {
       type: 'damage',
       sourceId,
       targetId: target.id,
       value: finalDot,
       hpDamage: hpLost,
-      wardAbsorbed: Math.max(0, finalDot - hpLost),
-      earthArmorAbsorbed: 0,
-      manaShieldAbsorbed: 0,
+      wardAbsorbed: absorb.wardAbsorbed,
+      earthArmorAbsorbed: absorb.earthArmorAbsorbed,
+      manaShieldAbsorbed: absorb.manaShieldAbsorbed,
       damageType: 'elemental',
       critical: false,
       effectId,

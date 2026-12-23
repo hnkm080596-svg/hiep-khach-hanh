@@ -176,11 +176,23 @@ export class WorldCombatConsumableTracker {
   private readonly cooldownUntilMs = new Map<string, number>()
   private activeCoating: ActiveBladeCoating | null = null
   private readonly activeVitalsOverTime: ActiveVitalOverTime[] = []
+  private poisonImmuneUntilMs = 0
+  private debuffImmuneUntilMs = 0
 
   reset(): void {
     this.cooldownUntilMs.clear()
     this.activeCoating = null
     this.activeVitalsOverTime.length = 0
+    this.poisonImmuneUntilMs = 0
+    this.debuffImmuneUntilMs = 0
+  }
+
+  isPoisonImmune(nowMs: number): boolean {
+    return (Number.isFinite(nowMs) ? nowMs : 0) < Math.max(this.poisonImmuneUntilMs, this.debuffImmuneUntilMs)
+  }
+
+  isDebuffImmune(nowMs: number): boolean {
+    return (Number.isFinite(nowMs) ? nowMs : 0) < this.debuffImmuneUntilMs
   }
 
   getCooldownRemainingSec(itemId: string, nowMs: number): number {
@@ -291,31 +303,61 @@ export class WorldCombatConsumableTracker {
       (eff.hotPctMaxPerTurn ?? 0) > 0 ? (player.combatEntity.maxHp * eff.hotPctMaxPerTurn!) / 2.0 : 0
     const mpPerSec = (eff.mpRegenPerSec ?? 0) * mpMedicineMult
     if (hotSec > 0 && (hpPerSec > 0 || mpPerSec > 0)) {
+      const existingIdx = this.activeVitalsOverTime.findIndex((e) => e.sourceId === recipe.outputItemId)
+      if (existingIdx >= 0) this.activeVitalsOverTime.splice(existingIdx, 1)
       this.activeVitalsOverTime.push({ sourceId: recipe.outputItemId, remainingSec: hotSec, hpPerSec, mpPerSec })
     }
 
-    let cleansedPlayer = false
-    if (eff.cleanseAllDebuffs) {
-      input.timedStatuses.cleanseAllDebuffs(player.id, player.combatEntity, input.hitPipeline.vitals)
-      cleansedPlayer = true
-    } else if (eff.cleanseAllPoisonsAndHealCut) {
-      input.timedStatuses.cleansePoisonsAndHealCut(player.id)
-      cleansedPlayer = true
-    } else if ((eff.cleanseDebuffCount ?? 0) > 0) {
-      input.timedStatuses.cleanseDebuffsByCount(
-        player.id,
-        eff.cleanseDebuffCount!,
-        player.combatEntity,
-        input.hitPipeline.vitals,
-      )
-      cleansedPlayer = true
+    const cleansedPlayer = this.applyConsumableCleanse(recipe, player, input.timedStatuses, input.hitPipeline)
+    const buffApplied = this.applyConsumableBuffs(recipe, player, input.timedStatuses, nowMs)
+    if ((eff.cooldownSec ?? 0) > 0) {
+      this.cooldownUntilMs.set(recipe.outputItemId, nowMs + eff.cooldownSec! * 1_000)
     }
+    return { ok: true, hpRestored, mpRestored, cleansedPlayer, buffApplied }
+  }
 
+  private applyConsumableCleanse(
+    recipe: AlchemyPoisonRecipeDef,
+    player: PlayerActorState,
+    timedStatuses: WorldTimedStatusSystem,
+    hitPipeline: CombatHitPipeline,
+  ): boolean {
+    const eff = recipe.effect
+    if (eff.cleanseAllDebuffs) {
+      timedStatuses.cleanseAllDebuffs(player.id, player.combatEntity, hitPipeline.vitals)
+      return true
+    }
+    if (eff.cleanseAllPoisonsAndHealCut) {
+      timedStatuses.cleansePoisonsAndHealCut(player.id)
+      return true
+    }
+    if ((eff.cleanseDebuffCount ?? 0) > 0) {
+      timedStatuses.cleanseDebuffsByCount(player.id, eff.cleanseDebuffCount!, player.combatEntity, hitPipeline.vitals)
+      return true
+    }
+    return false
+  }
+
+  private applyConsumableBuffs(
+    recipe: AlchemyPoisonRecipeDef,
+    player: PlayerActorState,
+    timedStatuses: WorldTimedStatusSystem,
+    nowMs: number,
+  ): boolean {
+    const eff = recipe.effect
     let buffApplied = false
+    if ((eff.poisonImmuneSec ?? 0) > 0) {
+      this.poisonImmuneUntilMs = Math.max(this.poisonImmuneUntilMs, nowMs + eff.poisonImmuneSec! * 1_000)
+      buffApplied = true
+    }
+    if ((eff.debuffImmuneSec ?? 0) > 0) {
+      this.debuffImmuneUntilMs = Math.max(this.debuffImmuneUntilMs, nowMs + eff.debuffImmuneSec! * 1_000)
+      buffApplied = true
+    }
     const buffDurationSec = eff.buffDurationSec ?? eff.poisonImmuneSec ?? eff.debuffImmuneSec ?? 0
     const { modifiers, damageMultiplier } = buildTempStatModifiers(recipe)
     if (buffDurationSec > 0 && (modifiers.length > 0 || damageMultiplier > 1)) {
-      input.timedStatuses.applyCasterTempBuff({
+      timedStatuses.applyCasterTempBuff({
         casterId: player.id,
         buffId: `consumable_${recipe.outputItemId}`,
         durationSec: buffDurationSec,
@@ -324,11 +366,7 @@ export class WorldCombatConsumableTracker {
       })
       buffApplied = true
     }
-
-    if ((eff.cooldownSec ?? 0) > 0) {
-      this.cooldownUntilMs.set(recipe.outputItemId, nowMs + eff.cooldownSec! * 1_000)
-    }
-    return { ok: true, hpRestored, mpRestored, cleansedPlayer, buffApplied }
+    return buffApplied
   }
 
   private applyPoisonConsumable(input: {

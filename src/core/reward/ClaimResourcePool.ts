@@ -140,19 +140,28 @@ function resolveFortuneMultiplier(bonusRate: number | undefined): number {
   return 1 + Math.max(0, Math.min(1, safe))
 }
 
-function resolveOfferRareDrops(offer: PendingBattleRewardOffer): readonly DungeonRareDropSpec[] {
-  if (offer.sourceKind === 'dungeon') return WUXIA_DUNGEONS_BY_ID.get(offer.sourceId)?.rareDrops ?? []
-  if (offer.sourceKind === 'golden_world_boss') return GOLDEN_WORLD_BOSSES_BY_ID.get(offer.sourceId)?.rareDrops ?? []
-  return []
+function resolveOfferRareDrops(offer: PendingBattleRewardOffer): {
+  readonly baseMaterials: Readonly<Record<string, number>>
+  readonly rareDrops: readonly DungeonRareDropSpec[]
+} {
+  if (offer.sourceKind === 'dungeon') {
+    const d = WUXIA_DUNGEONS_BY_ID.get(offer.sourceId)
+    return { baseMaterials: d?.rewards.materials ?? offer.rewards.materials, rareDrops: d?.rareDrops ?? [] }
+  }
+  if (offer.sourceKind === 'golden_world_boss') {
+    const b = GOLDEN_WORLD_BOSSES_BY_ID.get(offer.sourceId)
+    return { baseMaterials: b?.rewards.materials ?? offer.rewards.materials, rareDrops: b?.rareDrops ?? [] }
+  }
+  return { baseMaterials: offer.rewards.materials, rareDrops: [] }
 }
 
 function rollIndependentRareDropsForClaim(
   rareDrops: readonly DungeonRareDropSpec[],
-  tier: RewardClaimTier,
+  extraRolls: number,
   rng: () => number,
 ): Record<string, number> {
   const out: Record<string, number> = {}
-  for (let t = 0; t < tier; t += 1) {
+  for (let t = 0; t < extraRolls; t += 1) {
     for (const drop of rareDrops) {
       const raw = rng()
       const unit = Number.isFinite(raw) ? Math.max(0, Math.min(0.999999, raw)) : 0.5
@@ -222,17 +231,22 @@ export function claimPendingRewardOffer(input: {
   if (offer.rewards.combatExp > 0) {
     input.playerSlice.combatExp += offer.rewards.combatExp * input.tier
   }
+  const { baseMaterials, rareDrops } = resolveOfferRareDrops(offer)
   for (const [matId, qty] of Object.entries(offer.rewards.materials)) {
+    const baseQty = baseMaterials[matId] ?? 0
+    const rarePart = Math.max(0, qty - baseQty)
+    const totalCredited = baseQty * input.tier + rarePart
+    if (totalCredited <= 0) continue
     creditMaterialWithStorageGuard(
       input.equipmentSlice,
       matId,
-      Math.max(1, Math.round(qty * input.tier * fortuneMult)),
+      Math.max(1, Math.round(totalCredited * fortuneMult)),
       { economySlice: input.economySlice, nowMs: safeNow },
     )
   }
   const rolledRare = rollIndependentRareDropsForClaim(
-    resolveOfferRareDrops(offer),
-    input.tier,
+    rareDrops,
+    Math.max(0, input.tier - 1),
     input.rng ?? Math.random,
   )
   for (const [matId, qty] of Object.entries(rolledRare)) {

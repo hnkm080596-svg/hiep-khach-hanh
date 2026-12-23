@@ -151,6 +151,38 @@ export function createBacMinhPassiveState(): BacMinhPassiveState {
   }
 }
 
+export function reconcileAbsorbedTempWards(input: {
+  readonly curWard: number
+  readonly lastObservedWard: number | null
+  readonly soDuongGranted: number
+  readonly bacMinh: BacMinhPassiveState
+}): number {
+  const { curWard, lastObservedWard, bacMinh } = input
+  let soDuong = input.soDuongGranted
+  if (curWard <= 0) {
+    bacMinh.wardGrantedAmount = 0
+    return 0
+  }
+  if (lastObservedWard !== null && curWard < lastObservedWard) {
+    let absorbed = lastObservedWard - curWard
+    if (soDuong > 0) {
+      const useSo = Math.min(soDuong, absorbed)
+      soDuong -= useSo
+      absorbed -= useSo
+    }
+    if (absorbed > 0 && bacMinh.wardGrantedAmount > 0) {
+      bacMinh.wardGrantedAmount = Math.max(0, bacMinh.wardGrantedAmount - absorbed)
+    }
+    const totalTemp = soDuong + bacMinh.wardGrantedAmount
+    if (totalTemp > curWard) {
+      const scale = curWard / totalTemp
+      soDuong = Math.floor(soDuong * scale)
+      bacMinh.wardGrantedAmount = Math.max(0, curWard - soDuong)
+    }
+  }
+  return soDuong
+}
+
 export function decayBacMinhTimers(state: BacMinhPassiveState, dt: number): number {
   state.hapKhiIcd = decTimer(state.hapKhiIcd, dt)
   state.shieldIcd = decTimer(state.shieldIcd, dt)

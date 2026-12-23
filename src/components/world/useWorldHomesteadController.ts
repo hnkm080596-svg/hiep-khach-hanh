@@ -224,6 +224,7 @@ export function createWorldHomesteadController(deps: {
     if (!stats) return false
     return isTrainingDrillAtCap({
       drillId: spec.linkedTrainingDrillId,
+      realmId: stats.realmId,
       baseStats: stats.layer0BaseStats,
       weaponMasteries: stats.layer0WeaponMasteries,
     })

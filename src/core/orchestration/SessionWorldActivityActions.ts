@@ -38,7 +38,8 @@ import type { NpcDialogueContext, NpcSparRequest } from '../npc/NpcDialogueContr
 import { clampNpcAffinity } from '../npc/NpcInteractionEngine'
 import { claimPrologueMilestone as claimPrologueMilestoneRule, extractPrologueSignalsFromUiState } from '../quest/PrologueGuideSystem'
 import { applyWuxiaRewards } from '../quest/WuxiaRewardApplier'
-import { SectExitTrialRuntime, type SectExitFormationId, type SectExitTrialSnapshot } from '../sect/SectExitTrialRuntime'
+import { SECT_EXIT_FORMATIONS,
+  SectExitTrialRuntime, type SectExitFormationId, type SectExitTrialSnapshot } from '../sect/SectExitTrialRuntime'
 import { DU_TIEN_DAO_ZONE_ID } from '../homestead/DuTienDaoIslandCatalog'
 import { isDungeonInstanceZoneId } from '../world/dungeonInstanceZones'
 import type { WorldEnemyActor } from '../world-combat/WorldCombatEnemyAi'
@@ -365,8 +366,10 @@ export class SessionWorldActivityManager {
       previousZoneId: slices.world.currentZoneId, realmId: slices.player.realmId, nowMs, sectStateRecord,
     })
     if (!res.ok) return { ok: false, reason: res.reason }
+    const def = SECT_EXIT_FORMATIONS[formationId as SectExitFormationId]
+    const anchor = def && slices.world.currentZoneId === def.arenaZoneId ? def.arenaCenter : resolvePlayerAnchor(this.deps)
     this.deps.combatRuntime?.spawnDynamicEncounterWave(
-      buildSectExitDynamicSpecs(this.sectExitTrial, slices.world.currentZoneId, resolvePlayerAnchor(this.deps)), nowMs,
+      buildSectExitDynamicSpecs(this.sectExitTrial, slices.world.currentZoneId, anchor), nowMs,
     )
     return { ok: true, state: this.sectExitTrial.getSnapshot() }
   }

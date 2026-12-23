@@ -79,6 +79,10 @@ export function createInitialUnitStatsLayer0State(): UnitStatsLayer0State {
   }
 }
 
+function round4NonNeg(val: number): number {
+  return Number.isFinite(val) && val > 0 ? Number(val.toFixed(4)) : 0
+}
+
 function getLayer0StatCap(key: Layer0BaseStatKey): number {
   if (key === 'wuXing') return FLAT_WUXING_CAP
   if (key === 'fuYuan') return FLAT_FUYUAN_CAP
@@ -174,21 +178,21 @@ const UNIT_STATS_HANDLERS: Readonly<Record<string, StatsActionHandler>> = {
     }
     state.realmId = realmId
     if (typeof payload?.realmInsightAccumulated === 'number' && Number.isFinite(payload.realmInsightAccumulated)) {
-      state.realmInsightAccumulated = Math.max(state.realmInsightAccumulated, Math.floor(payload.realmInsightAccumulated))
+      state.realmInsightAccumulated = Math.max(state.realmInsightAccumulated, round4NonNeg(payload.realmInsightAccumulated))
     }
     ctx.emit('unit_stats:realm_changed', { realmId: state.realmId, layer: state.layer })
     return { ok: true, data: { realmId: state.realmId, layer: state.layer, realmInsightAccumulated: state.realmInsightAccumulated } }
   },
   credit_insight: (state, payload) => {
-    const amount = typeof payload?.amount === 'number' && Number.isFinite(payload.amount) ? Math.max(0, Math.floor(payload.amount)) : 0
+    const amount = typeof payload?.amount === 'number' && Number.isFinite(payload.amount) ? round4NonNeg(payload.amount) : 0
     const countTowardTotal = payload?.countTowardTotal !== false
     const totalAmount =
       typeof payload?.totalAmount === 'number' && Number.isFinite(payload.totalAmount)
-        ? Math.max(amount, Math.floor(payload.totalAmount))
+        ? Math.max(amount, round4NonNeg(payload.totalAmount))
         : amount
-    state.insightCurrent += amount
+    state.insightCurrent = round4NonNeg(state.insightCurrent + amount)
     if (countTowardTotal) {
-      state.totalInsightGained += totalAmount
+      state.totalInsightGained = round4NonNeg(state.totalInsightGained + totalAmount)
       state.realmInsightAccumulated = Math.max(state.realmInsightAccumulated, state.totalInsightGained)
     }
     return {
@@ -202,10 +206,10 @@ const UNIT_STATS_HANDLERS: Readonly<Record<string, StatsActionHandler>> = {
     }
   },
   spend_insight: (state, payload) => {
-    const amount = typeof payload?.amount === 'number' && Number.isFinite(payload.amount) ? Math.max(0, Math.floor(payload.amount)) : 0
+    const amount = typeof payload?.amount === 'number' && Number.isFinite(payload.amount) ? round4NonNeg(payload.amount) : 0
     if (amount <= 0) return { ok: true, data: { insightCurrent: state.insightCurrent } }
-    if (state.insightCurrent < amount) return { ok: false, reason: 'insufficient_insight' }
-    state.insightCurrent -= amount
+    if (state.insightCurrent + 1e-6 < amount) return { ok: false, reason: 'insufficient_insight' }
+    state.insightCurrent = round4NonNeg(state.insightCurrent - amount)
     return { ok: true, data: { insightCurrent: state.insightCurrent, spent: amount } }
   },
   credit_combat_exp: (state, payload) => {
@@ -253,10 +257,9 @@ const UNIT_STATS_HANDLERS: Readonly<Record<string, StatsActionHandler>> = {
       }
     }
     state.layer0WeaponMasteries = createInitialWeaponMasteries()
-    const starterSilver = typeof payload?.starterSilver === 'number' && Number.isFinite(payload.starterSilver)
-      ? Math.max(0, Math.floor(payload.starterSilver))
-      : 0
-    if (starterSilver > 0) state.silverBalance += starterSilver
+    if (typeof payload?.starterSilver === 'number' && Number.isFinite(payload.starterSilver)) {
+      state.silverBalance = Math.max(0, Math.floor(payload.starterSilver))
+    }
     ctx.emit('unit_stats:origin_changed', { originId: rawOrigin })
     return { ok: true, data: { originId: rawOrigin, layer0BaseStats: { ...state.layer0BaseStats } } }
   },
@@ -283,16 +286,16 @@ const UNIT_STATS_HANDLERS: Readonly<Record<string, StatsActionHandler>> = {
       state.realmId = payload.realmId as RealmId
     }
     if (typeof payload.realmInsightAccumulated === 'number' && Number.isFinite(payload.realmInsightAccumulated)) {
-      state.realmInsightAccumulated = Math.max(state.realmInsightAccumulated, Math.floor(payload.realmInsightAccumulated))
+      state.realmInsightAccumulated = Math.max(state.realmInsightAccumulated, round4NonNeg(payload.realmInsightAccumulated))
     }
     if (typeof payload.insightCurrent === 'number' && Number.isFinite(payload.insightCurrent)) {
-      state.insightCurrent = Math.max(0, Math.floor(payload.insightCurrent))
+      state.insightCurrent = round4NonNeg(payload.insightCurrent)
     }
     if (typeof payload.combatExp === 'number' && Number.isFinite(payload.combatExp)) {
       state.combatExp = Math.max(0, Math.floor(payload.combatExp))
     }
     if (typeof payload.totalInsightGained === 'number' && Number.isFinite(payload.totalInsightGained)) {
-      const nextTotal = Math.max(state.totalInsightGained, Math.floor(payload.totalInsightGained))
+      const nextTotal = Math.max(state.totalInsightGained, round4NonNeg(payload.totalInsightGained))
       state.totalInsightGained = nextTotal
       state.realmInsightAccumulated = Math.max(state.realmInsightAccumulated, nextTotal)
     }
@@ -336,7 +339,7 @@ export function createUnitStatsFeatureModule(): GameFeatureModule<UnitStatsLayer
       const parsed = unitStatsLayer0StateSchema.safeParse(raw)
       if (!parsed.success) return createInitialUnitStatsLayer0State()
       const data = structuredClone(parsed.data)
-      data.realmInsightAccumulated = Math.max(data.realmInsightAccumulated, Math.floor(data.totalInsightGained))
+      data.realmInsightAccumulated = Math.max(data.realmInsightAccumulated, round4NonNeg(data.totalInsightGained))
       data.hasThanhThuTalent = false
       data.hasCanCoThamHauTalent = false
       data.hasDaTaiTalent = false

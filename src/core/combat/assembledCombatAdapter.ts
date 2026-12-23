@@ -337,7 +337,7 @@ export function buildResolvedCombatStatsFromAssembled(input: {
   const neiLiPower = 2.3558 * Math.pow(Math.max(1, proj.neiLi), 1.2674)
   const internalPower = Math.max(
     10,
-    Math.round((Math.max(pianxiangPower, neiLiPower) * (1 + assembled.internalDamageBonusPct) + intPowerMod.flat) * Math.max(0.2, 1 + intPowerMod.pct) * intPowerMod.mult),
+    Math.round((Math.max(pianxiangPower, neiLiPower) * Math.max(0.2, 1 + assembled.internalDamageBonusPct + intPowerMod.pct) + intPowerMod.flat) * intPowerMod.mult),
   )
   const effectiveBlockRating = Math.max(0, assembled.blockRating + guardMod.flat + blockRatingMod.flat)
   const armorRating = clampMin((proj.genGu * 3 + effectiveBlockRating + defMod.flat) * Math.max(0.2, 1 + defMod.pct) * defMod.mult, 0)
@@ -478,10 +478,6 @@ export function buildUncappedEnemyAssembledStats(
   const primaryPianxiang = elementToPianxiang(enemy.spawnSpec.element)
   const tierPxBonus = enemy.combatEntity.isBoss ? 14 : enemy.combatEntity.isElite ? 6 : 0
   const enemyPianxiang = { ...createZeroPianxiang(), [primaryPianxiang]: 8 + realmIdx * 16 + tierPxBonus }
-  const uniformAuraRes = Math.max(
-    0,
-    Math.min(raw.waterResistance, raw.earthResistance, raw.fireResistance, raw.metalResistance, raw.woodResistance),
-  )
   return {
     realmId, realmBudget: budget,
     tiLi, shenFa, genGu, neiLi, zhiJue, jingJue, wuXing, fuYuan: 10,
@@ -493,16 +489,19 @@ export function buildUncappedEnemyAssembledStats(
     },
     pianxiang: enemyPianxiang,
     pianxiangResists: {
-      yin: enemyPianxiang.yin + uniformAuraRes,
-      rou: enemyPianxiang.rou + uniformAuraRes,
-      yang: enemyPianxiang.yang + uniformAuraRes,
-      gang: enemyPianxiang.gang + uniformAuraRes,
-      du: enemyPianxiang.du + uniformAuraRes,
+      yin: enemyPianxiang.yin + Math.max(0, raw.waterResistance),
+      rou: enemyPianxiang.rou + Math.max(0, raw.earthResistance),
+      yang: enemyPianxiang.yang + Math.max(0, raw.fireResistance),
+      gang: enemyPianxiang.gang + Math.max(0, raw.metalResistance),
+      du: enemyPianxiang.du + Math.max(0, raw.woodResistance),
     },
     pianxiangResonance: evaluatePianxiangResonance({ totals: enemyPianxiang, neiLi }),
     mainPianxiang: primaryPianxiang,
     maxHp: Math.max(1, enemy.combatEntity.maxHp), maxMp: Math.max(0, enemy.combatEntity.maxMp),
-    neiDefenceMultiplier: computeNeiDefenceMultiplier(genGu, clamp(raw.finalDamageReductionPercent, 0, 0.5)),
+    neiDefenceMultiplier: computeNeiDefenceMultiplier(
+      genGu,
+      clamp(Math.max(raw.finalDamageReductionPercent, (raw.armorMitigationPercent ?? 0) * 0.25), 0, 0.5),
+    ),
     mpCostReductionRate: 0, moveSpeedMultiplier: raw.moveSpeedMultiplier,
     attackSpeed: clamp(raw.attackSpeed ?? 1, 0.6, 1.8), maxAttackSpeed: 1.8, critDamageBonusPct: 0,
     multiHitIcdSec: 1.5, coldPoisonSlowImmune: false, hasBachThuThaiHuyen: false, qingGong: shenFa * 2,
@@ -636,7 +635,8 @@ export function applyCombatModifiersToAssembledStats(
 
   const maxHp = Math.max(1, Math.round((assembled.maxHp + proj.hpCurveDelta + hpMod.flat) * Math.max(0.2, 1 + hpMod.pct) * hpMod.mult))
   const maxMp = Math.max(0, Math.round((assembled.maxMp + proj.mpCurveDelta + mpMod.flat) * Math.max(0.2, 1 + mpMod.pct) * mpMod.mult))
-  const defPctBonus = clamp((defMod.pct + armorMod.pct) * 0.5, -0.5, 0.5)
+  const defFlatPct = (defMod.flat + armorMod.flat) * 0.0015
+  const defPctBonus = clamp((defMod.pct + armorMod.pct) * 0.5 + defFlatPct, -0.5, 0.5)
   const neiDefenceMultiplier = clamp(assembled.neiDefenceMultiplier * proj.genGuRatio * (1 - defPctBonus), 0.25, 1.5)
   const rawAsDelta = speedStatMod.flat * 0.01 + speedStatMod.pct
   const blockSlow = (assembled.debuffImmune || assembled.coldPoisonSlowImmune) && rawAsDelta < 0
@@ -662,7 +662,7 @@ export function applyCombatModifiersToAssembledStats(
     breakBlockRating: clampMin((assembled.breakBlockRating + breakBlockMod.flat) * Math.max(0.2, 1 + breakBlockMod.pct) * breakBlockMod.mult, 0),
     externalDamageFlat: clampMin(assembled.externalDamageFlat + extFlatMod.flat + mightMod.flat * 0.5, 0),
     externalDamageBonusPct: assembled.externalDamageBonusPct + mightMod.pct + extFlatMod.pct,
-    internalDamageBonusPct: assembled.internalDamageBonusPct + intPowerMod.pct,
+    internalDamageBonusPct: assembled.internalDamageBonusPct + intPowerMod.pct + intPowerMod.flat * 0.002,
     allDamageBonusPct: assembled.allDamageBonusPct + skillDmgMod.flat + skillDmgMod.pct + dmgOutMod.flat + dmgOutMod.pct,
     damageTakenReductionPct: clamp(assembled.damageTakenReductionPct + dmgInMod.flat + dmgInMod.pct, -0.5, 0.75),
     armorPenRate: clamp(assembled.armorPenRate + armorPenMod.flat + armorPenMod.pct, 0, 0.75),

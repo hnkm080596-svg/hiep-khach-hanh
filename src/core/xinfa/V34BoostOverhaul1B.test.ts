@@ -439,7 +439,7 @@ describe('Worker 1B Overhaul: Dual Mastery Tiers, Item 10/13/15/17/22 & All-33 C
     expect(sucTheOff.forceGuaranteedCrit).toBe(false)
 
     const tinhCongOff = evaluateXinfaOffensiveModifiers({
-      attackerPassiveIds: ['tinh_cong_hu_thuc'],
+      attackerPassiveIds: ['passive_vd_tinh_cong_hu_thuc'],
       skillPianxiang: 'rou',
       skillDamageType: 'internal',
       defenderMainPianxiang: 'gang',

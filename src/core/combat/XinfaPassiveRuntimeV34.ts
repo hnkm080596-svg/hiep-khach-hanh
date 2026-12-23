@@ -14,6 +14,7 @@ import {
   computePureChuThienRatio,
   createBacMinhPassiveState,
   decayBacMinhTimers,
+  reconcileAbsorbedTempWards,
   decTimer,
   evaluateBacMinhDamagedPassive,
   evaluateBacMinhHitPassive,
@@ -59,6 +60,7 @@ export class XinfaPassiveRuntimeV34 {
   private soDuongMpIcd = 0
   private soDuongWardRemainingSec = 0
   private soDuongWardGrantedAmount = 0
+  private lastObservedWard: number | null = null
   private soDuongWardCd = 0
   private sucTheStacks = 0
   private sucTheNoAttackAccumSec = 0
@@ -96,6 +98,7 @@ export class XinfaPassiveRuntimeV34 {
     this.soDuongMpIcd = 0
     this.soDuongWardRemainingSec = 0
     this.soDuongWardGrantedAmount = 0
+    this.lastObservedWard = null
     this.soDuongWardCd = 0
     this.sucTheStacks = 0
     this.sucTheNoAttackAccumSec = 0
@@ -276,10 +279,10 @@ export class XinfaPassiveRuntimeV34 {
       return { grantWard: 0, healHp: 0, restoreMp: 0, resetAgileCooldown: false, expireSoDuongWard: false, expireSoDuongWardAmount: 0, vanDocDotTicks: [] }
     }
     const tags = collectPassiveTagsV34(input.activePassiveIds)
-    if (input.playerCurrentWard <= 0) {
-      this.soDuongWardGrantedAmount = 0
-      this.bacMinh.wardGrantedAmount = 0
-    }
+    const curWard = Math.max(0, Number.isFinite(input.playerCurrentWard) ? input.playerCurrentWard : 0)
+    this.soDuongWardGrantedAmount = reconcileAbsorbedTempWards({
+      curWard, lastObservedWard: this.lastObservedWard, soDuongGranted: this.soDuongWardGrantedAmount, bacMinh: this.bacMinh,
+    })
     const expireSoDuongWardAmount = this.decayTimers(dt)
     const expireSoDuongWard = expireSoDuongWardAmount > 0
     const vanDocDotTicks = this.stepTargetMaps(dt)
@@ -290,9 +293,11 @@ export class XinfaPassiveRuntimeV34 {
       this.thapBoAutoTimer = 0
       this.sucTheCastGroupId = null
       this.sucTheCastStacks = 0
+      this.lastObservedWard = Math.max(0, curWard - expireSoDuongWardAmount)
       return { grantWard: 0, healHp: 0, restoreMp: 0, resetAgileCooldown: false, expireSoDuongWard, expireSoDuongWardAmount, vanDocDotTicks }
     }
-    const combatOut = this.stepInCombatPassives(dt, tags, input.playerMaxHp, input.playerMaxMp, input.playerCurrentWard)
+    const combatOut = this.stepInCombatPassives(dt, tags, input.playerMaxHp, input.playerMaxMp, curWard)
+    this.lastObservedWard = Math.max(0, curWard - expireSoDuongWardAmount + combatOut.grantWard)
     return { ...combatOut, expireSoDuongWard, expireSoDuongWardAmount, vanDocDotTicks }
   }
 
@@ -647,6 +652,9 @@ export class XinfaPassiveRuntimeV34 {
       manaShieldAbsorbed: input.manaShieldAbsorbed,
     })
     grantWard += bmDmg.grantWard
+    if (grantWard > 0 && this.lastObservedWard !== null) {
+      this.lastObservedWard += grantWard
+    }
     this.reactivePulseSeq += bmDmg.pulseCount
     return {
       healHp,
