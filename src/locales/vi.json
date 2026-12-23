@@ -2297,6 +2297,21 @@
       "fine_jian_t1": {
         "name": "Tinh Cương Trường Kiếm"
       },
+      "fine_dao_t1": {
+        "name": "Tinh Cương Nhạn Đao"
+      },
+      "fine_bong_t1": {
+        "name": "Tinh Cương Trường Côn"
+      },
+      "fine_fist_t1": {
+        "name": "Tinh Cương Hộ Uyển"
+      },
+      "fine_dual_dagger_t1": {
+        "name": "Tinh Cương Tử Mẫu Tiêu"
+      },
+      "fine_hidden_flute_t1": {
+        "name": "Tinh Cương Ngọc Tiêu"
+      },
       "starter_fist_t0": {
         "name": "Hộ Uyển Vải"
       },
@@ -3805,11 +3820,11 @@
       "branches": {
         "xuat_gia": {
           "name": "Xuất Gia Thanh Tu",
-          "desc": "Trần Phật Pháp 100, mở 72 Tuyệt Kỹ thượng thừa & Dịch Cân Kinh; kiêng rượu, giữ giới từ bi không sát sinh, Từ Bi Giới -15% ST Bạo."
+          "desc": "Trần Phật Pháp 100, mở 72 Tuyệt Kỹ thượng thừa & Dịch Cân Kinh; Phật Quang Hộ Thể giảm 8%..14% sát thương; kiêng rượu thịt, Từ Bi Giới -8% ST Bạo."
         },
         "tuc_gia": {
           "name": "Tục Gia Đệ Tử",
-          "desc": "Trần Phật Pháp 45, mở nhánh Sát Phạt & Đao Pháp; tự do giang hồ, giá đổi Tàng Kinh Các +30%, có thể Quy Y 1 chiều."
+          "desc": "Trần Phật Pháp 45, mở nhánh Sát Phạt & Đao Pháp; giữ tâm chính đạo giảm 3%..6% sát thương, tự do giang hồ, giá đổi Tàng Kinh Các +30%, có thể Quy Y 1 chiều."
         }
       },
       "trials": {
@@ -6867,7 +6882,7 @@
           "subtitle": "Con cháu đại thương hội",
           "desc": "Sành sỏi thương đạo, giao du rộng khắp tứ hải.",
           "passiveName": "Thông Thương Tứ Hải",
-          "passiveDesc": "Giảm 10% giá mua tại Thương Nhân và khởi đầu +150 Bạc."
+          "passiveDesc": "Giảm 10% giá mua tại Thương Nhân, +15% Bạc thù lao Hộ Tiêu và khởi đầu +150 Bạc."
         },
         "y_gia": {
           "name": "Thế Gia Y Dược",
@@ -8801,7 +8816,10 @@
       "dailyCapReached": "Hôm nay đã hoàn thành đủ {cap} chuyến hộ tiêu",
       "unknownRoute": "Không tìm thấy tuyến hộ tiêu này"
     },
-    "threatSealBadge": "Hiểm Địa — Khuyên thực lực {realm}"
+    "threatSealBadge": "Hiểm Địa — Khuyên thực lực {realm}",
+    "merchantOriginBonusBadge": "Thông Thương Tứ Hải +{pct}% Bạc",
+    "dailySilverCapFullNotice": "Hạn mức Bạc trực tiếp hôm nay đã đầy ({used}/{cap}). Bạc thưởng Hộ Tiêu mới sẽ tự lưu vào Sổ Ký Quỹ 14 ngày (đang chờ: {escrow} Bạc) và giải ngân tự động sang ngày mới.",
+    "dailySilverCapPartialNotice": "Hạn mức Bạc trực tiếp còn lại hôm nay: {remaining}/{cap} Bạc (đang ký quỹ: {escrow} Bạc). Phần vượt trần sẽ tự lưu vào Sổ Ký Quỹ 14 ngày, không bị mất."
   },
   "prologue": {
     "tabLabel": "Sơ Nhập Giang Hồ",

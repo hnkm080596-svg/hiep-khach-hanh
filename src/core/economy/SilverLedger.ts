@@ -100,6 +100,44 @@ function releaseEscrowFifo(
   return released
 }
 
+export interface SilverEscrowReleaseOutcome {
+  readonly escrowReleased: number
+  readonly escrowExpired: number
+  readonly dailyUsed: number
+  readonly dailyCap: number
+  readonly utcDayBucket: number
+  readonly batches: { amount: number; createdAtMs: number }[]
+}
+
+export function settlePendingSilverEscrow(
+  equipmentSlice: EquipmentSlice,
+  ledger: SilverLedgerState,
+  selfLucCanSum: number,
+  nowMs: number,
+): SilverEscrowReleaseOutcome {
+  const safeNow = Number.isFinite(nowMs) && nowMs >= 0 ? Math.trunc(nowMs) : 0
+  const utcDayBucket = syncLedgerDayBucket(ledger, safeNow)
+  const dailyCap = computeDailySilverCapFromLucCanSum(selfLucCanSum)
+  const { batches, expiredAmount } = hydrateAndPruneEscrowBatches(ledger, safeNow)
+  const initialHeadroom = Math.max(0, dailyCap - ledger.dailyGeneralEarned)
+  const escrowReleased = releaseEscrowFifo(batches, initialHeadroom)
+  if (escrowReleased > 0) {
+    equipmentSlice.silver += escrowReleased
+    ledger.dailyGeneralEarned += escrowReleased
+    ledger.lifetimeGeneralEarned += escrowReleased
+  }
+  ledger.escrowBatches = batches
+  ledger.pendingEscrowSilver = batches.reduce((sum, b) => sum + b.amount, 0)
+  return {
+    escrowReleased,
+    escrowExpired: expiredAmount,
+    dailyUsed: ledger.dailyGeneralEarned,
+    dailyCap,
+    utcDayBucket,
+    batches,
+  }
+}
+
 export function creditSilver(
   equipmentSlice: EquipmentSlice,
   ledger: SilverLedgerState,
@@ -135,18 +173,14 @@ export function creditSilver(
   }
 
   // Prune expired (> 14 days) FIFO batches, then release oldest valid batches up to daily headroom first.
-  const { batches, expiredAmount } = hydrateAndPruneEscrowBatches(ledger, safeNow)
-  const initialHeadroom = Math.max(0, dailyCap - ledger.dailyGeneralEarned)
-  const escrowReleased = releaseEscrowFifo(batches, initialHeadroom)
-  if (escrowReleased > 0) {
-    equipmentSlice.silver += escrowReleased
-    ledger.dailyGeneralEarned += escrowReleased
-    ledger.lifetimeGeneralEarned += escrowReleased
-  }
+  const { batches, escrowReleased, escrowExpired: expiredAmount } = settlePendingSilverEscrow(
+    equipmentSlice,
+    ledger,
+    selfLucCanSum,
+    safeNow,
+  )
 
   if (options?.fishingSale) {
-    ledger.escrowBatches = batches
-    ledger.pendingEscrowSilver = batches.reduce((sum, b) => sum + b.amount, 0)
     const fishingDailyCap = Math.floor(dailyCap * ISLAND_FISHING_DAILY_SILVER_SUBCAP_RATIO)
     const currentFishing = Math.max(0, ledger.dailyFishingEarned ?? 0)
     const fishingRemaining = Math.max(0, fishingDailyCap - currentFishing)

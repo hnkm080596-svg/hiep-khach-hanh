@@ -123,7 +123,15 @@ export function evaluateShaolinPhatPhapGauge(
   ) {
     stateId = 'phat_quang_ho_the'
     const extraMargin = Math.min(40, margin - 20)
-    damageReductionFraction = Math.round((0.06 + (extraMargin / 40) * 0.06) * 1000) / 1000
+    damageReductionFraction = Math.round((0.08 + (extraMargin / 40) * 0.06) * 1000) / 1000
+  } else if (
+    !isXuatGia &&
+    margin >= 15 &&
+    satKhi === 0 &&
+    state.penanceRemainingSeconds === 0
+  ) {
+    const layExtra = Math.min(30, margin - 15)
+    damageReductionFraction = Math.round((0.03 + (layExtra / 30) * 0.03) * 1000) / 1000
   }
 
   return {
@@ -136,7 +144,7 @@ export function evaluateShaolinPhatPhapGauge(
     marginValue: margin,
     damageReductionFraction,
     healingEffectivenessMultiplier,
-    critDamagePenaltyFraction: isXuatGia ? 0.15 : 0,
+    critDamagePenaltyFraction: isXuatGia ? 0.08 : 0,
     skillHpDrainFraction,
     blocksAlcoholConsumables: isXuatGia,
     blocksMeatConsumables: isXuatGia,

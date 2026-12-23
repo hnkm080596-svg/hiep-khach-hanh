@@ -15,6 +15,7 @@ import {
   type ConvoyWaypoint,
 } from '@/core/convoy/ConvoyEscortRuntime'
 import { getRealmTierIndex, type RealmId } from '@/core/foundation/realm'
+import { getOriginPassiveModifiers } from '@/data/character/originsCatalog'
 import { buildStandaloneModalHelpTooltip } from '@/ui/panelHelpTooltips'
 
 interface Props {
@@ -27,6 +28,9 @@ interface Props {
   activeEscort?: ConvoyEscortSnapshot | null
   playerSilver?: number
   playerOriginId?: string | null
+  silverDailyUsed?: number
+  silverDailyCap?: number
+  pendingEscrowSilver?: number
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -36,6 +40,9 @@ const props = withDefaults(defineProps<Props>(), {
   activeEscort: null,
   playerSilver: Number.POSITIVE_INFINITY,
   playerOriginId: null,
+  silverDailyUsed: 0,
+  silverDailyCap: 0,
+  pendingEscrowSilver: 0,
 })
 
 const emit = defineEmits<{
@@ -71,6 +78,28 @@ function formatZoneName(zoneId: string | null): string {
   if (worldKey && te(worldKey)) return t(worldKey)
   return zoneId
 }
+
+const convoyBonusPct = computed(() =>
+  props.playerOriginId ? Math.max(0, getOriginPassiveModifiers(props.playerOriginId).convoySilverBonusPct) : 0,
+)
+const convoyBonusDisplayPct = computed(() => Math.round(convoyBonusPct.value * 100))
+
+function effectiveMaxPayout(route: ConvoyEscortRouteDef): number {
+  return Math.max(1, Math.round(route.baseSilverPayout * (1 + convoyBonusPct.value)))
+}
+
+const safeSilverDailyCap = computed(() => Math.max(0, Math.floor(props.silverDailyCap ?? 0)))
+const safeSilverDailyUsed = computed(() => Math.max(0, Math.floor(props.silverDailyUsed ?? 0)))
+const safePendingEscrowSilver = computed(() => Math.max(0, Math.floor(props.pendingEscrowSilver ?? 0)))
+const silverDailyRemaining = computed(() => Math.max(0, safeSilverDailyCap.value - safeSilverDailyUsed.value))
+const highestRoutePayout = computed(() =>
+  props.routes.reduce((max, r) => Math.max(max, effectiveMaxPayout(r)), 0),
+)
+const showSilverCapNotice = computed(
+  () =>
+    safeSilverDailyCap.value > 0 &&
+    (silverDailyRemaining.value < highestRoutePayout.value || safePendingEscrowSilver.value > 0),
+)
 
 function requiredDeposit(route: ConvoyEscortRouteDef): number {
   return props.playerOriginId === 'thuong_gia' ? 0 : computeEscortDepositSilver(route.baseSilverPayout)
@@ -112,7 +141,16 @@ function routeDisableHint(route: ConvoyEscortRouteDef): string | null {
   >
     <section class="escort-modal-body" data-testid="escort-agency-modal">
       <header class="escort-top-bar">
-        <span class="deposit-rule-pill" data-testid="escort-deposit-rule">{{ t('convoy.depositRule') }}</span>
+        <div class="top-rules-wrap">
+          <span class="deposit-rule-pill" data-testid="escort-deposit-rule">{{ t('convoy.depositRule') }}</span>
+          <span
+            v-if="convoyBonusDisplayPct > 0"
+            class="origin-bonus-pill"
+            data-testid="escort-merchant-origin-bonus"
+          >
+            {{ t('convoy.merchantOriginBonusBadge', { pct: convoyBonusDisplayPct }) }}
+          </span>
+        </div>
         <div class="energy-pill" data-testid="escort-activity-energy">
           <strong class="energy-label">
             {{ t('convoy.activityEnergyShort', { cur: energyCur, max: energyMax }) }}
@@ -122,6 +160,27 @@ function routeDisableHint(route: ConvoyEscortRouteDef): string | null {
           </div>
         </div>
       </header>
+
+      <aside
+        v-if="showSilverCapNotice"
+        class="silver-cap-notice"
+        :class="{ 'is-full': silverDailyRemaining <= 0 }"
+        data-testid="escort-silver-cap-notice"
+      >
+        {{
+          silverDailyRemaining <= 0
+            ? t('convoy.dailySilverCapFullNotice', {
+                used: safeSilverDailyUsed,
+                cap: safeSilverDailyCap,
+                escrow: safePendingEscrowSilver,
+              })
+            : t('convoy.dailySilverCapPartialNotice', {
+                remaining: silverDailyRemaining,
+                cap: safeSilverDailyCap,
+                escrow: safePendingEscrowSilver,
+              })
+        }}
+      </aside>
 
       <!-- Active / Recently Settled Escort Progress Card -->
       <article v-if="showActiveCard && activeEscort" class="active-escort-card" data-testid="escort-active-progress">
@@ -233,7 +292,7 @@ function routeDisableHint(route: ConvoyEscortRouteDef): string | null {
               </span>
             </div>
             <strong class="route-payout" :data-testid="`escort-payout-${route.routeId}`">
-              {{ t('convoy.silverPayoutLabel', { silver: route.baseSilverPayout }) }}
+              {{ t('convoy.silverPayoutLabel', { silver: effectiveMaxPayout(route) }) }}
             </strong>
           </div>
 
@@ -279,7 +338,11 @@ function routeDisableHint(route: ConvoyEscortRouteDef): string | null {
 <style scoped>
 .escort-modal-body { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; padding: 4px 2px 2px; color: #302519; }
 .escort-top-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.top-rules-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .deposit-rule-pill { padding: 4px 10px; border-radius: 6px; border: 1px solid rgba(178, 138, 67, 0.55); background: rgba(255, 243, 212, 0.85); color: #6e4a12; font-size: 11px; font-weight: 600; }
+.origin-bonus-pill { padding: 4px 9px; border-radius: 999px; border: 1px solid #9e7430; background: rgba(232, 195, 90, 0.28); color: #64400b; font-size: 11px; font-weight: 700; }
+.silver-cap-notice { padding: 7px 11px; border-radius: 6px; border: 1px solid rgba(178, 138, 67, 0.65); background: rgba(255, 246, 220, 0.92); color: #634414; font-size: 11.5px; line-height: 1.4; font-weight: 600; }
+.silver-cap-notice.is-full { border-color: rgba(168, 60, 50, 0.65); background: rgba(255, 236, 228, 0.94); color: #7e2119; }
 .active-head, .active-foot, .route-head, .route-footer, .meter-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .active-title-wrap, .active-btns, .route-badges, .route-specs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .energy-pill { display: inline-flex; align-items: center; gap: 8px; padding: 4px 11px; border-radius: 999px; border: 1px solid #b28a43; background: rgba(48, 37, 25, 0.92); color: #f7e6c4; }

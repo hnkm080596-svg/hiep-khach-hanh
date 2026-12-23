@@ -165,11 +165,14 @@ describe('Huong 2B EquipmentSystem, 3-Tier Blueprints/Minerals & Starter Merchan
     expect(slice.silver).toBe(1_692)
   })
 
-  it('covers all 6 canonical weapon types and 12 Basic Blueprints in Starter Merchant', () => {
-    const merchantWeapons = STARTER_MERCHANT_CATALOG.filter((entry) => entry.slotId === 'weapon')
-    const coveredWeaponTypes = new Set(merchantWeapons.map((entry) => entry.weaponType))
+  it('covers all 6 canonical weapon types at both Postnatal (T0) and Innate (T1) plus 12 Basic Blueprints in Starter Merchant', () => {
+    const postnatalWeapons = STARTER_MERCHANT_CATALOG.filter((entry) => entry.slotId === 'weapon' && entry.tierIndex === 0)
+    const innateWeapons = STARTER_MERCHANT_CATALOG.filter((entry) => entry.slotId === 'weapon' && entry.tierIndex === 1)
+    const coveredT0 = new Set(postnatalWeapons.map((entry) => entry.weaponType))
+    const coveredT1 = new Set(innateWeapons.map((entry) => entry.weaponType))
     for (const weaponKey of WEAPON_QUALIFICATION_KEYS) {
-      expect(coveredWeaponTypes.has(weaponKey)).toBe(true)
+      expect(coveredT0.has(weaponKey), `missing T0 merchant weapon: ${weaponKey}`).toBe(true)
+      expect(coveredT1.has(weaponKey), `missing T1 merchant weapon: ${weaponKey}`).toBe(true)
     }
     const merchantBlueprints = STARTER_MERCHANT_CATALOG.filter((entry) => entry.category === 'blueprints')
     expect(merchantBlueprints).toHaveLength(12)
@@ -177,6 +180,11 @@ describe('Huong 2B EquipmentSystem, 3-Tier Blueprints/Minerals & Starter Merchan
     expect(inferWeaponQualificationFromTemplateId('starter_fist_t0')).toBe('fist')
     expect(inferWeaponQualificationFromTemplateId('starter_dual_dagger_t0')).toBe('dual_dagger')
     expect(inferWeaponQualificationFromTemplateId('starter_hidden_flute_t0')).toBe('hidden_flute')
+    expect(inferWeaponQualificationFromTemplateId('fine_dao_t1')).toBe('saber')
+    expect(inferWeaponQualificationFromTemplateId('fine_bong_t1')).toBe('spear_staff')
+    expect(inferWeaponQualificationFromTemplateId('fine_fist_t1')).toBe('fist')
+    expect(inferWeaponQualificationFromTemplateId('fine_dual_dagger_t1')).toBe('dual_dagger')
+    expect(inferWeaponQualificationFromTemplateId('fine_hidden_flute_t1')).toBe('hidden_flute')
   })
 
   it('enforces manual lock cap 10 across equipped/bag/overflow and blocks dissolve on locked items', () => {

@@ -161,5 +161,8 @@ describe('ConvoyEscortRuntime (3D PvE Ho Tieu Escort)', () => {
     expect(runtime.abandonEscort(2_000)).toEqual({ ok: true, depositLost: 0 })
     expect(runtime.getSnapshot().status).toBe('abandoned')
     expect(pools.activityEnergy).toBe(60)
+    expect(computeEscortSilverPayout(180, 1200, 1200, 0.15)).toBe(207)
+    expect(computeEscortSilverPayout(360, 1800, 1800, 0.15)).toBe(414)
+    expect(computeEscortSilverPayout(620, 2600, 2600, 0.15)).toBe(713)
   })
 })

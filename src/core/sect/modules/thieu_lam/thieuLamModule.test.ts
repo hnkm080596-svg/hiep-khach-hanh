@@ -44,10 +44,13 @@ describe('Thieu Lam Sect Module (17B)', () => {
     // 35 - 1*15 = +20 -> Phat Quang Ho The (>= +20, xuat_gia, satKhi=0, penance=0).
     const hoThe = evaluateShaolinPhatPhapGauge(xuatGia, 0, 1)
     expect(hoThe.stateId).toBe('phat_quang_ho_the')
-    expect(hoThe.damageReductionFraction).toBeGreaterThanOrEqual(0.06)
-    expect(hoThe.critDamagePenaltyFraction).toBe(0.15)
+    expect(hoThe.damageReductionFraction).toBeCloseTo(0.08, 4)
+    expect(hoThe.critDamagePenaltyFraction).toBe(0.08)
     expect(hoThe.blocksAlcoholConsumables).toBe(true)
     expect(hoThe.blocksConvoyPk).toBe(true)
+
+    const maxHoThe = evaluateShaolinPhatPhapGauge({ ...xuatGia, phatPhapPoints: 100 }, 0, 0)
+    expect(maxHoThe.damageReductionFraction).toBeCloseTo(0.14, 4)
 
     // 35 - 2*15 = +5 -> Dieu Hoa.
     const dieuHoa = evaluateShaolinPhatPhapGauge(xuatGia, 0, 2)
@@ -60,11 +63,12 @@ describe('Thieu Lam Sect Module (17B)', () => {
     expect(backlash.skillHpDrainFraction).toBeCloseTo(0.045, 4)
     expect(backlash.healingEffectivenessMultiplier).toBeCloseTo(0.7, 4)
 
-    // tuc_gia avoids Tu Bi Gioi penalty & never gets Phat Quang Ho The.
+    // tuc_gia avoids Tu Bi Gioi penalty, keeps dieu_hoa state, and earns 3%..6% righteous DR at margin >= 15.
     const tucGia = thieuLamModule.createDefaultState({ branch: 'tuc_gia' })
     tucGia.phatPhapPoints = 45
     const tucGiaSnap = evaluateShaolinPhatPhapGauge(tucGia, 0, 0)
     expect(tucGiaSnap.stateId).toBe('dieu_hoa')
+    expect(tucGiaSnap.damageReductionFraction).toBeCloseTo(0.06, 4)
     expect(tucGiaSnap.critDamagePenaltyFraction).toBe(0)
     expect(tucGiaSnap.blocksAlcoholConsumables).toBe(false)
   })

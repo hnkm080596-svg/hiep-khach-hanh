@@ -74,6 +74,7 @@ export interface OriginPassiveModifiers {
   readonly chuThienInsightGainPct: number
   readonly merchantBuyPriceMultiplier: number
   readonly consignmentDepositRateMultiplier: number
+  readonly convoySilverBonusPct: number
   readonly starterSilverBonus: number
   readonly medicineRecoveryBonusPct: number
   readonly yThuatExpGainBonusPct: number
@@ -120,6 +121,7 @@ const NEUTRAL_ORIGIN_PASSIVE_MODIFIERS: OriginPassiveModifiers = {
   chuThienInsightGainPct: 0,
   merchantBuyPriceMultiplier: 1,
   consignmentDepositRateMultiplier: 1,
+  convoySilverBonusPct: 0,
   starterSilverBonus: 30,
   medicineRecoveryBonusPct: 0,
   yThuatExpGainBonusPct: 0,
@@ -194,6 +196,7 @@ export const ORIGINS_CATALOG: readonly OriginDef[] = [
       ...NEUTRAL_ORIGIN_PASSIVE_MODIFIERS,
       merchantBuyPriceMultiplier: 0.9,
       consignmentDepositRateMultiplier: 0,
+      convoySilverBonusPct: 0.15,
       starterSilverBonus: 150,
     },
     wardrobe: {

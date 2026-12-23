@@ -22,7 +22,7 @@ import {
 import type { SaveV1SlicesBundle } from '../contracts/saveSlices'
 import { RESOURCE_POOLS_MODULE_ID } from '../economy/ResourcePoolsModule'
 import type { ResourcePoolsV3State } from '../economy/ResourcePoolsV3'
-import { creditSilver, syncLedgerDayBucket } from '../economy/SilverLedger'
+import { creditSilver, settlePendingSilverEscrow } from '../economy/SilverLedger'
 import {
   computeCraftGradeExpMultiplier,
   normalizeCraftBatchSize,
@@ -217,8 +217,12 @@ export function execSellIslandFish(
   if (owned < qty) return { ok: false, reason: 'insufficient_materials' }
 
   const { professionEconomy } = ensureM4SlicesPresent(ctx.slices, ctx.nowMs)
-  syncLedgerDayBucket(professionEconomy.silverLedger, ctx.nowMs)
   const lucCanSum = resolveSessionSelfCultivatedStats(ctx.slices, ctx.kernel).lucCanSum
+  // Flush mature FIFO escrow first so post-escrow headroom determines exact sellQty (zero unpaid fish loss).
+  const preEscrow = settlePendingSilverEscrow(equipment, professionEconomy.silverLedger, lucCanSum, ctx.nowMs)
+  if (preEscrow.escrowReleased > 0) {
+    syncEquipmentSilverToKernel(ctx.kernel, ctx.slices)
+  }
   const dailyCap = computeDailySilverCapFromLucCanSum(lucCanSum)
   const fishingDailyCap = Math.floor(dailyCap * ISLAND_FISHING_DAILY_SILVER_SUBCAP_RATIO)
   const fishingUsed = Math.max(0, professionEconomy.silverLedger.dailyFishingEarned ?? 0)
@@ -234,7 +238,10 @@ export function execSellIslandFish(
   )
   const sellQty = Math.min(qty, maxByCap)
   if (sellQty <= 0) {
-    return { ok: false, reason: 'daily_fishing_silver_cap_reached' }
+    return {
+      ok: false,
+      reason: remainingHeadroom < fish.sellSilver ? 'daily_silver_cap_reached' : 'daily_fishing_silver_cap_reached',
+    }
   }
   const outcome = creditSilver(
     equipment,
@@ -245,13 +252,23 @@ export function execSellIslandFish(
     ctx.nowMs,
     { fishingSale: true },
   )
-  if (outcome.credited <= 0) {
+  const fishSilverEarned = Math.max(0, outcome.credited - outcome.escrowReleased)
+  if (fishSilverEarned <= 0) {
     return { ok: false, reason: 'daily_fishing_silver_cap_reached' }
   }
 
   decrementMaterialClean(equipment.materials, fish.id, sellQty)
   syncEquipmentSilverToKernel(ctx.kernel, ctx.slices)
-  return { ok: true, data: { fishId: fish.id, qty: sellQty, silverGained: outcome.credited, silverEscrowed: outcome.escrowedAmount } }
+  return {
+    ok: true,
+    data: {
+      fishId: fish.id,
+      qty: sellQty,
+      silverGained: fishSilverEarned,
+      silverEscrowed: outcome.escrowedAmount,
+      escrowReleased: preEscrow.escrowReleased + outcome.escrowReleased,
+    },
+  }
 }
 
 function normalizeThreeTierGrade(raw: unknown): 'pass' | 'good' | 'perfect' {

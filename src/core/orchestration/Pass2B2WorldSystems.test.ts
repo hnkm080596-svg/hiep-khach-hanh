@@ -486,7 +486,7 @@ describe('Pass 2B-2 Wuxia v3.2 World Systems', () => {
   })
 
   it('runs complete Du Tien Dao crop_silk Match-2 -> Tuu Phuong wine -> Shaolin alcohol block -> Cau Ca fishing -> Cliff Mining Match-3 -> Cong Tuong armor loop', () => {
-    const wallMs = 1_760_000_000_000
+    let wallMs = 1_760_000_000_000
     const clock = new TimeAuthority({ wallNow: () => wallMs, monotonicNow: () => wallMs })
     let rngVal = 0.1
     const session = new SessionCoordinator({ timeAuthority: clock, random: () => rngVal })
@@ -612,6 +612,41 @@ describe('Pass 2B-2 Wuxia v3.2 World Systems', () => {
       session.dispatchV3Action({ kind: 'six_arts_homestead_v3.sell_island_fish', fishId: caughtFishId, qty: 1 }),
     ).toEqual({ ok: false, reason: 'daily_fishing_silver_cap_reached' })
     expect(session.getDetachedSlices().equipment!.materials[caughtFishId]).toBe(2)
+
+    // Escrow rollover regression: when prior-day 510 escrowed Silver releases on the new UTC day (leaving 40 headroom on 550 cap),
+    // selling 5x ca_que_kim_tuyen (36 Silver each) sells ONLY 1 fish (36 <= 40), leaves 4 fish intact, and pays exact fish revenue!
+    const nextUtcDayMs = wallMs + 86_400_000
+    const escrowRolloverSlices = session.getDetachedSlices()
+    escrowRolloverSlices.professionEconomy!.silverLedger.dailyGeneralEarned = 550
+    escrowRolloverSlices.professionEconomy!.silverLedger.dailyFishingEarned = 0
+    escrowRolloverSlices.professionEconomy!.silverLedger.pendingEscrowSilver = 510
+    escrowRolloverSlices.professionEconomy!.silverLedger.escrowBatches = [{ amount: 510, createdAtMs: wallMs }]
+    escrowRolloverSlices.equipment!.silver = 100
+    escrowRolloverSlices.equipment!.materials.ca_que_kim_tuyen = 5
+    wallMs = nextUtcDayMs
+    expect(
+      session.restoreAndSettle({ version: 3, savedAtMs: wallMs - 86_400_000, slices: escrowRolloverSlices }, wallMs)
+        .restored,
+    ).toBe(true)
+    const escrowFishRes = session.dispatchV3Action({
+      kind: 'six_arts_homestead_v3.sell_island_fish',
+      fishId: 'ca_que_kim_tuyen',
+      qty: 5,
+    })
+    expect(escrowFishRes).toEqual({
+      ok: true,
+      data: {
+        fishId: 'ca_que_kim_tuyen',
+        qty: 1,
+        silverGained: 36,
+        silverEscrowed: 0,
+        escrowReleased: 510,
+      },
+    })
+    const afterEscrowFish = session.getDetachedSlices()
+    expect(afterEscrowFish.equipment!.materials.ca_que_kim_tuyen).toBe(4)
+    expect(afterEscrowFish.equipment!.silver).toBe(100 + 510 + 36)
+    expect(afterEscrowFish.professionEconomy!.silverLedger.pendingEscrowSilver).toBe(0)
 
     // Cliff Mining Match-3: 0 Six Arts EXP, yields Tier 0 ores/coal -> feeds Cong Tuong armor forge!
     rngVal = 0.05

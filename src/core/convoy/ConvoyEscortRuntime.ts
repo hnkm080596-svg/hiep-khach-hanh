@@ -122,6 +122,7 @@ export interface StartConvoyEscortInput {
   readonly dailyConvoyCount?: number
   readonly availableSilver?: number
   readonly availableActivityEnergy?: number
+  readonly silverPayoutBonusPct?: number
   readonly resourcePools?: ResourcePoolsV3State
   readonly spendActivityEnergy?: (amount: number) => boolean
   readonly spendDepositSilver?: (depositSilver: number) => boolean
@@ -186,11 +187,17 @@ export function computeEscortDepositSilver(baseSilverPayout: number): number {
   return Math.max(0, Math.round(safeBase * CONVOY_DEPOSIT_RATE))
 }
 
-export function computeEscortSilverPayout(baseSilverPayout: number, cartHp: number, cartMaxHp: number): number {
+export function computeEscortSilverPayout(
+  baseSilverPayout: number,
+  cartHp: number,
+  cartMaxHp: number,
+  bonusPct = 0,
+): number {
   const safeBase = Math.max(1, Math.round(baseSilverPayout))
   if (cartHp <= 0 || cartMaxHp <= 0) return 0
   const hpRatio = Math.max(0, Math.min(1, cartHp / cartMaxHp))
-  return Math.max(1, Math.round(safeBase * (0.3 + 0.7 * hpRatio)))
+  const safeBonusMult = 1 + (Number.isFinite(bonusPct) && bonusPct > 0 ? bonusPct : 0)
+  return Math.max(1, Math.round(safeBase * (0.3 + 0.7 * hpRatio) * safeBonusMult))
 }
 
 export class ConvoyEscortRuntime {
@@ -205,6 +212,7 @@ export class ConvoyEscortRuntime {
   private bandits: ConvoyBanditUnit[] = []
   private activityEnergySpent = 0
   private silverPayout = 0
+  private silverPayoutBonusPct = 0
   private depositSilver = 0
   private depositDebited = false
   private depositReturned = 0
@@ -252,6 +260,10 @@ export class ConvoyEscortRuntime {
     this.pendingEnergyPool = input.resourcePools
     this.pendingSpendEnergyFn = input.spendActivityEnergy
     this.silverPayout = 0
+    this.silverPayoutBonusPct =
+      typeof input.silverPayoutBonusPct === 'number' && Number.isFinite(input.silverPayoutBonusPct) && input.silverPayoutBonusPct > 0
+        ? input.silverPayoutBonusPct
+        : 0
     this.depositSilver = deposit
     this.depositDebited = debitedDeposit
     this.depositReturned = 0
@@ -304,7 +316,12 @@ export class ConvoyEscortRuntime {
       this.status = 'completed'
       this.activityEnergySpent = paidEnergy ? energyCost : 0
       this.silverPayout = paidEnergy
-        ? computeEscortSilverPayout(this.route.baseSilverPayout, this.cartHp, this.cartMaxHp)
+        ? computeEscortSilverPayout(
+            this.route.baseSilverPayout,
+            this.cartHp,
+            this.cartMaxHp,
+            this.silverPayoutBonusPct,
+          )
         : 0
       this.depositReturned = this.depositDebited ? this.depositSilver : 0
       this.depositLost = 0

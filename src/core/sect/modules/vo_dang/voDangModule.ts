@@ -96,8 +96,8 @@ function buildVoDangCombatGauge(
 
   const purityBonus = state.cleanPerfectChuThienCount * 0.0018
   const hiepBonus = Math.min(0.04, state.hiepNghiaTam * 0.0004)
-  const highHarmony = state.cleanPerfectChuThienCount >= 1 || state.hiepNghiaTam >= 20
-  const dr = highHarmony ? Math.min(0.16, 0.04 + purityBonus + hiepBonus) : 0.03
+  const highHarmony = state.cleanPerfectChuThienCount >= 2 || state.hiepNghiaTam >= 35
+  const dr = highHarmony ? Math.min(0.12, 0.04 + purityBonus + hiepBonus) : 0.02
 
   return {
     sectId: VO_DANG_SECT_ID,

@@ -137,6 +137,11 @@ const resolvedActivityEnergy = computed(() =>
 const resolvedActivityEnergyMax = computed(() =>
   Number(resolvedV3Contracts.value?.hudHeaderAndPools.pools?.activityEnergyMax ?? 240),
 )
+const resolvedSilverDailyUsed = computed(() => Number(hudStore?.m4Snapshot?.silverDailyUsed ?? 0))
+const resolvedSilverDailyCap = computed(() => Number(hudStore?.m4Snapshot?.silverDailyCap ?? 0))
+const resolvedPendingEscrowSilver = computed(() =>
+  Number(hudStore?.m4Snapshot?.professionEconomy.silverLedger.pendingEscrowSilver ?? 0),
+)
 const resolvedNpcAffinity = computed(() => {
   const id = props.activeNpcDialog?.npcId
   if (!id) return 0
@@ -308,6 +313,9 @@ function forwardStartEscort(routeId: ConvoyEscortRouteId): void {
       :active-escort="resolvedActiveEscort"
       :player-silver="equipment?.silver ?? 0"
       :player-origin-id="resolvedOriginId"
+      :silver-daily-used="resolvedSilverDailyUsed"
+      :silver-daily-cap="resolvedSilverDailyCap"
+      :pending-escrow-silver="resolvedPendingEscrowSilver"
       @close="emit('closeEscortModal')"
       @start-escort="forwardStartEscort"
       @abandon-escort="emit('abandonEscort')"

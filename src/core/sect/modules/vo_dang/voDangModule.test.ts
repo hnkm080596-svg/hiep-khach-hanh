@@ -96,7 +96,18 @@ describe('Vo Dang Phai (Sect #2, Earth, Orthodox)', () => {
     const state = sectSlice.sectStateById.vo_dang as VoDangPersistedState
     expect(state.cleanPerfectChuThienCount).toBe(0)
 
-    // Equip Thuan Duong Vo Cuc -> 5x 8h settled on postnatal clamps cleanly at postnatal cap (3).
+    // 1x 8h Chu Thien (count=1, hiep=0) stays in dieu_hoa (2% DR) before reaching highHarmony (>=2 or hiep>=35).
+    settleOfflineSectHooks(sectSlice, registry, 28_800, {
+      cultivationId: 'wudang_thuan_duong_vo_cuc',
+      satKhi: 0,
+      realmId: 'postnatal',
+    })
+    expect(state.cleanPerfectChuThienCount).toBe(1)
+    const earlyGauge = evaluateActiveSectCombatGauge(sectSlice, progression, registry)
+    expect(earlyGauge.stateId).toBe('dieu_hoa')
+    expect(earlyGauge.damageReductionFraction).toBeCloseTo(0.02, 4)
+
+    // Further 5x 8h settled on postnatal clamps cleanly at postnatal cap (3) -> phat_quang_ho_the (<= 12% DR cap).
     settleOfflineSectHooks(sectSlice, registry, 28_800 * 5, {
       cultivationId: 'wudang_thuan_duong_vo_cuc',
       satKhi: 0,
@@ -106,6 +117,7 @@ describe('Vo Dang Phai (Sect #2, Earth, Orthodox)', () => {
     const highGauge = evaluateActiveSectCombatGauge(sectSlice, progression, registry)
     expect(highGauge.stateId).toBe('phat_quang_ho_the')
     expect(highGauge.damageReductionFraction).toBeGreaterThan(0.04)
+    expect(highGauge.damageReductionFraction).toBeLessThanOrEqual(0.12)
 
     // Weekly chore + mountain patrol duties boost contribution & hiepNghiaTam.
     expect(

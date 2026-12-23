@@ -253,6 +253,30 @@ describe('DungeonRunTab & BestiaryBossTab no-1-click enforcement + EscortAgencyM
     mounted.host.querySelector<HTMLButtonElement>('[data-testid="btn-abandon-escort"]')!.click()
     expect(onAbandonEscort).toHaveBeenCalledTimes(1)
 
+    // Verify Thuong Gia +15% convoy Silver bonus & Daily Silver Cap / 14-day Escrow notice banner.
+    mounted.state.activeEscort = null
+    mounted.state.playerOriginId = 'thuong_gia'
+    mounted.state.silverDailyUsed = 550
+    mounted.state.silverDailyCap = 550
+    mounted.state.pendingEscrowSilver = 180
+    await nextTick()
+
+    expect(mounted.host.querySelector('[data-testid="escort-merchant-origin-bonus"]')?.textContent).toContain('15%')
+    expect(mounted.host.querySelector('[data-testid="escort-payout-convoy_tier_normal"]')?.textContent).toContain('207')
+    expect(mounted.host.querySelector('[data-testid="escort-payout-convoy_tier_precious"]')?.textContent).toContain('414')
+    expect(mounted.host.querySelector('[data-testid="escort-payout-convoy_tier_secret_ledger"]')?.textContent).toContain('713')
+    const capNotice = mounted.host.querySelector('[data-testid="escort-silver-cap-notice"]')
+    expect(capNotice).not.toBeNull()
+    expect(capNotice?.classList.contains('is-full')).toBe(true)
+    expect(capNotice?.textContent).toContain('550')
+    expect(capNotice?.textContent).toContain('180')
+
+    mounted.state.silverDailyUsed = 300
+    await nextTick()
+    expect(mounted.host.querySelector('[data-testid="escort-silver-cap-notice"]')?.classList.contains('is-full')).toBe(
+      false,
+    )
+
     mounted.unmount()
     const intlifyWarns = warnSpy.mock.calls.filter((args) => String(args[0] ?? '').includes('[intlify]'))
     expect(intlifyWarns).toEqual([])

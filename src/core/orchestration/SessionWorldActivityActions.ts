@@ -3,6 +3,7 @@
 // and live 3D WorldCombatActivityBridge callbacks (Golden World Bosses & Assassin contracts).
 // Zero sectId branching, zero direct vitals mutation, and zero UI/store dependencies.
 
+import { getOriginPassiveModifiers } from '../../data/character/originsCatalog'
 import { GOLDEN_WORLD_BOSS_LOCATORS } from '../../data/enemies/wave6WildernessSpawns'
 import { PROLOGUE_MILESTONES_BY_ID } from '../../data/quests/wuxiaStoryQuests'
 import type { EntityVitalsSystem } from '../combat/EntityVitalsSystem'
@@ -390,44 +391,30 @@ export class SessionWorldActivityManager {
     const { equipment } = ensureM2SlicesPresent(slices)
     const { professionEconomy } = ensureM4SlicesPresent(slices, nowMs)
     const utcDayBucket = getUtcDayBucket(nowMs)
-    if (professionEconomy.dailyConvoyUtcDayBucket !== utcDayBucket) {
-      professionEconomy.dailyConvoyUtcDayBucket = utcDayBucket
-      professionEconomy.dailyConvoyCount = 0
+    if (utcDayBucket > professionEconomy.dailyConvoyUtcDayBucket) {
+      professionEconomy.dailyConvoyUtcDayBucket = utcDayBucket; professionEconomy.dailyConvoyCount = 0
     }
     const res = this.convoyEscort.startEscort({
       routeId: routeId as ConvoyEscortRouteId, playerRealmId: slices.player.realmId, nowMs,
       dailyConvoyCount: professionEconomy.dailyConvoyCount,
       availableSilver: Math.max(0, Math.floor(equipment.silver)),
       availableActivityEnergy: readLiveActivityEnergy(this.deps.kernel, slices),
+      silverPayoutBonusPct: getOriginPassiveModifiers(slices.player.originId).convoySilverBonusPct,
       spendActivityEnergy: (amount) => spendLiveActivityEnergy(this.deps.kernel, slices, amount),
       spendDepositSilver: (dep) => { if (equipment.silver < dep) return false; equipment.silver -= dep; return true },
     })
     if (!res.ok) return { ok: false, reason: res.reason }
     professionEconomy.dailyConvoyCount += 1
-    const snapNow = this.convoyEscort.getSnapshot()
-    if (this.deps.kernel.hasModule(SIX_ARTS_HOMESTEAD_MODULE_ID)) {
-      this.deps.kernel.dispatchCommand({
-        moduleId: SIX_ARTS_HOMESTEAD_MODULE_ID,
-        action: 'start_pve_convoy',
-        payload: {
-          convoyId: `pve_${nowMs}_${routeId}`,
-          routeId,
-          activityCostOnComplete: 0,
-          rewardSilver: snapNow.silverPayout,
-        },
-      })
-    } else if (slices.sixArtsHomestead) {
-      slices.sixArtsHomestead.activePveConvoyState = {
-        convoyId: `pve_${nowMs}_${routeId}`,
-        routeId,
-        activityCostOnComplete: 0,
-        rewardSilver: snapNow.silverPayout,
-        startedAtMs: nowMs,
-      }
+    const convoyPayload = {
+      convoyId: `pve_${nowMs}_${routeId}`, routeId, activityCostOnComplete: 0,
+      rewardSilver: this.convoyEscort.getSnapshot().silverPayout,
     }
-    this.convoySilverSettled = false
-    this.convoyRunning = true
-    this.convoyCartPressureAccumSec = 0
+    if (this.deps.kernel.hasModule(SIX_ARTS_HOMESTEAD_MODULE_ID)) {
+      this.deps.kernel.dispatchCommand({ moduleId: SIX_ARTS_HOMESTEAD_MODULE_ID, action: 'start_pve_convoy', payload: convoyPayload })
+    } else if (slices.sixArtsHomestead) {
+      slices.sixArtsHomestead.activePveConvoyState = { ...convoyPayload, startedAtMs: nowMs }
+    }
+    this.convoySilverSettled = false; this.convoyRunning = true; this.convoyCartPressureAccumSec = 0
     this.deps.syncAll()
     return { ok: true, state: this.convoyEscort.getSnapshot() }
   }

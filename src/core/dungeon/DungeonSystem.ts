@@ -37,13 +37,14 @@ export function createDefaultDungeonRewardSlice(nowMs = 0): DungeonRewardSlice {
 
 export function syncDungeonSchedule(slice: DungeonRewardSlice, nowMs: number): void {
   const dayBucket = getUtcDayBucket(nowMs)
-  if (slice.dailyAssassinUtcDayBucket !== dayBucket) {
+  // Monotonic forward-only rollover preserves in-progress assassin contracts across UTC midnight
+  // while blocking local clock-rollback quota resets.
+  if (dayBucket > slice.dailyAssassinUtcDayBucket) {
     slice.dailyAssassinUtcDayBucket = dayBucket
     slice.dailyAssassinContractsUsed = 0
-    slice.activeAssassinContract = null
   }
   const weekBucket = Math.max(0, utcWeekBucket(Number.isFinite(nowMs) && nowMs >= 0 ? nowMs : 0))
-  if (slice.weeklyDamageUtcWeekBucket !== weekBucket) {
+  if (weekBucket > slice.weeklyDamageUtcWeekBucket) {
     slice.weeklyDamageUtcWeekBucket = weekBucket
     slice.weeklyWorldBossDamage = 0
   }

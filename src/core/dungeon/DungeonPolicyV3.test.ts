@@ -13,7 +13,12 @@ import {
   evaluateCoopRewardEligibility,
   isEligibleForCoopDungeonChest,
 } from './DungeonPolicyV3'
-import { acceptAssassinContract, completeAssassinContract, createDefaultDungeonRewardSlice } from './DungeonSystem'
+import {
+  acceptAssassinContract,
+  completeAssassinContract,
+  createDefaultDungeonRewardSlice,
+  syncDungeonSchedule,
+} from './DungeonSystem'
 
 describe('DungeonPolicyV3 (Co-op Contribution/Clear, Solo 1.0x HP & Anti-AFK, Phuong An 2)', () => {
   it('gates Co-op chest rewards on clear progression + >= 5% contribution instead of realm clamping', () => {
@@ -91,5 +96,31 @@ describe('DungeonPolicyV3 (Co-op Contribution/Clear, Solo 1.0x HP & Anti-AFK, Ph
     expect(marketRes.credited).toBe(500)
     expect(marketRes.bypassedDailyCap).toBe(true)
     expect(eq.silver).toBe(1_170)
+  })
+
+  it('preserves active assassin contract across UTC midnight rollover and resists local clock rollback', () => {
+    const day10LateMs = 10 * 86_400_000 + 86_300_000
+    const day11EarlyMs = 11 * 86_400_000 + 30_000
+    const slice = createDefaultDungeonRewardSlice(day10LateMs)
+
+    const accepted = acceptAssassinContract({ dungeonSlice: slice, zoneTierIndex: 1, nowMs: day10LateMs })
+    expect(accepted.ok).toBe(true)
+    expect(slice.dailyAssassinContractsUsed).toBe(1)
+    expect(slice.activeAssassinContract?.contractId).toBe(accepted.contract?.contractId)
+
+    // Crossing 00:00 UTC resets the daily new-contract quota to 0 WITHOUT wiping the in-progress hunt.
+    syncDungeonSchedule(slice, day11EarlyMs)
+    expect(slice.dailyAssassinContractsUsed).toBe(0)
+    expect(slice.activeAssassinContract?.contractId).toBe(accepted.contract?.contractId)
+
+    // Rolling the local clock backward does NOT reset dailyAssassinContractsUsed or weeklyWorldBossDamage.
+    slice.weeklyWorldBossDamage = 18_500
+    const done = completeAssassinContract({ dungeonSlice: slice, nowMs: day11EarlyMs + 5_000 })
+    expect(done.ok).toBe(true)
+    expect(acceptAssassinContract({ dungeonSlice: slice, zoneTierIndex: 1, nowMs: day11EarlyMs + 6_000 }).ok).toBe(true)
+    expect(slice.dailyAssassinContractsUsed).toBe(1)
+    syncDungeonSchedule(slice, day10LateMs - 7 * 86_400_000)
+    expect(slice.dailyAssassinContractsUsed).toBe(1)
+    expect(slice.weeklyWorldBossDamage).toBe(18_500)
   })
 })

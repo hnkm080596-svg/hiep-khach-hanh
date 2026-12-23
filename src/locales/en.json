@@ -2297,6 +2297,21 @@
       "fine_jian_t1": {
         "name": "Refined Steel Longsword"
       },
+      "fine_dao_t1": {
+        "name": "Refined Steel Yanling Saber"
+      },
+      "fine_bong_t1": {
+        "name": "Refined Steel Quarterstaff"
+      },
+      "fine_fist_t1": {
+        "name": "Refined Steel Gauntlets"
+      },
+      "fine_dual_dagger_t1": {
+        "name": "Refined Steel Twin Darts"
+      },
+      "fine_hidden_flute_t1": {
+        "name": "Refined Steel Jade Flute"
+      },
       "starter_fist_t0": {
         "name": "Cloth Handwraps"
       },
@@ -3805,11 +3820,11 @@
       "branches": {
         "xuat_gia": {
           "name": "Monastic Branch",
-          "desc": "Dharma cap 100; unlocks Upper 72 Arts & Tendon-Changing Classic; forbids wine & reckless bloodshed; Compassion (-15% Crit Dmg)."
+          "desc": "Dharma cap 100; unlocks Upper 72 Arts & Tendon-Changing Classic; Dharma Light Ward 8%..14% DR; forbids wine & meat; Compassion (-8% Crit Dmg)."
         },
         "tuc_gia": {
           "name": "Lay Disciple Branch",
-          "desc": "Dharma cap 45; opens Combat martial paths & Saber Kit; free jianghu action, +30% pavilion cost, 1-way Monastic vows available."
+          "desc": "Dharma cap 45; opens Combat martial paths & Saber Kit; righteous discipline 3%..6% DR, free jianghu action, +30% pavilion cost, 1-way Monastic vows available."
         }
       },
       "trials": {
@@ -6867,7 +6882,7 @@
           "subtitle": "Heir to a prosperous caravan house",
           "desc": "Shrewd in trade across the Four Seas.",
           "passiveName": "Four Seas Commerce",
-          "passiveDesc": "-10% Merchant buy prices and +150 starter Silver."
+          "passiveDesc": "-10% Merchant buy prices, +15% Convoy Escort Silver payout, and +150 starter Silver."
         },
         "y_gia": {
           "name": "Apothecary Lineage",
@@ -8801,7 +8816,10 @@
       "dailyCapReached": "Daily escort limit ({cap}) reached",
       "unknownRoute": "Escort route not found"
     },
-    "threatSealBadge": "Perilous Route — Recommended {realm}"
+    "threatSealBadge": "Perilous Route — Recommended {realm}",
+    "merchantOriginBonusBadge": "Four Seas Commerce +{pct}% Silver",
+    "dailySilverCapFullNotice": "Today's direct Silver cap is full ({used}/{cap}). New Convoy Silver rewards are safely stored in 14-day Escrow (pending: {escrow} Silver) and release automatically on the next UTC day.",
+    "dailySilverCapPartialNotice": "Direct Silver cap remaining today: {remaining}/{cap} Silver (escrowed: {escrow} Silver). Any excess payout enters 14-day Escrow with zero Silver lost."
   },
   "prologue": {
     "tabLabel": "Entering the Jianghu",
