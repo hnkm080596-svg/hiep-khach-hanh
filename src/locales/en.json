@@ -3039,7 +3039,9 @@
       "tiLi": "Self-cultivated Strength too low: needs {required} (current {current}) to equip.",
       "shenFa": "Self-cultivated Agility too low: needs {required} (current {current}) to equip.",
       "genGu": "Self-cultivated Constitution too low: needs {required} (current {current}) to equip.",
-      "neiLi": "Self-cultivated Inner Qi too low: needs {required} (current {current}) to equip."
+      "neiLi": "Self-cultivated Inner Qi too low: needs {required} (current {current}) to equip.",
+      "zhiJue": "Self-cultivated Intuition too low: needs {required} (current {current}) to equip.",
+      "jingJue": "Self-cultivated Vigilance too low: needs {required} (current {current}) to equip."
     }
   },
   "merchant": {
@@ -3748,6 +3750,7 @@
       "leaveBtn": "Leave Sect",
       "betrayBtn": "Betray",
       "claimBtn": "Claim",
+      "sutraBtn": "Still Mind",
       "trialClearedBtn": "Exit Trial Cleared",
       "learnedBadge": "Learned",
       "linhHoiBtn": "Study",
@@ -3879,7 +3882,9 @@
       "locked_in_combat": "Cannot perform sect actions or travel while in combat!",
       "dungeon_blocks_sect_exit": "Leave the Secret Realm before starting the sect exit trial.",
       "daily_sutra_chant_mood_cap_reached": "Daily 3/3 Sutra Meditation limit reached.",
-      "insufficient_activity_energy": "Not enough Activity Energy."
+      "insufficient_activity_energy": "Not enough Activity Energy.",
+      "player_not_alive": "Cannot start the sect exit trial while severely injured.",
+      "unknown_formation": "Sect exit trial formation not found."
     },
     "vo_dang": {
       "name": "Wudang Sect",
@@ -8792,7 +8797,9 @@
       "escortActive": "Another escort is already active",
       "realmRequired": "Requires {realm} realm",
       "insufficientEnergy": "Requires at least {cost} Activity Energy",
-      "insufficientDeposit": "Requires at least {deposit} Silver for escort deposit"
+      "insufficientDeposit": "Requires at least {deposit} Silver for escort deposit",
+      "dailyCapReached": "Daily escort limit ({cap}) reached",
+      "unknownRoute": "Escort route not found"
     },
     "threatSealBadge": "Perilous Route — Recommended {realm}"
   },

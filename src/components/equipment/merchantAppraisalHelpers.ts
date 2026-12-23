@@ -285,21 +285,24 @@ export function buildMerchantComparisonRows(
     return [
       {
         key: 'seed_grow',
-        label: t('merchant.seedGrowLabel'),
+        label: t('merchant.seedGrowLabel', { mins: herb.growMinutes }),
         valueText: `${herb.growMinutes}m`,
         deltaText: null,
         direction: 'same',
       },
       {
         key: 'seed_yield',
-        label: t('merchant.seedYieldLabel'),
+        label: t('merchant.seedYieldLabel', {
+          min: herb.harvestYieldMin,
+          max: herb.harvestYieldMax,
+        }),
         valueText: `${herb.harvestYieldMin}-${herb.harvestYieldMax}`,
         deltaText: null,
         direction: 'same',
       },
       {
         key: 'seed_cost',
-        label: t('merchant.seedHarvestCostLabel'),
+        label: t('merchant.seedHarvestCostLabel', { cost: herb.harvestHoatLuc }),
         valueText: `${herb.harvestHoatLuc}`,
         deltaText: null,
         direction: 'same',

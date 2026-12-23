@@ -3039,7 +3039,9 @@
       "tiLi": "Chưa đủ Tý Lực tự tu: cần {required} (hiện có {current}) để trang bị.",
       "shenFa": "Chưa đủ Thân Pháp tự tu: cần {required} (hiện có {current}) để trang bị.",
       "genGu": "Chưa đủ Căn Cốt tự tu: cần {required} (hiện có {current}) để trang bị.",
-      "neiLi": "Chưa đủ Nội Lực tự tu: cần {required} (hiện có {current}) để trang bị."
+      "neiLi": "Chưa đủ Nội Lực tự tu: cần {required} (hiện có {current}) để trang bị.",
+      "zhiJue": "Chưa đủ Trực Giác tự tu: cần {required} (hiện có {current}) để trang bị.",
+      "jingJue": "Chưa đủ Cảnh Giác tự tu: cần {required} (hiện có {current}) để trang bị."
     }
   },
   "merchant": {
@@ -3748,6 +3750,7 @@
       "leaveBtn": "Rời Phái",
       "betrayBtn": "Phản Sư",
       "claimBtn": "Nhận",
+      "sutraBtn": "Tịnh Tâm",
       "trialClearedBtn": "Đã Vượt Ải Xuất Sơn",
       "learnedBadge": "Đã Học",
       "linhHoiBtn": "Lĩnh Hội",
@@ -3879,7 +3882,9 @@
       "locked_in_combat": "Đang trong giao tranh, không thể thực hiện thao tác tông môn hay di chuyển!",
       "dungeon_blocks_sect_exit": "Hãy rời khỏi Bí Cảnh trước khi khiêu chiến xuất sư.",
       "daily_sutra_chant_mood_cap_reached": "Hôm nay đã hoàn thành đủ 3 lượt Tĩnh Tâm.",
-      "insufficient_activity_energy": "Hoạt Lực không đủ để thực hiện."
+      "insufficient_activity_energy": "Hoạt Lực không đủ để thực hiện.",
+      "player_not_alive": "Nhân vật đang trọng thương, không thể khiêu chiến xuất sư.",
+      "unknown_formation": "Không tìm thấy trận pháp khảo nghiệm xuất sư này."
     },
     "vo_dang": {
       "name": "Võ Đang Phái",
@@ -8792,7 +8797,9 @@
       "escortActive": "Đang có chuyến tiêu tiến hành",
       "realmRequired": "Cần cảnh giới {realm}",
       "insufficientEnergy": "Cần tối thiểu {cost} Hoạt Lực",
-      "insufficientDeposit": "Cần tối thiểu {deposit} Bạc để đặt cọc áp tiêu"
+      "insufficientDeposit": "Cần tối thiểu {deposit} Bạc để đặt cọc áp tiêu",
+      "dailyCapReached": "Hôm nay đã hoàn thành đủ {cap} chuyến hộ tiêu",
+      "unknownRoute": "Không tìm thấy tuyến hộ tiêu này"
     },
     "threatSealBadge": "Hiểm Địa — Khuyên thực lực {realm}"
   },

@@ -2,7 +2,14 @@
 // Tieu Cuc 3D PvE Escort Agency, ClaimResourcePool (24h), and Pending Offers.
 
 import { getActivePinia } from 'pinia'
-import type { ConvoyEscortRouteId, ConvoyEscortSnapshot } from '@/core/convoy/ConvoyEscortRuntime'
+import {
+  computeEscortDepositSilver,
+  CONVOY_COMPLETION_ACTIVITY_ENERGY_COST,
+  CONVOY_DAILY_CAP,
+  CONVOY_ESCORT_ROUTES,
+  type ConvoyEscortRouteId,
+  type ConvoyEscortSnapshot,
+} from '@/core/convoy/ConvoyEscortRuntime'
 import { DUNGEON_ARENA_BLUEPRINTS, type DungeonArenaSnapshot } from '@/core/dungeon/DungeonArenaRuntime'
 import type { SessionCoordinator } from '@/core/orchestration/SessionCoordinator'
 import type { M6ActionCommand, M6ActionResult } from '@/core/orchestration/SessionM6Actions'
@@ -25,10 +32,29 @@ function resolveM6ErrorKey(reason?: string): string {
   return `m6.errors.${reason ?? 'blocked'}`
 }
 
-function resolveConvoyErrorKey(reason?: string): string {
-  if (reason === 'escort_already_active') return 'convoy.errors.escortActive'
-  if (reason === 'insufficient_activity_energy') return 'convoy.errors.insufficientEnergy'
-  return resolveM6ErrorKey(reason)
+function resolveConvoyErrorToast(
+  routeId: ConvoyEscortRouteId,
+  reason?: string,
+): { readonly key: string; readonly params?: Readonly<Record<string, string | number>> } {
+  const route = CONVOY_ESCORT_ROUTES.find((r) => r.routeId === routeId)
+  if (reason === 'escort_already_active') return { key: 'convoy.errors.escortActive' }
+  if (reason === 'insufficient_activity_energy') {
+    return {
+      key: 'convoy.errors.insufficientEnergy',
+      params: { cost: route?.activityEnergyCost ?? CONVOY_COMPLETION_ACTIVITY_ENERGY_COST },
+    }
+  }
+  if (reason === 'insufficient_silver') {
+    return {
+      key: 'convoy.errors.insufficientDeposit',
+      params: { deposit: computeEscortDepositSilver(route?.baseSilverPayout ?? 0) },
+    }
+  }
+  if (reason === 'daily_convoy_cap_reached') {
+    return { key: 'convoy.errors.dailyCapReached', params: { cap: CONVOY_DAILY_CAP } }
+  }
+  if (reason === 'unknown_route') return { key: 'convoy.errors.unknownRoute' }
+  return { key: resolveM6ErrorKey(reason) }
 }
 
 function resolveM6SuccessKey(cmd: M6ActionCommand): string | null {
@@ -226,7 +252,8 @@ export function createWorldM6Controller(deps: {
 
     const result = coordinator.startEscortConvoy(routeId)
     if (!result.ok) {
-      pushUiToast(resolveConvoyErrorKey(result.reason), 'warning')
+      const errToast = resolveConvoyErrorToast(routeId, result.reason)
+      pushUiToast(errToast.key, 'warning', errToast.params)
       syncM6Projection()
       return result
     }

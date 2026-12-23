@@ -96,9 +96,18 @@ const autoDuties = computed(() => {
 
 const sutraChantMood = computed(() => props.gauge.sutraChantMood ?? null)
 const claimShortLabel = computed(() => (te('sects.short.claimBtn') ? t('sects.short.claimBtn') : 'Nhận'))
-const sutraShortLabel = computed(() =>
-  te(props.theme.sutraBtnKey) ? t(props.theme.sutraBtnKey) : props.theme.sutraBtnFallback,
-)
+const sutraShortLabel = computed(() => {
+  if (!te(props.theme.sutraBtnKey)) return props.theme.sutraBtnFallback
+  const mood = sutraChantMood.value
+  return mood
+    ? t(props.theme.sutraBtnKey, {
+        cost: mood.hoatLucCost,
+        mood: mood.moodGain,
+        used: mood.dailyUsed,
+        cap: mood.dailyCap,
+      })
+    : t(props.theme.sutraBtnKey)
+})
 
 const exitFormationId = computed<SectExitFormationId | null>(() => resolveSectExitFormationId(props.sectId))
 const isExitTrialActive = computed(() => props.activeSectExitTrial?.status === 'active')

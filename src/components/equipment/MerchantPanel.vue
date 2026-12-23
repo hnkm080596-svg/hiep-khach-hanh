@@ -195,6 +195,7 @@ const comparisonRows = computed(() =>
         (k, p) => (te(k) ? t(k, p ?? {}) : k),
         te,
         ownedScrollIds.value,
+        selfCultivatedStats.value,
       )
     : [],
 )

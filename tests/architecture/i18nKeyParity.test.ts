@@ -86,4 +86,45 @@ describe('architecture: i18n key parity and UI localization', () => {
 
     expect(missing).toEqual([])
   })
+
+  it('keeps placeholder tokens in parity between vi.json and en.json and forbids 1-arg t() calls on parameterized keys', () => {
+    const vi = flattenKeys(JSON.parse(readRepoFile('src/locales/vi.json')) as Record<string, unknown>)
+    const en = flattenKeys(JSON.parse(readRepoFile('src/locales/en.json')) as Record<string, unknown>)
+    const extractPlaceholders = (s: string): string[] =>
+      [...new Set([...s.matchAll(/\{([a-zA-Z0-9_]+)\}/g)].map((m) => m[1]!))].sort()
+
+    const parityMismatches: string[] = []
+    for (const [key, viVal] of vi) {
+      const enVal = en.get(key) ?? ''
+      const viTokens = extractPlaceholders(viVal).join(',')
+      const enTokens = extractPlaceholders(enVal).join(',')
+      if (viTokens !== enTokens) {
+        parityMismatches.push(`${key}: vi={${viTokens}} vs en={${enTokens}}`)
+      }
+    }
+    expect(parityMismatches).toEqual([])
+
+    const files = walkRepoFiles('src', ['.ts', '.vue']).filter((f) => !f.endsWith('.test.ts'))
+    const oneArgCallRe =
+      /(?<![a-zA-Z0-9_.$])(?:\$t|t)\(\s*(['"])([a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z0-9_]+)+)\1\s*\)/g
+    const unparameterizedCalls: string[] = []
+
+    for (const file of files) {
+      const raw = readRepoFile(file)
+      const body = file.endsWith('.vue')
+        ? `${stripJsComments(extractScriptFromVue(raw))}\n${extractTemplateFromVue(raw).replace(/<!--[\s\S]*?-->/g, ' ')}`
+        : stripJsComments(raw)
+      for (const match of body.matchAll(oneArgCallRe)) {
+        const key = match[2]
+        if (!key) continue
+        const val = vi.get(key)
+        if (!val) continue
+        const tokens = extractPlaceholders(val)
+        if (tokens.length > 0) {
+          unparameterizedCalls.push(`${file}:${key} requires {${tokens.join(', ')}}`)
+        }
+      }
+    }
+    expect(unparameterizedCalls).toEqual([])
+  })
 })
