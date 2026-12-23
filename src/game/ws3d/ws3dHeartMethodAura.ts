@@ -15,10 +15,10 @@ import type { HeroSilhouetteBounds, HeroSpriteFrameAuraBinding } from './ws3dTra
 
 const NOOP_RAYCAST = (): void => undefined
 const PULSE_DURATION_SEC = 0.45
-const PAD_SIDE_PX = 16
+const PAD_SIDE_PX = 21
 const PAD_BOTTOM_PX = 6
-const PAD_TOP_PX = 24
-const MAX_AURA_HALF_WIDTH_M = 0.96
+const PAD_TOP_PX = 26
+const MAX_AURA_HALF_WIDTH_M = 1.06
 
 export interface Ws3dHeartMethodAuraSyncInput {
   readonly dtSec: number
@@ -179,12 +179,13 @@ export class Ws3dHeartMethodAuraController {
     const spineU = sf.u0 + (-sf.x0 / frameW) * duSpan
     const footV = sf.v0 + (-sf.y0 / frameH) * dvSpan
 
-    // Clamp lateral quad reach around spine x=0 so handheld night lanterns (x=+0.66m) or fishing rods (x=+5.5m)
-    // do not stretch the aura quad sideways across props!
-    const ax0 = Math.max(-MAX_AURA_HALF_WIDTH_M, sf.x0 - PAD_SIDE_PX * pxWorldX)
-    const ax1 = Math.min(MAX_AURA_HALF_WIDTH_M, sf.x1 + PAD_SIDE_PX * pxWorldX)
+    // Symmetric roomy quad around spine x=0 so wide skills (e.g. Kim Chung Trao bell) breathe freely,
+    // while flagging asymmetric handheld prop side (uPropSide = +1/-1 on night lantern) for localized cutout!
+    const ax0 = Math.max(-MAX_AURA_HALF_WIDTH_M, Math.min(-0.82, sf.x0 - PAD_SIDE_PX * pxWorldX))
+    const ax1 = Math.min(MAX_AURA_HALF_WIDTH_M, Math.max(0.82, sf.x1 + PAD_SIDE_PX * pxWorldX))
     const ay0 = Math.max(-0.35, sf.y0 - PAD_BOTTOM_PX * pxWorldY)
-    const ay1 = Math.min(2.35, sf.y1 + PAD_TOP_PX * pxWorldY)
+    const ay1 = Math.min(2.42, sf.y1 + PAD_TOP_PX * pxWorldY)
+    const propSide = sf.x1 > 0.62 && sf.x1 > -sf.x0 + 0.18 ? 1 : sf.x0 < -0.62 && -sf.x0 > sf.x1 + 0.18 ? -1 : 0
 
     const au0 = spineU + ax0 / uvToMeterX
     const au1 = spineU + ax1 / uvToMeterX
@@ -198,6 +199,7 @@ export class Ws3dHeartMethodAuraController {
 
     this.auraMat.uniforms.uSpriteMap!.value = sf.texture
     this.auraMat.uniforms.uHasSprite!.value = 1
+    this.auraMat.uniforms.uPropSide!.value = propSide
     ;(this.auraMat.uniforms.uAtlasSize!.value as THREE.Vector2).set(atlasW, atlasH)
     ;(this.auraMat.uniforms.uCellBounds!.value as THREE.Vector4).set(sf.u0, sf.v0, sf.u1, sf.v1)
     ;(this.auraMat.uniforms.uQuadUvBounds!.value as THREE.Vector4).set(au0, av0, au1, av1)
@@ -210,16 +212,17 @@ export class Ws3dHeartMethodAuraController {
     const y0 = input.heroSilhouetteBounds?.bottomY ?? 0
     const y1 = input.heroSilhouetteBounds?.topY ?? 1.50
     const h = Math.max(0.4, y1 - y0)
-    this.writeQuad(-w * 0.72, y0 - 0.14, w * 0.72, y1 + 0.44, -0.22, -0.10, 1.22, 1.30)
+    this.writeQuad(-w * 1.05, y0 - 0.16, w * 1.05, y1 + 0.65, -0.55, -0.11, 1.55, 1.43)
     this.root.position.set(input.heroWx, input.heroY, input.heroWz)
     this.spriteAuraMesh.position.set(0, 0, 0)
     this.spriteAuraMesh.rotation.set(-THREE.MathUtils.degToRad(20.6), input.camYawRad, 0)
 
     this.auraMat.uniforms.uSpriteMap!.value = this.assetBank.getFallbackTexture()
     this.auraMat.uniforms.uHasSprite!.value = 0
+    this.auraMat.uniforms.uPropSide!.value = 0
     ;(this.auraMat.uniforms.uAtlasSize!.value as THREE.Vector2).set(24, 34)
     ;(this.auraMat.uniforms.uCellBounds!.value as THREE.Vector4).set(0, 0, 1, 1)
-    ;(this.auraMat.uniforms.uQuadUvBounds!.value as THREE.Vector4).set(-0.22, -0.10, 1.22, 1.30)
+    ;(this.auraMat.uniforms.uQuadUvBounds!.value as THREE.Vector4).set(-0.55, -0.11, 1.55, 1.43)
     ;(this.auraMat.uniforms.uSpineFootUv!.value as THREE.Vector2).set(0.5, 0.0)
     ;(this.auraMat.uniforms.uUvToMeter!.value as THREE.Vector2).set(w, h)
   }

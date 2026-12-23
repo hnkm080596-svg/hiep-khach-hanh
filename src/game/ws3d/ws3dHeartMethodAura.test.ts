@@ -48,6 +48,11 @@ describe('ws3dHeartMethodAura', () => {
     const designedIds = Object.values(HEART_METHOD_AURA_SPECS).filter((s) => s.designed).map((s) => s.scrollId)
     expect(designedIds).toHaveLength(15)
     expect(resolveHeartMethodAuraSpec('thieu_lam_la_han_phuc_ma_cong')?.scrollId).toBe('thieu_lam_thien_tong_van_thu')
+    expect(resolveHeartMethodAuraSpec('nga_mi_cuu_duong_cong')).toMatchObject({
+      scrollId: 'nga_mi_cuu_duong_cong',
+      shroudArchetype: 15,
+      designed: true,
+    })
 
     const bacMinh = resolveHeartMethodAuraSpec('giang_ho_bac_minh_than_cong')!
     expect(bacMinh.tier).toBe(5)
@@ -75,7 +80,23 @@ describe('ws3dHeartMethodAura', () => {
     expect(mat.fragmentShader).toContain('sampleHeroBodyAlpha')
     expect(mat.fragmentShader).toContain('plumeEmit')
     expect(mat.fragmentShader).toContain('evalArchetypeMotes')
+    expect(mat.fragmentShader).toContain('evalBespokeOuterArchetype')
     expect(mat.fragmentShader).toContain('lateralGuard')
+    // Ensure NOSTRA-faithful bespoke envelopes, shared Cuu Duong fire, roomy Kim Chung bell, and localized lantern cutout:
+    for (const token of [
+      'uPropSide',
+      'evalCuuDuongBlazingFire',
+      'bellHalfW',
+      'botMouthY',
+      'slashEdge',
+      'yangPol',
+      'softColumn',
+      'sunburst',
+      'swordFilament',
+      'silverTendril',
+    ]) {
+      expect(mat.fragmentShader).toContain(token)
+    }
 
     const dummyTex = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, THREE.RGBAFormat)
     ctrl.update({
@@ -127,6 +148,7 @@ describe('ws3dHeartMethodAura', () => {
     expect(ctrl.root.position.y).toBeCloseTo(1.22, 3)
     expect(ctrl.root.position.z).toBeCloseTo(-3.98, 3)
     expect(mat.uniforms.uHasSprite!.value).toBe(1)
+    expect(mat.uniforms.uPropSide!.value).toBe(0)
     expect(mat.uniforms.uPulse01!.value).toBe(0)
     expect((mat.uniforms.uCellBounds!.value as THREE.Vector4).x).toBeCloseTo(0.125, 4)
 
@@ -175,10 +197,11 @@ describe('ws3dHeartMethodAura', () => {
       spriteBound: true,
     })
     expect(mat.uniforms.uPulse01!.value).toBe(0)
+    expect(mat.uniforms.uPropSide!.value).toBe(1)
     const expectedSpineU = 0.893555 + (0.456 / 1.413) * (0.922852 - 0.893555)
     expect((mat.uniforms.uSpineFootUv!.value as THREE.Vector2).x).toBeCloseTo(expectedSpineU, 5)
     const clampedLanternWidthM = ctrl.getBodyShroudDimensionsM().widthM
-    expect(clampedLanternWidthM).toBeLessThanOrEqual(1.93)
+    expect(clampedLanternWidthM).toBeLessThanOrEqual(2.13)
 
     // Reactive pulse increments boost luminosity without expanding quad width:
     ctrl.update({

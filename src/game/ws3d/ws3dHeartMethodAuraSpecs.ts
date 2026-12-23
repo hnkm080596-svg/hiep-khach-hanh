@@ -9,7 +9,7 @@ import type { Ws3dLiveTunerOverrides } from './ws3dLivingWorldTypes'
 export type HeartRingPatternStyle = 0 | 1 | 2 | 3 | 4
 export type HeartWallPatternStyle = 0 | 1 | 2 | 3
 export type HeartShieldDomeMode = 'none' | 'reactive' | 'always_subtle'
-export type HeartShroudArchetypeId = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14
+export type HeartShroudArchetypeId = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15
 
 export interface HeartMethodAuraSpec {
   readonly scrollId: string
@@ -221,10 +221,10 @@ export const HEART_METHOD_AURA_SPECS: Readonly<Record<string, HeartMethodAuraSpe
     moteTex: 'tex_util_radial_glow',
     moteAdditive: true,
     shieldDomeMode: 'reactive',
-    inkHex: 0x261406,
-    primaryHex: 0xe68c2e,
-    accentHex: 0xffe8a4,
-    reactiveHex: 0xfff4c2,
+    inkHex: 0x071a2e,
+    primaryHex: 0x2278e8,
+    accentHex: 0x74e8ff,
+    reactiveHex: 0xf0fbff,
     restOpacity: 0.92,
     innerOpacityRatio: 0.0,
     outerSpinRadSec: 0.24,
@@ -605,9 +605,12 @@ export const HEART_METHOD_AURA_ORDERED_IDS: readonly string[] = Object.values(HE
   .sort((a, b) => a.tier - b.tier || a.scrollId.localeCompare(b.scrollId))
   .map((spec) => spec.scrollId)
 
-/** Resolves the visual aura recipe for any canonical or aliased Main Heart Method ID. */
+/** Resolves the visual aura recipe for any canonical or aliased Main Heart Method ID (including future Nga Mi Cuu Duong). */
 export function resolveHeartMethodAuraSpec(scrollId: string | null | undefined): HeartMethodAuraSpec | null {
   if (!scrollId) return null
+  if (scrollId === 'nga_mi_cuu_duong_cong') {
+    return { ...HEART_METHOD_AURA_SPECS.thieu_lam_cuu_duong_cong!, scrollId: 'nga_mi_cuu_duong_cong', tier: 3, shroudArchetype: 15, inkHex: 0x260818, primaryHex: 0xd6336c, accentHex: 0xff85a9, reactiveHex: 0xfff0f6 }
+  }
   const canonical = LEGACY_SCROLL_ALIASES[scrollId] ?? scrollId
   return HEART_METHOD_AURA_SPECS[canonical] ?? null
 }
