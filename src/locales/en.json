@@ -1,7 +1,8 @@
 {
   "app": {
     "title": "Hiep Khach Hanh",
-    "subtitle": "Wuxia 2.5D Realtime RPG"
+    "subtitle": "Wuxia 2.5D Realtime RPG",
+    "versionBadge": "Version v{version}"
   },
   "realms": {
     "postnatal": "Postnatal",

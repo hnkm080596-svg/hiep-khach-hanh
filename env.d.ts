@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 
 declare const __WS3D_ASSET_REV__: string | undefined
+declare const __APP_VERSION__: string | undefined
 
 interface ImportMetaEnv {
   readonly VITE_BACKEND_MODE?: string

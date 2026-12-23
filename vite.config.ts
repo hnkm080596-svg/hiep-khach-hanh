@@ -1,12 +1,33 @@
 /// <reference types="vitest/config" />
+import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
 import { devPortForRoot } from './scripts/dev-port.ts'
 
+const projectRoot = fileURLToPath(new URL('.', import.meta.url))
+
+function resolveAppVersionLabel(): string {
+  const pkgRaw = readFileSync(new URL('./package.json', import.meta.url), 'utf8')
+  const pkg = JSON.parse(pkgRaw) as { readonly version?: string }
+  const baseVersion = (pkg.version ?? '0.1.0').trim() || '0.1.0'
+  try {
+    const shortSha = execFileSync('git', ['rev-parse', '--short=7', 'HEAD'], {
+      cwd: projectRoot,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+      windowsHide: true,
+    }).trim()
+    return shortSha ? `${baseVersion} (${shortSha})` : baseVersion
+  } catch {
+    return baseVersion
+  }
+}
+
 const devPort = Number(
-  process.env.DEV_PORT ?? devPortForRoot(fileURLToPath(new URL('.', import.meta.url))),
+  process.env.DEV_PORT ?? devPortForRoot(projectRoot),
 )
 
 const enableDevTools = process.env.DISABLE_VUE_DEVTOOLS !== '1' && !process.env.CI
@@ -14,6 +35,7 @@ const enableDevTools = process.env.DISABLE_VUE_DEVTOOLS !== '1' && !process.env.
 export default defineConfig(({ command }) => ({
   base: './',
   define: {
+    __APP_VERSION__: JSON.stringify(resolveAppVersionLabel()),
     __WS3D_ASSET_REV__: JSON.stringify(
       command === 'build' ? new Date().toISOString().replace(/\D/g, '').slice(0, 14) : '',
     ),

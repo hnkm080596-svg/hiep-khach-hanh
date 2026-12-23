@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import ToastContainer from '@/components/common/ToastContainer.vue'
 import Tooltip from '@/components/common/Tooltip.vue'
 import AuthEntryScreen from '@/components/onboarding/AuthEntryScreen.vue'
+import AppVersionBadge from '@/components/shell/AppVersionBadge.vue'
 import ErrorBoundary from '@/components/shell/ErrorBoundary.vue'
 import LoadingScreen from '@/components/shell/LoadingScreen.vue'
 import { hasValidStoredBackendSession, inspectLocalCharacterSave } from '@/composables/resumeSession'
@@ -204,6 +205,7 @@ onMounted(async () => {
     </Suspense>
     <ToastContainer :suppressed="Boolean(activeSession && !needsCharacterCreation && !cloudReconciling)" />
     <Tooltip />
+    <AppVersionBadge :in-world="Boolean(activeSession && !needsCharacterCreation && !cloudReconciling)" />
     <div
       v-if="cloudSaveUnavailable"
       class="save-quarantine-banner"
