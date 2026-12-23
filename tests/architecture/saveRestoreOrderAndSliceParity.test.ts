@@ -102,4 +102,31 @@ describe('architecture: save v3 contract, kernel sync, and supabase RLS hardenin
     }
     expect(violations).toEqual([])
   })
+
+  it('firebase.json publishes assets/sprites/** with immutable cache and firestore.rules enforces CAS schemaVersion 3', () => {
+    const firebaseCfg = JSON.parse(readRepoFile('firebase.json')) as {
+      hosting?: {
+        ignore?: string[]
+        headers?: Array<{ source?: string; headers?: Array<{ key?: string; value?: string }> }>
+      }
+    }
+    const ignoreList = firebaseCfg.hosting?.ignore ?? []
+    expect(ignoreList).not.toContain('assets/sprites/**')
+    expect(ignoreList).not.toContain('/assets/sprites/**')
+    const spriteHeader = (firebaseCfg.hosting?.headers ?? []).find(
+      (entry) => entry.source === '/assets/sprites/**',
+    )
+    expect(spriteHeader).toBeDefined()
+    expect(
+      spriteHeader?.headers?.some(
+        (h) => h.key === 'Cache-Control' && h.value?.includes('immutable'),
+      ),
+    ).toBe(true)
+
+    const firestoreRules = readRepoFile('firestore.rules')
+    expect(firestoreRules).toContain('data.schemaVersion == 3')
+    expect(firestoreRules).toContain('request.resource.data.revision == 1')
+    expect(firestoreRules).toContain('isValidCasIncrement()')
+    expect(firestoreRules).toContain('allow delete: if false;')
+  })
 })

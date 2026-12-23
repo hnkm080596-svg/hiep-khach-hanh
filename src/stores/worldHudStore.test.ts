@@ -321,4 +321,25 @@ describe('useWorldHudStore thin projection', () => {
     store.setActiveSectExitTrial({ ...trialBase, currentWave: 2 })
     expect(store.activeSectExitTrial).not.toBe(trialRef)
   })
+
+  it('keeps drawer open via openM2Drawer without toggling closed and resets session HUD state while preserving audioMuted', () => {
+    setActivePinia(createPinia())
+    const store = useWorldHudStore()
+    store.openM2Drawer('cong_tuong_forge')
+    expect(store.activeM2Drawer).toBe('cong_tuong_forge')
+    store.openM2Drawer('cong_tuong_forge')
+    expect(store.activeM2Drawer).toBe('cong_tuong_forge')
+
+    store.setAudioMuted(true)
+    store.setSaveQuarantined(true)
+    store.setRelayModalOpen(true)
+    store.openKyNgoModal()
+    store.resetSessionHudState()
+
+    expect(store.audioMuted).toBe(true)
+    expect(store.activeM2Drawer).toBeNull()
+    expect(store.saveQuarantined).toBe(false)
+    expect(store.relayModalOpen).toBe(false)
+    expect(store.kyNgoModalOpen).toBe(false)
+  })
 })

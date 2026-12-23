@@ -134,7 +134,19 @@ export function creditSilver(
     }
   }
 
+  // Prune expired (> 14 days) FIFO batches, then release oldest valid batches up to daily headroom first.
+  const { batches, expiredAmount } = hydrateAndPruneEscrowBatches(ledger, safeNow)
+  const initialHeadroom = Math.max(0, dailyCap - ledger.dailyGeneralEarned)
+  const escrowReleased = releaseEscrowFifo(batches, initialHeadroom)
+  if (escrowReleased > 0) {
+    equipmentSlice.silver += escrowReleased
+    ledger.dailyGeneralEarned += escrowReleased
+    ledger.lifetimeGeneralEarned += escrowReleased
+  }
+
   if (options?.fishingSale) {
+    ledger.escrowBatches = batches
+    ledger.pendingEscrowSilver = batches.reduce((sum, b) => sum + b.amount, 0)
     const fishingDailyCap = Math.floor(dailyCap * ISLAND_FISHING_DAILY_SILVER_SUBCAP_RATIO)
     const currentFishing = Math.max(0, ledger.dailyFishingEarned ?? 0)
     const fishingRemaining = Math.max(0, fishingDailyCap - currentFishing)
@@ -146,26 +158,16 @@ export function creditSilver(
     ledger.dailyGeneralEarned += allowed
     ledger.lifetimeGeneralEarned += allowed
     return {
-      credited: allowed,
+      credited: allowed + escrowReleased,
       cappedRemainder,
       escrowedAmount: 0,
-      escrowReleased: 0,
-      escrowExpired: 0,
+      escrowReleased,
+      escrowExpired: expiredAmount,
       dailyUsed: ledger.dailyGeneralEarned,
       dailyCap,
       utcDayBucket,
       bypassedDailyCap: false,
     }
-  }
-
-  // Prune expired (> 14 days) FIFO batches, then release oldest valid batches up to daily headroom.
-  const { batches, expiredAmount } = hydrateAndPruneEscrowBatches(ledger, safeNow)
-  const initialHeadroom = Math.max(0, dailyCap - ledger.dailyGeneralEarned)
-  const escrowReleased = releaseEscrowFifo(batches, initialHeadroom)
-  if (escrowReleased > 0) {
-    equipmentSlice.silver += escrowReleased
-    ledger.dailyGeneralEarned += escrowReleased
-    ledger.lifetimeGeneralEarned += escrowReleased
   }
 
   const remainingHeadroom = Math.max(0, dailyCap - ledger.dailyGeneralEarned)

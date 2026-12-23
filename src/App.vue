@@ -122,7 +122,7 @@ function handleReturnToAuth(): void {
   needsCharacterCreation.value = false
   cloudReconciledSessionId.value = null
   cloudSaveUnavailable.value = false
-  hudStore.setSaveQuarantined(false)
+  hudStore.resetSessionHudState()
   clearSharedCloudMemoryStorage()
   if (isCloudOnlySaveMode()) {
     void authService.logout()
@@ -140,8 +140,11 @@ function handleWorldCloudUnavailable(): void {
   pendingCreation.value = null
   needsCharacterCreation.value = false
   cloudReconciledSessionId.value = null
-  hudStore.setSaveQuarantined(false)
+  hudStore.resetSessionHudState()
   clearSharedCloudMemoryStorage()
+  if (isCloudOnlySaveMode()) {
+    void authService.logout()
+  }
   activeSession.value = null
   cloudSaveUnavailable.value = true
 }
@@ -153,6 +156,7 @@ function reloadBrowserPage(): void {
 onMounted(async () => {
   if (!isCloudOnlySaveMode() || activeSession.value || !hasValidStoredBackendSession()) return
   hasCompletedAuthEntryOnce.value = true
+  const bootSeq = authReconcileSeq
   cloudReconciling.value = true
   try {
     const resumed = await authService.resumeStoredSession()
@@ -160,7 +164,9 @@ onMounted(async () => {
       await handleAuthenticated(resumed.session)
     }
   } finally {
-    cloudReconciling.value = false
+    if (authReconcileSeq === bootSeq) {
+      cloudReconciling.value = false
+    }
   }
 })
 </script>

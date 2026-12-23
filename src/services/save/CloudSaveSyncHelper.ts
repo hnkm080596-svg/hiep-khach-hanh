@@ -112,18 +112,19 @@ async function reconcileCloudOnlySave(
     }
   }
 
-  cloudService.setCachedRevision(userId, cloudRes.revision)
   const validatedCloud = saveCoord.parseAndValidateEnvelope(cloudRes.payload)
   if (!validatedCloud.ok || !validatedCloud.envelope) {
+    cloudService.quarantineInvalidCloudPayload?.(userId)
     repo.clear()
     return {
       source: 'cloud_payload_invalid',
       localUpdatedFromCloud: false,
-      quarantined: false,
+      quarantined: true,
       revision: cloudRes.revision,
     }
   }
 
+  cloudService.setCachedRevision(userId, cloudRes.revision)
   repo.clearQuarantineLock()
   repo.saveRaw(validatedCloud.envelope)
   return {
@@ -204,17 +205,18 @@ export async function reconcileAuthenticatedCloudSave(
     }
   }
 
-  cloudService.setCachedRevision(userId, cloudRes.revision)
   const validatedCloud = saveCoord.parseAndValidateEnvelope(cloudRes.payload)
   if (!validatedCloud.ok || !validatedCloud.envelope) {
+    cloudService.quarantineInvalidCloudPayload?.(userId)
     return {
       source: 'cloud_empty_or_unavailable',
       localUpdatedFromCloud: false,
-      quarantined: repo.isQuarantineLocked(),
+      quarantined: true,
       revision: cloudRes.revision,
     }
   }
 
+  cloudService.setCachedRevision(userId, cloudRes.revision)
   const cloudSavedAtMs = cloudRes.savedAtMs ?? validatedCloud.envelope.savedAtMs ?? 0
   if (!localRes.ok || !localCompleted || cloudSavedAtMs >= localSavedAtMs) {
     repo.clearQuarantineLock()

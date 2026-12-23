@@ -18,6 +18,7 @@ import {
   type BasicCastSkillId,
   type XinfaPersistedState,
 } from '@/core/xinfa/XinfaContracts'
+import { clampValidatedDeckAndNodes, syncValidatedCastCounts } from '@/core/xinfa/XinfaModule'
 import { XINFA_SCROLLS_BY_ID } from '@/data/xinfa/xinfaCatalogV3'
 import type { z } from 'zod'
 
@@ -70,7 +71,10 @@ export function validateXinfaV3Slice(
       errors: parsed.error.issues.map((i) => `xinfaV3.${i.path.join('.')}: ${i.message}`),
     }
   }
-  return { ok: true, value: structuredClone(parsed.data), errors: [] }
+  const value = structuredClone(parsed.data)
+  clampValidatedDeckAndNodes(value)
+  syncValidatedCastCounts(value)
+  return { ok: true, value, errors: [] }
 }
 
 const xinfaV3SliceValidator: SaveSliceValidator<XinfaPersistedState> = {

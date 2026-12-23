@@ -23,6 +23,7 @@ import { useAuthSettingsStore } from '@/stores/authSettingsStore'
 import { buildStandaloneModalHelpTooltip } from '@/ui/panelHelpTooltips'
 import { CAM_NGHE_SEAL_URL, wuxiaControlSvgUrl, wuxiaControlUrl, wuxiaDialogUrl, wuxiaSourceUrl } from '@/ui/wuxiaChrome'
 import CamDaiGuqinStage from './CamDaiGuqinStage.vue'
+import { isHomesteadWorldAudioMuted } from './homesteadAudioPrefs'
 
 const AUDIO_PREFS_STORAGE_KEY = 'hiep_khach_hanh.audio_prefs.v1'
 const DEFAULT_COUNTDOWN_MS = 2400
@@ -146,12 +147,12 @@ function readAudioPrefs() {
   return { enabled: true, master: 0.8, music: 0.6, sfx: 0.75 }
 }
 function resolveBgmGain(): number {
-  if (audioMuted.value) return 0
+  if (audioMuted.value || isHomesteadWorldAudioMuted(appPinia)) return 0
   const p = readAudioPrefs()
   return p.enabled ? clamp01(p.master * p.music, 0) : 0
 }
 function resolveSfxScale(): number {
-  if (audioMuted.value) return 0
+  if (audioMuted.value || isHomesteadWorldAudioMuted(appPinia)) return 0
   const p = readAudioPrefs()
   return p.enabled ? clamp01(p.master * p.sfx, 0) : 0
 }
@@ -159,7 +160,7 @@ const duckWorldBgm = (): void => { resolveAuthSettings()?.setBgmDucked(true) }
 const restoreWorldBgm = (): void => { resolveAuthSettings()?.setBgmDucked(false) }
 
 function unlockSynthAudioContext(): AudioContext | null {
-  if (audioMuted.value) return null
+  if (audioMuted.value || isHomesteadWorldAudioMuted(appPinia)) return null
   if (typeof window === 'undefined' || !window.AudioContext) return null
   if (!audioCtx) audioCtx = new window.AudioContext()
   if (audioCtx.state === 'suspended' && typeof audioCtx.resume === 'function') void audioCtx.resume()

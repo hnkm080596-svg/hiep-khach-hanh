@@ -98,6 +98,12 @@ function defaultCreateAudioContext(): AudioContext | null {
   try { return new Ctor() } catch { return null }
 }
 
+const MAX_DECODED_BUFFER_CACHE_ENTRIES = 48
+let activeWuxiaAudioBridge: WuxiaAudioBridge | null = null
+
+export const getActiveWuxiaAudioBridge = (): WuxiaAudioBridge | null => activeWuxiaAudioBridge
+const setActiveWuxiaAudioBridge = (bridge: WuxiaAudioBridge | null): void => { activeWuxiaAudioBridge = bridge }
+
 export class WuxiaAudioBridge {
   private readonly baseUrl: string
   private readonly manifestUrl: string
@@ -279,11 +285,15 @@ export class WuxiaAudioBridge {
     }
   }
 
+  public isReadyForSfxPlayback(id: string): boolean {
+    return !this.disposed && !this.muted && this.audioCtx?.state === 'running' && this.entriesById.has(id)
+  }
+
   public trigger(event: AudioTriggerEvent): void {
     if (this.disposed || this.muted) return
     if (this.handleStopAction(event.action)) return
     if (this.shouldThrottleSfx(event)) return
-    this.lastPlayedAtById.set(event.id, event.timestampMs)
+    if (event.action === 'play_sfx') this.lastPlayedAtById.set(event.id, event.timestampMs)
 
     const entry = this.resolveEntryForPlayback(event.id)
     if (!entry) return
@@ -296,6 +306,7 @@ export class WuxiaAudioBridge {
   }
 
   public dispose(): void {
+    if (activeWuxiaAudioBridge === this) setActiveWuxiaAudioBridge(null)
     this.disposed = true; this.desiredBgmId = null; this.desiredAmbientId = null; this.inFlightBgmId = null; this.inFlightAmbientId = null
     this.clearSfxPreloadQueue()
     this.stopLoop(this.bgmLoop); this.bgmLoop = null
@@ -366,26 +377,19 @@ export class WuxiaAudioBridge {
         this.channelGains[ch] = bus
       }
     }
+    if (!this.disposed && ctx.state === 'running') setActiveWuxiaAudioBridge(this)
     return ctx
   }
 
-  private resolveAudioChannel(
-    entry: AudioManifestEntry,
-    action: 'play_sfx' | 'play_bgm' | 'play_ambient',
-  ): AudioChannelId {
+  private resolveAudioChannel(entry: AudioManifestEntry, action: 'play_sfx' | 'play_bgm' | 'play_ambient'): AudioChannelId {
     if (action === 'play_bgm') return 'bgm'
     if (action === 'play_ambient') return 'ambient'
     return entry.category === 'ui' ? 'ui' : 'sfx'
   }
 
-  private isEntryPlaybackCurrent(
-    action: 'play_sfx' | 'play_bgm' | 'play_ambient',
-    entryId: string,
-  ): boolean {
+  private isEntryPlaybackCurrent(action: 'play_sfx' | 'play_bgm' | 'play_ambient', entryId: string): boolean {
     if (action === 'play_bgm') return this.desiredBgmId === entryId && this.bgmLoop?.id !== entryId
-    if (action === 'play_ambient') {
-      return this.desiredAmbientId === entryId && this.ambientLoop?.id !== entryId
-    }
+    if (action === 'play_ambient') return this.desiredAmbientId === entryId && this.ambientLoop?.id !== entryId
     return true
   }
 
@@ -472,18 +476,17 @@ export class WuxiaAudioBridge {
 
   private handleStopAction(action: AudioTriggerEvent['action']): boolean {
     if (action === 'stop_bgm') {
-      this.desiredBgmId = null
-      this.inFlightBgmId = null
-      this.stopLoop(this.bgmLoop)
-      this.bgmLoop = null
-      this.stopStreamingBgm()
+      const prevId = this.bgmLoop?.id
+      this.desiredBgmId = null; this.inFlightBgmId = null
+      this.stopLoop(this.bgmLoop); this.bgmLoop = null; this.stopStreamingBgm()
+      if (prevId) this.bufferCache.delete(prevId)
       return true
     }
     if (action === 'stop_ambient') {
-      this.desiredAmbientId = null
-      this.inFlightAmbientId = null
-      this.stopLoop(this.ambientLoop)
-      this.ambientLoop = null
+      const prevId = this.ambientLoop?.id
+      this.desiredAmbientId = null; this.inFlightAmbientId = null
+      this.stopLoop(this.ambientLoop); this.ambientLoop = null
+      if (prevId) this.bufferCache.delete(prevId)
       return true
     }
     return false
@@ -492,8 +495,8 @@ export class WuxiaAudioBridge {
   private shouldThrottleSfx(event: AudioTriggerEvent): boolean {
     if (event.action !== 'play_sfx') return false
     const lastAt = this.lastPlayedAtById.get(event.id)
-    if (lastAt !== undefined && event.timestampMs - lastAt < this.sfxCooldownMs) return true
-    if (event.id === 'sfx_hit_impact' && event.timestampMs - this.lastHitCritAtMs < 45) return true
+    if (lastAt !== undefined && event.timestampMs >= lastAt && event.timestampMs - lastAt < this.sfxCooldownMs) return true
+    if (event.id === 'sfx_hit_impact' && event.timestampMs >= this.lastHitCritAtMs && event.timestampMs - this.lastHitCritAtMs < 45) return true
     if (event.id === 'sfx_hit_crit' || event.id.startsWith('sfx_climax_') || event.id.startsWith('sfx_boss_')) {
       this.lastHitCritAtMs = event.timestampMs
     }
@@ -653,7 +656,14 @@ export class WuxiaAudioBridge {
         return null
       }
       const arrayBuf = await res.arrayBuffer()
+      if (this.disposed || !this.audioCtx) return null
       const decoded = await this.audioCtx.decodeAudioData(arrayBuf)
+      if (this.disposed) return null
+      if (this.bufferCache.size >= MAX_DECODED_BUFFER_CACHE_ENTRIES && !this.bufferCache.has(entry.id)) {
+        for (const cachedId of this.bufferCache.keys()) {
+          if (cachedId !== this.bgmLoop?.id && cachedId !== this.ambientLoop?.id) { this.bufferCache.delete(cachedId); break }
+        }
+      }
       this.bufferCache.set(entry.id, decoded)
       return decoded
     } catch (err) {

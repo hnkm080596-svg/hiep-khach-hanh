@@ -5,6 +5,7 @@ const FORBIDDEN_DATA_PREFIXES = [
   'vue',
   'pinia',
   'phaser',
+  'three',
   'vue-i18n',
   '@/components',
   '@/stores',

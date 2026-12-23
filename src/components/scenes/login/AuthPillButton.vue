@@ -16,12 +16,14 @@ const emit = defineEmits<{ click: [event: MouseEvent] }>()
 const settings = useAuthSettingsStore()
 
 function playClickSfx(): void {
-  if (!props.sound || !settings.enabled || settings.sfxVolume <= 0) return
+  if (!props.sound || !settings.enabled || settings.uiVolume <= 0) return
   if (typeof window === 'undefined' || typeof Audio === 'undefined') return
   if (typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent ?? '')) return
   try {
-    const audio = new Audio('/assets/audio/ui/uise_common_select01.mp3')
-    audio.volume = Math.max(0, Math.min(1, settings.masterVolume * settings.sfxVolume))
+    const rawBase = typeof import.meta !== 'undefined' ? (import.meta.env?.BASE_URL ?? '/') : '/'
+    const prefix = rawBase.endsWith('/') ? rawBase : `${rawBase}/`
+    const audio = new Audio(`${prefix}assets/audio/ui/uise_common_select01.mp3`)
+    audio.volume = Math.max(0, Math.min(1, settings.masterVolume * settings.uiVolume))
     void audio.play().catch(() => undefined)
   } catch {
     // Ignore audio errors in headless environments.

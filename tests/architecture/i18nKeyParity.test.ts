@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { extractTemplateFromVue, readRepoFile, walkRepoFiles } from './helpers/scanFiles'
+import {
+  extractScriptFromVue,
+  extractTemplateFromVue,
+  readRepoFile,
+  stripJsComments,
+  walkRepoFiles,
+} from './helpers/scanFiles'
 
 function flattenKeys(obj: Record<string, unknown>, prefix = ''): Map<string, string> {
   const result = new Map<string, string>()
@@ -54,5 +60,30 @@ describe('architecture: i18n key parity and UI localization', () => {
       }
     }
     expect(violations).toEqual([])
+  })
+
+  it('verifies static literal i18n keys referenced in non-test TS and Vue files exist in vi.json and en.json', () => {
+    const vi = flattenKeys(JSON.parse(readRepoFile('src/locales/vi.json')) as Record<string, unknown>)
+    const en = flattenKeys(JSON.parse(readRepoFile('src/locales/en.json')) as Record<string, unknown>)
+    const files = walkRepoFiles('src', ['.ts', '.vue']).filter((f) => !f.endsWith('.test.ts'))
+    const callRe =
+      /(?:\$t|\bt|\btr|\btrOr|\btrFallback|\bpushUiToast|\bpushMarketToast)\s*\(\s*(['"])([a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z0-9_]+)+)\1/g
+    const missing: string[] = []
+
+    for (const file of files) {
+      const raw = readRepoFile(file)
+      const body = file.endsWith('.vue')
+        ? `${stripJsComments(extractScriptFromVue(raw))}\n${extractTemplateFromVue(raw).replace(/<!--[\s\S]*?-->/g, ' ')}`
+        : stripJsComments(raw)
+      for (const match of body.matchAll(callRe)) {
+        const key = match[2]
+        if (!key) continue
+        if (!vi.has(key) || !en.has(key)) {
+          missing.push(`${file}:${key}`)
+        }
+      }
+    }
+
+    expect(missing).toEqual([])
   })
 })

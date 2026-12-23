@@ -138,4 +138,26 @@ describe('AuthEntryScreen (Scene 01 - Hiep Khach Hanh)', () => {
     expect(authed!.loginId).toBe('kieu_phong')
     mounted.unmount()
   })
+
+  it('releases continue button busy lock after emitting authenticated if parent keeps AuthEntryScreen mounted', async () => {
+    localStorage.setItem('hiep_khach_hanh.save.v1', JSON.stringify({ version: 3, savedAtMs: 1000, slices: {} }))
+    let emittedCount = 0
+    const mounted = mountAuthScreen({
+      onAuthenticated: () => {
+        emittedCount += 1
+      },
+    })
+    await flush()
+
+    const continueBtn = mounted.host.querySelector<HTMLButtonElement>('[data-testid="auth-continue-button"]')!
+    expect(continueBtn).not.toBeNull()
+    continueBtn.click()
+    await flush()
+    expect(emittedCount).toBe(1)
+
+    await new Promise((resolve) => setTimeout(resolve, 75))
+    await flush()
+    expect(continueBtn.disabled).toBe(false)
+    mounted.unmount()
+  })
 })

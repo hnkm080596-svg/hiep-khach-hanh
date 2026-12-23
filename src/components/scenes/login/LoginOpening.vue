@@ -51,7 +51,7 @@ const allowSelfSignup = import.meta.env.VITE_ALLOW_SELF_SIGNUP !== 'false'
       </AuthPillButton>
       <AuthPillButton
         :data-testid="resumeAvailable ? 'auth-continue-button' : 'auth-guest-button'"
-        :disabled="busy || !ready || Boolean(cloudOnly) || (!resumeAvailable && !allowSelfSignup)"
+        :disabled="busy || !ready || Boolean(cloudOnly)"
         :aria-busy="busy"
         @click="emit('play')"
       >

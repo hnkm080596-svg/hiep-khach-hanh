@@ -1,13 +1,10 @@
 // Canvas 2D 60fps cauldron simmering vapor, curved extraction sparks, purify wave, and WebAudio SFX for Doc That.
 // Driven synchronously by the modal single RAF loop for deterministic pacing.
 
-import { getActivePinia } from 'pinia'
 import type { CraftMinigameGrade } from '@/core/homestead/CraftMinigameGradePolicy'
 import type { DocThatBubbleKind, DocThatSnapshot } from '@/core/homestead/DocThatDistillEngine'
 import { prefersReducedMotion } from '@/presentation/motionPreference'
-import { useAuthSettingsStore } from '@/stores/authSettingsStore'
-
-const AUDIO_PREFS_KEY = 'hiep_khach_hanh.audio_prefs.v1'
+import { resolveHomesteadSfxVolume } from './homesteadAudioPrefs'
 const MAX_DPR = 2
 const UI_FONT = '"Noto Serif", Georgia, serif'
 
@@ -137,18 +134,7 @@ function easeOutCubic(t: number): number {
 }
 
 function resolveSfxVolume(): number {
-  try {
-    if (getActivePinia()) {
-      const store = useAuthSettingsStore()
-      return store.enabled ? clamp01(store.masterVolume, 0.8) * clamp01(store.sfxVolume, 0.75) : 0
-    }
-    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(AUDIO_PREFS_KEY) : null
-    if (raw) {
-      const p = JSON.parse(raw) as { enabled?: boolean; masterVolume?: number; sfxVolume?: number }
-      return p.enabled === false ? 0 : clamp01(p.masterVolume, 0.8) * clamp01(p.sfxVolume, 0.75)
-    }
-  } catch (err) { void err }
-  return 0.6
+  return resolveHomesteadSfxVolume()
 }
 
 export class DocThatAudioController {

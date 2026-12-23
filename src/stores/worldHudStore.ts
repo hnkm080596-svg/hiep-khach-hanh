@@ -423,6 +423,14 @@ export const useWorldHudStore = defineStore('worldHud', {
     setActiveM2Drawer(drawer: M2DrawerId | null): void {
       this.activeM2Drawer = this.activeM2Drawer === drawer ? null : drawer
     },
+    openM2Drawer(drawer: M2DrawerId): void {
+      this.activeM2Drawer = drawer
+    },
+    resetSessionHudState(): void {
+      const muted = this.audioMuted
+      this.$reset()
+      this.audioMuted = muted
+    },
     requestDungeonDrawerTab(tab: 'dungeons' | 'bestiary' | 'offers'): void {
       this.dungeonDrawerRequestedTab = tab
       this.dungeonDrawerTabSeq += 1

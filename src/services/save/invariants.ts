@@ -8,8 +8,32 @@ import {
 } from '@/core/contracts/saveSlices'
 import { SAVE_SCHEMA_VERSION, type SaveEnvelopeV1 } from '@/core/foundation/saveContracts'
 
+function collectXinfaV3CrossSliceErrors(slices: SaveV1SlicesBundle, errors: string[]): void {
+  const xinfa = slices.xinfaV3
+  if (!xinfa) return
+  const owned = new Set(xinfa.ownedScrollIds)
+  const mainId = xinfa.xinfaDeck.mainScrollId
+  if (mainId !== null && !owned.has(mainId)) {
+    errors.push(`xinfaV3.xinfaDeck.mainScrollId '${mainId}' must exist in xinfaV3.ownedScrollIds`)
+  }
+  const seenSubs = new Set<string>()
+  for (const subId of xinfa.xinfaDeck.subScrollIds) {
+    if (!owned.has(subId)) {
+      errors.push(`xinfaV3.xinfaDeck.subScrollIds entry '${subId}' must exist in xinfaV3.ownedScrollIds`)
+    }
+    if (mainId !== null && subId === mainId) {
+      errors.push(`xinfaV3.xinfaDeck.subScrollIds entry '${subId}' duplicates mainScrollId`)
+    }
+    if (seenSubs.has(subId)) {
+      errors.push(`xinfaV3.xinfaDeck.subScrollIds contains duplicate '${subId}'`)
+    }
+    seenSubs.add(subId)
+  }
+}
+
 export function collectSaveCrossSliceErrors(slices: SaveV1SlicesBundle): string[] {
   const errors: string[] = []
+  collectXinfaV3CrossSliceErrors(slices, errors)
   const prog = slices.progression
   if (!prog) return errors
 

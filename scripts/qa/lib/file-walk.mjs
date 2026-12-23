@@ -15,6 +15,8 @@ const SKIP_DIRS = new Set([
   '.vite',
   '.firebase',
   '__pycache__',
+  '_audit_bundles',
+  '_hkh_drive_readable',
 ])
 
 const SKIP_REL_PREFIXES = [

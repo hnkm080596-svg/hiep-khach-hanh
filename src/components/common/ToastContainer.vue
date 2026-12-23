@@ -52,7 +52,6 @@ watch(
     if (suppressed) {
       for (const handle of timers.values()) clearTimeout(handle)
       timers.clear()
-      if (ids.length > 0) store.clearAll()
       return
     }
     const activeSet = new Set(ids)

@@ -25,6 +25,7 @@ import {
   normalizeLegacyXinfaRaw,
   xinfaPersistedStateSchema,
 } from '../xinfa/XinfaContracts'
+import { clampValidatedDeckAndNodes, syncValidatedCastCounts } from '../xinfa/XinfaModule'
 import {
   cleanLegacyPre2BDungeonRewardPayload,
   cleanLegacyPre2BProfessionEconomyPayload,
@@ -328,9 +329,9 @@ function parseAllSaveSlices(
     ),
   )
   const equipmentV3 = parseCleanBreakEquipmentV3(raw.equipmentV3, equipmentResetToDefault)
-  const originBasicSkillId = equipment.equipped.weapon
-    ? getOriginStarterKit(pRes.success ? pRes.data.originId : DEFAULT_ORIGIN_ID).autoSkillId
-    : DEFAULT_STARTER_BASIC_SKILL_ID
+  const originBasicSkillId = getOriginStarterKit(
+    pRes.success ? pRes.data.originId : DEFAULT_ORIGIN_ID,
+  ).autoSkillId
   const normalizedXinfaRaw =
     raw.xinfaV3 !== undefined
       ? normalizeLegacyXinfaRaw(raw.xinfaV3, XINFA_SCROLLS_BY_ID, originBasicSkillId)
@@ -342,6 +343,8 @@ function parseAllSaveSlices(
     errors,
     () => createInitialXinfaPersistedState(originBasicSkillId),
   )
+  clampValidatedDeckAndNodes(xinfaV3)
+  syncValidatedCastCounts(xinfaV3)
   const resourcePools = parseOptionalSlice(
     raw,
     'resourcePools',

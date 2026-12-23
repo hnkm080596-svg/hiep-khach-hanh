@@ -110,6 +110,15 @@ export class FirebaseCloudSaveService {
     }
   }
 
+  public quarantineInvalidCloudPayload(userId: string): void {
+    if (!userId) return
+    this.casQuarantinedEpochByUserId.set(userId, getFirebaseSessionEpoch())
+    this.lastRevisionByUserId.delete(userId)
+    this.lastContentHashByUserId.delete(userId)
+    this.lastEpochByUserId.delete(userId)
+    this.lastAmbiguousWriteByUserId.delete(userId)
+  }
+
   private isQuarantinedInEpoch(uid: string, epoch: number): boolean {
     return this.casQuarantinedEpochByUserId.get(uid) === epoch
   }
@@ -366,18 +375,23 @@ export class FirebaseCloudSaveService {
         keepalive: true,
       })
       if (response.status === 409 || response.status === 412 || response.status === 403) {
+        clearPendingUnloadWrite()
         return {
           ok: false,
           reason: inFlightState.superseded ? 'unload_concurrent_write_race' : 'cas_revision_mismatch',
         }
       }
-      if (!response.ok) return { ok: false, reason: `http_${response.status}` }
+      if (!response.ok) {
+        clearPendingUnloadWrite()
+        return { ok: false, reason: `http_${response.status}` }
+      }
       const text = await response.text()
       const doc = text ? (JSON.parse(text) as FirestoreDocumentResponse) : null
       const rev = parseFirestoreInt(doc?.fields?.revision, nextRevision)
       this.commitRevisionCache(uid, rev, payload.contentHash, epoch)
       return { ok: true, revision: rev, schemaVersion: 3 }
     } catch {
+      clearPendingUnloadWrite()
       return { ok: false, reason: 'cloud_network_error' }
     }
   }

@@ -1,11 +1,9 @@
 // WebAudio SFX & sample-backed percussion controller for Khai Khoang Match-3 cliff mining.
 // Pairs decoded rock/pickaxe crack (bmse_collectore01.mp3) with ascending Wuxia pentatonic chimes.
 
-import { getActivePinia } from 'pinia'
 import type { KhaiKhoangGrade } from '@/core/homestead/KhaiKhoangMatch3Engine'
-import { useAuthSettingsStore } from '@/stores/authSettingsStore'
+import { resolveHomesteadSfxVolume } from './homesteadAudioPrefs'
 
-const AUDIO_PREFS_STORAGE_KEY = 'hiep_khach_hanh.audio_prefs.v1'
 const PICKAXE_SAMPLE_REL_PATH = 'assets/audio/profession/bmse_collectore01.mp3'
 const PENTATONIC_HZ: readonly number[] = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5]
 
@@ -15,23 +13,8 @@ function resolvePickaxeSampleUrl(): string {
   return `${prefix}${PICKAXE_SAMPLE_REL_PATH}`
 }
 
-function clamp01(val: unknown, fallback: number): number {
-  return typeof val === 'number' && Number.isFinite(val) ? Math.max(0, Math.min(1, val)) : fallback
-}
-
 function resolveMiningSfxVolume(): number {
-  try {
-    if (getActivePinia()) {
-      const store = useAuthSettingsStore()
-      return store.enabled ? clamp01(store.masterVolume, 0.8) * clamp01(store.sfxVolume, 0.75) : 0
-    }
-    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(AUDIO_PREFS_STORAGE_KEY) : null
-    if (raw) {
-      const parsed = JSON.parse(raw) as { enabled?: boolean; masterVolume?: number; sfxVolume?: number }
-      return parsed.enabled === false ? 0 : clamp01(parsed.masterVolume, 0.8) * clamp01(parsed.sfxVolume, 0.75)
-    }
-  } catch (err) { void err }
-  return 0.6
+  return resolveHomesteadSfxVolume()
 }
 
 export class KhaiKhoangAudioController {

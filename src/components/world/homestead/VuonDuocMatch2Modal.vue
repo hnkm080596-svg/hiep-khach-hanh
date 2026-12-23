@@ -1,6 +1,5 @@
 <script setup lang="ts">
 // Vuon Duoc Match-2 (card memory) modal replacing timed herb plots at Du Tien Dao (Wave 2).
-import { getActivePinia } from 'pinia'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import WuxiaActionButton from '@/components/common/WuxiaActionButton.vue'
@@ -13,9 +12,7 @@ import {
   type VuonDuocSnapshot,
 } from '@/core/homestead/VuonDuocMatch2Engine'
 import { prefersReducedMotion } from '@/presentation/motionPreference'
-import { useAuthSettingsStore } from '@/stores/authSettingsStore'
-
-const AUDIO_PREFS_STORAGE_KEY = 'hiep_khach_hanh.audio_prefs.v1'
+import { resolveHomesteadSfxVolume } from './homesteadAudioPrefs'
 const EMPTY_CARD_SET = new Set<number>()
 
 const props = withDefaults(
@@ -63,20 +60,8 @@ const mismatchSet = computed(() => {
   return new Set(pair)
 })
 
-const clamp01 = (val: unknown, fb: number) => (typeof val === 'number' && Number.isFinite(val) ? Math.max(0, Math.min(1, val)) : fb)
 function resolveGardenSfxVolume(): number {
-  try {
-    if (getActivePinia()) {
-      const store = useAuthSettingsStore()
-      return store.enabled ? clamp01(store.masterVolume, 0.8) * clamp01(store.sfxVolume, 0.75) : 0
-    }
-    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(AUDIO_PREFS_STORAGE_KEY) : null
-    if (raw) {
-      const p = JSON.parse(raw) as { enabled?: boolean; masterVolume?: number; sfxVolume?: number }
-      return p.enabled === false ? 0 : clamp01(p.masterVolume, 0.8) * clamp01(p.sfxVolume, 0.75)
-    }
-  } catch (err) { void err }
-  return 0.6
+  return resolveHomesteadSfxVolume()
 }
 function ensureGardenAudioContext(): AudioContext | null {
   if (typeof window === 'undefined' || !window.AudioContext) return null

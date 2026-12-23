@@ -39,7 +39,6 @@ import {
   resolveRestoredHeroSpritePackId,
 } from '@/core/orchestration/SessionRestoreHelper'
 import type { UnitStatsLayer0State } from '@/core/stats/UnitStatsModule'
-import { DEFAULT_STARTER_BASIC_SKILL_ID } from '@/core/xinfa/XinfaContracts'
 import { V3_KERNEL_SLICE_VALIDATORS, validateXinfaV3Slice } from './slices/v3KernelSlices'
 
 export interface SaveCoordinatorLoadResult {
@@ -138,10 +137,9 @@ function validateXinfaSliceWithOrigin(
   playerRes: { readonly ok: boolean; readonly value?: { readonly originId?: string } },
   errors: string[],
 ): void {
-  const parsedEquipment = optionalOut.equipment as ReturnType<typeof createDefaultEquipmentSlice> | undefined
-  const originBasicSkillId = parsedEquipment?.equipped.weapon
-    ? getOriginStarterKit(playerRes.value?.originId ?? DEFAULT_ORIGIN_ID).autoSkillId
-    : DEFAULT_STARTER_BASIC_SKILL_ID
+  const originBasicSkillId = getOriginStarterKit(
+    playerRes.value?.originId ?? DEFAULT_ORIGIN_ID,
+  ).autoSkillId
   const xinfaRes = validateXinfaV3Slice(rawVal, originBasicSkillId)
   if (!xinfaRes.ok) errors.push(...xinfaRes.errors)
   else if (xinfaRes.value !== undefined) optionalOut.xinfaV3 = xinfaRes.value

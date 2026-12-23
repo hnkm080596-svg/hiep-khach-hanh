@@ -21,6 +21,7 @@ import { defaultKyNgoService } from '@/services/ky-ngo/KyNgoServiceFactory'
 import type { useWorldHudStore } from '@/stores/worldHudStore'
 import type { LacThuPuzzleCompletionPayload } from './ky-ngo/LacThu9PuzzleModal.vue'
 import {
+  cancelPendingKyNgoSfxSequence,
   isVerifiedKyNgoSfxId,
   playKyNgoSfxSequence,
   playKyNgoUiSfx,
@@ -518,11 +519,13 @@ export function createWorldKyNgoController(deps: {
       syncProjection()
       deps.onAfterMutation()
     }
+    cancelPendingKyNgoSfxSequence()
     playKyNgoUiSfx('uise_common_cancel01', deps.hudStore.audioMuted)
     deps.hudStore.closeKyNgoModal()
   }
 
   function closeAfterOutcome(): void {
+    cancelPendingKyNgoSfxSequence()
     playKyNgoUiSfx('uise_common_select01', deps.hudStore.audioMuted)
     deps.hudStore.closeKyNgoModal()
     syncProjection()

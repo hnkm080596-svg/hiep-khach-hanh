@@ -327,7 +327,9 @@ export function createWorldHomesteadController(deps: {
     if (spotId === 'art_cong_tuong') {
       syncV3Projection()
       deps.hudStore.setHomesteadStatusKey(null)
-      deps.hudStore.setActiveM2Drawer('cong_tuong_forge')
+      if (deps.hudStore.activeM2Drawer !== 'cong_tuong_forge') {
+        deps.hudStore.setActiveM2Drawer('cong_tuong_forge')
+      }
       return { ok: true }
     }
     if (ISLAND_STATION_MODAL_SPOT_IDS.has(spotId)) {

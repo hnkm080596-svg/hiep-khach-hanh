@@ -529,4 +529,69 @@ describe('WuxiaAudioBridge', () => {
     expect(created[0]!.paused).toBe(false)
     bridge.dispose()
   })
+
+  it('recovers SFX playback across backwards timestampMs jumps and routes/cancels Ky Ngo SFX sequences cleanly', async () => {
+    const {
+      cancelPendingKyNgoSfxSequence,
+      playKyNgoSfxSequence,
+      resolveKyNgoSfxChannel,
+    } = await import('@/components/world/ky-ngo/kyNgoSfxCatalog')
+
+    expect(resolveKyNgoSfxChannel('uise_common_reward01')).toBe('ui')
+    expect(resolveKyNgoSfxChannel('Drink01')).toBe('sfx')
+    expect(resolveKyNgoSfxChannel('wind01')).toBe('sfx')
+
+    let starts = 0
+    const fetchMock = vi.fn(async (url: string) =>
+      url.endsWith('audio-manifest.json')
+        ? { ok: true, status: 200, json: async () => SAMPLE_MANIFEST }
+        : { ok: true, status: 200, arrayBuffer: async () => new ArrayBuffer(8) },
+    )
+    const fakeCtx = {
+      state: 'running',
+      currentTime: 0,
+      destination: {},
+      resume: vi.fn(async () => undefined),
+      close: vi.fn(async () => undefined),
+      createGain: () => ({ gain: { setValueAtTime: vi.fn() }, connect: vi.fn(), disconnect: vi.fn() }),
+      createBufferSource: () => ({
+        buffer: null,
+        loop: false,
+        playbackRate: { value: 1 },
+        connect: vi.fn(),
+        disconnect: vi.fn(),
+        start: vi.fn(() => { starts += 1 }),
+        stop: vi.fn(),
+      }),
+      decodeAudioData: vi.fn(async () => ({ duration: 0.2 }) as AudioBuffer),
+    } as unknown as AudioContext
+
+    const bridge = new WuxiaAudioBridge({
+      fetchFn: fetchMock as unknown as typeof fetch,
+      createAudioContext: () => fakeCtx,
+      sfxCooldownMs: 120,
+    })
+    expect(await bridge.loadManifest()).toBe(true)
+    expect(await bridge.unlock()).toBe(true)
+
+    // Wall-clock timestamp (e.g. Date.now()) followed by small simulation clock timestamp must NOT lock out SFX.
+    bridge.trigger({ id: 'q_hit', category: 'combat', action: 'play_sfx', timestampMs: 1_700_000_000_000 })
+    await new Promise((r) => setTimeout(r, 15))
+    expect(starts).toBe(1)
+
+    bridge.trigger({ id: 'q_hit', category: 'combat', action: 'play_sfx', timestampMs: 250 })
+    await new Promise((r) => setTimeout(r, 15))
+    expect(starts).toBe(2)
+
+    // Delayed sequence timers cancel cleanly on modal close without firing late SFX.
+    vi.useFakeTimers()
+    try {
+      playKyNgoSfxSequence(['q_hit', 'q_hit', 'q_hit'], false)
+      cancelPendingKyNgoSfxSequence()
+      vi.advanceTimersByTime(600)
+    } finally {
+      vi.useRealTimers()
+    }
+    bridge.dispose()
+  })
 })

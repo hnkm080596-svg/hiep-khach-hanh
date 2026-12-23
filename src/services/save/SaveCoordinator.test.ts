@@ -314,4 +314,61 @@ describe('Save v1 slices, repository, and coordinator', () => {
     expect(coordA.loadFromRepository().slices?.player.originId).toBe('thuong_gia')
     expect(coordB.loadFromRepository().ok).toBe(false)
   })
+
+  it('persists equipped Gacha outfit spritePackId across save/load roundtrips and clamps/validates xinfaV3 deck invariants', async () => {
+    const { OUTFIT_GACHA_CATALOG } = await import('@/data/cosmetics/outfitGachaCatalog')
+    const { getOriginStarterKit } = await import('@/data/character/originsCatalog')
+    const { createInitialXinfaPersistedState } = await import('@/core/xinfa/XinfaContracts')
+    const { assertSaveEnvelopeV1Invariants } = await import('./invariants')
+    const { XINFA_SCROLLS_BY_ID } = await import('@/data/xinfa/xinfaCatalogV3')
+
+    const outfit = OUTFIT_GACHA_CATALOG.find(
+      (item) => item.outfitId !== 'outfit_vo_mon_nam_default' && item.outfitId !== 'outfit_vo_mon_nu_default',
+    )!
+    const coord = new SaveCoordinator(new LocalSaveRepository(createInMemorySaveStorage()))
+    const slices = createDefaultM2SaveV1Slices(2_000)
+    slices.wuxiaContent.cosmeticGacha = {
+      ...slices.wuxiaContent.cosmeticGacha,
+      ownedOutfitIds: [...slices.wuxiaContent.cosmeticGacha.ownedOutfitIds, outfit.outfitId],
+      equippedOutfitId: outfit.outfitId,
+      totalPulls: 1,
+    }
+    slices.player.spritePackId = outfit.spritePackId
+    slices.player.originId = 'thu_sinh'
+    delete slices.equipment.equipped.weapon
+    slices.xinfaV3 = createInitialXinfaPersistedState()
+
+    coord.saveSlices(slices, 2_500)
+    const loaded = coord.loadFromRepository()
+    expect(loaded.ok).toBe(true)
+    expect(loaded.slices?.player.spritePackId).toBe(outfit.spritePackId)
+
+    // Unarmed save with legacy xinfa payload missing basic skills falls back to origin starter skill (not forced fist).
+    const legacyUnarmed = coord.serializeEnvelope(slices, 3_000)
+    const rawMut = structuredClone(legacyUnarmed) as { slices: Record<string, unknown> }
+    const seedXinfa = createInitialXinfaPersistedState()
+    rawMut.slices.xinfaV3 = {
+      ...seedXinfa,
+      xinfaDeck: {
+        mainScrollId: 'unowned_scroll',
+        subScrollIds: [...seedXinfa.ownedScrollIds, ...seedXinfa.ownedScrollIds, 'unowned_sub'],
+      },
+      learnedSkillIds: ['vo_mon_legacy_removed'],
+      equippedSkillLoadout: { ...seedXinfa.equippedSkillLoadout, slot1: 'vo_mon_legacy_removed' },
+    }
+    const migrated = coord.parseAndValidateEnvelope(rawMut)
+    expect(migrated.ok).toBe(true)
+    expect(migrated.slices?.xinfaV3?.xinfaDeck.mainScrollId).toBeNull()
+    expect(migrated.slices?.xinfaV3?.xinfaDeck.subScrollIds).toEqual(seedXinfa.ownedScrollIds)
+    expect(migrated.slices?.xinfaV3?.learnedSkillIds).toContain(getOriginStarterKit('thu_sinh').autoSkillId)
+
+    // Direct invariant check rejects unowned or duplicate xinfaV3 deck scrolls.
+    const firstHeartScroll = [...XINFA_SCROLLS_BY_ID.values()].find((s) => s.manualCategory !== 'martial_skill')!
+    const badEnv = coord.serializeEnvelope(slices, 3_500)
+    ;(badEnv.slices.xinfaV3 as { xinfaDeck: { mainScrollId: string | null; subScrollIds: string[] } }).xinfaDeck = {
+      mainScrollId: firstHeartScroll.scrollId,
+      subScrollIds: [firstHeartScroll.scrollId],
+    }
+    expect(() => assertSaveEnvelopeV1Invariants(badEnv)).toThrow(/xinfaV3\.xinfaDeck/)
+  })
 })

@@ -412,14 +412,26 @@ function handleXinfaKernelEvent(
   }
 }
 
-function clampValidatedDeckAndNodes(data: XinfaPersistedState): void {
+export function clampValidatedDeckAndNodes(data: XinfaPersistedState): void {
+  const ownedSet = new Set(data.ownedScrollIds)
   if (data.xinfaDeck.mainScrollId) {
     const def = XINFA_SCROLLS_BY_ID.get(data.xinfaDeck.mainScrollId)
-    if (!def || !isScrollRootUnlocked(data, def)) data.xinfaDeck.mainScrollId = null
+    const validMain =
+      Boolean(def) &&
+      def!.manualCategory !== 'martial_skill' &&
+      ownedSet.has(data.xinfaDeck.mainScrollId) &&
+      isScrollRootUnlocked(data, def!)
+    if (!validMain) data.xinfaDeck.mainScrollId = null
   }
+  const seenSubIds = new Set<string>()
   data.xinfaDeck.subScrollIds = data.xinfaDeck.subScrollIds.filter((id) => {
+    if (id === data.xinfaDeck.mainScrollId || seenSubIds.has(id) || !ownedSet.has(id)) return false
     const def = XINFA_SCROLLS_BY_ID.get(id)
-    return Boolean(def && isScrollRootUnlocked(data, def))
+    if (!def || def.manualCategory === 'martial_skill' || !isScrollRootUnlocked(data, def)) {
+      return false
+    }
+    seenSubIds.add(id)
+    return true
   })
   for (const [scrollId, graph] of Object.entries(data.scrollGraphsById)) {
     const def = XINFA_SCROLLS_BY_ID.get(scrollId)
@@ -432,7 +444,7 @@ function clampValidatedDeckAndNodes(data: XinfaPersistedState): void {
   }
 }
 
-function syncValidatedCastCounts(data: XinfaPersistedState): void {
+export function syncValidatedCastCounts(data: XinfaPersistedState): void {
   const syncedCounts: Record<string, number> = {
     ...(data.basicSkillCastCountsById ?? {}),
     ...(data.skillCastCountsById ?? {}),

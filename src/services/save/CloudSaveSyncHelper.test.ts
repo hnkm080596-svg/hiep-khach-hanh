@@ -358,4 +358,77 @@ describe('CloudSaveSyncHelper', () => {
     expect(hydratedHybrid.slices?.player.spritePackId).toBe('hero_mortal_auth')
     expect(hydratedHybrid.slices?.equipment).toEqual(createDefaultEquipmentSlice())
   })
+
+  it('quarantines invalid cloud payloads before caching revision and clears pendingUnloadWrite on failed keepalive', async () => {
+    const userId = '55555555-5555-4555-8555-555555555555'
+    const quarantineSpy = vi.fn()
+    const setRevisionSpy = vi.fn()
+    const corruptCloudService: CloudSaveServiceLike = {
+      loadCharacterSaveV3: vi.fn().mockResolvedValue({
+        ok: true,
+        found: true,
+        revision: 12,
+        savedAtMs: 9_000,
+        payload: { version: 2, savedAtMs: 9_000, slices: {} },
+      }),
+      checkpointCharacterSaveV3: vi.fn(),
+      setCachedRevision: setRevisionSpy,
+      quarantineInvalidCloudPayload: quarantineSpy,
+    }
+
+    const cloudOnlyRes = await reconcileAuthenticatedCloudSave({
+      session: { mode: 'login', userId },
+      cloudService: corruptCloudService,
+      createLocalRepo: () => new LocalSaveRepository(createInMemorySaveStorage()),
+      cloudOnly: true,
+    })
+    expect(cloudOnlyRes.source).toBe('cloud_payload_invalid')
+    expect(cloudOnlyRes.quarantined).toBe(true)
+    expect(setRevisionSpy).not.toHaveBeenCalled()
+    expect(quarantineSpy).toHaveBeenCalledWith(userId)
+
+    const hybridRes = await reconcileAuthenticatedCloudSave({
+      session: { mode: 'login', userId },
+      cloudService: corruptCloudService,
+      createLocalRepo: () => new LocalSaveRepository(createInMemorySaveStorage()),
+      cloudOnly: false,
+    })
+    expect(hybridRes.quarantined).toBe(true)
+    expect(setRevisionSpy).not.toHaveBeenCalled()
+    expect(quarantineSpy).toHaveBeenCalledTimes(2)
+
+    const { FirebaseCloudSaveService } = await import('@/services/firebase/FirebaseCloudSaveService')
+    const { writeFirebaseSession, readPendingUnloadWrite, clearFirebaseSession } = await import(
+      '@/services/firebase/FirebaseSession'
+    )
+    writeFirebaseSession({
+      uid: userId,
+      loginId: 'test',
+      idToken: 'tok-1',
+      refreshToken: 'ref-1',
+      expiresAtMs: Date.now() + 3_600_000,
+    })
+    try {
+      const fb = new FirebaseCloudSaveService({
+        config: { apiKey: 'key', projectId: 'hkh-test' },
+        fetchFn: vi.fn().mockResolvedValue(new Response('{}', { status: 409 })),
+        ensureIdToken: async () => 'tok-1',
+      })
+      fb.setCachedRevision(userId, 4)
+      const validEnv = new SaveCoordinator(new LocalSaveRepository(createInMemorySaveStorage())).serializeEnvelope(
+        createDefaultM2SaveV1Slices(1000),
+        1000,
+      )
+      const kaFail = await fb.checkpointCharacterSaveV3({ envelope: validEnv, keepalive: true })
+      expect(kaFail.ok).toBe(false)
+      expect(readPendingUnloadWrite(userId)).toBeNull()
+
+      fb.quarantineInvalidCloudPayload(userId)
+      expect(fb.getCachedRevision(userId)).toBe(0)
+      const blockedAfterQuarantine = await fb.checkpointCharacterSaveV3({ envelope: validEnv, keepalive: true })
+      expect(blockedAfterQuarantine).toEqual({ ok: false, reason: 'cas_revision_mismatch' })
+    } finally {
+      clearFirebaseSession()
+    }
+  })
 })

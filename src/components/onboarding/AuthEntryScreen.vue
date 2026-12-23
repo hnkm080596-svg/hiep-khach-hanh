@@ -178,6 +178,12 @@ async function continueSaved(): Promise<void> {
   submitting.value = true
   error.value = ''
 
+  const scheduleResetSubmitting = (): void => {
+    window.setTimeout(() => {
+      if (!screenDisposed) submitting.value = false
+    }, 50)
+  }
+
   if (candidate.stored) {
     const result = await activeAuthService.value.resumeStoredSession()
     if (!result.ok) {
@@ -186,10 +192,12 @@ async function continueSaved(): Promise<void> {
       return
     }
     emit('authenticated', result.session)
+    scheduleResetSubmitting()
     return
   }
 
   emit('authenticated', candidate.session)
+  scheduleResetSubmitting()
 }
 
 async function authenticate(authenticationMode: AuthenticationMode): Promise<void> {
@@ -232,7 +240,9 @@ function playOrContinue(): void {
   }
   if (allowSelfSignup) {
     requireAccountSwitchAck(() => void authenticate('guest'))
+    return
   }
+  revealAuthentication('login')
 }
 
 function confirmExit(): void {

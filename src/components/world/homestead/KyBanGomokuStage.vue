@@ -7,6 +7,7 @@ import {
   type KyBanWinningLine,
 } from '@/core/homestead/KyBanGomokuEngine'
 import { prefersReducedMotion } from '@/presentation/motionPreference'
+import { resolveHomesteadSfxVolume } from './homesteadAudioPrefs'
 import { wuxiaControlUrl } from '@/ui/wuxiaChrome'
 
 interface StoneFlight {
@@ -77,6 +78,8 @@ function shouldSkipFx(): boolean {
 }
 function playStoneClack(stone: 1 | 2): void {
   if (shouldSkipFx() || typeof window === 'undefined' || !window.AudioContext) return
+  const vol = resolveHomesteadSfxVolume()
+  if (vol <= 0) return
   try {
     if (!audioCtx) audioCtx = new window.AudioContext()
     if (audioCtx.state === 'suspended' && typeof audioCtx.resume === 'function') void audioCtx.resume()
@@ -85,7 +88,7 @@ function playStoneClack(stone: 1 | 2): void {
     osc.type = 'triangle'
     osc.frequency.setValueAtTime(stone === 1 ? 210 : 265, now)
     osc.frequency.exponentialRampToValueAtTime(92, now + 0.065)
-    gain.gain.setValueAtTime(0.08, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08)
+    gain.gain.setValueAtTime(Math.max(0.002, 0.08 * vol), now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08)
     osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.085)
   } catch (err) { void err }
 }

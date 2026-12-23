@@ -3,7 +3,10 @@
 
 import { getActivePinia } from 'pinia'
 import type { KyNgoResolutionOutcome } from '@/core/ky-ngo/KyNgoContracts'
-import type { AudioChannelId, WuxiaAudioPreferences } from '@/game/audio/WuxiaAudioBridge'
+import {
+  getActiveWuxiaAudioBridge,
+  type WuxiaAudioPreferences,
+} from '@/game/audio/WuxiaAudioBridge'
 import { useAuthSettingsStore } from '@/stores/authSettingsStore'
 
 declare const __WS3D_ASSET_REV__: string | undefined
@@ -132,11 +135,8 @@ function resolveKyNgoSfxUrl(sfxId: KyNgoSfxId, baseOverride?: string): string {
   return rev.length > 0 ? `${url}?v=${rev}` : url
 }
 
-function resolveKyNgoSfxChannel(sfxId: KyNgoSfxId): Exclude<AudioChannelId, 'bgm'> {
-  const path = SFX_PATH_BY_ID[sfxId]
-  if (path.includes('/ui/')) return 'ui'
-  if (path.includes('/ambient/')) return 'ambient'
-  return 'sfx'
+export function resolveKyNgoSfxChannel(sfxId: KyNgoSfxId): 'ui' | 'sfx' {
+  return SFX_PATH_BY_ID[sfxId].includes('/ui/') ? 'ui' : 'sfx'
 }
 
 function readAudioPrefsSafe(): WuxiaAudioPreferences {
@@ -177,8 +177,7 @@ function resolveEffectiveKyNgoSfxVolume(sfxId: KyNgoSfxId, muted: boolean): numb
   const channel = resolveKyNgoSfxChannel(sfxId)
   const prefs = readAudioPrefsSafe()
   if (!prefs.enabled) return 0
-  const channelVol =
-    channel === 'ui' ? prefs.uiVolume : channel === 'ambient' ? prefs.ambientVolume : prefs.sfxVolume
+  const channelVol = channel === 'ui' ? prefs.uiVolume : prefs.sfxVolume
   return clampVol(prefs.masterVolume * channelVol, 0)
 }
 
@@ -202,9 +201,29 @@ export function resolveKyNgoOutcomeSfxId(outcome: KyNgoResolutionOutcome): KyNgo
   return 'uise_common_reward01'
 }
 
+const pendingSequenceTimers = new Set<ReturnType<typeof setTimeout>>()
+let kyNgoSfxMonotonicSeqMs = 1_000
+
+export function cancelPendingKyNgoSfxSequence(): void {
+  for (const timer of pendingSequenceTimers) clearTimeout(timer)
+  pendingSequenceTimers.clear()
+}
+
 export function playKyNgoUiSfx(sfxId: KyNgoSfxId, muted: boolean): void {
   const effectiveVolume = resolveEffectiveKyNgoSfxVolume(sfxId, muted)
-  if (effectiveVolume <= 0.001 || typeof Audio === 'undefined') return
+  if (effectiveVolume <= 0.001) return
+  const bridge = getActiveWuxiaAudioBridge()
+  if (bridge?.isReadyForSfxPlayback(sfxId)) {
+    kyNgoSfxMonotonicSeqMs += 200
+    bridge.trigger({
+      id: sfxId,
+      category: resolveKyNgoSfxChannel(sfxId) === 'ui' ? 'ui' : 'combat',
+      action: 'play_sfx',
+      timestampMs: kyNgoSfxMonotonicSeqMs,
+    })
+    return
+  }
+  if (typeof Audio === 'undefined') return
   try {
     const audio = new Audio(resolveKyNgoSfxUrl(sfxId))
     audio.volume = effectiveVolume
@@ -215,6 +234,7 @@ export function playKyNgoUiSfx(sfxId: KyNgoSfxId, muted: boolean): void {
 }
 
 export function playKyNgoSfxSequence(sfxIds: readonly string[], muted: boolean): void {
+  cancelPendingKyNgoSfxSequence()
   if (muted || sfxIds.length === 0) return
   sfxIds.forEach((rawId, idx) => {
     if (!isVerifiedKyNgoSfxId(rawId)) return
@@ -222,8 +242,10 @@ export function playKyNgoSfxSequence(sfxIds: readonly string[], muted: boolean):
       playKyNgoUiSfx(rawId, muted)
       return
     }
-    setTimeout(() => {
+    const handle = setTimeout(() => {
+      pendingSequenceTimers.delete(handle)
       playKyNgoUiSfx(rawId, muted)
     }, idx * 180)
+    pendingSequenceTimers.add(handle)
   })
 }

@@ -34,6 +34,7 @@ export interface CloudSaveServiceLike {
   loadCharacterSaveV3(): Promise<CloudSaveLoadResult>
   checkpointCharacterSaveV3(input: CloudSaveCheckpointInput): Promise<CloudSaveCheckpointResult>
   setCachedRevision(userId: string, revision: number): void
+  quarantineInvalidCloudPayload?(userId: string): void
 }
 
 export function computeSavePayloadHash(payload: unknown): string {

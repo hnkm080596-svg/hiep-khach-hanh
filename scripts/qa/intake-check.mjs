@@ -57,7 +57,7 @@ const LEGACY_TOKEN_RE = new RegExp(`\\b(?:${LEGACY_TOKENS.join('|')})\\b`, 'g')
 const ANY_RE = /(?::\s*any\b|\bas\s+any\b|<\s*any\s*>)/g
 const EMPTY_STUB_RE = /(?:=>\s*\{\s*\}|throw\s+new\s+Error\s*\([^)]*not implemented)/gi
 const CORE_FORBIDDEN_IMPORT_RE =
-  /^(?:phaser|vue|pinia|vue-i18n)(?:\/.*)?$|^@supabase\/|tutienidle|(?:^|\/)tools(?:\/|$)/
+  /^(?:phaser|three|vue|pinia|vue-i18n)(?:\/.*)?$|^@supabase\/|tutienidle|(?:^|\/)tools(?:\/|$)/
 const GENERAL_FORBIDDEN_IMPORT_RE = /tutienidle|(?:^|\/)tools(?:\/|$)/
 
 function lineAt(text, idx) {

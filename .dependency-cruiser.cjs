@@ -69,7 +69,7 @@ module.exports = {
         path: '^src/data',
       },
       to: {
-        path: '^(?:src/components|src/stores|src/game|src/services|src/presentation|src/core/orchestration|src/App\\.vue)|(?:^|/)node_modules/(?:vue|pinia|phaser|vue-i18n)(?:$|/)',
+        path: '^(?:src/components|src/stores|src/game|src/services|src/presentation|src/core/orchestration|src/App\\.vue)|(?:^|/)node_modules/(?:vue|pinia|phaser|three|vue-i18n)(?:$|/)',
       },
     },
     {
@@ -134,10 +134,11 @@ module.exports = {
       comment: 'Domain presentation folders must remain isolated and only communicate via orchestration/common.',
       severity: 'error',
       from: {
-        path: '^src/components/(progression|sect|equipment|natal-weapon|profession|jianghu|dungeon|multiplayer|breakthrough|homestead)/',
+        path: '^src/components/(progression|sect|equipment|natal-weapon|profession|jianghu|dungeon|multiplayer|breakthrough|homestead|convoy|onboarding)/',
+        pathNot: '\\.test\\.ts$',
       },
       to: {
-        path: '^src/components/(progression|sect|equipment|natal-weapon|profession|jianghu|dungeon|multiplayer|breakthrough|homestead)/',
+        path: '^src/components/(progression|sect|equipment|natal-weapon|profession|jianghu|dungeon|multiplayer|breakthrough|homestead|convoy|onboarding)/',
         pathNot: '^src/components/$1/',
       },
     },

@@ -42,10 +42,17 @@ app.use(createPinia())
 app.use(i18n)
 
 if (initialLocale === 'en') {
-  void ensureLocaleMessages(i18n.global as unknown as I18nLocaleTarget, 'en').then(() => {
-    ;(i18n.global.locale as { value: string }).value = 'en'
-    app.mount('#app')
-  })
+  void ensureLocaleMessages(i18n.global as unknown as I18nLocaleTarget, 'en')
+    .then(() => {
+      ;(i18n.global.locale as { value: string }).value = 'en'
+      app.mount('#app')
+    })
+    .catch(() => {
+      if (typeof document !== 'undefined') {
+        document.documentElement.lang = 'vi'
+      }
+      app.mount('#app')
+    })
 } else {
   app.mount('#app')
 }

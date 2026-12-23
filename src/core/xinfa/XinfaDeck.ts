@@ -258,7 +258,6 @@ function resolveActiveAoyiCombos(
 function extractPassiveAssemblerTags(specialEffectTags: readonly string[] | undefined): string[] {
   if (!specialEffectTags || specialEffectTags.length === 0) return []
   const tags: string[] = []
-  if (specialEffectTags.includes('EXCHANGE_PIANXIANG')) tags.push('EXCHANGE_PIANXIANG')
   if (
     specialEffectTags.includes('debuff_immune') ||
     specialEffectTags.includes('DEBUFF_IMMUNE') ||

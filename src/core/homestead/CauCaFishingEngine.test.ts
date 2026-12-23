@@ -167,4 +167,24 @@ describe('CauCaFishingEngine', () => {
     expect(perfectBase.qty).toBe(2)
     expect(ISLAND_FISH_CATALOG.some((f) => f.id === perfectBase.fish.id)).toBe(true)
   })
+
+  it('releases 14-day FIFO escrow batches on a new UTC day before crediting fishingSale Silver', () => {
+    const eq = createDefaultEquipmentSlice(0)
+    const ledger = createDefaultSilverLedger(0)
+    const day0Ms = 86_400_000 * 10
+    const day1Ms = 86_400_000 * 11
+
+    // Day 0: fill daily cap (550 at Lv 15) and overflow 200 Silver into FIFO escrow.
+    const day0 = creditSilver(eq, ledger, 750, 'general', 15, day0Ms)
+    expect(day0.credited).toBe(550)
+    expect(day0.escrowedAmount).toBe(200)
+    expect(ledger.pendingEscrowSilver).toBe(200)
+
+    // Day 1: selling fish first triggers FIFO release of the 200 escrowed Silver before fishing sale credit.
+    const day1Fish = creditSilver(eq, ledger, 50, 'general', 15, day1Ms, { fishingSale: true })
+    expect(day1Fish.escrowReleased).toBe(200)
+    expect(day1Fish.credited).toBe(250)
+    expect(ledger.pendingEscrowSilver).toBe(0)
+    expect(eq.silver).toBe(800)
+  })
 })

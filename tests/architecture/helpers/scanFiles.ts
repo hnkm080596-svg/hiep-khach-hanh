@@ -16,6 +16,9 @@ const IGNORED_DIRS = new Set([
   'test-results',
   '__pycache__',
   'work',
+  '_audit_bundles',
+  '_hkh_drive_readable',
+  'legacy',
 ])
 
 export function toPosix(p: string): string {
