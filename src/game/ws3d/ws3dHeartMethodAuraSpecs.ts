@@ -14,6 +14,7 @@ export type HeartShroudArchetypeId = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 
 export interface HeartMethodAuraSpec {
   readonly scrollId: string
   readonly tier: 1 | 2 | 3 | 4 | 5
+  readonly designed: boolean
   readonly shroudArchetype: HeartShroudArchetypeId
   readonly auraFlowTexPath: string
   readonly fusionAuraFlowTexPath?: string
@@ -57,6 +58,7 @@ export const HEART_METHOD_AURA_SPECS: Readonly<Record<string, HeartMethodAuraSpe
   co_ban_noi_cong: {
     scrollId: 'co_ban_noi_cong',
     tier: 1,
+    designed: true,
     shroudArchetype: 0,
     auraFlowTexPath: 'assets/hd2d/auras/aura_co_ban_noi_cong.webp',
     flowSpeed: 0.48,
@@ -92,6 +94,7 @@ export const HEART_METHOD_AURA_SPECS: Readonly<Record<string, HeartMethodAuraSpe
   thieu_lam_thien_tong_van_thu: {
     scrollId: 'thieu_lam_thien_tong_van_thu',
     tier: 2,
+    designed: false,
     shroudArchetype: 1,
     auraFlowTexPath: 'assets/hd2d/auras/aura_thieu_lam_thien_tong_van_thu.webp',
     flowSpeed: 0.62,
@@ -127,6 +130,7 @@ export const HEART_METHOD_AURA_SPECS: Readonly<Record<string, HeartMethodAuraSpe
   vo_dang_noi_dan_tam_phap: {
     scrollId: 'vo_dang_noi_dan_tam_phap',
     tier: 2,
+    designed: false,
     shroudArchetype: 2,
     auraFlowTexPath: 'assets/hd2d/auras/aura_vo_dang_noi_dan_tam_phap.webp',
     flowSpeed: 0.68,
@@ -162,6 +166,7 @@ export const HEART_METHOD_AURA_SPECS: Readonly<Record<string, HeartMethodAuraSpe
   thieu_lam_kim_chung_trao: {
     scrollId: 'thieu_lam_kim_chung_trao',
     tier: 3,
+    designed: false,
     shroudArchetype: 3,
     auraFlowTexPath: 'assets/hd2d/auras/aura_thieu_lam_kim_chung_trao.webp',
     flowSpeed: 0.72,
@@ -197,6 +202,7 @@ export const HEART_METHOD_AURA_SPECS: Readonly<Record<string, HeartMethodAuraSpe
   vo_dang_cuu_duong_cong: {
     scrollId: 'vo_dang_cuu_duong_cong',
     tier: 3,
+    designed: false,
     shroudArchetype: 4,
     auraFlowTexPath: 'assets/hd2d/auras/aura_vo_dang_cuu_duong_cong.webp',
     flowSpeed: 0.82,
@@ -232,6 +238,7 @@ export const HEART_METHOD_AURA_SPECS: Readonly<Record<string, HeartMethodAuraSpe
   giang_ho_van_doc_chan_kinh: {
     scrollId: 'giang_ho_van_doc_chan_kinh',
     tier: 3,
+    designed: false,
     shroudArchetype: 5,
     auraFlowTexPath: 'assets/hd2d/auras/aura_giang_ho_van_doc_chan_kinh.webp',
     flowSpeed: 0.66,
@@ -267,6 +274,7 @@ export const HEART_METHOD_AURA_SPECS: Readonly<Record<string, HeartMethodAuraSpe
   giang_ho_huyen_am_tam_phap: {
     scrollId: 'giang_ho_huyen_am_tam_phap',
     tier: 3,
+    designed: false,
     shroudArchetype: 6,
     auraFlowTexPath: 'assets/hd2d/auras/aura_giang_ho_huyen_am_tam_phap.webp',
     flowSpeed: 0.74,
@@ -302,6 +310,7 @@ export const HEART_METHOD_AURA_SPECS: Readonly<Record<string, HeartMethodAuraSpe
   giang_ho_thien_nhan_quyet: {
     scrollId: 'giang_ho_thien_nhan_quyet',
     tier: 3,
+    designed: false,
     shroudArchetype: 7,
     auraFlowTexPath: 'assets/hd2d/auras/aura_giang_ho_thien_nhan_quyet.webp',
     flowSpeed: 0.98,
@@ -337,6 +346,7 @@ export const HEART_METHOD_AURA_SPECS: Readonly<Record<string, HeartMethodAuraSpe
   thieu_lam_cuu_duong_cong: {
     scrollId: 'thieu_lam_cuu_duong_cong',
     tier: 4,
+    designed: false,
     shroudArchetype: 8,
     auraFlowTexPath: 'assets/hd2d/auras/aura_thieu_lam_cuu_duong_cong.webp',
     flowSpeed: 0.86,
@@ -372,6 +382,7 @@ export const HEART_METHOD_AURA_SPECS: Readonly<Record<string, HeartMethodAuraSpe
   vo_dang_thai_cuc_than_cong: {
     scrollId: 'vo_dang_thai_cuc_than_cong',
     tier: 4,
+    designed: false,
     shroudArchetype: 9,
     auraFlowTexPath: 'assets/hd2d/auras/aura_vo_dang_thai_cuc_than_cong.webp',
     flowSpeed: 0.72,
@@ -407,6 +418,7 @@ export const HEART_METHOD_AURA_SPECS: Readonly<Record<string, HeartMethodAuraSpe
   giang_ho_than_chieu_cong: {
     scrollId: 'giang_ho_than_chieu_cong',
     tier: 4,
+    designed: false,
     shroudArchetype: 10,
     auraFlowTexPath: 'assets/hd2d/auras/aura_giang_ho_than_chieu_cong.webp',
     flowSpeed: 0.64,
@@ -442,6 +454,7 @@ export const HEART_METHOD_AURA_SPECS: Readonly<Record<string, HeartMethodAuraSpe
   thieu_lam_dich_can_kinh: {
     scrollId: 'thieu_lam_dich_can_kinh',
     tier: 5,
+    designed: false,
     shroudArchetype: 11,
     auraFlowTexPath: 'assets/hd2d/auras/aura_thieu_lam_dich_can_kinh.webp',
     flowSpeed: 0.84,
@@ -477,6 +490,7 @@ export const HEART_METHOD_AURA_SPECS: Readonly<Record<string, HeartMethodAuraSpe
   vo_dang_thuan_duong_vo_cuc: {
     scrollId: 'vo_dang_thuan_duong_vo_cuc',
     tier: 5,
+    designed: false,
     shroudArchetype: 12,
     auraFlowTexPath: 'assets/hd2d/auras/aura_vo_dang_thuan_duong_vo_cuc.webp',
     flowSpeed: 0.86,
@@ -512,6 +526,7 @@ export const HEART_METHOD_AURA_SPECS: Readonly<Record<string, HeartMethodAuraSpe
   giang_ho_thai_huyen_than_cong: {
     scrollId: 'giang_ho_thai_huyen_than_cong',
     tier: 5,
+    designed: false,
     shroudArchetype: 13,
     auraFlowTexPath: 'assets/hd2d/auras/aura_giang_ho_thai_huyen_than_cong.webp',
     flowSpeed: 1.02,
@@ -547,6 +562,7 @@ export const HEART_METHOD_AURA_SPECS: Readonly<Record<string, HeartMethodAuraSpe
   giang_ho_bac_minh_than_cong: {
     scrollId: 'giang_ho_bac_minh_than_cong',
     tier: 5,
+    designed: false,
     shroudArchetype: 14,
     auraFlowTexPath: 'assets/hd2d/auras/aura_giang_ho_bac_minh_than_cong.webp',
     fusionAuraFlowTexPath: 'assets/hd2d/auras/aura_giang_ho_bac_minh_fusion.webp',

@@ -411,7 +411,7 @@ export class Ws3dVfxLayer {
       dtSec: dt, active: langBaActive, palaceRadiusM: resolvedPalaceRadiusM, heroWx: this.lastHeroWx, heroY: this.lastHeroFootY, heroWz: this.lastHeroWz,
       groundHeightFn: this.groundHeightFn, fusionActive: langBaFusionActive, syncYawRad: fusionYawRad,
     })
-    if (this.basicAndAgileVfx.getActiveCount() > 0) this.basicAndAgileVfx.update(dt, yawAngle, this.lastHeroWx, this.lastHeroFootY, this.lastHeroWz, this.groundHeightFn); else this.basicAndAgileVfx.syncCameraYaw(yawAngle)
+    if (this.basicAndAgileVfx.getActiveCount() > 0) this.basicAndAgileVfx.update(dt, yawAngle, this.lastHeroWx, this.lastHeroFootY, this.lastHeroWz); else this.basicAndAgileVfx.syncCameraYaw(yawAngle)
     if (this.giangHoVfx.getActiveCount() + this.giangHoVfx.getActiveProjectileCount() > 0) this.giangHoVfx.update(dt, yawAngle); else this.giangHoVfx.syncCameraYaw(yawAngle)
     if (this.thieuLamVfx.getActiveCount() + this.thieuLamVfx.getActiveProjectileCount() > 0) {
       this.thieuLamVfx.update(dt, yawAngle, this.lastHeroWx, this.lastHeroFootY, this.lastHeroWz, options.playerActiveAnimClip)
@@ -433,7 +433,7 @@ export class Ws3dVfxLayer {
       dtSec: dt, heroWx: this.lastHeroWx, heroY: this.lastHeroFootY, heroWz: this.lastHeroWz, camYawRad: yawAngle,
       aura: options.playerHeartMethodAura, inCombat: Boolean(options.playerInCombat), isResting: Boolean(options.playerIsResting),
       alive, vanished: heroAuraHidden, pixelSnap: Boolean(options.playerHeartMethodAuraPixelSnap),
-      fusionActive: langBaFusionActive, fusionYawRad, groundHeightFn: this.groundHeightFn,
+      fusionActive: langBaFusionActive, fusionYawRad, groundHeightFn: this.groundHeightFn, heroSilhouetteBounds: options.heroSilhouetteBounds,
     })
   }
 

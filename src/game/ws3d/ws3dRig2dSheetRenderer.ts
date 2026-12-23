@@ -17,6 +17,7 @@ import {
   type Rig2dPlaybackState,
 } from './ws3dRig2dPlayback'
 import type { Rig2dSlotDiagnostic } from './ws3dRig2dRenderer'
+import type { HeroSilhouetteBounds, HeroSpriteFrameAuraBinding } from './ws3dTravelRespawnParticles'
 
 const NOOP_RAYCAST = (): void => undefined
 const HERO_LANTERN_WARM_TINT = new THREE.Color(0xffcc88)
@@ -55,6 +56,7 @@ interface SheetSlot {
   packId: string; lastGeoSig: string; lastClipName: string; lastDirIdx: number; lastFrameIdx: number; lastOpacity: number
   bodyCenterY: number; texelM: number; isHero: boolean
   silhouetteBottomY: number; silhouetteTopY: number; silhouetteWidthM: number
+  readonly spriteAuraFrame: HeroSpriteFrameAuraBinding
   readonly pelvisOffsetWorld: THREE.Vector3; readonly handLWorld: THREE.Vector3
   readonly handRWorld: THREE.Vector3; readonly weaponRTipWorld: THREE.Vector3
 }
@@ -200,6 +202,11 @@ export class Ws3dRig2dSheetRenderer {
       playback: createRig2dPlaybackState(), packId: input.packId, lastGeoSig: '', lastClipName: 'idle',
       lastDirIdx: 0, lastFrameIdx: 0, lastOpacity: 1, bodyCenterY: 1.05, texelM: 0.045, isHero: Boolean(input.isHero),
       silhouetteBottomY: 0, silhouetteTopY: 1.50, silhouetteWidthM: 0.82,
+      spriteAuraFrame: {
+        texture: initialTex, atlasWidthPx: 2048, atlasHeightPx: 2048,
+        u0: 0, v0: 0, u1: 1, v1: 1, x0: -0.41, y0: 0, x1: 0.41, y1: 1.50, texelM: 0.032,
+        worldX: 0, worldY: 0, worldZ: 0, rotX: -RIG2D_WORLD_ELEV_RAD, rotY: 0,
+      },
       pelvisOffsetWorld: new THREE.Vector3(), handLWorld: new THREE.Vector3(),
       handRWorld: new THREE.Vector3(), weaponRTipWorld: new THREE.Vector3(),
     }
@@ -521,13 +528,38 @@ export class Ws3dRig2dSheetRenderer {
 
   public getSlotSilhouetteBounds(
     id: string,
-    out: { bottomY: number; topY: number; widthM: number },
+    out: HeroSilhouetteBounds,
   ): boolean {
     const slot = this.slots.get(id)
-    if (!slot) return false
+    if (!slot) {
+      out.spriteFrame = undefined
+      return false
+    }
     out.bottomY = slot.silhouetteBottomY
     out.topY = slot.silhouetteTopY
     out.widthM = slot.silhouetteWidthM
+    const tex = slot.quadMat.map
+    if (!slot.group.visible || !slot.quadMesh.visible || !tex || slot.lastOpacity <= 0.05) {
+      out.spriteFrame = undefined
+      return true
+    }
+    const img = tex.image as { naturalWidth?: number; width?: number; naturalHeight?: number; height?: number } | undefined
+    const sf = slot.spriteAuraFrame
+    const pos = slot.posAttr.array as Float32Array
+    const uv = slot.uvAttr.array as Float32Array
+    const rp = slot.group.parent?.position
+    sf.texture = tex
+    sf.atlasWidthPx = Math.max(64, img?.naturalWidth ?? img?.width ?? 2048)
+    sf.atlasHeightPx = Math.max(64, img?.naturalHeight ?? img?.height ?? 2048)
+    sf.u0 = uv[0] ?? 0; sf.v0 = uv[1] ?? 0; sf.u1 = uv[4] ?? 1; sf.v1 = uv[5] ?? 1
+    sf.x0 = pos[0] ?? -0.41; sf.y0 = pos[1] ?? 0; sf.x1 = pos[6] ?? 0.41; sf.y1 = pos[7] ?? 1.50
+    sf.texelM = slot.texelM
+    sf.worldX = (rp?.x ?? 0) + slot.quadMesh.position.x
+    sf.worldY = (rp?.y ?? 0) + slot.quadMesh.position.y
+    sf.worldZ = (rp?.z ?? 0) + slot.quadMesh.position.z
+    sf.rotX = slot.quadMesh.rotation.x
+    sf.rotY = slot.quadMesh.rotation.y
+    out.spriteFrame = sf
     return true
   }
 

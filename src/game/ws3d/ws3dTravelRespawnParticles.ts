@@ -8,8 +8,31 @@ export const MAX_PIXEL_MOTES = 360
 export const MAX_ENERGY_STREAKS = 44
 export const MAX_PIXEL_STARS = 36
 
+import type * as THREE from 'three'
+
+export interface HeroSpriteFrameAuraBinding {
+  texture: THREE.Texture
+  atlasWidthPx: number
+  atlasHeightPx: number
+  u0: number
+  v0: number
+  u1: number
+  v1: number
+  x0: number
+  y0: number
+  x1: number
+  y1: number
+  texelM: number
+  worldX: number
+  worldY: number
+  worldZ: number
+  rotX: number
+  rotY: number
+}
+
 export interface HeroSilhouetteBounds {
-  readonly bottomY: number; readonly topY: number; readonly widthM: number
+  bottomY: number; topY: number; widthM: number
+  spriteFrame?: HeroSpriteFrameAuraBinding
 }
 export const DEFAULT_HERO_SILHOUETTE_BOUNDS: HeroSilhouetteBounds = { bottomY: 0, topY: 1.50, widthM: 0.82 }
 

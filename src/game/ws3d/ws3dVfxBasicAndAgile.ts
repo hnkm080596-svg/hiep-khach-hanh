@@ -99,18 +99,11 @@ export class Ws3dBasicAndAgileVfxController {
     this.thanPhap.syncCameraYaw(camYawRad)
   }
 
-  public update(
-    dtSec: number,
-    camYawRad: number,
-    heroWx?: number,
-    heroY?: number,
-    heroWz?: number,
-    groundHeightFn?: (wx: number, wz: number) => number,
-  ): void {
+  public update(dtSec: number, camYawRad: number, heroWx?: number, heroY?: number, heroWz?: number): void {
     if (this.disposed) return
     const dt = Math.max(0, Math.min(0.1, dtSec))
     this.basicSix.update(dt, camYawRad)
-    this.thanPhap.update(dt, camYawRad, heroWx, heroY, heroWz, groundHeightFn)
+    this.thanPhap.update(dt, camYawRad, heroWx, heroY, heroWz)
   }
 
   public getActiveCount(): number {

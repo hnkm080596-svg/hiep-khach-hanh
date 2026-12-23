@@ -699,7 +699,7 @@ describe('game/ws3d: v2 multi-tier schema, elevation field, Skin Slots, shaders,
     expect(heightCalls).toBe(0)
     expect(aura.getLastGroundDiameterM()).toBe(0)
     const shroudMat = aura.getBodyShroudMaterial()
-    const yaw0 = shroudMat.uniforms.uYawRad!.value as number
+    const time0 = shroudMat.uniforms.uTime!.value as number
 
     // 2) Underfoot Than Phap Cuu Cung Do probes terrain once at (4, 2) and spins via shader uYawRad with 0 extra terrain probes!
     cuuCung.update({
@@ -723,7 +723,7 @@ describe('game/ws3d: v2 multi-tier schema, elevation field, Skin Slots, shaders,
       })
     }
     expect(heightCalls).toBe(initialCalls)
-    expect(shroudMat.uniforms.uYawRad!.value as number).not.toBeCloseTo(yaw0, 2)
+    expect(shroudMat.uniforms.uTime!.value as number).toBeGreaterThan(time0)
     expect(cuuCung.getShaderMaterial().uniforms.uYawRad!.value as number).not.toBeCloseTo(ccYaw0, 2)
 
     // 3) Jumping midair at (4, 2) lifts Cuu Cung Do directly to heroY=1.75m with 0 extra ground grid probes!

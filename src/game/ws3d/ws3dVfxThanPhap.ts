@@ -13,7 +13,6 @@ import type { HeroAfterimageSpawnerFn } from './ws3dSaberAfterimages'
 import type { Ws3dVfxAssetBank } from './ws3dVfxAssetBank'
 import { Ws3dVfxLangBaCuuCungController } from './ws3dVfxLangBaCuuCung'
 import { Ws3dVfxPixelFlipbookPool } from './ws3dVfxPixelFlipbook'
-import { Ws3dVfxThanPhapFootAuraController } from './ws3dVfxThanPhapFootAura'
 import type { Ws3dVfxPools } from './ws3dVfxPools'
 import { SHAOLIN_VAN_PHAT_LAND_DELAY_SEC, type ShaolinVfxDispatchContext } from './ws3dVfxShaolinBursts'
 
@@ -98,7 +97,6 @@ export class Ws3dVfxThanPhapController {
   private readonly pools: Ws3dVfxPools
   private readonly flipbookPool: Ws3dVfxPixelFlipbookPool
   private readonly cuuCungFormation: Ws3dVfxLangBaCuuCungController
-  private readonly footAura: Ws3dVfxThanPhapFootAuraController
   private readonly activeAfterimages: ActiveAfterimageEntry[] = []
   private readonly pendingNhatViLandings: PendingNhatViLanding[] = []
   private heroAfterimageSpawner: HeroAfterimageSpawnerFn | null = null
@@ -115,8 +113,7 @@ export class Ws3dVfxThanPhapController {
     // Zero eager preloadIds: all Than Phap sheets lazy-load strictly on first cast or stance activation.
     this.flipbookPool = new Ws3dVfxPixelFlipbookPool(assetBank.getAssetCache(), 28, 'WS3D_ThanPhapFlipbooks')
     this.cuuCungFormation = new Ws3dVfxLangBaCuuCungController(this.flipbookPool, assetBank.getFallbackTexture(), assetBank.getAssetCache())
-    this.footAura = new Ws3dVfxThanPhapFootAuraController()
-    this.root.add(this.flipbookPool.root, this.cuuCungFormation.root, this.footAura.root)
+    this.root.add(this.flipbookPool.root, this.cuuCungFormation.root)
   }
 
   public setHeroAfterimageSpawner(fn: HeroAfterimageSpawnerFn | null): void {
@@ -133,10 +130,6 @@ export class Ws3dVfxThanPhapController {
 
   public getCuuCungController(): Ws3dVfxLangBaCuuCungController {
     return this.cuuCungFormation
-  }
-
-  public getFootAuraController(): Ws3dVfxThanPhapFootAuraController {
-    return this.footAura
   }
 
   public getActiveAfterimageCount(): number {
@@ -261,19 +254,8 @@ export class Ws3dVfxThanPhapController {
     })
   }
 
-  // Kim Nhan Cong: feather-burst at cast origin + active-only golden wind-feather foot ring riding the leap.
+  // Kim Nhan Cong: crisp pixelfx feather-burst strictly at cast origin.
   private spawnKimNhanCong(ctx: ShaolinVfxDispatchContext): void {
-    const footY = this.hasHeroFootY ? this.lastHeroFootY : ctx.heroY
-    this.footAura.activate({
-      style: 'kim_nhan',
-      radiusM: 0.98,
-      durationSec: 0.44,
-      wx: ctx.heroWx,
-      footY,
-      wz: ctx.heroWz,
-      yawRad: 0,
-      groundHeightFn: ctx.groundHeightFn,
-    })
     this.flipbookPool.spawn({
       fxId: 'combat/tp-kim-nhan-feather-burst',
       wx: ctx.heroWx,
@@ -291,20 +273,9 @@ export class Ws3dVfxThanPhapController {
     this.pools.spawnImpactLight(ctx.heroWx, ctx.heroY + 0.72, ctx.heroWz, 0xe8efe4, 2.2, 0.56, ctx.nightFactor)
   }
 
-  // Nhat Vi Do Giang: low 0.25s water-skim + active-only jade-lotus water foot ring + water-step ripples.
+  // Nhat Vi Do Giang: low 0.25s water-skim + crisp pixelfx water-step ripples and splashes.
   private spawnNhatViDoGiang(evt: SkillVfxEvent, ctx: ShaolinVfxDispatchContext): void {
     const { travelYawRad, heroFacingYawRad } = resolveDashMotion(evt, ctx)
-    const footY = this.hasHeroFootY ? this.lastHeroFootY : ctx.heroY
-    this.footAura.activate({
-      style: 'nhat_vi',
-      radiusM: 1.10,
-      durationSec: 0.40,
-      wx: ctx.heroWx,
-      footY,
-      wz: ctx.heroWz,
-      yawRad: travelYawRad,
-      groundHeightFn: ctx.groundHeightFn,
-    })
     const fracs = [0.06, 0.38, 0.70] as const
     const delays = [0, 0.065, 0.13] as const
     const tints = [0xa8f2f0, 0x5cccd4, 0x2c94a8] as const
@@ -365,26 +336,12 @@ export class Ws3dVfxThanPhapController {
     })
   }
 
-  // The Van Tung: 2-stage aerial cloud-step pad + active-only swirling Daoist cloud-Taiji foot ring midair.
+  // The Van Tung: 2-stage aerial cloud-step hovering sumi-e pad underfoot at stage altitude.
   private spawnTheVanTung(evt: SkillVfxEvent, ctx: ShaolinVfxDispatchContext): void {
     const { travelYawRad, heroFacingYawRad } = resolveDashMotion(evt, ctx)
     const padAltM = typeof evt.amount === 'number' && Number.isFinite(evt.amount) ? Math.max(0.08, evt.amount) : 0.32
     const isSoftLanding = padAltM <= 0.12
     const padWy = ctx.heroY + padAltM
-    if (isSoftLanding) {
-      this.footAura.settleLanding(0.22)
-    } else {
-      this.footAura.activate({
-        style: 'the_van',
-        radiusM: padAltM > 0.65 ? 1.32 : 1.16,
-        durationSec: 0.66,
-        wx: ctx.heroWx,
-        footY: this.hasHeroFootY && this.lastHeroFootY > ctx.heroY + 0.05 ? this.lastHeroFootY : padWy,
-        wz: ctx.heroWz,
-        yawRad: travelYawRad,
-        groundHeightFn: ctx.groundHeightFn,
-      })
-    }
 
     // Hovering midair sumi-e cloud-step pad right under the hero's boots (or soft ground cloud landing).
     this.flipbookPool.spawn({
@@ -558,14 +515,7 @@ export class Ws3dVfxThanPhapController {
     this.flipbookPool.syncCameraYaw(camYawRad)
   }
 
-  public update(
-    dtSec: number,
-    camYawRad: number,
-    heroWx?: number,
-    heroY?: number,
-    heroWz?: number,
-    groundHeightFn?: (wx: number, wz: number) => number,
-  ): void {
+  public update(dtSec: number, camYawRad: number, heroWx?: number, heroY?: number, heroWz?: number): void {
     if (this.disposed) return
     const dt = Math.max(0, Math.min(0.1, dtSec))
     this.lastCamYawRad = camYawRad
@@ -574,7 +524,6 @@ export class Ws3dVfxThanPhapController {
       this.hasHeroFootY = true
     }
     this.stepPendingNhatViLandings(dt)
-    this.footAura.update(dt, heroWx, heroY, heroWz, groundHeightFn)
     this.flipbookPool.update(dt, camYawRad, heroWx, heroY, heroWz)
     this.stepActiveAfterimages(dt, camYawRad)
   }
@@ -584,8 +533,7 @@ export class Ws3dVfxThanPhapController {
       this.flipbookPool.getActiveCount() +
       this.activeAfterimages.length +
       this.pendingNhatViLandings.length +
-      (this.cuuCungFormation.isActive() ? 1 : 0) +
-      (this.footAura.isActive() ? 1 : 0)
+      (this.cuuCungFormation.isActive() ? 1 : 0)
     )
   }
 
@@ -593,7 +541,6 @@ export class Ws3dVfxThanPhapController {
     if (this.disposed) return
     this.disposed = true
     this.pendingNhatViLandings.length = 0
-    this.footAura.dispose()
     this.cuuCungFormation.dispose()
     this.flipbookPool.dispose()
     for (const a of this.activeAfterimages) a.handle.dispose()
