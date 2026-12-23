@@ -175,10 +175,20 @@ describe('Slice D: Than Phap HD-2D Flipbooks, Leap Sync & Dormant Parry Purge', 
     }
     const tpCtrl = vfx.getBasicAndAgileVfxController().getThanPhapController()
     const tpPool = tpCtrl.getFlipbookPool()
+    const footAura = tpCtrl.getFootAuraController()
 
-    // 1) Kim Nhan Cong: ONLY pixelfx feather burst strictly at cast origin (zero old sheets, zero ghosts!).
+    // Idle before [Space]: ZERO underfoot Than Phap aura!
+    vfx.update(0.05, 500, 500, 0, { nightFactor: 0.9, playerLangBaStanceActive: false })
+    expect(footAura.isActive()).toBe(false)
+    expect(tpCtrl.getCuuCungController().isActive()).toBe(false)
+
+    // 1) Kim Nhan Cong: feather burst at cast origin + active-only kim_nhan wind-feather foot ring tracking airborne leap!
     vfx.enqueueEvents([makeAgileEvt('tp_knc', 'tp_kim_nhan_feather_burst', 'earth')])
-    vfx.update(0.10, 500, 500, 0, { nightFactor: 0.9 })
+    vfx.update(0.10, 500, 500, 0, { nightFactor: 0.9, playerFootY: 2.38 })
+    expect(footAura.isActive()).toBe(true)
+    expect(footAura.getActiveStyle()).toBe('kim_nhan')
+    expect(footAura.getMesh().position.y).toBeCloseTo(2.38, 2)
+    expect(footAura.getShaderMaterial().toneMapped).toBe(false)
     const kncSlots = tpPool.getActiveSlots()
     expect(kncSlots).toHaveLength(1)
     expect(kncSlots[0]!.fxId).toBe('combat/tp-kim-nhan-feather-burst')
@@ -188,12 +198,15 @@ describe('Slice D: Than Phap HD-2D Flipbooks, Leap Sync & Dormant Parry Purge', 
     expect(internal.pools.meshPool.filter((m) => m.active)).toHaveLength(0)
     expect(internal.decals.burstPool.filter((d) => d.active)).toHaveLength(0)
     for (let i = 0; i < 15; i += 1) vfx.update(0.1, 660, 500, 0, { nightFactor: 0.9 })
+    expect(footAura.isActive()).toBe(false)
 
-    // 2) Nhat Vi Do Giang: crisp pixelfx water-step ripples & splashes along skim trail + 0.25s landing splash.
+    // 2) Nhat Vi Do Giang: active-only nhat_vi jade-lotus water foot ring + skim trail ripples + 0.25s landing splash.
     spawnedGhosts.length = 0
     vfx.consumePresentationImpulses()
     vfx.enqueueEvents([makeAgileEvt('tp_nvdg', 'tp_nhat_vi_water_step', 'water')])
     vfx.update(0.10, 500, 500, 0, { nightFactor: 0.9 })
+    expect(footAura.isActive()).toBe(true)
+    expect(footAura.getActiveStyle()).toBe('nhat_vi')
     expect(tpPool.getActiveSlots().some((s) => s.fxId === 'combat/tp-nhat-vi-water-ripple' && s.usesTerrainGeo)).toBe(true)
     expect(tpPool.getActiveSlots().some((s) => s.fxId === 'combat/tp-nhat-vi-water-splash' && s.orientation === 'billboard')).toBe(true)
     expect(vfx.consumePresentationImpulses()).toEqual({ hitstopMs: 0, cameraShakePx: 0 })
@@ -204,11 +217,16 @@ describe('Slice D: Than Phap HD-2D Flipbooks, Leap Sync & Dormant Parry Purge', 
     expect(internal.pools.meshPool.filter((m) => m.active)).toHaveLength(0)
     expect(internal.decals.burstPool.filter((d) => d.active)).toHaveLength(0)
     for (let i = 0; i < 12; i += 1) vfx.update(0.1, 660, 500, 0, { nightFactor: 0.9 })
+    expect(footAura.isActive()).toBe(false)
 
-    // 3) The Van Tung: hovering midair sumi-e cloud-step pad at altitude + ink-azure afterimage.
+    // 3) The Van Tung: active-only the_van Daoist cloud-Taiji foot ring midair + kick-off cloud-step pad + ink-azure afterimage.
     spawnedGhosts.length = 0
     vfx.enqueueEvents([makeAgileEvt('tp_tvt', 'tp_the_van_cloud_step', 'water', { amount: 1.05 })])
-    vfx.update(0.10, 580, 500, 0, { nightFactor: 0.9 })
+    vfx.update(0.10, 580, 500, 0, { nightFactor: 0.9, playerFootY: 3.12 })
+    expect(footAura.isActive()).toBe(true)
+    expect(footAura.getActiveStyle()).toBe('the_van')
+    expect(footAura.getMesh().position.y).toBeCloseTo(3.12, 2)
+    expect(footAura.getLastRadiusM()).toBeCloseTo(1.32, 2)
     const tvSlots = tpPool.getActiveSlots()
     const cloudPad = tvSlots.find((s) => s.fxId === 'combat/tp-the-van-cloud-pad')
     expect(cloudPad).toBeDefined()
@@ -217,6 +235,7 @@ describe('Slice D: Than Phap HD-2D Flipbooks, Leap Sync & Dormant Parry Purge', 
     expect(vfx.getVoDangVfxController().getActiveCount()).toBe(0)
     expect(spawnedGhosts.filter((g) => g.clip === 'khinh_cong_leap')).toHaveLength(1)
     for (let i = 0; i < 12; i += 1) vfx.update(0.1, 660, 500, 0, { nightFactor: 0.9 })
+    expect(footAura.isActive()).toBe(false)
 
     // 4) Lang Ba Vi Bo: persistent underfoot Cuu Cung Do (1.2m radius -> 2.4m diam), expands to 2.4m radius (4.8m diam) on Bac Minh fusion, and tracks airborne foot Y!
     spawnedGhosts.length = 0

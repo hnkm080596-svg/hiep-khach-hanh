@@ -31,6 +31,14 @@ const TWO_PI = Math.PI * 2
 const MAX_MOTE_COUNT = 10
 const PULSE_DURATION_SEC = 0.45
 
+const TIER_SHROUD_WIDTH_M = [0, 0.86, 1.00, 1.16, 1.32, 1.48] as const
+const TIER_SHROUD_HEIGHT_M = [0, 1.08, 1.30, 1.52, 1.72, 1.92] as const
+const TIER_SHROUD_CENTER_Y_M = [0, 0.62, 0.72, 0.80, 0.88, 0.94] as const
+const TIER_SHROUD_OPACITY_GAIN = [0, 0.60, 0.72, 0.80, 0.88, 0.95] as const
+const TIER_WALL_HEIGHT_M = [0, 0.86, 1.12, 1.34, 1.54, 1.76] as const
+const TIER_WALL_RADIUS_M = [0, 0.44, 0.50, 0.56, 0.62, 0.68] as const
+const TIER_WALL_OPACITY = [0, 0.20, 0.28, 0.36, 0.44, 0.52] as const
+
 export interface Ws3dHeartMethodAuraSyncInput {
   readonly dtSec: number
   readonly heroWx: number
@@ -51,6 +59,7 @@ export interface Ws3dHeartMethodAuraSyncInput {
 export interface HeartMethodAuraStatsSnapshot {
   readonly activeScrollId: string | null
   readonly tier: number
+  readonly archetype: number
   readonly opacity: number
   readonly wallVisible: boolean
   readonly domeVisible: boolean
@@ -303,7 +312,8 @@ export class Ws3dHeartMethodAuraController {
     const breath = 0.97 + 0.03 * Math.sin(this.elapsedSec * 2.4)
     const pixelSnap = this.lastPixelSnap ? 1 : 0
 
-    this.currentOpacity = Math.min(0.94, spec.restOpacity * contextBoost * (1 + 0.10 * Math.max(stack01, reactive01)) * breath * this.fade01)
+    const tierGain = TIER_SHROUD_OPACITY_GAIN[spec.tier] ?? 0.80
+    this.currentOpacity = Math.min(0.94, spec.restOpacity * tierGain * contextBoost * (1 + 0.10 * Math.max(stack01, reactive01)) * breath * this.fade01)
     this.root.visible = this.currentOpacity > 0.01
     if (!this.root.visible) return
 
@@ -334,9 +344,9 @@ export class Ws3dHeartMethodAuraController {
       ? input.fusionYawRad
       : this.elapsedSec * spec.outerSpinRadSec * spinBoost
 
-    const shroudWidthM = Math.max(1.04, Math.min(1.54, spec.outerRadiusM * 0.98)) * breath
-    const shroudHeightM = Math.max(1.48, Math.min(1.92, shroudWidthM * 1.25))
-    const bodyCenterYM = 0.78 + (spec.tier - 1) * 0.025
+    const shroudWidthM = (TIER_SHROUD_WIDTH_M[spec.tier] ?? 1.16) * breath
+    const shroudHeightM = (TIER_SHROUD_HEIGHT_M[spec.tier] ?? 1.52) * breath
+    const bodyCenterYM = TIER_SHROUD_CENTER_Y_M[spec.tier] ?? 0.80
     this.lastShroudWidthM = shroudWidthM
     this.lastShroudHeightM = shroudHeightM
 
@@ -348,13 +358,15 @@ export class Ws3dHeartMethodAuraController {
     this.outerMat.uniforms.uHasMap!.value = hasFlowTex ? 1 : 0
     this.outerMat.uniforms.uTime!.value = this.elapsedSec
     this.outerMat.uniforms.uYawRad!.value = yawRad
-    this.outerMat.uniforms.uOpacity!.value = this.currentOpacity * 0.88
+    this.outerMat.uniforms.uOpacity!.value = this.currentOpacity
     this.outerMat.uniforms.uReactive01!.value = reactive01
     this.outerMat.uniforms.uPulse01!.value = pulse01
     this.outerMat.uniforms.uFlowSpeed!.value = spec.flowSpeed
     this.outerMat.uniforms.uPixelSnap!.value = pixelSnap
     this.outerMat.uniforms.uMonochrome!.value = spec.monochrome ? 1 : 0
     this.outerMat.uniforms.uFusion01!.value = fusionActive ? 1 : 0
+    this.outerMat.uniforms.uArchetype!.value = spec.shroudArchetype
+    this.outerMat.uniforms.uTier!.value = spec.tier
     ;(this.outerMat.uniforms.uInkColor!.value as THREE.Color).setHex(spec.inkHex)
     ;(this.outerMat.uniforms.uPrimaryColor!.value as THREE.Color).setHex(spec.primaryHex)
     ;(this.outerMat.uniforms.uAccentColor!.value as THREE.Color).setHex(spec.accentHex)
@@ -387,9 +399,9 @@ export class Ws3dHeartMethodAuraController {
   ): void {
     const wallTex = spec.wallTex ? this.assetBank.getTexture(spec.wallTex).texture : null
     const hasWallTex = wallTex !== null && isRealTexture(wallTex)
-    const wallOpacity = Math.min(0.58, Math.max(0.30, spec.wallOpacity * 1.85) * this.fade01)
-    const effectiveWallHeightM = Math.max(1.26, spec.wallHeightM * 1.10)
-    const effectiveWallRadiusM = Math.max(0.46, Math.min(0.74, spec.wallRadiusBottomM * 0.90))
+    const wallOpacity = Math.min(0.58, (TIER_WALL_OPACITY[spec.tier] ?? 0.36) * this.fade01)
+    const effectiveWallHeightM = TIER_WALL_HEIGHT_M[spec.tier] ?? 1.34
+    const effectiveWallRadiusM = TIER_WALL_RADIUS_M[spec.tier] ?? 0.56
 
     this.wallMesh.visible = wallOpacity > 0.01 && effectiveWallHeightM > 0.05
     if (this.wallMesh.visible) {
@@ -498,9 +510,9 @@ export class Ws3dHeartMethodAuraController {
     const tex = this.assetBank.getTexture(spec.moteTex).texture
     const moteTex = isRealTexture(tex) ? tex : this.assetBank.getFallbackTexture()
     const count = Math.min(MAX_MOTE_COUNT, spec.moteCount)
-    const riseSpan = Math.max(1.18, spec.wallHeightM * 1.12)
-    const baseRadius = Math.max(0.46, Math.min(0.74, spec.wallRadiusBottomM * 0.90))
-    const topRadius = Math.max(0.52, Math.min(0.84, spec.wallRadiusTopM * 0.88))
+    const riseSpan = TIER_WALL_HEIGHT_M[spec.tier] ?? 1.34
+    const baseRadius = TIER_WALL_RADIUS_M[spec.tier] ?? 0.56
+    const topRadius = baseRadius * (1.06 + spec.tier * 0.025)
 
     for (let i = 0; i < MAX_MOTE_COUNT; i += 1) {
       const slot = this.motes[i]!
@@ -543,6 +555,7 @@ export class Ws3dHeartMethodAuraController {
   }
 
   public getActiveScrollId(): string | null { return this.isActive() ? (this.activeSpec?.scrollId ?? null) : null }
+  public getActiveArchetype(): number | null { return this.isActive() ? (this.activeSpec?.shroudArchetype ?? null) : null }
   public getBodyShroudMaterial(): THREE.ShaderMaterial { return this.outerMat }
   public getGroundSealMaterial(): THREE.ShaderMaterial { return this.outerMat }
   public getLastGroundDiameterM(): number { return 0 }
@@ -554,6 +567,7 @@ export class Ws3dHeartMethodAuraController {
     return {
       activeScrollId: this.getActiveScrollId(),
       tier: this.activeSpec?.tier ?? 0,
+      archetype: this.activeSpec?.shroudArchetype ?? -1,
       opacity: Number(this.currentOpacity.toFixed(3)),
       wallVisible: this.wallMesh.visible,
       domeVisible: this.domeMesh.visible,

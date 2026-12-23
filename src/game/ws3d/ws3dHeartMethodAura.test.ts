@@ -22,6 +22,7 @@ describe('ws3dHeartMethodAura', () => {
     const manifest = vfxManifest as { readonly textures: readonly { readonly id: string }[] }
     const validTexIds = new Set(manifest.textures.map((t) => t.id))
     const seenFlowPaths = new Set<string>()
+    const seenArchetypes = new Set<number>()
 
     for (const scroll of HEART_METHOD_SCROLLS_V3) {
       const spec = resolveHeartMethodAuraSpec(scroll.scrollId)
@@ -29,6 +30,7 @@ describe('ws3dHeartMethodAura', () => {
       expect(spec?.tier).toBe(scroll.tier)
       expect(spec?.auraFlowTexPath).toMatch(/^assets\/hd2d\/auras\/aura_[a-z0-9_]+\.webp$/)
       seenFlowPaths.add(spec!.auraFlowTexPath)
+      seenArchetypes.add(spec!.shroudArchetype)
       if (spec?.outerTex) expect(validTexIds.has(spec.outerTex)).toBe(true)
       if (spec?.innerTex) expect(validTexIds.has(spec.innerTex)).toBe(true)
       if (spec?.wallTex) expect(validTexIds.has(spec.wallTex)).toBe(true)
@@ -38,6 +40,7 @@ describe('ws3dHeartMethodAura', () => {
     expect(Object.keys(HEART_METHOD_AURA_SPECS)).toHaveLength(15)
     expect(HEART_METHOD_AURA_ORDERED_IDS).toHaveLength(15)
     expect(seenFlowPaths.size).toBe(15)
+    expect(seenArchetypes.size).toBe(15)
     for (let i = 1; i < HEART_METHOD_AURA_ORDERED_IDS.length; i += 1) {
       const prev = HEART_METHOD_AURA_SPECS[HEART_METHOD_AURA_ORDERED_IDS[i - 1]!]!
       const curr = HEART_METHOD_AURA_SPECS[HEART_METHOD_AURA_ORDERED_IDS[i]!]!
@@ -296,6 +299,29 @@ describe('ws3dHeartMethodAura', () => {
     }
     expect(ctrl.isActive()).toBe(false)
     expect(ctrl.getActiveCount()).toBe(0)
+
+    // Strictly monotonic T1 < T2 < T3 < T4 < T5 body aura dimensions across all 5 cultivation tiers!
+    const tierSamples = [
+      'co_ban_noi_cong',
+      'vo_dang_noi_dan_tam_phap',
+      'vo_dang_cuu_duong_cong',
+      'vo_dang_thai_cuc_than_cong',
+      'vo_dang_thuan_duong_vo_cuc',
+    ] as const
+    let prevW = 0
+    let prevH = 0
+    for (let tIdx = 0; tIdx < tierSamples.length; tIdx += 1) {
+      ctrl.update({
+        dtSec: 0.4, heroWx: 0, heroY: 0, heroWz: 0, camYawRad: 0,
+        aura: { scrollId: tierSamples[tIdx]!, tier: (tIdx + 1) as 1 | 2 | 3 | 4 | 5, reactiveIntensity01: 0, reactivePulseSeq: 0, stackRatio01: 0 },
+        inCombat: false, isResting: false, alive: true, vanished: false,
+      })
+      const dims = ctrl.getBodyShroudDimensionsM()
+      expect(dims.widthM).toBeGreaterThan(prevW)
+      expect(dims.heightM).toBeGreaterThan(prevH)
+      prevW = dims.widthM
+      prevH = dims.heightM
+    }
 
     ctrl.dispose()
     bank.dispose()
