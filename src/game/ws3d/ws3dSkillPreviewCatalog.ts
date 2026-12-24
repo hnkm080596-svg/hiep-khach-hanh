@@ -1,4 +1,4 @@
-// Zero-Three static catalog of all 33 canonical v3.4 martial skills for the F9 Skill VFX Tester.
+// Zero-Three static catalog of all 36 canonical v3.4 martial skills for the F9 Skill VFX Tester.
 
 import { V34_MARTIAL_SKILL_SPECS_BY_ID } from '@/data/xinfa/v34MartialSkillSpecs'
 import { STATIC_V3_MARTIAL_SKILLS_BY_ID } from '@/data/xinfa/v3MartialSkillsCatalog'
@@ -48,13 +48,16 @@ const ORDERED_CATALOG_DEFS: readonly { readonly skillId: string; readonly group:
   { skillId: 'thieu_lam_ban_nhuoc_chuong', group: 'thieu_lam', badge: 'T5' },
   { skillId: 'thieu_lam_phuc_ma_thap_bat_con', group: 'thieu_lam', badge: 'T5' },
 
-  // Batch 4: 6 Vo Dang Auto
+  // Batch 4: 9 Vo Dang Auto (Sword + Fist + Calligraphy Acupoint)
   { skillId: 'than_mon_thap_tam_kiem', group: 'vo_dang', badge: 'T2' },
   { skillId: 'vo_dang_mien_chuong', group: 'vo_dang', badge: 'T2' },
+  { skillId: 'vd_huyen_hu_diem_huyet', group: 'vo_dang', badge: 'T2' },
   { skillId: 'vd_bat_quai_du_than_chuong', group: 'vo_dang', badge: 'T3' },
+  { skillId: 'vd_ngan_cau_thiet_hoach', group: 'vo_dang', badge: 'T3' },
   { skillId: 'vd_chan_vo_that_tiet_kiem', group: 'vo_dang', badge: 'T4' },
   { skillId: 'vo_dang_thai_cuc_kiem', group: 'vo_dang', badge: 'T5' },
   { skillId: 'vo_dang_thai_cuc_quyen', group: 'vo_dang', badge: 'T5' },
+  { skillId: 'vo_dang_y_thien_do_long_cong', group: 'vo_dang', badge: 'T5' },
 ]
 
 export const SKILL_PREVIEW_CATALOG: readonly SkillPreviewCatalogEntry[] = ORDERED_CATALOG_DEFS.map((def) => {

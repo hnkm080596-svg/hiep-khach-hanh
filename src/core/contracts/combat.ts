@@ -232,6 +232,8 @@ export const skillStageDeliverySpecSchema = z
     stagePowerRatio: z.number().finite().min(0.15).max(2.0).default(1),
     flatBonusDamageScale: z.number().finite().min(0).max(3.0).optional(),
     stageCadenceSec: z.number().finite().min(0.2).max(3.5).optional(),
+    minAttackSpeed: z.number().finite().min(0.5).max(2.5).optional(),
+    fixedTiming: z.boolean().optional(),
     breakDamage: z.number().finite().min(0).max(120).optional(),
     windupBreakDamage: z.number().finite().min(0).max(180).optional(),
     armorPierceFraction: z.number().finite().min(0).max(1).optional(),

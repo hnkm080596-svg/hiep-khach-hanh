@@ -79,12 +79,21 @@ const SLICE_C_COMBAT_FX_IDS = [
   'combat/vd-quyen-thai-cuc-palm',
   'combat/vd-thai-cuc-quyen-vortex',
   'combat/vd-thai-cuc-quyen-ground',
+  // 5 Vo Dang Branch 3 (Thu Phap Diem Huyet) 4x2 8F sheets (+ 8x22 24-char stroke atlas lazy-loaded on cast)
+  'combat/vd-but-huyen-hu-circle',
+  'combat/vd-but-ngan-cau-hit',
+  'combat/vd-but-thiet-hoach-seal',
+  'combat/vd-ytdl-char-drop-hit',
+  'combat/vd-ytdl-seal-ground-imprint',
+  'combat/vd-ytdl-seal-air-shockwave',
 ] as const
 
 const SLICE_C_CLIMAX_STAMP_IDS = [
   'combat/voy-stamp-climax-phuc-ma-con',
   'combat/voy-stamp-climax-thai-cuc-kiem',
   'combat/voy-stamp-climax-thai-cuc-quyen',
+  'combat/voy-stamp-climax-thiet-hoach',
+  'combat/voy-stamp-climax-y-thien',
 ] as const
 
 function makePlayer(): WorldActorVisualState {
@@ -136,13 +145,15 @@ function makeEvent(overrides: Partial<SkillVfxEvent> & { readonly burstKind: str
 
 describe('Slice C: 15 Sect [1] Auto HD-2D VFX, Split Climax Stamps/SFX, and Target-Stack Pips', () => {
   it('registers all 42 Sect HD-2D flipbooks (16 FPS 4x2) and 3 new Climax Vo Y stamps (16 FPS 4x3) in fallback registry', () => {
+    const IMPLOSION_12F_IDS = new Set<string>(['combat/vd-but-ngan-cau-hit', 'combat/vd-but-thiet-hoach-seal'])
     for (const fxId of SLICE_C_COMBAT_FX_IDS) {
       const meta = DEFAULT_FALLBACK_GRID_BY_ID[fxId]
       expect(meta, `missing fallback grid entry ${fxId}`).toBeDefined()
-      expect(meta!.fps).toBe(16)
+      const is12fImplosion = IMPLOSION_12F_IDS.has(fxId)
+      expect(meta!.fps).toBe(is12fImplosion ? 20 : 16)
       expect(meta!.cols).toBe(4)
-      expect(meta!.rows).toBe(2)
-      expect(meta!.frameCount).toBe(8)
+      expect(meta!.rows).toBe(is12fImplosion ? 3 : 2)
+      expect(meta!.frameCount).toBe(is12fImplosion ? 12 : 8)
       expect((meta!.sheet.startsWith('tl_') || meta!.sheet.startsWith('vd_')) && meta!.sheet.endsWith('.webp')).toBe(true)
     }
     for (const stampId of SLICE_C_CLIMAX_STAMP_IDS) {
@@ -181,7 +192,7 @@ describe('Slice C: 15 Sect [1] Auto HD-2D VFX, Split Climax Stamps/SFX, and Targ
     await new Promise((r) => setTimeout(r, 25))
 
     const bootSectLoads = requestedUrls.filter(
-      (u) => /\/assets\/hd2d\/fx\/(tl_|vd_|voy_stamp_climax_phuc_ma_con|voy_stamp_climax_thai_cuc_kiem|voy_stamp_climax_thai_cuc_quyen)/.test(u),
+      (u) => /\/assets\/hd2d\/fx\/(tl_|vd_|voy_stamp_climax_phuc_ma_con|voy_stamp_climax_thai_cuc_kiem|voy_stamp_climax_thai_cuc_quyen|voy_stamp_climax_thiet_hoach|voy_stamp_climax_y_thien)/.test(u),
     )
     expect(bootSectLoads).toHaveLength(0)
 
@@ -535,6 +546,27 @@ describe('Slice C: 15 Sect [1] Auto HD-2D VFX, Split Climax Stamps/SFX, and Targ
             seenProjectiles.add(s.fxId)
             if (s.secondaryMesh.visible && s.secondaryLayer) seenProjectiles.add(s.secondaryLayer.fxId)
           }
+          if (vd.getCalligraphyHelper().glyphEngine.getActiveLiveBrushCount() > 0) {
+            seenFlipbooks.add('live-brush-stroke-drawing')
+          }
+          if (vd.getCalligraphyHelper().glyphEngine.getActiveSlashBrushCount() > 0) {
+            seenFlipbooks.add('live-brush-single-slash')
+          }
+          if (vd.getCalligraphyHelper().glyphEngine.getActiveStrokeBladeCount() > 0) {
+            seenFlipbooks.add('ngan-cau-stroke-blades')
+          }
+          if (vd.getCalligraphyHelper().fallingSealPool.getActiveSmallCharDropCount() > 0) {
+            seenFlipbooks.add('ytdl-4-small-char-drops')
+          }
+          if (vd.getCalligraphyHelper().fallingSealPool.getActiveSealedRedCharCount() >= 4) {
+            seenFlipbooks.add('ytdl-4-red-framed-ground-chars')
+          }
+          if (vd.getCalligraphyHelper().fallingSealPool.getActiveSeal3dCount() > 0) {
+            seenFlipbooks.add('3d-vo-dang-imperial-seal')
+          }
+          if (vd.getCalligraphyHelper().glyphEngine.getActiveCount() >= 20) {
+            seenFlipbooks.add('combat/vd-thu-phap-24chars-atlas')
+          }
           for (const s of layerRef.overheadWeaponVfx.getFlipbookPool().getActiveSlots()) seenOverheads.add(s.fxId)
           for (const e of snap.enemies) {
             for (const pip of debuffs.getTargetStackPipsForEnemy(e.id)) seenStackPips.add(pip.kind)
@@ -563,10 +595,10 @@ describe('Slice C: 15 Sect [1] Auto HD-2D VFX, Split Climax Stamps/SFX, and Targ
       // 9 Thieu Lam Auto skills (Wave 3 + 9-Point Polish Pass HD-2D + zero legacy 3D leaks)
       { skillId: 'tl_phuc_ma_dao', weaponTemplateId: 'wp_saber_tier1_iron', weaponType: 'saber', casts: 1, enemyOffsets: [{ dx: 70, dy: 0 }], expectFx: ['combat/tl-saber-wave-hit'], expectProj: ['combat/tl-saber-wave-proj'], expectOver: ['combat/voy-stamp-phuc-ma'], expectPip: null },
       { skillId: 'tl_thien_truc_tuyet_dao', weaponTemplateId: 'wp_saber_tier1_iron', weaponType: 'saber', casts: 1, enemyOffsets: [{ dx: 82, dy: 0 }], expectFx: ['combat/tl-saber-wave-hit'], expectProj: ['combat/tl-saber-wave-proj'], expectOver: ['combat/voy-stamp-thien-truc'], expectPip: null },
-      { skillId: 'tl_tam_gioi_quy_thien', weaponTemplateId: 'wp_saber_tier1_iron', weaponType: 'saber', casts: 3, enemyOffsets: [{ dx: 82, dy: 0 }], expectFx: ['combat/tl-tam-gioi-detonate-ring', 'combat/tl-tam-gioi-detonate-burst'], expectProj: [] as string[], expectOver: ['combat/voy-stamp-tam-gioi', 'combat/voy-stamp-climax-tinh-viem'], expectPip: 'tam_gioi_tinh_viem' },
+      { skillId: 'tl_tam_gioi_quy_thien', weaponTemplateId: 'wp_saber_tier1_iron', weaponType: 'saber', casts: 3, enemyOffsets: [{ dx: 82, dy: 0 }], expectFx: ['combat/tl-tam-gioi-detonate-burst'], expectProj: [] as string[], expectOver: ['combat/voy-stamp-tam-gioi', 'combat/voy-stamp-climax-tinh-viem'], expectPip: 'tam_gioi_tinh_viem' },
       { skillId: 'la_han_phuc_ho_quyen', weaponTemplateId: 'wp_fist_tier1_iron', weaponType: 'fist', casts: 1, enemyOffsets: [{ dx: 68, dy: 0 }], expectFx: ['combat/tl-fist-van-tu-imprint'], expectProj: [] as string[], expectOver: ['combat/voy-stamp-phuc-ho'], expectPip: null },
-      { skillId: 'dai_luc_kim_cang_chuong', weaponTemplateId: 'wp_fist_tier1_iron', weaponType: 'fist', casts: 1, enemyOffsets: [{ dx: 75, dy: 0 }], expectFx: ['combat/tl-dai-luc-ground-crater', 'combat/tl-palm-air-shockwave'], expectProj: [] as string[], expectOver: ['combat/voy-stamp-kim-cang'], expectPip: null },
-      { skillId: 'thieu_lam_ban_nhuoc_chuong', weaponTemplateId: 'wp_fist_tier1_iron', weaponType: 'fist', casts: 1, enemyOffsets: [{ dx: 110, dy: 0 }], expectFx: ['combat/tl-dai-luc-ground-crater', 'combat/tl-sky-buddha-crater', 'combat/tl-palm-air-shockwave'], expectProj: [] as string[], expectOver: ['combat/voy-stamp-ban-nhuoc', 'combat/voy-stamp-climax-ban-nhuoc'], expectPip: null },
+      { skillId: 'dai_luc_kim_cang_chuong', weaponTemplateId: 'wp_fist_tier1_iron', weaponType: 'fist', casts: 1, enemyOffsets: [{ dx: 75, dy: 0 }], expectFx: ['combat/tl-palm-air-shockwave'], expectProj: [] as string[], expectOver: ['combat/voy-stamp-kim-cang'], expectPip: null },
+      { skillId: 'thieu_lam_ban_nhuoc_chuong', weaponTemplateId: 'wp_fist_tier1_iron', weaponType: 'fist', casts: 1, enemyOffsets: [{ dx: 110, dy: 0 }], expectFx: ['combat/tl-palm-air-shockwave'], expectProj: [] as string[], expectOver: ['combat/voy-stamp-ban-nhuoc', 'combat/voy-stamp-climax-ban-nhuoc'], expectPip: null },
       { skillId: 'vi_da_tao_duong', weaponTemplateId: 'wp_staff_tier1_iron', weaponType: 'spear_staff', casts: 1, enemyOffsets: [{ dx: 74, dy: 0 }], expectFx: ['combat/tl-staff-vi-da', 'combat/tl-staff-vi-da-hit'], expectProj: [] as string[], expectOver: ['combat/voy-stamp-vi-da'], expectPip: null },
       { skillId: 'phong_ma_toan_truong', weaponTemplateId: 'wp_staff_tier1_iron', weaponType: 'spear_staff', casts: 1, enemyOffsets: [{ dx: 74, dy: 0 }], expectFx: ['combat/tl-phong-ma-ground-hit'], expectProj: [] as string[], expectOver: ['combat/voy-stamp-phong-ma'], expectPip: null },
       { skillId: 'thieu_lam_phuc_ma_thap_bat_con', weaponTemplateId: 'wp_staff_tier1_iron', weaponType: 'spear_staff', casts: 1, enemyOffsets: [{ dx: 55, dy: 0 }], expectFx: ['combat/tl-phuc-ma-18-spin', 'combat/tl-phuc-ma-18-spin-outer', 'combat/tl-phuc-ma-18-sanskrit-ring'], expectProj: [] as string[], expectOver: ['combat/voy-stamp-thap-bat'], expectPip: null },
@@ -577,6 +609,10 @@ describe('Slice C: 15 Sect [1] Auto HD-2D VFX, Split Climax Stamps/SFX, and Targ
       { skillId: 'vo_dang_mien_chuong', weaponTemplateId: 'wp_fist_tier1_iron', weaponType: 'fist', casts: 1, enemyOffsets: [{ dx: 70, dy: 0 }], expectFx: ['combat/vd-quyen-mien-palm'], expectProj: [] as string[], expectOver: ['combat/voy-stamp-mien-chuong'], expectPip: null },
       { skillId: 'vd_bat_quai_du_than_chuong', weaponTemplateId: 'wp_fist_tier1_iron', weaponType: 'fist', casts: 2, enemyOffsets: [{ dx: 72, dy: 0 }], expectFx: ['combat/vd-quyen-bat-quai-yin', 'combat/vd-quyen-bat-quai-yang', 'combat/vd-bat-quai-yinyang-burst'], expectProj: [] as string[], expectOver: ['combat/voy-stamp-bat-quai', 'combat/voy-stamp-climax-luong-nghi'], expectPip: 'luong_nghi_chan' },
       { skillId: 'vo_dang_thai_cuc_quyen', weaponTemplateId: 'wp_fist_tier1_iron', weaponType: 'fist', casts: 3, enemyOffsets: [{ dx: 74, dy: 0 }], expectFx: ['combat/vd-tcq-vortex-gather', 'combat/vd-thai-cuc-quyen-ground'], expectProj: [] as string[], expectOver: ['combat/voy-stamp-thai-cuc-quyen', 'combat/voy-stamp-climax-thai-cuc-quyen'], expectPip: null },
+      // 3 Vo Dang Branch 3 Auto skills (Thu Phap Diem Huyet - 5-Shade Sumi-e + 24-Char Choreography + Nano Banana Ink Dragon)
+      { skillId: 'vd_huyen_hu_diem_huyet', weaponTemplateId: 'wp_dagger_tier1_iron', weaponType: 'dual_dagger', casts: 1, enemyOffsets: [{ dx: 82, dy: 0 }], expectFx: ['combat/vd-but-huyen-hu-circle', 'live-brush-single-slash'], expectProj: [] as string[], expectOver: ['combat/voy-stamp-huyen-hu'], expectPip: null },
+      { skillId: 'vd_ngan_cau_thiet_hoach', weaponTemplateId: 'wp_dagger_tier1_iron', weaponType: 'dual_dagger', casts: 3, enemyOffsets: [{ dx: 130, dy: 0 }], expectFx: ['live-brush-stroke-drawing', 'ngan-cau-stroke-blades', 'combat/vd-but-ngan-cau-hit', 'combat/vd-but-thiet-hoach-seal'], expectProj: [] as string[], expectOver: ['combat/voy-stamp-ngan-cau', 'combat/voy-stamp-climax-thiet-hoach'], expectPip: 'thiet_hoach_an' },
+      { skillId: 'vo_dang_y_thien_do_long_cong', weaponTemplateId: 'wp_dagger_tier1_iron', weaponType: 'dual_dagger', casts: 3, enemyOffsets: [{ dx: 120, dy: 0 }], expectFx: ['combat/vd-thu-phap-24chars-atlas', 'ytdl-4-small-char-drops', 'ytdl-4-red-framed-ground-chars', 'combat/vd-ytdl-char-drop-hit', '3d-vo-dang-imperial-seal', 'combat/vd-ytdl-seal-ground-imprint', 'combat/vd-ytdl-seal-air-shockwave'], expectProj: [] as string[], expectOver: ['combat/voy-stamp-y-thien', 'combat/voy-stamp-climax-y-thien'], expectPip: null },
     ] as const
 
     for (const tc of cases) {
@@ -591,6 +627,9 @@ describe('Slice C: 15 Sect [1] Auto HD-2D VFX, Split Climax Stamps/SFX, and Targ
       for (const pr of tc.expectProj) expect(res.seenProjectiles.has(pr), `${tc.skillId} missing pixel projectile ${pr}`).toBe(true)
       for (const ov of tc.expectOver) expect(res.seenOverheads.has(ov), `${tc.skillId} missing overhead stamp ${ov}`).toBe(true)
       if (tc.expectPip) expect(res.seenStackPips.has(tc.expectPip), `${tc.skillId} missing stack pip ${tc.expectPip}`).toBe(true)
+      if (tc.skillId === 'vd_ngan_cau_thiet_hoach') {
+        expect(res.seenFlipbooks.has('combat/vd-ytdl-seal-air-shockwave'), 'ngan cau must not spawn ground shockwave').toBe(false)
+      }
     }
   })
 })

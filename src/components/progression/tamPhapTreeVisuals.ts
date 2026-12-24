@@ -35,11 +35,14 @@ export function getCombinedSharedPassivesMap(): ReadonlyMap<string, SharedPassiv
 }
 import { getRootNodeForScroll } from '@/data/xinfa/xinfaCatalogV3'
 import {
+  CANONICAL_BESPOKE_PASSIVE_IDS,
+  resolveBespokeSkillIconName,
+  resolveTalentAttrNodeIconKey,
   WUXIA_VO_HOC_SEAL,
-  wuxiaIconUrl,
-  wuxiaLucCanSealUrl,
+  wuxiaPassiveIconUrl,
   wuxiaSealIconUrl,
   wuxiaSkillIconUrl,
+  wuxiaTalentNodeIconUrl,
   wuxiaXinfaBookUrl,
 } from '@/ui/wuxiaChrome'
 import {
@@ -79,6 +82,8 @@ export interface NodeConditionLine {
 }
 
 function resolveSkillNodeIcon(node: TalentNodeDef, scroll: XinfaScrollDef): string {
+  const bespoke = resolveBespokeSkillIconName(node.unlocksSkillId)
+  if (bespoke) return wuxiaSkillIconUrl(bespoke)
   switch (node.skillWeaponLock) {
     case 'kiem': return wuxiaSkillIconUrl('sword_slash')
     case 'dao': return wuxiaSkillIconUrl('blade_cleave')
@@ -94,15 +99,20 @@ function resolveSkillNodeIcon(node: TalentNodeDef, scroll: XinfaScrollDef): stri
 }
 
 function resolveAttrNodeIcon(node: TalentNodeDef): string {
-  const stats = node.flatStats ?? {}
-  if (typeof stats.tiLi === 'number') return wuxiaLucCanSealUrl('tiLi')
-  if (typeof stats.shenFa === 'number') return wuxiaLucCanSealUrl('shenFa')
-  if (typeof stats.genGu === 'number') return wuxiaLucCanSealUrl('genGu')
-  if (typeof stats.neiLi === 'number') return wuxiaLucCanSealUrl('neiLi')
-  if (typeof stats.zhiJue === 'number') return wuxiaLucCanSealUrl('zhiJue')
-  if (typeof stats.jingJue === 'number') return wuxiaLucCanSealUrl('jingJue')
-  if (typeof stats.wuXing === 'number') return wuxiaIconUrl('body-brain')
-  return wuxiaIconUrl('body-heart')
+  return wuxiaTalentNodeIconUrl(
+    resolveTalentAttrNodeIconKey({
+      flatStats: node.flatStats,
+      pctStats: node.pctStats,
+      pianXiangBonus: node.pianXiangBonus,
+    }),
+  )
+}
+
+function resolvePassiveNodeIcon(node: TalentNodeDef, scroll: XinfaScrollDef): string {
+  if (node.unlocksPassiveId && CANONICAL_BESPOKE_PASSIVE_IDS.has(node.unlocksPassiveId)) {
+    return wuxiaPassiveIconUrl(node.unlocksPassiveId)
+  }
+  return wuxiaSealIconUrl(`pianxiang-${scroll.primaryPianxiang}`)
 }
 
 export function resolveTamPhapNodeVisual(
@@ -129,7 +139,7 @@ export function resolveTamPhapNodeVisual(
   } else if (node.type === 2) {
     iconUrl = resolveAttrNodeIcon(node)
   } else if (node.type === 3) {
-    iconUrl = wuxiaSealIconUrl(`pianxiang-${scroll.primaryPianxiang}`)
+    iconUrl = resolvePassiveNodeIcon(node, scroll)
   } else {
     iconUrl = wuxiaSkillIconUrl('ultimate_seal')
   }

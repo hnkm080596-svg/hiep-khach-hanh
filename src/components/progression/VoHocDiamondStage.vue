@@ -296,11 +296,11 @@ onBeforeUnmount(onLeaveSlot)
                 <image
                   v-if="slot.skill"
                   :href="wuxiaSkillIconUrl(slot.skill.iconName)"
-                  x="19"
-                  y="18"
-                  width="62"
-                  height="62"
-                  preserveAspectRatio="xMidYMid slice"
+                  x="13"
+                  y="12"
+                  width="74"
+                  height="74"
+                  preserveAspectRatio="xMidYMid meet"
                 />
                 <text v-else class="vh-empty-plus" x="50" y="57" text-anchor="middle">+</text>
               </g>

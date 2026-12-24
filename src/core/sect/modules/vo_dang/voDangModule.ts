@@ -143,13 +143,16 @@ const VO_DANG_V3_CODEX_SCROLLS: readonly SectV3ScrollCodexEntry[] = [
   { scrollId: 'vo_dang_cuu_duong_cong', requiredRankIndex: 1, contributionCost: 320 },
   { scrollId: 'vo_dang_thai_cuc_than_cong', requiredRankIndex: 2, contributionCost: 780 },
   { scrollId: 'vo_dang_thuan_duong_vo_cuc', requiredRankIndex: 3, contributionCost: 1400 },
-  // 7 Vo Dang Bi Kip Vo Hoc (Kiem 3, Quyen 3, Than Phap 1)
+  // 10 Vo Dang Bi Kip Vo Hoc (Kiem 3, Quyen 3, Thu Phap 3, Than Phap 1)
   { scrollId: 'bk_vd_than_mon_thap_tam_kiem', requiredRankIndex: 0, contributionCost: 80 },
   { scrollId: 'bk_vd_chan_vo_that_tiet_kiem', requiredRankIndex: 1, contributionCost: 300 },
   { scrollId: 'bk_vd_thai_cuc_kiem', requiredRankIndex: 3, contributionCost: 1150 },
   { scrollId: 'bk_vd_mien_chuong', requiredRankIndex: 0, contributionCost: 80 },
   { scrollId: 'bk_vd_bat_quai_du_than_chuong', requiredRankIndex: 1, contributionCost: 280 },
   { scrollId: 'bk_vd_thai_cuc_quyen', requiredRankIndex: 3, contributionCost: 1150 },
+  { scrollId: 'bk_vd_huyen_hu_diem_huyet', requiredRankIndex: 0, contributionCost: 80 },
+  { scrollId: 'bk_vd_ngan_cau_thiet_hoach', requiredRankIndex: 1, contributionCost: 290 },
+  { scrollId: 'bk_vd_y_thien_do_long_cong', requiredRankIndex: 3, contributionCost: 1150 },
   { scrollId: 'bk_vd_the_van_tung', requiredRankIndex: 1, contributionCost: 220 },
 ]
 

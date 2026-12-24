@@ -1,4 +1,4 @@
-// Canonical Wuxia v3.4 Unified DAG Scroll Catalog (42 manuals: 15 Heart Methods + 27 Bi Kip Vo Hoc),
+// Canonical Wuxia v3.4 Unified DAG Scroll Catalog (45 manuals: 15 Heart Methods + 30 Bi Kip Vo Hoc),
 // plus Guantong & Aoyi synergy registries (0 EXCHANGE_PIANXIANG).
 // Single source of truth hydrated directly from portedXinfaDataset.json.
 

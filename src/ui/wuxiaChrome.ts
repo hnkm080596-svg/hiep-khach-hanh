@@ -127,8 +127,167 @@ export function wuxiaDockIconStateVars(name: string): Record<string, string> {
   }
 }
 
+const WUXIA_BESPOKE_ICON_VERSION = '2'
+
 export function wuxiaSkillIconUrl(fileName: string): string {
-  return `/assets/ui/wuxia-skills/${fileName}.png`
+  const suffix = fileName.startsWith('skill_') ? `?v=${WUXIA_BESPOKE_ICON_VERSION}` : ''
+  return `/assets/ui/wuxia-skills/${fileName}.png${suffix}`
+}
+
+export function wuxiaPassiveIconUrl(passiveId: string): string {
+  return `/assets/ui/wuxia-ui/icons/passives/${passiveId}.png?v=${WUXIA_BESPOKE_ICON_VERSION}`
+}
+
+export function wuxiaTalentNodeIconUrl(nodeKey: string): string {
+  return `/assets/ui/wuxia-ui/icons/nodes/${nodeKey}.png?v=${WUXIA_BESPOKE_ICON_VERSION}`
+}
+
+export const CANONICAL_BESPOKE_SKILL_IDS: ReadonlySet<string> = new Set([
+  'skill_basic_quyen_phap',
+  'skill_basic_dao_phap',
+  'skill_basic_am_khi',
+  'skill_basic_con_phap',
+  'skill_basic_tieu_phap',
+  'skill_basic_kiem_phap',
+  'tl_phuc_ma_dao',
+  'tl_thien_truc_tuyet_dao',
+  'tl_tam_gioi_quy_thien',
+  'la_han_phuc_ho_quyen',
+  'dai_luc_kim_cang_chuong',
+  'thieu_lam_ban_nhuoc_chuong',
+  'vi_da_tao_duong',
+  'phong_ma_toan_truong',
+  'thieu_lam_phuc_ma_thap_bat_con',
+  'tl_nhat_vi_do_giang',
+  'than_mon_thap_tam_kiem',
+  'vd_chan_vo_that_tiet_kiem',
+  'vo_dang_thai_cuc_kiem',
+  'vo_dang_mien_chuong',
+  'vd_bat_quai_du_than_chuong',
+  'vo_dang_thai_cuc_quyen',
+  'vd_huyen_hu_diem_huyet',
+  'vd_ngan_cau_thiet_hoach',
+  'vo_dang_y_thien_do_long_cong',
+  'the_van_dap_khong',
+  'skill_gh_ngu_phong_kiem_quyet',
+  'skill_gh_cuong_phong_dao_phap',
+  'skill_gh_huyen_am_tieu_phap',
+  'skill_gh_truy_hon_doc_tieu',
+  'skill_gh_man_thien_hoa_vu',
+  'skill_gh_bao_vu_le_hoa_cham',
+  'skill_gh_that_luat_doan_hon_tieu',
+  'skill_gh_bich_hai_trieu_sinh_khuc',
+  'skill_gh_kim_nhan_cong',
+  'skill_gh_lang_ba_vi_bo',
+])
+
+export const CANONICAL_BESPOKE_PASSIVE_IDS: ReadonlySet<string> = new Set([
+  'psv_co_ban',
+  'psv_boi_nguyen',
+  'passive_tl_thien_tam_khi_lieu',
+  'passive_tl_la_han_dinh_than',
+  'passive_tl_hoanh_luyen_kim_chung',
+  'passive_tl_kim_cang_no_muc',
+  'passive_tl_thanh_phong_phat_son',
+  'passive_tl_lang_gia_cuu_duong',
+  'passive_tl_dich_can_tay_tuy',
+  'passive_tl_ban_nhuoc_pha_chuong',
+  'passive_tl_tay_tuy_bat_hoai',
+  'passive_vd_noi_dan_dieu_tuc',
+  'passive_vd_thanh_hu_linh_bo',
+  'passive_vd_mien_ly_tang_cham',
+  'passive_vd_so_duong_ho_khi',
+  'passive_vd_thai_cuc_suc_the',
+  'passive_vd_tinh_cong_hu_thuc',
+  'passive_vd_thuan_duong_chan_khi',
+  'passive_vd_tu_tieu_tien_xa',
+  'passive_vd_hau_ky_vo_cuc',
+  'passive_gh_thap_bo_nhat_sat',
+  'passive_gh_ngo_cau_suong_tuyet',
+  'passive_gh_bach_thu_thai_huyen',
+  'passive_gh_bac_minh_hap_khi',
+  'passive_gh_di_than_quy_hai',
+  'passive_gh_bac_minh_bach_xuyen',
+  'passive_gh_van_doc_thuc_cot',
+  'passive_gh_bach_doc_bat_xam',
+  'passive_gh_huyen_bang_han_khi',
+  'passive_gh_huyen_am_nhiep_khi',
+  'passive_gh_thien_nhan_lien_phong',
+  'passive_gh_tat_phong_luu_anh',
+  'passive_gh_than_chieu_ho_the',
+  'passive_gh_quy_tuc_phuc_sinh',
+])
+
+export function resolveBespokeSkillIconName(skillId: string | null | undefined): string | null {
+  return skillId && CANONICAL_BESPOKE_SKILL_IDS.has(skillId) ? `skill_${skillId}` : null
+}
+
+const WEAPON_MASTERY_ICON_KEYS = ['quyen', 'kiem', 'dao', 'con', 'amkhi', 'amluat'] as const
+
+function findWeaponMasteryNodeKey(
+  flatStats?: Readonly<Record<string, number | undefined>>,
+  pctStats?: Readonly<Record<string, number | undefined>>,
+): string | null {
+  for (const wp of WEAPON_MASTERY_ICON_KEYS) {
+    if ((flatStats?.[wp] ?? 0) > 0 || (pctStats?.[wp] ?? 0) > 0) return `node_mastery_${wp}`
+  }
+  return null
+}
+
+function hasBodyVitalStats(
+  flatStats?: Readonly<Record<string, number | undefined>>,
+  pctStats?: Readonly<Record<string, number | undefined>>,
+): boolean {
+  return (
+    (flatStats?.genGu ?? 0) > 0 ||
+    (flatStats?.tiLi ?? 0) > 0 ||
+    (flatStats?.maxHp ?? 0) > 0 ||
+    (pctStats?.maxHp ?? 0) > 0 ||
+    (pctStats?.maxHpPct ?? 0) > 0
+  )
+}
+
+const PIANXIANG_NODE_PAIR_BY_ID: Readonly<Record<string, readonly [string, string]>> = {
+  gang: ['node_px_gang_body', 'node_px_gang_qi'],
+  rou: ['node_px_rou_flow', 'node_px_rou_dan'],
+  yang: ['node_px_yang_flame', 'node_px_yang_spirit'],
+  yin: ['node_px_yin_moon', 'node_px_yin_tide'],
+  du: ['node_px_du_venom', 'node_px_du_miasma'],
+}
+
+function resolveDominantPianxiang(bonus?: Readonly<Record<string, number | undefined>>): string | null {
+  if (!bonus) return null
+  let bestKey: string | null = null
+  let bestVal = 0
+  for (const [k, v] of Object.entries(bonus)) {
+    if (typeof v === 'number' && v > bestVal) {
+      bestVal = v
+      bestKey = k
+    }
+  }
+  return bestKey
+}
+
+export function resolveTalentAttrNodeIconKey(input: {
+  readonly flatStats?: Readonly<Record<string, number | undefined>>
+  readonly pctStats?: Readonly<Record<string, number | undefined>>
+  readonly pianXiangBonus?: Readonly<Record<string, number | undefined>>
+}): string {
+  const masteryKey = findWeaponMasteryNodeKey(input.flatStats, input.pctStats)
+  if (masteryKey) return masteryKey
+  if ((input.flatStats?.blockRating ?? 0) > 0 || (input.pctStats?.blockRating ?? 0) > 0) return 'node_guard_ward'
+  if ((input.flatStats?.regenMpTurnPct ?? 0) > 0 || (input.pctStats?.regenMpTurnPct ?? 0) > 0) return 'node_mp_regen'
+
+  const px = resolveDominantPianxiang(input.pianXiangBonus)
+  const pxPair = px ? PIANXIANG_NODE_PAIR_BY_ID[px] : undefined
+  if (pxPair) {
+    const preferFirst =
+      px === 'yin' || px === 'rou'
+        ? (input.flatStats?.shenFa ?? 0) > 0 || (input.flatStats?.jingJue ?? 0) > 0
+        : hasBodyVitalStats(input.flatStats, input.pctStats)
+    return preferFirst ? pxPair[0] : pxPair[1]
+  }
+  return hasBodyVitalStats(input.flatStats, input.pctStats) ? 'node_vital_blood_bone' : 'node_inner_meridian_mind'
 }
 
 export function wuxiaControlUrl(name: string): string {
@@ -225,13 +384,16 @@ export const CANONICAL_XINFA_BOOK_SCROLL_IDS: ReadonlySet<string> = new Set([
   'bk_tl_phong_ma_truong',
   'bk_tl_phuc_ma_thap_bat_con',
   'bk_tl_nhat_vi_do_giang',
-  // 7 Vo Dang Martial Skill Manuals (Bi Kip Vo Hoc)
+  // 10 Vo Dang Martial Skill Manuals (Bi Kip Vo Hoc)
   'bk_vd_than_mon_thap_tam_kiem',
   'bk_vd_chan_vo_that_tiet_kiem',
   'bk_vd_thai_cuc_kiem',
   'bk_vd_mien_chuong',
   'bk_vd_bat_quai_du_than_chuong',
   'bk_vd_thai_cuc_quyen',
+  'bk_vd_huyen_hu_diem_huyet',
+  'bk_vd_ngan_cau_thiet_hoach',
+  'bk_vd_y_thien_do_long_cong',
   'bk_vd_the_van_tung',
   // 10 Giang Ho Martial Skill Manuals (Bi Kip Vo Hoc)
   'giang_ho_ngu_phong_kiem_quyet',

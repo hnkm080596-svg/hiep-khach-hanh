@@ -1,9 +1,14 @@
 // Reusable zero-GC true-3D equilateral-triangle radial topple staff pool for Phong Ma Toan Truong.
-// Spawns 3 stylized 3D Shaolin staffs at 120-deg triangle vertices (30, 150, 270 deg) around target,
-// standing upright first then toppling sequentially radially inward (0 -> 90 deg) so ALL 3 staff tips
-// smash directly into the exact center (endWx, endWz) with radial golden smear-fans and zero edge-on thinness.
+// Uses Vi Da Con's authentic ornate 3D Shaolin staff (assets/ws3d/weapons/wp4002a_staff.glb, lazy-loaded
+// on first cast with zero boot preloads and instant procedural fallback) at 120-deg triangle vertices
+// (30, 150, 270 deg) around target, standing upright then toppling sequentially radially inward (0 -> 90 deg)
+// so all 3 staff tips smash directly into (targetWx, targetWz) with radial golden smear-fans.
 
 import * as THREE from 'three'
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
+import { resolveWs3dAssetUrl } from './ws3dAssets'
+import { parseGlbBuffer } from './ws3dOcclusion'
 import type { Ws3dVfxPixelFlipbookPool } from './ws3dVfxPixelFlipbook'
 import type { Ws3dVfxPools } from './ws3dVfxPools'
 
@@ -12,6 +17,11 @@ const TRIANGLE_POOL_GROUPS = 4
 const STAFFS_PER_GROUP = 3
 const TOTAL_SLOTS = TRIANGLE_POOL_GROUPS * STAFFS_PER_GROUP
 const GROUND_HIT_FX_ID = 'combat/tl-phong-ma-ground-hit'
+export const VFX_VI_DA_STAFF_REL_PATH = 'assets/ws3d/weapons/wp4002a_staff.glb' as const
+
+// Measured shaft lean of wp4002a_staff.glb (+9.11035 deg in XY) straightened to 0.000 deg vertical (+Y).
+const STAFF_AXIS_ALIGN_RAD = (9.11035 * Math.PI) / 180
+const STAFF_THICKNESS_MULT = 1.95
 
 export const PHONG_MA_TRIANGLE_RADIUS_M = 1.85
 const PHONG_MA_STAFF_LENGTH_M = 1.92
@@ -52,18 +62,20 @@ void main() {
   if (uOpacity <= 0.01) discard;
   if (uOpacity < 0.98 && uOpacity < bayer4(gl_FragCoord.xy)) discard;
   vec4 tex = texture2D(uMap, vUv);
+  if (tex.a < 0.25) discard;
   vec3 lightDir = normalize(vec3(-0.45, 0.78, 0.42));
   float ndl = dot(normalize(vWorldNormal), lightDir);
-  // 3-step cel shading matching HD-2D Wuxia sprite palette
-  float cel = ndl > 0.42 ? 1.12 : ndl > -0.10 ? 0.92 : 0.66;
-  vec3 col = tex.rgb * cel + vec3(0.95, 0.76, 0.34) * uImpactFlash * 0.42;
-  gl_FragColor = vec4(min(col, vec3(0.98)), 1.0);
+  // 3-step cel shading + warm Shaolin bronze-gold rim boost matching Vi Da Con
+  float cel = ndl > 0.38 ? 1.22 : ndl > -0.14 ? 0.98 : 0.72;
+  vec3 col = tex.rgb * cel + vec3(0.20, 0.12, 0.03) + vec3(0.95, 0.76, 0.34) * uImpactFlash * 0.44;
+  gl_FragColor = vec4(min(col, vec3(0.95)), 1.0);
 }
 `
 
 const OUTLINE_VERT = /* glsl */ `
 void main() {
-  vec3 extruded = position + normal * 0.018;
+  vec3 nrm = length(normal) > 1e-4 ? normalize(normal) : vec3(0.0, 1.0, 0.0);
+  vec3 extruded = position + nrm * 0.015;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(extruded, 1.0);
 }
 `
@@ -97,18 +109,15 @@ void main() {
   float rMin = uLengthM * 0.28;
   float rMax = uLengthM * 1.03;
   if (r < rMin || r > rMax) discard;
-  // Angle measured from +Y (0 rad upright) toward +Z (+PI/2 flat inward)
   float ang = atan(vPosYZ.x, max(1e-4, vPosYZ.y));
   float delta = uToppleRad - ang;
   if (delta < 0.0 || delta > uSpanRad) discard;
   float u = delta / max(1e-4, uSpanRad);
   float rNorm = (r - rMin) / max(1e-4, rMax - rMin);
   if (rNorm < 0.08 + u * 0.50) discard;
-  // Peak brightness right near smashing outer tip (rNorm 0.65..0.98) with soft outer AA taper
   float outerEnv = pow(max(1e-4, rNorm), 0.55) * smoothstep(1.0, 0.90, rNorm);
   float lead = pow(max(1e-4, 1.0 - u), 0.85);
   float s = clamp((lead * 0.78 + rNorm * 0.34) * outerEnv * 1.35, 0.0, 1.0);
-  // Crisp stepped fiery-gold smear bands matching HD-2D Wuxia ramp (zero muddy brown fade!)
   float stepped = floor(s * 4.0) / 4.0;
   if (stepped < 0.20) discard;
   vec3 cAmber = vec3(0.86, 0.50, 0.14);
@@ -126,7 +135,6 @@ function createShaolinStaffTexture(): THREE.DataTexture {
   const data = new Uint8Array(w * h * 4)
   for (let y = 0; y < h; y += 1) {
     const v = y / (h - 1)
-    // Bottom ferrule (v < 0.14), top gilded ferrule (v > 0.84), twin golden grip bands near center
     const isEndFerrule = v < 0.13 || v > 0.85
     const isBand = (v > 0.13 && v < 0.17) || (v > 0.81 && v < 0.85) || (v > 0.45 && v < 0.49)
     const isTipRing = v > 0.94 || v < 0.05
@@ -143,7 +151,6 @@ function createShaolinStaffTexture(): THREE.DataTexture {
       } else if (isBand) {
         r = 164; g = 104; b = 34
       } else {
-        // Rich lacquered Shaolin ironwood shaft (#7c4620 -> #9c5b2a)
         r = 148 + grain
         g = 86 + Math.round(grain * 0.6)
         b = 40 + Math.round(grain * 0.3)
@@ -164,10 +171,8 @@ function createShaolinStaffTexture(): THREE.DataTexture {
 }
 
 function createShaolinStaffGeometry(lengthM: number): THREE.CylinderGeometry {
-  // Sleek 8-sided tapered Shaolin staff extending vertically from y=0 (grounded base) to y=lengthM (smashing tip)
   const geo = new THREE.CylinderGeometry(0.062, 0.048, lengthM, 8, 8, false)
   geo.translate(0, lengthM * 0.5, 0)
-  // Slightly bulge top/bottom gilded ferrule collars for crisp martial silhouette at 23.09 deg telephoto FOV
   const pos = geo.getAttribute('position') as THREE.BufferAttribute
   for (let i = 0; i < pos.count; i += 1) {
     const y = pos.getY(i)
@@ -183,7 +188,6 @@ function createShaolinStaffGeometry(lengthM: number): THREE.CylinderGeometry {
 }
 
 function createRadialSmearGeometry(lengthM: number): THREE.BufferGeometry {
-  // Quad lying strictly in local +Y / +Z quadrant (x=0, y in [0..L], z in [0..L])
   const s = lengthM * 1.04
   const geo = new THREE.BufferGeometry()
   const verts = new Float32Array([
@@ -197,6 +201,61 @@ function createRadialSmearGeometry(lengthM: number): THREE.BufferGeometry {
   geo.setAttribute('position', new THREE.BufferAttribute(verts, 3))
   geo.computeBoundingSphere()
   return geo
+}
+
+export function extractStraightenedViDaStaff(
+  parsedRoot: THREE.Object3D,
+  targetLengthM = PHONG_MA_STAFF_LENGTH_M,
+): { readonly geometry: THREE.BufferGeometry; readonly texture: THREE.Texture | null } | null {
+  parsedRoot.updateMatrixWorld(true)
+  let foundMesh: THREE.Mesh | null = null
+  parsedRoot.traverse((obj) => {
+    if (!foundMesh && (obj as THREE.Mesh).isMesh) foundMesh = obj as THREE.Mesh
+  })
+  if (!foundMesh) return null
+  const srcMesh = foundMesh as THREE.Mesh
+  const geo = srcMesh.geometry.clone()
+  geo.applyMatrix4(srcMesh.matrixWorld)
+  geo.rotateZ(STAFF_AXIS_ALIGN_RAD)
+  geo.computeBoundingBox()
+  const box = geo.boundingBox
+  if (!box) {
+    geo.dispose()
+    return null
+  }
+  const cx = (box.min.x + box.max.x) * 0.5
+  const cz = (box.min.z + box.max.z) * 0.5
+  geo.translate(-cx, -box.min.y, -cz)
+  const rawH = Math.max(1e-4, box.max.y - box.min.y)
+  const lenScale = targetLengthM / rawH
+  geo.scale(lenScale * STAFF_THICKNESS_MULT, lenScale, lenScale * STAFF_THICKNESS_MULT)
+  geo.computeVertexNormals()
+  geo.computeBoundingSphere()
+
+  const rawMat = Array.isArray(srcMesh.material) ? srcMesh.material[0] : srcMesh.material
+  const stdMat = rawMat as THREE.MeshStandardMaterial | undefined
+  const keptTex = stdMat?.map ?? null
+  if (keptTex) {
+    keptTex.colorSpace = THREE.SRGBColorSpace
+    keptTex.needsUpdate = true
+  }
+
+  parsedRoot.traverse((obj) => {
+    const m = obj as THREE.Mesh
+    if (!m.isMesh) return
+    m.geometry?.dispose()
+    const mats = Array.isArray(m.material) ? m.material : [m.material]
+    for (const mat of mats) {
+      if (!mat) continue
+      const sm = mat as THREE.MeshStandardMaterial
+      if (sm.map && sm.map !== keptTex) sm.map.dispose()
+      sm.normalMap?.dispose()
+      sm.roughnessMap?.dispose()
+      sm.emissiveMap?.dispose()
+      mat.dispose()
+    }
+  })
+  return { geometry: geo, texture: keptTex }
 }
 
 export interface PhongMaTriangleSpawnSpec {
@@ -222,6 +281,7 @@ export interface PhongMaStaffSnapshot {
   readonly toppleRad: number
   readonly tipWorldX: number
   readonly tipWorldZ: number
+  readonly usesViDaGlb: boolean
 }
 
 interface PhongMaStaffSlot {
@@ -251,6 +311,8 @@ interface PhongMaStaffSlot {
   onImpulse?: (hitstopMs: number, shakePx: number) => void
   readonly pivotGroup: THREE.Group
   readonly toppleGroup: THREE.Group
+  readonly staffMesh: THREE.Mesh
+  readonly outlineMesh: THREE.Mesh
   readonly staffMat: THREE.ShaderMaterial
   readonly outlineMat: THREE.ShaderMaterial
   readonly smearMesh: THREE.Mesh
@@ -261,18 +323,27 @@ export class Ws3dVfxPhongMaStaffPool {
   public readonly root = new THREE.Group()
   private readonly flipbookPool: Ws3dVfxPixelFlipbookPool
   private readonly pools: Ws3dVfxPools
-  private readonly staffTex = createShaolinStaffTexture()
-  private readonly staffGeo = createShaolinStaffGeometry(PHONG_MA_STAFF_LENGTH_M)
+  private readonly resolveUrl: (relPath: string) => string
+  private readonly fallbackTex = createShaolinStaffTexture()
+  private readonly fallbackGeo = createShaolinStaffGeometry(PHONG_MA_STAFF_LENGTH_M)
   private readonly smearGeo = createRadialSmearGeometry(PHONG_MA_STAFF_LENGTH_M)
   private readonly slots: PhongMaStaffSlot[] = []
+  private glbGeo: THREE.BufferGeometry | null = null
+  private glbTex: THREE.Texture | null = null
+  private glbLoadStarted = false
   private groupCursor = 0
   private disposed = false
 
-  constructor(flipbookPool: Ws3dVfxPixelFlipbookPool, pools: Ws3dVfxPools) {
+  constructor(
+    flipbookPool: Ws3dVfxPixelFlipbookPool,
+    pools: Ws3dVfxPools,
+    resolveUrl: (relPath: string) => string = (relPath) => resolveWs3dAssetUrl(relPath),
+  ) {
     this.root.name = 'WS3D_PhongMaTriangleStaffs'
     this.root.raycast = NOOP_RAYCAST
     this.flipbookPool = flipbookPool
     this.pools = pools
+    this.resolveUrl = resolveUrl
     const flatGround = (): number => 0
 
     for (let i = 0; i < TOTAL_SLOTS; i += 1) {
@@ -284,24 +355,26 @@ export class Ws3dVfxPhongMaStaffPool {
       toppleGroup.raycast = NOOP_RAYCAST
 
       const staffMat = new THREE.ShaderMaterial({
-        uniforms: { uMap: { value: this.staffTex }, uOpacity: { value: 1 }, uImpactFlash: { value: 0 } },
+        uniforms: { uMap: { value: this.fallbackTex }, uOpacity: { value: 1 }, uImpactFlash: { value: 0 } },
         vertexShader: STAFF_VERT, fragmentShader: STAFF_FRAG,
-        transparent: true, depthWrite: true, side: THREE.FrontSide, toneMapped: false,
+        transparent: true, depthWrite: true, side: THREE.DoubleSide, toneMapped: false,
       })
-      const staffMesh = new THREE.Mesh(this.staffGeo, staffMat)
+      const staffMesh = new THREE.Mesh(this.fallbackGeo, staffMat)
       staffMesh.renderOrder = 21
       staffMesh.frustumCulled = false
       staffMesh.raycast = NOOP_RAYCAST
+      staffMesh.rotation.y = 0.42 + (i % STAFFS_PER_GROUP) * 0.52
 
       const outlineMat = new THREE.ShaderMaterial({
         uniforms: { uOpacity: { value: 1 } },
         vertexShader: OUTLINE_VERT, fragmentShader: OUTLINE_FRAG,
         transparent: false, depthWrite: true, side: THREE.BackSide, toneMapped: false,
       })
-      const outlineMesh = new THREE.Mesh(this.staffGeo, outlineMat)
+      const outlineMesh = new THREE.Mesh(this.fallbackGeo, outlineMat)
       outlineMesh.renderOrder = 20
       outlineMesh.frustumCulled = false
       outlineMesh.raycast = NOOP_RAYCAST
+      outlineMesh.rotation.y = staffMesh.rotation.y
 
       const smearMat = new THREE.ShaderMaterial({
         uniforms: {
@@ -329,9 +402,56 @@ export class Ws3dVfxPhongMaStaffPool {
         baseWx: 0, baseY: 0, baseWz: 0, targetWx: 0, targetY: 0, targetWz: 0,
         angleRad: 0, inX: 0, inZ: 1, toppleRad: 0, rotationRad: 0, nightFactor: 0,
         groundHeightFn: flatGround, showImpact: true, impactTriggered: false,
-        pivotGroup, toppleGroup, staffMat, outlineMat, smearMesh, smearMat,
+        pivotGroup, toppleGroup, staffMesh, outlineMesh, staffMat, outlineMat, smearMesh, smearMat,
       })
     }
+  }
+
+  public applyViDaStaffRoot(parsedRoot: THREE.Object3D): boolean {
+    if (this.disposed) return false
+    const extracted = extractStraightenedViDaStaff(parsedRoot, PHONG_MA_STAFF_LENGTH_M)
+    if (!extracted) return false
+    this.glbGeo?.dispose()
+    this.glbTex?.dispose()
+    this.glbGeo = extracted.geometry
+    this.glbTex = extracted.texture
+    const activeTex = this.glbTex ?? this.fallbackTex
+    for (const slot of this.slots) {
+      slot.staffMesh.geometry = this.glbGeo
+      slot.outlineMesh.geometry = this.glbGeo
+      slot.staffMat.uniforms.uMap!.value = activeTex
+    }
+    return true
+  }
+
+  private ensureViDaStaffLoaded(): void {
+    if (this.disposed || this.glbGeo || this.glbLoadStarted) return
+    const fetchFn = typeof globalThis.fetch === 'function' ? globalThis.fetch.bind(globalThis) : null
+    if (!fetchFn) return
+    const url = this.resolveUrl(VFX_VI_DA_STAFF_REL_PATH)
+    if (typeof window === 'undefined' && !url.startsWith('http')) return
+    this.glbLoadStarted = true
+    const slashIdx = url.lastIndexOf('/')
+    const resourcePath = slashIdx >= 0 ? url.slice(0, slashIdx + 1) : ''
+    void (async () => {
+      try {
+        const res = await fetchFn(url)
+        if (!res.ok || this.disposed) return
+        const buf = await res.arrayBuffer()
+        if (this.disposed || buf.byteLength === 0) return
+        const loader = new GLTFLoader()
+        loader.setMeshoptDecoder(MeshoptDecoder)
+        const parsed = await parseGlbBuffer(loader, buf, resourcePath)
+        if (!parsed) return
+        if (this.disposed) {
+          extractStraightenedViDaStaff(parsed)?.geometry.dispose()
+          return
+        }
+        this.applyViDaStaffRoot(parsed)
+      } catch {
+        // Keep instant procedural fallback if asset fetch fails in offline/test environments.
+      }
+    })()
   }
 
   public spawnTriangle(spec: PhongMaTriangleSpawnSpec): void {
@@ -349,10 +469,10 @@ export class Ws3dVfxPhongMaStaffPool {
       return
     }
 
+    this.ensureViDaStaffLoaded()
     const baseIdx = (this.groupCursor++ % TRIANGLE_POOL_GROUPS) * STAFFS_PER_GROUP
     for (let i = 0; i < STAFFS_PER_GROUP; i += 1) {
       const slot = this.slots[baseIdx + i]!
-      // Subtract camYawRad so SE/SW/N triangle vertices stay camera-readable even if the camera orbits.
       const ang = PHONG_MA_TRIANGLE_BASE_ANGLES_RAD[i]! - spec.camYawRad
       const sx = spec.targetWx + Math.cos(ang) * PHONG_MA_TRIANGLE_RADIUS_M
       const sz = spec.targetWz + Math.sin(ang) * PHONG_MA_TRIANGLE_RADIUS_M
@@ -386,7 +506,6 @@ export class Ws3dVfxPhongMaStaffPool {
       slot.onImpulse = spec.onImpulse
 
       slot.pivotGroup.position.set(slot.baseWx, slot.baseY, slot.baseWz)
-      // Orient local +Z directly inward toward (targetWx, targetWz): R_y(yaw) * (0, 0, 1) = (sin(yaw), 0, cos(yaw))
       slot.pivotGroup.rotation.set(0, Math.atan2(inX, inZ), 0, 'YXZ')
       slot.toppleGroup.rotation.set(0, 0, 0)
       slot.pivotGroup.visible = true
@@ -419,7 +538,6 @@ export class Ws3dVfxPhongMaStaffPool {
     let impactFlash = 0
 
     if (slot.delayRemainingSec > 0) {
-      // Planted upright forming the glowing triangle before sequential topple starts!
       toppleRad = 0
       staffOpacity = 0.94
     } else if (t < slot.standSec) {
@@ -433,7 +551,6 @@ export class Ws3dVfxPhongMaStaffPool {
       smearOpacity = 0.92
     } else if (t < tHoldEnd) {
       const u = Math.max(0, Math.min(1, (t - tFallEnd) / Math.max(0.01, slot.holdSec)))
-      // Subtle impact rebound bounce then flat resting convergence at exact 90 deg (PI/2)
       const bounce = u < 0.25 ? Math.sin((u / 0.25) * Math.PI) * 0.06 : 0
       toppleRad = Math.PI * 0.5 - bounce
       smearSpan = Math.max(0, 1.05 * (1 - u * 1.9))
@@ -511,6 +628,7 @@ export class Ws3dVfxPhongMaStaffPool {
         toppleRad: s.toppleRad,
         tipWorldX: s.baseWx + s.inX * horizReach,
         tipWorldZ: s.baseWz + s.inZ * horizReach,
+        usesViDaGlb: this.glbGeo !== null,
       })
     }
     return out
@@ -519,9 +637,13 @@ export class Ws3dVfxPhongMaStaffPool {
   public dispose(): void {
     if (this.disposed) return
     this.disposed = true
-    this.staffGeo.dispose()
+    this.fallbackGeo.dispose()
     this.smearGeo.dispose()
-    this.staffTex.dispose()
+    this.fallbackTex.dispose()
+    this.glbGeo?.dispose()
+    this.glbTex?.dispose()
+    this.glbGeo = null
+    this.glbTex = null
     for (const s of this.slots) {
       s.staffMat.dispose()
       s.outlineMat.dispose()

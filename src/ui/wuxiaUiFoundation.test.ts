@@ -100,7 +100,7 @@ describe('wuxiaUiFoundation Wave 0 contracts', () => {
   })
 
   it('resolves per-scroll Ong Do Heart Method & Martial Manual book PNGs for all 41 live scrolls with pianxiang fallback', () => {
-    expect(CANONICAL_XINFA_BOOK_SCROLL_IDS.size).toBe(42)
+    expect(CANONICAL_XINFA_BOOK_SCROLL_IDS.size).toBe(45)
     for (const id of CANONICAL_XINFA_BOOK_SCROLL_IDS) {
       expect(wuxiaXinfaBookUrl('yang', id)).toBe(`/assets/ui/wuxia-ui/xinfa/books/${id}.png`)
     }

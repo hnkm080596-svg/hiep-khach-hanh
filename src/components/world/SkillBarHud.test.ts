@@ -175,4 +175,33 @@ describe('SkillBarHud.vue — Wave 2A Lang Ba Vi Bo toggle-stance HUD', () => {
     mounted.push(nullAgileView)
     expect(nullAgileView.host.querySelector('[data-testid="skill-agile-empty-well"]')).not.toBeNull()
   })
+
+  it('displays fixedTiming + minAttackSpeed unlocked cycle cadence (0.57s at 1.0x AS, 0.82s at 1.85x AS) for Ngan Cau Thiet Hoach', async () => {
+    const nganCauEntry = STATIC_V3_MARTIAL_SKILLS_BY_ID.get('vd_ngan_cau_thiet_hoach')!
+    const nganCauSlot: WorldSkillSlotHudState = {
+      ...AUTO_SLOT,
+      skillId: 'vd_ngan_cau_thiet_hoach',
+      nameKey: nganCauEntry.nameKey,
+      element: 'fire',
+      mpCost: nganCauEntry.mpCost,
+    }
+
+    const view100 = mountHud(SkillBarHud, { skillSlots: [nganCauSlot], attackSpeed: 1.0 })
+    mounted.push(view100)
+    ;(view100.host.querySelector('[data-testid="skill-slot-auto"]') as HTMLButtonElement).dispatchEvent(
+      new MouseEvent('mouseenter'),
+    )
+    await nextTick()
+    expect(view100.host.querySelector('[data-testid="skill-auto-cadence-meta"]')?.textContent ?? '').toContain('0.57')
+
+    const view185 = mountHud(SkillBarHud, { skillSlots: [nganCauSlot], attackSpeed: 1.85 })
+    mounted.push(view185)
+    ;(view185.host.querySelector('[data-testid="skill-slot-auto"]') as HTMLButtonElement).dispatchEvent(
+      new MouseEvent('mouseenter'),
+    )
+    await nextTick()
+    const meta185 = view185.host.querySelector('[data-testid="skill-auto-cadence-meta"]')?.textContent ?? ''
+    expect(meta185).toContain('0.82')
+    expect(meta185).not.toContain('0.28')
+  })
 })

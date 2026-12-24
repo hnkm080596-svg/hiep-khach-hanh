@@ -2,6 +2,7 @@
 // Joins V3 skill registries, cast counts, manual basicSkillLevelsById, weapon lock,
 // Pianxiang/Guantong bypass, and SkillDamageFormulaPreview without Vue imports.
 
+import { resolveEffectiveAutoCycleCadenceSec } from '@/core/combat/CombatTiming'
 import {
   previewSkillDamageFormula,
   type SkillDamageFormulaPreview,
@@ -329,9 +330,9 @@ function computeEffectiveAutoIntervalSec(
   attackSpeed: number,
 ): number | null {
   if (roleSlotKey !== 'slot1') return null
-  const safeAs = Number.isFinite(attackSpeed) && attackSpeed > 0.1 ? attackSpeed : 1
-  const baseCadence = entry.combatSkillDef?.stages?.[0]?.stageCadenceSec ?? 0.7
-  return Number(Math.max(0.22, baseCadence / safeAs).toFixed(2))
+  return Number(
+    resolveEffectiveAutoCycleCadenceSec(entry.combatSkillDef, entry.weaponQualification, attackSpeed).toFixed(2),
+  )
 }
 
 export function resolveSkillFormulaFallback(

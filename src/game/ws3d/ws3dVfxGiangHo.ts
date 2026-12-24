@@ -44,8 +44,8 @@ const GIANG_HO_PROJECTILE_SPECS: Readonly<Record<string, PixelProjectileSpec>> =
   gh_bao_vu_needle: { fxId: 'combat/gh-bao-vu-needle', lengthM: 1.06, heightM: 0.46, yLiftM: 0.96, yJitterM: 0.085, opacity: 1, hdr: 0.96, renderOrder: 22 },
   gh_huyen_am_wave: { fxId: 'combat/gh-huyen-am-wave', lengthM: 1.88, heightM: 1.06, yLiftM: 0.98, yJitterM: 0.06, opacity: 1, hdr: 0.96, renderOrder: 22 },
   gh_that_luat_crescent: { fxId: 'combat/gh-that-luat-crescent', lengthM: 2.10, heightM: 1.14, yLiftM: 1.00, opacity: 1, hdr: 0.96, renderOrder: 22 },
-  gh_bich_hai_wave_proj: { fxId: 'combat/gh-bich-hai-wave-proj', lengthM: 1.95, heightM: 1.56, yLiftM: 0.78, opacity: 0.98, hdr: 0.96, renderOrder: 22 },
-  gh_bich_hai_3rd_wave_proj: { fxId: 'combat/gh-bich-hai-3rd-wave-proj', lengthM: 2.38, heightM: 1.80, yLiftM: 0.90, opacity: 0.98, hdr: 0.98, renderOrder: 23 },
+  gh_bich_hai_wave_proj: { fxId: 'combat/gh-bich-hai-wave-proj', lengthM: 2.04, heightM: 1.12, yLiftM: 0.94, opacity: 0.98, hdr: 0.96, renderOrder: 22 },
+  gh_bich_hai_3rd_wave_proj: { fxId: 'combat/gh-bich-hai-3rd-wave-proj', lengthM: 2.42, heightM: 1.32, yLiftM: 0.96, opacity: 0.98, hdr: 0.96, renderOrder: 23 },
 }
 
 const LAZY_PREFETCH_PROJECTILE_CAST: Readonly<Record<string, readonly string[]>> = {
@@ -321,13 +321,14 @@ export class Ws3dVfxGiangHoController {
   private spawnBichHaiTide(evt: SkillVfxEvent, ctx: ShaolinVfxDispatchContext): void {
     const asScale = this.resolveAsScale(evt)
     const diamM = Math.max(2.75, Math.min(3.30, ctx.radiusM * 2.25))
-    const ttlSec = Math.max(0.52, ctx.ttlSec) / asScale
+    const ttlSec = Math.max(0.56, ctx.ttlSec) / asScale
     const { dirX, dirZ } = this.resolveMeleeWorldDir(evt, ctx)
     const flipX = this.isWorldDirFacingScreenLeft(dirX, dirZ)
     this.spawnTerrainGroundWave('combat/gh-bich-hai-tide', diamM, ttlSec, evt.rotationRad, 0.08, 0.98, 0.94, ctx)
+    // PixelFX geyser (184x168, origin [92, 146] -> 62/168*2.38 = 0.878m below center -> vent grounded at endY)
     this.flipbookPool.spawn({
       fxId: 'combat/gh-bich-hai-wave-crash', wx: ctx.endWx, wy: ctx.endY + 0.88, wz: ctx.endWz,
-      widthM: 4.12, heightM: 2.68, delaySec: 0, ttlSec: Math.max(0.50 / asScale, ttlSec * 0.94), flipX,
+      widthM: 2.61, heightM: 2.38, delaySec: 0, ttlSec: Math.max(0.54 / asScale, ttlSec), flipX,
       orientation: 'billboard', opacity: 0.98, hdr: 0.96, renderOrder: 22,
     })
     this.pools.spawnImpactLight(ctx.endWx, ctx.endY, ctx.endWz, 0x4adcc8, 3.4, 0.85, ctx.nightFactor)
@@ -337,12 +338,13 @@ export class Ws3dVfxGiangHoController {
   private spawnBichHaiWaveExplode(evt: SkillVfxEvent, ctx: ShaolinVfxDispatchContext): void {
     const asScale = this.resolveAsScale(evt)
     const diamM = Math.max(2.90, Math.min(3.55, ctx.radiusM * 2.15))
-    const ttlSec = Math.max(0.52, ctx.ttlSec) / asScale
+    const ttlSec = Math.max(0.56, ctx.ttlSec) / asScale
     this.spawnTerrainGroundWave('combat/gh-bich-hai-tide', diamM, ttlSec, evt.rotationRad, 0.085, 0.98, 0.95, ctx)
+    // Primary PixelFX geyser eruption (184x168, origin [92, 146] -> 62/168*2.60 = 0.960m below center -> vent grounded at endY)
     this.flipbookPool.spawn({
       fxId: 'combat/gh-bich-hai-wave-explode', wx: ctx.endWx, wy: ctx.endY + 0.96, wz: ctx.endWz,
-      widthM: 2.35, heightM: 2.35, delaySec: 0, ttlSec: Math.max(0.48 / asScale, ttlSec * 0.95),
-      flipX: (this.castSeed++ & 1) === 1, orientation: 'billboard', opacity: 0.98, hdr: 0.98, renderOrder: 22,
+      widthM: 2.85, heightM: 2.60, delaySec: 0, ttlSec: Math.max(0.56 / asScale, ttlSec),
+      flipX: (this.castSeed++ & 1) === 1, orientation: 'billboard', opacity: 0.98, hdr: 0.96, renderOrder: 22,
     })
     this.pools.spawnImpactLight(ctx.endWx, ctx.endY, ctx.endWz, 0x5ce0ff, 3.8, 0.88, ctx.nightFactor)
     ctx.onImpulse(22, 3.0)
@@ -358,11 +360,12 @@ export class Ws3dVfxGiangHoController {
   private spawnBichHaiBlossomClimax(evt: SkillVfxEvent, ctx: ShaolinVfxDispatchContext): void {
     const asScale = this.resolveAsScale(evt)
     const diamM = Math.max(3.65, Math.min(4.0, ctx.radiusM * 2.08))
-    const ttlSec = Math.max(0.60, ctx.ttlSec) / asScale
+    const ttlSec = Math.max(0.64, ctx.ttlSec) / asScale
     this.spawnTerrainGroundWave('combat/gh-bich-hai-blossom-tide', diamM, ttlSec, evt.rotationRad, 0.085, 0.98, 0.96, ctx)
+    // 3rd-cast Tri-Geyser Climax (216x176, origin [108, 152] -> 64/176*3.16 = 1.149m below center -> all 3 vents grounded at endY)
     this.flipbookPool.spawn({
       fxId: 'combat/gh-bich-hai-blossom-crest', wx: ctx.endWx, wy: ctx.endY + 1.15, wz: ctx.endWz,
-      widthM: 3.65, heightM: 2.74, delaySec: 0.03 / asScale, ttlSec: ttlSec * 0.96, flipX: (this.castSeed++ & 1) === 1,
+      widthM: 3.88, heightM: 3.16, delaySec: 0.03 / asScale, ttlSec, flipX: (this.castSeed++ & 1) === 1,
       orientation: 'billboard', opacity: 0.98, hdr: 0.96, renderOrder: 22,
     })
     this.pools.spawnImpactLight(ctx.endWx, ctx.endY, ctx.endWz, 0x63d2d8, 4.2, 0.94, ctx.nightFactor)

@@ -48,6 +48,54 @@ export function resolvePlayerAutoCadenceSec(
   return Number(Math.max(MIN_EXPLICIT_STAGE_CADENCE_SEC, baseSec / scale).toFixed(4))
 }
 
+export function sliceUnlockedStagesByAttackSpeed<T extends Pick<SkillStageDeliverySpec, 'minAttackSpeed'>>(
+  stages: readonly T[],
+  attackSpeed: number | undefined,
+  comboMode?: CombatSkillDef['comboExecutionMode'],
+): readonly T[] {
+  if (stages.length <= 1 || comboMode === 'multi_hit_sequence') return stages
+  const scale = clampAttackSpeedScale(attackSpeed)
+  let unlocked = 0
+  for (const st of stages) {
+    if (st.minAttackSpeed !== undefined && scale + 1e-6 < st.minAttackSpeed) break
+    unlocked += 1
+  }
+  return stages.slice(0, Math.max(1, unlocked))
+}
+
+export function resolveEffectiveAutoCycleCadenceSec(
+  combatDef:
+    | Pick<
+        CombatSkillDef,
+        'fixedCadenceSec' | 'comboExecutionMode' | 'comboCycleCooldownSec' | 'stages' | 'weaponQualification'
+      >
+    | null
+    | undefined,
+  fallbackWeaponKey: WeaponQualificationKey = 'sword',
+  attackSpeed = 1,
+): number {
+  const weaponKey = combatDef?.weaponQualification ?? fallbackWeaponKey
+  const safeScale = clampAttackSpeedScale(attackSpeed)
+  const rawStages = combatDef?.stages ?? []
+  if (!combatDef || rawStages.length === 0) {
+    return resolvePlayerAutoCadenceSec({ fixedCadenceSec: combatDef?.fixedCadenceSec }, weaponKey, undefined, safeScale)
+  }
+  if (combatDef.comboExecutionMode === 'multi_hit_sequence') {
+    const first = rawStages[0]!
+    return resolvePlayerAutoCadenceSec(combatDef, weaponKey, first, first.fixedTiming ? 1 : safeScale)
+  }
+  const unlocked = sliceUnlockedStagesByAttackSpeed(rawStages, safeScale, combatDef.comboExecutionMode)
+  let sumSec = 0
+  for (let i = 0; i < unlocked.length; i += 1) {
+    const st = unlocked[i]!
+    const effScale = st.fixedTiming ? 1 : safeScale
+    const stageSec = resolvePlayerAutoCadenceSec(combatDef, weaponKey, st, effScale)
+    const cycleTail = i === unlocked.length - 1 ? (combatDef.comboCycleCooldownSec ?? 0) / effScale : 0
+    sumSec += stageSec + cycleTail
+  }
+  return Number(Math.max(MIN_EXPLICIT_STAGE_CADENCE_SEC, sumSec / unlocked.length).toFixed(4))
+}
+
 export interface DerivedSkillStageTiming {
   readonly animDurationMs: number
   readonly contactDelayMs: number

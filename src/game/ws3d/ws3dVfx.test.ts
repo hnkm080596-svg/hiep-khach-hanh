@@ -1886,16 +1886,16 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
     const zoneScales = [46.0, 29.099, 21.47] as const
     const tranClimaxSkills = new Set([
       'thieu_lam_ban_nhuoc_chuong', 'tl_tam_gioi_quy_thien', 'thieu_lam_phuc_ma_thap_bat_con',
-      'vo_dang_thai_cuc_kiem', 'vo_dang_thai_cuc_quyen', 'vd_chan_vo_that_tiet_kiem',
+      'vo_dang_thai_cuc_kiem', 'vo_dang_thai_cuc_quyen', 'vd_chan_vo_that_tiet_kiem', 'vd_ngan_cau_thiet_hoach', 'vo_dang_y_thien_do_long_cong',
       'skill_gh_bao_vu_le_hoa_cham', 'skill_gh_bich_hai_trieu_sinh_khuc',
     ])
     const tranRegularSkills = new Set([
       'tl_tam_gioi_quy_thien', 'thieu_lam_ban_nhuoc_chuong', 'thieu_lam_phuc_ma_thap_bat_con',
-      'vo_dang_thai_cuc_kiem', 'vo_dang_thai_cuc_quyen', 'skill_gh_bich_hai_trieu_sinh_khuc',
+      'vo_dang_thai_cuc_kiem', 'vo_dang_thai_cuc_quyen', 'vo_dang_y_thien_do_long_cong', 'skill_gh_bich_hai_trieu_sinh_khuc',
     ])
 
     // 1) All 33 skills + climax + boss_phase2_shockwave obey exact peak-diameter caps identically in 46.0, 29.099, and 21.47 zones!
-    expect(V34_MARTIAL_SKILL_SPECS_BY_ID.size).toBe(33)
+    expect(V34_MARTIAL_SKILL_SPECS_BY_ID.size).toBe(36)
     for (const [skillId, spec] of V34_MARTIAL_SKILL_SPECS_BY_ID.entries()) {
       const st = spec.stages[0]!
       const evt: SkillVfxEvent = {
@@ -2177,18 +2177,19 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
     expect(vdPixelSlots.some((s) => s.fxId === 'combat/vd-bac-dau-constellation' && s.orientation === 'ground_flat')).toBe(true)
     expect(vdPixelSlots.some((s) => s.fxId === 'combat/vd-bac-dau-grand-sword' && s.orientation === 'billboard')).toBe(true)
     expect(vfx.getThieuLamVfxController().getActiveCount()).toBeGreaterThanOrEqual(1)
-    // Advance past palm plunge touchdown (0.24 + 0.17 = 0.41s) so ground_flat sky-buddha-crater stamps!
+    // Advance past golden Qi mist touchdown (0.24 + 0.17 = 0.41s) -> pure air-shockwave explosion with ZERO ground handprint!
     for (let i = 0; i < 6; i += 1) vfx.update(0.08, 500, 500, 0)
     const tlPixelSlots = vfx.getThieuLamVfxController().getFlipbookPool().getActiveSlots()
-    expect(tlPixelSlots.some((s) => s.fxId === 'combat/tl-sky-buddha-crater' && s.orientation === 'ground_flat')).toBe(true)
+    expect(tlPixelSlots.some((s) => s.fxId === 'combat/tl-palm-air-shockwave' && s.orientation === 'billboard')).toBe(true)
+    expect(tlPixelSlots.some((s) => s.fxId === 'combat/tl-sky-buddha-crater')).toBe(false)
     // Legacy 3D buddha_palm_sky mesh, rockShards, and legacy decals stay 100% suppressed!
     expect(poolsRef.shaolinVfx.palmMesh.visible).toBe(false)
     expect(poolsRef.shaolinVfx.rockShards.every((r) => !r.active)).toBe(true)
     expect(poolsRef.decals.burstPool.filter((d) => d.active && d.textureSlot === 'tex_kim_decal_seal')).toHaveLength(0)
-    // At t = 1.20s, Bac Dau Grand Sword, Sky Palm, and ground-slam shockwave have expired while the earthen crater lingers for ~3.5s!
+    // At t = 1.20s, golden Qi mist and ground-slam shockwave expire cleanly with zero lingering handprint!
     for (let i = 0; i < 9; i += 1) vfx.update(0.08, 500, 500, 0)
     expect(vfx.getThieuLamVfxController().getPalmPool().getActiveCount()).toBe(0)
-    expect(vfx.getThieuLamVfxController().getFlipbookPool().getActiveSlots().map((s) => s.fxId)).toEqual(['combat/tl-sky-buddha-crater'])
+    expect(vfx.getThieuLamVfxController().getFlipbookPool().getActiveSlots()).toHaveLength(0)
     // Advance past full 3.5s crater hold+fade -> all Thieu Lam VFX expire cleanly!
     for (let i = 0; i < 38; i += 1) vfx.update(0.08, 500, 500, 0)
     expect(vfx.getThieuLamVfxController().getActiveCount()).toBe(0)

@@ -6,7 +6,9 @@ import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 import heroMortalSheetJson from '../../../public/assets/ws3d/rig2d/sheets/hero_mortal_auth.sheet.json'
 import type { SkillVfxEvent, WorldActorVisualState } from '@/core/contracts/worldRuntime'
+import { WorldComboSystem } from '@/core/world-combat/WorldComboSystem'
 import { logicalAngleToWorldDir } from '@/core/world-combat/spatial/worldCombatMeters'
+import { STATIC_V3_MARTIAL_SKILLS_BY_ID } from '@/data/xinfa/v3MartialSkillsCatalog'
 import { isHeroSheetSpinClip, resolveHeroMortalSheetClip } from './ws3dHeroSheetResolver'
 import { resolveRig2dClipName } from './ws3dRig2dPlayback'
 import { Ws3dSkillPreviewDriver } from './ws3dSkillPreviewDriver'
@@ -147,6 +149,7 @@ describe('Wave 3 WS3D: F9 Skill/Impact Split, Palm Pool, Delayed Wave & Hero Con
     expect(detBurstSlot).toBeDefined()
     expect(detBurstSlot!.wy).toBeCloseTo(1.15, 2)
     expect(detBurstSlot!.widthM).toBeGreaterThanOrEqual(3.5)
+    expect(tlTg.getFlipbookPool().getActiveSlots().some((s) => s.fxId === 'combat/tl-tam-gioi-detonate-ring')).toBe(false)
     tgLayer.enqueueEvents([{
       id: 'bn_phap', seq: 20, kind: 'skill_burst', burstKind: 'tl_ban_nhuoc_palm_wave', vfxPackId: null,
       x: 560, y: 500, fromX: 500, fromY: 500, rotationRad: 0, radiusPx: 92, worldScale: 1,
@@ -282,7 +285,8 @@ describe('Wave 3 WS3D: F9 Skill/Impact Split, Palm Pool, Delayed Wave & Hero Con
       expect(palmLayer.consumePresentationImpulses().hitstopMs).toBeGreaterThan(0)
       const shockSlot = palmTl.getFlipbookPool().getActiveSlots().find((s) => s.fxId === 'combat/tl-palm-air-shockwave')
       expect(shockSlot).toBeDefined()
-      expect(shockSlot!.orientation).toBe('billboard')
+      expect(shockSlot!.orientation).toBe('ground_flat')
+      expect(palmTl.getPalmPool().getActiveShock3dCount()).toBeGreaterThanOrEqual(1)
       const landMesh = palmTl.getPalmPool().getActiveMainMeshes()[0]!
       expect(landMesh.rotation.x).toBeCloseTo(-Math.PI / 2, 2)
       const tipDir = new THREE.Vector3(0, 1, 0).applyQuaternion(landMesh.quaternion)
@@ -292,36 +296,102 @@ describe('Wave 3 WS3D: F9 Skill/Impact Split, Palm Pool, Delayed Wave & Hero Con
       palmLayer.dispose()
     }
 
-    // 2B) Handprint crater lingers ~2.6s + ~0.9s fade-out (3.5s total) independent of 2.0x attack speed!
-    const craterLayer = new Ws3dVfxLayer(null)
-    craterLayer.setPlayerAttackSpeed(2.0)
-    craterLayer.enqueueEvents([{
-      id: 'dl_linger', seq: 30, kind: 'skill_burst', burstKind: 'tl_dai_luc_palm_cone', vfxPackId: null,
+    // 2B) Translucent Golden Qi Mist plunges with 4 ghost afterimages (tan anh), ZERO vertical beam, and ZERO ground handprint!
+    const mistLayer = new Ws3dVfxLayer(null)
+    mistLayer.setPlayerAttackSpeed(2.0)
+    mistLayer.enqueueEvents([{
+      id: 'dl_mist', seq: 30, kind: 'skill_burst', burstKind: 'tl_dai_luc_palm_cone', vfxPackId: null,
       x: 592, y: 500, fromX: 500, fromY: 500, rotationRad: 0, radiusPx: 92, worldScale: 1.0,
       anchorPlane: 'ground_25d', verticalOffsetPx: 0, element: 'physical', delayMs: 0, ttlMs: 520,
       attackSpeedScale: 2.0,
     }])
-    // Touchdown at 2.0x AS = (0.20 + 0.15) / 2.0 = 0.175s -> step 0.25s to land crater
-    for (let k = 0; k < 5; k += 1) craterLayer.update(0.05, 500, 500, 0)
-    const getCraterSlot = () =>
-      craterLayer.getThieuLamVfxController().getFlipbookPool().getActiveSlots().find((s) => s.fxId === 'combat/tl-dai-luc-ground-crater')
-    expect(getCraterSlot()).toBeDefined()
-    expect(getCraterSlot()!.ttlSec).toBeCloseTo(3.5, 2)
-    // At +2.2s after touchdown, crater MUST still linger at full opacity!
-    for (let k = 0; k < 22; k += 1) craterLayer.update(0.1, 500, 500, 0)
-    const midCrater = getCraterSlot()
-    expect(midCrater).toBeDefined()
-    expect(midCrater!.mat.uniforms.uOpacity!.value).toBeGreaterThan(0.9)
-    // At +3.0s after touchdown (inside 0.9s fade-out window), crater opacity smoothly fades below 0.6!
-    for (let k = 0; k < 8; k += 1) craterLayer.update(0.1, 500, 500, 0)
-    const fadeCrater = getCraterSlot()
-    expect(fadeCrater).toBeDefined()
-    expect(fadeCrater!.mat.uniforms.uOpacity!.value).toBeLessThan(0.6)
-    expect(fadeCrater!.mat.uniforms.uOpacity!.value).toBeGreaterThan(0.05)
-    // Past 3.5s -> crater expires cleanly!
-    for (let k = 0; k < 8; k += 1) craterLayer.update(0.1, 500, 500, 0)
-    expect(getCraterSlot()).toBeUndefined()
-    craterLayer.dispose()
+    mistLayer.update(0.08, 500, 500, 0)
+    mistLayer.update(0.06, 500, 500, 0)
+    const mistTl = mistLayer.getThieuLamVfxController()
+    expect(mistTl.getPalmPool().getActiveVisibleGhostCount()).toBeGreaterThanOrEqual(2)
+    expect(mistTl.getFlipbookPool().getActiveSlots().some((s) => s.fxId === 'combat/tl-sky-buddha-palm-drop')).toBe(false)
+    mistLayer.update(0.08, 500, 500, 0)
+    expect(mistTl.getFlipbookPool().getActiveSlots().some((s) => s.fxId === 'combat/tl-palm-air-shockwave')).toBe(true)
+    expect(mistTl.getFlipbookPool().getActiveSlots().some((s) => s.fxId === 'combat/tl-dai-luc-ground-crater')).toBe(false)
+    expect(mistTl.getFlipbookPool().getActiveSlots().some((s) => s.fxId === 'combat/tl-sky-buddha-crater')).toBe(false)
+
+    // 2C) Huyen Hu Diem Huyet v7: 2x AOE (184/188px, 4.16m circle) + 1 ground-plane random-yaw brush slash as unified Skill VFX (no impact hit)
+    const hhDef = STATIC_V3_MARTIAL_SKILLS_BY_ID.get('vd_huyen_hu_diem_huyet')!.combatSkillDef!
+    expect(hhDef.stages[0]!.defaultAoeRadiusPx).toBe(184)
+    expect(hhDef.stages[1]!.defaultAoeRadiusPx).toBe(188)
+    for (const stg of hhDef.stages) {
+      expect(stg.onHitBurstKind).toBeUndefined()
+      expect(stg.onHitVfx3d).toBeUndefined()
+    }
+    const vdDriver = new Ws3dSkillPreviewDriver()
+    const daggerPlayer = makePlayer({ equippedWeaponType: 'dual_dagger' })
+    vdDriver.trigger('vd_huyen_hu_diem_huyet', 'skill_only', daggerPlayer, 0)
+    const hhLayer = new Ws3dVfxLayer(null)
+    let peakHuyenHuSlashCount = 0
+    let saw2xCircle = false
+    let sawGroundPlaneSlash = false
+    for (let k = 0; k < 25; k += 1) {
+      const st = vdDriver.step(0.02, daggerPlayer)
+      if (st.events.length > 0) hhLayer.enqueueEvents(st.events)
+      hhLayer.update(0.02, 500, 500, 0)
+      const vdCtrl = hhLayer.getVoDangPixelVfxController()
+      for (const s of vdCtrl.getFlipbookPool().getActiveSlots()) {
+        if (s.fxId === 'combat/vd-but-huyen-hu-circle' && Math.abs(s.widthM - 4.16) < 0.05) saw2xCircle = true
+      }
+      const slashSnaps = vdCtrl.getCalligraphyHelper().glyphEngine.getActiveSlashBrushSnapshots()
+      peakHuyenHuSlashCount = Math.max(peakHuyenHuSlashCount, slashSnaps.length)
+      for (const sl of slashSnaps) {
+        if (sl.groundPlane && Math.abs(sl.rotX + Math.PI * 0.5) < 1e-3 && sl.wy < 0.2 && sl.baseSizeM > 3.5) {
+          sawGroundPlaneSlash = true
+        }
+      }
+    }
+    expect(peakHuyenHuSlashCount).toBe(1)
+    expect(saw2xCircle).toBe(true)
+    expect(sawGroundPlaneSlash).toBe(true)
+    hhLayer.dispose()
+
+    // 2D) Ngan Cau Thiet Hoach converts Attack Speed into deterministic stroke-tier unlocks with FIXED cast duration!
+    const nganCauDef = STATIC_V3_MARTIAL_SKILLS_BY_ID.get('vd_ngan_cau_thiet_hoach')!.combatSkillDef!
+    const comboLow = new WorldComboSystem()
+    const cLow1 = comboLow.resolveAndAdvanceCast({ skill: nganCauDef, slotId: 'auto', weaponKey: 'dual_dagger', cooldownReductionPercent: 0, attackSpeed: 0.85, targetId: 'e1' })
+    const cLow2 = comboLow.resolveAndAdvanceCast({ skill: nganCauDef, slotId: 'auto', weaponKey: 'dual_dagger', cooldownReductionPercent: 0, attackSpeed: 0.85, targetId: 'e1' })
+    expect([cLow1.stage.stageId, cLow2.stage.stageId]).toEqual(['vd_ncth_c0_dao', 'vd_ncth_c0_dao'])
+    expect(cLow1.cooldownSec).toBeCloseTo(0.52, 3)
+    const comboHigh = new WorldComboSystem()
+    const seenStagesHigh: string[] = []
+    const seenCdsHigh: number[] = []
+    const seenRatiosHigh: number[] = []
+    for (let k = 0; k < 6; k += 1) {
+      const r = comboHigh.resolveAndAdvanceCast({ skill: nganCauDef, slotId: 'auto', weaponKey: 'dual_dagger', cooldownReductionPercent: 0, attackSpeed: 1.95, targetId: 'e1' })
+      seenStagesHigh.push(r.stage.stageId)
+      seenCdsHigh.push(r.cooldownSec)
+      seenRatiosHigh.push(r.stage.stagePowerRatio)
+    }
+    expect(seenStagesHigh).toEqual(['vd_ncth_c0_dao', 'vd_ncth_c1_thien', 'vd_ncth_c2_vo', 'vd_ncth_c3_do', 'vd_ncth_c4_phong', 'vd_ncth_c5_long'])
+    // Fixed cast durations stay 100% unscaled even at 1.95x Attack Speed!
+    expect(seenCdsHigh).toEqual([0.52, 0.62, 0.76, 0.88, 1.00, 1.12])
+    // Higher stroke count = strictly higher damage!
+    for (let k = 1; k < seenRatiosHigh.length; k += 1) expect(seenRatiosHigh[k]!).toBeGreaterThan(seenRatiosHigh[k - 1]!)
+
+    // 2E) Y Thien Do Long Cong 1.5x 5-Hit: 4 characters persist on earth in black ink, then turn Red + Framed on 5th 3D Seal slam!
+    vdDriver.clear()
+    vdDriver.trigger('vo_dang_y_thien_do_long_cong', 'auto', daggerPlayer, 0)
+    const ytLayer = new Ws3dVfxLayer(null)
+    const ytPool = ytLayer.getVoDangPixelVfxController().getCalligraphyHelper().fallingSealPool
+    let sawUnsealedGroundedFour = false
+    let sawRedFramedFour = false
+    for (let k = 0; k < 55; k += 1) {
+      const st = vdDriver.step(0.02, daggerPlayer)
+      if (st.events.length > 0) ytLayer.enqueueEvents(st.events)
+      ytLayer.update(0.02, 500, 500, 0)
+      if (ytPool.getActiveSmallCharDropCount() === 4 && ytPool.getActiveSealedRedCharCount() === 0) sawUnsealedGroundedFour = true
+      if (ytPool.getActiveSealedRedCharCount() === 4) sawRedFramedFour = true
+    }
+    expect(sawUnsealedGroundedFour).toBe(true)
+    expect(sawRedFramedFour).toBe(true)
+    ytLayer.dispose()
+    mistLayer.dispose()
 
     // 3) Basic Con Phap: diagonal aim aligns staff world offset along true 3D logicalAngleToWorldDir (not foreshortened cos/sin)
     const basicLayer = new Ws3dVfxLayer(null)
@@ -361,11 +431,21 @@ describe('Wave 3 WS3D: F9 Skill/Impact Split, Palm Pool, Delayed Wave & Hero Con
       expect(sideLen).toBeCloseTo(PHONG_MA_TRIANGLE_RADIUS_M * Math.sqrt(3), 2)
       expect(a.toppleRad).toBeCloseTo(0, 2)
     }
+    // Verify Vi Da Con 3D GLB mesh (wp4002a_staff) hot-swap straightens & scales to exact 1.92m reach!
+    const mockGlbGroup = new THREE.Group()
+    const mockMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.05, 0.05, 1.72, 8),
+      new THREE.MeshStandardMaterial({ map: new THREE.DataTexture(new Uint8Array([220, 170, 64, 255]), 1, 1) }),
+    )
+    mockMesh.rotation.z = -(9.11035 * Math.PI) / 180
+    mockGlbGroup.add(mockMesh)
+    expect(tl.getPhongMaStaffPool().applyViDaStaffRoot(mockGlbGroup)).toBe(true)
     // Step past all 3 sequential topple touchdowns (~0.52s) -> all 3 staff tips converge right on target center!
     for (let k = 0; k < 10; k += 1) layer.update(0.052, 500, 500, 0)
     const landedStaffs = tl.getPhongMaStaffPool().getActiveStaffSnapshots()
     expect(landedStaffs).toHaveLength(3)
     for (const st of landedStaffs) {
+      expect(st.usesViDaGlb).toBe(true)
       expect(st.toppleRad).toBeGreaterThan(Math.PI * 0.45)
       expect(Math.hypot(st.tipWorldX - st.targetWx, st.tipWorldZ - st.targetWz)).toBeLessThan(0.12)
     }
@@ -413,6 +493,90 @@ describe('Wave 3 WS3D: F9 Skill/Impact Split, Palm Pool, Delayed Wave & Hero Con
       expect(layer.getVoDangPixelVfxController().getFlipbookPool().getActiveCount()).toBeGreaterThanOrEqual(1)
       for (let k = 0; k < 20; k += 1) layer.update(0.05, 500, 500, 0)
     }
+    layer.dispose()
+  })
+
+  it('verifies v7 polish: bottom-flush ground-anchored shockwaves + 7 golden cloud afterimages, Ngan Cau PixelFX implosion torso burst, and Y Thien 1:1 4-quadrant seal fit', () => {
+    const driver = new Ws3dSkillPreviewDriver()
+    const layer = new Ws3dVfxLayer(null)
+    const tl = layer.getThieuLamVfxController()
+    const vd = layer.getVoDangPixelVfxController()
+
+    // A) Thieu Lam Dai Luc Kim Cang Chuong: >= 6 visible cloud meshes + TRUE 3D ground impact (16x16 terrain ground_flat + 3D flared shock-crown, ZERO 2D billboard)
+    const fistPlayer = makePlayer({ equippedWeaponType: 'fist' })
+    driver.trigger('dai_luc_kim_cang_chuong', 'auto', fistPlayer, 0)
+    let peakVisibleCloudMeshes = 0
+    let peakShock3dCount = 0
+    let sawTlGroundFlat3d = false
+    let sawTl2dBillboard = false
+    for (let i = 0; i < 36; i += 1) {
+      const f = driver.step(0.02, fistPlayer)
+      layer.enqueueEvents(f.events)
+      layer.update(0.02, 500, 500, 0)
+      const visMeshes = tl.getPalmPool().root.children.filter((c) => c.visible).length
+      peakVisibleCloudMeshes = Math.max(peakVisibleCloudMeshes, visMeshes)
+      peakShock3dCount = Math.max(peakShock3dCount, tl.getPalmPool().getActiveShock3dCount())
+      for (const s of tl.getFlipbookPool().getActiveSlots()) {
+        if (s.fxId === 'combat/tl-palm-air-shockwave') {
+          if (s.orientation === 'ground_flat' && s.usesTerrainGeo) sawTlGroundFlat3d = true
+          if (s.orientation === 'billboard') sawTl2dBillboard = true
+        }
+      }
+    }
+    expect(peakVisibleCloudMeshes).toBeGreaterThanOrEqual(6)
+    expect(sawTlGroundFlat3d).toBe(true)
+    expect(sawTl2dBillboard).toBe(false)
+    expect(peakShock3dCount).toBeGreaterThanOrEqual(1)
+
+    // B) Vo Dang Ngan Cau Thiet Hoach: PixelFX implosion spawns on target torso (wy ~ 1.08m, 208x184 aspect), zero ground shockwave
+    driver.clear()
+    const daggerPlayer = makePlayer({ equippedWeaponType: 'dual_dagger' })
+    driver.trigger('vd_ngan_cau_thiet_hoach', 'auto', daggerPlayer, 0)
+    let nganCauHitWy = -1
+    let nganCauAspect = 0
+    let leakedGroundShock = false
+    for (let i = 0; i < 45; i += 1) {
+      const f = driver.step(0.025, daggerPlayer)
+      layer.enqueueEvents(f.events)
+      layer.update(0.025, 500, 500, 0)
+      for (const s of vd.getFlipbookPool().getActiveSlots()) {
+        if (s.fxId === 'combat/vd-but-ngan-cau-hit') {
+          nganCauHitWy = s.wy
+          nganCauAspect = s.heightM / s.widthM
+        }
+        if (s.fxId === 'combat/vd-ytdl-seal-air-shockwave') leakedGroundShock = true
+      }
+    }
+    expect(nganCauHitWy).toBeCloseTo(1.08, 2)
+    expect(nganCauAspect).toBeCloseTo(184 / 208, 2)
+    expect(leakedGroundShock).toBe(false)
+
+    // C) Vo Dang Y Thien Do Long Cong: 4 black-ink chars turn red under 1:1 3D Seal + bottom-flush ground shockwave
+    driver.clear()
+    driver.trigger('vo_dang_y_thien_do_long_cong', 'auto', daggerPlayer, 0)
+    let sealedRedPeak = 0
+    let ytdlShockBottomMinY = Number.POSITIVE_INFINITY
+    let ytdlShockFloorOriginMaxY = 0
+    let sawImprint = false
+    for (let i = 0; i < 70; i += 1) {
+      const f = driver.step(0.025, daggerPlayer)
+      layer.enqueueEvents(f.events)
+      layer.update(0.025, 500, 500, 0)
+      sealedRedPeak = Math.max(sealedRedPeak, vd.getCalligraphyHelper().fallingSealPool.getActiveSealedRedCharCount())
+      for (const s of vd.getFlipbookPool().getActiveSlots()) {
+        if (s.fxId === 'combat/vd-ytdl-seal-ground-imprint') sawImprint = true
+        if (s.fxId === 'combat/vd-ytdl-seal-air-shockwave') {
+          const bottomY = s.wy - s.heightM * 0.5
+          ytdlShockBottomMinY = Math.min(ytdlShockBottomMinY, bottomY)
+          ytdlShockFloorOriginMaxY = Math.max(ytdlShockFloorOriginMaxY, bottomY + s.heightM * (4 / 128))
+        }
+      }
+    }
+    expect(sealedRedPeak).toBe(4)
+    expect(sawImprint).toBe(true)
+    expect(ytdlShockBottomMinY).toBeGreaterThanOrEqual(0.01)
+    expect(ytdlShockFloorOriginMaxY).toBeLessThanOrEqual(0.14)
+
     layer.dispose()
   })
 })

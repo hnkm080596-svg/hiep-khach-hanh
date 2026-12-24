@@ -14,9 +14,14 @@ import SectBackdropStage from './SectBackdropStage.vue'
 import SectEnrollmentAside from './SectEnrollmentAside.vue'
 import SectIconGlyph from './SectIconGlyph.vue'
 import SectIntroMedallionBar from './SectIntroMedallionBar.vue'
+import SectMartialPathsPreview from './SectMartialPathsPreview.vue'
 import SectMotifOrnament from './SectMotifOrnament.vue'
 import SectOrnateFrame from './SectOrnateFrame.vue'
-import { getSectPresentationTheme, resolveSectIdByHqZone } from './sectPresentationThemes'
+import {
+  getSectPresentationTheme,
+  resolveSectIdByHqZone,
+  resolveSectStarterKitWeaponBranch,
+} from './sectPresentationThemes'
 
 type SectSummaryMeta = SectUiSnapshot['availableSects'][number]
 
@@ -123,6 +128,10 @@ function getSelectedStarterBox(sect: SectSummaryMeta): string | undefined {
   const picked = starterKitSelection[sect.sectId]
   return picked && boxes.some((b) => b.id === picked) ? picked : boxes[0]!.id
 }
+
+const preferredWeaponBranch = computed(() =>
+  selectedSect.value ? resolveSectStarterKitWeaponBranch(getSelectedStarterBox(selectedSect.value)) : null,
+)
 
 function formatZoneTitle(zoneId: string): string {
   const key = resolveZoneTitleKey(zoneId)
@@ -250,6 +259,11 @@ onBeforeUnmount(hideTooltip)
             </p>
           </template>
 
+          <SectMartialPathsPreview
+            :sect-id="selectedSect.sectId"
+            :preferred-branch="preferredWeaponBranch"
+          />
+
           <footer
             class="dossier-gate-footer"
             :class="{ 'is-centered': isSymmetricalAltar }"
@@ -307,7 +321,7 @@ onBeforeUnmount(hideTooltip)
   grid-template-columns: 0.94fr 0.22fr 0.84fr; grid-template-rows: auto 1fr; gap: 10px 12px; padding: 15px 17px; align-items: start;
 }
 .intro-stage[data-sect-layout='taiji_dual_polarity'] .dossier-card {
-  grid-column: 1; grid-row: 1; --sect-card-bg: var(--sect-intro-dossier-bg, rgba(15, 20, 27, 0.68));
+  grid-column: 1; grid-row: 1 / span 2; --sect-card-bg: var(--sect-intro-dossier-bg, rgba(15, 20, 27, 0.68));
 }
 .intro-stage[data-sect-layout='taiji_dual_polarity'] :deep(.discipline-card) { grid-column: 3; grid-row: 1 / span 2; align-self: end; }
 

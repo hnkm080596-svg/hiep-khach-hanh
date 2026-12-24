@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0-hd2d-fx",
   "mitAttribution": "patch-gg/pixelfx (MIT)",
-  "count": 195,
+  "count": 168,
   "effects": [
     {
       "id": "critters/bird",
@@ -887,7 +887,7 @@
     },
     {
       "id": "combat/gh-bich-hai-echo",
-      "name": "Giang Ho Bich Hai Echo Ripple",
+      "name": "Bich Hai Circular PixelFX Acoustic Jade Ripples",
       "category": "combat",
       "sheet": "gh_bich_hai_echo.webp",
       "frameWidth": 136,
@@ -900,11 +900,16 @@
       "fps": 16,
       "loop": false,
       "pivot": [
-        68,
-        68
+        72,
+        72
       ],
       "bytes": 6744,
-      "mitAttribution": "patch-gg/pixelfx (MIT)"
+      "mitAttribution": "patch-gg/pixelfx (MIT)",
+      "cellW": 144,
+      "cellH": 144,
+      "sheetW": 576,
+      "sheetH": 288,
+      "mit": "patch-gg/pixelfx fx/water/_lib+whirlpool (MIT)"
     },
     {
       "id": "combat/boss-metal-cleave",
@@ -1559,24 +1564,25 @@
     },
     {
       "id": "combat/tl-sky-buddha-palm-drop",
-      "name": "Thieu Lam Sky Buddha Palm Seal",
+      "name": "Thieu Lam WWM Golden Qi Condense & Plunge Stream",
       "category": "combat",
       "sheet": "tl_sky_buddha_palm_drop.webp",
-      "frameWidth": 128,
-      "frameHeight": 144,
+      "frameWidth": 144,
+      "frameHeight": 208,
       "frameCount": 8,
       "cols": 4,
       "rows": 2,
-      "imageWidth": 512,
-      "imageHeight": 288,
+      "imageWidth": 576,
+      "imageHeight": 416,
       "fps": 16,
       "loop": false,
       "pivot": [
-        64,
-        118
+        72,
+        184
       ],
       "bytes": 7314,
-      "mitAttribution": "patch-gg/pixelfx (MIT)"
+      "mitAttribution": "patch-gg/pixelfx (MIT)",
+      "mitSource": "patch-gg/pixelfx (MIT) + HKH WWM Golden Qi Stream"
     },
     {
       "id": "combat/tl-staff-phong-ma-cyclone",
@@ -2294,7 +2300,7 @@
     },
     {
       "id": "combat/gh-bich-hai-wave-crash",
-      "name": "Giang Ho Bich Hai Crashing Jade Ocean Wave",
+      "name": "Bich Hai PixelFX Jade Geyser Tide Surge",
       "category": "combat",
       "sheet": "gh_bich_hai_wave_crash.webp",
       "frameWidth": 160,
@@ -2307,11 +2313,16 @@
       "fps": 16,
       "loop": false,
       "pivot": [
-        80,
-        86
+        92,
+        146
       ],
       "bytes": 5930,
-      "mitAttribution": "patch-gg/pixelfx (MIT)"
+      "mitAttribution": "patch-gg/pixelfx (MIT)",
+      "cellW": 184,
+      "cellH": 168,
+      "sheetW": 736,
+      "sheetH": 336,
+      "mit": "patch-gg/pixelfx fx/water/geyser (MIT)"
     },
     {
       "id": "combat/tl-saber-phuc-ma",
@@ -2438,825 +2449,6 @@
       ],
       "bytes": 3756,
       "mitAttribution": "Hiep Khach Hanh HD-2D Co Long GLB Baker"
-    },
-    {
-      "id": "combat/voy-stamp-quyen",
-      "name": "Overhead Vo Y Stamp - Quyen",
-      "category": "combat",
-      "sheet": "voy_stamp_quyen.webp",
-      "frameWidth": 160,
-      "frameHeight": 96,
-      "frameCount": 12,
-      "cols": 4,
-      "rows": 3,
-      "imageWidth": 640,
-      "imageHeight": 288,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        80,
-        48
-      ],
-      "bytes": 21754,
-      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
-    },
-    {
-      "id": "combat/voy-stamp-dao",
-      "name": "Overhead Vo Y Stamp - Dao",
-      "category": "combat",
-      "sheet": "voy_stamp_dao.webp",
-      "frameWidth": 160,
-      "frameHeight": 96,
-      "frameCount": 12,
-      "cols": 4,
-      "rows": 3,
-      "imageWidth": 640,
-      "imageHeight": 288,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        80,
-        48
-      ],
-      "bytes": 16538,
-      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
-    },
-    {
-      "id": "combat/voy-stamp-con",
-      "name": "Overhead Vo Y Stamp - Con",
-      "category": "combat",
-      "sheet": "voy_stamp_con.webp",
-      "frameWidth": 160,
-      "frameHeight": 96,
-      "frameCount": 12,
-      "cols": 4,
-      "rows": 3,
-      "imageWidth": 640,
-      "imageHeight": 288,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        80,
-        48
-      ],
-      "bytes": 15024,
-      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
-    },
-    {
-      "id": "combat/voy-stamp-kiem",
-      "name": "Overhead Vo Y Stamp - Kiem",
-      "category": "combat",
-      "sheet": "voy_stamp_kiem.webp",
-      "frameWidth": 160,
-      "frameHeight": 96,
-      "frameCount": 12,
-      "cols": 4,
-      "rows": 3,
-      "imageWidth": 640,
-      "imageHeight": 288,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        80,
-        48
-      ],
-      "bytes": 19200,
-      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
-    },
-    {
-      "id": "combat/voy-stamp-am",
-      "name": "Overhead Vo Y Stamp - Am",
-      "category": "combat",
-      "sheet": "voy_stamp_am.webp",
-      "frameWidth": 160,
-      "frameHeight": 96,
-      "frameCount": 12,
-      "cols": 4,
-      "rows": 3,
-      "imageWidth": 640,
-      "imageHeight": 288,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        80,
-        48
-      ],
-      "bytes": 15986,
-      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
-    },
-    {
-      "id": "combat/voy-stamp-cam",
-      "name": "Overhead Vo Y Stamp - Cam",
-      "category": "combat",
-      "sheet": "voy_stamp_cam.webp",
-      "frameWidth": 160,
-      "frameHeight": 96,
-      "frameCount": 12,
-      "cols": 4,
-      "rows": 3,
-      "imageWidth": 640,
-      "imageHeight": 288,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        80,
-        48
-      ],
-      "bytes": 16604,
-      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
-    },
-    {
-      "id": "combat/voy-stamp-ngu-phong",
-      "name": "Overhead Vo Y Stamp - Ngu Phong",
-      "category": "combat",
-      "sheet": "voy_stamp_ngu_phong.webp",
-      "frameWidth": 224,
-      "frameHeight": 96,
-      "frameCount": 12,
-      "cols": 4,
-      "rows": 3,
-      "imageWidth": 896,
-      "imageHeight": 288,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        112,
-        48
-      ],
-      "bytes": 30454,
-      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
-    },
-    {
-      "id": "combat/voy-stamp-cuong-phong",
-      "name": "Overhead Vo Y Stamp - Cuong Phong",
-      "category": "combat",
-      "sheet": "voy_stamp_cuong_phong.webp",
-      "frameWidth": 224,
-      "frameHeight": 96,
-      "frameCount": 12,
-      "cols": 4,
-      "rows": 3,
-      "imageWidth": 896,
-      "imageHeight": 288,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        112,
-        48
-      ],
-      "bytes": 31196,
-      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
-    },
-    {
-      "id": "combat/voy-stamp-truy-hon",
-      "name": "Overhead Vo Y Stamp - Truy Hon",
-      "category": "combat",
-      "sheet": "voy_stamp_truy_hon.webp",
-      "frameWidth": 224,
-      "frameHeight": 96,
-      "frameCount": 12,
-      "cols": 4,
-      "rows": 3,
-      "imageWidth": 896,
-      "imageHeight": 288,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        112,
-        48
-      ],
-      "bytes": 26358,
-      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
-    },
-    {
-      "id": "combat/voy-stamp-man-thien",
-      "name": "Overhead Vo Y Stamp - Man Thien",
-      "category": "combat",
-      "sheet": "voy_stamp_man_thien.webp",
-      "frameWidth": 224,
-      "frameHeight": 96,
-      "frameCount": 12,
-      "cols": 4,
-      "rows": 3,
-      "imageWidth": 896,
-      "imageHeight": 288,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        112,
-        48
-      ],
-      "bytes": 34430,
-      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
-    },
-    {
-      "id": "combat/voy-stamp-bao-vu",
-      "name": "Overhead Vo Y Stamp - Bao Vu",
-      "category": "combat",
-      "sheet": "voy_stamp_bao_vu.webp",
-      "frameWidth": 224,
-      "frameHeight": 96,
-      "frameCount": 12,
-      "cols": 4,
-      "rows": 3,
-      "imageWidth": 896,
-      "imageHeight": 288,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        112,
-        48
-      ],
-      "bytes": 30218,
-      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
-    },
-    {
-      "id": "combat/voy-stamp-huyen-am",
-      "name": "Overhead Vo Y Stamp - Huyen Am",
-      "category": "combat",
-      "sheet": "voy_stamp_huyen_am.webp",
-      "frameWidth": 224,
-      "frameHeight": 96,
-      "frameCount": 12,
-      "cols": 4,
-      "rows": 3,
-      "imageWidth": 896,
-      "imageHeight": 288,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        112,
-        48
-      ],
-      "bytes": 28598,
-      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
-    },
-    {
-      "id": "combat/voy-stamp-that-luat",
-      "name": "Overhead Vo Y Stamp - That Luat",
-      "category": "combat",
-      "sheet": "voy_stamp_that_luat.webp",
-      "frameWidth": 224,
-      "frameHeight": 96,
-      "frameCount": 12,
-      "cols": 4,
-      "rows": 3,
-      "imageWidth": 896,
-      "imageHeight": 288,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        112,
-        48
-      ],
-      "bytes": 33994,
-      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
-    },
-    {
-      "id": "combat/voy-stamp-bich-hai",
-      "name": "Overhead Vo Y Stamp - Bich Hai",
-      "category": "combat",
-      "sheet": "voy_stamp_bich_hai.webp",
-      "frameWidth": 224,
-      "frameHeight": 96,
-      "frameCount": 12,
-      "cols": 4,
-      "rows": 3,
-      "imageWidth": 896,
-      "imageHeight": 288,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        112,
-        48
-      ],
-      "bytes": 34422,
-      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
-    },
-    {
-      "id": "combat/voy-stamp-phuc-ma",
-      "name": "Overhead Vo Y Stamp - Phuc Ma",
-      "category": "combat",
-      "sheet": "voy_stamp_phuc_ma.webp",
-      "frameWidth": 224,
-      "frameHeight": 96,
-      "frameCount": 12,
-      "cols": 4,
-      "rows": 3,
-      "imageWidth": 896,
-      "imageHeight": 288,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        112,
-        48
-      ],
-      "bytes": 26956,
-      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
-    },
-    {
-      "id": "combat/voy-stamp-thien-truc",
-      "name": "Overhead Vo Y Stamp - Thien Truc",
-      "category": "combat",
-      "sheet": "voy_stamp_thien_truc.webp",
-      "frameWidth": 224,
-      "frameHeight": 96,
-      "frameCount": 12,
-      "cols": 4,
-      "rows": 3,
-      "imageWidth": 896,
-      "imageHeight": 288,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        112,
-        48
-      ],
-      "bytes": 31408,
-      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
-    },
-    {
-      "id": "combat/voy-stamp-tam-gioi",
-      "name": "Overhead Vo Y Stamp - Tam Gioi",
-      "category": "combat",
-      "sheet": "voy_stamp_tam_gioi.webp",
-      "frameWidth": 224,
-      "frameHeight": 96,
-      "frameCount": 12,
-      "cols": 4,
-      "rows": 3,
-      "imageWidth": 896,
-      "imageHeight": 288,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        112,
-        48
-      ],
-      "bytes": 32060,
-      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
-    },
-    {
-      "id": "combat/voy-stamp-phuc-ho",
-      "name": "Overhead Vo Y Stamp - Phuc Ho",
-      "category": "combat",
-      "sheet": "voy_stamp_phuc_ho.webp",
-      "frameWidth": 224,
-      "frameHeight": 96,
-      "frameCount": 12,
-      "cols": 4,
-      "rows": 3,
-      "imageWidth": 896,
-      "imageHeight": 288,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        112,
-        48
-      ],
-      "bytes": 26898,
-      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
-    },
-    {
-      "id": "combat/voy-stamp-kim-cang",
-      "name": "Overhead Vo Y Stamp - Kim Cang",
-      "category": "combat",
-      "sheet": "voy_stamp_kim_cang.webp",
-      "frameWidth": 224,
-      "frameHeight": 96,
-      "frameCount": 12,
-      "cols": 4,
-      "rows": 3,
-      "imageWidth": 896,
-      "imageHeight": 288,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        112,
-        48
-      ],
-      "bytes": 31802,
-      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
-    },
-    {
-      "id": "combat/voy-stamp-ban-nhuoc",
-      "name": "Overhead Vo Y Stamp - Ban Nhuoc",
-      "category": "combat",
-      "sheet": "voy_stamp_ban_nhuoc.webp",
-      "frameWidth": 224,
-      "frameHeight": 96,
-      "frameCount": 12,
-      "cols": 4,
-      "rows": 3,
-      "imageWidth": 896,
-      "imageHeight": 288,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        112,
-        48
-      ],
-      "bytes": 37388,
-      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
-    },
-    {
-      "id": "combat/voy-stamp-vi-da",
-      "name": "Overhead Vo Y Stamp - Vi Da",
-      "category": "combat",
-      "sheet": "voy_stamp_vi_da.webp",
-      "frameWidth": 224,
-      "frameHeight": 96,
-      "frameCount": 12,
-      "cols": 4,
-      "rows": 3,
-      "imageWidth": 896,
-      "imageHeight": 288,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        112,
-        48
-      ],
-      "bytes": 20594,
-      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
-    },
-    {
-      "id": "combat/voy-stamp-phong-ma",
-      "name": "Overhead Vo Y Stamp - Phong Ma",
-      "category": "combat",
-      "sheet": "voy_stamp_phong_ma.webp",
-      "frameWidth": 224,
-      "frameHeight": 96,
-      "frameCount": 12,
-      "cols": 4,
-      "rows": 3,
-      "imageWidth": 896,
-      "imageHeight": 288,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        112,
-        48
-      ],
-      "bytes": 35138,
-      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
-    },
-    {
-      "id": "combat/voy-stamp-thap-bat",
-      "name": "Overhead Vo Y Stamp - Thap Bat",
-      "category": "combat",
-      "sheet": "voy_stamp_thap_bat.webp",
-      "frameWidth": 224,
-      "frameHeight": 96,
-      "frameCount": 12,
-      "cols": 4,
-      "rows": 3,
-      "imageWidth": 896,
-      "imageHeight": 288,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        112,
-        48
-      ],
-      "bytes": 39724,
-      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
-    },
-    {
-      "id": "combat/voy-stamp-than-mon",
-      "name": "Overhead Vo Y Stamp - Nhieu Nhu",
-      "category": "combat",
-      "sheet": "voy_stamp_than_mon.webp",
-      "frameWidth": 224,
-      "frameHeight": 96,
-      "frameCount": 12,
-      "cols": 4,
-      "rows": 3,
-      "imageWidth": 896,
-      "imageHeight": 288,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        112,
-        48
-      ],
-      "bytes": 27558,
-      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
-    },
-    {
-      "id": "combat/voy-stamp-chan-vo",
-      "name": "Overhead Vo Y Stamp - Chan Vo",
-      "category": "combat",
-      "sheet": "voy_stamp_chan_vo.webp",
-      "frameWidth": 224,
-      "frameHeight": 96,
-      "frameCount": 12,
-      "cols": 4,
-      "rows": 3,
-      "imageWidth": 896,
-      "imageHeight": 288,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        112,
-        48
-      ],
-      "bytes": 27540,
-      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
-    },
-    {
-      "id": "combat/voy-stamp-thai-cuc-kiem",
-      "name": "Overhead Vo Y Stamp - Thai Cuc Kiem",
-      "category": "combat",
-      "sheet": "voy_stamp_thai_cuc_kiem.webp",
-      "frameWidth": 224,
-      "frameHeight": 96,
-      "frameCount": 12,
-      "cols": 4,
-      "rows": 3,
-      "imageWidth": 896,
-      "imageHeight": 288,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        112,
-        48
-      ],
-      "bytes": 31288,
-      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
-    },
-    {
-      "id": "combat/voy-stamp-mien-chuong",
-      "name": "Overhead Vo Y Stamp - Mien Chuong",
-      "category": "combat",
-      "sheet": "voy_stamp_mien_chuong.webp",
-      "frameWidth": 224,
-      "frameHeight": 96,
-      "frameCount": 12,
-      "cols": 4,
-      "rows": 3,
-      "imageWidth": 896,
-      "imageHeight": 288,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        112,
-        48
-      ],
-      "bytes": 29904,
-      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
-    },
-    {
-      "id": "combat/voy-stamp-bat-quai",
-      "name": "Overhead Vo Y Stamp - Bat Quai",
-      "category": "combat",
-      "sheet": "voy_stamp_bat_quai.webp",
-      "frameWidth": 224,
-      "frameHeight": 96,
-      "frameCount": 12,
-      "cols": 4,
-      "rows": 3,
-      "imageWidth": 896,
-      "imageHeight": 288,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        112,
-        48
-      ],
-      "bytes": 34204,
-      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
-    },
-    {
-      "id": "combat/voy-stamp-thai-cuc-quyen",
-      "name": "Overhead Vo Y Stamp - Thai Cuc Quyen",
-      "category": "combat",
-      "sheet": "voy_stamp_thai_cuc_quyen.webp",
-      "frameWidth": 224,
-      "frameHeight": 96,
-      "frameCount": 12,
-      "cols": 4,
-      "rows": 3,
-      "imageWidth": 896,
-      "imageHeight": 288,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        112,
-        48
-      ],
-      "bytes": 31964,
-      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
-    },
-    {
-      "id": "combat/voy-stamp-climax-ban-nhuoc",
-      "name": "Overhead Vo Y Climax - Ban Nhuoc",
-      "category": "combat",
-      "sheet": "voy_stamp_climax_ban_nhuoc.webp",
-      "frameWidth": 240,
-      "frameHeight": 104,
-      "frameCount": 12,
-      "cols": 4,
-      "rows": 3,
-      "imageWidth": 960,
-      "imageHeight": 312,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        120,
-        52
-      ],
-      "bytes": 48774,
-      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
-    },
-    {
-      "id": "combat/voy-stamp-climax-thai-cuc",
-      "name": "Overhead Vo Y Climax - Thai Cuc",
-      "category": "combat",
-      "sheet": "voy_stamp_climax_thai_cuc.webp",
-      "frameWidth": 240,
-      "frameHeight": 104,
-      "frameCount": 12,
-      "cols": 4,
-      "rows": 3,
-      "imageWidth": 960,
-      "imageHeight": 312,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        120,
-        52
-      ],
-      "bytes": 40398,
-      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
-    },
-    {
-      "id": "combat/voy-stamp-climax-trieu-sinh",
-      "name": "Overhead Vo Y Climax - Trieu Sinh",
-      "category": "combat",
-      "sheet": "voy_stamp_climax_trieu_sinh.webp",
-      "frameWidth": 240,
-      "frameHeight": 104,
-      "frameCount": 12,
-      "cols": 4,
-      "rows": 3,
-      "imageWidth": 960,
-      "imageHeight": 312,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        120,
-        52
-      ],
-      "bytes": 43678,
-      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
-    },
-    {
-      "id": "combat/voy-stamp-climax-tinh-viem",
-      "name": "Overhead Vo Y Climax - Tinh Viem",
-      "category": "combat",
-      "sheet": "voy_stamp_climax_tinh_viem.webp",
-      "frameWidth": 240,
-      "frameHeight": 104,
-      "frameCount": 12,
-      "cols": 4,
-      "rows": 3,
-      "imageWidth": 960,
-      "imageHeight": 312,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        120,
-        52
-      ],
-      "bytes": 43082,
-      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
-    },
-    {
-      "id": "combat/voy-stamp-climax-bac-dau",
-      "name": "Overhead Vo Y Climax - Bac Dau",
-      "category": "combat",
-      "sheet": "voy_stamp_climax_bac_dau.webp",
-      "frameWidth": 240,
-      "frameHeight": 104,
-      "frameCount": 12,
-      "cols": 4,
-      "rows": 3,
-      "imageWidth": 960,
-      "imageHeight": 312,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        120,
-        52
-      ],
-      "bytes": 42078,
-      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
-    },
-    {
-      "id": "combat/voy-stamp-climax-luong-nghi",
-      "name": "Overhead Vo Y Climax - Luong Nghi",
-      "category": "combat",
-      "sheet": "voy_stamp_climax_luong_nghi.webp",
-      "frameWidth": 240,
-      "frameHeight": 104,
-      "frameCount": 12,
-      "cols": 4,
-      "rows": 3,
-      "imageWidth": 960,
-      "imageHeight": 312,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        120,
-        52
-      ],
-      "bytes": 50404,
-      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
-    },
-    {
-      "id": "combat/voy-stamp-climax-toai-mach",
-      "name": "Overhead Vo Y Climax - Toai Mach",
-      "category": "combat",
-      "sheet": "voy_stamp_climax_toai_mach.webp",
-      "frameWidth": 240,
-      "frameHeight": 104,
-      "frameCount": 12,
-      "cols": 4,
-      "rows": 3,
-      "imageWidth": 960,
-      "imageHeight": 312,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        120,
-        52
-      ],
-      "bytes": 43726,
-      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
-    },
-    {
-      "id": "combat/voy-stamp-climax-phuc-ma-con",
-      "name": "Overhead Vo Y Climax - Phuc Ma Con",
-      "category": "combat",
-      "sheet": "voy_stamp_climax_phuc_ma_con.webp",
-      "frameWidth": 240,
-      "frameHeight": 104,
-      "frameCount": 12,
-      "cols": 4,
-      "rows": 3,
-      "imageWidth": 960,
-      "imageHeight": 312,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        120,
-        52
-      ],
-      "bytes": 40734,
-      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
-    },
-    {
-      "id": "combat/voy-stamp-climax-thai-cuc-kiem",
-      "name": "Overhead Vo Y Climax - Thai Cuc Kiem",
-      "category": "combat",
-      "sheet": "voy_stamp_climax_thai_cuc_kiem.webp",
-      "frameWidth": 240,
-      "frameHeight": 104,
-      "frameCount": 12,
-      "cols": 4,
-      "rows": 3,
-      "imageWidth": 960,
-      "imageHeight": 312,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        120,
-        52
-      ],
-      "bytes": 39990,
-      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
-    },
-    {
-      "id": "combat/voy-stamp-climax-thai-cuc-quyen",
-      "name": "Overhead Vo Y Climax - Thai Cuc Quyen",
-      "category": "combat",
-      "sheet": "voy_stamp_climax_thai_cuc_quyen.webp",
-      "frameWidth": 240,
-      "frameHeight": 104,
-      "frameCount": 12,
-      "cols": 4,
-      "rows": 3,
-      "imageWidth": 960,
-      "imageHeight": 312,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        120,
-        52
-      ],
-      "bytes": 40304,
-      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
     },
     {
       "id": "combat/basic-con-sweep",
@@ -3743,7 +2935,7 @@
     },
     {
       "id": "combat/gh-bich-hai-wave-proj",
-      "name": "Bich Hai Traveling Ocean Wave",
+      "name": "Bich Hai PixelFX Jade Water-Jet Projectile",
       "category": "combat",
       "sheet": "gh_bich_hai_wave_proj.webp",
       "frameWidth": 160,
@@ -3754,17 +2946,22 @@
       "imageWidth": 640,
       "imageHeight": 256,
       "fps": 16,
-      "loop": true,
+      "loop": false,
       "pivot": [
         80,
-        92
+        44
       ],
       "bytes": 6416,
-      "mitAttribution": "Hiep Khach Hanh HD-2D Original Baker"
+      "mitAttribution": "Hiep Khach Hanh HD-2D Original Baker",
+      "cellW": 160,
+      "cellH": 88,
+      "sheetW": 640,
+      "sheetH": 176,
+      "mit": "patch-gg/pixelfx fx/water/water-jet (MIT)"
     },
     {
       "id": "combat/gh-bich-hai-3rd-wave-proj",
-      "name": "Bich Hai Blossom Tsunami Wave",
+      "name": "Bich Hai 3rd-Cast Climax PixelFX Jade Water-Jet Projectile",
       "category": "combat",
       "sheet": "gh_bich_hai_3rd_wave_proj.webp",
       "frameWidth": 192,
@@ -3775,17 +2972,22 @@
       "imageWidth": 768,
       "imageHeight": 288,
       "fps": 16,
-      "loop": true,
+      "loop": false,
       "pivot": [
-        96,
-        108
+        88,
+        48
       ],
       "bytes": 10780,
-      "mitAttribution": "Hiep Khach Hanh HD-2D Original Baker"
+      "mitAttribution": "Hiep Khach Hanh HD-2D Original Baker",
+      "cellW": 176,
+      "cellH": 96,
+      "sheetW": 704,
+      "sheetH": 192,
+      "mit": "patch-gg/pixelfx fx/water/water-jet (MIT)"
     },
     {
       "id": "combat/gh-bich-hai-wave-explode",
-      "name": "Bich Hai Ocean Column Explosion",
+      "name": "Bich Hai Primary PixelFX Jade Geyser Eruption",
       "category": "combat",
       "sheet": "gh_bich_hai_wave_explode.webp",
       "frameWidth": 160,
@@ -3798,15 +3000,20 @@
       "fps": 16,
       "loop": false,
       "pivot": [
-        80,
-        134
+        92,
+        146
       ],
       "bytes": 8212,
-      "mitAttribution": "Hiep Khach Hanh HD-2D Original Baker"
+      "mitAttribution": "Hiep Khach Hanh HD-2D Original Baker",
+      "cellW": 184,
+      "cellH": 168,
+      "sheetW": 736,
+      "sheetH": 336,
+      "mit": "patch-gg/pixelfx fx/water/geyser (MIT)"
     },
     {
       "id": "combat/gh-bich-hai-blossom-crest",
-      "name": "Bich Hai Blossom Eruption",
+      "name": "Bich Hai 3rd-Cast Climax Tri-Geyser Eruption",
       "category": "combat",
       "sheet": "gh_bich_hai_blossom_crest.webp",
       "frameWidth": 168,
@@ -3819,15 +3026,20 @@
       "fps": 16,
       "loop": false,
       "pivot": [
-        84,
-        120
+        108,
+        152
       ],
       "bytes": 10014,
-      "mitAttribution": "Hiep Khach Hanh HD-2D Original Baker"
+      "mitAttribution": "Hiep Khach Hanh HD-2D Original Baker",
+      "cellW": 216,
+      "cellH": 176,
+      "sheetW": 864,
+      "sheetH": 352,
+      "mit": "patch-gg/pixelfx fx/water/geyser x3 (MIT)"
     },
     {
       "id": "combat/gh-bich-hai-tide",
-      "name": "Bich Hai Ground Ocean Ripple",
+      "name": "Bich Hai Circular PixelFX Jade Tide Pool",
       "category": "combat",
       "sheet": "gh_bich_hai_tide.webp",
       "frameWidth": 144,
@@ -3844,11 +3056,16 @@
         72
       ],
       "bytes": 8848,
-      "mitAttribution": "Hiep Khach Hanh HD-2D Original Baker"
+      "mitAttribution": "Hiep Khach Hanh HD-2D Original Baker",
+      "cellW": 144,
+      "cellH": 144,
+      "sheetW": 576,
+      "sheetH": 288,
+      "mit": "patch-gg/pixelfx fx/water/_lib+whirlpool (MIT)"
     },
     {
       "id": "combat/gh-bich-hai-blossom-tide",
-      "name": "Bich Hai Climax Blossom Ripple",
+      "name": "Bich Hai Climax Circular PixelFX Jade Maelstrom",
       "category": "combat",
       "sheet": "gh_bich_hai_blossom_tide.webp",
       "frameWidth": 168,
@@ -3861,11 +3078,16 @@
       "fps": 16,
       "loop": false,
       "pivot": [
-        84,
-        84
+        80,
+        80
       ],
       "bytes": 13630,
-      "mitAttribution": "Hiep Khach Hanh HD-2D Original Baker"
+      "mitAttribution": "Hiep Khach Hanh HD-2D Original Baker",
+      "cellW": 160,
+      "cellH": 160,
+      "sheetW": 640,
+      "sheetH": 320,
+      "mit": "patch-gg/pixelfx fx/water/_lib+whirlpool (MIT)"
     },
     {
       "id": "combat/tl-tam-gioi-detonate-ring",
@@ -3967,94 +3189,96 @@
       "loop": false,
       "pivot": [
         56,
-        150
+        172
       ],
       "bytes": 7710,
       "mitAttribution": "Hiep Khach Hanh HD-2D Co Long GLB Baker"
     },
     {
       "id": "combat/tl-dai-luc-ground-crater",
-      "name": "Thieu Lam Dai Luc Recessed Soil Handprint Crater",
+      "name": "Thieu Lam Dai Luc WWM Luminous Golden Palm Imprint",
       "category": "combat",
       "sheet": "tl_dai_luc_ground_crater.webp",
-      "frameWidth": 160,
-      "frameHeight": 160,
-      "frameCount": 8,
-      "cols": 4,
-      "rows": 2,
-      "imageWidth": 640,
-      "imageHeight": 320,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        80,
-        80
-      ],
-      "bytes": 30222,
-      "mitAttribution": "Hiep Khach Hanh HD-2D Soil Sculptor"
-    },
-    {
-      "id": "combat/tl-sky-buddha-crater",
-      "name": "Thieu Lam Ban Nhuoc Grand Recessed Soil Handprint Crater",
-      "category": "combat",
-      "sheet": "tl_sky_buddha_crater.webp",
-      "frameWidth": 160,
-      "frameHeight": 160,
-      "frameCount": 8,
-      "cols": 4,
-      "rows": 2,
-      "imageWidth": 640,
-      "imageHeight": 320,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        80,
-        80
-      ],
-      "bytes": 38090,
-      "mitAttribution": "Hiep Khach Hanh HD-2D Soil Sculptor"
-    },
-    {
-      "id": "combat/tl-dai-luc-sky-palm",
-      "name": "Thieu Lam Translucent Compressed-Air Sky Palm",
-      "category": "combat",
-      "sheet": "tl_dai_luc_sky_palm.webp",
-      "frameWidth": 160,
-      "frameHeight": 160,
-      "frameCount": 8,
-      "cols": 4,
-      "rows": 2,
-      "imageWidth": 640,
-      "imageHeight": 320,
-      "fps": 16,
-      "loop": false,
-      "pivot": [
-        80,
-        80
-      ],
-      "bytes": 37290,
-      "mitAttribution": "Hiep Khach Hanh HD-2D Air Sculptor"
-    },
-    {
-      "id": "combat/tl-palm-air-shockwave",
-      "name": "Thieu Lam Pixelfx Ground-Slam Air & Dust Shockwave",
-      "category": "combat",
-      "sheet": "tl_palm_air_shockwave.webp",
       "frameWidth": 192,
-      "frameHeight": 128,
+      "frameHeight": 192,
       "frameCount": 8,
       "cols": 4,
       "rows": 2,
       "imageWidth": 768,
-      "imageHeight": 256,
+      "imageHeight": 384,
       "fps": 16,
       "loop": false,
       "pivot": [
         96,
-        108
+        96
       ],
-      "bytes": 56652,
+      "bytes": 30222,
+      "mitAttribution": "Hiep Khach Hanh HD-2D Soil Sculptor",
+      "mitSource": "Hiep Khach Hanh WWM Guardian Palm Golden Imprint Sculptor"
+    },
+    {
+      "id": "combat/tl-sky-buddha-crater",
+      "name": "Thieu Lam Ban Nhuoc Grand Luminous Golden Vajra Palm Imprint",
+      "category": "combat",
+      "sheet": "tl_sky_buddha_crater.webp",
+      "frameWidth": 192,
+      "frameHeight": 192,
+      "frameCount": 8,
+      "cols": 4,
+      "rows": 2,
+      "imageWidth": 768,
+      "imageHeight": 384,
+      "fps": 16,
+      "loop": false,
+      "pivot": [
+        96,
+        96
+      ],
+      "bytes": 38090,
+      "mitAttribution": "Hiep Khach Hanh HD-2D Soil Sculptor",
+      "mitSource": "Hiep Khach Hanh WWM Guardian Palm Golden Imprint Sculptor"
+    },
+    {
+      "id": "combat/tl-dai-luc-sky-palm",
+      "name": "Thieu Lam Volumetric Translucent Golden Qi Cloud",
+      "category": "combat",
+      "sheet": "tl_dai_luc_sky_palm.webp",
+      "frameWidth": 192,
+      "frameHeight": 192,
+      "frameCount": 8,
+      "cols": 4,
+      "rows": 2,
+      "imageWidth": 768,
+      "imageHeight": 384,
+      "fps": 16,
+      "loop": false,
+      "pivot": [
+        96,
+        96
+      ],
+      "bytes": 87426,
       "mitAttribution": "patch-gg/pixelfx (MIT)"
+    },
+    {
+      "id": "combat/tl-palm-air-shockwave",
+      "name": "Thieu Lam 360-Deg Golden Qi & Shattered-Earth 3D Ground Impact",
+      "category": "combat",
+      "sheet": "tl_palm_air_shockwave.webp",
+      "frameWidth": 224,
+      "frameHeight": 224,
+      "frameCount": 8,
+      "cols": 4,
+      "rows": 2,
+      "imageWidth": 896,
+      "imageHeight": 448,
+      "fps": 16,
+      "loop": false,
+      "pivot": [
+        112,
+        112
+      ],
+      "bytes": 42644,
+      "mitAttribution": "Hiep Khach Hanh HD-2D 3D Ground Shockwave Baker"
     },
     {
       "id": "combat/tl-tam-gioi-detonate-burst",
@@ -4097,6 +3321,254 @@
       ],
       "bytes": 23522,
       "mitAttribution": "Hiep Khach Hanh HD-2D Original Baker"
+    },
+    {
+      "id": "combat/vd-but-thiet-hoach-seal",
+      "name": "Vo Dang Thiet Hoach PixelFX Implosion Climax Seal Burst",
+      "category": "combat",
+      "sheet": "vd_but_thiet_hoach_seal.webp",
+      "frameWidth": 208,
+      "frameHeight": 184,
+      "frameCount": 12,
+      "cols": 4,
+      "rows": 3,
+      "imageWidth": 832,
+      "imageHeight": 552,
+      "fps": 20,
+      "loop": false,
+      "pivot": [
+        104,
+        92
+      ],
+      "bytes": 43834,
+      "mitAttribution": "patch-gg/pixelfx (MIT)"
+    },
+    {
+      "id": "combat/voy-stamp-huyen-hu",
+      "name": "Overhead Vo Y Stamp - Huyen Hu",
+      "category": "combat",
+      "sheet": "voy_stamp_huyen_hu.webp",
+      "frameWidth": 224,
+      "frameHeight": 96,
+      "frameCount": 12,
+      "cols": 4,
+      "rows": 3,
+      "imageWidth": 896,
+      "imageHeight": 288,
+      "fps": 16,
+      "loop": false,
+      "pivot": [
+        112,
+        48
+      ],
+      "bytes": 28252,
+      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
+    },
+    {
+      "id": "combat/voy-stamp-ngan-cau",
+      "name": "Overhead Vo Y Stamp - Ngan Cau",
+      "category": "combat",
+      "sheet": "voy_stamp_ngan_cau.webp",
+      "frameWidth": 224,
+      "frameHeight": 96,
+      "frameCount": 12,
+      "cols": 4,
+      "rows": 3,
+      "imageWidth": 896,
+      "imageHeight": 288,
+      "fps": 16,
+      "loop": false,
+      "pivot": [
+        112,
+        48
+      ],
+      "bytes": 33910,
+      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
+    },
+    {
+      "id": "combat/voy-stamp-y-thien",
+      "name": "Overhead Vo Y Stamp - Y Thien",
+      "category": "combat",
+      "sheet": "voy_stamp_y_thien.webp",
+      "frameWidth": 224,
+      "frameHeight": 96,
+      "frameCount": 12,
+      "cols": 4,
+      "rows": 3,
+      "imageWidth": 896,
+      "imageHeight": 288,
+      "fps": 16,
+      "loop": false,
+      "pivot": [
+        112,
+        48
+      ],
+      "bytes": 27764,
+      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
+    },
+    {
+      "id": "combat/voy-stamp-climax-thiet-hoach",
+      "name": "Overhead Vo Y Climax - Thiet Hoach",
+      "category": "combat",
+      "sheet": "voy_stamp_climax_thiet_hoach.webp",
+      "frameWidth": 240,
+      "frameHeight": 104,
+      "frameCount": 12,
+      "cols": 4,
+      "rows": 3,
+      "imageWidth": 960,
+      "imageHeight": 312,
+      "fps": 16,
+      "loop": false,
+      "pivot": [
+        120,
+        52
+      ],
+      "bytes": 55328,
+      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
+    },
+    {
+      "id": "combat/voy-stamp-climax-y-thien",
+      "name": "Overhead Vo Y Climax - Y Thien",
+      "category": "combat",
+      "sheet": "voy_stamp_climax_y_thien.webp",
+      "frameWidth": 240,
+      "frameHeight": 104,
+      "frameCount": 12,
+      "cols": 4,
+      "rows": 3,
+      "imageWidth": 960,
+      "imageHeight": 312,
+      "fps": 16,
+      "loop": false,
+      "pivot": [
+        120,
+        52
+      ],
+      "bytes": 38808,
+      "mitAttribution": "HiepKhachHanh UTM-Ong-Do-Gia Calligraphy Stamp"
+    },
+    {
+      "id": "combat/vd-but-huyen-hu-circle",
+      "name": "Vo Dang Huyen Hu Chinese Brush Enso Ground Circle",
+      "sheet": "vd_but_huyen_hu_circle.webp",
+      "cols": 4,
+      "rows": 2,
+      "frameCount": 8,
+      "cellW": 192,
+      "cellH": 192,
+      "sheetW": 768,
+      "sheetH": 384,
+      "fps": 16,
+      "loop": false,
+      "pivot": [
+        96,
+        96
+      ],
+      "mit": "HKH Vo Dang 5-Shade Sumi-e Brush Calligraphy"
+    },
+    {
+      "id": "combat/vd-but-ngan-cau-hit",
+      "name": "Vo Dang Ngan Cau PixelFX Implosion Torso Burst",
+      "category": "combat",
+      "sheet": "vd_but_ngan_cau_hit.webp",
+      "frameWidth": 208,
+      "frameHeight": 184,
+      "frameCount": 12,
+      "cols": 4,
+      "rows": 3,
+      "imageWidth": 832,
+      "imageHeight": 552,
+      "fps": 20,
+      "loop": false,
+      "pivot": [
+        104,
+        92
+      ],
+      "bytes": 41580,
+      "mitAttribution": "patch-gg/pixelfx (MIT)"
+    },
+    {
+      "id": "combat/vd-thu-phap-24chars-atlas",
+      "name": "Vo Dang Y Thien Do Long 24-Char Stroke-Order Sumi-e Atlas",
+      "sheet": "vd_thu_phap_24chars_atlas.webp",
+      "cols": 8,
+      "rows": 22,
+      "frameCount": 176,
+      "cellW": 88,
+      "cellH": 88,
+      "sheetW": 704,
+      "sheetH": 1936,
+      "fps": 16,
+      "loop": false,
+      "pivot": [
+        44,
+        44
+      ],
+      "mit": "Make Me a Hanzi (Arphic PL / LGPL) + HKH Sumi-e Brush Engine"
+    },
+    {
+      "id": "combat/vd-ytdl-seal-air-shockwave",
+      "name": "Vo Dang Y Thien Seal Bottom-Flush Ground Shockwave",
+      "category": "combat",
+      "sheet": "vd_ytdl_seal_air_shockwave.webp",
+      "frameWidth": 240,
+      "frameHeight": 128,
+      "frameCount": 8,
+      "cols": 4,
+      "rows": 2,
+      "imageWidth": 960,
+      "imageHeight": 256,
+      "fps": 16,
+      "loop": false,
+      "pivot": [
+        120,
+        124
+      ],
+      "bytes": 39798,
+      "mitAttribution": "patch-gg/pixelfx (MIT)"
+    },
+    {
+      "id": "combat/vd-ytdl-seal-ground-imprint",
+      "name": "Vo Dang Y Thien 4-Quadrant Open Calligraphy Seal Frame",
+      "category": "combat",
+      "sheet": "vd_ytdl_seal_ground_imprint.webp",
+      "frameWidth": 192,
+      "frameHeight": 192,
+      "frameCount": 8,
+      "cols": 4,
+      "rows": 2,
+      "imageWidth": 768,
+      "imageHeight": 384,
+      "fps": 16,
+      "loop": false,
+      "pivot": [
+        96,
+        96
+      ],
+      "bytes": 30656,
+      "mitAttribution": "patch-gg/pixelfx (MIT)"
+    },
+    {
+      "id": "combat/vd-ytdl-char-drop-hit",
+      "name": "Vo Dang Y Thien Small Character Drop Ripple",
+      "category": "combat",
+      "sheet": "vd_ytdl_char_drop_hit.webp",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frameCount": 8,
+      "cols": 4,
+      "rows": 2,
+      "imageWidth": 512,
+      "imageHeight": 256,
+      "fps": 16,
+      "loop": false,
+      "pivot": [
+        64,
+        64
+      ],
+      "bytes": 12236,
+      "mitAttribution": "patch-gg/pixelfx (MIT)"
     }
   ]
 }

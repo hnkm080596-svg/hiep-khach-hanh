@@ -1,5 +1,5 @@
-// Declarative runtime effect tracker for all 33 Wuxia v3.4 active skills
-// (6 Origin Basic Cao Cap evolutions, 4 Than Phap combos/wards/dodges, 23 Manual Auto effects).
+// Declarative runtime effect tracker for all 36 Wuxia v3.4 active skills
+// (6 Origin Basic Cao Cap evolutions, 4 Than Phap combos/wards/dodges, 26 Manual Auto effects).
 // Zero skillId branching; sole vitals writer is EntityVitalsSystem.
 
 import {

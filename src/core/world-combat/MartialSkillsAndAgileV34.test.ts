@@ -187,11 +187,11 @@ function createHarness(opts: {
 
 describe('Wuxia v3.4 Full 33-Skill [Auto] & [Than Phap] Suite (42 Manuals)', () => {
   it('verifies all 42 DAG manuals (15 Heart + 27 Martial) and all 33 active skill specs exist with canonical MP/slot rules', () => {
-    expect(XINFA_SCROLL_CATALOG_V3).toHaveLength(42)
+    expect(XINFA_SCROLL_CATALOG_V3).toHaveLength(45)
     expect(HEART_METHOD_SCROLLS_V3).toHaveLength(15)
-    expect(MARTIAL_SKILL_MANUALS_V3).toHaveLength(27)
-    expect(STATIC_V3_MARTIAL_SKILLS_BY_ID.size).toBe(33)
-    expect(V34_MARTIAL_SKILL_SPECS_BY_ID.size).toBe(33)
+    expect(MARTIAL_SKILL_MANUALS_V3).toHaveLength(30)
+    expect(STATIC_V3_MARTIAL_SKILLS_BY_ID.size).toBe(36)
+    expect(V34_MARTIAL_SKILL_SPECS_BY_ID.size).toBe(36)
 
     const agileSkills = [...STATIC_V3_MARTIAL_SKILLS_BY_ID.values()].filter((s) => s.slotRole === 'slot3').map((s) => s.skillId).sort()
     expect(agileSkills).toEqual(['skill_gh_kim_nhan_cong', 'skill_gh_lang_ba_vi_bo', 'the_van_dap_khong', 'tl_nhat_vi_do_giang'])

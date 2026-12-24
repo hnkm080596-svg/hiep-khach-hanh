@@ -66,6 +66,11 @@ export const DEFAULT_FALLBACK_GRID_BY_ID: Readonly<Record<string, FallbackFlipbo
   'combat/voy-stamp-climax-phuc-ma-con': STAMP_12F('voy_stamp_climax_phuc_ma_con.webp'),
   'combat/voy-stamp-climax-thai-cuc-kiem': STAMP_12F('voy_stamp_climax_thai_cuc_kiem.webp'),
   'combat/voy-stamp-climax-thai-cuc-quyen': STAMP_12F('voy_stamp_climax_thai_cuc_quyen.webp'),
+  'combat/voy-stamp-huyen-hu': STAMP_12F('voy_stamp_huyen_hu.webp'),
+  'combat/voy-stamp-ngan-cau': STAMP_12F('voy_stamp_ngan_cau.webp'),
+  'combat/voy-stamp-y-thien': STAMP_12F('voy_stamp_y_thien.webp'),
+  'combat/voy-stamp-climax-thiet-hoach': STAMP_12F('voy_stamp_climax_thiet_hoach.webp'),
+  'combat/voy-stamp-climax-y-thien': STAMP_12F('voy_stamp_climax_y_thien.webp'),
 
   // Origin Basic 6 + Agile Pilot flipbooks
   'combat/basic-fist-imprint': COMBAT_8F('basic_fist_imprint.webp'),
@@ -221,4 +226,11 @@ export const DEFAULT_FALLBACK_GRID_BY_ID: Readonly<Record<string, FallbackFlipbo
   'combat/vd-thai-cuc-kiem-taiji-inner': COMBAT_8F('vd_thai_cuc_kiem_taiji_inner.webp'),
   'combat/vd-thai-cuc-kiem-cuucung-outer': COMBAT_8F('vd_thai_cuc_kiem_cuucung_outer.webp'),
   'combat/vd-tcq-vortex-gather': COMBAT_8F('vd_tcq_vortex_gather.webp'),
+  'combat/vd-but-huyen-hu-circle': COMBAT_8F('vd_but_huyen_hu_circle.webp'),
+  'combat/vd-but-ngan-cau-hit': { cols: 4, rows: 3, frameCount: 12, fps: 20, sheet: 'vd_but_ngan_cau_hit.webp' },
+  'combat/vd-but-thiet-hoach-seal': { cols: 4, rows: 3, frameCount: 12, fps: 20, sheet: 'vd_but_thiet_hoach_seal.webp' },
+  'combat/vd-ytdl-char-drop-hit': COMBAT_8F('vd_ytdl_char_drop_hit.webp'),
+  'combat/vd-ytdl-seal-ground-imprint': COMBAT_8F('vd_ytdl_seal_ground_imprint.webp'),
+  'combat/vd-ytdl-seal-air-shockwave': COMBAT_8F('vd_ytdl_seal_air_shockwave.webp'),
+  'combat/vd-thu-phap-24chars-atlas': { cols: 8, rows: 22, frameCount: 176, fps: 16, sheet: 'vd_thu_phap_24chars_atlas.webp' },
 }

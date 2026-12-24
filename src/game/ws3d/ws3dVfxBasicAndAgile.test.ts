@@ -42,7 +42,7 @@ function makeTestPlayer(): WorldActorVisualState {
 
 describe('ws3dSkillPreviewDriver & ws3dVfxBasicAndAgile', () => {
   it('registers all 33 canonical v3.4 martial skills cleanly in SKILL_PREVIEW_CATALOG', () => {
-    expect(SKILL_PREVIEW_CATALOG).toHaveLength(33)
+    expect(SKILL_PREVIEW_CATALOG).toHaveLength(36)
     const seen = new Set<string>()
     for (const entry of SKILL_PREVIEW_CATALOG) {
       expect(seen.has(entry.skillId)).toBe(false)
@@ -53,7 +53,7 @@ describe('ws3dSkillPreviewDriver & ws3dVfxBasicAndAgile', () => {
     expect(SKILL_PREVIEW_CATALOG.filter((e) => e.group === 'basic_agile')).toHaveLength(10)
     expect(SKILL_PREVIEW_CATALOG.filter((e) => e.group === 'giang_ho')).toHaveLength(8)
     expect(SKILL_PREVIEW_CATALOG.filter((e) => e.group === 'thieu_lam')).toHaveLength(9)
-    expect(SKILL_PREVIEW_CATALOG.filter((e) => e.group === 'vo_dang')).toHaveLength(6)
+    expect(SKILL_PREVIEW_CATALOG.filter((e) => e.group === 'vo_dang')).toHaveLength(9)
     expect(SKILL_PREVIEW_CATALOG.filter((e) => e.hasClimax).length).toBeGreaterThanOrEqual(7)
     expect(SKILL_PREVIEW_CATALOG.filter((e) => e.hasKite).map((e) => e.skillId)).toEqual([
       'skill_basic_tieu_phap',

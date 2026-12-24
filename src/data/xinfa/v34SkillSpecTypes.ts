@@ -1,5 +1,5 @@
-// Pure declarative contracts & builders for all 33 Wuxia v3.4 active skills
-// (6 Origin Basic Auto + 23 Manual Auto + 4 Manual Than Phap).
+// Pure declarative contracts & builders for all 36 Wuxia v3.4 active skills
+// (6 Origin Basic Auto + 26 Manual Auto + 4 Manual Than Phap).
 // Zero Vue/Pinia/Three/world-combat imports.
 
 import type {

@@ -8,7 +8,7 @@ import * as THREE from 'three'
 import type { ActorDebuffVisual, WorldActorVisualState } from '@/core/contracts/worldRuntime'
 import type { Ws3dCoordMapper } from './ws3dProtoSchema'
 
-export type TargetStackPipKind = 'tam_gioi_tinh_viem' | 'bac_dau_that_tinh' | 'luong_nghi_chan'
+export type TargetStackPipKind = 'tam_gioi_tinh_viem' | 'bac_dau_that_tinh' | 'luong_nghi_chan' | 'thiet_hoach_an'
 
 export interface ActiveTargetStackPipSnapshot {
   readonly enemyId: string
@@ -51,6 +51,7 @@ const SUPPORTED_STACK_KINDS = new Set<string>([
   'tam_gioi_tinh_viem',
   'bac_dau_that_tinh',
   'luong_nghi_chan',
+  'thiet_hoach_an',
 ])
 
 const PIP_VERT = /* glsl */ `
@@ -198,6 +199,27 @@ function drawLotusEmberIcon(g: PixelGrid, cx: number, cy: number, lit: boolean, 
   }
 }
 
+function buildThietHoachTexture(stacks: number, flashAlt: boolean): THREE.DataTexture {
+  const g = new PixelGrid(48, 22)
+  const positions: readonly [number, number][] = [[10, 12], [24, 10], [38, 12]]
+  const primed = stacks >= 3 && flashAlt
+  for (let i = 0; i < 3; i += 1) {
+    const [cx, cy] = positions[i]!
+    const lit = i < stacks
+    const border: Rgba = !lit ? [66, 72, 86, 255] : primed ? [242, 222, 118, 255] : [206, 56, 38, 255]
+    const core: Rgba = !lit ? [36, 40, 50, 255] : primed ? [242, 242, 232, 255] : [218, 234, 244, 255]
+    for (let dy = -4; dy <= 4; dy += 1) {
+      for (let dx = -4; dx <= 4; dx += 1) {
+        const isEdge = Math.abs(dx) === 4 || Math.abs(dy) === 4
+        const isCross = dx === 0 || dy === 0
+        g.plot(cx + dx, cy + dy, isEdge ? border : isCross ? core : [22, 26, 36, 255])
+      }
+    }
+  }
+  g.applySelOutOutline()
+  return g.toDataTexture()
+}
+
 function buildTamGioiTexture(stacks: number, flashAlt: boolean): THREE.DataTexture {
   const g = new PixelGrid(48, 22)
   const positions: readonly [number, number][] = [[10, 13], [24, 10], [38, 13]]
@@ -325,7 +347,7 @@ function resolveEnemyPipBaseYOffset(enemy: WorldActorVisualState): number {
 
 function isPrimedTargetStack(kind: TargetStackPipKind, stacks: number, maxStacks: number): boolean {
   const readyThreshold =
-    kind === 'tam_gioi_tinh_viem'
+    kind === 'tam_gioi_tinh_viem' || kind === 'thiet_hoach_an'
       ? Math.max(2, maxStacks - 1)
       : kind === 'bac_dau_that_tinh'
         ? Math.max(6, maxStacks - 1)
@@ -399,6 +421,14 @@ export class Ws3dTargetStackPipPool {
   }
 
   private getTextureForState(kind: TargetStackPipKind, stacks: number, elapsedSec: number): THREE.DataTexture {
+    if (kind === 'thiet_hoach_an') {
+      const clamped = Math.max(1, Math.min(3, Math.round(stacks)))
+      const flashAlt = Math.floor(elapsedSec * 8) % 2 === 1
+      const key = `th_${clamped}_${flashAlt ? 1 : 0}`
+      let tex = this.texCache.get(key)
+      if (!tex) { tex = buildThietHoachTexture(clamped, flashAlt); this.texCache.set(key, tex) }
+      return tex
+    }
     if (kind === 'tam_gioi_tinh_viem') {
       const clamped = Math.max(1, Math.min(3, Math.round(stacks)))
       const flashAlt = Math.floor(elapsedSec * 8) % 2 === 1

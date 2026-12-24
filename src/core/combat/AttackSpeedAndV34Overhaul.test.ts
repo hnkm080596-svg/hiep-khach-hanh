@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { BLUEPRINT_PASSIVE_BY_ID, PRECIOUS_MINERAL_BY_ID } from '../../data/equipment/blueprintsAndMineralsCatalog'
+import { V34_MARTIAL_SKILL_SPECS_BY_ID } from '../../data/xinfa/v34MartialSkillSpecs'
 import { STATIC_V3_MARTIAL_SKILLS_BY_ID } from '../../data/xinfa/v3MartialSkillsCatalog'
 import { HEART_METHOD_SCROLLS_V3, MARTIAL_SKILL_MANUALS_V3, XINFA_SCROLL_CATALOG_V3, XINFA_SCROLLS_BY_ID } from '../../data/xinfa/xinfaCatalogV3'
 import { VO_MON_SKILL_BY_SLOT } from '../../data/martial-arts/voMonBasicKit'
@@ -12,10 +13,11 @@ import { TimeAuthority } from '../idle/TimeAuthority'
 import { SessionCoordinator } from '../orchestration/SessionCoordinator'
 import { createInitialLayer0BaseStats, createInitialWeaponMasteries } from '../stats/CompactRealmCaps'
 import { assembleUnitStats } from '../stats/UnitStatAssembler'
+import { buildRepeatHitPulses } from '../world-combat/WorldCombatRepeatHitHelper'
 import { WorldComboSystem } from '../world-combat/WorldComboSystem'
 import { BASIC_CAST_SKILL_IDS, normalizeLegacyXinfaRaw } from '../xinfa/XinfaContracts'
 import { applyCombatModifiersToAssembledStats, buildResolvedCombatStatsFromAssembled } from './assembledCombatAdapter'
-import { deriveSkillStageTiming, resolvePlayerAutoCadenceSec } from './CombatTiming'
+import { deriveSkillStageTiming, resolveEffectiveAutoCycleCadenceSec, resolvePlayerAutoCadenceSec } from './CombatTiming'
 import { resolveWuxiaDamageHit } from './WuxiaDamagePipeline'
 
 describe('Wuxia v3.4 Attack Speed (Toc Do Danh), Hard MP Gate, 2-Slot Collapse & 36-Manual Split', () => {
@@ -216,9 +218,9 @@ describe('Wuxia v3.4 Attack Speed (Toc Do Danh), Hard MP Gate, 2-Slot Collapse &
   })
 
   it('verifies 42-manual split (15 Heart Methods + 27 Martial Manuals), zero active parry skills, and legacy save alias with slotQ cleared', () => {
-    expect(XINFA_SCROLL_CATALOG_V3).toHaveLength(42)
+    expect(XINFA_SCROLL_CATALOG_V3).toHaveLength(45)
     expect(HEART_METHOD_SCROLLS_V3).toHaveLength(15)
-    expect(MARTIAL_SKILL_MANUALS_V3).toHaveLength(27)
+    expect(MARTIAL_SKILL_MANUALS_V3).toHaveLength(30)
 
     // Verify Taiji skills exist cleanly on [1] Auto and ZERO skills carry active parry specs.
     expect(STATIC_V3_MARTIAL_SKILLS_BY_ID.has('vo_dang_thai_cuc_kiem')).toBe(true)
@@ -261,5 +263,47 @@ describe('Wuxia v3.4 Attack Speed (Toc Do Danh), Hard MP Gate, 2-Slot Collapse &
       slot4: null,
       slotQ: null,
     })
+  })
+
+  it('computes fixedTiming + minAttackSpeed auto-cycle cadence and locks ground-formation repeatHitSpec impact points', () => {
+    const nganCau = STATIC_V3_MARTIAL_SKILLS_BY_ID.get('vd_ngan_cau_thiet_hoach')!.combatSkillDef!
+    expect(resolveEffectiveAutoCycleCadenceSec(nganCau, 'dual_dagger', 0.75)).toBeCloseTo(0.52, 4)
+    expect(resolveEffectiveAutoCycleCadenceSec(nganCau, 'dual_dagger', 1.0)).toBeCloseTo(0.57, 4)
+    expect(resolveEffectiveAutoCycleCadenceSec(nganCau, 'dual_dagger', 1.85)).toBeCloseTo(0.8167, 4)
+    expect(resolveEffectiveAutoCycleCadenceSec(nganCau, 'dual_dagger', 1.85).toFixed(2)).toBe('0.82')
+
+    // Fallback without stageCadenceSec honors weapon qualification cadence instead of hardcoded 0.7s sword cadence.
+    expect(resolveEffectiveAutoCycleCadenceSec(null, 'dual_dagger', 1.0)).toBeCloseTo(0.55, 4)
+    expect(resolveEffectiveAutoCycleCadenceSec(null, 'spear_staff', 1.0)).toBeCloseTo(0.85, 4)
+
+    // Fixed 3D ground formations (Y Thien Do Long Cong & Phong Ma Toan Truong) lock all repeatHitSpec pulses to initial impact point.
+    const yThien = STATIC_V3_MARTIAL_SKILLS_BY_ID.get('vo_dang_y_thien_do_long_cong')!.combatSkillDef!
+    const phongMa = STATIC_V3_MARTIAL_SKILLS_BY_ID.get('phong_ma_toan_truong')!.combatSkillDef!
+    expect(yThien.stages[0]?.repeatHitSpec?.lockImpactPoint).toBe(true)
+    expect(phongMa.stages[0]?.repeatHitSpec?.lockImpactPoint).toBe(true)
+
+    const yThienPulses = buildRepeatHitPulses(yThien, yThien.stages[0]!, { x: 320, y: 180 }, 'cg_ytdl_1')
+    expect(yThienPulses).toHaveLength(4)
+    expect(yThienPulses.every((p) => p.lockImpactPoint === true && p.aimPoint?.x === 320 && p.aimPoint?.y === 180)).toBe(true)
+
+    const phongMaPulses = buildRepeatHitPulses(phongMa, phongMa.stages[0]!, { x: 240, y: 140 }, 'cg_pmtt_1')
+    expect(phongMaPulses).toHaveLength(3)
+    expect(phongMaPulses.every((p) => p.lockImpactPoint === true && p.aimPoint?.x === 240 && p.aimPoint?.y === 140)).toBe(true)
+
+    // Y Thien Do Long Cong carries real bonusCritRate (+12%) in V34SkillEffectSpec.
+    expect(V34_MARTIAL_SKILL_SPECS_BY_ID.get('vo_dang_y_thien_do_long_cong')?.effects?.bonusCritRate).toBeCloseTo(0.12, 4)
+
+    // Every sect martial manual & sect martial skill aligns with its own sect's Heart Method Pianxiang pool (0 off-nature orphan sect skills).
+    for (const sectId of ['thieu_lam', 'vo_dang'] as const) {
+      const sectHeartPxs = new Set(
+        HEART_METHOD_SCROLLS_V3.filter((s) => s.requiredAffiliation === sectId).map((s) => s.primaryPianxiang),
+      )
+      for (const manual of MARTIAL_SKILL_MANUALS_V3.filter((m) => m.requiredAffiliation === sectId)) {
+        expect(sectHeartPxs.has(manual.primaryPianxiang), `${manual.scrollId} primaryPianxiang mismatch`).toBe(true)
+      }
+      for (const sk of [...STATIC_V3_MARTIAL_SKILLS_BY_ID.values()].filter((s) => s.sectExclusiveAffiliation === sectId)) {
+        expect(sectHeartPxs.has(sk.pianxiangType), `${sk.skillId} pianxiangType mismatch`).toBe(true)
+      }
+    }
   })
 })

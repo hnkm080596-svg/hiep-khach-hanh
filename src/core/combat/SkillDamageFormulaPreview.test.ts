@@ -43,8 +43,8 @@ function makeAttacker(overrides?: {
 
 describe('Item 10/17/18: SkillDamageFormulaPreview, Tied-Max Protection & 33-Skill Tiers', () => {
   it('verifies V34_SKILL_TIER_BONUSES_BY_ID covers all 33 canonical active skills with monotonic Lv 2..5 bonuses', () => {
-    expect(STATIC_V3_MARTIAL_SKILLS_BY_ID.size).toBe(33)
-    expect(V34_SKILL_TIER_BONUSES_BY_ID.size).toBe(33)
+    expect(STATIC_V3_MARTIAL_SKILLS_BY_ID.size).toBe(36)
+    expect(V34_SKILL_TIER_BONUSES_BY_ID.size).toBe(36)
     for (const skillId of STATIC_V3_MARTIAL_SKILLS_BY_ID.keys()) {
       expect(resolveV34SkillTierBonus(skillId, 1), `${skillId} lv1 must be null`).toBeNull()
       const lv2 = resolveV34SkillTierBonus(skillId, 2)
@@ -200,33 +200,89 @@ describe('Item 10/17/18: SkillDamageFormulaPreview, Tied-Max Protection & 33-Ski
     expect(bvPreview.stages.some((s) => s.secondaryProjectileCount > 0 || s.primaryHitCount > 1)).toBe(true)
     expect(bvPreview.estimatedPerCastDamage).toBeGreaterThan(0)
 
-    // Zero-damage Than Phap: Lang Ba Vi Bo (Wave 2A Toggle Stance) & Kim Nhan Cong (2-charge leap) return mobility metrics & 0 damage.
+    // Zero-damage Than Phap: Lang Ba Vi Bo & Kim Nhan Cong scale mobility metrics dynamically from Lv 1 -> Lv 3 (+ Bac Minh Fusion)!
     const langBa = STATIC_V3_MARTIAL_SKILLS_BY_ID.get('skill_gh_lang_ba_vi_bo')!
-    const lbPreview = previewSkillDamageFormula({ skill: langBa, attacker, skillLevel: 3 })
-    expect(lbPreview.estimatedPerCastDamage).toBe(0)
-    expect(lbPreview.estimatedPerCastCritDamage).toBe(0)
-    expect(lbPreview.mobility).not.toBeNull()
-    expect(lbPreview.mobility?.isPureMobility).toBe(true)
-    expect(lbPreview.mobility?.isToggleStance).toBe(true)
-    expect(lbPreview.mobility?.palaceRadiusM).toBeCloseTo(1.2, 2)
-    expect(lbPreview.mobility?.activationMaxMpPct).toBe(3)
-    expect(lbPreview.mobility?.drainMaxMpPctPerSec).toBe(6)
-    expect(lbPreview.mobility?.dodgeRefundMaxMpPct).toBe(4)
+    const lbLv1 = previewSkillDamageFormula({ skill: langBa, attacker, skillLevel: 1 })
+    expect(lbLv1.estimatedPerCastDamage).toBe(0)
+    expect(lbLv1.estimatedPerCastCritDamage).toBe(0)
+    expect(lbLv1.mobility?.isPureMobility).toBe(true)
+    expect(lbLv1.mobility?.isToggleStance).toBe(true)
+    expect(lbLv1.mobility?.palaceRadiusM).toBeCloseTo(1.2, 2)
+    expect(lbLv1.mobility?.activationMaxMpPct).toBe(3)
+    expect(lbLv1.mobility?.drainMaxMpPctPerSec).toBeCloseTo(6, 2)
+    expect(lbLv1.mobility?.dodgeRefundMaxMpPct).toBeCloseTo(4, 2)
+
+    const lbLv3 = previewSkillDamageFormula({ skill: langBa, attacker, skillLevel: 3 })
+    expect(lbLv3.mobility?.palaceRadiusM).toBeCloseTo(1.35, 2)
+    expect(lbLv3.mobility?.drainMaxMpPctPerSec).toBeCloseTo(5.4, 2)
+    expect(lbLv3.mobility?.dodgeRefundMaxMpPct).toBeCloseTo(4.5, 2)
+
+    const lbFusion = previewSkillDamageFormula({
+      skill: langBa,
+      attacker,
+      skillLevel: 3,
+      mainScrollId: 'giang_ho_bac_minh_than_cong',
+    })
+    expect(lbFusion.mobility?.palaceRadiusM ?? 0).toBeGreaterThan(lbLv3.mobility?.palaceRadiusM ?? 0)
 
     const kimNhan = STATIC_V3_MARTIAL_SKILLS_BY_ID.get('skill_gh_kim_nhan_cong')!
-    const knPreview = previewSkillDamageFormula({ skill: kimNhan, attacker, skillLevel: 3 })
-    expect(knPreview.estimatedPerCastDamage).toBe(0)
-    expect(knPreview.mobility?.isPureMobility).toBe(true)
-    expect(knPreview.mobility?.dashDistancePx).toBe(165)
-    expect(knPreview.mobility?.iFrameDurationSec).toBeCloseTo(0.28, 3)
-    expect(knPreview.mobility?.maxCharges).toBe(1)
+    const knLv1 = previewSkillDamageFormula({ skill: kimNhan, attacker, skillLevel: 1 })
+    expect(knLv1.estimatedPerCastDamage).toBe(0)
+    expect(knLv1.mobility?.isPureMobility).toBe(true)
+    expect(knLv1.mobility?.dashDistancePx).toBe(165)
+    expect(knLv1.mobility?.iFrameDurationSec).toBeCloseTo(0.28, 3)
+    expect(knLv1.mobility?.maxCharges).toBe(1)
 
-    // Damaging Than Phap (The Van Dap Khong) returns BOTH mobility metrics AND non-zero damage!
+    const knLv3 = previewSkillDamageFormula({ skill: kimNhan, attacker, skillLevel: 3 })
+    expect(knLv3.mobility?.dashDistancePx ?? 0).toBeGreaterThan(165)
+    expect(knLv3.mobility?.iFrameDurationSec ?? 0).toBeGreaterThan(0.28)
+
+    // Damaging Than Phap (The Van Dap Khong) returns BOTH scaled mobility metrics AND non-zero damage!
     const theVan = STATIC_V3_MARTIAL_SKILLS_BY_ID.get('the_van_dap_khong')!
     const tvPreview = previewSkillDamageFormula({ skill: theVan, attacker, skillLevel: 2 })
     expect(tvPreview.estimatedPerCastDamage).toBeGreaterThan(0)
     expect(tvPreview.mobility?.isPureMobility).toBe(false)
-    expect(tvPreview.mobility?.dashDistancePx).toBe(155)
+    expect(tvPreview.mobility?.dashDistancePx).toBe(Math.round(155 * 1.06))
     expect(tvPreview.mobility?.maxCharges).toBe(2)
+  })
+
+  it('filters per_cast_cycle stages by attacker.attackSpeed vs minAttackSpeed for Ngan Cau Thiet Hoach', () => {
+    const nganCau = STATIC_V3_MARTIAL_SKILLS_BY_ID.get('vd_ngan_cau_thiet_hoach')!
+    const baseAttacker = makeAttacker({ neiLi: 70, pianXiang: { yin: 65 }, mainScrollPrimary: 'yin' })
+
+    const p075 = previewSkillDamageFormula({
+      skill: nganCau,
+      attacker: { ...baseAttacker, attackSpeed: 0.75 },
+      skillLevel: 3,
+    })
+    const p100 = previewSkillDamageFormula({
+      skill: nganCau,
+      attacker: { ...baseAttacker, attackSpeed: 1.0 },
+      skillLevel: 3,
+    })
+    const p140 = previewSkillDamageFormula({
+      skill: nganCau,
+      attacker: { ...baseAttacker, attackSpeed: 1.4 },
+      skillLevel: 3,
+    })
+    const p185 = previewSkillDamageFormula({
+      skill: nganCau,
+      attacker: { ...baseAttacker, attackSpeed: 1.85 },
+      skillLevel: 3,
+    })
+
+    expect(p075.stages.map((s) => s.stageId)).toEqual(['vd_ncth_c0_dao'])
+    expect(p100.stages.map((s) => s.stageId)).toEqual(['vd_ncth_c0_dao', 'vd_ncth_c1_thien'])
+    expect(p140.stages).toHaveLength(4)
+    expect(p185.stages).toHaveLength(6)
+
+    expect(p100.estimatedPerCastDamage).toBeGreaterThan(p075.estimatedPerCastDamage)
+    expect(p140.estimatedPerCastDamage).toBeGreaterThan(p100.estimatedPerCastDamage)
+    expect(p185.estimatedPerCastDamage).toBeGreaterThan(p140.estimatedPerCastDamage)
+    const meanRatio100 = p100.stages.reduce((acc, s) => acc + s.stagePowerRatio, 0) / p100.stages.length
+    const meanRatio185 = p185.stages.reduce((acc, s) => acc + s.stagePowerRatio, 0) / p185.stages.length
+    expect(meanRatio100).toBeCloseTo(0.91, 4)
+    expect(meanRatio185).toBeCloseTo(1.4, 4)
+    expect(p185.estimatedPerCastDamage / p100.estimatedPerCastDamage).toBeGreaterThan(1.35)
   })
 })

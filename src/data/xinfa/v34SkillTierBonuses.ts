@@ -1,5 +1,5 @@
-// Real Wuxia v3.4 combat scaling bonuses at Mastery Tiers Lv 2 / 3 / 4 / 5 for ALL 33 active skills
-// (6 Origin Basics + 10 Thieu Lam + 7 Vo Dang + 10 Giang Ho). Zero placeholders, Law #2 & #5 compliant.
+// Real Wuxia v3.4 combat scaling bonuses at Mastery Tiers Lv 2 / 3 / 4 / 5 for ALL 36 active skills
+// (6 Origin Basics + 10 Thieu Lam + 10 Vo Dang + 10 Giang Ho). Zero placeholders, Law #2 & #5 compliant.
 
 export interface V34SkillTierBonus {
   readonly extraDamagePct?: number
@@ -157,7 +157,7 @@ const ALL_33_SKILL_TIER_ENTRIES: readonly (readonly [string, V34SkillAllTiersSpe
     true,
   ),
 
-  // === 7 VO DANG ===
+  // === 10 VO DANG ===
   tierSet(
     'than_mon_thap_tam_kiem',
     { extraDamagePct: 0.04, extraCritRate: 0.02 },
@@ -199,6 +199,27 @@ const ALL_33_SKILL_TIER_ENTRIES: readonly (readonly [string, V34SkillAllTiersSpe
     { extraDamagePct: 0.10, breakDamageBonusFraction: 0.12, externalWardMaxHpBonusFraction: 0.015, extraArmorPierce: 0.03 },
     { extraDamagePct: 0.15, breakDamageBonusFraction: 0.18, externalWardMaxHpBonusFraction: 0.022, extraArmorPierce: 0.06 },
     { extraDamagePct: 0.20, breakDamageBonusFraction: 0.26, externalWardMaxHpBonusFraction: 0.03, extraArmorPierce: 0.09, restoreMpOnHitFlat: 3 },
+  ),
+  tierSet(
+    'vd_huyen_hu_diem_huyet',
+    { extraDamagePct: 0.04, extraArmorPierce: 0.02 },
+    { extraDamagePct: 0.08, extraArmorPierce: 0.04, restoreMpOnHitFlat: 1 },
+    { extraDamagePct: 0.12, extraArmorPierce: 0.06, restoreMpOnHitFlat: 2, extraCritRate: 0.04 },
+    { extraDamagePct: 0.16, extraArmorPierce: 0.08, restoreMpOnHitFlat: 3, extraCritRate: 0.08 },
+  ),
+  tierSet(
+    'vd_ngan_cau_thiet_hoach',
+    { extraDamagePct: 0.04, extraArmorPierce: 0.02, aoeRadiusBonusPx: 4 },
+    { extraDamagePct: 0.09, extraArmorPierce: 0.04, aoeRadiusBonusPx: 8, breakDamageBonusFraction: 0.08 },
+    { extraDamagePct: 0.14, extraArmorPierce: 0.07, aoeRadiusBonusPx: 12, breakDamageBonusFraction: 0.16, extraCritRate: 0.04 },
+    { extraDamagePct: 0.19, extraArmorPierce: 0.10, aoeRadiusBonusPx: 16, breakDamageBonusFraction: 0.24, extraCritRate: 0.08 },
+  ),
+  tierSet(
+    'vo_dang_y_thien_do_long_cong',
+    { extraDamagePct: 0.05, extraArmorPierce: 0.03, extraCritRate: 0.03 },
+    { extraDamagePct: 0.10, extraArmorPierce: 0.05, extraCritRate: 0.06, breakDamageBonusFraction: 0.10, aoeRadiusBonusPx: 8 },
+    { extraDamagePct: 0.15, extraArmorPierce: 0.08, extraCritRate: 0.09, breakDamageBonusFraction: 0.18, aoeRadiusBonusPx: 14, restoreMpOnHitFlat: 2 },
+    { extraDamagePct: 0.20, extraArmorPierce: 0.12, extraCritRate: 0.12, breakDamageBonusFraction: 0.26, aoeRadiusBonusPx: 20, restoreMpOnHitFlat: 4 },
   ),
   tierSet(
     'the_van_dap_khong',

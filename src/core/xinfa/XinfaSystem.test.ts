@@ -686,7 +686,7 @@ describe('XinfaDeck (1+3), 5-Tier Root-Capped DAG, Dual Currency, Timed Learning
   })
 
   it('auto-activates equipped scroll Heart Method Talents, revokes on Tan Cong, and migrates legacy v3 saves + archived starter scrolls', () => {
-    expect(XINFA_SCROLL_CATALOG_V3).toHaveLength(42)
+    expect(XINFA_SCROLL_CATALOG_V3).toHaveLength(45)
     expect(SHARED_PASSIVES_BY_ID_V3.size).toBeGreaterThanOrEqual(34)
 
     const state = createInitialXinfaPersistedState()
@@ -930,9 +930,9 @@ describe('XinfaDeck (1+3), 5-Tier Root-Capped DAG, Dual Currency, Timed Learning
   it('[#4] keeps zero sect-lock on V3 Xinfa-ported skills after leaving sect (equip, loadout, cast, bottleneck advisor) until Tan Cong', () => {
     // P3: sect-origin xinfa_v3 skills carry sectExclusiveAffiliation (17 of 27); the rest stay unaffiliated.
     const portedSkills = [...STATIC_V3_MARTIAL_SKILLS_BY_ID.values()].filter((s) => s.sourceKind === 'xinfa_v3')
-    expect(portedSkills).toHaveLength(27)
+    expect(portedSkills).toHaveLength(30)
     const affiliated = portedSkills.filter((s) => s.sectExclusiveAffiliation)
-    expect(affiliated).toHaveLength(17)
+    expect(affiliated).toHaveLength(20)
     for (const skill of affiliated) {
       expect(['thieu_lam', 'vo_dang']).toContain(skill.sectExclusiveAffiliation)
     }
@@ -1015,11 +1015,11 @@ describe('XinfaDeck (1+3), 5-Tier Root-Capped DAG, Dual Currency, Timed Learning
   })
 
   it('authors 15 Heart Methods (0 active skills) + 27 Martial Skill Manuals (1 skill each) = 42 manuals, and 0 loose non-Xinfa skills except the 6 Origin basic skills', () => {
-    expect(XINFA_SCROLL_CATALOG_V3).toHaveLength(42)
+    expect(XINFA_SCROLL_CATALOG_V3).toHaveLength(45)
     const heartMethods = XINFA_SCROLL_CATALOG_V3.filter((s) => s.manualCategory === 'heart_method')
     const martialManuals = XINFA_SCROLL_CATALOG_V3.filter((s) => s.manualCategory === 'martial_skill')
     expect(heartMethods).toHaveLength(15)
-    expect(martialManuals).toHaveLength(27)
+    expect(martialManuals).toHaveLength(30)
     for (const hm of heartMethods) {
       expect(hm.nodes.filter((n) => n.unlocksSkillId), `${hm.scrollId} must have 0 skill nodes`).toHaveLength(0)
       expect(hm.nodes.filter((n) => n.unlocksPassiveId).length, `${hm.scrollId} must have 2-3 passives`).toBeGreaterThanOrEqual(2)

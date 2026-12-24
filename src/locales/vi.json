@@ -689,7 +689,7 @@
     },
     "tl_tam_gioi_quy_thien": {
       "name": "Tam Giới Quy Thiền",
-      "desc": "Hiển hóa Kim Thân Bán Thân Thủy Mặc cố định tại chỗ chém 3 đao nối tiếp theo góc lệch kèm 3 luồng đao hỏa xuyên 18% giáp; mỗi 3 tầng Tam Giới Tịnh Viêm bùng nổ diện rộng và hóa giải 1 trạng thái cường hóa của địch."
+      "desc": "Vung đao giáng Tam Giới Hỏa Đao chém rách mặt đất rồi kích phát Lục Đạo Luân Hồi Hỏa Trận xuyên 18% giáp; mỗi khi tích đủ 3 tầng Tam Giới Tịnh Viêm trên mục tiêu sẽ bùng nổ vòng lửa diện rộng (+65% uy lực) và hóa giải 1 trạng thái cường hóa của địch."
     },
     "tl_nhat_vi_do_giang": {
       "name": "Nhất Vĩ Độ Giang",
@@ -742,6 +742,18 @@
     "skill_gh_lang_ba_vi_bo": {
       "name": "Lăng Ba Vi Bộ",
       "desc": "Thân pháp bật tắt Cửu Cung Đồ (tốn 3% Nội Lực tối đa khi bật, duy trì 6% Nội Lực tối đa mỗi giây): tự động né nhẹ sát mép mọi đòn cận chiến, chiêu Thủ Lĩnh, trận địa và ám khí trong phạm vi một bước ngắn nếu còn ô trống hợp lệ, đồng thời hoàn 4% Nội Lực tối đa mỗi lần né thành công."
+    },
+    "vd_huyen_hu_diem_huyet": {
+      "name": "Huyền Hư Điểm Huyệt",
+      "desc": "Song bút vạch hai nét thủy mặc đan chéo điểm huyệt (xuyên 12% giáp), hồi 1.5% nội lực tối đa và gây Trệ Mạch giảm 18% tốc chạy, 15% tốc đánh trong 2.5 giây."
+    },
+    "vd_ngan_cau_thiet_hoach": {
+      "name": "Ngân Câu Thiết Hoạch",
+      "desc": "Vung bút họa đại tự thư pháp trên không rồi chấn nổ thành lưỡi mực (mở khóa tối đa 6 chữ theo Tốc Độ Đánh, xuyên 15% giáp, giảm 20% tốc đánh địch, phá 5% giáp mỗi tầng); đủ 3 tầng Thiết Hoạch Ấn đóng triện nổ lan (+52% uy lực) và xóa 1 bùa lợi địch."
+    },
+    "vo_dang_y_thien_do_long_cong": {
+      "name": "Ỷ Thiên Đồ Long Công",
+      "desc": "Xoáy 24 chữ thư pháp quanh thân, điểm 4 chữ Ỷ Thiên Đồ Long xuống khung ấn rồi giáng Đại Ấn Ngọc Hoàng Kim từ trời trấn đỏ toàn trận (xuyên 20% giáp, +12% bạo kích, giảm 20% tốc chạy, phá 6% giáp mỗi tầng); mỗi chiêu thứ 3 giáng Đại Ấn cực đại rộng hơn và tăng mạnh Phá Thế."
     }
   },
   "enemies": {
@@ -1219,8 +1231,8 @@
       "desc": "Quyền chưởng Miên Chưởng cương nhu song tế, tăng khả năng chịu đòn bền bỉ."
     },
     "wudang_chan_vo_that_tiet": {
-      "name": "Chân Võ Thất Tiết Trận Bộ",
-      "desc": "Khí tức thất tinh liên hoàn kích hoạt cộng hưởng Ngũ Tính và hồi Nội Lực nhanh."
+      "name": "Huyền Hư Thư Pháp Điểm Huyệt",
+      "desc": "Bút pháp thủy mặc lấy bút làm kiếm điểm huyệt tầm trung, mở nhánh Ngân Câu Thiết Hoạch và Ỷ Thiên Đồ Long Công."
     },
     "ngudoc_mieu_cuong_dan_co": {
       "name": "Miêu Cương Dẫn Cổ Công",
@@ -3770,6 +3782,13 @@
       "learnedBadge": "Đã Học",
       "linhHoiBtn": "Lĩnh Hội",
       "contribUnit": "Cống Hiến",
+      "martialPathsTitle": "Tuyệt Học Môn Phái",
+      "thanPhapTab": "Thân Pháp",
+      "weaponCalligraphyLabel": "Bút · Ám Khí",
+      "tierVo": "Võ",
+      "tierTuyet": "Tuyệt",
+      "tierTran": "Trấn",
+      "tierThan": "Thân",
       "duties": {
         "dailyPatrol": "Tuần Sơn",
         "dailyContemplate": "Tĩnh Tọa",
@@ -3911,7 +3930,7 @@
         "wd_trial_seven_heroes_oath": "Hiệp Nghĩa Thất Hiệp"
       },
       "conceptBadge": "Thái Cực Âm Dương",
-      "lore": "Tử Tiêu Cung trên đỉnh Võ Đang lấy tĩnh chế động, lấy Nhu thắng Cương. Kiếm pháp Thái Cực tuần hoàn vô tận, mượn lực đả lực giữ đạo trung dung.",
+      "lore": "Tử Tiêu Cung trên đỉnh Võ Đang lấy tĩnh chế động, lấy Nhu thắng Cương. Kiếm pháp Thái Cực tuần hoàn, Miên Chưởng tá lực và Thư Pháp Điểm Huyệt lấy bút làm kiếm cùng quy về đạo trung dung.",
       "sanctum": {
         "rankCardTitle": "Đạo Vị Sơn Môn",
         "codexCardTitle": "Tử Tiêu Đạo Tạng · Lĩnh Hội",
@@ -8017,7 +8036,10 @@
       "giang_ho_bao_vu_le_hoa_cham": "Bạo Vũ Lê Hoa Châm",
       "giang_ho_that_luat_doan_hon_tieu": "Thất Luật Đoạn Hồn Cầm",
       "giang_ho_bich_hai_trieu_sinh_khuc": "Bích Hải Triều Sinh Khúc",
-      "giang_ho_lang_ba_vi_bo": "Lăng Ba Vi Bộ"
+      "giang_ho_lang_ba_vi_bo": "Lăng Ba Vi Bộ",
+      "bk_vd_huyen_hu_diem_huyet": "Huyền Hư Điểm Huyệt",
+      "bk_vd_ngan_cau_thiet_hoach": "Ngân Câu Thiết Hoạch",
+      "bk_vd_y_thien_do_long_cong": "Ỷ Thiên Đồ Long Công"
     },
     "nodes": {
       "tnt_root": "Thổ Cố Nạp Tân (Khởi Mạch)",

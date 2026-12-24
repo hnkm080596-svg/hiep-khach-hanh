@@ -60,6 +60,15 @@ const NON_OVERHEAD_PRESETS = new Set([
   'vd_thai_cuc_quyen_tier_2',
   'vd_thai_cuc_quyen_tier_3',
   'vd_thai_cuc_quyen_push_burst',
+  'vd_but_huyen_hu_circle',
+  'vd_but_diem_huyet_hit',
+  'vd_but_ngan_cau_hit',
+  'vd_ytdl_char_drop_1',
+  'vd_ytdl_char_drop_2',
+  'vd_ytdl_char_drop_3',
+  'vd_ytdl_char_drop_4',
+  'vd_ytdl_seal_slam',
+  'vd_ytdl_seal_hit',
 ])
 
 const NON_OVERHEAD_EVENT_ID_PREFIXES: readonly string[] = [
@@ -121,7 +130,7 @@ const PRESET_PREFIX_RULES: readonly { readonly prefixes: readonly string[]; read
   { prefixes: ['basic_dao_', 'gh_cuong_phong_', 'nm_', 'tl_tam_gioi_', 'tl_saber_'], kind: 'saber' },
   { prefixes: ['basic_con_', 'vd_hoanh_tao', 'vd_lac_tinh', 'tl_phuc_ma_18_', 'tl_staff_', 'vd_dinh_giang', 'vd_auto_dinh_giang', 'vd_dat_ma_'], kind: 'staff' },
   { prefixes: ['basic_kiem_', 'gh_ngu_phong_', 'vd_than_mon_', 'vd_sword_', 'vd_cv_', 'vd_bac_dau_', 'vd_thai_cuc_auto', 'vd_thai_cuc_kiem', 'vd_thai_cuc_climax'], kind: 'sword' },
-  { prefixes: ['basic_amkhi_', 'gh_truy_hon_', 'gh_man_thien_', 'gh_bao_vu_', 'gh_toai_mach_'], kind: 'hidden_weapon' },
+  { prefixes: ['basic_amkhi_', 'gh_truy_hon_', 'gh_man_thien_', 'gh_bao_vu_', 'gh_toai_mach_', 'vd_but_', 'vd_ytdl_'], kind: 'hidden_weapon' },
   { prefixes: ['basic_tieu_', 'gh_huyen_am_', 'gh_that_luat_', 'gh_bich_hai_'], kind: 'flute' },
   { prefixes: ['basic_quyen_', 'colong_133_', 'colong_134_', 'tl_auto_gold_', 'tl_fist_', 'tl_dai_luc_', 'tl_ban_nhuoc_', 'vd_quyen_', 'vd_bat_quai_', 'vd_thai_cuc_quyen'], kind: 'fist' },
 ]
@@ -196,6 +205,15 @@ const SKILL_STAMP_OVERRIDES: Readonly<Record<string, OverheadVoYSpec>> = {
   vd_quyen_bat_quai_yin: makeBespokeStamp('fist', 'tong_su', 'B\u00e1t Qu\u00e1i', 'combat/voy-stamp-bat-quai'),
   vd_quyen_bat_quai_yang: makeBespokeStamp('fist', 'tong_su', 'B\u00e1t Qu\u00e1i', 'combat/voy-stamp-bat-quai'),
   vd_quyen_thai_cuc_palm: makeBespokeStamp('fist', 'tuyet_hoc', 'Th\u00e1i C\u1ef1c', 'combat/voy-stamp-thai-cuc-quyen'),
+  vd_but_huyen_hu_slash: makeBespokeStamp('hidden_weapon', 'hou_tian', 'Huy\u1ec1n H\u01b0', 'combat/voy-stamp-huyen-hu'),
+  vd_but_ngan_cau_cast: makeBespokeStamp('hidden_weapon', 'tong_su', 'Ng\u00e2n C\u00e2u', 'combat/voy-stamp-ngan-cau'),
+  vd_but_ngan_cau_c0: makeBespokeStamp('hidden_weapon', 'tong_su', 'Ng\u00e2n C\u00e2u', 'combat/voy-stamp-ngan-cau'),
+  vd_but_ngan_cau_c1: makeBespokeStamp('hidden_weapon', 'tong_su', 'Ng\u00e2n C\u00e2u', 'combat/voy-stamp-ngan-cau'),
+  vd_but_ngan_cau_c2: makeBespokeStamp('hidden_weapon', 'tong_su', 'Ng\u00e2n C\u00e2u', 'combat/voy-stamp-ngan-cau'),
+  vd_but_ngan_cau_c3: makeBespokeStamp('hidden_weapon', 'tong_su', 'Ng\u00e2n C\u00e2u', 'combat/voy-stamp-ngan-cau'),
+  vd_but_ngan_cau_c4: makeBespokeStamp('hidden_weapon', 'tong_su', 'Ng\u00e2n C\u00e2u', 'combat/voy-stamp-ngan-cau'),
+  vd_but_ngan_cau_c5: makeBespokeStamp('hidden_weapon', 'tong_su', 'Ng\u00e2n C\u00e2u', 'combat/voy-stamp-ngan-cau'),
+  vd_ytdl_cast: makeBespokeStamp('hidden_weapon', 'tuyet_hoc', '\u1ef6 Thi\u00ean', 'combat/voy-stamp-y-thien'),
 }
 
 const CLIMAX_STAMP_OVERRIDES: Readonly<Record<string, OverheadVoYSpec>> = {
@@ -212,6 +230,8 @@ const CLIMAX_STAMP_OVERRIDES: Readonly<Record<string, OverheadVoYSpec>> = {
   vd_that_tinh_lien_chau: makeClimaxStamp('sword', 'B\u1eafc \u0110\u1ea9u', 'combat/voy-stamp-climax-bac-dau'),
   vd_bat_quai_yinyang_burst: makeClimaxStamp('fist', 'L\u01b0\u1ee1ng Nghi', 'combat/voy-stamp-climax-luong-nghi'),
   gh_toai_mach_burst: makeClimaxStamp('hidden_weapon', 'To\u00e1i M\u1ea1ch', 'combat/voy-stamp-climax-toai-mach'),
+  vd_but_thiet_hoach_seal: makeClimaxStamp('hidden_weapon', 'Thi\u1ebft Ho\u1ea1ch', 'combat/voy-stamp-climax-thiet-hoach'),
+  vd_ytdl_climax_cast: makeClimaxStamp('hidden_weapon', '\u1ef6 Thi\u00ean', 'combat/voy-stamp-climax-y-thien'),
 }
 
 const BASIC_OVERHEAD_VOY_FX_IDS: readonly string[] = Array.from(

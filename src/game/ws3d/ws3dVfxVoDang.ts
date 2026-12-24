@@ -17,6 +17,11 @@ import type { Ws3dVfxPools } from './ws3dVfxPools'
 import type { ShaolinVfxDispatchContext } from './ws3dVfxShaolinBursts'
 import { Ws3dVfxVoDangSineSlashPool } from './ws3dVfxVoDangSineSlash'
 import { Ws3dVfxVoDangSkySwordsPool } from './ws3dVfxVoDangSkySwords'
+import {
+  VO_DANG_CALLIGRAPHY_PREFETCH,
+  VO_DANG_CALLIGRAPHY_PRESETS,
+  Ws3dVfxVoDangCalligraphyHelper,
+} from './ws3dVfxVoDangCalligraphy'
 
 const NOOP_RAYCAST = (): void => undefined
 
@@ -53,6 +58,7 @@ const VO_DANG_PRESETS = new Set([
   'vd_thai_cuc_quyen_tier_3',
   'vd_thai_cuc_quyen_push_burst',
   'vd_thai_cuc_quyen_climax',
+  ...VO_DANG_CALLIGRAPHY_PRESETS,
 ])
 
 const THAI_CUC_KIEM_RING_PROJ: PixelProjectileSpec = {
@@ -124,6 +130,7 @@ const LAZY_PREFETCH_BY_PRESET: Readonly<Record<string, readonly string[]>> = {
   vd_thai_cuc_quyen_tier_3: ['combat/vd-thai-cuc-quyen-ground'],
   vd_thai_cuc_quyen_push_burst: ['combat/vd-thai-cuc-quyen-ground'],
   vd_thai_cuc_quyen_climax: ['combat/vd-thai-cuc-quyen-ground'],
+  ...VO_DANG_CALLIGRAPHY_PREFETCH,
 }
 
 export class Ws3dVfxVoDangController {
@@ -133,6 +140,7 @@ export class Ws3dVfxVoDangController {
   private readonly projectilePool: Ws3dVfxPixelProjectilePool
   private readonly sineSlashPool: Ws3dVfxVoDangSineSlashPool
   private readonly skySwordsPool: Ws3dVfxVoDangSkySwordsPool
+  private readonly calligraphyHelper: Ws3dVfxVoDangCalligraphyHelper
   private lastCamYawRad = 0
   private attackSpeedScale = 1
   private castSeed = 0
@@ -159,7 +167,8 @@ export class Ws3dVfxVoDangController {
     )
     this.sineSlashPool = new Ws3dVfxVoDangSineSlashPool()
     this.skySwordsPool = new Ws3dVfxVoDangSkySwordsPool(this.flipbookPool, assetBank.getFallbackTexture())
-    this.root.add(this.flipbookPool.root, this.projectilePool.root, this.sineSlashPool.root, this.skySwordsPool.root)
+    this.calligraphyHelper = new Ws3dVfxVoDangCalligraphyHelper(assetBank, this.flipbookPool, pools)
+    this.root.add(this.flipbookPool.root, this.projectilePool.root, this.sineSlashPool.root, this.skySwordsPool.root, this.calligraphyHelper.root)
   }
 
   public setAttackSpeed(scale: number): void {
@@ -172,6 +181,7 @@ export class Ws3dVfxVoDangController {
   public getProjectilePool(): Ws3dVfxPixelProjectilePool { return this.projectilePool }
   public getSineSlashPool(): Ws3dVfxVoDangSineSlashPool { return this.sineSlashPool }
   public getSkySwordsPool(): Ws3dVfxVoDangSkySwordsPool { return this.skySwordsPool }
+  public getCalligraphyHelper(): Ws3dVfxVoDangCalligraphyHelper { return this.calligraphyHelper }
 
   public syncProjectiles(
     projectiles: readonly WorldProjectileVisualState[],
@@ -198,6 +208,10 @@ export class Ws3dVfxVoDangController {
     if (!VO_DANG_PRESETS.has(presetId)) return false
     this.prefetchForEvent(evt)
     if (presetId === 'vd_cv_flying_sword_bolt') return true
+    if (VO_DANG_CALLIGRAPHY_PRESETS.has(presetId)) {
+      this.calligraphyHelper.dispatch(presetId, evt, ctx, this.resolveEventAsScale(evt))
+      return true
+    }
     this.dispatchPreset(presetId, evt, ctx)
     return true
   }
@@ -503,9 +517,10 @@ export class Ws3dVfxVoDangController {
     this.lastCamYawRad = camYawRad
     this.flipbookPool.syncCameraYaw(camYawRad)
     this.projectilePool.syncCameraYaw(camYawRad)
+    this.calligraphyHelper.syncCameraYaw(camYawRad)
   }
 
-  public update(dtSec: number, camYawRad: number): void {
+  public update(dtSec: number, camYawRad: number, heroWx?: number, heroFootY?: number, heroWz?: number): void {
     if (this.disposed) return
     const dt = Math.max(0, Math.min(0.1, dtSec))
     this.lastCamYawRad = camYawRad
@@ -513,10 +528,11 @@ export class Ws3dVfxVoDangController {
     this.projectilePool.update(dt, camYawRad)
     this.sineSlashPool.update(dt)
     this.skySwordsPool.update(dt, camYawRad)
+    this.calligraphyHelper.update(dt, camYawRad, heroWx, heroFootY, heroWz)
   }
 
   public getActiveCount(): number {
-    return this.flipbookPool.getActiveCount() + this.sineSlashPool.getActiveCount() + this.skySwordsPool.getActiveCount()
+    return this.flipbookPool.getActiveCount() + this.sineSlashPool.getActiveCount() + this.skySwordsPool.getActiveCount() + this.calligraphyHelper.getActiveCount()
   }
 
   public getActiveProjectileCount(): number {
@@ -530,6 +546,7 @@ export class Ws3dVfxVoDangController {
     this.projectilePool.dispose()
     this.sineSlashPool.dispose()
     this.skySwordsPool.dispose()
+    this.calligraphyHelper.dispose()
     this.root.parent?.remove(this.root)
   }
 }

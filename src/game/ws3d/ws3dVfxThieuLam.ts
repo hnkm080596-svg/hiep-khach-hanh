@@ -102,21 +102,19 @@ const LAZY_PREFETCH_BY_PRESET: Readonly<Record<string, readonly string[]>> = {
   nm_bat_phuong_wave_hit: ['combat/tl-saber-wave-hit'],
   tl_tam_gioi_cleave: [
     'combat/tl-tam-gioi-wave-proj',
-    'combat/tl-tam-gioi-detonate-ring', 'combat/tl-tam-gioi-detonate-burst',
+    'combat/tl-tam-gioi-detonate-burst',
   ],
-  tl_tam_gioi_luc_dao_burst: ['combat/tl-tam-gioi-detonate-ring', 'combat/tl-tam-gioi-detonate-burst'],
-  tl_tam_gioi_detonate: ['combat/tl-tam-gioi-detonate-ring', 'combat/tl-tam-gioi-detonate-burst'],
+  tl_tam_gioi_luc_dao_burst: ['combat/tl-tam-gioi-detonate-burst'],
+  tl_tam_gioi_detonate: ['combat/tl-tam-gioi-detonate-burst'],
   tl_auto_gold_jab: ['combat/tl-fist-van-tu-imprint'],
   tl_auto_gold_hook: ['combat/tl-fist-van-tu-imprint'],
   tl_auto_gold_shoulder: ['combat/tl-fist-phuc-ho-shoulder'],
   tl_fist_phuc_ho: ['combat/tl-fist-van-tu-imprint'],
   tl_phuc_ho_van_tu_hit: ['combat/tl-fist-van-tu-imprint'],
-  tl_dai_luc_palm_cone: ['combat/tl-dai-luc-sky-palm', 'combat/tl-dai-luc-ground-crater', 'combat/tl-palm-air-shockwave'],
-  tl_ban_nhuoc_palm_wave: [
-    'combat/tl-dai-luc-sky-palm', 'combat/tl-dai-luc-ground-crater', 'combat/tl-sky-buddha-crater', 'combat/tl-palm-air-shockwave',
-  ],
-  tl_ban_nhuoc_sky_palm_drop: ['combat/tl-dai-luc-sky-palm', 'combat/tl-dai-luc-ground-crater', 'combat/tl-palm-air-shockwave'],
-  tl_ban_nhuoc_3rd_sky_palm: ['combat/tl-dai-luc-sky-palm', 'combat/tl-sky-buddha-crater', 'combat/tl-palm-air-shockwave'],
+  tl_dai_luc_palm_cone: ['combat/tl-dai-luc-sky-palm', 'combat/tl-palm-air-shockwave'],
+  tl_ban_nhuoc_palm_wave: ['combat/tl-dai-luc-sky-palm', 'combat/tl-palm-air-shockwave'],
+  tl_ban_nhuoc_sky_palm_drop: ['combat/tl-dai-luc-sky-palm', 'combat/tl-palm-air-shockwave'],
+  tl_ban_nhuoc_3rd_sky_palm: ['combat/tl-dai-luc-sky-palm', 'combat/tl-palm-air-shockwave'],
   vd_auto_dinh_giang_1: ['combat/tl-staff-vi-da', 'combat/tl-staff-vi-da-hit'],
   vd_auto_dinh_giang_2: ['combat/tl-staff-vi-da', 'combat/tl-staff-vi-da-hit'],
   vd_auto_dinh_giang_3: ['combat/tl-staff-vi-da', 'combat/tl-staff-vi-da-hit'],
@@ -355,13 +353,13 @@ export class Ws3dVfxThieuLamController {
     ctx.onImpulse(16, 2.0)
   }
 
-  // 3) Vi Da Tao Duong: upright Co Long wp4002a_staff.glb vertical downward smash anchored cleanly above ground
+  // 3) Vi Da Tao Duong: upright Co Long wp4002a_staff.glb vertical downward smash stamping ferrule directly onto ground ring
   private spawnViDaVerticalSlam(evt: SkillVfxEvent, ctx: ShaolinVfxDispatchContext): void {
     const { showSkill, showImpact } = resolvePreviewFlags(evt)
     const asScale = this.resolveAsScale(evt)
     if (showSkill) {
       this.flipbookPool.spawn({
-        fxId: 'combat/tl-staff-vi-da', wx: ctx.endWx, wy: ctx.endY + 1.84, wz: ctx.endWz,
+        fxId: 'combat/tl-staff-vi-da', wx: ctx.endWx, wy: ctx.endY + 1.822, wz: ctx.endWz,
         widthM: 2.35, heightM: 3.48, delaySec: 0, ttlSec: 0.5 / asScale,
         flipX: false, orientation: 'billboard', opacity: 1, hdr: 0.96, renderOrder: 22,
       })
@@ -534,8 +532,6 @@ export class Ws3dVfxThieuLamController {
     const { showImpact } = resolvePreviewFlags(evt)
     if (!showImpact) return
     const asScale = this.resolveAsScale(evt)
-    const diamM = Math.max(3.45, Math.min(4.15, ctx.radiusM * 2.15))
-    this.spawnGroundRing('combat/tl-tam-gioi-detonate-ring', ctx.endWx, ctx.endY, ctx.endWz, diamM, 0.58 / asScale, evt.rotationRad, 0.085, 0.96, ctx.groundHeightFn)
     this.flipbookPool.spawn({
       fxId: 'combat/tl-tam-gioi-detonate-burst', wx: ctx.endWx, wy: ctx.endY + 1.15, wz: ctx.endWz,
       widthM: 3.70, heightM: 3.30, delaySec: 0.02 / asScale, ttlSec: 0.62 / asScale, flipX: (this.castSeed++ & 1) === 1,

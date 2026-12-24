@@ -70,6 +70,12 @@ const frameUrl = computed(() => wuxiaControlUrl(`skill-node-${props.frameKind}-v
 const iconFitStyle = computed(() => ({ '--i-size': `${NODE_ICON_FIT[props.frameKind]}%` }))
 const grooveR = computed(() => NODE_GROOVE_R[props.frameKind] ?? 33.3)
 const isSelfFramedSeal = computed(() => props.iconUrl.includes('/wuxia-seals/'))
+const isMedallion = computed(
+  () =>
+    props.iconUrl.includes('/wuxia-skills/skill_') ||
+    props.iconUrl.includes('/icons/passives/') ||
+    props.iconUrl.includes('/icons/nodes/'),
+)
 
 function onEnter(event: MouseEvent | FocusEvent): void {
   showTooltip(event.currentTarget as HTMLElement, {
@@ -103,7 +109,12 @@ function onEnter(event: MouseEvent | FocusEvent): void {
     @blur="hideTooltip"
   >
     <span class="skill-node-disc" :style="iconFitStyle">
-      <img class="skill-node-icon" :class="{ 'is-seal': isSelfFramedSeal }" :src="iconUrl" :alt="label" />
+      <img
+        class="skill-node-icon"
+        :class="{ 'is-seal': isSelfFramedSeal, 'is-medallion': isMedallion }"
+        :src="iconUrl"
+        :alt="label"
+      />
       <img class="skill-node-frame" :src="frameUrl" alt="" />
 
       <svg v-if="selected" class="skill-node-streak" viewBox="0 0 100 100" aria-hidden="true">
@@ -157,6 +168,7 @@ function onEnter(event: MouseEvent | FocusEvent): void {
 .skill-node-disc::before { content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: var(--i-size, 66%); height: var(--i-size, 66%); border-radius: 50%; background: #1c231e; z-index: 0; }
 .skill-node-icon { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: var(--i-size, 66%); height: var(--i-size, 66%); padding: 7%; box-sizing: border-box; object-fit: contain; z-index: 0; transition: transform 150ms ease, filter 150ms ease, opacity 150ms ease; }
 .skill-node-icon.is-seal { padding: 0; transform: translate(-50%, -50%) scale(1.16); clip-path: circle(41% at 50% 50%); }
+.skill-node-icon.is-medallion { padding: 4%; object-fit: contain; transform: translate(-50%, -50%) scale(1.06); clip-path: circle(49% at 50% 50%); }
 .skill-node-frame { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; z-index: 1; transition: filter 150ms ease, transform 150ms ease; filter: drop-shadow(0 3px 3px rgba(24, 16, 6, 0.55)); }
 .skill-node-streak { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; animation: node-streak-spin 1.5s linear infinite; }
 .skill-node-streak circle { fill: none; stroke-linecap: round; }
@@ -186,10 +198,12 @@ function onEnter(event: MouseEvent | FocusEvent): void {
 .skill-node--locked .skill-node-frame { filter: saturate(0.2) brightness(0.52); }
 .skill-node:not(.skill-node--locked):hover .skill-node-icon { transform: translate(-50%, -50%) scale(1.08); }
 .skill-node:not(.skill-node--locked):hover .skill-node-icon.is-seal { transform: translate(-50%, -50%) scale(1.22); }
+.skill-node:not(.skill-node--locked):hover .skill-node-icon.is-medallion { transform: translate(-50%, -50%) scale(1.11); }
 .skill-node:not(.skill-node--locked):hover .skill-node-frame { filter: brightness(1.3) drop-shadow(0 0 5px #ffd17a) drop-shadow(0 0 8px #d4983d70); }
 .skill-node--available:hover .skill-node-icon { filter: grayscale(0.3) brightness(0.95); opacity: 0.92; }
 .skill-node:not(.skill-node--locked):active .skill-node-icon { transform: translate(-50%, -50%) scale(0.94); }
 .skill-node:not(.skill-node--locked):active .skill-node-icon.is-seal { transform: translate(-50%, -50%) scale(1.08); }
+.skill-node:not(.skill-node--locked):active .skill-node-icon.is-medallion { transform: translate(-50%, -50%) scale(0.96); }
 .skill-node:focus-visible { outline: 2px solid #eab94f; outline-offset: 4px; border-radius: 6px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 @media (prefers-reduced-motion: reduce) {

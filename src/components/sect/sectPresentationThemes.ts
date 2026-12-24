@@ -3,6 +3,8 @@
 
 import type { PianxiangId } from '@/core/pianxiang/pianxiang'
 import type { WeaponMasteryKey } from '@/core/stats/CompactRealmCaps'
+import { STATIC_V3_MARTIAL_SKILLS_BY_ID, type V3MartialSkillEntry } from '@/data/xinfa/v3MartialSkillsCatalog'
+import { XINFA_SCROLLS_BY_ID } from '@/data/xinfa/xinfaCatalogV3'
 
 export type SectLayoutMode =
   | 'altar_symmetrical'
@@ -162,7 +164,7 @@ const SECT_THEMES: Readonly<Record<string, SectPresentationTheme>> = {
     hqZoneId: 'sect_vo_dang',
     envoyNpcId: 'npc_vo_dang_truong_mon',
     envoyNameKey: 'npc.vo_dang_truong_mon.name',
-    weapons: ['kiem', 'quyen'],
+    weapons: ['kiem', 'quyen', 'amkhi'],
     backdropImageUrl: '/assets/ui/sect/vo-dang-silhouette-bg.webp',
     sanctumBackdropImageUrl: '/assets/ui/sect/vo-dang-silhouette-bg.webp',
     backdropMotion: 'drifting_mist',
@@ -393,9 +395,61 @@ const STARTER_KIT_BOOK_SCROLL_ID_BY_BOX: Readonly<Record<string, string>> = {
   shaolin_nhien_moc_tu_bi: 'bk_tl_phuc_ma_dao',
   wudang_thai_cuc_vo_chieu: 'bk_vd_than_mon_thap_tam_kiem',
   wudang_luong_nghi_hoa_kinh: 'bk_vd_mien_chuong',
-  wudang_chan_vo_that_tiet: 'bk_vd_chan_vo_that_tiet_kiem',
+  wudang_chan_vo_that_tiet: 'bk_vd_huyen_hu_diem_huyet',
 }
 
 export function resolveSectStarterKitScrollId(boxId: string): string | null {
   return STARTER_KIT_BOOK_SCROLL_ID_BY_BOX[boxId] ?? null
+}
+
+export function resolveSectStarterKitWeaponBranch(boxId: string | null | undefined): WeaponMasteryKey | null {
+  if (!boxId) return null
+  const scrollId = resolveSectStarterKitScrollId(boxId)
+  const scroll = scrollId ? XINFA_SCROLLS_BY_ID.get(scrollId) : undefined
+  const skillNode = scroll?.nodes.find((n) => n.type === 1 && n.skillWeaponLock && n.skillWeaponLock !== 'any')
+  return (skillNode?.skillWeaponLock as WeaponMasteryKey | undefined) ?? null
+}
+
+export type SectMartialBranchKey = WeaponMasteryKey | 'than_phap'
+
+export interface SectMartialWeaponPath {
+  readonly branchKey: SectMartialBranchKey
+  readonly weaponKey: WeaponMasteryKey | null
+  readonly skills: readonly V3MartialSkillEntry[]
+}
+
+const TIER_SORT_WEIGHT: Readonly<Record<string, number>> = {
+  vo: 1,
+  tuyet: 2,
+  tran: 3,
+  than: 4,
+}
+
+export function buildSectMartialWeaponPaths(sectId: string | null | undefined): readonly SectMartialWeaponPath[] {
+  if (!sectId) return []
+  const theme = getSectPresentationTheme(sectId)
+  const grouped = new Map<SectMartialBranchKey, V3MartialSkillEntry[]>()
+  for (const wp of theme.weapons) {
+    grouped.set(wp, [])
+  }
+  for (const entry of STATIC_V3_MARTIAL_SKILLS_BY_ID.values()) {
+    if (entry.sectExclusiveAffiliation !== sectId) continue
+    const firstWp = entry.requiredWeaponTypes[0]
+    const key: SectMartialBranchKey =
+      entry.slotRole === 'slot3' || !firstWp || firstWp === 'any' ? 'than_phap' : firstWp
+    const bucket = grouped.get(key) ?? []
+    bucket.push(entry)
+    grouped.set(key, bucket)
+  }
+  const paths: SectMartialWeaponPath[] = []
+  for (const [branchKey, list] of grouped.entries()) {
+    if (list.length === 0) continue
+    list.sort((a, b) => (TIER_SORT_WEIGHT[a.skillTier ?? 'vo'] ?? 9) - (TIER_SORT_WEIGHT[b.skillTier ?? 'vo'] ?? 9))
+    paths.push({
+      branchKey,
+      weaponKey: branchKey === 'than_phap' ? null : branchKey,
+      skills: list,
+    })
+  }
+  return paths
 }

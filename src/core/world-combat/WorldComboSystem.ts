@@ -75,6 +75,18 @@ function resolveBaseStageCadenceSec(
     : resolveEffectiveCooldownSec(skill.cooldownSec, cooldownReductionPercent)
 }
 
+function countUnlockedStagesByAttackSpeed(
+  stages: readonly SkillStageDeliverySpec[],
+  attackSpeedScale: number,
+): number {
+  let unlocked = 0
+  for (const st of stages) {
+    if (st.minAttackSpeed !== undefined && attackSpeedScale + 1e-6 < st.minAttackSpeed) break
+    unlocked += 1
+  }
+  return Math.max(1, unlocked)
+}
+
 function resolveChainedStartOffsetSec(stage: SkillStageDeliverySpec, canDirectChain: boolean): number {
   if (!canDirectChain || stage.chainStartFrame === undefined || stage.chainStartFrame >= stage.animFrames) {
     return 0
@@ -221,29 +233,32 @@ export class WorldComboSystem {
   }): ComboCastResolution {
     const { skill, slotId, weaponKey, cooldownReductionPercent, targetId } = input
     const rand = input.random ?? Math.random
-    // Scale playback & cadence strictly for [Auto] skills; keep [Than Phap], [Q], and non-auto at 1.0x.
-    const animTimeScale = slotId === 'auto' ? clampAttackSpeedScale(input.attackSpeed) : 1
+    // Scale playback & cadence strictly for [Auto] skills; stages with fixedTiming convert Attack Speed into stage unlocks!
+    const rawAttackSpeed = slotId === 'auto' ? clampAttackSpeedScale(input.attackSpeed) : 1
     const isMultiHit = skill.comboExecutionMode === 'multi_hit_sequence' && skill.stages.length > 1
+    const unlockedCount = isMultiHit ? skill.stages.length : countUnlockedStagesByAttackSpeed(skill.stages, rawAttackSpeed)
     const supportsSingleStageChain = skill.stages[0]?.chainStartFrame !== undefined
-    if (isMultiHit || (skill.stages.length <= 1 && !supportsSingleStageChain)) {
+    if (isMultiHit || (unlockedCount <= 1 && !supportsSingleStageChain)) {
       const stage = this.resolveStageVariant(skill.skillId, skill.stages[0]!, rand)
+      const effScale = stage.fixedTiming ? 1 : rawAttackSpeed
       return {
         stageIndex: 0,
         stage,
         comboEntryMode: 'from_stance',
         animStartOffsetSec: 0,
-        attackPoseDurationSec: resolveNaturalDurationSec(stage, animTimeScale),
-        cooldownSec: resolveBaseStageCadenceSec(skill, slotId, weaponKey, stage, cooldownReductionPercent, animTimeScale),
-        animTimeScale,
+        attackPoseDurationSec: resolveNaturalDurationSec(stage, effScale),
+        cooldownSec: resolveBaseStageCadenceSec(skill, slotId, weaponKey, stage, cooldownReductionPercent, effScale),
+        animTimeScale: effScale,
         isFinisher: false,
       }
     }
 
     const existing = this.tracks.get(skill.skillId)
     const stageIndex =
-      existing && existing.comboWindowRemainingSec > 0 ? existing.stageIndex % skill.stages.length : 0
+      existing && existing.comboWindowRemainingSec > 0 ? existing.stageIndex % unlockedCount : 0
     const rawStage = skill.stages[stageIndex] ?? skill.stages[0]!
     const stage = this.resolveStageVariant(skill.skillId, rawStage, rand)
+    const animTimeScale = stage.fixedTiming ? 1 : rawAttackSpeed
     const sameTarget = Boolean(existing?.lastTargetId && targetId && existing.lastTargetId === targetId)
     const canDirectChain =
       stage.chainStartFrame !== undefined &&
@@ -255,7 +270,7 @@ export class WorldComboSystem {
     const remainingAnimSec = Math.max(0.22, resolveNaturalDurationSec(stage, animTimeScale) - animStartOffsetSec / animTimeScale)
     const baseCadenceSec = resolveBaseStageCadenceSec(skill, slotId, weaponKey, stage, cooldownReductionPercent, animTimeScale)
     const isFinisherStage =
-      stageIndex >= skill.stages.length - 1 &&
+      stageIndex >= unlockedCount - 1 &&
       (stage.chainFollowThroughFrame === undefined || (skill.comboCycleCooldownSec ?? 0) > 0)
 
     if (isFinisherStage) {
@@ -273,7 +288,7 @@ export class WorldComboSystem {
     const directChainSec = Math.max(stepCooldownSec + DIRECT_CHAIN_GRACE_SEC, followThroughSec + DIRECT_CHAIN_GRACE_SEC)
 
     this.tracks.set(skill.skillId, {
-      stageIndex: (stageIndex + 1) % skill.stages.length,
+      stageIndex: (stageIndex + 1) % unlockedCount,
       lastTargetId: targetId,
       comboWindowRemainingSec: comboWindowSec,
       directChainRemainingSec: directChainSec,

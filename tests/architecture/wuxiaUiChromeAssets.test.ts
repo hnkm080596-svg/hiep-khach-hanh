@@ -6,14 +6,19 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import chromeManifest from '@/ui/wuxia-chrome.json'
 import {
+  CANONICAL_BESPOKE_PASSIVE_IDS,
+  CANONICAL_BESPOKE_SKILL_IDS,
   CANONICAL_XINFA_BOOK_SCROLL_IDS,
   HUD_V3_MANIFEST,
   WUXIA_VO_HOC_SEAL,
   wuxiaHudV3Url,
   wuxiaLucCanSealUrl,
+  wuxiaPassiveIconUrl,
   wuxiaSealIconUrl,
   wuxiaSealStateIconUrl,
+  wuxiaSkillIconUrl,
   wuxiaSkillTagUrl,
+  wuxiaTalentNodeIconUrl,
 } from '@/ui/wuxiaChrome'
 import { WUXIA_UI_TOKENS, wuxiaVar, type WuxiaTokenKey } from '@/ui/wuxiaTokens'
 import { HEART_METHOD_AURA_SPECS } from '@/game/ws3d/ws3dHeartMethodAuraSpecs'
@@ -248,7 +253,7 @@ describe('wuxia UI foundation disk assets', () => {
       expect(buf[25], `Expected RGBA color type (6) for tag-${tag.id}.png`).toBe(6)
     }
 
-    expect(CANONICAL_XINFA_BOOK_SCROLL_IDS.size).toBe(42)
+    expect(CANONICAL_XINFA_BOOK_SCROLL_IDS.size).toBe(45)
     if (hasBinaries) {
       const booksDir = path.join(PROJECT_ROOT, 'public/assets/ui/wuxia-ui/xinfa/books')
       const actualBookFiles = fs
@@ -430,6 +435,59 @@ describe('wuxia UI foundation disk assets', () => {
       expect(bar.widthPct).toBeGreaterThan(0)
       expect(bar.heightPct).toBeGreaterThan(0)
       expect(bar.readoutLeftPct).toBeGreaterThan(bar.leftPct + bar.widthPct)
+    }
+  })
+
+  it('ensures all 90 bespoke painterly skill, passive, and talent node 256x256 RGBA PNGs exist on disk', () => {
+    const hasBinaries = hasSyncedBinaryAssets()
+    const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+    const stripQuery = (url: string): string => url.split('?')[0] ?? url
+    const nodeKeys = [
+      'node_mastery_quyen',
+      'node_mastery_kiem',
+      'node_mastery_dao',
+      'node_mastery_con',
+      'node_mastery_amkhi',
+      'node_mastery_amluat',
+      'node_guard_ward',
+      'node_mp_regen',
+      'node_vital_blood_bone',
+      'node_inner_meridian_mind',
+      'node_px_gang_body',
+      'node_px_gang_qi',
+      'node_px_rou_flow',
+      'node_px_rou_dan',
+      'node_px_yang_flame',
+      'node_px_yang_spirit',
+      'node_px_yin_moon',
+      'node_px_yin_tide',
+      'node_px_du_venom',
+      'node_px_du_miasma',
+    ] as const
+
+    expect(CANONICAL_BESPOKE_SKILL_IDS.size).toBe(36)
+    expect(CANONICAL_BESPOKE_PASSIVE_IDS.size).toBe(34)
+    expect(nodeKeys.length).toBe(20)
+
+    const allUrls = [
+      ...[...CANONICAL_BESPOKE_SKILL_IDS].map((id) => wuxiaSkillIconUrl(`skill_${id}`)),
+      ...[...CANONICAL_BESPOKE_PASSIVE_IDS].map((id) => wuxiaPassiveIconUrl(id)),
+      ...nodeKeys.map((key) => wuxiaTalentNodeIconUrl(key)),
+    ]
+    expect(allUrls).toHaveLength(90)
+    if (!hasBinaries) return
+
+    for (const url of allUrls) {
+      expect(url).toMatch(/\?v=\d+$/)
+      const rel = stripQuery(url).replace(/^\/+/, '')
+      const abs = path.join(PROJECT_ROOT, 'public', rel)
+      expect(fs.existsSync(abs), `Missing bespoke icon: ${rel}`).toBe(true)
+      const buf = fs.readFileSync(abs)
+      expect(buf.subarray(0, 8).equals(pngSignature), `Invalid PNG signature: ${rel}`).toBe(true)
+      expect(buf.readUInt32BE(16), `Expected 256px width for ${rel}`).toBe(256)
+      expect(buf.readUInt32BE(20), `Expected 256px height for ${rel}`).toBe(256)
+      expect(buf[25], `Expected RGBA color type (6) for ${rel}`).toBe(6)
+      expect(buf.length, `Icon unexpectedly small (<40KB): ${rel}`).toBeGreaterThan(40_000)
     }
   })
 })

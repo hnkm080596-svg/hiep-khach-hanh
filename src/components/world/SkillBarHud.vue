@@ -4,6 +4,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import WuxiaRichText from '@/components/common/WuxiaRichText.vue'
 import { useStageDensity } from '@/composables/gameUiFrame'
+import { resolveEffectiveAutoCycleCadenceSec } from '@/core/combat/CombatTiming'
 import type { SkillSlotHudContract } from '@/core/combat/WeaponCastValidator'
 import type { ControlSchemeId, SkillSlotId } from '@/core/contracts/combat'
 import type { WorldSkillSlotHudState } from '@/core/contracts/worldRuntime'
@@ -181,9 +182,11 @@ const hoveredAutoCadenceSec = computed<string | null>(() => {
   const c = getSlotContract('auto')
   const sid = c?.skillId ?? hoveredSlot.value.skillId
   const entry = sid ? resolveV3MartialSkill(sid, HUD_SECT_REGISTRY) : undefined
-  const baseCadence = entry?.combatSkillDef?.stages?.[0]?.stageCadenceSec ?? 0.7
-  const safeAs = Number.isFinite(props.attackSpeed) && props.attackSpeed > 0.1 ? props.attackSpeed : 1
-  const eff = Math.max(0.22, baseCadence / safeAs)
+  const eff = resolveEffectiveAutoCycleCadenceSec(
+    entry?.combatSkillDef,
+    entry?.weaponQualification ?? 'sword',
+    props.attackSpeed,
+  )
   return eff.toFixed(2)
 })
 

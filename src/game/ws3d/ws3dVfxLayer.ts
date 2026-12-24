@@ -416,7 +416,7 @@ export class Ws3dVfxLayer {
     if (this.thieuLamVfx.getActiveCount() + this.thieuLamVfx.getActiveProjectileCount() > 0) {
       this.thieuLamVfx.update(dt, yawAngle, this.lastHeroWx, this.lastHeroFootY, this.lastHeroWz, options.playerActiveAnimClip)
     } else this.thieuLamVfx.syncCameraYaw(yawAngle)
-    if (this.voDangPixelVfx.getActiveCount() + this.voDangPixelVfx.getActiveProjectileCount() > 0) this.voDangPixelVfx.update(dt, yawAngle); else this.voDangPixelVfx.syncCameraYaw(yawAngle)
+    if (this.voDangPixelVfx.getActiveCount() + this.voDangPixelVfx.getActiveProjectileCount() > 0) this.voDangPixelVfx.update(dt, yawAngle, this.lastHeroWx, this.lastHeroFootY, this.lastHeroWz); else this.voDangPixelVfx.syncCameraYaw(yawAngle)
     this.overheadWeaponVfx.update(dt, this.lastHeroWx, this.lastHeroFootY, this.lastHeroWz, yawAngle)
     this.legacy.update({
       dt, heroWx: this.lastHeroWx, heroY: this.lastHeroY, heroWz: this.lastHeroWz, yawAngle, alive,

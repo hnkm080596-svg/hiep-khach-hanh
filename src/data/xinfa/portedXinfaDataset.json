@@ -3380,8 +3380,8 @@
           "id": "tl_tam_gioi_quy_thien",
           "nameVi": "Tam Giới Quy Thiền",
           "nameEn": "Three Realms Return to Chan",
-          "descVi": "Trảm Phật hỏa xuyên 18% giáp kèm quạt 3 luồng đao hỏa 40°; mỗi 3 tầng Tam Giới Tịnh Viêm bùng nổ hỏa diện rộng và giải 1 buff địch.",
-          "descEn": "Ignites a Chan-flame cleave (18% Armor Pierce) and a 3-wave 40-deg flame fan; every 3rd stack detonates AoE fire and dispels 1 enemy buff.",
+          "descVi": "Vung đao giáng Tam Giới Hỏa Đao chém rách mặt đất rồi kích phát Lục Đạo Luân Hồi Hỏa Trận xuyên 18% giáp; mỗi khi tích đủ 3 tầng Tam Giới Tịnh Viêm trên mục tiêu sẽ bùng nổ vòng lửa diện rộng (+65% uy lực) và hóa giải 1 trạng thái cường hóa của địch.",
+          "descEn": "Cleaves the ground with a Three-Realms Flame Saber strike followed by a delayed Six-Paths Lotus eruption (18% Armor Pierce); every 3rd Tam Gioi Tinh Viem stack detonates a sweeping flame ring (+65% power) and dispels 1 enemy boon.",
           "slotType": "basic",
           "skillTier": "tran",
           "isParrySkill": false,
@@ -5030,6 +5030,381 @@
             "internal",
             "melee",
             "arc",
+            "wudang",
+            "tier_tran"
+          ]
+        }
+      ],
+      "passives": []
+    },
+    {
+      "id": "bk_vd_huyen_hu_diem_huyet",
+      "manualCategory": "martial_skill",
+      "nameVi": "Huyền Hư Điểm Huyệt",
+      "nameEn": "Mystic Void Acupoint Brush",
+      "sourceGame": "HiepKhachHanh Bi Kip Vo Hoc v3.4",
+      "sectId": "sect_vo_dang",
+      "tier": 2,
+      "primaryPianxiang": "rou",
+      "chuThienPerSec": 0,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "bkvdhhdh_root",
+          "nameVi": "Huyền Hư Điểm Huyệt · Nhập Môn",
+          "nameEn": "Mystic Void Acupoint Entry",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "amkhi": 2,
+            "shenFa": 1
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 45
+        },
+        {
+          "id": "bkvdhhdh_skill",
+          "nameVi": "Huyền Hư Điểm Huyệt · Chiêu Thức",
+          "nameEn": "Mystic Void Acupoint Form",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bkvdhhdh_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 75,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": "vd_huyen_hu_diem_huyet",
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 185
+        },
+        {
+          "id": "bkvdhhdh_tinh_luyen",
+          "nameVi": "Huyền Hư Điểm Huyệt · Tinh Luyện",
+          "nameEn": "Mystic Void Acupoint Refinement",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bkvdhhdh_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 60,
+          "flatStats": {
+            "amkhi": 2,
+            "neiLi": 1
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 125,
+          "y": 315
+        },
+        {
+          "id": "bkvdhhdh_van_kinh",
+          "nameVi": "Huyền Hư Điểm Huyệt · Vận Kình",
+          "nameEn": "Mystic Void Acupoint Force",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bkvdhhdh_skill"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 68,
+          "flatStats": {
+            "neiLi": 2,
+            "maxMp": 12
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 395,
+          "y": 315
+        }
+      ],
+      "skills": [
+        {
+          "id": "vd_huyen_hu_diem_huyet",
+          "nameVi": "Huyền Hư Điểm Huyệt",
+          "nameEn": "Mystic Void Acupoint Brush",
+          "descVi": "Song bút vạch hai nét thủy mặc đan chéo điểm huyệt (xuyên 12% giáp), hồi 1.5% nội lực tối đa và gây Trệ Mạch giảm 18% tốc chạy, 15% tốc đánh trong 2.5 giây.",
+          "descEn": "Twin dry-brush ink strokes pierce 12% Armor, restore 1.5% MaxMP, and inflict Meridian Stasis (-18% Move Speed, -15% Attack Speed for 2.5s).",
+          "slotType": "basic",
+          "skillTier": "vo",
+          "isParrySkill": false,
+          "hasIntrinsicParry": false,
+          "parryMpCost": 0,
+          "weaponType": "amkhi",
+          "requiredWeaponTypes": [
+            "amkhi"
+          ],
+          "pianxiang": "rou",
+          "weiLi": 96,
+          "mpCost": 7,
+          "cooldownSec": 0,
+          "damageMultiplier": 1.42,
+          "armorPierceFraction": 0.12,
+          "tags": [
+            "internal",
+            "melee",
+            "arc",
+            "wudang",
+            "tier_vo"
+          ]
+        }
+      ],
+      "passives": []
+    },
+    {
+      "id": "bk_vd_ngan_cau_thiet_hoach",
+      "manualCategory": "martial_skill",
+      "nameVi": "Ngân Câu Thiết Hoạch",
+      "nameEn": "Silver Hook Iron Stroke",
+      "sourceGame": "HiepKhachHanh Bi Kip Vo Hoc v3.4",
+      "sectId": "sect_vo_dang",
+      "tier": 3,
+      "primaryPianxiang": "yang",
+      "chuThienPerSec": 0,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "bkvdncth_root",
+          "nameVi": "Ngân Câu Thiết Hoạch · Nhập Môn",
+          "nameEn": "Silver Hook Iron Stroke Entry",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "amkhi": 2,
+            "shenFa": 1
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 45
+        },
+        {
+          "id": "bkvdncth_skill",
+          "nameVi": "Ngân Câu Thiết Hoạch · Chiêu Thức",
+          "nameEn": "Silver Hook Iron Stroke Form",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bkvdncth_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 115,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": "vd_ngan_cau_thiet_hoach",
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 185
+        },
+        {
+          "id": "bkvdncth_tinh_luyen",
+          "nameVi": "Ngân Câu Thiết Hoạch · Tinh Luyện",
+          "nameEn": "Silver Hook Iron Stroke Refinement",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bkvdncth_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 92,
+          "flatStats": {
+            "amkhi": 3,
+            "shenFa": 2
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 125,
+          "y": 315
+        },
+        {
+          "id": "bkvdncth_van_kinh",
+          "nameVi": "Ngân Câu Thiết Hoạch · Vận Kình",
+          "nameEn": "Silver Hook Iron Stroke Force",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bkvdncth_skill"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 103,
+          "flatStats": {
+            "neiLi": 2,
+            "maxMp": 15
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 395,
+          "y": 315
+        }
+      ],
+      "skills": [
+        {
+          "id": "vd_ngan_cau_thiet_hoach",
+          "nameVi": "Ngân Câu Thiết Hoạch",
+          "nameEn": "Silver Hook Iron Stroke",
+          "descVi": "Vung bút họa đại tự thư pháp trên không rồi chấn nổ thành lưỡi mực (mở khóa tối đa 6 chữ theo Tốc Độ Đánh, xuyên 15% giáp, giảm 20% tốc đánh địch, phá 5% giáp mỗi tầng); đủ 3 tầng Thiết Hoạch Ấn đóng triện nổ lan (+52% uy lực) và xóa 1 bùa lợi địch.",
+          "descEn": "Draws a live calligraphy character in mid-air that shatters into ink blades (unlocks up to 6 characters via Attack Speed, 15% Armor Pierce, -20% enemy Attack Speed, 5% Armor Shred/stack); every 3rd Thiet Hoach Seal detonates in an AoE (+52% power) and dispels 1 buff.",
+          "slotType": "basic",
+          "skillTier": "tuyet",
+          "isParrySkill": false,
+          "hasIntrinsicParry": false,
+          "parryMpCost": 0,
+          "weaponType": "amkhi",
+          "requiredWeaponTypes": [
+            "amkhi"
+          ],
+          "pianxiang": "yang",
+          "weiLi": 152,
+          "mpCost": 13,
+          "cooldownSec": 0,
+          "damageMultiplier": 1.88,
+          "armorPierceFraction": 0.15,
+          "tags": [
+            "internal",
+            "ranged",
+            "projectile",
+            "wudang",
+            "tier_tuyet"
+          ]
+        }
+      ],
+      "passives": []
+    },
+    {
+      "id": "bk_vd_y_thien_do_long_cong",
+      "manualCategory": "martial_skill",
+      "nameVi": "Ỷ Thiên Đồ Long Công",
+      "nameEn": "Heaven Sword Dragon Saber Calligraphy",
+      "sourceGame": "HiepKhachHanh Bi Kip Vo Hoc v3.4",
+      "sectId": "sect_vo_dang",
+      "tier": 5,
+      "primaryPianxiang": "rou",
+      "chuThienPerSec": 0,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "bkvdytdl_root",
+          "nameVi": "Ỷ Thiên Đồ Long Công · Nhập Môn",
+          "nameEn": "Heaven Dragon Calligraphy Entry",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "amkhi": 3,
+            "neiLi": 2
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 45
+        },
+        {
+          "id": "bkvdytdl_skill",
+          "nameVi": "Ỷ Thiên Đồ Long Công · Chiêu Thức",
+          "nameEn": "Heaven Dragon Calligraphy Form",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bkvdytdl_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 185,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": "vo_dang_y_thien_do_long_cong",
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 185
+        },
+        {
+          "id": "bkvdytdl_tinh_luyen",
+          "nameVi": "Ỷ Thiên Đồ Long Công · Tinh Luyện",
+          "nameEn": "Heaven Dragon Calligraphy Refinement",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bkvdytdl_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 150,
+          "flatStats": {
+            "amkhi": 4,
+            "shenFa": 3
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 125,
+          "y": 315
+        },
+        {
+          "id": "bkvdytdl_van_kinh",
+          "nameVi": "Ỷ Thiên Đồ Long Công · Vận Kình",
+          "nameEn": "Heaven Dragon Calligraphy Force",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "bkvdytdl_skill"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 165,
+          "flatStats": {
+            "neiLi": 4,
+            "maxMp": 25
+          },
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 395,
+          "y": 315
+        }
+      ],
+      "skills": [
+        {
+          "id": "vo_dang_y_thien_do_long_cong",
+          "nameVi": "Ỷ Thiên Đồ Long Công",
+          "nameEn": "Heaven Sword Dragon Saber Calligraphy",
+          "descVi": "Xoáy 24 chữ thư pháp quanh thân, điểm 4 chữ Ỷ Thiên Đồ Long xuống khung ấn rồi giáng Đại Ấn Ngọc Hoàng Kim từ trời trấn đỏ toàn trận (xuyên 20% giáp, +12% bạo kích, giảm 20% tốc chạy, phá 6% giáp mỗi tầng); mỗi chiêu thứ 3 giáng Đại Ấn cực đại rộng hơn và tăng mạnh Phá Thế.",
+          "descEn": "Swirls 24 calligraphy characters around the caster, drops 4 Heaven-Dragon glyphs into a ground seal frame, then slams a giant 3D Jade-Gold Imperial Seal from the sky (20% Armor Pierce, +12% Crit, -20% Move Speed, 6% Armor Shred/stack); every 3rd cast slams an expanded Great Seal with heavy Break Damage.",
+          "slotType": "basic",
+          "skillTier": "tran",
+          "isParrySkill": false,
+          "hasIntrinsicParry": false,
+          "parryMpCost": 0,
+          "weaponType": "amkhi",
+          "requiredWeaponTypes": [
+            "amkhi"
+          ],
+          "pianxiang": "rou",
+          "weiLi": 228,
+          "mpCost": 21,
+          "cooldownSec": 0,
+          "damageMultiplier": 2.38,
+          "armorPierceFraction": 0.2,
+          "tags": [
+            "internal",
+            "ranged",
+            "projectile",
             "wudang",
             "tier_tran"
           ]

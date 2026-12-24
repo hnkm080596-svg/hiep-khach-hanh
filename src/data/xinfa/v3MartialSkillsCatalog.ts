@@ -1,6 +1,6 @@
 // Unified V3.4 Martial Arts Skill Catalog hydrated strictly from:
 // 1. The 6 Origin-exclusive non-Xinfa basic skills (cast-count leveled 100/300/900/2700 -> Cao Cap)
-// 2. Martial Skill DAG tree skills from portedXinfaDataset.json (27 Bi Kip Vo Hoc + 6 Basic = 33 active skills).
+// 2. Martial Skill DAG tree skills from portedXinfaDataset.json (30 Bi Kip Vo Hoc + 6 Basic = 36 active skills).
 // Zero loose NPC teaching skills, zero Vo Mon kit skills, zero legacy combatBoxes.
 
 import type { CombatSkillDef, ElementOrPhysical, SkillSlotId } from '../../core/contracts/combat'

@@ -2,7 +2,8 @@
 // Mirrors the exact 9-step WuxiaDamagePipeline, repeatHitSpec / secondaryProjectileSpec stages,
 // zero-damage Than Phap mobility metrics, tied-max on-nature protection, and MP discount calculation.
 
-import { resolveV34SkillTierBonus } from '../../data/xinfa/v34SkillTierBonuses'
+import { V34_MARTIAL_SKILL_SPECS_BY_ID } from '../../data/xinfa/v34MartialSkillSpecs'
+import { resolveV34SkillTierBonus, type V34SkillTierBonus } from '../../data/xinfa/v34SkillTierBonuses'
 import type { CombatSkillDef, SkillStageDeliverySpec } from '../contracts/combat'
 import { DEFAULT_WORLD_PX_PER_METER } from '../foundation/spatial25d'
 import type { PianxiangId } from '../pianxiang/pianxiang'
@@ -13,6 +14,7 @@ import {
   getMartialSkillMasteryTier,
   type SkillSlotRole,
 } from '../xinfa/XinfaContracts'
+import { sliceUnlockedStagesByAttackSpeed } from './CombatTiming'
 import { computeEffectiveMpCost, isOffNaturePianxiang } from './WeaponCastValidator'
 import { qualificationToWeaponMasteryKey } from './weaponKeyBridge'
 import {
@@ -145,15 +147,24 @@ function collectStageMobility(
   combatDef: CombatSkillDef | null,
   cooldownSec: number,
   hasAnyDamagingHit: boolean,
+  tierBonus: V34SkillTierBonus | null,
+  mainScrollId?: string | null,
 ): SkillMobilityMetrics | null {
   if (!combatDef) return null
   const toggleSpec = combatDef.toggleStanceSpec
   if (toggleSpec) {
-    const palaceRadiusM = toggleSpec.palaceRadiusM
+    const baseRadius = toggleSpec.palaceRadiusM + (tierBonus?.palaceRadiusBonusM ?? 0)
+    const fusionMult =
+      mainScrollId && toggleSpec.fusionMainHeartScrollId === mainScrollId
+        ? (toggleSpec.fusionPalaceRadiusMultiplier ?? 1)
+        : 1
+    const palaceRadiusM = Number((baseRadius * fusionMult).toFixed(2))
+    const drainRed = Math.min(0.5, Math.max(0, tierBonus?.stanceDrainReductionFraction ?? 0))
+    const refundFrac = toggleSpec.dodgeRefundMaxMpFraction + (tierBonus?.dodgeRefundBonusFraction ?? 0)
     return {
       isPureMobility: !hasAnyDamagingHit,
       dashDistancePx: Math.round(palaceRadiusM * DEFAULT_WORLD_PX_PER_METER),
-      dashMeterDistance: Number(palaceRadiusM.toFixed(2)),
+      dashMeterDistance: palaceRadiusM,
       iFrameDurationSec: toggleSpec.microSidestepDurationSec,
       maxCharges: 1,
       chargeRechargeSec: null,
@@ -161,17 +172,19 @@ function collectStageMobility(
       isToggleStance: true,
       palaceRadiusM,
       activationMaxMpPct: Math.round(toggleSpec.activationMaxMpFraction * 100),
-      drainMaxMpPctPerSec: Math.round(toggleSpec.drainMaxMpFractionPerSec * 100),
-      dodgeRefundMaxMpPct: Math.round(toggleSpec.dodgeRefundMaxMpFraction * 100),
+      drainMaxMpPctPerSec: Number((toggleSpec.drainMaxMpFractionPerSec * (1 - drainRed) * 100).toFixed(2)),
+      dodgeRefundMaxMpPct: Number((refundFrac * 100).toFixed(2)),
     }
   }
-  let dashDistancePx = 0
-  let iFrameDurationSec = 0
+  let rawDashPx = 0
+  let rawIFrameSec = 0
   for (const st of combatDef.stages) {
-    dashDistancePx = Math.max(dashDistancePx, st.dashDistancePx ?? 0)
-    iFrameDurationSec = Math.max(iFrameDurationSec, st.iFrameDurationSec ?? 0)
+    rawDashPx = Math.max(rawDashPx, st.dashDistancePx ?? 0)
+    rawIFrameSec = Math.max(rawIFrameSec, st.iFrameDurationSec ?? 0)
   }
-  if (dashDistancePx <= 0 && iFrameDurationSec <= 0 && (combatDef.maxCharges ?? 0) <= 1) return null
+  if (rawDashPx <= 0 && rawIFrameSec <= 0 && (combatDef.maxCharges ?? 0) <= 1) return null
+  const dashDistancePx = rawDashPx > 0 ? Math.round(rawDashPx * (1 + (tierBonus?.dashDistanceBonusFraction ?? 0))) : 0
+  const iFrameDurationSec = rawIFrameSec > 0 ? Number((rawIFrameSec + (tierBonus?.iFrameBonusSec ?? 0)).toFixed(3)) : 0
   const chargeRechargeSec = combatDef.chargeRechargeSec ?? null
   return {
     isPureMobility: !hasAnyDamagingHit,
@@ -196,6 +209,8 @@ function createHitEvaluator(
   const { skill, attacker } = input
   const combatDef = skill.combatSkillDef
   const tierBonus = resolveV34SkillTierBonus(skill.skillId, skillLevel)
+  const caoCapPierce =
+    skillLevel >= 5 ? (V34_MARTIAL_SKILL_SPECS_BY_ID.get(skill.skillId)?.effects?.caoCap?.armorPierceBonus ?? 0) : 0
   const baseArmor = skill.armorPierceFraction ?? combatDef?.armorPierceFraction ?? 0
   return (rawRatio, stageArmor, rolls, flatScale = 1) => {
     if (rawRatio <= 0) return 0
@@ -213,7 +228,7 @@ function createHitEvaluator(
         skillNodeLevel: skillLevel,
         ...(skill.spellGroupId ? { spellGroupId: skill.spellGroupId } : {}),
         ...(skill.spellGroupIds?.length ? { spellGroupIds: skill.spellGroupIds } : {}),
-        extraArmorPenRate: baseArmor + stageArmor + (tierBonus?.extraArmorPierce ?? 0) + (input.extraArmorPenRate ?? 0),
+        extraArmorPenRate: baseArmor + stageArmor + caoCapPierce + (tierBonus?.extraArmorPierce ?? 0) + (input.extraArmorPenRate ?? 0),
         extraTotalDamagePct: (tierBonus?.extraDamagePct ?? 0) + (input.extraTotalDamagePct ?? 0),
         forceExchangePianxiang: Boolean(input.exchangePianxiangActive),
       },
@@ -456,9 +471,12 @@ function buildAllStageRows(
   skillId: string,
   combatDef: CombatSkillDef | null,
   evalHit: HitEvaluator,
+  attackSpeed: number,
 ): readonly EvaluatedStageRow[] {
-  const rawStages = combatDef?.stages ?? []
-  if (rawStages.length > 0) return rawStages.map((st) => evaluateSingleStagePreview(st, evalHit))
+  const unlockedStages = combatDef
+    ? sliceUnlockedStagesByAttackSpeed(combatDef.stages, attackSpeed, combatDef.comboExecutionMode)
+    : []
+  if (unlockedStages.length > 0) return unlockedStages.map((st) => evaluateSingleStagePreview(st, evalHit))
   const baseDmg = evalHit(1, 0, NEUTRAL_NON_CRIT_ROLLS, 1)
   const critDmg = evalHit(1, 0, GUARANTEED_CRIT_ROLLS, 1)
   return [{
@@ -522,7 +540,7 @@ export function previewSkillDamageFormula(input: SkillDamageFormulaPreviewInput)
     isOffNaturePianxiang(skillPianxiang, attacker.pianxiang, attacker.mainPianxiang)
   const weaponLock = resolvePreviewWeaponLock(skill)
   const evalHit = createHitEvaluator(input, defender, skillPianxiang, skillLevel, weaponLock)
-  const rows = buildAllStageRows(skill.skillId, combatDef, evalHit)
+  const rows = buildAllStageRows(skill.skillId, combatDef, evalHit, attacker.attackSpeed)
   const comboMode = combatDef?.comboExecutionMode ?? 'per_cast_cycle'
   const summary = summarizeStageRows(rows, comboMode)
   const isExternal = skill.damageType === 'external'
@@ -537,6 +555,8 @@ export function previewSkillDamageFormula(input: SkillDamageFormulaPreviewInput)
       )
 
   const tierBonus = resolveV34SkillTierBonus(skill.skillId, skillLevel)
+  const caoCapPierce =
+    skillLevel >= 5 ? (V34_MARTIAL_SKILL_SPECS_BY_ID.get(skill.skillId)?.effects?.caoCap?.armorPierceBonus ?? 0) : 0
   const baseDiscountedMp = computeEffectiveMpCost(skill.mpCost, attacker.mpCostReductionRate)
   const safeTalentMpMult =
     typeof input.talentMpMultiplier === 'number' &&
@@ -567,6 +587,7 @@ export function previewSkillDamageFormula(input: SkillDamageFormulaPreviewInput)
       0.75,
       attacker.armorPenRate +
         (skill.armorPierceFraction ?? combatDef?.armorPierceFraction ?? 0) +
+        caoCapPierce +
         (tierBonus?.extraArmorPierce ?? 0) +
         (input.extraArmorPenRate ?? 0),
     ),
@@ -580,6 +601,6 @@ export function previewSkillDamageFormula(input: SkillDamageFormulaPreviewInput)
     estimatedMinStageDamage: summary.estimatedMinStageDamage,
     estimatedMaxStageDamage: summary.estimatedMaxStageDamage,
     stages: summary.stages,
-    mobility: collectStageMobility(combatDef, skill.cooldownSec, summary.hasAnyDamagingHit),
+    mobility: collectStageMobility(combatDef, skill.cooldownSec, summary.hasAnyDamagingHit, tierBonus, input.mainScrollId),
   }
 }

@@ -1,6 +1,7 @@
 // Declarative v3.4 combat specs for all 7 Vo Dang manual skills (6 Auto + 1 Than Phap).
 
 import { makeStage, makeVfx3d, type V34MartialSkillSpec } from './v34SkillSpecTypes'
+import { V34_VO_DANG_CALLIGRAPHY_SKILL_SPECS } from './v34VoDangCalligraphySpecs'
 
 const THAN_MON_HIT_VFX = makeVfx3d({
   presetId: 'vd_sword_than_mon_hit',
@@ -619,4 +620,5 @@ export const V34_VO_DANG_SKILL_SPECS: readonly V34MartialSkillSpec[] = [
       agileChainCombo: { windowSec: 2.5, distanceBonusFraction: 0.25, mpCostMultiplier: 0.5 },
     },
   },
+  ...V34_VO_DANG_CALLIGRAPHY_SKILL_SPECS,
 ]

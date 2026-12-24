@@ -78,7 +78,7 @@ describe('Item #6: XINFA_BALANCE_CONFIG x5 Insight, x2 Time & decoupled Root Lv2
     expect(XINFA_BALANCE_CONFIG.durationMultiplierK).toBe(2)
     expect(XINFA_BALANCE_CONFIG.combatExpMultiplierK).toBe(1)
     expect(XINFA_BALANCE_CONFIG.nodeTypeInsightWeights).toEqual({ stat: 1.0, root: 1.5, skill: 2.0, passive: 2.5 })
-    expect(XINFA_SCROLL_CATALOG_V3).toHaveLength(42)
+    expect(XINFA_SCROLL_CATALOG_V3).toHaveLength(45)
 
     for (const scroll of XINFA_SCROLL_CATALOG_V3) {
       const root = scroll.nodes.find((n) => n.isRoot)!
@@ -117,7 +117,7 @@ describe('Item #6: XINFA_BALANCE_CONFIG x5 Insight, x2 Time & decoupled Root Lv2
 describe('Item #8: All 15 Heart Method Root 2s regen, in/OOC ticks & combat baseline disable', () => {
   it('assigns non-zero tailored Root 2s HP/MP regen to all 15 Heart Methods and 0 to all 27 Martial Skills', () => {
     expect(HEART_METHOD_SCROLLS_V3).toHaveLength(15)
-    expect(MARTIAL_SKILL_MANUALS_V3).toHaveLength(27)
+    expect(MARTIAL_SKILL_MANUALS_V3).toHaveLength(30)
 
     for (const hm of HEART_METHOD_SCROLLS_V3) {
       const root = hm.nodes.find((n) => n.isRoot)!

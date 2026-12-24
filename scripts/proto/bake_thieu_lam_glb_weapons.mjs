@@ -616,18 +616,18 @@ function bakeSaberPhucMaHit() {
   return { id: 'combat/tl-saber-phuc-ma-hit', name: 'Thieu Lam Phuc Ma Saber Hit', sheet: 'tl_saber_phuc_ma_hit.webp', w: W, h: H, frames, loop: false, pivot: [32, 32] }
 }
 
-// 3) tl_staff_vi_da (112x176, 8F): Upright vertical wp4002a_staff.glb slamming straight down with generous margin
+// 3) tl_staff_vi_da (112x176, 8F): Upright vertical wp4002a_staff.glb slamming straight down onto ground plane
 async function bakeStaffViDa(page) {
   const W = 112, H = 176
   const poses = [
-    { px: 0, py: -0.55, sx: 0.94, sy: 0.94, rotZ: 0, spinY: 0 },   // F0: condense high overhead (exact 0 deg vertical)
-    { px: 0, py: -0.72, sx: 0.98, sy: 0.98, rotZ: 0, spinY: 20 },  // F1: poised overhead charge
-    { px: 0, py: -1.38, sx: 1.04, sy: 1.06, rotZ: 0, spinY: 45 },  // F2: rapid vertical plunge
-    { px: 0, py: -2.08, sx: 1.06, sy: 1.04, rotZ: 0, spinY: 70 },  // F3: plunging into ground
-    { px: 0, py: -2.42, sx: 1.12, sy: 0.96, rotZ: 0, spinY: 90 },  // F4: ferrule ground stamp impact
-    { px: 0, py: -2.34, sx: 1.06, sy: 1.0, rotZ: 0, spinY: 100 },  // F5: heavy reverberation hold
-    { px: 0, py: -2.30, sx: 1.0, sy: 1.0, rotZ: 0, spinY: 108 },   // F6: dissolve start
-    { px: 0, py: -2.28, sx: 0.96, sy: 0.98, rotZ: 0, spinY: 115 }, // F7: Bayer fade
+    { px: 0, py: -0.42, sx: 0.94, sy: 0.94, rotZ: 0, spinY: 0 },   // F0: condense high overhead (exact 0 deg vertical)
+    { px: 0, py: -0.66, sx: 0.98, sy: 0.98, rotZ: 0, spinY: 20 },  // F1: poised overhead charge
+    { px: 0, py: -1.74, sx: 1.04, sy: 1.06, rotZ: 0, spinY: 45 },  // F2: rapid vertical plunge
+    { px: 0, py: -2.82, sx: 1.06, sy: 1.04, rotZ: 0, spinY: 70 },  // F3: plunging toward ground
+    { px: 0, py: -3.36, sx: 1.12, sy: 0.96, rotZ: 0, spinY: 90 },  // F4: ferrule ground stamp impact (row 172/176!)
+    { px: 0, py: -3.28, sx: 1.06, sy: 1.0, rotZ: 0, spinY: 100 },  // F5: heavy reverberation hold on ground
+    { px: 0, py: -3.33, sx: 1.0, sy: 1.0, rotZ: 0, spinY: 108 },   // F6: dissolve start on ground
+    { px: 0, py: -3.35, sx: 0.96, sy: 0.98, rotZ: 0, spinY: 115 }, // F7: Bayer fade on ground
   ]
   const rendered = await page.evaluate((ps) => window.__RENDER_VI_DA_STAFF__(ps), poses)
   const frames = []
@@ -654,7 +654,7 @@ async function bakeStaffViDa(page) {
     // F2-F4: crisp vertical plunge smear streaks behind staff shaft
     if (fi >= 2 && fi <= 4) {
       const topY = Math.max(4, Math.round(ty - (fi === 2 ? 12 : 24)))
-      const botY = Math.min(H - 6, Math.round(by))
+      const botY = Math.min(H - 4, Math.round(by))
       for (let y = topY; y < botY; y += 1) {
         const vProg = (y - topY) / Math.max(1, botY - topY)
         const halfSpan = Math.round(5 + vProg * (fi === 4 ? 11 : 8))
@@ -676,13 +676,14 @@ async function bakeStaffViDa(page) {
     for (let i = 0; i < weapon.length; i += 4) weapon[i + 3] = weapon[i + 3] >= 88 ? 255 : 0
     compositeOver(out, weapon, W, H, 1)
 
-    // F4-F5: ground ferrule impact shockwave flare at base
+    // F4-F5: ground ferrule impact shockwave flare anchored right at grounded ferrule base
     if (fi === 4 || fi === 5) {
+      const flareY = Math.min(H - 8, by - 2)
       const rx = fi === 4 ? 30 : 34
-      const ry = fi === 4 ? 9 : 11
+      const ry = fi === 4 ? 5.5 : 6.5
       for (let y = 2; y < H - 2; y += 1) {
         for (let x = 2; x < W - 2; x += 1) {
-          const d = Math.hypot((x - cx) / rx, (y - by) / ry)
+          const d = Math.hypot((x - cx) / rx, (y - flareY) / ry)
           const ring = Math.max(0, 1 - Math.abs(d - (fi === 4 ? 0.72 : 0.94)) / 0.22)
           const core = fi === 4 ? Math.max(0, 1 - d / 0.5) : 0
           const s = clamp01(Math.max(ring * 0.92, core))
@@ -690,24 +691,24 @@ async function bakeStaffViDa(page) {
           blendPixel(out, W, H, x, y, 242, s > 0.65 ? 226 : 172, s > 0.65 ? 148 : 54, Math.round(s * 245))
         }
       }
-      if (fi === 4) paintStarFlash(out, W, H, cx, by, 18, 0.95)
+      if (fi === 4) paintStarFlash(out, W, H, cx, Math.min(H - 12, by - 3), 10, 0.95)
     }
 
     if (fi === 6) applyBayerDissolve(out, W, H, 0.62)
     if (fi === 7) applyBayerDissolve(out, W, H, 0.28)
     applyDarkSelOut(out, W, H, INK_WARM, 180, 245, 1)
     capMaxLuma(out, 242)
-    clearEdgeMargin(out, W, H, 4)
+    clearEdgeMargin(out, W, H, 2)
     for (let y = 0; y < H; y += 1) {
       for (let x = 0; x < W; x += 1) {
-        if ((y < 4 || y >= H - 4 || x < 4 || x >= W - 4) && out[(y * W + x) * 4 + 3] > 0) {
-          throw new Error(`Vi Da F${fi} leaked into 4px border at (${x},${y})`)
+        if ((y < 2 || y >= H - 2 || x < 2 || x >= W - 2) && out[(y * W + x) * 4 + 3] > 0) {
+          throw new Error(`Vi Da F${fi} leaked into 2px border at (${x},${y})`)
         }
       }
     }
     frames.push(out)
   }
-  return { id: 'combat/tl-staff-vi-da', name: 'Thieu Lam Vi Da Vertical Staff Slam', sheet: 'tl_staff_vi_da.webp', w: W, h: H, frames, loop: false, pivot: [56, 150] }
+  return { id: 'combat/tl-staff-vi-da', name: 'Thieu Lam Vi Da Vertical Staff Slam', sheet: 'tl_staff_vi_da.webp', w: W, h: H, frames, loop: false, pivot: [56, 172] }
 }
 
 // 4) tl_staff_vi_da_hit (96x96, 8F, ground_flat) & 6) tl_phong_ma_ground_hit (88x88, 8F, ground_flat)

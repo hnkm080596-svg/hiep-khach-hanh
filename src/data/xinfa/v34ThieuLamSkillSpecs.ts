@@ -177,7 +177,7 @@ export const V34_THIEU_LAM_SKILL_SPECS: readonly V34MartialSkillSpec[] = [
         stageCadenceSec: 0.96, defaultAoeRadiusPx: 94, forwardGroundOffsetPx: 92, armorPierceFraction: 0.14, breakDamage: 18, worldScale: 0.96,
         repeatHitSpec: {
           hitCount: 3, suppressInitialStageHit: true, firstPulseDelaySec: 0.28, intervalSec: 0.1,
-          perHitPowerRatio: 0.34, perHitBreakDamage: 8, applySealOnExtraHits: false,
+          perHitPowerRatio: 0.34, perHitBreakDamage: 8, applySealOnExtraHits: false, lockImpactPoint: true,
           perHitBurstKind: 'tl_phong_ma_staff_slam_hit',
           perHitVfx3d: makeVfx3d({ presetId: 'tl_phong_ma_staff_slam_hit', meshKind: 'shockwave_ring', textureSlot: 'tex_vd_cyclone_flow', elementPalette: 'metal', lightColorHex: '#f0bd5e', hdrIntensity: 1.0, lightRadiusM: 3.6, groundConform: true }),
         },

@@ -1,5 +1,5 @@
 // Declarative v3.4 combat specs for all 6 Origin Basic Auto skills + 10 Giang Ho manual skills
-// (8 Auto + 2 Than Phap), unified with Thieu Lam & Vo Dang into the canonical 33-skill registry.
+// (8 Auto + 2 Than Phap), unified with Thieu Lam & Vo Dang into the canonical 36-skill registry.
 
 import { V34_THIEU_LAM_SKILL_SPECS } from './v34ThieuLamSkillSpecs'
 import { V34_VO_DANG_SKILL_SPECS } from './v34VoDangSkillSpecs'

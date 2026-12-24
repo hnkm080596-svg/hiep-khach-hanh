@@ -4,6 +4,7 @@ import type { ControlSchemeId, SkillSlotId } from '@/core/contracts/combat'
 import type { WorldSkillSlotHudState } from '@/core/contracts/worldRuntime'
 import type { XinfaStaminaSpec } from '@/core/xinfa/XinfaContracts'
 import type { V3MartialSkillEntry } from '@/data/xinfa/v3MartialSkillsCatalog'
+import { resolveBespokeSkillIconName } from '@/ui/wuxiaChrome'
 
 export interface SlotControlBadge {
   readonly shortKey: string
@@ -98,9 +99,16 @@ function resolveSkillIconFromKeywords(sid: string, slotId: SkillSlotId): string 
   return null
 }
 
-export function resolveV3SkillIconName(
-  entry: Pick<V3MartialSkillEntry, 'slotRole' | 'skillTier' | 'weaponQualification' | 'pianxiangType' | 'damageType'>,
-): string {
+type V3SkillIconInput = Pick<
+  V3MartialSkillEntry,
+  'slotRole' | 'skillTier' | 'weaponQualification' | 'pianxiangType' | 'damageType'
+> & {
+  readonly skillId?: string
+}
+
+export function resolveV3SkillIconName(entry: V3SkillIconInput): string {
+  const bespoke = resolveBespokeSkillIconName(entry.skillId)
+  if (bespoke) return bespoke
   if (entry.slotRole === 'slot3') return 'agile_step'
   if (entry.skillTier === 'tran') return entry.weaponQualification === 'hidden_flute' ? 'music_wave' : 'ultimate_seal'
   if (entry.weaponQualification === 'sword') return 'sword_slash'
@@ -113,8 +121,10 @@ export function resolveV3SkillIconName(
 
 export function resolveSkillIconName(
   slot: WorldSkillSlotHudState | null,
-  v3Entry?: Pick<V3MartialSkillEntry, 'slotRole' | 'skillTier' | 'weaponQualification' | 'pianxiangType' | 'damageType'> | null,
+  v3Entry?: V3SkillIconInput | null,
 ): string {
+  const bespokeFromSlot = resolveBespokeSkillIconName(slot?.skillId)
+  if (bespokeFromSlot) return bespokeFromSlot
   if (v3Entry) return resolveV3SkillIconName(v3Entry)
   if (!slot) return 'fist_basic'
   const sid = (slot.skillId || '').toLowerCase()
