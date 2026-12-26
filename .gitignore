@@ -91,3 +91,5 @@ public/assets/**/*.gif
 # Firebase Hosting local upload cache & debug logs
 .firebase/
 firebase-debug.log*
+
+/_hkh_drive_readable/
