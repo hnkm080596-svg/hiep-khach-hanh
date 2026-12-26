@@ -400,7 +400,7 @@ describe('Wave 3 Craft Minigame Engines, Batching & Grade Policy', () => {
     expect('minigameGrade' in forgeRes).toBe(true)
     if ('minigameGrade' in forgeRes) {
       expect(forgeRes.minigameGrade).toBe('perfect')
-      expect(forgeRes.congTuongExpAwarded).toBeGreaterThanOrEqual(150)
+      expect(forgeRes.congTuongExpAwarded).toBeGreaterThan(149)
     }
 
     const hs = session.kernel.getDetachedSlice<SixArtsHomesteadState>(SIX_ARTS_HOMESTEAD_MODULE_ID)!

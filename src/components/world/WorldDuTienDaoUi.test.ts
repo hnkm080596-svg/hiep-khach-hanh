@@ -134,7 +134,7 @@ describe('Du Tien Dao Quick-Walk Bar, Separated Station Modals, Stat-At-Cap & Se
     await nextTick()
     expect(stationModal.host.querySelector('[data-testid="cam-khuc-selector"]')).not.toBeNull()
     const masteries = hudStore.v3Contracts?.unitStats.layer0Summary?.layer0WeaponMasteries as Record<string, number> | undefined
-    expect(masteries?.amluat ?? 0).toBeGreaterThanOrEqual(1)
+    expect(masteries?.amluat ?? 0).toBeGreaterThan(0)
     stationModal.unmount()
 
     // Click 'art_cong_tuong' -> walks and opens 'cong_tuong_forge' drawer directly.
