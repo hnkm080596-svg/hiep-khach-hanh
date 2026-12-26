@@ -2,6 +2,7 @@
 // Covers Nhat Vi Do Giang, Thieu Lam Cuu Duong, Dat Ma Tam Tuyet (T5 Weapon Paths),
 // Dich Can Kinh (Xuat Gia 2-Chapter Chain), and 4-Chapter Epic Dat Ma Dien Bich -> Tay Tuy Kinh.
 
+import { doctrineTrial, reviseRoute } from '../../sectQuestRoute'
 import type { SectQuestDef } from '../../SectQuestContracts'
 import { makeTlQuest, makeTlStep, TL_GUIDANCE } from './thieuLamQuests'
 
@@ -169,7 +170,7 @@ export const THIEU_LAM_MANUAL_SECT_QUESTS: readonly SectQuestDef[] = [
       npcAffinityDeltas: { npc_thieu_lam_huyen_kho: 10, npc_thieu_lam_huyen_tich: 10, npc_thieu_lam_huyen_tu: 10 },
     },
   }),
-  makeTlQuest({
+  reviseRoute(makeTlQuest({
     questId: 'SQ-TL-19D', key: 'sq_tl_19d', pillar: 'secret_manual', repeatPolicy: 'once_ever', sortOrder: 123,
     prerequisiteQuestIds: ['SQ-TL-19C'], giverNpcId: 'npc_thieu_lam_tao_dia_tang', turnInNpcId: 'npc_thieu_lam_tao_dia_tang',
     unlockPredicate: { minRankIndex: 3, minSignatureMarginByBranch: { xuat_gia: 20, tuc_gia: 15 }, requireZeroPenance: true },
@@ -182,5 +183,5 @@ export const THIEU_LAM_MANUAL_SECT_QUESTS: readonly SectQuestDef[] = [
       insightCurrent: 450, sectContributionDelta: 300, sectSignatureGaugeDelta: 15,
       titleId: 'title_thieu_lam_dat_ma_chan_truyen',
     },
-  }),
+  }), steps => steps.map(step => step.objectiveKind === 'interact_world_landmark' ? doctrineTrial(step, 'stillness') : step)),
 ]

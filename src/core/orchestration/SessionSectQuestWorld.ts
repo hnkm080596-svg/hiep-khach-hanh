@@ -1,5 +1,6 @@
 // Sect quest world adapter: resolve the current objective from the registered definition,
 // never trust a UI-supplied target, count or world position.
+import { routeForProgress } from '../sect/sectQuestRoute'
 import { getWorldZoneOrM3Catalog } from '../../data/world/giaHungTownCatalog'
 import { getIncenseShrineById } from '../../data/world/incenseShrineCatalog'
 import type { WorldSlice } from '../contracts/saveSlices'
@@ -30,7 +31,7 @@ function npcGuidance(def: SectQuestDef, npcId: string, registry: MartialSectRegi
 
 function resolveSectQuestWorldGuidance(def: SectQuestDef, active: ActiveQuest | undefined, registry: MartialSectRegistry): SectQuestGuidanceTarget {
   if (!active || active.readyToClaim) return npcGuidance(def, active ? def.turnInNpcId : def.giverNpcId, registry, !!active)
-  const step = def.steps[active.currentStepIndex ?? 0]
+  const step = routeForProgress(def, active).steps[active.currentStepIndex ?? 0]
   if (!step) return npcGuidance(def, def.turnInNpcId, registry, true)
   return step.guidance
 }
@@ -49,7 +50,7 @@ function isNearSectQuestWorldTarget(world: WorldSlice, target: SectQuestGuidance
 
 export function currentSectQuestStep(def: SectQuestDef, active: ActiveQuest | undefined): SectQuestStepDef | undefined {
   if (!active || active.readyToClaim) return undefined
-  return def.steps[active.currentStepIndex ?? 0]
+  return routeForProgress(def, active).steps[active.currentStepIndex ?? 0]
 }
 
 export function listSectQuestWorldEntries(ctx: RewardApplicationContext, world: WorldSlice): readonly SectQuestWorldEntry[] {
@@ -61,8 +62,9 @@ export function listSectQuestWorldEntries(ctx: RewardApplicationContext, world: 
     ? Math.max(0, getSectBranchRanks(mod, ctx.sectSlice?.sectStateById[activeSect]).findIndex(r => r.rankId === ctx.sectSlice?.rankId))
     : -1
   const order = (action: SectQuestWorldEntry['action']) => action === 'locked' ? 2 : action === 'accept' ? 1 : 0
-  return registry.listSectQuests().flatMap((def): SectQuestWorldEntry[] => {
-    const active = ctx.wuxiaSlice.activeQuests.find((q) => q.questId === def.questId)
+  return registry.listSectQuests().flatMap((registered): SectQuestWorldEntry[] => {
+    const active = ctx.wuxiaSlice.activeQuests.find((q) => q.questId === registered.questId)
+    const def = routeForProgress(registered, active)
     const reason = active ? null : checkSectQuestAcceptEligibility({ def, nowMs: ctx.nowMs, rewardCtx: ctx, activeSectId: activeSect })
     if (reason) {
       // Preview only the immediate promotion and the opening chapter of a realm-gated manual

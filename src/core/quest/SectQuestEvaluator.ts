@@ -2,6 +2,7 @@
 // predicate checks, multi-step progression, choice doctrine retries, material submissions,
 // conditional_state repeatability, [F] guidance resolution, and sect-exit quest cleanup.
 // Zero concrete sectId literals or direct sect-module imports.
+import { routeForProgress } from '../sect/sectQuestRoute'
 import type { WuxiaContentSlice } from '../contracts/wuxiaContent'
 import { getRealmTierIndex } from '../foundation/realm'
 import type { MartialSectRegistry } from '../sect/MartialSectRegistry'
@@ -239,8 +240,9 @@ export function advanceSectQuestStep(input: {
   if (active.readyToClaim) {
     return { ok: true, stepAdvanced: false, currentStepIndex: active.currentStepIndex ?? 0, readyToClaim: true }
   }
-  const stepIdx = Math.min(input.def.steps.length - 1, Math.max(0, active.currentStepIndex ?? 0))
-  const step = input.def.steps[stepIdx]
+  const { steps } = routeForProgress(input.def, active)
+  const stepIdx = Math.min(steps.length - 1, Math.max(0, active.currentStepIndex ?? 0))
+  const step = steps[stepIdx]
   if (!step) return { ok: false, reason: 'invalid_quest_step' }
 
   const contextError = validateSectStepContext(input, step)
@@ -263,13 +265,13 @@ export function advanceSectQuestStep(input: {
   active.progressCount = nextCount
   if (choiceCheck.choice) {
     active.stepChoicesByStepId = { ...(active.stepChoicesByStepId ?? {}), [step.stepId]: choiceCheck.choice.choiceId }
-    active.selectedBranchId = choiceCheck.choice.choiceId
+    if (!step.validationOnly) active.selectedBranchId = choiceCheck.choice.choiceId
   }
   if (active.progressCount < step.targetCount) {
     return { ok: true, stepAdvanced: false, currentStepIndex: stepIdx, readyToClaim: false }
   }
   const nextIdx = stepIdx + 1
-  const nextStep = input.def.steps[nextIdx]
+  const nextStep = steps[nextIdx]
   if (!nextStep) {
     active.currentStepIndex = stepIdx
     active.targetCount = step.targetCount
@@ -306,7 +308,7 @@ function collectChosenStepChoices(
 ): readonly SectQuestStepChoiceDef[] {
   const out: SectQuestStepChoiceDef[] = []
   for (const step of def.steps) {
-    if (!step.choices?.length) continue
+    if (step.validationOnly || !step.choices?.length) continue
     const cid = stepChoicesByStepId?.[step.stepId]
     const matched = cid ? step.choices.find((c) => c.choiceId === cid && !c.wrongDoctrineRetryNodeId) : undefined
     if (matched) out.push(matched)
@@ -336,13 +338,14 @@ export function claimSectQuest(input: {
   readonly silverCredited?: number
   readonly duplicateScrollFallbackApplied?: boolean
 } {
-  const { def, currentZoneId, rewardCtx } = input
+  const { currentZoneId, rewardCtx } = input
   const { wuxiaSlice, nowMs } = rewardCtx
-  const idx = wuxiaSlice.activeQuests.findIndex((q) => q.questId === def.questId)
+  const idx = wuxiaSlice.activeQuests.findIndex((q) => q.questId === input.def.questId)
   if (idx < 0) return { ok: false, reason: 'quest_not_active' }
   const active = wuxiaSlice.activeQuests[idx]!
   if (!active.readyToClaim) return { ok: false, reason: 'quest_not_ready' }
 
+  const def = routeForProgress(input.def, active)
   const claimError = validateSectClaimContext(def, active, currentZoneId, rewardCtx)
   if (claimError) return { ok: false, reason: claimError }
   const chosenChoices = collectChosenStepChoices(def, active.stepChoicesByStepId)
@@ -394,9 +397,10 @@ export function getActiveSectQuestGuidance(
   questId: string,
   sectRegistry?: MartialSectRegistry,
 ): SectQuestGuidanceTarget | null {
-  const def = sectRegistry?.findSectQuest(questId)
+  const registered = sectRegistry?.findSectQuest(questId)
   const active = wuxiaSlice.activeQuests.find((q) => q.questId === questId)
-  if (!def || !active) return null
+  if (!registered || !active) return null
+  const def = routeForProgress(registered, active)
   if (active.readyToClaim) {
     const lastGuidance = def.steps[def.steps.length - 1]?.guidance
     return {

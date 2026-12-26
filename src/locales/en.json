@@ -10474,7 +10474,8 @@
             "title": "Bow at Bodhidharma Cliff to Inherit Tay Tuy Kinh",
             "desc": "Return to Bodhidharma Cave cliff in reverence to inherit the complete Marrow-Washing Classic."
           }
-        }
+        },
+        "summaryJourney": "Defeat the elder and face the martial obsession in Bodhidharma Cave to receive the Marrow Cleansing Sutra."
       }
     },
     "vo_dang": {
@@ -10500,7 +10501,8 @@
           "deflectMercyResp": "Subdued without bloodshed, the bandits lay down their arms and your chivalric heart grows clearer.",
           "righteousBlade": "Strike swiftly with orthodox swordplay to secure the mountain road",
           "righteousBladeResp": "Your decisive blade clears the mountain road and sharpens your combat experience."
-        }
+        },
+        "summaryJourney": "Ask at the relay, defeat two spearmen and discuss the deadlock with Yu Lianzhou."
       },
       "sq_vd_02": {
         "name": "Oath of the Wudang Seven Heroes",
@@ -10557,6 +10559,10 @@
           "step_03_quell_tay_nam": {
             "title": "Pacify Southwest Frontier",
             "desc": "Subdue the frontier raiders in Southwest Perilous Pass and decide their fate."
+          },
+          "step_02_turn_wind": {
+            "title": "Against the wind",
+            "desc": "Defeat a swift elite on the Wudang slope. Mind the reach of the attack."
           }
         },
         "choices": {
@@ -10564,7 +10570,8 @@
           "softDeflectionResp": "Justice is upheld without needless slaughter, deepening your Chivalric Heart.",
           "zhenwuJudgment": "Deliver swift Zhenwu sword justice to protect passing caravans",
           "zhenwuJudgmentResp": "Your decisive judgment secures the frontier and hones your martial edge."
-        }
+        },
+        "summaryJourney": "Rank 1, Grandmaster, 900 contribution, Taiji margin 25 and no penance. Stop the swift elite on the mountain, then aid the southwest convoy."
       },
       "sq_vd_05": {
         "name": "True Transmission Steward Seal",
@@ -10878,7 +10885,9 @@
           "memorizeForms": "Memorize every fixed posture down to the smallest inch",
           "forgetForms": "Forget rigid forms and let innate Taoist intent respond naturally to all things",
           "forgetFormsResp": "All three stone veins resonate in unison, revealing the complete Innate Taiji mystery!"
-        }
+        },
+        "summaryJourney": "Present the offering and defeat the intruders. Take the cliff lesson to Yu Lianzhou, then return for the last question.",
+        "askDu": "Ask Yu Lianzhou whether yielding still needs yang when two blades bind."
       },
       "sq_vd_19c": {
         "name": "Taiji Stone Cliff - Chapter III: Proof of the Three Heroes",
@@ -10904,7 +10913,9 @@
             "title": "Settle Breath at Purple Empyrean",
             "desc": "Harmonize your innate qi before Purple Empyrean Shrine."
           }
-        }
+        },
+        "summaryJourney": "Submit the pills and spar with Zhang Songxi and Yu Lianzhou. Settle your breath at Zixiao before facing the leader.",
+        "beforeLeader": "Offer incense at Zixiao and steady your breath after the two bouts."
       },
       "sq_vd_19d": {
         "name": "Taiji Stone Cliff - Chapter IV: Return to the Limitless",
@@ -10918,7 +10929,8 @@
             "title": "Innate Taiji Transmission",
             "desc": "Receive the complete Innate Taiji Classic before Taiji Stone Cliff."
           }
-        }
+        },
+        "summaryJourney": "Defeat Zhang Sanfeng and resolve the final bind at the cliff to receive the Innate Taiji Canon."
       }
     }
   },
@@ -10948,6 +10960,32 @@
     "location": "Location",
     "moveCloser": "Move closer to the target before interacting.",
     "guide": "Guiding Wind [F]",
-    "entryRequired": "Complete the trials under Chronicle > Sect Quests before joining."
+    "entryRequired": "Complete the trials under Chronicle > Sect Quests before joining.",
+    "trials": {
+      "crossing": {
+        "title": "A narrow bridge",
+        "desc": "Yu Lianzhou asks, two spears cross on a bridge. How can the travellers escape?",
+        "force": "Drive both men back",
+        "retry": "People stand behind them. Try again.",
+        "resolve": "Guide the spears aside to clear a path",
+        "answer": "With room to retreat, both lower their weapons."
+      },
+      "yielding": {
+        "title": "Borrowed momentum",
+        "desc": "On the cliff, a blade presses against your wrist. How do you escape without hurting your opponent?",
+        "force": "Push straight back",
+        "retry": "The blades still bind. Follow the tip.",
+        "resolve": "Turn with the pressure and guide the blade away",
+        "answer": "As the blade passes, the pressure lifts."
+      },
+      "stillness": {
+        "title": "Martial obsession",
+        "desc": "In the cave your shadow repeats your last victory. What remains to prove?",
+        "force": "Fight until the shadow yields",
+        "retry": "It copies every blow. Look again.",
+        "resolve": "Lower your fists and settle your breathing",
+        "answer": "The shadow stops when you do."
+      }
+    }
   }
 }

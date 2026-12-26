@@ -76,7 +76,7 @@ v-for="entry in entries" :key="entry.def.questId" type="button"
       <p v-if="selected.action === 'accept' || selected.action === 'claim'">{{ t('sectQuestJournal.visitNpc') }}</p>
       <p>{{ t('sectQuestJournal.location') }}: {{ t(resolveZoneTitleKey(selected.guidance.zoneId) ?? selected.guidance.zoneId) }}</p>
       <div v-if="step?.choices?.length" class="choices">
-        <button v-for="choice in step.choices" :key="choice.choiceId" type="button" :class="{ selected: choiceId === choice.choiceId }" @click="choose(choice.choiceId)">{{ t(choice.labelKey) }}</button>
+        <button v-for="choice in step.choices" :key="choice.choiceId" type="button" :disabled="selected.action === 'combat' && !!active?.progressCount && !!active.stepChoicesByStepId?.[step.stepId] && choiceId !== choice.choiceId" :class="{ selected: choiceId === choice.choiceId }" @click="choose(choice.choiceId)">{{ t(choice.labelKey) }}</button>
         <p v-if="choiceId">{{ t(step.choices.find(c => c.choiceId === choiceId)?.responseKey ?? '') }}</p>
       </div>
       <p v-if="selected.action === 'combat'">{{ t('sectQuestJournal.combatHint') }}</p>

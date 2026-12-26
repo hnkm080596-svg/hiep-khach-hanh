@@ -207,3 +207,66 @@ describe('Carbon production quest journal and trusted world progression', () => 
     expect(s.getDetachedSlices().equipment!.materials.cam_thao).toBe(0)
   })
 })
+
+describe('Wudang relief route and pre-revision saves', () => {
+  it.each([true, false])('keeps the credited branch across reload (old route %s)', old => {
+    const s = newSession()
+    const id = 'SQ-VD-01'
+    const hub = 'sect_vo_dang'
+    warp(s, 'foot_vo_dang', npcPos('foot_vo_dang', 'npc_tram_dich'))
+    expect(s.performM5Action({ kind: 'quest_accept', questId: id }).ok).toBe(true)
+    expect(interact(s, id).ok).toBe(true)
+    expect(s.performM5Action({ kind: 'quest_select_branch', questId: id, branchId: 'choice_deflect_mercy' }).ok).toBe(true)
+    warp(s, hub, { x: 460, y: 560 }, slices => {
+      const active = slices.wuxiaContent!.activeQuests.find(q => q.questId === id)!
+      expect(active.sectRouteVersion).toBe(2)
+      if (old) delete active.sectRouteVersion
+    })
+    const kill = () => s.combatRuntime.activityBridge.getCallbacks()!.onWorldEnemyDefeated!({
+      target: { spawnSpec: { spawnId: 'spawn_vo_dang_outer_thuong_khach', templateId: 'thuong_khach_quan_dao' },
+        id: 'wudang', combatEntity: { alive: false } } as unknown as WorldEnemyActor, killerId: 'player', nowMs: NOW,
+    })
+    kill()
+    expect(s.performM5Action({ kind: 'quest_select_branch', questId: id, branchId: 'choice_righteous_blade' }).ok).toBe(false)
+    warp(s, hub, { x: 460, y: 560 })
+    kill()
+    expect(currentStep(s, id)?.targetId).toBe(old ? 'shrine_vo_dang_tu_tieu' : 'npc_vo_dang_du_lien_chau')
+    warp(s, hub, { x: 2600, y: 1500 })
+    if (!old) {
+      expect(interact(s, id, 'crossing_resolve').reason).toBe('quest_target_out_of_range')
+      warp(s, hub, npcPos(hub, 'npc_vo_dang_du_lien_chau'))
+      expect(interact(s, id, 'crossing_force').details?.retryNodeId).toBe('crossing_retry')
+      expect(currentStep(s, id)).toBeDefined()
+    }
+    expect(interact(s, id, old ? undefined : 'crossing_resolve').ok).toBe(true)
+    warp(s, hub, npcPos(hub, 'npc_vo_dang_truong_tung_khe'))
+    expect(s.performM5Action({ kind: 'quest_claim', questId: id }).ok).toBe(true)
+    warp(s, hub, npcPos(hub, 'npc_vo_dang_truong_tung_khe'))
+    expect(s.getM5Snapshot().wuxiaContent.questReceipts[id]?.branchChoiceId).toBe('choice_deflect_mercy')
+    expect(s.performM5Action({ kind: 'quest_claim', questId: id }).ok).toBe(false)
+  })
+
+  it('keeps every old objective and all combat counts, materials and spar opponents across the six revisions', () => {
+    const defs = createDefaultMartialSectRegistry().listSectQuests()
+    expect(defs).toHaveLength(46)
+    const revisions = defs.filter(q => q.priorRoute)
+    expect(revisions).toHaveLength(6)
+    for (const q of revisions) {
+      const prior = q.priorRoute!.steps
+      expect(q.steps).toHaveLength(prior.length)
+      for (const [index, step] of prior.entries()) {
+        expect(currentSectQuestStep(q, { questId: q.questId, currentStepIndex: index, acceptedAtMs: NOW,
+          readyToClaim: false, progressCount: 0, targetCount: step.targetCount })).toEqual(step)
+      }
+      for (const route of [prior, q.steps]) {
+        for (const step of route) expect(step.guidance.zoneId).toBeTruthy()
+      }
+      const cost = (steps: typeof prior) => ({
+        fights: steps.filter(t => t.objectiveKind === 'defeat_spawn').map(t => t.targetCount),
+        spar: steps.filter(t => t.objectiveKind === 'spar_npc').map(t => [t.targetId, t.stopAtHp]),
+        materials: steps.map(t => t.consumeSubmittedMaterials).filter(Boolean),
+      })
+      expect(cost(q.steps)).toEqual(cost(prior))
+    }
+  })
+})

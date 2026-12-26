@@ -1,6 +1,7 @@
 // Authoritative 5-Tier Wuxia Quest + Rule A13 Modular 6-Pillar Sect Quest manager
 // with ProgressReceiptLedger, multi-step tracking, conditional_state, and sect-exit cleanup.
 
+import { routeForProgress } from '../sect/sectQuestRoute'
 import { WUXIA_LIVE_QUEST_CATALOG, WUXIA_QUESTS_BY_ID } from '../../data/quests/wuxiaQuestCatalog'
 import { DEFAULT_STARTER_OUTFIT_ID, STARTER_OUTFIT_TOKENS, type WuxiaContentSlice } from '../contracts/wuxiaContent'
 import { getRealmTierIndex } from '../foundation/realm'
@@ -184,6 +185,7 @@ export function acceptWuxiaQuest(input: {
     rewardCtx.wuxiaSlice.activeQuests.push({
       questId,
       acceptedAtMs: safeNow,
+      ...(sectDef.priorRoute ? { sectRouteVersion: 2 as const } : {}),
       currentStepIndex: 0,
       stepChoicesByStepId: {},
       progressCount: 0,
@@ -224,10 +226,13 @@ export function selectWuxiaQuestBranch(input: {
   const sectDef = input.sectRegistry?.findSectQuest(input.questId)
   if (active && sectDef) {
     if (active.readyToClaim) return { ok: false, reason: 'quest_already_complete' }
-    const step = sectDef.steps[Math.min(sectDef.steps.length - 1, Math.max(0, active.currentStepIndex ?? 0))]
+    const { steps } = routeForProgress(sectDef, active)
+    const step = steps[Math.min(steps.length - 1, Math.max(0, active.currentStepIndex ?? 0))]
     if (!step?.choices?.some((c) => c.choiceId === input.branchId)) {
       return { ok: false, reason: 'invalid_quest_branch' }
     }
+    const recorded = active.stepChoicesByStepId?.[step.stepId]
+    if (active.progressCount > 0 && recorded && recorded !== input.branchId) return { ok: false, reason: 'invalid_quest_branch' }
     active.selectedBranchId = input.branchId
     active.stepChoicesByStepId = { ...(active.stepChoicesByStepId ?? {}), [step.stepId]: input.branchId }
     return { ok: true }

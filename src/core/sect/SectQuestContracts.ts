@@ -113,6 +113,7 @@ export interface SectQuestStepDef {
   readonly stopAtHp?: number
   readonly consumeSubmittedMaterials?: Readonly<Record<string, number>>
   readonly stateGoal?: SectQuestStatePredicate
+  readonly validationOnly?: boolean
   readonly choices?: readonly SectQuestStepChoiceDef[]
   readonly guidance: SectQuestGuidanceTarget
 }
@@ -133,6 +134,7 @@ export interface SectQuestDef {
   readonly minSixArtScore?: number
   readonly unlockPredicate: SectQuestStatePredicate
   readonly grantsRankClearanceIndex?: 1 | 2 | 3
+  readonly priorRoute?: Pick<SectQuestDef, 'steps' | 'summaryKey'>
   readonly steps: readonly SectQuestStepDef[]
   readonly rewards: SectQuestRewardExtension
 }

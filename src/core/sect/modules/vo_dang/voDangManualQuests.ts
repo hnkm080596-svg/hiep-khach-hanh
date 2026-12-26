@@ -2,6 +2,7 @@
 // Covers The Van Tung, Vo Dang Cuu Duong Cong, Vo Dang Tam Tuyet Tran Phai (Kiem / Quyen / Thu Phap),
 // Kim Dinh Truyen Chan (Thai Cuc Than Cong & Thuan Duong Vo Cuc), and 4-Chapter Epic Thai Cuc Thach Bich -> Tien Thien Thai Cuc Dien.
 
+import { doctrineTrial, reviseRoute } from '../../sectQuestRoute'
 import type { SectQuestDef } from '../../SectQuestContracts'
 import { makeVdQuest, makeVdStep, VD_GUIDANCE } from './voDangQuests'
 
@@ -126,7 +127,7 @@ export const VO_DANG_MANUAL_SECT_QUESTS: readonly SectQuestDef[] = [
     ],
     rewards: { insightCurrent: 180, sectSignatureGaugeDelta: 6, npcAffinityDeltas: { npc_vo_dang_truong_mon: 10 } },
   }),
-  makeVdQuest({
+  reviseRoute(makeVdQuest({
     questId: 'SQ-VD-19B', key: 'sq_vd_19b', pillar: 'secret_manual', repeatPolicy: 'once_ever', sortOrder: 221,
     prerequisiteQuestIds: ['SQ-VD-19A'], giverNpcId: 'npc_vo_dang_truong_mon', turnInNpcId: 'npc_vo_dang_truong_tam_phong',
     unlockPredicate: { minRankIndex: 3 },
@@ -156,8 +157,11 @@ export const VO_DANG_MANUAL_SECT_QUESTS: readonly SectQuestDef[] = [
       }),
     ],
     rewards: { insightCurrent: 240, sectSignatureGaugeDelta: 6, silver: 160 },
-  }),
-  makeVdQuest({
+  }), steps => steps.map(step => step.stepId === 'step_04_riddle_soft_hard'
+    ? { ...step, objectiveKind: 'talk_npc', targetId: VD_GUIDANCE.duLienChau.targetId, guidance: VD_GUIDANCE.duLienChau,
+        descriptionKey: 'sectQuests.vo_dang.sq_vd_19b.askDu' }
+    : step)),
+  reviseRoute(makeVdQuest({
     questId: 'SQ-VD-19C', key: 'sq_vd_19c', pillar: 'secret_manual', repeatPolicy: 'once_ever', sortOrder: 222,
     prerequisiteQuestIds: ['SQ-VD-19B'], giverNpcId: 'npc_vo_dang_truong_tung_khe', turnInNpcId: 'npc_vo_dang_truong_mon',
     unlockPredicate: { minRankIndex: 3 },
@@ -172,8 +176,12 @@ export const VO_DANG_MANUAL_SECT_QUESTS: readonly SectQuestDef[] = [
       insightCurrent: 280, combatExp: 220,
       npcAffinityDeltas: { npc_vo_dang_truong_tung_khe: 10, npc_vo_dang_du_lien_chau: 10, npc_vo_dang_truong_mon: 10 },
     },
-  }),
-  makeVdQuest({
+  }), steps => [
+    steps[0]!, steps[1]!, steps[2]!,
+    { ...steps[4]!, descriptionKey: 'sectQuests.vo_dang.sq_vd_19c.beforeLeader' },
+    steps[3]!,
+  ]),
+  reviseRoute(makeVdQuest({
     questId: 'SQ-VD-19D', key: 'sq_vd_19d', pillar: 'secret_manual', repeatPolicy: 'once_ever', sortOrder: 223,
     prerequisiteQuestIds: ['SQ-VD-19C'], giverNpcId: 'npc_vo_dang_truong_tam_phong', turnInNpcId: 'npc_vo_dang_truong_tam_phong',
     unlockPredicate: { minRankIndex: 3, minSignatureMargin: 50, requireZeroPenance: true },
@@ -187,5 +195,5 @@ export const VO_DANG_MANUAL_SECT_QUESTS: readonly SectQuestDef[] = [
       sectDutyTrigger: { dutyId: 'grant_clean_chu_thien', params: { delta: 3 } },
       titleId: 'title_vo_dang_tien_thien_chan_nhan',
     },
-  }),
+  }), steps => steps.map(step => step.objectiveKind === 'interact_world_landmark' ? doctrineTrial(step, 'yielding') : step)),
 ]

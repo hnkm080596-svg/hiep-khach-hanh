@@ -3,6 +3,7 @@
 // Truong Tam Phong 3-Chapter Taiji Story, 4 v3.8 Commissions (Herbs, Tea, Sword Forge, Patrol),
 // Tu Qua Nhai Penance, and Chan Vo That Tiet 3D Exit Rite.
 
+import { doctrineTrial, reviseRoute } from '../../sectQuestRoute'
 import type {
   SectQuestDef,
   SectQuestGuidanceTarget,
@@ -82,7 +83,7 @@ export function makeVdQuest(spec: {
 }
 
 export const VO_DANG_CORE_SECT_QUESTS: readonly SectQuestDef[] = [
-  makeVdQuest({
+  reviseRoute(makeVdQuest({
     questId: 'SQ-VD-01', key: 'sq_vd_01', pillar: 'entry', repeatPolicy: 'once_ever', sortOrder: 201,
     giverNpcId: 'npc_tram_dich', turnInNpcId: 'npc_vo_dang_truong_tung_khe',
     unlockPredicate: { requireNoActiveSect: true, forbidBetrayedSect: true },
@@ -98,7 +99,9 @@ export const VO_DANG_CORE_SECT_QUESTS: readonly SectQuestDef[] = [
       makeVdStep('sq_vd_01', 'step_03_incense_tu_tieu', { objectiveKind: 'interact_shrine', targetId: 'shrine_vo_dang_tu_tieu', targetCount: 1, guidance: VD_GUIDANCE.tuTieuShrine }),
     ],
     rewards: { silver: 60, insightCurrent: 70 },
-  }),
+  }), steps => steps.map(step => step.stepId === 'step_03_incense_tu_tieu'
+    ? doctrineTrial({ ...step, objectiveKind: 'talk_npc', targetId: VD_GUIDANCE.duLienChau.targetId, guidance: VD_GUIDANCE.duLienChau }, 'crossing')
+    : step)),
   makeVdQuest({
     questId: 'SQ-VD-02', key: 'sq_vd_02', pillar: 'entry', repeatPolicy: 'once_ever', sortOrder: 202,
     prerequisiteQuestIds: ['SQ-VD-01'], giverNpcId: 'npc_vo_dang_du_lien_chau', turnInNpcId: 'npc_vo_dang_truong_mon',
@@ -145,7 +148,7 @@ export const VO_DANG_CORE_SECT_QUESTS: readonly SectQuestDef[] = [
     ],
     rewards: { insightCurrent: 110, sectSignatureGaugeDelta: 6 },
   }),
-  makeVdQuest({
+  reviseRoute(makeVdQuest({
     questId: 'SQ-VD-04', key: 'sq_vd_04', pillar: 'rank_trial', repeatPolicy: 'once_per_enrollment', sortOrder: 204,
     requiredRealmId: 'grandmaster', giverNpcId: 'npc_vo_dang_du_lien_chau', turnInNpcId: 'npc_vo_dang_du_lien_chau', grantsRankClearanceIndex: 2,
     unlockPredicate: { minRankIndex: 1, maxRankIndex: 1, minContribution: 900, minSignatureMargin: 25, requireZeroPenance: true },
@@ -161,7 +164,9 @@ export const VO_DANG_CORE_SECT_QUESTS: readonly SectQuestDef[] = [
       }),
     ],
     rewards: { silver: 140, insightCurrent: 160 },
-  }),
+  }), steps => steps.map(step => step.stepId === 'step_02_quell_giang_nam'
+    ? makeVdStep('sq_vd_04', 'step_02_turn_wind', { objectiveKind: 'defeat_spawn', targetId: VD_GUIDANCE.outerElite.targetId, targetCount: 1, guidance: VD_GUIDANCE.outerElite })
+    : step)),
   makeVdQuest({
     questId: 'SQ-VD-05', key: 'sq_vd_05', pillar: 'rank_trial', repeatPolicy: 'once_per_enrollment', sortOrder: 205,
     requiredRealmId: 'great_grandmaster', giverNpcId: 'npc_vo_dang_truong_mon', turnInNpcId: 'npc_vo_dang_truong_mon', grantsRankClearanceIndex: 3,

@@ -10474,7 +10474,8 @@
             "title": "Bái tạ thạch ảnh Đạt Ma lĩnh thụ Tẩy Tủy Kinh",
             "desc": "Trở lại Vách Đá Đạt Ma Động dập đầu bái tạ Sơ Tổ, lĩnh hội trọn bộ độc bản Tẩy Tủy Kinh."
           }
-        }
+        },
+        "summaryJourney": "Thắng Thủ Tàng Lão Tăng rồi vượt Võ Chướng tại Đạt Ma Động để nhận Tẩy Tủy Kinh."
       }
     },
     "vo_dang": {
@@ -10500,7 +10501,8 @@
           "deflectMercyResp": "Nhờ một chiêu nhu hòa tá lực mà đạo tặc buông binh quy thiện, hiệp khí trong tâm càng thêm thanh sảng.",
           "righteousBlade": "Chính kiếm uy nghiêm, chấn nhiếp quần tà giữ yên sơn đạo",
           "righteousBladeResp": "Kiếm phong sắc bén dẹp yên sơn lộ, kinh nghiệm thực chiến tăng tiến rõ rệt."
-        }
+        },
+        "summaryJourney": "Hỏi đường ở trạm, cứu khách khỏi hai tay thương rồi tìm cách hóa giải thế kẹt cùng Du Liên Châu."
       },
       "sq_vd_02": {
         "name": "Lập Thệ Võ Đang Thất Hiệp",
@@ -10557,6 +10559,10 @@
           "step_03_quell_tay_nam": {
             "title": "Định Loạn Tây Nam Hiểm Địa",
             "desc": "Trấn áp đầu mục thảo khấu tại Tây Nam Hiểm Địa và định đoạt xử trí."
+          },
+          "step_02_turn_wind": {
+            "title": "Đón ngọn gió ngược",
+            "desc": "Hạ một Tật Phong tinh anh ở sườn núi Võ Đang. Coi chừng tầm đánh xa của hắn."
           }
         },
         "choices": {
@@ -10564,7 +10570,8 @@
           "softDeflectionResp": "Oán khí tiêu trừ mà kỷ cương giữ vững, Hiệp Nghĩa Tâm của ngươi càng thêm viên mãn.",
           "zhenwuJudgment": "Chân Võ trảm tà, dứt khoát quét sạch mối họa cho thương khách",
           "zhenwuJudgmentResp": "Ra tay dứt điểm không khoan nhượng, uy danh Chân Võ Hộ Pháp vang khắp sơn đạo."
-        }
+        },
+        "summaryJourney": "Phẩm 1, Tông Sư, 900 Cống Hiến, Biên Độ Thái Cực từ 25 và không chịu phạt. Chặn Tật Phong trên núi rồi giúp đoàn xe ở Tây Nam."
       },
       "sq_vd_05": {
         "name": "Chân Truyền Chấp Sự - Tử Tiêu Ấn Chứng",
@@ -10878,7 +10885,9 @@
           "memorizeForms": "Khắc thuộc từng chiêu từng thức cố định không sai một tấc",
           "forgetForms": "Quên hết hình tướng chiêu thức, chỉ giữ thần ý tiên thiên tự nhiên ứng biến",
           "forgetFormsResp": "Ba tầng thạch bích đồng thanh ngân vang! Toàn bộ huyền cơ Tiên Thiên Thái Cực đã hiện rõ."
-        }
+        },
+        "summaryJourney": "Dâng lễ, dẹp giặc rồi đọc hai mặt của chữ nhu. Đem điều thấy ở vách đá hỏi Du Liên Châu rồi trở lại giải câu cuối.",
+        "askDu": "Tìm Du Liên Châu. Khi hai lưỡi kiếm đã ghì chặt, trong nhu còn cần dương không?"
       },
       "sq_vd_19c": {
         "name": "Thái Cực Thạch Bích - Chương III: Tam Hiệp Chứng Đạo",
@@ -10904,7 +10913,9 @@
             "title": "Quy Nguyên Tử Tiêu",
             "desc": "Định thần thu khí trước Tử Tiêu Lư Hương."
           }
-        }
+        },
+        "summaryJourney": "Nộp đan, đấu Trương Tùng Khê và Du Liên Châu. Điều tức ở Tử Tiêu trước khi thử sức với chưởng môn.",
+        "beforeLeader": "Tới Tử Tiêu Cung dâng hương, điều hòa hơi thở sau hai trận đấu."
       },
       "sq_vd_19d": {
         "name": "Thái Cực Thạch Bích - Chương IV: Vô Cực Quy Chân",
@@ -10918,7 +10929,8 @@
             "title": "Thọ Nhận Chân Truyền",
             "desc": "Lĩnh ngộ trọn vẹn Tiên Thiên Thái Cực Điển trước Thái Cực Thạch Bích."
           }
-        }
+        },
+        "summaryJourney": "Thắng Trương Tam Phong rồi giải thế kiếm cuối trên vách đá để nhận Tiên Thiên Thái Cực Điển."
       }
     }
   },
@@ -10948,6 +10960,32 @@
     "location": "Địa điểm",
     "moveCloser": "Hãy đến gần mục tiêu trước khi tương tác.",
     "guide": "Dẫn Lộ [F]",
-    "entryRequired": "Trước khi nhập môn, hãy hoàn thành thử thách trong Nhật Ký Giang Hồ > Nhiệm Vụ Môn Phái."
+    "entryRequired": "Trước khi nhập môn, hãy hoàn thành thử thách trong Nhật Ký Giang Hồ > Nhiệm Vụ Môn Phái.",
+    "trials": {
+      "crossing": {
+        "title": "Hai người qua cầu",
+        "desc": "Du Liên Châu hỏi, hai mũi thương chặn nhau trên cầu hẹp. Làm sao để người đi đường thoát trước?",
+        "force": "Ép cả hai lùi bằng sức mạnh",
+        "retry": "Cầu hẹp, phía sau còn người. Thử lại.",
+        "resolve": "Dẫn mũi thương sang bên, mở lối ở giữa",
+        "answer": "Có đường lui, đôi bên mới chịu hạ thương."
+      },
+      "yielding": {
+        "title": "Mượn đà",
+        "desc": "Trên vách đá, kiếm đối phương đang ép sát cổ tay. Làm sao thoát thế mà không đả thương người?",
+        "force": "Dồn hết lực đẩy thẳng lại",
+        "retry": "Hai lực vẫn ghì nhau. Nhìn lại hướng mũi kiếm.",
+        "resolve": "Xoay cổ tay theo đà, dẫn kiếm ra ngoài",
+        "answer": "Kiếm đi hết đà thì thế ép tự tan."
+      },
+      "stillness": {
+        "title": "Võ Chướng",
+        "desc": "Trong Đạt Ma Động, bóng mình cứ đánh lại trận vừa thắng. Con còn muốn chứng tỏ điều gì?",
+        "force": "Đánh đến khi bóng kia chịu thua",
+        "retry": "Càng ra đòn, bóng càng động. Hãy nhìn lại.",
+        "resolve": "Thu quyền, để nhịp thở lắng xuống",
+        "answer": "Khi tay con dừng, bóng kia cũng dừng."
+      }
+    }
   }
 }

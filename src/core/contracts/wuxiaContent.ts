@@ -135,6 +135,7 @@ const activeQuestProgressSchema = z
   .object({
     questId: z.string().min(1),
     acceptedAtMs: z.number().finite().nonnegative(),
+    sectRouteVersion: z.literal(2).optional(),
     currentStepIndex: z.number().int().nonnegative().optional(),
     stepChoicesByStepId: z.record(z.string().min(1), z.string().min(1)).optional(),
     progressCount: z.number().int().nonnegative(),
