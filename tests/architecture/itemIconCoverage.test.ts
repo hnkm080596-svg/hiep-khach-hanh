@@ -15,6 +15,7 @@ import {
   getConsumableMetaById,
   type StorageStackCell,
 } from '@/core/equipment/InventoryBagCatalog'
+import { MOUNT_BEAST_CATALOG } from '@/data/equipment/mountCatalog'
 import { MOUNT_TIER_CATALOG } from '@/core/equipment/MountUpgradeSystem'
 import { WEAPON_QUALIFICATION_KEYS } from '@/core/contracts/qualifications'
 import { ALCHEMY_POISON_RECIPES } from '@/data/professions/alchemyPoisonRecipes'
@@ -33,6 +34,8 @@ import {
   CANONICAL_EQUIPMENT_ICON_FAMILIES,
   CANONICAL_HERB_ICON_IDS,
   CANONICAL_MINERAL_ICON_IDS,
+  CANONICAL_BEAST_MOUNT_ICON_IDS,
+  CANONICAL_HORSE_TIER_ICON_IDS,
   CANONICAL_MOUNT_ICON_IDS,
   ITEM_ICON_RELATIVE_PATHS,
   resolveEquipmentItemIconUrl,
@@ -124,7 +127,7 @@ describe('Wave 4 Song-Ming item icon coverage & disk parity', () => {
     expect(resolvedDiskFiles.size).toBe(CANONICAL_EQUIPMENT_ICON_FAMILIES.length * 4 + 1)
   })
 
-  it('resolves all 7 Precious Minerals, 24 Blueprints, 12 Masterwork items, and 10 linear mount tiers to 128x128 PNGs', () => {
+  it('resolves all 7 Precious Minerals, 24 Blueprints, 12 Masterwork items, and 10 linear mount tiers and 10 beasts to 128x128 PNGs', () => {
     expect(PRECIOUS_MINERAL_CATALOG).toHaveLength(CANONICAL_MINERAL_ICON_IDS.length)
     for (const m of PRECIOUS_MINERAL_CATALOG) {
       const url = resolveItemIconUrlById(m.mineralId)
@@ -139,7 +142,7 @@ describe('Wave 4 Song-Ming item icon coverage & disk parity', () => {
     }
 
     const mountUrls = new Set<string>()
-    expect(MOUNT_TIER_CATALOG).toHaveLength(CANONICAL_MOUNT_ICON_IDS.length)
+    expect(MOUNT_TIER_CATALOG).toHaveLength(CANONICAL_HORSE_TIER_ICON_IDS.length)
     for (const mount of MOUNT_TIER_CATALOG) {
       const byId = resolveMountIconUrl(mount.mountId, mount.tier)
       const byTier = resolveMountIconUrl(mount.tier)
@@ -148,6 +151,15 @@ describe('Wave 4 Song-Ming item icon coverage & disk parity', () => {
       mountUrls.add(byId)
     }
     expect(mountUrls.size).toBe(10)
+    expect(MOUNT_BEAST_CATALOG).toHaveLength(10)
+    expect(new Set(MOUNT_BEAST_CATALOG.map((m) => m.mountId))).toEqual(new Set(CANONICAL_BEAST_MOUNT_ICON_IDS))
+    for (const beast of MOUNT_BEAST_CATALOG) {
+      const url = resolveMountIconUrl(beast.mountId)
+      expect(url).toBe(`/assets/ui/wuxia-ui/icons/items/mounts/${beast.mountId}.png`)
+      assertValidIconUrl(url, beast.mountId)
+      mountUrls.add(url)
+    }
+    expect(mountUrls.size).toBe(20)
     expect(resolveMountIconUrl('courier_steed_t0')).toBe(
       '/assets/ui/wuxia-ui/icons/items/mounts/tuan_ma_thuong.png',
     )
@@ -244,14 +256,14 @@ describe('Wave 4 Song-Ming item icon coverage & disk parity', () => {
       mappedDiskFiles.add(path.normalize(path.join(ITEMS_DISK_ROOT, `${rel}.png`)))
     }
 
-    expect(mappedDiskFiles.size).toBe(124)
+    expect(mappedDiskFiles.size).toBe(134)
     if (!hasSyncedBinaryAssets()) return
 
     const diskFiles = collectFilesRecursive(ITEMS_DISK_ROOT)
       .map((p) => path.normalize(p))
       .filter((p) => !p.includes(`${path.sep}gems${path.sep}`))
 
-    expect(diskFiles.length).toBe(124)
+    expect(diskFiles.length).toBe(134)
     for (const file of diskFiles) {
       expect(mappedDiskFiles.has(file), `Orphan unmapped icon on disk: ${file}`).toBe(true)
     }

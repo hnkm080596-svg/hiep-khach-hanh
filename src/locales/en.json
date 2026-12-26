@@ -56,6 +56,15 @@
       "thieuLamDaiHung": "Mahavira Hall Incense Censer",
       "voDangTuTieu": "Purple Cloud Palace Censer",
       "starterMieuNho": "Stonebrook Village Roadside Shrine"
+    },
+    "fishingDocks": {
+      "starterThanhPhong": "Clearwind Creek Dock",
+      "giangNamCoDo": "Jiangnan Old Ferry Dock",
+      "lacDuongNguHa": "Luoyang Imperial Canal Dock",
+      "giaHungNamHo": "South Lake Spirit Shoal",
+      "voDangHanDam": "Wudang Coldspring Spirit Shoal",
+      "daoHoaBichHai": "Azure Sea Spirit Shoal",
+      "hiepKhachDongHai": "East Sea Spirit Shoal"
     }
   },
   "elements": {
@@ -954,7 +963,8 @@
         "islandSpot": "Start Island Spot",
         "resourceNode": "Gather Resource",
         "encounterSpot": "Jianghu Encounter",
-        "incenseShrine": "Offer Incense"
+        "incenseShrine": "Offer Incense",
+        "fishingDock": "Cast Fishing Line"
       },
       "cycleTargetBtn": "Next [T]",
       "clearTargetBtn": "Clear",
@@ -1075,8 +1085,23 @@
         "bgm004": "Ancient Temple Chimes",
         "bgm007": "Blade Shadows on the Road",
         "bgm012": "Cloudrest Still Waters",
+        "bgm_guqin_tinh_tam": "Guqin Serenity Courtyard",
+        "bgm_dao_hoa_hai_van": "Peach Blossom Sea Clouds",
+        "bgm_mieu_cuong_u_tich": "Misty Miao Frontier",
+        "bgm_combat_giang_ho": "Blades of the Jianghu",
+        "bgm_boss_quyet_chien": "Fateful Grand Duel",
+        "bgm_pt_wuxia": "Heroic Wuxia Overture (PeriTune)",
+        "bgm_pt_wuxia2": "Dragon and Tiger Clash (PeriTune)",
+        "bgm_pt_wuxia2_guzheng": "Pine Peak Guzheng & Pipa (PeriTune)",
+        "bgm_pt_wuxia3": "Nine Heavens Sword Dance (PeriTune)",
+        "bgm_pt_wuxia3_healing": "Jiangnan Wanderer Flute (PeriTune)",
+        "bgm_pt_shenxian": "Celestial Daoist Sanctuary (PeriTune)",
+        "bgm_pt_shenxian_drumless": "Peach Blossom Mist (PeriTune)",
+        "bgm_pt_chinatown": "Imperial Market Bustle (PeriTune)",
+        "bgm_pt_chinatown_healing": "Peaceful River Town (PeriTune)",
         "giang_son_huu_mong": "Giang Son Huu Mong"
-      }
+      },
+      "perituneCredit": "Orchestral BGM: PeriTune (Sei Mutsuki) · CC BY 4.0"
     }
   },
   "offline": {
@@ -2220,32 +2245,78 @@
         "name": "Dilu Phantom Sovereign",
         "flavor": "Legendary swift mount crossing a thousand li in a breath."
       },
+      "thanh_lu_giang_ho": {
+        "name": "Jianghu Slate Donkey",
+        "flavor": "A long-eared ash donkey favored by wandering hermits, draped in an indigo-crimson woven saddle cloth."
+      },
+      "thanh_nguu_dao_gia": {
+        "name": "Daoist Azure Ox",
+        "flavor": "A curved-horn slate ox steady as mountain stone, fitted with a jade-trimmed Daoist straw mat."
+      },
+      "linh_loc_tien_son": {
+        "name": "Celestial Antlered Stag",
+        "flavor": "A star-dappled misty valley stag with branching golden antlers and feather-light bounds."
+      },
+      "lac_da_tay_vuc": {
+        "name": "Western Regions Camel",
+        "flavor": "A towering two-humped Silk Road camel carrying a gold-embroidered Persian crimson saddle rug."
+      },
+      "kim_mao_son_tru": {
+        "name": "Golden-Bristle War Boar",
+        "flavor": "A fierce tusker boar crowned with gleaming golden bristles and brass-studded war leather."
+      },
+      "thuong_lang_bac_nguyen": {
+        "name": "Northern Snow Direwolf",
+        "flavor": "A silver-furred arctic direwolf with amber eyes, racing swiftly across frozen steppes."
+      },
+      "huyen_bao_am_anh": {
+        "name": "Shadow Obsidian Panther",
+        "flavor": "A sleek midnight panther gliding unseen through darkness under a deep vermilion brocade saddle."
+      },
+      "hac_hung_thuong_son": {
+        "name": "Cangshan Great Black Bear",
+        "flavor": "A mighty mountain bear broad as a cliff wall, strapped with a brass-studded war saddle."
+      },
+      "thiet_giap_linh_te": {
+        "name": "Ironclad Spirit Rhinoceros",
+        "flavor": "A jade-horned armored war rhino clad in vermilion caparison and forged bronze plates."
+      },
+      "khieu_son_manh_ho": {
+        "name": "Roaring Peak King Tiger",
+        "flavor": "The striped lord of deep mountains whose roar shakes the valleys, bearing a royal gilded war saddle."
+      },
       "ui": {
-        "title": "Horse Trader · Ma Phu",
+        "title": "Stablemaster · Steeds & Jianghu Beasts",
         "subtitle": "Linear Mount progression from Tier 1 to Tier 10.",
-        "worldServiceBtn": "Horse Trader (Mount)",
+        "worldServiceBtn": "Stablemaster (Mount)",
         "openMaPhuBtn": "Visit Ma Phu",
         "noMountShort": "No Mount Yet",
         "visitMaPhuShort": "Visit Ma Phu in a safe town",
         "townRequiredHint": "Mount purchase and upgrades are available at Ma Phu in Watercloud Town, Zhongzhou City, or Blackcrag Frontier Town.",
         "guideToGiaHungBtn": "Guide to Watercloud",
-        "currentCardTitle": "Current Mount & 10-Tier Ladder",
+        "currentCardTitle": "Active Mount & Unlocked Companions",
         "upgradeCardTitle": "Next Tier Upgrade",
         "tierTitle": "Tier {tier} · {name}",
         "tierShort": "Tier {tier}",
         "noMountTitle": "No Mount Owned",
-        "noMountDesc": "Acquire Tier 1 Relay Steed from Ma Phu to boost movement speed across the Jianghu.",
+        "noMountDesc": "Acquire Tier 1 at Ma Phu to unlock both Warhorses and Jianghu Beasts while boosting travel speed.",
         "acquireTier1Btn": "Acquire Tier 1 Mount",
         "upgradeToTierBtn": "Upgrade to Tier {tier}",
         "maxTierTitle": "Maximum Tier {max} Reached",
-        "maxTierDesc": "Dilu Phantom Sovereign has reached peak Jianghu travel speed.",
+        "maxTierDesc": "Peak Jianghu travel speed reached; freely switch between all unlocked Warhorses and Beasts.",
         "slotLabel": "Mount",
         "moveSpeedLabel": "Move Speed",
-        "tooltipClickOpenMaPhu": "Click slot to visit Stablemaster (Mount Merchant).",
-        "tooltipClickUpgradeMaPhu": "Click slot to visit Stablemaster and upgrade Mount."
+        "tooltipClickOpenMaPhu": "Click slot to open Stablemaster (Steeds & Beasts).",
+        "tooltipClickUpgradeMaPhu": "Click slot to switch Steed / Beast or upgrade tier.",
+        "tabWarhorses": "Warhorses (10)",
+        "tabBeasts": "Jianghu Beasts (10)",
+        "switchCompanionHint": "Click any unlocked Warhorse or Jianghu Beast to ride (keeps your highest tier speed bonus).",
+        "equippedBadge": "Riding",
+        "unlocksBeastLabel": "Also unlocks Jianghu Beast"
       },
       "toasts": {
-        "upgraded": "Mount upgraded to Tier {tier}.",
+        "upgraded": "Mount upgraded to Tier {tier} and unlocked a new Jianghu Beast!",
+        "selected": "Switched active mount companion.",
         "errTownRequired": "You must be in a safe town to visit Ma Phu.",
         "errMaxTier": "Mount has already reached maximum Tier 10."
       }
@@ -2752,11 +2823,11 @@
         "ruou_do_khang": "Ancient Du Kang wine (alcohol, 60s CD): +20 Mood, +20% Chu Thien gain, +36 Might, and +3% Crit Rate for 30m.",
         "ruou_hau_nhi": "Mountain spirit wine (alcoholic, 60s CD): +24 Mood, +25% Circulation speed, +480 Max HP, +10% Attack Speed, and +4.5% Crit Rate.",
         "ruou_tuy_sinh_mong_tu": "Legendary dream wine (alcohol, 60s CD): +30 Mood, +32% Chu Thien gain, +65 Might, +6.5% Crit Rate, and +8 MP Regen/s for 30m.",
-        "ca_chep_thanh_giang": "Freshwater Qingjiang carp: eat out of combat for +8 Mood and +180 HP, or sell for 12 Silver.",
-        "ca_tram_co": "Tender grass carp: eat out of combat for +10 Mood and +220 HP, or sell for 14 Silver.",
-        "ca_loc_hac_thuy": "Blackcrag snakehead: eat out of combat for +14 Mood and +320 HP, or sell for 22 Silver.",
-        "ngan_ngu_thai_ho": "Prized Taihu silverfish: eat out of combat for +20 Mood and +500 HP, or sell for 40 Silver.",
-        "ca_que_kim_tuyen": "Rare golden-thread mandarin fish: eat out of combat for +28 Mood and +800 HP, or sell for 75 Silver."
+        "ca_chep_thanh_giang": "Clear-river carp: out-of-combat restores +16 Mood and +360 HP, or sells for 10 Silver.",
+        "ca_tram_co": "Plump grass carp: out-of-combat restores +20 Mood and +440 HP, or sells for 14 Silver.",
+        "ca_loc_hac_thuy": "Blackwater snakehead: out-of-combat restores +28 Mood and +640 HP, or sells for 24 Silver.",
+        "ngan_ngu_thai_ho": "Prized Taihu silverfish: out-of-combat restores +40 Mood and +1000 HP, or sells for 44 Silver.",
+        "ca_que_kim_tuyen": "Rare golden-thread mandarin fish: out-of-combat restores +56 Mood and +1600 HP, or sells for 72 Silver."
       },
       "source": {
         "worldNode": "World Resource Veins",
@@ -4097,7 +4168,7 @@
         },
         "sect_daily_meditate": {
           "name": "Daily Duty: Safe-Zone Meditation",
-          "desc": "Meditate once in a safe zone to settle inner qi."
+          "desc": "Meditate for 10 uninterrupted seconds in a safe zone to settle inner qi."
         },
         "sect_daily_discipline": {
           "name": "Daily Duty: Craft and Drill",
@@ -4785,7 +4856,7 @@
     },
     "DQ-04": {
       "name": "Daily: Quiet Rest and Pavilion",
-      "desc": "Rest once in a safe zone or practice at the Zither Terrace or Chess Board."
+      "desc": "Rest for 10 uninterrupted seconds in a safe zone or practice at the Zither Terrace or Chess Board."
     },
     "DQ-05": {
       "name": "Daily: Sect Duty and Training",
@@ -4797,7 +4868,7 @@
     },
     "WK-04": {
       "name": "Weekly: Cultivate and Harmonize",
-      "desc": "Complete 3 safe-zone rest, Zither or Chess, sect duty, or training drill milestones this week."
+      "desc": "Complete 3 safe-zone rest cycles (10 uninterrupted seconds each), Zither or Chess, sect duty, or training drill milestones this week."
     }
   },
   "achievements": {
@@ -4855,7 +4926,67 @@
     },
     "ach_xinfa_nodes_5": {
       "name": "Heart Method Initiate",
-      "desc": "Unlock a total of 5 Heart Method meridian nodes."
+      "desc": "Unlock a total of 5 Heart Method meridian node levels."
+    },
+    "ach_xinfa_nodes_15": {
+      "name": "Microcosmic Circulation",
+      "desc": "Unlock a total of 15 Heart Method meridian node levels."
+    },
+    "ach_xinfa_dao_mastery": {
+      "name": "Dao Mastery",
+      "desc": "Raise the root of at least 1 Heart Method to Dao rank (Level 5)."
+    },
+    "ach_learned_skills_8": {
+      "name": "Hundred Schools Scholar",
+      "desc": "Learn 8 distinct martial skills across the Jianghu."
+    },
+    "ach_learned_skills_16": {
+      "name": "Martial Accomplishment",
+      "desc": "Master 16 distinct martial skills across the Jianghu."
+    },
+    "ach_combat_slayer_50": {
+      "name": "Bane of Outlaws",
+      "desc": "Defeat 50 enemies in combat."
+    },
+    "ach_combat_slayer_200": {
+      "name": "Renowned Across Wulin",
+      "desc": "Defeat 200 enemies in combat."
+    },
+    "ach_gear_temper_6": {
+      "name": "Forged Edge",
+      "desc": "Enhance any equipment slot to +6."
+    },
+    "ach_gear_temper_10": {
+      "name": "Vajra Unbroken",
+      "desc": "Enhance any equipment slot to +10."
+    },
+    "ach_sect_contribution_300": {
+      "name": "Pillar of the Sect",
+      "desc": "Accumulate 300 Sect Contribution points."
+    },
+    "ach_sect_contribution_1000": {
+      "name": "Sect Guardian",
+      "desc": "Accumulate 1000 Sect Contribution points."
+    },
+    "ach_relay_grand_tour": {
+      "name": "Nine Provinces Wayfarer",
+      "desc": "Unlock 8 world Relay Stations across the Jianghu."
+    },
+    "ach_ky_ngo_first": {
+      "name": "Stirrings of Fate",
+      "desc": "Complete your first fated Ky Ngo encounter step."
+    },
+    "ach_ky_ngo_secret_manual": {
+      "name": "Fated Secret Manual",
+      "desc": "Acquire 1 legendary Ky Ngo secret manual."
+    },
+    "ach_quest_chronicle_12": {
+      "name": "Far-Famed Chivalry",
+      "desc": "Claim rewards for 12 Wuxia quests or encounters."
+    },
+    "ach_six_arts_master": {
+      "name": "Six Arts Virtuoso",
+      "desc": "Reach 40 proficiency in any Six Arts craft."
     }
   },
   "titles": {
@@ -4900,6 +5031,30 @@
     },
     "title_gian_thuong_ky_gui": {
       "name": "Zhongzhou Consigner"
+    },
+    "title_ngo_dao_chan_nhan": {
+      "name": "Dao-Enlightened Adept"
+    },
+    "title_vo_hoc_dai_thanh": {
+      "name": "Grand Martial Virtuoso"
+    },
+    "title_uy_chan_vo_lam": {
+      "name": "Terror of Wulin"
+    },
+    "title_than_cong_lo_hoa": {
+      "name": "Master of the Forge"
+    },
+    "title_ho_phap_tran_phai": {
+      "name": "Sect Dharma Guardian"
+    },
+    "title_tung_hoanh_cuu_chau": {
+      "name": "Nine Provinces Wanderer"
+    },
+    "title_phuc_duyen_tham_hau": {
+      "name": "Blessed by Destiny"
+    },
+    "title_luc_nghe_danh_gia": {
+      "name": "Six Arts Grandmaster"
     }
   },
   "cosmetics": {
@@ -7076,6 +7231,7 @@
       "art_ky_nghe": "Weiqi Pavilion · Chess Art",
       "drill_khinh_cong": "Plum-Blossom Stakes · Lightness Drill",
       "art_khai_khoang": "Cliff Quarry · Mining",
+      "art_canh_nong": "Terrace Fields · Farming",
       "art_y_thuat": "Apothecary · Medicine Art",
       "art_doc_thuat": "Poison Chamber · Poison Art",
       "art_tuu_nghe": "Wine Cellar · Brewing",
@@ -7101,6 +7257,7 @@
       "art_trong_duoc": "Herbs",
       "art_cau_ca": "Fishing",
       "art_khai_khoang": "Mining",
+      "art_canh_nong": "Farming",
       "boat_dock": "Boat Pier"
     },
     "station": {
@@ -7181,9 +7338,12 @@
       "blocked_in_combat": "Cannot use this item during combat.",
       "use_island_fishing_action": "Cast your line directly in the Fishing station panel (0 Six Arts EXP).",
       "use_island_mining_action": "Open the Cliff Mining Match-3 board at the eastern cliff quarry (0 Six Arts EXP).",
+      "use_island_farm_action": "Open the 7x5 Sickle Harvest field at Terrace Fields to gather wine grains and silk.",
       "daily_garden_cap_reached": "Daily Herb Garden limit reached (6 runs/day).",
       "daily_mining_cap_reached": "Daily Cliff Mining limit reached (6 runs/day).",
+      "daily_farm_cap_reached": "Daily Terrace Fields limit reached (6 runs/day).",
       "invalid_garden_pool": "Invalid Herb Garden pool selection.",
+      "invalid_farm_pool": "Invalid Terrace Fields pool selection.",
       "insufficient_fishing_bait": "Fishing now uses Activity Energy only and no longer requires Fishing Bait.",
       "insufficient_mulberry_leaves": "Not enough Mulberry Leaves (requires 2 Mulberry Leaves per reeling).",
       "unknown_fish": "Unknown fish species.",
@@ -7195,7 +7355,9 @@
       "locked_in_combat": "Cannot perform this action while in combat.",
       "player_not_alive": "Cannot rest or cultivate Chu Thien while defeated.",
       "requires_toi_cot_step_1": "Complete 24/24 Body Tempering before opening the Eight Extraordinary Meridians.",
-      "insufficient_insight_or_combat_exp": "Insufficient Insight or Martial Experience for body refinement."
+      "insufficient_insight_or_combat_exp": "Insufficient Insight or Martial Experience for body refinement.",
+      "spirit_shoal_cooldown": "The Spirit Shoal waters were just disturbed; wait a moment for the spirit fish to gather.",
+      "protected_story_tree": "This ancient sacred tree is bound to jianghu lore and cannot be felled."
     },
     "npcGenericSkillDesc": "Signature martial technique imparted by a Homestead mentor.",
     "npcGenericMasterSkillDesc": "Secret master technique imparted by a Homestead grandmaster.",
@@ -7315,12 +7477,19 @@
         "trackLabel": "Bamboo fishing tension track",
         "progressLabel": "Catch progress",
         "hookedBadge": "Hooked",
-        "chasingBadge": "Chasing"
-      }
+        "chasingBadge": "Chasing",
+        "costChip": "10 Activity Energy / cast",
+        "readyBadge": "Ready to cast",
+        "readyHint": "Inspect the water or eat/sell fish in your bag, then press Start to cast (10 Energy).",
+        "startBtn": "Start"
+      },
+      "spiritShoalBadge": "Spirit Shoal (90-120s)",
+      "spiritShoalCooldown": "Regrouping: {sec}s",
+      "specialtyBadge": "Specialty"
     },
     "gardenMatch2": {
       "stationTitle": "Cloudrest Herb Garden · Harvest",
-      "quotaSummary": "{remaining}/{cap} runs remaining today · -{cost} Activity on win",
+      "quotaSummary": "{remaining}/{cap} runs left today · {cost} Activity Energy",
       "openBtn": "Start Match-2 (-10 Activity)",
       "modalTitle": "Herb Garden · Botanical Pair Match",
       "cancelBtn": "Leave (0 Loss)",
@@ -7337,17 +7506,22 @@
       "wonDesc": "Grade {grade} — matched materials & bonus yield secured!",
       "zeroLossNote": "Zero Activity Energy spent. Retry anytime.",
       "claimBtn": "Collect Harvest",
+      "startBtn": "Deal Cards",
+      "prepHint": "Press Deal Cards or Space to fan 20 botanical cards onto the table",
+      "possibleDropsLabel": "Possible drops:",
+      "collectedLabel": "Collected:",
+      "collectedEmpty": "No botanical pairs matched yet",
       "lastRewardsLabel": "Latest harvest collected:",
       "pools": {
         "herb": {
           "title": "Medicinal Herbs",
-          "scaleLabel": "Yield scaled by Medicine: Lv {lv}",
-          "desc": "Licorice, Angelica, Notoginseng, Ginseng, Lingzhi, and Snow Lotus scaled by Medicine mastery."
+          "scaleLabel": "Rare weight boost by Medicine: Lv {lv}",
+          "desc": "All 12 medicinal herbs can appear; higher Medicine increases rare herb odds."
         },
         "poison": {
           "title": "Toxic Botanicals",
-          "scaleLabel": "Yield scaled by Poison: Lv {lv}",
-          "desc": "Aconite, Wolfbane, Heartbreak Grass, and Datura scaled by Poison mastery."
+          "scaleLabel": "Rare weight boost by Poison: Lv {lv}",
+          "desc": "All toxic botanicals can appear; higher Poison increases rare venom herb odds."
         },
         "crop_silk": {
           "title": "Crops & Silk",
@@ -7361,6 +7535,11 @@
       "quotaSummary": "{remaining}/{cap} runs remaining today · -{cost} Activity · Forging Lv {score}",
       "openBtn": "Start Mining Match-3 (-10 Activity)",
       "tierDropsTitle": "Unlocked ore vein table (Forging {minScore}+):",
+      "prepBadge": "Ready to Mine",
+      "startBtn": "Start Mining",
+      "prepHint": "Press Start Mining or Space to drop 48 ore veins into the 8x6 cliff face",
+      "possibleDropsLabel": "Possible drops:",
+      "collectedLabel": "Collected:",
       "rareBonusTag": "Rare bonus: {item}",
       "lastRewardsLabel": "Latest ore batch extracted:",
       "modalTitle": "Cliff Quarry · Vein Match-3",
@@ -7388,6 +7567,61 @@
         "crimson": "Crmsn",
         "celestial": "Clstl"
       }
+    },
+    "farmSickle": {
+      "stationTitle": "Cloudrest Terrace Fields · Sickle Harvest",
+      "quotaSummary": "{remaining}/{cap} runs left today · {cost} Activity Energy",
+      "openBtn": "Start Sickle Harvest (-10 Activity)",
+      "lastRewardsLabel": "Latest grains & silk harvested:",
+      "modalTitle": "One-Stroke Field Harvest",
+      "cancelBtn": "Leave Field (0 Loss)",
+      "prepBadge": "Ready the Sickle",
+      "startBtn": "Start Harvest",
+      "prepHint": "Pick Wine Grain or Silk on the right, then press Start.",
+      "swipesLeft": "{count} swipes left",
+      "scoreStat": "Harvest score: {score}",
+      "hoanhTaoStat": "Sweeps: {count}",
+      "possibleDropsLabel": "Possible drops:",
+      "collectedLabel": "Collected:",
+      "collectedEmpty": "No plots harvested yet",
+      "instructions": "Hold and drag across 3-8 matching adjacent plots (8 directions). Chains of 5+ unleash Golden Sickle Sweep and purge adjacent blight!",
+      "shortChainHint": "Link at least 3 matching ripe plots — 0 swipes spent.",
+      "blightHint": "Withered blight blocks the sickle — curve around it or cut a 5+ chain to purge it!",
+      "reshuffledHint": "No 3-chains left — fresh sprouts emerged across the field!",
+      "hoanhTaoBanner": "Golden Sickle Sweep!",
+      "completedTitle": "Harvest Complete!",
+      "completedDesc": "Total {score} pts · Grade {grade}",
+      "claimBtn": "Store Harvest in Bag",
+      "plots": {
+        "cao_luong": "Sorghum",
+        "gao_nep": "Rice",
+        "thanh_mai": "Plum",
+        "mulberry": "Mulberry",
+        "to_tam": "Raw Silk",
+        "lua_tuyet": "Snow Silk",
+        "blight": "Blight"
+      },
+      "pools": {
+        "wine_grain": {
+          "title": "Brewing Grains",
+          "scaleLabel": "Rare weight boost by Brewing: Lv {lv}",
+          "desc": "100% pure wine ingredients: Sorghum, Glutinous Rice, and Green Plum scaled by Brewing."
+        },
+        "silk": {
+          "title": "Sericulture Silk",
+          "scaleLabel": "Rare weight boost by Forging: Lv {lv}",
+          "desc": "Harvest Mulberry & Raw Silk, Snowfrost Silk for armor tailoring, plus rare Ice-Silkworm Silk."
+        }
+      },
+      "oneStrokeStat": "Plots cut: {done}/{total}",
+      "resetsLeft": "Resets: {count}",
+      "oneStrokeHint": "Trace 1 unbroken orthogonal sickle path around stone boulders to clear the field!",
+      "deadEndHint": "Dead end! Press Reset Path to trace a new route from the start.",
+      "resetPathBtn": "Reset Path ({count})",
+      "oneStrokeWonDesc": "Cleared the entire field in one unbroken stroke — {grade} Grade!",
+      "lostTitle": "Sickle Trapped — Harvest Failed",
+      "lostZeroCostDesc": "Field incomplete (0 rewards, 0 Activity Energy or daily quota spent).",
+      "retryBtn": "Try New Field"
     },
     "craftMinigames": {
       "batchLabel": "Craft batch size:",
@@ -7577,7 +7811,32 @@
       }
     },
     "drillCompletedShort": "Training completed",
-    "drillCancelledLog": "Cancelled {spot} (0 energy lost)."
+    "drillCancelledLog": "Cancelled {spot} (0 energy lost).",
+    "gatheringSidebar": {
+      "possibleTitle": "Possible Drops",
+      "collectedTitle": "Collected",
+      "emptyCollected": "No items gathered in this session yet."
+    },
+    "woodcut": {
+      "title": "Felling Timber",
+      "strikeProgress": "Axe strikes: {cur}/{max}",
+      "strikePip": "Strike {idx}",
+      "choppingHint": "Land 3 axe strikes to fell the tree (-10 Activity Energy). Move or press Esc to cancel (0 loss).",
+      "cancelBtn": "Sheathe Axe (0 Loss)",
+      "doneTitle": "Timber Felled!",
+      "felledBadge": "Harvested",
+      "costNote": "10 Activity Energy spent · Tree regrows in 90-120s",
+      "chopNextBtn": "Chop Next Tree",
+      "doneBtn": "Sheathe Axe",
+      "costChip": "10 Energy · 8-10 Raw Wood",
+      "grainsStat": "Grains cleaved: {done}/{total}",
+      "mistakesStat": "Deflections: {count}",
+      "readyHint": "Press Start, then click-drag along all 3 faint wood grains while visible.",
+      "startBtn": "Start",
+      "slashHint": "Click-hold and slash along the 3 breathing wood-grain lines while visible!",
+      "failedTitle": "Missed the grain window",
+      "retryBtn": "Retry"
+    }
   },
   "common": {
     "close": "Close",
@@ -8957,8 +9216,8 @@
     "stations": {
       "herb_garden": {
         "title": "Cloudrest Herb Garden",
-        "badge": "Match-2 · 6/Day",
-        "body": "• 4×3 Pair Match (12 Cards): Pick one of three supply pools (Medicinal scaled by Medicine, Toxic scaled by Poison, or Crops & Silk scaled by max Brewing/Forging).\n• Zero-Loss Retry & Daily Cap: Up to 6 runs per UTC day; cancelling or timing out spends 0 Activity Energy.\n• Production Supply: Supplies all alchemy herbs, brewing grains, and Raw/Snowfrost Silk."
+        "badge": "Match-2 5×4 · 6/Day",
+        "body": "• 5×4 Pair Match (20 Cards / 10 Pairs): Pick Medicinal Herbs or Toxic Botanicals; all 16 real herbs appear by rarity pyramid with rare odds boosted by Medicine/Poison.\n• Zero-Loss Retry & Daily Cap: Up to 6 runs per UTC day (10 Activity Energy on win; cancelling or timing out spends 0 Activity Energy)."
       },
       "medicine": {
         "title": "Medicine Pavilion",
@@ -8982,8 +9241,13 @@
       },
       "mining": {
         "title": "Cliff Quarry · Mining",
-        "badge": "Match-3 · 6/Day",
-        "body": "• 6×6 Match-3 Board (10 Moves): Clear ore clusters for vein score; Match-4 bursts entire rows/columns and Match-5 or T/L blasts a 3×3 area.\n• Forging Tier Scaling: Dropped ores, lumber, and cut stones scale at Forging milestones 0 / 50 / 100 / 150.\n• Daily Cap: Up to 6 runs per UTC day; supplies Forging materials with 0 direct Six Arts EXP."
+        "badge": "Match-3 8×6 · 6/Day",
+        "body": "• 8×6 Match-3 Board (48 Tiles · 10 Moves): Clear ore clusters for vein score; Match-4 bursts rows/columns and Match-5 or T/L blasts a 3×3 core.\n• Pure Mineral Pool: Drops all ores, charcoal, earth essence, and cut stones scaled by Forging, plus 6 Precious Minerals on Core Blast / Perfect."
+      },
+      "farming": {
+        "title": "Terrace Fields · Farming",
+        "badge": "Sickle 7×5 · 6/Day",
+        "body": "• 7×5 Sickle Harvest (8 Swipes): Drag across 3–8 matching adjacent plots in 8 directions; 5+ chains unleash Golden Sickle Sweep and purge adjacent blight.\n• Two Dedicated Pools: Brewing Grains (100% Sorghum, Glutinous Rice, Green Plum) and Sericulture Silk (Raw Silk, Snowfrost Silk, rare Ice-Silkworm Silk)."
       },
       "cam_dai": {
         "title": "Guqin Pavilion",

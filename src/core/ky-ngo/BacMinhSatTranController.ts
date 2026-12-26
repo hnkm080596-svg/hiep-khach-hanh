@@ -34,7 +34,7 @@ const BAC_MINH_QI_VORTEX_DRAIN_FRAC_PER_SEC = 0.025
 const PILLAR_COUNT = 8
 const BOLT_INTERVAL_SEC = 0.38
 const BOLT_SPEED_PX = 280
-const BOLT_RADIUS_PX = 18
+const BOLT_RADIUS_PX = 9
 const BOLT_MAX_RANGE_PX = 420
 const MAX_DIRECT_PILLAR_DIST_M = 8.4
 
@@ -42,14 +42,14 @@ const BEAM_INTERVAL_SEC = 1.6
 const BEAM_INITIAL_DELAY_SEC = 0.4
 const BEAM_TELEGRAPH_SEC = 0.42
 const BEAM_DISCHARGE_HOLD_SEC = 0.72
-const BEAM_HALF_WIDTH_M = 0.4
+const BEAM_HALF_WIDTH_M = 0.19
 const BEAM_LENGTH_PX = Math.round(metersToPx46(13.6))
 
 const RING_INTERVAL_SEC = 1.6
 const RING_INITIAL_DELAY_SEC = 0.85
 const RING_TELEGRAPH_SEC = 0.42
 const RING_DISCHARGE_HOLD_SEC = 0.85
-const RING_THICKNESS_M = 0.48
+const RING_THICKNESS_M = 0.28
 
 export interface SatTranSpiralBoltSpawn {
   readonly origin: WorldPoint

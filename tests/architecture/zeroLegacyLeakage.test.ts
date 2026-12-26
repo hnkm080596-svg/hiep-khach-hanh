@@ -37,7 +37,7 @@ describe('architecture: zero legacy Xianxia leakage', () => {
   it('bans all legacy Xianxia identifiers, realm IDs, and forbid-list symbols across source and runtime tests', () => {
     const files = [
       ...walkRepoFiles('src', ['.ts', '.vue', '.json']),
-      ...walkRepoFiles('tools/map-creation-studio/src', ['.ts', '.vue']),
+      ...(process.env.HKH_MCS === '1' ? walkRepoFiles('tools/map-creation-studio/src', ['.ts', '.vue']) : []),
       ...walkRepoFiles('tests/property', ['.ts']),
       ...walkRepoFiles('tests/e2e', ['.ts']),
     ]

@@ -199,8 +199,8 @@ async function compileZoneShadersAsync(opts: {
   const rAsync = renderer as AsyncCompileRenderer
   const savedTravelPrewarm = opts.travelRespawnVfxRoot ? preparePrewarmObjects(opts.travelRespawnVfxRoot, renderer) : null
   let mainWait: Promise<unknown> = Promise.resolve()
-  if (usePost && postPipeline) renderer.setRenderTarget(postPipeline.getHdrRenderTarget())
   try {
+    if (usePost && postPipeline) renderer.setRenderTarget(postPipeline.getHdrRenderTarget())
     if (typeof rAsync.compileAsync === 'function') mainWait = rAsync.compileAsync(scene, camera)
   } finally {
     if (usePost) renderer.setRenderTarget(null)

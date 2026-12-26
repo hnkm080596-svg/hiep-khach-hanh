@@ -8,6 +8,7 @@ import MerchantPanel from '@/components/equipment/MerchantPanel.vue'
 import MountMerchantModal from '@/components/equipment/MountMerchantModal.vue'
 import ProfessionMarketPanel from '@/components/profession/ProfessionMarketPanel.vue'
 import type { EquipmentSlice, MerchantCatalogEntry } from '@/core/contracts/equipment'
+import { isLocalMaterialOverflow } from '@/core/contracts/professionEconomy'
 import { FIRST_SERVER_CONSIGNMENT_LOCKED } from '@/core/contracts/launchScope'
 import type { ProfessionHeartMethodDef, ProgressionSlice } from '@/core/contracts/progression'
 import type { V3KernelAction } from '@/core/contracts/v3Actions'
@@ -47,18 +48,22 @@ const props = defineProps<Props>()
 const emit = defineEmits<{
   (e: 'buyEntry', entryId: string): void
   (e: 'upgradeMount'): void
+  (e: 'selectMount', mountId: string): void
   (e: 'guideZone', zoneId: string): void
   (e: 'm4Action', cmd: M4ActionCommand): void
   (e: 'v3Action', cmd: V3KernelAction): void
 }>()
 
-const { t } = useI18n()
+const { t, te } = useI18n()
+const overflowMail = computed(() => props.m4Snapshot?.professionEconomy.marketMail.filter(
+  (mail) => !mail.claimed && (props.m4NowMs ?? 0) <= mail.expiresAtMs && isLocalMaterialOverflow(mail),
+) ?? [])
 const lockIconUrl = wuxiaControlUrl('icon-lock-wuxia-v1')
 const activeTab = ref<CommerceTab>(props.initialTab ?? 'merchant')
 const mailPopoverOpen = ref(false)
 
 const unclaimedMailCount = computed(
-  () => props.m4Snapshot?.professionEconomy.marketMail.filter((m) => !m.claimed).length ?? 0,
+  () => props.m4Snapshot?.professionEconomy.marketMail.filter((m) => !m.claimed && !isLocalMaterialOverflow(m)).length ?? 0,
 )
 
 const taxStatusVariant = computed<'free_trade' | 'surcharge' | 'discount' | 'standard'>(() => {
@@ -175,6 +180,16 @@ onActivated(() => {
       </div>
     </header>
 
+    <div v-if="activeTab === 'merchant' && overflowMail.length" class="overflow-mail" data-testid="solo-overflow-mail">
+      <WuxiaButton
+        v-for="mail in overflowMail" :key="mail.mailId" variant="secondary" size="sm"
+        data-testid="claim-overflow-mail"
+        @click="emit('m4Action', { kind: 'market_claim_mail', mailId: mail.mailId })"
+      >
+        {{ t('market.claimMailBtn') }} · {{ te(`materials.${mail.materialId}`) ? t(`materials.${mail.materialId}`) : mail.materialId }} ×{{ mail.quantity }}
+      </WuxiaButton>
+    </div>
+
     <MerchantPanel
       v-if="activeTab === 'merchant'"
       :entries="entries"
@@ -196,6 +211,7 @@ onActivated(() => {
       :current-zone-id="currentZoneId"
       :embedded="true"
       @upgrade-mount="emit('upgradeMount')"
+      @select-mount="(mountId) => emit('selectMount', mountId)"
       @guide-zone="(zoneId) => emit('guideZone', zoneId)"
     />
 
@@ -231,6 +247,7 @@ onActivated(() => {
 .commerce-hall {
   flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 9px; overflow: hidden;
 }
+.overflow-mail { display: flex; gap: 6px; flex-wrap: wrap; max-height: 90px; overflow: auto; }
 .commerce-top-bar {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
   padding-bottom: 6px; border-bottom: 1px solid rgba(178, 138, 67, 0.45);

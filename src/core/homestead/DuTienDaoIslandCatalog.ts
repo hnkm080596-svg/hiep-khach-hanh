@@ -165,6 +165,16 @@ export const DU_TIEN_DAO_ACTIVITY_SPOTS: readonly DuTienDaoActivitySpotSpec[] = 
     requiresManualMinigame: false,
   },
   {
+    spotId: 'art_canh_nong',
+    kind: 'luc_nghe',
+    unlockHomesteadLevel: 1,
+    facilityMilestoneLevel: 6,
+    poolType: 'activity',
+    durationSec: 2.5,
+    animActionKey: 'art_trong_duoc',
+    requiresManualMinigame: false,
+  },
+  {
     spotId: 'art_y_thuat',
     kind: 'luc_nghe',
     unlockHomesteadLevel: 1,

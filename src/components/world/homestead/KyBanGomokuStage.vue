@@ -7,6 +7,7 @@ import {
   type KyBanWinningLine,
 } from '@/core/homestead/KyBanGomokuEngine'
 import { prefersReducedMotion } from '@/presentation/motionPreference'
+import { playWuxiaUiCue } from '@/game/audio/WuxiaUiAudioDirector'
 import { resolveHomesteadSfxVolume } from './homesteadAudioPrefs'
 import { wuxiaControlUrl } from '@/ui/wuxiaChrome'
 
@@ -77,9 +78,11 @@ function shouldSkipFx(): boolean {
   return props.instantFx || prefersReducedMotion()
 }
 function playStoneClack(stone: 1 | 2): void {
-  if (shouldSkipFx() || typeof window === 'undefined' || !window.AudioContext) return
+  if (shouldSkipFx()) return
   const vol = resolveHomesteadSfxVolume()
   if (vol <= 0) return
+  if (playWuxiaUiCue({ id: 'ui_weiqi_stone', volume: stone === 1 ? 0.56 : 0.48, allowPitchJitter: true })) return
+  if (typeof window === 'undefined' || !window.AudioContext) return
   try {
     if (!audioCtx) audioCtx = new window.AudioContext()
     if (audioCtx.state === 'suspended' && typeof audioCtx.resume === 'function') void audioCtx.resume()
@@ -129,8 +132,8 @@ function resetStageVisuals(lastMove: number | null, winLine: KyBanWinningLine | 
 }
 function launchFlight(index: number, stone: 1 | 2): void {
   const target = cellCenterPct(index, props.snapshot.size)
-  // Bowls sit at 7.5% and 93.0% of the 1376x768 shell; centered 75%-tall 1:1 board spans 29.070%..70.930% (width 41.860%).
-  const fromX = stone === 1 ? -51.5 : 152.7
+  // Bowls sit at 7.8% and 92.2% of the 642x492 split arena; centered 89.5%-tall 1:1 board (~440px) spans 15.7%..84.3% (width 68.6%).
+  const fromX = stone === 1 ? -11.5 : 111.5
   const flightId = nextId++
   activeFlights.value = [...activeFlights.value, {
     id: flightId, index, stone, toX: target.x, toY: target.y,
@@ -294,32 +297,26 @@ onBeforeUnmount(() => {
 .ky-arena-shell {
   position: relative;
   width: 100%;
-  height: auto;
+  height: 100%;
   max-height: 100%;
   max-width: 100%;
-  margin: 0 auto;
-  aspect-ratio: 1376 / 768;
+  border-radius: 6px;
   background: #ece2c9;
   overflow: hidden;
   isolation: isolate;
   box-shadow: 0 10px 28px rgba(42, 26, 10, 0.34);
 }
-@supports (width: 1cqw) {
-  .ky-arena-shell {
-    width: min(100cqw, calc(100cqh * 1376 / 768));
-  }
-}
 .ky-table-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; user-select: none; z-index: 0; }
-.ky-arena-frame { position: absolute; inset: 0; z-index: 10; pointer-events: none; box-sizing: border-box; border: 15px solid transparent; border-image-source: var(--ky-stage-frame); border-image-slice: 160; border-image-width: 15px; border-image-repeat: stretch; }
-.ky-bowl { position: absolute; z-index: 1; width: 12%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; opacity: 0; transition: opacity 260ms ease, transform 260ms ease; }
-.ky-bowl--black { left: 7.5%; top: 50%; border: 1.5px solid rgba(180, 136, 56, 0.75); box-shadow: 0 0 18px 4px rgba(42, 30, 16, 0.45), inset 0 0 12px rgba(218, 175, 86, 0.55); }
-.ky-bowl--white { left: 93.0%; top: 50%; border: 1.5px solid rgba(180, 136, 56, 0.75); box-shadow: 0 0 18px 4px rgba(180, 136, 56, 0.45), inset 0 0 12px rgba(255, 244, 214, 0.65); }
+.ky-arena-frame { position: absolute; inset: 0; z-index: 10; pointer-events: none; box-sizing: border-box; border: 12px solid transparent; border-image-source: var(--ky-stage-frame); border-image-slice: 160; border-image-width: 12px; border-image-repeat: stretch; }
+.ky-bowl { position: absolute; z-index: 1; width: 11.4%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; opacity: 0; transition: opacity 260ms ease, transform 260ms ease; }
+.ky-bowl--black { left: 7.8%; top: 50%; border: 1.5px solid rgba(180, 136, 56, 0.75); box-shadow: 0 0 18px 4px rgba(42, 30, 16, 0.45), inset 0 0 12px rgba(218, 175, 86, 0.55); }
+.ky-bowl--white { left: 92.2%; top: 50%; border: 1.5px solid rgba(180, 136, 56, 0.75); box-shadow: 0 0 18px 4px rgba(180, 136, 56, 0.45), inset 0 0 12px rgba(255, 244, 214, 0.65); }
 .ky-bowl.is-active-turn { opacity: 1; transform: translate(-50%, -50%) scale(1.04); }
 .ky-stage {
-  position: absolute; top: 0; bottom: 0; left: 0; right: 0; margin: auto; height: 75%; width: auto; aspect-ratio: 1;
+  position: absolute; top: 0; bottom: 0; left: 0; right: 0; margin: auto; height: 89.5%; max-width: 89.5%; width: auto; aspect-ratio: 1;
   z-index: 2; perspective: 760px;
-  background: linear-gradient(155deg, rgba(244, 230, 198, 0.94), rgba(229, 206, 158, 0.96));
-  box-shadow: 0 6px 20px rgba(42, 26, 10, 0.28), 0 0 0 2px rgba(72, 48, 22, 0.72);
+  background: linear-gradient(155deg, rgba(244, 230, 198, 0.95), rgba(229, 206, 158, 0.97));
+  box-shadow: 0 6px 20px rgba(42, 26, 10, 0.32), 0 0 0 2px rgba(72, 48, 22, 0.76);
 }
 .ky-board-grid { position: relative; z-index: 1; display: grid; width: 100%; height: 100%; background: transparent; border: 1px solid rgba(45, 32, 18, 0.68); contain: style; }
 .ky-cell { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; width: 100%; height: 100%; border: 0.5px solid rgba(52, 37, 20, 0.46); border-radius: 0; padding: 0; margin: 0; background: transparent; cursor: pointer; touch-action: manipulation; }

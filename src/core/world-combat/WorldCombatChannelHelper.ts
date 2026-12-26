@@ -19,6 +19,7 @@ import { computeHomingFallbackPoint } from './WorldProjectileBehaviorHelper'
 import type { WorldProjectileSystem } from './WorldProjectileSystem'
 import { resolveSkillStageDelivery, type ResolvedSkillDelivery } from './WorldSkillDeliverySystem'
 import type { WorldTimedStatusSystem } from './WorldTimedStatusSystem'
+import type { PushCombatAudioFn } from './WorldCombatSkillAudioHelper'
 export { buildRepeatHitPulses, executeRepeatHitPulse } from './WorldCombatRepeatHitHelper'
 
 const CHANNEL_SPEED_BUFF_ID = 'active_channel_move_speed'
@@ -218,6 +219,7 @@ function advanceChannelTicks(input: {
   readonly worldSlice: WorldSlice
   readonly nowMs: number
   readonly dtSeconds: number
+  readonly pushAudio?: PushCombatAudioFn
   readonly onContinuousChannelCastCycle?: (skill: CombatSkillDef) => void
 }): void {
   const { ch, player, dtSeconds } = input
@@ -227,6 +229,12 @@ function advanceChannelTicks(input: {
   while (ch.tickAccumSec >= effTickInterval) {
     ch.tickAccumSec -= effTickInterval
     ch.tickIndex += 1
+    if (spec.tickAudioId) {
+      input.pushAudio?.(spec.tickAudioId, 'combat', 'play_sfx', input.nowMs, player.position, {
+        pitch: Number((0.97 + (ch.tickIndex % 3) * 0.03).toFixed(3)),
+        volume: 0.82,
+      })
+    }
     const landedAny = resolveChannelTickHits(input)
     if (spec.continuousUntilStopped && landedAny && ch.tickIndex % ticksPerCastCycle === 0) {
       input.onContinuousChannelCastCycle?.(ch.skill)
@@ -260,7 +268,7 @@ export function stepPlayerChannel(input: {
   readonly vitals?: EntityVitalsSystem; readonly hasActiveCombatEnemies?: boolean
   readonly playerSlice: PlayerSlice; readonly worldSlice: WorldSlice; readonly nowMs: number
   readonly nextSeq: () => number; readonly pushVfx: (ev: SkillVfxEvent) => void
-  readonly pushAudio: (id: string, category: AudioTriggerEvent['category'], action: AudioTriggerEvent['action'], timestampMs: number, worldPoint?: WorldPoint) => void
+  readonly pushAudio: PushCombatAudioFn
   readonly onChannelCompletedFinisher: (skill: CombatSkillDef, finisherStage: SkillStageDeliverySpec, aimPoint: WorldPoint | null, castGroupId: string) => void
   readonly onContinuousChannelCastCycle?: (skill: CombatSkillDef) => void
 }): void {
@@ -285,7 +293,7 @@ export function stepPlayerChannel(input: {
 
   advanceChannelTicks({
     ch, player, enemies, collisionWorld, hitResolver, playerSlice, worldSlice, nowMs, dtSeconds,
-    onContinuousChannelCastCycle: input.onContinuousChannelCastCycle,
+    pushAudio: input.pushAudio, onContinuousChannelCastCycle: input.onContinuousChannelCastCycle,
   })
   finishChannelIfComplete({
     ch, player, timedStatuses,

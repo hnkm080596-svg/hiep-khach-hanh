@@ -102,6 +102,11 @@ describe('Wave 2 Combat Autonomy & Cross-System Audit Fixes', () => {
     const teleportRes = coord.teleportToZone(STARTER_ZONE_ID)
     expect(teleportRes.ok).toBe(true)
     expect(coord.getDetachedSlices().world.currentZoneId).toBe(STARTER_ZONE_ID)
+    // Respawn is not a free travel action for a living character.
+    expect(coord.dispatchCommand({ kind: 'respawn_player' }).ok).toBe(true)
+    expect(coord.getDetachedSlices().world.currentZoneId).toBe(STARTER_ZONE_ID)
+    coord.combatRuntime.getPlayerCombatEntity()!.currentHp = 0
+    coord.combatRuntime.getPlayerCombatEntity()!.alive = false
     expect(coord.dispatchCommand({ kind: 'respawn_player' }).ok).toBe(true)
     expect(coord.getDetachedSlices().world.currentZoneId).toBe(DU_TIEN_DAO_ZONE_ID)
   })

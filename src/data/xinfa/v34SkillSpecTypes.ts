@@ -245,6 +245,8 @@ export function makeStage(input: {
   readonly vfx3d: SkillVfx3dSpec
   readonly worldScale?: number
   readonly audioId?: string
+  readonly windupAudioId?: string
+  readonly audioPitch?: number
 }): SkillStageDeliverySpec {
   const animFrames = input.animFrames ?? 18
   const animFps = input.animFps ?? 24
@@ -283,6 +285,8 @@ export function makeStage(input: {
     onHitVfx3d: input.onHitVfx3d,
     onHitOncePerCast: input.onHitOncePerCast ? true : undefined,
     onHitSkyBeamSpec: input.onHitSkyBeamSpec,
+    windupAudioId: input.windupAudioId,
+    audioPitch: input.audioPitch,
   })
   return {
     stageId: input.stageId,

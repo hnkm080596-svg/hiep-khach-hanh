@@ -12,7 +12,7 @@ import { WorldAmbientAudioController } from '@/game/audio/WorldAmbientAudioContr
 import { WuxiaAudioBridge } from '@/game/audio/WuxiaAudioBridge'
 import { Ws3dActorLayer } from './ws3dActorLayer'
 import { Ws3dAssetCache } from './ws3dAssets'
-import { resolveEffectiveWeather } from './ws3dAtmosphere'
+import { resolveEffectiveWeather, type ActiveWeatherKind } from './ws3dAtmosphere'
 import { Ws3dCollisionDebugOverlay } from './ws3dCollisionDebug'
 import { Ws3dDayNightController } from './ws3dDayNight'
 import { Ws3dGroundWakeField } from './ws3dGroundWakeField'
@@ -27,13 +27,13 @@ import {
   type Ws3dActiveSeason, type Ws3dLiveTunerOverrides, type Ws3dQualityProfile, type Ws3dSeasonMode,
 } from './ws3dLivingWorldTypes'
 import {
-  applyQualityProfileWithWarmup, attachLoadedZoneContext, precompileAndRenderZoneInitialFrame, renderHostSceneFrame, resolveHostBoatPositions,
+  applyQualityProfileWithWarmup, attachLoadedZoneContext, precompileAndRenderZoneInitialFrame, resolveHostBoatPositions,
   schedulePostLoadWarmup, stepHostGroundWakeAndPush, stepHostShadowCadence, type HostShadowCadenceState,
 } from './ws3dHostPrewarm'
 import { setWs3dSubtreeActive } from './ws3dMaterialPolicy'
 import { resolveActivityPreloadPacksFor, resolveEquippedSkillPreloadPresets } from './ws3dActivityPreload'
 import { Ws3dSeasonAccumulationController } from './ws3dSeasonAccumulation'
-import type { Ws3dPostPipeline } from './ws3dPostPipeline'
+import type { Ws3dPostPipeline, Ws3dTransitionSweepUniforms } from './ws3dPostPipeline'
 import { COMBAT_CONTEXT_PROXIMITY_PX, isPortalAccessibleByStoryFlags, isZoneInteractiveMeshAccessible } from './ws3dInputBindings'
 import { DEFAULT_WS3D_COORD_MAPPER, type Ws3dCoordMapper } from './ws3dProtoSchema'
 import type { Ws3dProtoZoneHandle } from './ws3dProtoSceneLoader'
@@ -45,32 +45,32 @@ import { syncLiveTunerPreviewDrivers, Ws3dBossPreviewDriver, type BossPreviewSte
 import { bindHeroDissolveController, Ws3dHeroDissolveController } from './ws3dPlayerDissolve'
 import { Ws3dEncounterSpotsLayer, syncHostScheduleAndEncounters } from './ws3dEncounterSpotsLayer'
 import type { HeroArrivalReformVariant } from './ws3dTravelRespawnVfx'
+import type { Ws3dPeerButterflySyncEntry } from './ws3dPeerSpiritButterflyVfx'
+import { getFishingDockById } from '@/data/world/fishingDockCatalog'
+import { resolveActiveWoodcutCameraOrbit, stepWoodcutCameraBlend, type ChoppableTreeSummary, type Ws3dOverworldWoodcutVisualState } from './Ws3dChoppableTreeController'
 import { buildWs3dZone, type Ws3dZoneHandle } from './ws3dZoneBuilder'
-import { Ws3dOverworldFishingRig, type Ws3dOverworldFishingVisualState } from './ws3dOverworldFishingRig'
+import { resolveActiveFishingCameraOrbit, resolveFishingCastTargetWorldPos, stepFishingCameraBlend, Ws3dOverworldFishingRig, type Ws3dOverworldFishingVisualState } from './ws3dOverworldFishingRig'
 import { ART_CAU_CA_STREAM_TARGET } from './ws3dStationAnchors'
 import { dispatchHostCommandWithChoreographyCancel, StationShowcaseDirector, type StationShowcasePayload } from './ws3dStationChoreography'
 import { buildWs3dWorldSceneDiagnosticProxy } from './ws3dHostDiagnostics'
-
-const COMBAT_SFX_PRELOAD_IDS = [
-  'sfx_fist_strike', 'sfx_palm_qi', 'sfx_sword_slash', 'sfx_sword_qi_fly', 'sfx_saber_cleave', 'sfx_staff_sweep', 'sfx_dart_throw', 'sfx_guqin_wave', 'sfx_flute_wave', 'sfx_qinggong_dash',
-  'sfx_hit_impact', 'sfx_hit_crit', 'sfx_enemy_defeat', 'collapse', 'uise_common_reward01', 'bmse_entervillage01',
-  'sfx_climax_buddha_palm', 'sfx_climax_phuc_ma_con', 'sfx_climax_tinh_viem', 'sfx_climax_toai_mach', 'sfx_climax_bac_dau', 'sfx_climax_taiji_chime', 'sfx_climax_bich_hai',
-  'sfx_boss_telegraph_amber', 'sfx_boss_telegraph_crimson', 'sfx_boss_phase2_baokhi', 'sfx_boss_heavy_impact', 'sfx_boss_break_stagger', 'sfx_boss_defeat_gong',
-] as const
+import { COMBAT_SFX_PRELOAD_IDS } from '@/game/audio/wuxiaCombatAudioPreload'
+import { createSoloHeroStageState, disposeHostTransitionStage, projectHostHeroChestNormalized, setHostTransitionSweep, renderHostLiveOrSweepFrame, type HostSnapshotCaptureContext } from './ws3dTransitionCapture'
+import { createWeightedZoneLoadTracker, POST_REVEAL_WARMUP_DELAY_MS, prefetchDestinationZoneAssets, settleRenderedFrames, warmZoneNearbyActorsAndAudio, yieldTransitionFrame } from './ws3dZoneLoadProgress'
 const TMP_HERO_BODY_POS = new THREE.Vector3(); const TMP_HERO_SILHOUETTE = { bottomY: 0, topY: 1.50, widthM: 0.82 }
-const TMP_FISH_HAND_L = new THREE.Vector3(); const TMP_FISH_HAND_R = new THREE.Vector3(); const TMP_FISH_HERO_POS = new THREE.Vector3()
+const TMP_FISH_HAND_L = new THREE.Vector3(); const TMP_FISH_HAND_R = new THREE.Vector3(); const TMP_FISH_HERO_POS = new THREE.Vector3(); const TMP_FISH_CAST_TARGET = new THREE.Vector3()
 
+export type Ws3dWorldMode = 'solo' | 'online_hub' | 'coop_instance'
 export interface Ws3dWorldHostOptions {
   readonly container: HTMLElement; readonly coordinator: SessionCoordinator
   readonly zoneDef: WorldZoneDef; readonly groundManifest: WorldZoneGroundManifestDef; readonly audioBridge: WuxiaAudioBridge
   readonly initialCollisionDebug?: boolean; readonly initialWorldInputEnabled?: boolean; readonly initialDofEnabled?: boolean
   readonly initialQualityProfile?: Ws3dQualityProfile; readonly initialSeasonMode?: Ws3dSeasonMode
-  readonly initialEnvironmentMode?: Ws3dEnvironmentMode; readonly initialControlScheme?: ControlSchemeId
+  readonly initialEnvironmentMode?: Ws3dEnvironmentMode; readonly initialControlScheme?: ControlSchemeId; readonly initialWorldMode?: Ws3dWorldMode
   readonly translate?: (key: string) => string; readonly onClickPortal?: (portalId: string) => void
   readonly onClickRelay?: (relayId: string) => void; readonly onClickNpc?: (npcId: string) => void
   readonly onClickBoat?: (boatId: string) => void; readonly onClickIslandSpot?: (spotId: string) => void
   readonly onClickResourceNode?: (nodeId: string) => void; readonly onClickEncounterSpot?: (encounterId: string) => void
-  readonly onClickIncenseShrine?: (shrineId: string) => void; readonly onContextInteract?: () => void
+  readonly onClickIncenseShrine?: (shrineId: string) => void; readonly onClickFishingDock?: (dockId: string) => void; readonly onClickChoppableTree?: (treeId: string) => void; readonly onContextInteract?: () => void
   readonly onGuidingWindPulse?: () => void; readonly onToggleAutoCombat?: () => void; readonly onToggleMount?: () => void; readonly onCycleTarget?: () => void
   readonly onReady?: () => void; readonly onLoadingProgress?: (progress: number, stageKey: string) => void
   readonly onSnapshot?: (snapshot: WorldCombatStateSnapshot) => void
@@ -127,30 +127,23 @@ export class Ws3dWorldHost {
   private cameraOrbitOverride: CameraOrbitOverride | null = null
   private smoothHeroY = 0; private lastHeroWorldX = Number.NaN; private lastHeroWorldZ = Number.NaN
   private hitstopRemainingSec = 0; private shakeAmplitudePx = 0; private shakeClockSec = 0
-  private viewW = 1280
-  private viewH = 720
-  private worldInputEnabled: boolean
-  private controlScheme: ControlSchemeId
-  private paused = false; private renderThrottled = false
+  private viewW = 1280; private viewH = 720
+  private worldInputEnabled: boolean; private controlScheme: ControlSchemeId; private worldMode: Ws3dWorldMode
+  private paused = false; private renderThrottled = false; private transitionFrozen = false; private readonly soloHeroStage = createSoloHeroStageState()
   private preferredDofEnabled: boolean | undefined; private destroyed = false
   private readonly shadowState: HostShadowCadenceState = {
     frameCounter: 4, lastZoneHandle: null, lastSunDir: new THREE.Vector3(), pendingAssetRefresh: false, cooldownFrames: 0,
   }
-  private overworldFishingState: Ws3dOverworldFishingVisualState | null = null
+  private overworldFishingState: Ws3dOverworldFishingVisualState | null = null; private fishingCamBlend01 = 0; private fishingCamFacing: 'east' | 'west' = 'east'
+  private overworldWoodcutState: Ws3dOverworldWoodcutVisualState | null = null; private woodcutCamBlend01 = 0; private woodcutCamDx = 1
   private readonly showcaseDirector = new StationShowcaseDirector()
   private readonly skillPreview = new Ws3dSkillPreviewDriver(); private readonly bossPreview = new Ws3dBossPreviewDriver()
   private lastSkillPreviewSeq = 0; private lastBossPreviewSeq = 0
-  private zoneBuildSeq = 0
-  private zoneLoadingSeq = 0
-  private reflectionWarmReady = true
-  private vfxPrewarmed = false; private qualityProfileApplied = false
-  private vfxPrewarmTimer: ReturnType<typeof setTimeout> | null = null
-  private rafId: number | null = null
-  private lastFrameTimestampMs: number | null = null
-  private resizeObserver: ResizeObserver | null = null
-  private readyFired = false
+  private zoneBuildSeq = 0; private zoneLoadingSeq = 0; private reflectionWarmReady = true
+  private vfxPrewarmed = false; private qualityProfileApplied = false; private cachedBoatSeq = -1
+  private vfxPrewarmTimer: ReturnType<typeof setTimeout> | null = null; private rafId: number | null = null; private lastFrameTimestampMs: number | null = null
+  private resizeObserver: ResizeObserver | null = null; private readyFired = false
   private combatSfxPreloaded = false; private audioUnlockedAndReady = false; private removeAudioGestureListener: (() => void) | null = null
-  private cachedBoatSeq = -1
   private cachedBoatPositions: readonly { readonly id: string; readonly x: number; readonly y: number }[] = []
   private guidingWindTarget: { readonly x: number; readonly y: number } | null = null
 
@@ -158,8 +151,7 @@ export class Ws3dWorldHost {
     this.options = options
     this.activeZoneDef = options.zoneDef
     this.activeManifest = options.groundManifest
-    this.worldInputEnabled = options.initialWorldInputEnabled ?? true
-    this.controlScheme = options.initialControlScheme ?? 'mouse_keyboard'
+    this.worldInputEnabled = options.initialWorldInputEnabled ?? true; this.controlScheme = options.initialControlScheme ?? 'mouse_keyboard'; this.worldMode = options.initialWorldMode ?? 'solo'
     this.qualityProfile = options.initialQualityProfile ?? 'medium'
     this.preferredDofEnabled = options.initialDofEnabled
     this.seasonMode = options.initialSeasonMode ?? 'summer'
@@ -188,6 +180,7 @@ export class Ws3dWorldHost {
     this.softwareRenderer = renderer ? detectSoftwareWebglRenderer(renderer) : true
     this.setQualityProfile(this.qualityProfile)
     this.actorLayer = new Ws3dActorLayer(this.assetCache, options.translate)
+    this.actorLayer.setShowHeroOverheadLabel(this.worldMode !== 'solo')
     this.actorLayer.attachRenderer(this.renderer); this.actorLayer.setActiveZoneId(this.activeZoneDef.id)
     bindHeroDissolveController(this.renderer, this.heroDissolve)
     this.vfxLayer = new Ws3dVfxLayer(this.assetCache, options.translate)
@@ -207,9 +200,7 @@ export class Ws3dWorldHost {
     this.ambientAudio = new WorldAmbientAudioController(options.audioBridge)
     this.scene.add(this.actorLayer.root, this.encounterSpots.root, this.vfxLayer.root, this.overworldFishingRig.root, this.collisionDebug.root)
 
-    const invokeZoneClick = (cb: ((id: string) => void) | undefined, id: string): void => {
-      cb?.(id)
-    }
+    const invokeZoneClick = (cb: ((id: string) => void) | undefined, id: string): void => { cb?.(id) }
     this.inputController = new Ws3dHostInputController({
       domElement: this.canvas, getCamera: () => this.camera,
       getInteractiveMeshes: () => this.collectInteractiveMeshes(),
@@ -218,7 +209,7 @@ export class Ws3dWorldHost {
       getHeroCorePos: () => ({ x: this.lastSnapshot.player.x, y: this.lastSnapshot.player.y }),
       getCoordMapper: () => this.getCoordMapper(),
       getHeightfield: () => this.zoneHandle?.heightfield ?? null,
-      isInputEnabled: () => this.worldInputEnabled && !this.paused,
+      isInputEnabled: () => this.worldInputEnabled && !this.paused && !this.transitionFrozen,
       isPlayerCurrentlyMoving: () => this.lastSnapshot.player.isMoving,
       isCombatContextActive: () => this.isCombatContextActive(),
       getAutoAttackRangePx: () => this.lastSnapshot.skillSlots.find((s) => s.slotId === 'auto')?.engageRangePx ?? 128,
@@ -237,6 +228,8 @@ export class Ws3dWorldHost {
       onClickResourceNode: options.onClickResourceNode,
       onClickEncounterSpot: options.onClickEncounterSpot,
       onClickIncenseShrine: (id) => { invokeZoneClick(options.onClickIncenseShrine, id) },
+      onClickFishingDock: (id) => { invokeZoneClick(options.onClickFishingDock, id) },
+      onClickChoppableTree: (id) => { invokeZoneClick(options.onClickChoppableTree, id) },
       onContextInteract: options.onContextInteract, onGuidingWindPulse: () => { if (options.onGuidingWindPulse) options.onGuidingWindPulse(); else this.triggerGuidingWindPulse() },
       onToggleAutoCombat: options.onToggleAutoCombat, onToggleMount: options.onToggleMount, onCycleTarget: options.onCycleTarget,
       onToggleRest: () => this.dispatchCommand({ kind: 'toggle_rest' }),
@@ -264,9 +257,7 @@ export class Ws3dWorldHost {
     return Math.hypot(sel.x - this.lastSnapshot.player.x, sel.y - this.lastSnapshot.player.y) <= COMBAT_CONTEXT_PROXIMITY_PX
   }
 
-  private getStoryFlags(): Readonly<Record<string, boolean>> | undefined {
-    return this.options.coordinator.getStoryFlagsReadonly?.() ?? this.options.coordinator.getDetachedSlices?.()?.world?.storyFlags
-  }
+  private getStoryFlags(): Readonly<Record<string, boolean>> | undefined { return this.options.coordinator.getStoryFlagsReadonly?.() ?? this.options.coordinator.getDetachedSlices?.()?.world?.storyFlags }
   private getGroundHeightWorld(wx: number, wz: number): number {
     const hf = this.zoneHandle?.heightfield
     const pt = hf && !hf.isWalkable(wx, wz) ? hf.resolveNearestWalkable(wx, wz, 1.5) : null
@@ -292,21 +283,21 @@ export class Ws3dWorldHost {
 
   private async loadZoneSceneInner(zoneDef: WorldZoneDef, groundManifest: WorldZoneGroundManifestDef, initialBoot: boolean, seq: number): Promise<void> {
     if (!initialBoot) this.options.onZoneTransitionChange?.(true, zoneDef.id)
-    this.options.onLoadingProgress?.(initialBoot ? 0.18 : 0.16, initialBoot ? 'loading.stages.prepare' : 'loading.stages.disposePrev')
-
-    const prevZone = this.zoneHandle; const prevZoneId = this.activeZoneDef.id
-    this.zoneHandle = null
-    if (prevZone) { prevZone.dispose(); this.assetCache.disposeZoneTextures(prevZoneId) }
-
-    this.activeZoneDef = zoneDef; this.activeManifest = groundManifest; this.dayNight.clearGlowTargets()
-    this.suppressedPortals = collectArrivalSuppressedPortals(zoneDef, this.lastSnapshot.player.x, this.lastSnapshot.player.y)
-    this.actorLayer.clearEnemies(); this.actorLayer.setActiveZoneId(zoneDef.id); this.actorLayer.setNpcPlacements(zoneDef.npcPlacements ?? [])
-    this.options.onLoadingProgress?.(0.38, 'loading.stages.terrain')
-    const heroWarm = initialBoot ? Promise.race([this.actorLayer.preloadHeroSheet(), new Promise((r) => setTimeout(r, 1500))]) : Promise.resolve()
-    const [handle] = await Promise.all([buildWs3dZone({ assetCache: this.assetCache, dayNight: this.dayNight, zoneDef, groundManifest }), heroWarm])
-    if (this.destroyed || seq !== this.zoneBuildSeq) { handle.dispose(); return }
-    this.zoneHandle = handle; this.cachedBoatSeq = -1; this.options.onLoadingProgress?.(0.76, 'loading.stages.actors')
-    const bound = attachLoadedZoneContext({
+    const tracker = createWeightedZoneLoadTracker(this.assetCache, initialBoot, this.options.onLoadingProgress)
+    try {
+      const prevZone = this.zoneHandle; const prevZoneId = this.activeZoneDef.id; this.zoneHandle = null
+      if (prevZone) { prevZone.dispose(); this.assetCache.disposeZoneTextures(prevZoneId) }
+      this.activeZoneDef = zoneDef; this.activeManifest = groundManifest; this.dayNight.clearGlowTargets()
+      this.suppressedPortals = collectArrivalSuppressedPortals(zoneDef, this.lastSnapshot.player.x, this.lastSnapshot.player.y)
+      this.actorLayer.clearEnemies(); this.actorLayer.setActiveZoneId(zoneDef.id); this.actorLayer.setNpcPlacements(zoneDef.npcPlacements ?? [])
+      tracker.beginTerrainStage(); await yieldTransitionFrame(initialBoot)
+      const heroWarm = initialBoot ? Promise.race([this.actorLayer.preloadHeroSheet(), new Promise((r) => setTimeout(r, 1500))]) : Promise.resolve()
+      const [handle] = await Promise.all([buildWs3dZone({ assetCache: this.assetCache, dayNight: this.dayNight, zoneDef, groundManifest }), heroWarm])
+      if (this.destroyed || seq !== this.zoneBuildSeq) { handle.dispose(); return }
+      this.zoneHandle = handle; this.cachedBoatSeq = -1; tracker.beginActorsStage(); await yieldTransitionFrame(initialBoot)
+      await warmZoneNearbyActorsAndAudio({ zoneDef, playerPos: this.lastSnapshot.player, enemies: this.lastSnapshot.enemies, preloadPack: (id) => this.actorLayer.preloadActorPacks([id]), audioBridge: this.options.audioBridge, tracker })
+      if (this.destroyed || seq !== this.zoneBuildSeq) return
+      const bound = attachLoadedZoneContext({
       handle, zoneDef, groundManifest, actorLayer: this.actorLayer, vfxLayer: this.vfxLayer, encounterSpots: this.encounterSpots,
       collisionDebug: this.collisionDebug, scene: this.scene, camera: this.camera, sunLight: this.sunLight,
       dayNight: this.dayNight, playerCorePos: this.lastSnapshot.player, cameraOrbitOverride: this.cameraOrbitOverride,
@@ -318,42 +309,42 @@ export class Ws3dWorldHost {
     })
     this.smoothHeroY = bound.smoothHeroY; this.lastHeroWorldX = bound.wx; this.lastHeroWorldZ = bound.wz
     this.heroWorldPos.set(bound.wx, bound.smoothHeroY, bound.wz)
-    this.actorLayer.warmHeroSheetSlotForPrecompile(this.lastSnapshot.player)
-    this.options.onLoadingProgress?.(0.92, 'loading.stages.shaders'); this.shadowState.frameCounter = 0
-    this.shadowState.lastZoneHandle = handle; this.shadowState.lastSunDir.copy(this.dayNight.getState().sunDir)
-    this.shadowState.pendingAssetRefresh = false; this.shadowState.cooldownFrames = 0
-    const qSpec = WS3D_QUALITY_SPECS[this.qualityProfile]
-    const usePost = Boolean(this.postPipeline && qSpec.postProcessEnabled)
-    this.reflectionWarmReady = usePost && qSpec.waterReflectionEnabled
-    if (this.renderer) { this.renderer.shadowMap.needsUpdate = true; if (!usePost) this.renderer.toneMappingExposure = 1.12 - this.dayNight.getState().nightFactor * 0.28 }
-    if (this.vfxPrewarmTimer !== null) { clearTimeout(this.vfxPrewarmTimer); this.vfxPrewarmTimer = null }
-    await precompileAndRenderZoneInitialFrame({
-      renderer: this.renderer, scene: this.scene, camera: this.camera, handle,
-      postPipeline: this.postPipeline, usePost, reflectionEnabled: qSpec.waterReflectionEnabled, reflectionWarmReady: this.reflectionWarmReady,
-      travelRespawnVfxRoot: this.vfxLayer.getTravelRespawnRoot(),
-      seasonMode: this.seasonMode, worldDayCount: this.lastSnapshot.worldDayCount, envMode: this.envMode, simElapsedSeconds: this.lastSnapshot.simElapsedSeconds,
-      dayNight: this.dayNight, isStale: () => this.destroyed || seq !== this.zoneBuildSeq,
-    })
-    if (this.destroyed || seq !== this.zoneBuildSeq) return
-    this.options.onLoadingProgress?.(1, 'loading.stages.ready')
-    if (!initialBoot) this.options.onZoneTransitionChange?.(false, zoneDef.id)
-    if (!this.readyFired) { this.readyFired = true; this.options.onReady?.() }
-    this.vfxPrewarmTimer = schedulePostLoadWarmup({
-      renderer: this.renderer, scene: this.scene, camera: this.camera, zoneHandle: handle, vfxLayer: this.vfxLayer,
-      postPipeline: this.postPipeline, qualityProfile: this.qualityProfile, warmReflection: qSpec.waterReflectionEnabled && !this.reflectionWarmReady,
-      vfxPrewarmed: this.vfxPrewarmed, skipRoot: this.vfxLayer.getTravelRespawnRoot(), isDissolveActive: () => this.heroDissolve.isActive(),
-      isStillCurrent: () => !this.destroyed && seq === this.zoneBuildSeq,
-      onReflectionWarmReady: () => { this.reflectionWarmReady = true },
-      onVfxPrewarmed: () => { if (!this.destroyed) { this.vfxPrewarmed = true; this.vfxPrewarmTimer = null; this.actorLayer.preloadActorPacks(resolveActivityPreloadPacksFor('dungeon', 'dungeon_tang_kinh_cac')); this.vfxLayer.prefetchPresetIds(resolveEquippedSkillPreloadPresets(this.lastSnapshot.skillSlots.map((s) => s.skillId))) } },
-    })
+      this.actorLayer.warmHeroSheetSlotForPrecompile(this.lastSnapshot.player); tracker.beginShadersStage(); this.shadowState.frameCounter = 0
+      this.shadowState.lastZoneHandle = handle; this.shadowState.lastSunDir.copy(this.dayNight.getState().sunDir); this.shadowState.pendingAssetRefresh = false; this.shadowState.cooldownFrames = 0
+      const qSpec = WS3D_QUALITY_SPECS[this.qualityProfile]; const usePost = Boolean(this.postPipeline && qSpec.postProcessEnabled)
+      this.reflectionWarmReady = usePost && qSpec.waterReflectionEnabled
+      if (this.renderer) { this.renderer.shadowMap.needsUpdate = true; if (!usePost) this.renderer.toneMappingExposure = 1.12 - this.dayNight.getState().nightFactor * 0.28 }
+      if (this.vfxPrewarmTimer !== null) { clearTimeout(this.vfxPrewarmTimer); this.vfxPrewarmTimer = null }; await yieldTransitionFrame(initialBoot)
+      await precompileAndRenderZoneInitialFrame({
+        renderer: this.renderer, scene: this.scene, camera: this.camera, handle, postPipeline: this.postPipeline, usePost,
+        reflectionEnabled: qSpec.waterReflectionEnabled, reflectionWarmReady: this.reflectionWarmReady, travelRespawnVfxRoot: this.vfxLayer.getTravelRespawnRoot(),
+        seasonMode: this.seasonMode, worldDayCount: this.lastSnapshot.worldDayCount, envMode: this.envMode, simElapsedSeconds: this.lastSnapshot.simElapsedSeconds,
+        dayNight: this.dayNight, isStale: () => this.destroyed || seq !== this.zoneBuildSeq,
+      })
+      await settleRenderedFrames(1)
+      if (this.destroyed || seq !== this.zoneBuildSeq) return
+      this.ambientAudio.update(this.lastSnapshot, 16, this.lastSnapshot.snapshotTimestampMs, resolveActiveSeason(this.seasonMode, this.lastSnapshot.simElapsedSeconds, this.lastSnapshot.worldDayCount))
+      tracker.finishReady()
+      if (!initialBoot) this.options.onZoneTransitionChange?.(false, zoneDef.id)
+      if (!this.readyFired) { this.readyFired = true; this.options.onReady?.() }
+      this.vfxPrewarmTimer = setTimeout(() => {
+        if (this.destroyed || seq !== this.zoneBuildSeq) return
+        this.vfxPrewarmTimer = schedulePostLoadWarmup({
+          renderer: this.renderer, scene: this.scene, camera: this.camera, zoneHandle: handle, vfxLayer: this.vfxLayer,
+          postPipeline: this.postPipeline, qualityProfile: this.qualityProfile, warmReflection: qSpec.waterReflectionEnabled && !this.reflectionWarmReady,
+          vfxPrewarmed: this.vfxPrewarmed, skipRoot: this.vfxLayer.getTravelRespawnRoot(), isDissolveActive: () => this.transitionFrozen || this.heroDissolve.isActive(),
+          isStillCurrent: () => !this.destroyed && seq === this.zoneBuildSeq,
+          onReflectionWarmReady: () => { this.reflectionWarmReady = true },
+          onVfxPrewarmed: () => { if (!this.destroyed) { this.vfxPrewarmed = true; this.vfxPrewarmTimer = null; this.actorLayer.preloadActorPacks(resolveActivityPreloadPacksFor('dungeon', 'dungeon_tang_kinh_cac')); this.vfxLayer.prefetchPresetIds(resolveEquippedSkillPreloadPresets(this.lastSnapshot.skillSlots.map((s) => s.skillId))) } },
+        })
+      }, POST_REVEAL_WARMUP_DELAY_MS)
+    } finally { tracker.detach() }
   }
 
   private handleResize(): void {
-    const nextW = Math.max(320, this.options.container.clientWidth || this.viewW)
-    const nextH = Math.max(240, this.options.container.clientHeight || this.viewH)
+    const nextW = Math.max(320, this.options.container.clientWidth || this.viewW), nextH = Math.max(240, this.options.container.clientHeight || this.viewH)
     if (nextW === this.viewW && nextH === this.viewH) return
-    this.viewW = nextW; this.viewH = nextH
-    this.camera.aspect = nextW / nextH; this.camera.updateProjectionMatrix()
+    this.viewW = nextW; this.viewH = nextH; this.camera.aspect = nextW / nextH; this.camera.updateProjectionMatrix()
     this.renderer?.setSize(nextW, nextH, false); this.postPipeline?.setSize(nextW, nextH)
   }
 
@@ -363,8 +354,8 @@ export class Ws3dWorldHost {
       if (this.destroyed) return
       this.rafId = requestAnimationFrame(tick)
       if (this.paused || this.zoneLoadingSeq !== 0) { this.lastFrameTimestampMs = nowMs; return }
-      const deltaMs = this.lastFrameTimestampMs === null ? 16 : Math.min(100, Math.max(1, nowMs - this.lastFrameTimestampMs))
-      this.lastFrameTimestampMs = nowMs; this.stepSimulationFrame(deltaMs)
+      const deltaMs = this.lastFrameTimestampMs === null ? 16 : Math.min(100, Math.max(1, nowMs - this.lastFrameTimestampMs)); this.lastFrameTimestampMs = nowMs
+      this.stepSimulationFrame(deltaMs)
     }
     this.rafId = requestAnimationFrame(tick)
   }
@@ -378,14 +369,9 @@ export class Ws3dWorldHost {
     this.shakeAmplitudePx *= Math.exp(-dtSec / 0.055)
   }
 
-  private shouldSkipThrottledRender(): boolean {
-    return this.renderThrottled && !this.showcaseDirector.isUnthrottled60Fps()
-  }
-
-  private syncHeroTransitionVisibility(): void {
-    this.actorLayer.setHeroVisualVanished(this.vfxLayer.isHeroVisualVanished() || this.heroDissolve.isHidden())
-  }
-
+  private shouldSkipThrottledRender(): boolean { return this.renderThrottled && !this.transitionFrozen && !this.soloHeroStage.active && !this.heroDissolve.isActive() && !this.showcaseDirector.isUnthrottled60Fps() && this.fishingCamBlend01 <= 0 && !this.overworldFishingState?.active && this.woodcutCamBlend01 <= 0 && !this.overworldWoodcutState?.active }
+  private syncHeroTransitionVisibility(): void { this.actorLayer.setHeroVisualVanished(this.vfxLayer.isHeroVisualVanished() || this.heroDissolve.isHidden()) }
+  private syncGatheringCutoutView(): void { const cutB = Math.max(this.fishingCamBlend01, this.woodcutCamBlend01); if (cutB > 1e-3) this.camera.setViewOffset(this.viewW, this.viewH, Math.round(cutB * 143 * (this.viewW / 1280)), 0, this.viewW, this.viewH); else if (this.camera.view) this.camera.clearViewOffset() }
   public stepSimulationFrame(deltaMs: number): void {
     if (this.destroyed || this.paused) return
     if (this.zoneLoadingSeq !== 0 && (this.readyFired || this.zoneLoadingSeq > 1)) return
@@ -399,10 +385,10 @@ export class Ws3dWorldHost {
     const accumState = this.seasonAccum.step(dtSec, activeSeason, activeWeather, this.seasonMode)
     ;(this.zoneHandle as Partial<Ws3dProtoZoneHandle> | null)?.syncSeasonGroundState?.(activeSeason)
     this.dayNight.setActiveSeason(activeSeason)
-    pollAutoWalkPortalTrigger(this.activeZoneDef, snapshot.player.x, snapshot.player.y, this.suppressedPortals, this.options.onClickPortal, this.getStoryFlags())
+    if (!this.transitionFrozen) pollAutoWalkPortalTrigger(this.activeZoneDef, snapshot.player.x, snapshot.player.y, this.suppressedPortals, this.options.onClickPortal, this.getStoryFlags())
     this.options.audioBridge.consumeEvents(snapshot.audioEvents)
     this.ambientAudio.setGroundCoverAccumulation(accumState.leafAccumOverride !== null ? accumState.leafPresence01 : accumState.autumnLeafAccum01, accumState.seasonSnow01)
-    this.ambientAudio.update(snapshot, deltaMs, snapshot.snapshotTimestampMs, activeSeason)
+    this.ambientAudio.setHeroVisualMounted(this.actorLayer.isHeroMounted()); this.ambientAudio.update(snapshot, deltaMs, snapshot.snapshotTimestampMs, activeSeason)
     this.assetCache.stepGpuTextureUploads(this.renderer, 1)
     if (this.shouldSkipThrottledRender()) { this.options.onSnapshot?.(snapshot); return }
 
@@ -418,10 +404,13 @@ export class Ws3dWorldHost {
     })
     this.lastHeroWorldX = pWorld.wx; this.lastHeroWorldZ = pWorld.wz
     this.actorLayer.setActiveIslandActivity(getSnapshotIslandActivity(snapshot))
-    this.showcaseDirector.step(dtSec)
+    this.showcaseDirector.step(dtSec); if (this.overworldFishingState?.facing) this.fishingCamFacing = this.overworldFishingState.facing; if (this.overworldWoodcutState?.active) this.woodcutCamDx = this.overworldWoodcutState.treeCoreX - snapshot.player.x
+    this.fishingCamBlend01 = stepFishingCameraBlend(this.fishingCamBlend01, Boolean(this.overworldFishingState?.active), dtSec); this.woodcutCamBlend01 = stepWoodcutCameraBlend(this.woodcutCamBlend01, Boolean(this.overworldWoodcutState?.active), dtSec)
     this.actorLayer.setStationShowcaseHeroOverride(this.showcaseDirector.resolveHeroOverride())
-    const effectiveOrbit = this.cameraOrbitOverride ?? this.showcaseDirector.resolveOrbitOverride()
-    updateTelephotoCamera(this.camera, snapshot.player.x, snapshot.player.y, effectiveOrbit, this.smoothHeroY, mapper, this.zoneHandle?.cameraBoundsM)
+    const effectiveOrbit = this.cameraOrbitOverride ?? resolveActiveFishingCameraOrbit(this.fishingCamBlend01, this.fishingCamFacing) ?? resolveActiveWoodcutCameraOrbit(this.woodcutCamBlend01, this.woodcutCamDx) ?? this.showcaseDirector.resolveOrbitOverride()
+    const camX = this.overworldWoodcutState?.active ? snapshot.player.x + (this.overworldWoodcutState.treeCoreX - snapshot.player.x) * 0.38 : snapshot.player.x; const camY = this.overworldWoodcutState?.active ? snapshot.player.y + (this.overworldWoodcutState.treeCoreY - snapshot.player.y) * 0.38 : snapshot.player.y
+    this.syncGatheringCutoutView()
+    updateTelephotoCamera(this.camera, camX, camY, effectiveOrbit, this.smoothHeroY, mapper, this.zoneHandle?.cameraBoundsM)
     this.applyPresentationShake(dtSec)
 
     const simEnv = this.getSimulationEnvironmentState()
@@ -441,6 +430,7 @@ export class Ws3dWorldHost {
     this.syncHeroTransitionVisibility()
     const previewFrame = this.skillPreview.step(dtSec, snapshot.player)
     const bossFrame = this.bossPreview.step(dtSec, snapshot.player)
+    for (const cue of previewFrame.audioCues ?? []) this.triggerTransitionSfx(cue.id, 'combat', { pitch: cue.pitch, volume: cue.volume, bypassCooldown: true })
     for (const sfxId of bossFrame.audioIds) this.triggerTransitionSfx(sfxId, 'combat')
     const enemiesForFrame = bossFrame.previewEnemies.length > 0 ? [...snapshot.enemies, ...bossFrame.previewEnemies] : snapshot.enemies
     this.actorLayer.update(previewFrame.playerForActorLayer, enemiesForFrame, snapshot.simElapsedSeconds, camYawRad, this.zoneHandle?.isPlayerOccluded() ?? false, actorDtSec, dayNightState, activeWeather, this.sunLight.color, scheduleState, cachedGroundY)
@@ -450,14 +440,13 @@ export class Ws3dWorldHost {
   }
 
   private updateOverworldFishingVisual(): void {
-    const isSheet = this.actorLayer.isHeroSheetPackActive()
-    const heroPos = this.actorLayer.getHeroVisualWorldPosition(TMP_FISH_HERO_POS)
-    const castTarget = this.activeZoneDef.id === 'tieu_vien_gia_vien' ? ART_CAU_CA_STREAM_TARGET : null
+    const isSheet = this.actorLayer.isHeroSheetPackActive(); const heroPos = this.actorLayer.getHeroVisualWorldPosition(TMP_FISH_HERO_POS)
+    const castTarget = resolveFishingCastTargetWorldPos({ zoneId: this.activeZoneDef.id, dockId: this.overworldFishingState?.dockId, islandStreamTarget: ART_CAU_CA_STREAM_TARGET, getDockById: getFishingDockById, coreToWorldXZ: (x, y) => this.getCoordMapper().coreToWorldXZ(x, y), out: TMP_FISH_CAST_TARGET })
     const hasTip = Boolean(this.overworldFishingState?.active && (isSheet ? this.actorLayer.sampleHeroSheetFishingTipWorld(TMP_FISH_HAND_R) : this.actorLayer.sampleHeroHandWorldPositions(TMP_FISH_HAND_L, TMP_FISH_HAND_R)))
     this.overworldFishingRig.update(this.overworldFishingState, heroPos, hasTip ? TMP_FISH_HAND_R : null, (wx, wz) => this.zoneHandle?.getGroundHeight(wx, wz) ?? 0, castTarget, isSheet)
   }
 
-  private stepVfxAndWeatherPass(dtSec: number, snapshot: WorldCombatStateSnapshot, camYawRad: number, dayNightState: ReturnType<Ws3dDayNightController['update']>, pWorld: { readonly wx: number; readonly wz: number }, activeWeather: string, previewFrame: SkillPreviewStepResult, bossFrame: BossPreviewStepResult, enemiesForFrame: WorldCombatStateSnapshot['enemies'], cachedGroundY: number): void {
+  private stepVfxAndWeatherPass(dtSec: number, snapshot: WorldCombatStateSnapshot, camYawRad: number, dayNightState: ReturnType<Ws3dDayNightController['update']>, pWorld: { readonly wx: number; readonly wz: number }, activeWeather: ActiveWeatherKind, previewFrame: SkillPreviewStepResult, bossFrame: BossPreviewStepResult, enemiesForFrame: WorldCombatStateSnapshot['enemies'], cachedGroundY: number): void {
     const hasHeroBodyPos = this.actorLayer.sampleHeroBodyWorldPosition(TMP_HERO_BODY_POS); const heroFootPos = this.actorLayer.getHeroVisualWorldPosition(TMP_FISH_HERO_POS)
     const heroSilhouetteBounds = this.actorLayer.getHeroSilhouetteBounds(TMP_HERO_SILHOUETTE); const heroFootY = heroFootPos.y + Math.max(0, heroSilhouetteBounds.bottomY)
     const equipWep = (previewFrame.active ? previewFrame.playerForActorLayer.equippedWeaponType : snapshot.player.equippedWeaponType) ?? null
@@ -468,7 +457,7 @@ export class Ws3dWorldHost {
     const projForFrame = previewFrame.projectiles.length > 0 || bossFrame.projectiles.length > 0 ? [...(snapshot.activeProjectiles ?? []), ...previewFrame.projectiles, ...bossFrame.projectiles] : snapshot.activeProjectiles
     this.vfxLayer.enqueueEvents(eventsForFrame)
     const effPlayer = previewFrame.active ? previewFrame.playerForActorLayer : snapshot.player
-    const heartAndLangBa = resolveWs3dHeartAndLangBaState({ liveAura: snapshot.player.heartMethodAura, overrides: this.liveTunerOverrides, langBaStanceActive: effPlayer.langBaStanceActive, langBaPalaceRadiusM: effPlayer.langBaPalaceRadiusM })
+    const heartAndLangBa = resolveWs3dHeartAndLangBaState({ liveAura: snapshot.player.heartMethodAura, overrides: this.liveTunerOverrides, langBaStanceActive: effPlayer.langBaStanceActive, langBaPalaceRadiusM: effPlayer.langBaPalaceRadiusM, langBaBacMinhFusionActive: effPlayer.langBaBacMinhFusionActive })
     this.vfxLayer.update(dtSec, effPlayer.x, effPlayer.y, camYawRad, {
       activeProjectiles: projForFrame, activeGroundZones: activeZonesForFrame, activeEnemies: enemiesForFrame, nightFactor: dayNightState.nightFactor,
       playerEquippedWeaponType: effPlayer.equippedWeaponType ?? null,
@@ -478,7 +467,7 @@ export class Ws3dWorldHost {
       playerWeaponAuraKind: snapshot.player.weaponAuraKind ?? null, playerBodyAuraKind: snapshot.player.bodyAuraKind ?? null,
       playerWard: snapshot.player.ward, playerMaxHp: snapshot.player.maxHp, playerAlive: snapshot.player.alive, playerGroundAuraKind: snapshot.player.groundAuraKind ?? null,
       playerHeartMethodAuraPixelSnap: Boolean(this.liveTunerOverrides.heartAuraPixelSnap),
-      playerInCombat: snapshot.player.inCombat ?? false, playerIsResting: snapshot.player.isResting,
+      playerInCombat: snapshot.player.inCombat ?? false, playerIsResting: snapshot.player.isResting, playerIsMoving: effPlayer.isMoving,
       playerBaguaLitMask: snapshot.player.baguaLitMask ?? 0, playerTransformBuffRemainingSec: snapshot.player.activeTransformBuffRemainingSec ?? 0, playerFacingYawRad: this.actorLayer.getHeroVisualYawRad(),
       playerTransitionHidden: this.heroDissolve.isAuraHidden(), heroSilhouetteBounds, heroActiveActionClip: this.actorLayer.getHeroActiveActionClip(), bacMinhSatTran: snapshot.bacMinhSatTran,
       heroGroundY: cachedGroundY,
@@ -489,18 +478,17 @@ export class Ws3dWorldHost {
     if (impulse.cameraShakePx > 0) this.shakeAmplitudePx = Math.max(this.shakeAmplitudePx, impulse.cameraShakePx)
     this.collisionDebug.update(snapshot, this.zoneHandle?.getGroundHeight)
     if (this.zoneLoadingSeq === 0) {
-      renderHostSceneFrame({
-        renderer: this.renderer, scene: this.scene, camera: this.camera, zoneHandle: this.zoneHandle,
+      renderHostLiveOrSweepFrame({
+        state: this.soloHeroStage, canvas: this.canvas, renderer: this.renderer, scene: this.scene, camera: this.camera, zoneHandle: this.zoneHandle,
         postPipeline: this.postPipeline, qualityProfile: this.qualityProfile, reflectionWarmReady: this.reflectionWarmReady,
         focusPos: this.focusPos, pWorld, smoothHeroY: this.smoothHeroY, dayNightState, elapsedSec: snapshot.simElapsedSeconds, activeWeather,
+        heroHidden: this.heroDissolve.isHidden(), activeTravelVfxCount: this.vfxLayer.getTravelRespawnVfxController().getActiveCount(),
       })
     }
     this.options.onSnapshot?.(bossFrame.active ? { ...snapshot, enemies: enemiesForFrame } : snapshot)
   }
 
-  public computeWorldViewRect(): { readonly x: number; readonly y: number; readonly width: number; readonly height: number } {
-    return computeTelephotoWorldView(this.lastSnapshot.player.x, this.lastSnapshot.player.y, this.viewW, this.viewH, this.getCoordMapper())
-  }
+  public computeWorldViewRect(): { readonly x: number; readonly y: number; readonly width: number; readonly height: number } { return computeTelephotoWorldView(this.lastSnapshot.player.x, this.lastSnapshot.player.y, this.viewW, this.viewH, this.getCoordMapper()) }
 
   public dispatchCommand(cmd: CombatCommand): void {
     if (!this.audioUnlockedAndReady) void this.unlockWorldAudio()
@@ -524,10 +512,7 @@ export class Ws3dWorldHost {
   public setWorldInputEnabled(enabled: boolean): void { this.worldInputEnabled = enabled; if (!enabled) this.inputController.clearMovementKeys() }
   public setCollisionDebugVisible(visible: boolean): void { this.collisionDebug.root.matrixWorldAutoUpdate = visible; this.collisionDebug.setVisible(visible) }
   public isCollisionDebugVisible(): boolean { return this.collisionDebug.isVisible() }
-  public setGuidingWindTarget(point: { readonly x: number; readonly y: number } | null): void {
-    this.guidingWindTarget = point ? { x: point.x, y: point.y } : null
-    this.vfxLayer.setGuidingWindTarget(this.guidingWindTarget)
-  }
+  public setGuidingWindTarget(point: { readonly x: number; readonly y: number } | null): void { this.guidingWindTarget = point ? { x: point.x, y: point.y } : null; this.vfxLayer.setGuidingWindTarget(this.guidingWindTarget) }
   public triggerGuidingWindPulse(): boolean {
     const vfxWithPulse = this.vfxLayer as Ws3dVfxLayer & { triggerGuidingWindPulse?: () => boolean }
     if (typeof vfxWithPulse.triggerGuidingWindPulse === 'function') {
@@ -537,26 +522,25 @@ export class Ws3dWorldHost {
     this.vfxLayer.setGuidingWindTarget(this.guidingWindTarget)
     return true
   }
-  public getGuidingWindWaypoints(): readonly { readonly x: number; readonly y: number }[] { return this.vfxLayer.getGuidingWindWaypoints() }
-  public getGuidingWindStats() { return this.vfxLayer.getGuidingWindStats() }
+  public getGuidingWindWaypoints(): readonly { readonly x: number; readonly y: number }[] { return this.vfxLayer.getGuidingWindWaypoints() }; public getGuidingWindStats() { return this.vfxLayer.getGuidingWindStats() }
   public getBoatPositions(): readonly { readonly id: string; readonly x: number; readonly y: number }[] {
     if (this.zoneHandle && this.cachedBoatSeq === this.zoneBuildSeq) return this.cachedBoatPositions
-    const out = resolveHostBoatPositions(this.zoneHandle, this.getCoordMapper())
-    if (this.zoneHandle) { this.cachedBoatSeq = this.zoneBuildSeq; this.cachedBoatPositions = out }
-    return out
+    const out = resolveHostBoatPositions(this.zoneHandle, this.getCoordMapper()); if (this.zoneHandle) { this.cachedBoatSeq = this.zoneBuildSeq; this.cachedBoatPositions = out }; return out
   }
-  public setActiveDialogNpcId(npcId: string | null): void { this.actorLayer.setActiveDialogNpcId(npcId) }
+  public setActiveDialogNpcId(npcId: string | null): void { this.actorLayer.setActiveDialogNpcId(npcId) }; public setStationShowcaseState(state: StationShowcasePayload | null): void { this.showcaseDirector.setState(state) }
   public setOverworldFishingState(state: Ws3dOverworldFishingVisualState | null): void {
-    const enteredBite = Boolean(state?.active && state.phase === 'bite' && this.overworldFishingState?.phase !== 'bite')
+    if (state?.active && state.phase === 'bite' && this.overworldFishingState?.phase !== 'bite') this.triggerTransitionSfx('IsWater00', 'combat')
     this.overworldFishingState = state; this.actorLayer.setOverworldFishingState(state); setWs3dSubtreeActive(this.overworldFishingRig.root, Boolean(state?.active))
-    if (enteredBite) this.triggerTransitionSfx('IsWater00', 'combat')
     if (!state?.active) { this.overworldFishingRig.update(null, this.heroWorldPos, null, () => 0); this.overworldFishingRig.root.updateMatrixWorld(true) }
   }
-  public setStationShowcaseState(state: StationShowcasePayload | null): void { this.showcaseDirector.setState(state) }
-  public getLoadedCelPackIds(): readonly string[] { return this.actorLayer.getLoadedCelPackIds() }
-  public getVfxStats(): Ws3dVfxStatsSnapshot { return this.vfxLayer.getVfxStats() }
-  public getNpcDiagnosticStates(): ReturnType<Ws3dActorLayer['getNpcNodesDiagnostic']> { return this.actorLayer.getNpcNodesDiagnostic() }
-  public setEnvironmentMode(mode: Ws3dEnvironmentMode): void { this.envMode = { timeOfDay: mode.timeOfDay, weather: mode.weather } }
+  public setOverworldWoodcutState(state: Ws3dOverworldWoodcutVisualState | null): void {
+    const prevStrikes = this.overworldWoodcutState?.strikesCompleted ?? 0; this.overworldWoodcutState = state
+    if (state?.active && state.strikesCompleted > prevStrikes && state.strikesCompleted > 0) { this.actorLayer.triggerHeroActionClip('woodcut', 0.66); this.shakeAmplitudePx = Math.max(this.shakeAmplitudePx, 3.2) }
+  }
+  public getChoppableTreeById(treeId: string): ChoppableTreeSummary | null { return this.zoneHandle?.choppableTrees?.getTreeById(treeId) ?? null }; public fellChoppableTree(treeId: string): boolean { return this.zoneHandle?.choppableTrees?.fellTree(treeId) ?? false }
+  public findNearestStandingTree(coreX: number, coreY: number, maxRadiusPx?: number): ChoppableTreeSummary | null { return this.zoneHandle?.choppableTrees?.findNearestStandingTree(coreX, coreY, maxRadiusPx) ?? null }
+  public getLoadedCelPackIds(): readonly string[] { return this.actorLayer.getLoadedCelPackIds() }; public getVfxStats(): Ws3dVfxStatsSnapshot { return this.vfxLayer.getVfxStats() }
+  public getNpcDiagnosticStates(): ReturnType<Ws3dActorLayer['getNpcNodesDiagnostic']> { return this.actorLayer.getNpcNodesDiagnostic() }; public setEnvironmentMode(mode: Ws3dEnvironmentMode): void { this.envMode = { timeOfDay: mode.timeOfDay, weather: mode.weather } }
   public setQualityProfile(profile: Ws3dQualityProfile): void {
     if (this.qualityProfileApplied && this.qualityProfile === profile) return
     this.qualityProfileApplied = true; this.qualityProfile = profile
@@ -584,16 +568,16 @@ export class Ws3dWorldHost {
       skillPreview: this.skillPreview, bossPreview: this.bossPreview,
       lastSkillSeq: this.lastSkillPreviewSeq, lastBossSeq: this.lastBossPreviewSeq,
       clearBossTelegraphs: () => this.vfxLayer.getBossTelegraphManager().clearAll(),
-      playCombatSfx: (id) => this.triggerTransitionSfx(id, 'combat'),
+      playCombatSfx: (id, o) => this.triggerTransitionSfx(id, 'combat', o),
     })
     this.lastSkillPreviewSeq = synced.nextSkillSeq; this.lastBossPreviewSeq = synced.nextBossSeq
   }
   public getLiveTunerState(): Ws3dLiveTunerStateSnapshot {
     return { qualityProfile: this.qualityProfile, seasonMode: this.seasonMode, activeSeason: resolveActiveSeason(this.seasonMode, this.lastSnapshot.simElapsedSeconds, this.lastSnapshot.worldDayCount), timeOfDay: this.envMode.timeOfDay, weather: this.envMode.weather, dofEnabled: this.isDofEnabled(), overrides: { ...this.liveTunerOverrides } }
   }
-  public setDofEnabled(enabled: boolean): void { this.preferredDofEnabled = enabled; this.postPipeline?.setDofEnabled(enabled) }
-  public isDofEnabled(): boolean { return this.postPipeline?.isDofEnabled() ?? this.preferredDofEnabled ?? true }
+  public setDofEnabled(enabled: boolean): void { this.preferredDofEnabled = enabled; this.postPipeline?.setDofEnabled(enabled) }; public isDofEnabled(): boolean { return this.postPipeline?.isDofEnabled() ?? this.preferredDofEnabled ?? true }
   public setControlScheme(scheme: ControlSchemeId): void { this.controlScheme = scheme; this.inputController.setControlScheme(scheme) }
+  public setWorldMode(mode: Ws3dWorldMode): void { if (this.worldMode === mode) return; this.worldMode = mode; this.actorLayer.setShowHeroOverheadLabel(mode !== 'solo') }; public getWorldMode(): Ws3dWorldMode { return this.worldMode }
   public applyAudioPreferences(prefs: import('@/game/audio/WuxiaAudioBridge').WuxiaAudioPreferences): void {
     const wasMuted = this.options.audioBridge.getStatus().muted; this.options.audioBridge.applyAudioPreferences(prefs)
     if (!prefs.enabled) this.audioUnlockedAndReady = false; else if (wasMuted && !this.destroyed) void this.unlockWorldAudio()
@@ -639,15 +623,14 @@ export class Ws3dWorldHost {
   }
 
   public projectCoreToCanvasFraction(coreX: number, coreY: number): { readonly nx: number; readonly ny: number } {
-    const p = this.getCoordMapper().coreToWorldXZ(coreX, coreY)
-    this.camera.updateMatrixWorld()
-    this.focusPos.set(p.wx, this.zoneHandle?.getGroundHeight(p.wx, p.wz) ?? 0, p.wz).project(this.camera)
+    const p = this.getCoordMapper().coreToWorldXZ(coreX, coreY); this.camera.updateMatrixWorld(); this.focusPos.set(p.wx, this.zoneHandle?.getGroundHeight(p.wx, p.wz) ?? 0, p.wz).project(this.camera)
     return { nx: (this.focusPos.x + 1) * 0.5, ny: (1 - this.focusPos.y) * 0.5 }
   }
-  private triggerTransitionSfx(id: string, category: 'combat' | 'ui'): void {
-    if (!this.destroyed) this.options.audioBridge.trigger({ id, category, action: 'play_sfx', timestampMs: this.options.coordinator.timeAuthority.now(), worldPoint: { x: this.lastSnapshot.player.x, y: this.lastSnapshot.player.y } })
+  private triggerTransitionSfx(id: string, category: 'combat' | 'ui', opts?: { readonly pitch?: number; readonly volume?: number; readonly bypassCooldown?: boolean }): void {
+    if (!this.destroyed) this.options.audioBridge.trigger({ id, category, action: 'play_sfx', ...opts, timestampMs: this.options.coordinator.timeAuthority.now(), worldPoint: { x: this.lastSnapshot.player.x, y: this.lastSnapshot.player.y } })
   }
   public playHeroDisintegrate(): void { if (!this.destroyed) { this.heroDissolve.playDisintegrate(); this.syncHeroTransitionVisibility(); this.vfxLayer.playHeroDisintegrate(); this.triggerTransitionSfx('burst', 'combat') } }
+  public playPeacefulHeroDisintegrate(): void { if (!this.destroyed) { this.heroDissolve.playPeacefulDisintegrate(); this.syncHeroTransitionVisibility(); this.vfxLayer.playHeroDisintegrate() } }; public isHeroDissolvePeeling(): boolean { return !this.destroyed && this.heroDissolve.isActive() && !this.heroDissolve.isHidden() }
   public playHeroDepartureSeal(): void { if (!this.destroyed) { this.vfxLayer.playHeroDepartureSeal(); this.triggerTransitionSfx('gl_skill_buff_001', 'combat') } }
   public playHeroArrivalReform(variant: HeroArrivalReformVariant): void {
     if (this.destroyed) return
@@ -655,24 +638,42 @@ export class Ws3dWorldHost {
     if (variant === 'home' || variant === 'relay') this.triggerTransitionSfx('bmse_entervillage01', 'ui')
   }
   public setHeroTransitionHidden(hidden: boolean): void { if (!this.destroyed) { this.heroDissolve.setTransitionHidden(hidden); this.syncHeroTransitionVisibility() } }
+  public setTransitionFrozen(frozen: boolean): void { this.transitionFrozen = frozen; if (frozen) this.inputController.clearMovementKeys() }
+  public setTransitionAudioOpenness(openness01: number): void { if (!this.destroyed) this.options.audioBridge.setTransitionOpenness(openness01) }; public syncPeerSpiritButterflies(entries: readonly Ws3dPeerButterflySyncEntry[]): void { if (!this.destroyed) { const c = this.vfxLayer.getTravelRespawnVfxController(); c.syncPeerButterflies(entries); setWs3dSubtreeActive(this.vfxLayer.getTravelRespawnRoot(), c.getActiveCount() > 0) } }
+  public prefetchZoneAssets(targetZoneId: string | null | undefined): void {
+    if (this.destroyed || !targetZoneId || targetZoneId === this.activeZoneDef.id) return
+    const n = resolveWs3dZoneAndManifest(this.options.coordinator, targetZoneId, this.activeZoneDef, this.activeManifest)
+    prefetchDestinationZoneAssets({ assetCache: this.assetCache, zoneDef: n.zoneDef, zoneSlug: n.groundManifest.slug || n.zoneDef.id, preloadPack: (id) => this.actorLayer.preloadActorPacks([id]), audioBridge: this.options.audioBridge })
+  }
+  public notifyWorldZoneMutated(): void {
+    if (this.destroyed) return
+    const snap = this.options.coordinator.getSnapshot(); this.lastSnapshot = snap
+    if (snap.zoneId !== this.activeZoneDef.id) { const n = resolveWs3dZoneAndManifest(this.options.coordinator, snap.zoneId, this.activeZoneDef, this.activeManifest); void this.loadZoneScene(n.zoneDef, n.groundManifest, false); return }
+    this.ambientAudio.update(snap, 16, snap.snapshotTimestampMs, resolveActiveSeason(this.seasonMode, snap.simElapsedSeconds, snap.worldDayCount))
+  }
+  private buildTransitionCtx(): HostSnapshotCaptureContext {
+    return {
+      canvas: this.canvas, renderer: this.renderer, scene: this.scene, camera: this.camera, sunLight: this.sunLight, zoneHandle: this.zoneHandle,
+      activeZoneDef: this.activeZoneDef, coordinator: this.options.coordinator, actorLayer: this.actorLayer, vfxLayer: this.vfxLayer, heroDissolve: this.heroDissolve,
+      encounterSpots: this.encounterSpots, overworldFishingRigRoot: this.overworldFishingRig.root, collisionDebugRoot: this.collisionDebug.root,
+      dayNight: this.dayNight, postPipeline: this.postPipeline, qualityProfile: this.qualityProfile, reflectionWarmReady: this.reflectionWarmReady,
+      seasonMode: this.seasonMode, envMode: this.envMode, effectiveOrbit: this.cameraOrbitOverride, mapper: this.getCoordMapper(),
+      focusPos: this.focusPos, heroWorldPos: this.heroWorldPos, getGroundHeightWorld: (wx, wz) => this.getGroundHeightWorld(wx, wz),
+      syncHeroTransitionVisibility: () => this.syncHeroTransitionVisibility(), onSnapshotSynced: (snap, gy) => { this.lastSnapshot = snap; this.smoothHeroY = gy },
+    }
+  }
+  public setTransitionSweep(sweep: Ws3dTransitionSweepUniforms | null): void { if (!this.destroyed) setHostTransitionSweep(this.soloHeroStage, this.buildTransitionCtx(), sweep) }
+  public getHeroChestNormalized(): { readonly nx: number; readonly ny: number } { return this.destroyed ? { nx: 0.5, ny: 0.54 } : projectHostHeroChestNormalized(this.buildTransitionCtx()) }
   public getHeroScreenYNormalized(): number | null {
-    if (this.destroyed) return null
-    const p = this.projectCoreToCanvasFraction(this.lastSnapshot.player.x, this.lastSnapshot.player.y)
-    return Number.isFinite(p.ny) ? Math.max(0, Math.min(1, p.ny)) : null
+    if (this.destroyed) return null; const p = this.projectCoreToCanvasFraction(this.lastSnapshot.player.x, this.lastSnapshot.player.y); return Number.isFinite(p.ny) ? Math.max(0, Math.min(1, p.ny)) : null
   }
   private installGlobalAudioGestureListener(): void {
-    if (typeof window === 'undefined') return
-    const evts = ['pointerdown', 'keydown', 'touchstart'] as const
-    const onGesture = (): void => {
-      if (this.destroyed) { this.removeAudioGestureListener?.(); this.removeAudioGestureListener = null; return }
-      if (!this.options.audioBridge.getStatus().muted) void this.unlockWorldAudio()
-    }
-    evts.forEach((evt) => window.addEventListener(evt, onGesture, { passive: true }))
-    this.removeAudioGestureListener = () => evts.forEach((evt) => window.removeEventListener(evt, onGesture))
+    if (typeof window === 'undefined') return; const evts = ['pointerdown', 'keydown', 'touchstart'] as const
+    const onGesture = (): void => { if (this.destroyed) { this.removeAudioGestureListener?.(); this.removeAudioGestureListener = null; return }; if (!this.options.audioBridge.getStatus().muted) void this.unlockWorldAudio() }
+    evts.forEach((evt) => window.addEventListener(evt, onGesture, { passive: true })); this.removeAudioGestureListener = () => evts.forEach((evt) => window.removeEventListener(evt, onGesture))
   }
   private async unlockWorldAudio(): Promise<void> {
-    if (this.destroyed || !(await this.options.audioBridge.unlock()) || this.destroyed || !(await this.options.audioBridge.loadManifest()) || this.destroyed) return
-    if (!this.audioUnlockedAndReady) this.notifyAudioUnlocked()
+    if (!this.destroyed && (await this.options.audioBridge.unlock()) && !this.destroyed && (await this.options.audioBridge.loadManifest()) && !this.destroyed && !this.audioUnlockedAndReady) this.notifyAudioUnlocked()
   }
   public setBgmOverride(trackId: string | null): void { this.ambientAudio.setBgmOverride(trackId, this.options.coordinator.timeAuthority.now(), this.activeZoneDef.id) }; public getEffectiveBgmTrackId(): string { return this.ambientAudio.getEffectiveBgmTrackId(this.activeZoneDef.id) }
   public notifyAudioUnlocked(): void {
@@ -686,9 +687,9 @@ export class Ws3dWorldHost {
     this.destroyed = true; this.removeAudioGestureListener?.(); this.removeAudioGestureListener = null; this.options.coordinator.setPreviewMainHeartScrollId?.(null)
     if (this.vfxPrewarmTimer !== null) { clearTimeout(this.vfxPrewarmTimer); this.vfxPrewarmTimer = null }
     if (this.rafId !== null && typeof cancelAnimationFrame !== 'undefined') cancelAnimationFrame(this.rafId)
-    this.resizeObserver?.disconnect(); this.inputController.dispose(); bindHeroDissolveController(this.renderer, null); this.heroDissolve.reset()
+    this.resizeObserver?.disconnect(); this.inputController.dispose(); disposeHostTransitionStage(this.soloHeroStage); bindHeroDissolveController(this.renderer, null); this.heroDissolve.reset()
     this.zoneHandle?.dispose(); this.groundWakeField.dispose(); this.actorLayer.dispose(); this.encounterSpots.dispose()
     this.vfxLayer.dispose(); this.overworldFishingRig.dispose(); this.collisionDebug.dispose(); this.assetCache.disposeAll()
-    this.postPipeline?.dispose(); this.renderer?.dispose(); this.ambientAudio.reset(); this.options.audioBridge.dispose(); this.canvas.remove()
+    this.postPipeline?.dispose(); this.renderer?.dispose(); this.ambientAudio.reset(); this.options.audioBridge.setTransitionOpenness(1); this.options.audioBridge.dispose(); this.canvas.remove()
   }
 }

@@ -467,18 +467,20 @@ function updateManifest(results) {
     const entry = {
       id: r.id,
       name: r.name,
+      category: 'combat',
       sheet: r.sheet,
       cols: packed.cols,
       rows: packed.rows,
       frameCount: r.frames.length,
-      cellW: r.w,
-      cellH: r.h,
-      sheetW: packed.sheetW,
-      sheetH: packed.sheetH,
+      frameWidth: r.w,
+      frameHeight: r.h,
+      imageWidth: packed.sheetW,
+      imageHeight: packed.sheetH,
+      bytes: fs.statSync(path.join(FX_DIR, r.sheet)).size,
       fps: 16,
       loop: r.loop,
       pivot: r.pivot,
-      mit: r.mit,
+      mitAttribution: r.mit,
     }
     if (byId.has(r.id)) {
       Object.assign(byId.get(r.id), entry)

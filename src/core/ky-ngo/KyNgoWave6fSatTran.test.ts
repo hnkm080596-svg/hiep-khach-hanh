@@ -585,7 +585,7 @@ describe('Wave 6F: Ky Ngo #8 Bac Minh Than Cong (kn_08a -> kn_08b -> kn_08c Sat 
     expect(spawnStep.ringDetonations).toHaveLength(0)
     const vis0 = ctrlCenter.getVisualState()!.rings[0]!
     expect(vis0.innerRadiusM).toBe(0)
-    expect(vis0.outerRadiusM).toBeCloseTo(0.48, 2)
+    expect(vis0.outerRadiusM).toBeCloseTo(0.28, 2)
 
     const ctrlEdge = new BacMinhSatTranController()
     ctrlEdge.start({ spawnId: 'r595', choiceId: 'kn_08c_trigger_sat_tran', nowMs: 1000 })

@@ -130,6 +130,7 @@ export const worldActorVisualStateSchema = z
     currentMoveSpeedPxPerSec: z.number().finite().nonnegative().optional(),
     attackSpeed: z.number().finite().min(0.5).max(2.5).optional(),
     mountTier: z.number().int().min(0).max(10).optional(),
+    mountId: z.string().min(1).optional(),
     isMoving: z.boolean(),
     isBackpedaling: z.boolean().optional(),
     isResting: z.boolean(),

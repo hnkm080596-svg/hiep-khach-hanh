@@ -101,4 +101,7 @@ export class WorldMultiplayerClientService implements MultiplayerShardPort {
 
   tickOnlineSatKhiDecay: MultiplayerShardPort['tickOnlineSatKhiDecay'] = (input) =>
     this.localHub.tickOnlineSatKhiDecay(input)
+
+  syncPeerTransitionPhase: NonNullable<MultiplayerShardPort['syncPeerTransitionPhase']> = (input) =>
+    this.localHub.syncPeerTransitionPhase(input)
 }

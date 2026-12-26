@@ -463,11 +463,10 @@ describe('Du Tien Dao Quick-Walk Bar, Separated Station Modals, Stat-At-Cap & Se
     controllers.homestead.closeOverworldFishing()
     fishModal.unmount()
 
-    // 3. Khai Khoang Match-3 (replaces Nuoi Tam): opens 6x6 board, credits ores with 0 Six Arts EXP, and wires lastMiningRewards.
+    // 3. Khai Khoang Match-3 (v3.8 direct-launch): opens 8x6 board directly without outer station modal, credits ores, and wires lastMiningRewards.
     const miningModal = openStation('art_khai_khoang')
-    expect(miningModal.host.querySelector('[data-testid="station-mining-panel"]')).not.toBeNull()
-    expect(miningModal.host.querySelector('[data-testid="btn-station-start-activity"]')).toBeNull()
-    expect(miningModal.host.querySelector('[data-testid="island-station-help-btn"]')).not.toBeNull()
+    expect(miningModal.host.querySelector('[data-testid="island-station-modal"]')).toBeNull()
+    expect(miningModal.host.querySelector('[data-testid="mining-match3-modal"]')).not.toBeNull()
     const mineRes = controllers.homestead.handleHomesteadAction({
       kind: 'complete_mining_match3',
       grade: 'good',
@@ -483,20 +482,17 @@ describe('Du Tien Dao Quick-Walk Bar, Separated Station Modals, Stat-At-Cap & Se
     expect(miningModal.host.querySelector('[data-testid="mining-last-rewards"]')).not.toBeNull()
     miningModal.unmount()
 
-    // 4. Vuon Duoc Match-2: 3 pools (herb/poison/crop_silk) and opens Match-2 modal cleanly.
+    // 4. Vuon Duoc 5x4 Match-2 (v3.8 direct-launch): opens 20-card Match-2 modal directly with inline herb/poison switcher.
     const gardenModal = openStation('art_trong_duoc')
-    expect(gardenModal.host.querySelector('[data-testid="island-station-help-btn"]')).not.toBeNull()
-    expect(gardenModal.host.textContent).not.toContain('0 Khí khi trồng')
+    expect(gardenModal.host.querySelector('[data-testid="island-station-modal"]')).toBeNull()
     expect(gardenModal.host.querySelector('[data-testid="btn-garden-pool-herb"]')).not.toBeNull()
     expect(gardenModal.host.querySelector('[data-testid="btn-garden-pool-poison"]')).not.toBeNull()
-    expect(gardenModal.host.querySelector('[data-testid="btn-garden-pool-crop_silk"]')).not.toBeNull()
-    ;(gardenModal.host.querySelector('[data-testid="btn-garden-pool-crop_silk"]') as HTMLButtonElement).click()
-    await nextTick()
-    ;(gardenModal.host.querySelector('[data-testid="btn-open-garden-match2"]') as HTMLButtonElement).click()
+    expect(gardenModal.host.querySelector('[data-testid="btn-garden-pool-crop_silk"]')).toBeNull()
+    ;(gardenModal.host.querySelector('[data-testid="btn-garden-pool-poison"]') as HTMLButtonElement).click()
     await nextTick()
     try {
-      expect(document.body.querySelector('[data-testid="garden-match2-modal"]')).not.toBeNull()
-      expect(document.body.querySelectorAll('[data-testid^="garden-card-"]').length).toBe(12)
+      expect(gardenModal.host.querySelector('[data-testid="garden-match2-modal"]')).not.toBeNull()
+      expect(gardenModal.host.querySelectorAll('[data-testid^="garden-card-"]').length).toBe(20)
     } finally {
       gardenModal.unmount()
     }

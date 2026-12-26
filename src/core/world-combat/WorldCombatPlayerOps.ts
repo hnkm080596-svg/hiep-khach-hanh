@@ -87,6 +87,8 @@ export interface PlayerActorState extends WorldSpatialActor {
   wrongWeaponCalloutCooldownSec: number; hurtFlashRemainingMs: number
   iFrameRemainingSec: number
   travelDepartureImmunitySec?: number
+  spiritButterflyActive?: boolean
+  postReformGraceSec?: number
   battleStamina: number; maxBattleStamina: number; battleStaminaRegenPerSec: number; battleStaminaRegenPauseSec: number
   autoAttackStaminaCost: number
   lastEquippedWeaponKey?: WeaponQualificationKey
@@ -512,7 +514,7 @@ export function buildRestoredPlayerActorState(input: {
 }): PlayerActorState {
   const { entity, combatSlice, worldSlice, zone, vitals, isBlocked } = input
   const safeHpFrac = combatSlice.lastHpRatio > 0 ? Math.min(1, combatSlice.lastHpRatio) : 1
-  const targetHp = Math.max(1, Math.min(entity.maxHp, Math.round(entity.maxHp * safeHpFrac)))
+  const targetHp = combatSlice.lastHpRatio === 0 ? 0 : Math.max(1, Math.min(entity.maxHp, Math.round(entity.maxHp * safeHpFrac)))
   if (targetHp < entity.maxHp) vitals.applyDirectDamage(entity, entity.maxHp - targetHp, 'damage', 'restore')
   const safeMpFrac = combatSlice.lastMpRatio >= 0 ? Math.min(1, combatSlice.lastMpRatio) : 1
   if (safeMpFrac < 1) vitals.spendMp(entity, Math.round(entity.maxMp * (1 - safeMpFrac)), 'restore')

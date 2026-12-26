@@ -3,6 +3,7 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CAM_DAI_BGM_TRACKS } from '@/core/homestead/HomesteadSystem'
+import { PERITUNE_WUXIA_BGM_TRACK_IDS } from '@/game/audio/WorldAmbientAudioController'
 
 const GIANG_SON_TRACK_ID = 'giang_son_huu_mong'
 
@@ -73,6 +74,9 @@ const unlockedCountLabel = computed(() =>
   }),
 )
 const nowPlayingLabel = computed(() => tr('hud.bgmPlayer.nowPlayingPrefix', 'Now playing:'))
+const perituneCreditLabel = computed(() =>
+  tr('hud.bgmPlayer.perituneCredit', 'Orchestral BGM: PeriTune (Sei Mutsuki) - CC BY 4.0'),
+)
 
 function closePopover(): void {
   if (!popoverOpen.value) return
@@ -172,6 +176,13 @@ onBeforeUnmount(() => {
           <span class="bgm-item-name">{{ themeSongLabel }}</span>
         </button>
         <button
+          v-for="ptId in PERITUNE_WUXIA_BGM_TRACK_IDS" :key="ptId" type="button" class="bgm-pop-item"
+          :class="{ 'is-active': selectedBgmTrackId === ptId }" :data-testid="`btn-bgm-select-${ptId}`"
+          :title="resolveTrackLabel(ptId)" @click="emit('selectBgmTrack', ptId)"
+        >
+          <span class="bgm-item-name">{{ resolveTrackLabel(ptId) }}</span>
+        </button>
+        <button
           v-for="track in CAM_DAI_BGM_TRACKS" :key="track.trackId" type="button" class="bgm-pop-item"
           :class="{ 'is-active': selectedBgmTrackId === track.trackId, 'is-locked': !unlockedSet.has(track.trackId) }"
           :disabled="!unlockedSet.has(track.trackId)" :data-testid="`btn-bgm-select-${track.trackId}`"
@@ -187,6 +198,7 @@ onBeforeUnmount(() => {
         </button>
       </div>
       <p v-if="unlockedCamDaiCount < CAM_DAI_BGM_TRACKS.length" class="bgm-pop-hint" data-testid="world-bgm-locked-hint">{{ lockedHintLabel }}</p>
+      <p class="bgm-pop-hint" data-testid="world-bgm-peritune-credit">{{ perituneCreditLabel }}</p>
     </section>
   </div>
 </template>
@@ -227,7 +239,7 @@ onBeforeUnmount(() => {
 .bgm-pop-title { font-size: 12px; font-weight: 700; color: #f6dc9c; }
 .bgm-pop-badge { font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: rgba(44, 122, 87, 0.28); border: 1px solid rgba(125, 196, 174, 0.45); color: #9ae4c9; }
 .bgm-pop-now { margin: 0; font-size: 10.5px; color: #bda882; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bgm-pop-list { display: flex; flex-direction: column; gap: 3px; }
+.bgm-pop-list { display: flex; flex-direction: column; gap: 3px; max-height: 224px; overflow-y: auto; padding-right: 2px; }
 .bgm-pop-item {
   display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; padding: 5px 7px; text-align: left;
   border: 1px solid rgba(168, 136, 76, 0.24); border-radius: 4px; background: rgba(32, 34, 28, 0.65);

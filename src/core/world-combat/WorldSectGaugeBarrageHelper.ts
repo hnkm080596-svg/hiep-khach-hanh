@@ -1,7 +1,6 @@
 // Declarative sect-gauge falling barrage scheduler & executor (Rule A13 pure:
 // matches gaugeNameKey declaratively with ZERO sectId or skillId branching).
 
-import type { AudioTriggerEvent } from '../contracts/audio'
 import type {
   CombatSkillDef,
   SkillSectGaugeBarrageSpec,
@@ -18,6 +17,7 @@ import type { PendingMultiHitStage } from './WorldCombatActionRules'
 import type { WorldEnemyActor } from './WorldCombatEnemyAi'
 import type { WorldCombatHitResolver } from './WorldCombatHitResolver'
 import type { PlayerActorState } from './WorldCombatPlayerOps'
+import { resolveSectGaugeBarrageDropAudioCue, type PushCombatAudioFn } from './WorldCombatSkillAudioHelper'
 
 export function resolveSectGaugeBarrageCount(
   spec: SkillSectGaugeBarrageSpec,
@@ -146,13 +146,7 @@ export function executeSectGaugeBarrageDrop(input: {
   readonly nowMs: number
   readonly nextSeq: () => number
   readonly pushVfx: (ev: SkillVfxEvent) => void
-  readonly pushAudio: (
-    id: string,
-    category: AudioTriggerEvent['category'],
-    action: AudioTriggerEvent['action'],
-    timestampMs: number,
-    worldPoint?: WorldPoint,
-  ) => void
+  readonly pushAudio: PushCombatAudioFn
 }): void {
   const { item, player, enemies, collisionWorld, hitResolver, playerSlice, worldSlice, nowMs } = input
   const spec = item.stage.sectGaugeBarrageSpec
@@ -213,6 +207,6 @@ export function executeSectGaugeBarrageDrop(input: {
     ttlMs: isFinal ? 680 : 540,
     vfx3d,
   })
-  const audioId = isFinal && spec.finalPalmAudioId ? spec.finalPalmAudioId : (item.stage.vfx.audioId ?? item.skill.audioId)
-  if (audioId) input.pushAudio(audioId, 'combat', 'play_sfx', nowMs, dropPt)
+  const cue = resolveSectGaugeBarrageDropAudioCue({ skill: item.skill, stage: item.stage, isFinal, vfxScale: item.barrageVfxScale ?? 1.0 })
+  if (cue) input.pushAudio(cue.id, 'combat', 'play_sfx', nowMs, dropPt, cue.opts)
 }

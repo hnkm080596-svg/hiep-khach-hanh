@@ -360,15 +360,26 @@ function emitInstancedMeshFromTransforms<T>(input: {
   readonly receiveShadow: boolean
   readonly isRoadOverlay: boolean
   readonly isWalkable: boolean
+  readonly isTrueFoliage?: boolean
   readonly items: readonly T[]
   readonly scratch: InstancedScratch
   readonly writeTransform: (item: T, scratch: InstancedScratch) => void
 }): void {
   const {
     ctx, parent, part, material, depthMaterial, meshSlot, groundCoverClass,
-    castShadow, receiveShadow, isRoadOverlay, isWalkable, items, scratch, writeTransform,
+    castShadow, receiveShadow, isRoadOverlay, isWalkable, isTrueFoliage, items, scratch, writeTransform,
   } = input
-  const inst = new THREE.InstancedMesh(part.geometry, material, items.length)
+  const isChoppableTree = Boolean(isTrueFoliage && groundCoverClass === null)
+  const instGeo = isChoppableTree ? part.geometry.clone() : part.geometry
+  let hideAttr: THREE.InstancedBufferAttribute | null = null
+  let centers: Float32Array | null = null
+  if (isChoppableTree) {
+    hideAttr = new THREE.InstancedBufferAttribute(new Float32Array(items.length), 1)
+    instGeo.setAttribute('aTreeHide', hideAttr)
+    centers = new Float32Array(items.length * 3)
+    ctx.disposables.push(instGeo)
+  }
+  const inst = new THREE.InstancedMesh(instGeo, material, items.length)
   inst.castShadow = castShadow
   inst.receiveShadow = receiveShadow
   inst.userData.ws3dMeshSlot = meshSlot
@@ -386,10 +397,12 @@ function emitInstancedMeshFromTransforms<T>(input: {
   }
   for (let i = 0; i < items.length; i += 1) {
     writeTransform(items[i]!, scratch)
+    if (centers) { centers[i * 3] = scratch.pos.x; centers[i * 3 + 1] = scratch.pos.y; centers[i * 3 + 2] = scratch.pos.z }
     scratch.actorMat.compose(scratch.pos, scratch.quat, scratch.scl)
     scratch.instMat.multiplyMatrices(scratch.actorMat, part.localMatrix)
     inst.setMatrixAt(i, scratch.instMat)
   }
+  if (hideAttr && centers) inst.userData.ws3dChoppableTreeBatch = { hideAttr, centers, meshSlot }
   inst.instanceMatrix.needsUpdate = true
   inst.computeBoundingBox()
   inst.computeBoundingSphere()
@@ -412,6 +425,10 @@ function buildStaticActorNode(
   actorNode.position.set(actor.pos[0], actor.pos[1], actor.pos[2])
   actorNode.quaternion.set(actor.quat[0], actor.quat[1], actor.quat[2], actor.quat[3])
   actorNode.scale.set(actor.scale[0], actor.scale[1], actor.scale[2])
+  const meshDef = ctx.scene.meshes[actor.meshSlot]
+  if (isProtoMeshTrueFoliage(actor.meshSlot, meshDef) && resolveProtoGroundCoverClass(actor.meshSlot, meshDef) === null) {
+    actorNode.userData.ws3dStaticChoppableTree = { id: actor.id, meshSlot: actor.meshSlot, wx: actor.pos[0], wy: actor.pos[1], wz: actor.pos[2], occGroup }
+  }
   attachStaticActorParts(ctx, actor, parts, actorNode, occGroup, category, sharedMatCache)
   staticRoot.add(actorNode)
 }
@@ -443,7 +460,7 @@ function buildBatchedStaticBucket(
     for (const chunk of chunks) {
       emitInstancedMeshFromTransforms({
         ctx, parent: staticRoot, part, material, depthMaterial,
-        meshSlot: bucket.meshSlot, groundCoverClass, castShadow, receiveShadow, isRoadOverlay, isWalkable,
+        meshSlot: bucket.meshSlot, groundCoverClass, castShadow, receiveShadow, isRoadOverlay, isWalkable, isTrueFoliage,
         items: chunk, scratch,
         writeTransform: (a, sc) => {
           sc.pos.set(a.pos[0], a.pos[1], a.pos[2])
@@ -631,7 +648,7 @@ function buildSingleInstancedBatch(
     for (const chunk of chunks) {
       emitInstancedMeshFromTransforms({
         ctx, parent: instRoot, part, material, depthMaterial,
-        meshSlot: batch.meshSlot, groundCoverClass, castShadow, receiveShadow, isRoadOverlay, isWalkable,
+        meshSlot: batch.meshSlot, groundCoverClass, castShadow, receiveShadow, isRoadOverlay, isWalkable, isTrueFoliage,
         items: chunk, scratch,
         writeTransform: (t, sc) => {
           sc.pos.set(t[0], t[1], t[2])

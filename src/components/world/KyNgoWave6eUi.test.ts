@@ -108,6 +108,8 @@ describe('Wave 6E UI: Relay Gating, LacThu9PuzzleModal, KneelCounterOverlay, & Z
     const onSolved = vi.fn<(payload: LacThuPuzzleCompletionPayload) => void>()
     const m1 = mountComponent(LacThu9PuzzleModal, { timeLimitSec: 120, onComplete: onSolved })
     await nextTick()
+    expect(m1.host.querySelector('.wx-mg-stage--split')).not.toBeNull()
+    expect(m1.host.querySelector('.wx-mg-foot [data-testid="btn-lac-thu-submit"]')).not.toBeNull()
 
     const submitBtn1 = m1.host.querySelector('[data-testid="btn-lac-thu-submit"]') as HTMLButtonElement
     expect(submitBtn1.disabled).toBe(true)
@@ -185,6 +187,7 @@ describe('Wave 6E UI: Relay Gating, LacThu9PuzzleModal, KneelCounterOverlay, & Z
       onAbort,
     })
     await nextTick()
+    expect(mounted.host.querySelector('.kneel-ritual-title')).not.toBeNull()
 
     const bowBtn = mounted.host.querySelector('[data-testid="btn-kneel-bow"]') as HTMLButtonElement
     // 1st click passes; rapid 2nd click within 100ms is blocked by anti-macro cadence.

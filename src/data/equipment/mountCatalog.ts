@@ -1,5 +1,7 @@
-// Canonical 10-Tier Wuxia Mount Progression Catalog (Ma Phu / Thuong Nhan Buon Ngua, v3.2 #17).
+// Canonical 10-Tier Wuxia Mount Progression & Exotic Jianghu Beast Mount Catalog (Ma Phu, v3.2 #17+).
 // Mounts are linear progression upgrades (Tier 1..10), never StorageBag items and never dissolvable.
+// Each unlocked tier grants its Warhorse plus a distinct redrawn Song-Ming Jianghu Beast companion;
+// switching between unlocked companions preserves the player's highest unlocked moveSpeedBonus.
 
 export const MAX_MOUNT_TIER = 10
 
@@ -9,6 +11,8 @@ const MOUNT_MERCHANT_TOWN_IDS = [
   'town_hac_thuy',
 ] as const
 
+export type MountSpeciesKind = 'horse' | 'beast'
+
 export interface MountTierDef {
   readonly tier: number
   readonly mountId: string
@@ -17,6 +21,14 @@ export interface MountTierDef {
   readonly moveSpeedBonus: number
   readonly silverCost: number
   readonly materialCosts: Readonly<Record<string, number>>
+}
+
+export interface MountCompanionDef {
+  readonly mountId: string
+  readonly unlockTier: number
+  readonly speciesKind: MountSpeciesKind
+  readonly nameKey: string
+  readonly flavorKey: string
 }
 
 export const MOUNT_TIER_CATALOG: readonly MountTierDef[] = [
@@ -112,13 +124,131 @@ export const MOUNT_TIER_CATALOG: readonly MountTierDef[] = [
   },
 ]
 
+export const MOUNT_BEAST_CATALOG: readonly MountCompanionDef[] = [
+  {
+    mountId: 'thanh_lu_giang_ho',
+    unlockTier: 1,
+    speciesKind: 'beast',
+    nameKey: 'equipment.mounts.thanh_lu_giang_ho.name',
+    flavorKey: 'equipment.mounts.thanh_lu_giang_ho.flavor',
+  },
+  {
+    mountId: 'thanh_nguu_dao_gia',
+    unlockTier: 2,
+    speciesKind: 'beast',
+    nameKey: 'equipment.mounts.thanh_nguu_dao_gia.name',
+    flavorKey: 'equipment.mounts.thanh_nguu_dao_gia.flavor',
+  },
+  {
+    mountId: 'linh_loc_tien_son',
+    unlockTier: 3,
+    speciesKind: 'beast',
+    nameKey: 'equipment.mounts.linh_loc_tien_son.name',
+    flavorKey: 'equipment.mounts.linh_loc_tien_son.flavor',
+  },
+  {
+    mountId: 'lac_da_tay_vuc',
+    unlockTier: 4,
+    speciesKind: 'beast',
+    nameKey: 'equipment.mounts.lac_da_tay_vuc.name',
+    flavorKey: 'equipment.mounts.lac_da_tay_vuc.flavor',
+  },
+  {
+    mountId: 'kim_mao_son_tru',
+    unlockTier: 5,
+    speciesKind: 'beast',
+    nameKey: 'equipment.mounts.kim_mao_son_tru.name',
+    flavorKey: 'equipment.mounts.kim_mao_son_tru.flavor',
+  },
+  {
+    mountId: 'thuong_lang_bac_nguyen',
+    unlockTier: 6,
+    speciesKind: 'beast',
+    nameKey: 'equipment.mounts.thuong_lang_bac_nguyen.name',
+    flavorKey: 'equipment.mounts.thuong_lang_bac_nguyen.flavor',
+  },
+  {
+    mountId: 'huyen_bao_am_anh',
+    unlockTier: 7,
+    speciesKind: 'beast',
+    nameKey: 'equipment.mounts.huyen_bao_am_anh.name',
+    flavorKey: 'equipment.mounts.huyen_bao_am_anh.flavor',
+  },
+  {
+    mountId: 'hac_hung_thuong_son',
+    unlockTier: 8,
+    speciesKind: 'beast',
+    nameKey: 'equipment.mounts.hac_hung_thuong_son.name',
+    flavorKey: 'equipment.mounts.hac_hung_thuong_son.flavor',
+  },
+  {
+    mountId: 'thiet_giap_linh_te',
+    unlockTier: 9,
+    speciesKind: 'beast',
+    nameKey: 'equipment.mounts.thiet_giap_linh_te.name',
+    flavorKey: 'equipment.mounts.thiet_giap_linh_te.flavor',
+  },
+  {
+    mountId: 'khieu_son_manh_ho',
+    unlockTier: 10,
+    speciesKind: 'beast',
+    nameKey: 'equipment.mounts.khieu_son_manh_ho.name',
+    flavorKey: 'equipment.mounts.khieu_son_manh_ho.flavor',
+  },
+]
+
+const ALL_MOUNT_COMPANIONS: readonly MountCompanionDef[] = [
+  ...MOUNT_TIER_CATALOG.map(
+    (entry): MountCompanionDef => ({
+      mountId: entry.mountId,
+      unlockTier: entry.tier,
+      speciesKind: 'horse',
+      nameKey: entry.nameKey,
+      flavorKey: entry.flavorKey,
+    }),
+  ),
+  ...MOUNT_BEAST_CATALOG,
+]
+
 const MOUNT_TIER_BY_NUM: ReadonlyMap<number, MountTierDef> = new Map(
   MOUNT_TIER_CATALOG.map((entry) => [entry.tier, entry]),
+)
+
+const MOUNT_COMPANION_BY_ID: ReadonlyMap<string, MountCompanionDef> = new Map(
+  ALL_MOUNT_COMPANIONS.map((entry) => [entry.mountId, entry]),
+)
+
+const BEAST_MOUNT_ID_SET: ReadonlySet<string> = new Set(
+  MOUNT_BEAST_CATALOG.map((entry) => entry.mountId),
 )
 
 export function getMountTierDef(tier: number): MountTierDef | null {
   if (!Number.isInteger(tier) || tier < 1 || tier > MAX_MOUNT_TIER) return null
   return MOUNT_TIER_BY_NUM.get(tier) ?? null
+}
+
+export function getMountCompanionDef(mountId: string | null | undefined): MountCompanionDef | null {
+  if (!mountId) return null
+  return MOUNT_COMPANION_BY_ID.get(mountId.trim()) ?? null
+}
+
+export function isBeastMountSpecies(mountId: string | null | undefined): boolean {
+  if (!mountId) return false
+  return BEAST_MOUNT_ID_SET.has(mountId.trim())
+}
+
+export function resolveActiveMountCompanionDef(
+  unlockedTier: number,
+  mountId: string | null | undefined,
+): MountCompanionDef | null {
+  if (!Number.isFinite(unlockedTier) || unlockedTier < 1) return null
+  const clamped = Math.max(1, Math.min(MAX_MOUNT_TIER, Math.trunc(unlockedTier)))
+  const requested = getMountCompanionDef(mountId)
+  if (requested && requested.unlockTier <= clamped) {
+    return requested
+  }
+  const tierDef = getMountTierDef(clamped)
+  return tierDef ? (getMountCompanionDef(tierDef.mountId) ?? null) : null
 }
 
 export function getMountMoveSpeedBonusByTier(tier: number): number {

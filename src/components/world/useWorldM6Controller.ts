@@ -15,6 +15,7 @@ import type { SessionCoordinator } from '@/core/orchestration/SessionCoordinator
 import type { M6ActionCommand, M6ActionResult } from '@/core/orchestration/SessionM6Actions'
 import type { SectExitFormationId, SectExitTrialSnapshot } from '@/core/sect/SectExitTrialRuntime'
 import { isDungeonInstanceZoneId } from '@/core/world/dungeonInstanceZones'
+import { playKyNgoUiSfx } from '@/components/world/ky-ngo/kyNgoSfxCatalog'
 import { resolveCrossZoneGuidingPoint } from './worldInteractResolver'
 import type { MountedPhaserHost } from '@/game/PhaserHost'
 import { resolveActivityPreloadPacksFor } from '@/game/ws3d/ws3dActivityPreload'
@@ -119,6 +120,7 @@ export function createWorldM6Controller(deps: {
     const nextState = result.state ?? coordinator.getActiveSectExitTrial()
     deps.hudStore.setActiveSectExitTrial(nextState)
     if (deps.hudStore.activeM2Drawer) deps.hudStore.setActiveM2Drawer(null)
+    playKyNgoUiSfx('ui_breakthrough_gong', Boolean(deps.hudStore.audioMuted))
     pushUiToast('sectExit.trialStartedToast', 'success')
     coordinator.saveNowIfWritable()
     syncM6Projection()
@@ -176,6 +178,7 @@ export function createWorldM6Controller(deps: {
     deps.hudStore.syncWorldTelemetry(coordinator.getDetachedSlices().world)
     deps.hudStore.setActiveDungeonArena(result.state ?? coordinator.getActiveDungeonArena())
     deps.hudStore.setM6StatusKey('dungeon.status.entered')
+    playKyNgoUiSfx('ui_breakthrough_gong', Boolean(deps.hudStore.audioMuted))
     pushUiToast('dungeon.status.entered', 'success')
     coordinator.saveNowIfWritable()
     syncM6Projection()
@@ -260,6 +263,7 @@ export function createWorldM6Controller(deps: {
 
     deps.hudStore.setActiveEscortConvoy(result.state ?? coordinator.getActiveEscortConvoy())
     deps.hudStore.setEscortModalOpen(false)
+    playKyNgoUiSfx('bmse_carriage01', Boolean(deps.hudStore.audioMuted))
     pushUiToast('convoy.status.in_progress', 'success')
     coordinator.saveNowIfWritable()
     syncM6Projection()

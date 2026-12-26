@@ -150,7 +150,7 @@ describe('CloudSaveSyncHelper', () => {
       cloudService: kaSvc,
     })
     expect(kaRes).toEqual({ ok: true, revision: 13 })
-    expect(kaSvc.checkpointCharacterSaveV3).toHaveBeenCalledWith({ envelope: env, keepalive: true })
+    expect(kaSvc.checkpointCharacterSaveV3).toHaveBeenCalledWith({ envelope: env, ownerUid: userId, keepalive: true })
 
     const mem = createInMemorySaveStorage()
     const coord = new SessionCoordinator({ storage: new LocalSaveRepository(mem, 'cas.quarantine.test') })
@@ -179,6 +179,7 @@ describe('CloudSaveSyncHelper', () => {
     expect(res).toEqual({ ok: true, skipped: true, revision: 9 })
     expect(svc.checkpointCharacterSaveV3).toHaveBeenCalledWith({
       envelope: env,
+      ownerUid: userId,
       skipIfUnchanged: true,
     })
   })

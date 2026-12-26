@@ -47,7 +47,7 @@ function saveWebpViaPython(w, h, rgba, outPath) {
   if (res.status !== 0) throw new Error(res.stderr || res.stdout)
 }
 
-// Cinnabar-Vermilion & Warm Xuan-Paper Ivory Calligraphy Seal Qi Palette (counterpart to Thiếu Lâm WWM Gold Palette)
+// Cinnabar-Vermilion & Warm Xuan-Paper Ivory Calligraphy Seal Qi Palette (counterpart to Thieu Lam WWM Gold Palette)
 const SEAL_CINNABAR_PALETTE = [
   '#140b0a',
   '#421210',
@@ -199,7 +199,7 @@ function evalCalligraphySquareSeal(nx, ny) {
   }
 }
 
-// 1) combat/vd-ytdl-seal-drop-stream (144x208, 8F): PixelFX Vertical Cinnabar & Sumi-e Plunge Stream (like Thiếu Lâm palm drop!)
+// 1) combat/vd-ytdl-seal-drop-stream (144x208, 8F): PixelFX Vertical Cinnabar & Sumi-e Plunge Stream (like Thieu Lam palm drop!)
 async function bakeSealDropStream(core, holyLib) {
   const W = 144, H = 208, ox = 72, oy = 184
   const { Particles, Lights, P, Rng, fit, sparkle, clamp: pClamp, lerp: pLerp, WHITE } = core
@@ -289,7 +289,7 @@ async function bakeSealDropStream(core, holyLib) {
   return { id: 'combat/vd-ytdl-seal-drop-stream', name: 'Vo Dang Y Thien Calligraphy Seal Condense & Plunge Stream', sheet: 'vd_ytdl_seal_drop_stream.webp', w: W, h: H, frames, loop: false, pivot: [ox, oy] }
 }
 
-// 2) combat/vd-ytdl-sky-seal-face (176x176, 8F): Descending Square Calligraphy Seal Wavefront (slams downward flat like Thiếu Lâm sky palm!)
+// 2) combat/vd-ytdl-sky-seal-face (176x176, 8F): Descending Square Calligraphy Seal Wavefront (slams downward flat like Thieu Lam sky palm!)
 function bakeSkySealWavefront() {
   const W = 176, H = 176, cx = 88, cy = 88
   const sealScale = W * 0.39
@@ -622,18 +622,20 @@ async function main() {
     const entry = {
       id: s.id,
       name: s.name,
+      category: 'combat',
       sheet: s.sheet,
       cols: grid.cols,
       rows: grid.rows,
       frameCount: s.frames.length,
-      cellW: s.w,
-      cellH: s.h,
-      sheetW: grid.sheetW,
-      sheetH: grid.sheetH,
+      frameWidth: s.w,
+      frameHeight: s.h,
+      imageWidth: grid.sheetW,
+      imageHeight: grid.sheetH,
+      bytes: fs.statSync(path.join(FX_DIR, s.sheet)).size,
       fps: 16,
       loop: s.loop,
       pivot: s.pivot,
-      mit: 'patch-gg/pixelfx (MIT) + HKH Vo Dang Calligraphy Seal Sculptor',
+      mitAttribution: 'patch-gg/pixelfx (MIT) + HKH Vo Dang Calligraphy Seal Sculptor',
     }
     if (byId.has(entry.id)) Object.assign(byId.get(entry.id), entry)
     else { manifest.effects.push(entry); byId.set(entry.id, entry) }

@@ -15,6 +15,14 @@ import {
 } from './ws3dLivingWorldTypes'
 import type { ActiveWeatherKind } from './ws3dWeatherParticles'
 
+export interface Ws3dTransitionSweepUniforms {
+  readonly centerNx: number
+  readonly centerNy: number
+  readonly irisNorm01: number
+  readonly blackFade01: number
+  readonly timeSec: number
+}
+
 const FULLSCREEN_VERT = /* glsl */ `
 varying vec2 vUv;
 void main() {
@@ -35,6 +43,11 @@ uniform float uFogStartM;
 uniform float uFogMaxOpacity;
 uniform vec3 uDayNightTint;
 uniform vec3 uFarMistColor;
+uniform float uTransActive;
+uniform vec2 uTransCenter;
+uniform float uTransIrisPx;
+uniform float uTransBlackFade;
+uniform float uTransTime;
 varying vec2 vUv;
 
 float linearizeViewDist(float rawDepth) {
@@ -154,7 +167,25 @@ void main() {
     centerCol = mix(centerCol, uFarMistColor, fogRamp * uFogMaxOpacity);
   }
 
-  gl_FragColor = vec4(applyWanderingSwordGrading(centerCol, vUv), baseSample.a);
+  vec3 graded = applyWanderingSwordGrading(centerCol, vUv);
+  if (uTransActive > 0.5) {
+    vec2 dPx = (vUv - uTransCenter) * uResolution;
+    float distPx = length(dPx);
+    float ang = atan(dPx.y, dPx.x);
+    float scalePx = max(1.0, uResolution.x / 960.0);
+    float ripple = (
+      sin(ang * 7.0 + uTransTime * 2.8) * 13.5 +
+      sin(ang * 13.0 - uTransTime * 2.1 + 1.1) * 7.5 +
+      sin(ang * 21.0 + uTransTime * 3.9) * 3.5
+    ) * scalePx * smoothstep(0.0, 28.0 * scalePx, uTransIrisPx);
+    float feather = 22.0 * scalePx;
+    float effR = uTransIrisPx + ripple;
+    float monoT = uTransIrisPx <= 0.5 ? 1.0 : smoothstep(effR - feather, effR + feather, distPx);
+    float inkRim = uTransIrisPx > 2.0 * scalePx ? (1.0 - abs(monoT - 0.5) * 2.0) * 0.24 : 0.0;
+    float gray = dot(graded, vec3(0.2126, 0.7152, 0.0722)) * (1.0 - inkRim) * (1.0 - clamp(uTransBlackFade, 0.0, 1.0));
+    graded = mix(graded, vec3(gray), monoT);
+  }
+  gl_FragColor = vec4(graded, baseSample.a);
 }`
 
 class OpticalBokehDofPass extends Pass {
@@ -179,6 +210,11 @@ class OpticalBokehDofPass extends Pass {
       uFogMaxOpacity: { value: 0.20 },
       uDayNightTint: { value: new THREE.Color(0xffffff) },
       uFarMistColor: { value: new THREE.Color(0xffecbf) },
+      uTransActive: { value: 0.0 },
+      uTransCenter: { value: new THREE.Vector2(0.5, 0.46) },
+      uTransIrisPx: { value: 99999.0 },
+      uTransBlackFade: { value: 0.0 },
+      uTransTime: { value: 0.0 },
     })
     this.material = new THREE.ShaderMaterial({
       uniforms: this.uniforms,
@@ -421,6 +457,26 @@ export class Ws3dPostPipeline {
     this.syncBloomHalfSize(rtWidth, rtHeight)
     ;(this.dofPass.uniforms.uResolution!.value as THREE.Vector2).set(rtWidth, rtHeight)
     this.dofPass.setSceneDepthTexture(this.hdrTarget.depthTexture)
+  }
+
+  public setTransitionSweep(state: Ws3dTransitionSweepUniforms | null): void {
+    const u = this.dofPass.uniforms
+    if (!state) {
+      u.uTransActive!.value = 0.0
+      return
+    }
+    const res = u.uResolution!.value as THREE.Vector2
+    const cx = Math.max(0.05, Math.min(0.95, state.centerNx))
+    const cyUv = 1.0 - Math.max(0.05, Math.min(0.95, state.centerNy))
+    ;(u.uTransCenter!.value as THREE.Vector2).set(cx, cyUv)
+    const refX = cx * res.x
+    const refY = cyUv * res.y
+    const scalePx = Math.max(1, res.x / 960)
+    const maxR = Math.hypot(Math.max(refX, res.x - refX), Math.max(refY, res.y - refY)) + 54 * scalePx
+    u.uTransActive!.value = 1.0
+    u.uTransIrisPx!.value = Math.max(0, Math.min(1, state.irisNorm01)) * maxR
+    u.uTransBlackFade!.value = Math.max(0, Math.min(1, state.blackFade01))
+    u.uTransTime!.value = state.timeSec
   }
 
   public render(): void {

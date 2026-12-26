@@ -14,6 +14,12 @@ import {
   type IslandFishingMinigameGrade,
   type WuxiaVegetarianDishRecipeDef,
 } from '../../data/professions/wineFishSilkCatalog'
+import {
+  getFishingDockById,
+  getFishingDockRemainingCooldownSec,
+  rollSpiritShoalRespawnMs,
+  type WorldFishingDockDef,
+} from '../../data/world/fishingDockCatalog'
 import { IN_COMBAT_LOCK_REASON } from '../combat/CombatActionGuard'
 import {
   computeDailySilverCapFromLucCanSum,
@@ -29,7 +35,9 @@ import {
   normalizeCraftMinigameGrade,
   resolveConsumableBatchOutputQty,
 } from '../homestead/CraftMinigameGradePolicy'
+import { rollCanhNongRewards, type CanhNongGrade, type CanhNongPoolId } from '../homestead/CanhNongSickleEngine'
 import {
+  FARM_MINIGAME_HOAT_LUC_COST,
   GARDEN_MINIGAME_HOAT_LUC_COST,
   MINING_MINIGAME_HOAT_LUC_COST,
   type SixArtsHomesteadState,
@@ -37,6 +45,13 @@ import {
 import { rollKhaiKhoangRewards, type KhaiKhoangGrade } from '../homestead/KhaiKhoangMatch3Engine'
 import { SIX_ARTS_HOMESTEAD_MODULE_ID } from '../homestead/SixArtsHomesteadModule'
 import { rollVuonDuocRewards, type VuonDuocGrade, type VuonDuocPoolId } from '../homestead/VuonDuocMatch2Engine'
+import {
+  isProtectedStoryTreeId,
+  resolveWoodcutYieldByGrade,
+  rollWoodcutYieldQty,
+  WORLD_WOODCUT_HOAT_LUC_COST,
+  type WorldWoodcutGrade,
+} from '../homestead/WorldWoodcutEngine'
 import type { GameKernel } from '../kernel/GameKernel'
 import type { KernelCommand, KernelCommandResult } from '../kernel/GameModule'
 import { createDefaultMartialSectRegistry } from '../sect/defaultSectRegistry'
@@ -174,11 +189,42 @@ function normalizeFishingGrade(raw: unknown): IslandFishingMinigameGrade {
   return 'pass'
 }
 
-/** Casts a fishing line at Du Tien Dao Cau Ca (10 Hoat Luc -> 1..2 real fish, 0 Six Arts EXP, 0 bait required). */
+function readSpiritShoalCooldownMap(ctx: IslandCraftActionContext): Readonly<Record<string, number>> {
+  const kState = ctx.kernel.getDetachedSlice<SixArtsHomesteadState>(SIX_ARTS_HOMESTEAD_MODULE_ID)
+  return kState?.spiritShoalReadyAtByDockId ?? ctx.slices.sixArtsHomestead?.spiritShoalReadyAtByDockId ?? {}
+}
+
+function commitSpiritShoalCooldown(ctx: IslandCraftActionContext, dock: WorldFishingDockDef): number | null {
+  if (dock.tier !== 'spirit_shoal') return null
+  const readyAtMs = ctx.nowMs + rollSpiritShoalRespawnMs({ next: ctx.rng })
+  if (ctx.kernel.hasModule(SIX_ARTS_HOMESTEAD_MODULE_ID)) {
+    ctx.kernel.dispatchCommand({
+      moduleId: SIX_ARTS_HOMESTEAD_MODULE_ID,
+      action: 'record_spirit_shoal_cooldown',
+      payload: { dockId: dock.dockId, readyAtMs },
+    })
+  }
+  if (ctx.slices.sixArtsHomestead) {
+    ctx.slices.sixArtsHomestead.spiritShoalReadyAtByDockId = {
+      ...ctx.slices.sixArtsHomestead.spiritShoalReadyAtByDockId,
+      [dock.dockId]: readyAtMs,
+    }
+  }
+  return readyAtMs
+}
+
+/** Casts a fishing line at Du Tien Dao or an Overworld Fishing Dock (10 Hoat Luc -> 1..2 fish + Perfect artifact chance). */
 export function execCatchIslandFish(
   ctx: IslandCraftActionContext,
   payload?: Readonly<Record<string, unknown>>,
 ): KernelCommandResult {
+  const rawDockId = typeof payload?.dockId === 'string' && payload.dockId.trim().length > 0 ? payload.dockId.trim() : null
+  const dock = rawDockId ? getFishingDockById(rawDockId) : undefined
+  if (rawDockId && !dock) return { ok: false, reason: 'unknown_fishing_dock' }
+  if (dock?.tier === 'spirit_shoal' && getFishingDockRemainingCooldownSec(readSpiritShoalCooldownMap(ctx), dock.dockId, ctx.nowMs) > 0) {
+    return { ok: false, reason: 'spirit_shoal_cooldown' }
+  }
+
   const { equipment } = ensureM2SlicesPresent(ctx.slices)
   const spendRes = spendActivityEnergy(ctx.kernel, ISLAND_FISHING_HOAT_LUC_COST)
   if (!spendRes.ok) return spendRes
@@ -187,18 +233,66 @@ export function execCatchIslandFish(
   const caught = rollIslandFishCatch({
     fuYuan: readPlayerFuYuan(ctx),
     minigameGrade,
+    dockTier: dock?.tier ?? 'standard',
+    speciesWeightMultipliers: dock?.speciesWeightMultipliers,
     rng: ctx.rng,
   })
   const { professionEconomy } = ensureM4SlicesPresent(ctx.slices, ctx.nowMs)
   creditMaterialWithStorageGuard(equipment, caught.fish.id, caught.qty, { economySlice: professionEconomy, nowMs: ctx.nowMs })
-  ctx.kernel.emitEvent('homestead:island_fish_caught', { fishId: caught.fish.id, qty: caught.qty, minigameGrade })
+  if (caught.bonusMaterialId) {
+    creditMaterialWithStorageGuard(equipment, caught.bonusMaterialId, 1, { economySlice: professionEconomy, nowMs: ctx.nowMs })
+  }
+  const spiritShoalReadyAtMs = dock ? commitSpiritShoalCooldown(ctx, dock) : null
+  ctx.kernel.emitEvent('homestead:island_fish_caught', {
+    fishId: caught.fish.id,
+    qty: caught.qty,
+    bonusMaterialId: caught.bonusMaterialId,
+    dockId: dock?.dockId ?? null,
+    minigameGrade,
+  })
   return {
     ok: true,
     data: {
       fishId: caught.fish.id,
       qty: caught.qty,
+      rarity: caught.fish.rarity,
+      bonusMaterialId: caught.bonusMaterialId,
+      dockId: dock?.dockId ?? null,
+      spiritShoalReadyAtMs,
       minigameGrade,
       hoatLucSpent: ISLAND_FISHING_HOAT_LUC_COST,
+      sixArtExpGained: 0,
+    },
+  }
+}
+
+/** Fells an existing walkable World 3D timber/bamboo tree on 3rd axe strike (10 Hoat Luc -> 8..10 go_tho, 0 Six Arts EXP). */
+export function execChopWorldTree(
+  ctx: IslandCraftActionContext,
+  payload?: Readonly<Record<string, unknown>>,
+): KernelCommandResult {
+  if (ctx.inCombat) return { ok: false, reason: IN_COMBAT_LOCK_REASON }
+  const treeId = typeof payload?.treeId === 'string' && payload.treeId.trim().length > 0 ? payload.treeId.trim() : null
+  if (isProtectedStoryTreeId(treeId)) return { ok: false, reason: 'protected_story_tree' }
+  const { equipment } = ensureM2SlicesPresent(ctx.slices)
+  const spendRes = spendActivityEnergy(ctx.kernel, WORLD_WOODCUT_HOAT_LUC_COST)
+  if (!spendRes.ok) return spendRes
+
+  const rawGrade = payload?.minigameGrade
+  const grade: WorldWoodcutGrade | null =
+    rawGrade === 'perfect' || rawGrade === 'good' || rawGrade === 'pass' ? rawGrade : null
+  const qty = grade ? resolveWoodcutYieldByGrade(grade) : rollWoodcutYieldQty(ctx.rng)
+  const { professionEconomy } = ensureM4SlicesPresent(ctx.slices, ctx.nowMs)
+  creditMaterialWithStorageGuard(equipment, 'go_tho', qty, { economySlice: professionEconomy, nowMs: ctx.nowMs })
+  ctx.kernel.emitEvent('homestead:world_tree_chopped', { materialId: 'go_tho', qty, treeId })
+  return {
+    ok: true,
+    data: {
+      materialId: 'go_tho',
+      qty,
+      rewards: { go_tho: qty },
+      treeId,
+      hoatLucSpent: WORLD_WOODCUT_HOAT_LUC_COST,
       sixArtExpGained: 0,
     },
   }
@@ -277,15 +371,14 @@ function normalizeThreeTierGrade(raw: unknown): 'pass' | 'good' | 'perfect' {
 }
 
 function normalizeGardenPoolId(raw: unknown): VuonDuocPoolId | null {
-  if (raw === 'herb' || raw === 'poison' || raw === 'crop_silk') return raw
+  if (raw === 'herb' || raw === 'poison') return raw
   return null
 }
 
 function resolveGardenPoolMasteryScore(homestead: SixArtsHomesteadState | undefined, poolId: VuonDuocPoolId): number {
   if (!homestead) return 0
   if (poolId === 'herb') return homestead.sixArts.y_thuat?.score ?? 0
-  if (poolId === 'poison') return homestead.sixArts.doc_thuat?.score ?? 0
-  return Math.max(homestead.sixArts.tuu_nghe?.score ?? 0, homestead.sixArts.cong_tuong?.score ?? 0)
+  return homestead.sixArts.doc_thuat?.score ?? 0
 }
 
 /** Completes a Vuon Duoc Match-2 run (10 HL + 6/UTC day cap -> 0 Six Arts EXP, credits pool materials). */
@@ -353,6 +446,46 @@ export function execCompleteMiningMatch3(
       grade,
       rewards,
       hoatLucSpent: MINING_MINIGAME_HOAT_LUC_COST,
+      remainingToday: consumeRes.data?.remainingToday ?? 0,
+      sixArtExpGained: 0,
+    },
+  }
+}
+
+/** Completes a Canh Nong 7x5 Sickle run (10 HL + 6/UTC day cap -> 0 Six Arts EXP, wine_grain or silk drops). */
+export function execCompleteFarmHarvest(
+  ctx: IslandCraftActionContext,
+  payload: Readonly<Record<string, unknown>> | undefined,
+): KernelCommandResult {
+  const rawPool = payload?.poolId
+  if (rawPool !== 'wine_grain' && rawPool !== 'silk') return { ok: false, reason: 'invalid_farm_pool' }
+  const poolId: CanhNongPoolId = rawPool
+  const grade: CanhNongGrade = normalizeThreeTierGrade(payload?.grade)
+  const hoanhTaoBursts = Math.max(0, Math.min(8, Math.floor(Number(payload?.hoanhTaoBursts ?? 0)) || 0))
+  const homestead = ctx.kernel.getDetachedSlice<SixArtsHomesteadState>(SIX_ARTS_HOMESTEAD_MODULE_ID)
+  const masteryScore =
+    poolId === 'silk' ? (homestead?.sixArts.cong_tuong?.score ?? 0) : (homestead?.sixArts.tuu_nghe?.score ?? 0)
+
+  const consumeRes = ctx.kernel.dispatchCommand({ moduleId: SIX_ARTS_HOMESTEAD_MODULE_ID, action: 'consume_daily_farm_run' })
+  if (!consumeRes.ok) return consumeRes
+
+  const rawHarvested = payload?.harvestedByMaterial
+  const harvestedByMaterial =
+    rawHarvested && typeof rawHarvested === 'object' ? (rawHarvested as Readonly<Record<string, number>>) : undefined
+  const rewards = rollCanhNongRewards({ poolId, masteryScore, grade, harvestedByMaterial, hoanhTaoBursts, rng: ctx.rng })
+  const { equipment } = ensureM2SlicesPresent(ctx.slices)
+  const { professionEconomy } = ensureM4SlicesPresent(ctx.slices, ctx.nowMs)
+  for (const [matId, qty] of Object.entries(rewards)) {
+    if (qty > 0) creditMaterialWithStorageGuard(equipment, matId, qty, { economySlice: professionEconomy, nowMs: ctx.nowMs })
+  }
+  ctx.kernel.emitEvent('homestead:farm_harvest_completed', { poolId, grade, rewards, hoanhTaoBursts })
+  return {
+    ok: true,
+    data: {
+      poolId,
+      grade,
+      rewards,
+      hoatLucSpent: FARM_MINIGAME_HOAT_LUC_COST,
       remainingToday: consumeRes.data?.remainingToday ?? 0,
       sixArtExpGained: 0,
     },

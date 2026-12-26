@@ -400,7 +400,7 @@ export function syncLiveTunerPreviewDrivers(input: {
   readonly lastSkillSeq: number
   readonly lastBossSeq: number
   readonly clearBossTelegraphs: () => void
-  readonly playCombatSfx: (id: string) => void
+  readonly playCombatSfx: (id: string, opts?: { readonly pitch?: number; readonly volume?: number }) => void
 }): { readonly nextSkillSeq: number; readonly nextBossSeq: number } {
   let nextSkillSeq = input.lastSkillSeq
   let nextBossSeq = input.lastBossSeq
@@ -412,14 +412,14 @@ export function syncLiveTunerPreviewDrivers(input: {
   if (reqSkillSeq > nextSkillSeq && input.overrides.skillPreviewSkillId) {
     nextSkillSeq = reqSkillSeq
     const coreAimRad = Math.PI * 0.5 - input.heroVisualYawRad
-    const { audioId } = input.skillPreview.trigger(
+    const { audioId, audioPitch, audioVolume } = input.skillPreview.trigger(
       input.overrides.skillPreviewSkillId,
       input.overrides.skillPreviewMode ?? 'auto',
       input.player,
       Math.abs(Math.cos(coreAimRad)) < 0.2 ? 0.12 : coreAimRad,
       effectiveHeartScrollId,
     )
-    if (audioId) input.playCombatSfx(audioId)
+    if (audioId) input.playCombatSfx(audioId, { pitch: audioPitch, volume: audioVolume })
   } else if (reqSkillSeq === 0 && nextSkillSeq !== 0) {
     nextSkillSeq = 0
     input.skillPreview.clear()

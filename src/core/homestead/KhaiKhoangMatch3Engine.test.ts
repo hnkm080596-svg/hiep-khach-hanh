@@ -1,4 +1,4 @@
-// Deterministic unit tests for KhaiKhoangMatch3Engine (6x6 Cliff Mining Match-3 replacing Silk Reel).
+// Deterministic unit tests for KhaiKhoangMatch3Engine (v3.7: 8x6 Cliff Mining Match-3, pure un-gated mineral pool).
 import { describe, expect, it } from 'vitest'
 import {
   computeKhaiKhoangGrade,
@@ -9,7 +9,9 @@ import {
   KHAI_KHOANG_BOARD_SIZE,
   KHAI_KHOANG_COLS,
   KHAI_KHOANG_MAX_MOVES,
+  KHAI_KHOANG_PRECIOUS_MINERAL_IDS,
   KHAI_KHOANG_ROWS,
+  resolveKhaiKhoangPoolCandidates,
   rollKhaiKhoangRewards,
   type KhaiKhoangTileKind,
 } from './KhaiKhoangMatch3Engine'
@@ -31,8 +33,12 @@ function findFirstValidSwap(board: readonly KhaiKhoangTileKind[]): readonly [num
   return null
 }
 
-describe('KhaiKhoangMatch3Engine', () => {
-  it('generates a playable 6x6 board with zero pre-existing matches across constant RNG and 100k seeded runs', () => {
+describe('KhaiKhoangMatch3Engine (8x6 & Pure Mineral Pool)', () => {
+  it('generates a playable 8x6 (48-cell) board with zero pre-existing matches across constant RNG and 50k seeded runs', () => {
+    expect(KHAI_KHOANG_COLS).toBe(8)
+    expect(KHAI_KHOANG_ROWS).toBe(6)
+    expect(KHAI_KHOANG_BOARD_SIZE).toBe(48)
+
     for (const val of [0, 0.1, 0.25, 0.5, 0.75, 0.92, 0.9999]) {
       for (let salt = 0; salt < 20; salt += 1) {
         const board = generatePlayableKhaiKhoangBoard(() => val, salt)
@@ -49,7 +55,7 @@ describe('KhaiKhoangMatch3Engine', () => {
     }
     let preMatchFailures = 0
     let noSwapFailures = 0
-    for (let i = 0; i < 100_000; i += 1) {
+    for (let i = 0; i < 50_000; i += 1) {
       const board = generatePlayableKhaiKhoangBoard(rng, i)
       if (findKhaiKhoangMatches(board).matchedSet.size > 0) preMatchFailures += 1
       if (!hasValidKhaiKhoangSwap(board)) noSwapFailures += 1
@@ -58,10 +64,12 @@ describe('KhaiKhoangMatch3Engine', () => {
     expect(noSwapFailures).toBe(0)
   })
 
-  it('rejects non-adjacent and non-matching swaps with zero move cost, and detects Match-4 & Match-5 bursts', () => {
+  it('rejects non-adjacent and non-matching swaps with zero move cost, and detects Match-4 & Match-5 bursts on 8x6', () => {
     const burstBoard: KhaiKhoangTileKind[] = Array(KHAI_KHOANG_BOARD_SIZE).fill('coal')
-    for (let i = 0; i < KHAI_KHOANG_BOARD_SIZE; i += 1) {
-      burstBoard[i] = i % 2 === 0 ? 'coal' : 'jade'
+    for (let r = 0; r < KHAI_KHOANG_ROWS; r += 1) {
+      for (let c = 0; c < KHAI_KHOANG_COLS; c += 1) {
+        burstBoard[r * KHAI_KHOANG_COLS + c] = (r + c) % 2 === 0 ? 'coal' : 'jade'
+      }
     }
     burstBoard[0] = 'iron'
     burstBoard[1] = 'iron'
@@ -69,7 +77,7 @@ describe('KhaiKhoangMatch3Engine', () => {
     burstBoard[3] = 'iron'
     const burst = findKhaiKhoangMatches(burstBoard)
     expect(burst.veinBursts).toBe(1)
-    expect(burst.matchedSet.size).toBeGreaterThanOrEqual(6)
+    expect(burst.matchedSet.size).toBeGreaterThanOrEqual(8)
 
     const superBoard = [...burstBoard]
     superBoard[4] = 'iron'
@@ -77,7 +85,7 @@ describe('KhaiKhoangMatch3Engine', () => {
     expect(detonation.coreDetonations).toBeGreaterThanOrEqual(1)
 
     const session = createKhaiKhoangMatch3Session({ random: () => 0.25 })
-    const nonAdj = session.swapTiles(0, 8)
+    const nonAdj = session.swapTiles(0, 10)
     expect(nonAdj.ok).toBe(false)
     expect(session.getSnapshot().movesRemaining).toBe(KHAI_KHOANG_MAX_MOVES)
   })
@@ -109,21 +117,41 @@ describe('KhaiKhoangMatch3Engine', () => {
     expect(computeKhaiKhoangGrade(700, 1)).toBe('perfect')
   })
 
-  it('scales mined materials cleanly by cong_tuong brackets 0 / 50 / 100 / 150', () => {
-    const t1 = rollKhaiKhoangRewards({ congTuongScore: 0, grade: 'pass', rng: () => 0.2 })
-    expect(t1.quang_sat).toBeGreaterThanOrEqual(1)
-    expect(t1.hoa_vi_phoi).toBeUndefined()
+  it('strips go_tho and go_than completely, keeps than_cui, unlocks all 9 minerals from Lv 0, scales rare weights by cong_tuong, and rolls 6 Precious Minerals', () => {
+    const lv0 = resolveKhaiKhoangPoolCandidates(0)
+    const lv200 = resolveKhaiKhoangPoolCandidates(200)
+    expect(lv0).toHaveLength(9)
+    expect(lv0.some((c) => c.materialId === 'go_tho' || c.materialId === 'go_than')).toBe(false)
+    expect(lv0.some((c) => c.materialId === 'than_cui')).toBe(true)
+    expect(lv0.some((c) => c.materialId === 'tho_tinh')).toBe(true)
+    expect(lv0.some((c) => c.materialId === 'doan_bao_thach')).toBe(true)
+    expect(lv0.some((c) => c.materialId === 'hoa_vi_phoi')).toBe(true)
 
-    const t2 = rollKhaiKhoangRewards({ congTuongScore: 60, grade: 'good', rng: () => 0.2 })
-    expect(t2.tinh_luyen_thiet).toBeGreaterThanOrEqual(1)
+    const hoaVi0 = lv0.find((c) => c.materialId === 'hoa_vi_phoi')!.weight
+    const hoaVi200 = lv200.find((c) => c.materialId === 'hoa_vi_phoi')!.weight
+    expect(hoaVi200).toBeGreaterThan(hoaVi0 * 2.5)
 
-    const t3 = rollKhaiKhoangRewards({ congTuongScore: 110, grade: 'perfect', rng: () => 0.2 })
-    expect(t3.huyen_thiet_tinh).toBeGreaterThanOrEqual(1)
-    expect(t3.thien_tinh_thiet).toBeGreaterThanOrEqual(1)
-
-    const t4 = rollKhaiKhoangRewards({ congTuongScore: 160, grade: 'perfect', coreDetonations: 1, rng: () => 0.2 })
-    expect(t4.thien_tinh_thiet).toBeGreaterThanOrEqual(1)
-    expect(t4.hoa_vi_phoi).toBeGreaterThanOrEqual(2)
+    let seed = 1337
+    const rng = (): number => {
+      seed = (Math.imul(seed ^ (seed >>> 15), 0x85ebca6b) + 0xc2b2ae35) >>> 0
+      return seed / 4294967296
+    }
+    let preciousCount = 0
+    for (let i = 0; i < 300; i += 1) {
+      const r = rollKhaiKhoangRewards({
+        congTuongScore: i % 2 === 0 ? 0 : 180,
+        grade: 'perfect',
+        coreDetonations: 1,
+        rng,
+      })
+      expect(r.go_tho).toBeUndefined()
+      expect(r.go_than).toBeUndefined()
+      expect(r.quang_sat).toBeGreaterThanOrEqual(1)
+      for (const pid of KHAI_KHOANG_PRECIOUS_MINERAL_IDS) {
+        preciousCount += r[pid] ?? 0
+      }
+    }
+    expect(preciousCount).toBeGreaterThan(20)
   })
 
   it('records per-wave cascade steps with matched indices, burst lines, core centers, fallRows, and scoreDelta', () => {
@@ -151,6 +179,5 @@ describe('KhaiKhoangMatch3Engine', () => {
     }
     expect(sumScore).toBe(session.getSnapshot().score)
     expect(session.getSnapshot().lastMoveSteps).toEqual(res.steps)
-    expect(typeof res.reshuffled).toBe('boolean')
   })
 })

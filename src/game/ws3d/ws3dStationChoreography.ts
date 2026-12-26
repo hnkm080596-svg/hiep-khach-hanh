@@ -60,8 +60,9 @@ const STATION_CHOREOGRAPHY_SPEC_BY_ID: Readonly<Record<string, StationChoreograp
   art_doc_thuat: choreoSpec('art_doc_thuat', 'north', 'art_doc_thuat', [10, 18.0, 14.8]),
   art_tuu_nghe: choreoSpec('art_tuu_nghe', 'north-east', 'art_tuu_nghe', [-12, 18.4, 15.5]),
   art_trong_duoc: choreoSpec('art_trong_duoc', 'north', 'art_trong_duoc', [8, 19.2, 16.0]),
+  art_canh_nong: choreoSpec('art_canh_nong', 'north', 'art_trong_duoc', [-8, 19.0, 15.8]),
   art_khai_khoang: choreoSpec('art_khai_khoang', 'north', 'art_khai_khoang', [-18, 18.6, 16.2]),
-  art_cau_ca: choreoSpec('art_cau_ca', 'east', 'art_cau_ca_wait'),
+  art_cau_ca: choreoSpec('art_cau_ca', 'east', 'art_cau_ca_wait', [18, 18.2, 14.8]),
 }
 
 export const STATION_SHOWCASE_SPOT_IDS: ReadonlySet<string> = new Set(
@@ -497,13 +498,18 @@ function resolveHeroChoreoFacingAndAim(input: {
   readonly poseKey: string
   readonly heroIsMoving: boolean
   readonly fishingActive: boolean
+  readonly fishingFacing?: 'east' | 'west'
   readonly activeIslandActivity: ActiveIslandActivitySnapshotMeta | null
   readonly stationShowcase: StationShowcaseHeroOverride | null
   readonly maiHoaStep: MaiHoaThungStepResult | null
   readonly activeStationSpotId: string | null
 }): { readonly effectiveFacing: CompassDirection; readonly effectiveAimRad: number | null } {
   const playerAim = typeof input.player.aimAngleRad === 'number' ? input.player.aimAngleRad : null
-  if (input.fishingActive) return { effectiveFacing: 'east', effectiveAimRad: 0 }
+  if (input.fishingActive) {
+    return input.fishingFacing === 'west'
+      ? { effectiveFacing: 'west', effectiveAimRad: Math.PI }
+      : { effectiveFacing: 'east', effectiveAimRad: 0 }
+  }
   if (input.maiHoaStep) return { effectiveFacing: input.maiHoaStep.facing, effectiveAimRad: input.maiHoaStep.aimAngleRad }
   const lotusCushionSnap = input.activeStationSpotId === 'drill_noi_cong_rest' && input.poseKey === 'rest'
   const stationary = !input.heroIsMoving && !input.player.inCombat && (input.poseKey === 'idle' || lotusCushionSnap)
@@ -576,6 +582,7 @@ export function resolveHeroStationChoreographyFrame(input: {
     poseKey,
     heroIsMoving,
     fishingActive,
+    fishingFacing: input.fishingState?.facing,
     activeIslandActivity: input.activeIslandActivity,
     stationShowcase: input.stationShowcase,
     maiHoaStep,

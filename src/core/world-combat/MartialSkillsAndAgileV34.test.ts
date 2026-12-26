@@ -4,6 +4,7 @@
 // damage reflection (Phan Sat Thuong), and strict Thuong Hoi vs Bi Canh / Ky Ngo acquisition separation.
 
 import { describe, expect, it } from 'vitest'
+import { ALCHEMY_POISON_RECIPES_BY_OUTPUT_ID } from '../../data/professions/alchemyPoisonRecipes'
 import { STARTER_ZONE_SPAWNS, WAVE1_ENEMY_TEMPLATES } from '../../data/enemies/wave1Mobs'
 import { createEquipmentItemInstance } from '../../data/equipment/gemsAndItemsCatalog'
 import { STARTER_ZONE_DEF, STARTER_ZONE_GROUND_MANIFEST, STARTER_ZONE_ID } from '../../data/maps/starterZoneManifest'
@@ -186,6 +187,28 @@ function createHarness(opts: {
 }
 
 describe('Wuxia v3.4 Full 33-Skill [Auto] & [Than Phap] Suite (42 Manuals)', () => {
+  it('charges exactly the HUD cost for Thai Cuc Kiem with and without Dai Hoan Dan', () => {
+    for (const expected of [22, 20]) {
+      const h = createHarness({
+        autoSkillId: 'vo_dang_thai_cuc_kiem',
+        weaponTemplateId: 'wp_sword_tier1_iron',
+        spawns: [makeSpawn({ position: { x: STARTER_ZONE_DEF.safeSpawn.x + 80, y: STARTER_ZONE_DEF.safeSpawn.y } })],
+      })
+      if (expected === 20) {
+        const recipe = ALCHEMY_POISON_RECIPES_BY_OUTPUT_ID.get('dai_hoan_dan')!
+        expect(h.runtime.useAlchemyConsumable(recipe, 0, h.getNowMs()).ok).toBe(true)
+      }
+      h.stepSec(0.05)
+      const snap = h.getSnap()
+      expect(snap.skillSlots.find((slot) => slot.slotId === 'auto')?.mpCost).toBe(expected)
+      const entity = h.runtime.getPlayerCombatEntity()!
+      const before = entity.currentMp
+      h.runtime.dispatchCommand({ kind: 'select_target', actorId: snap.enemies[0]!.id }, h.playerSlice, h.worldSlice, h.combatSlice, h.advanceNow(10))
+      h.runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, h.playerSlice, h.worldSlice, h.combatSlice, h.advanceNow(10))
+      expect(before - entity.currentMp).toBeCloseTo(expected)
+    }
+  })
+
   it('verifies all 42 DAG manuals (15 Heart + 27 Martial) and all 33 active skill specs exist with canonical MP/slot rules', () => {
     expect(XINFA_SCROLL_CATALOG_V3).toHaveLength(45)
     expect(HEART_METHOD_SCROLLS_V3).toHaveLength(15)
@@ -296,7 +319,7 @@ describe('Wuxia v3.4 Full 33-Skill [Auto] & [Than Phap] Suite (42 Manuals)', () 
     hLbvb.runtime.dispatchCommand({ kind: 'cast_skill', slotId: 'agile' }, hLbvb.playerSlice, hLbvb.worldSlice, hLbvb.combatSlice, hLbvb.advanceNow(10))
     const snapLb1 = hLbvb.getSnap()
     expect(snapLb1.player.langBaStanceActive).toBe(true)
-    expect(snapLb1.player.langBaPalaceRadiusM).toBeCloseTo(1.2, 2)
+    expect(snapLb1.player.langBaPalaceRadiusM).toBeCloseTo(0.85, 2)
     expect(snapLb1.skillSlots.find((s) => s.slotId === 'agile')!.isToggleActive).toBe(true)
     expect(mpBeforeLb - snapLb1.player.mp).toBeCloseTo(maxMpLb * 0.03, 1)
     // Continuous 6% maxMP/sec drain over 0.5s

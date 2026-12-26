@@ -890,26 +890,21 @@
       "name": "Bich Hai Circular PixelFX Acoustic Jade Ripples",
       "category": "combat",
       "sheet": "gh_bich_hai_echo.webp",
-      "frameWidth": 136,
-      "frameHeight": 136,
+      "frameWidth": 144,
+      "frameHeight": 144,
       "frameCount": 8,
       "cols": 4,
       "rows": 2,
-      "imageWidth": 544,
-      "imageHeight": 272,
+      "imageWidth": 576,
+      "imageHeight": 288,
       "fps": 16,
       "loop": false,
       "pivot": [
         72,
         72
       ],
-      "bytes": 6744,
-      "mitAttribution": "patch-gg/pixelfx (MIT)",
-      "cellW": 144,
-      "cellH": 144,
-      "sheetW": 576,
-      "sheetH": 288,
-      "mit": "patch-gg/pixelfx fx/water/_lib+whirlpool (MIT)"
+      "bytes": 10130,
+      "mitAttribution": "patch-gg/pixelfx fx/water/_lib+whirlpool (MIT)"
     },
     {
       "id": "combat/boss-metal-cleave",
@@ -1580,9 +1575,8 @@
         72,
         184
       ],
-      "bytes": 7314,
-      "mitAttribution": "patch-gg/pixelfx (MIT)",
-      "mitSource": "patch-gg/pixelfx (MIT) + HKH WWM Golden Qi Stream"
+      "bytes": 36754,
+      "mitAttribution": "patch-gg/pixelfx (MIT) + HKH WWM Golden Qi Stream"
     },
     {
       "id": "combat/tl-staff-phong-ma-cyclone",
@@ -2303,26 +2297,21 @@
       "name": "Bich Hai PixelFX Jade Geyser Tide Surge",
       "category": "combat",
       "sheet": "gh_bich_hai_wave_crash.webp",
-      "frameWidth": 160,
-      "frameHeight": 104,
+      "frameWidth": 184,
+      "frameHeight": 168,
       "frameCount": 8,
       "cols": 4,
       "rows": 2,
-      "imageWidth": 640,
-      "imageHeight": 208,
+      "imageWidth": 736,
+      "imageHeight": 336,
       "fps": 16,
       "loop": false,
       "pivot": [
         92,
         146
       ],
-      "bytes": 5930,
-      "mitAttribution": "patch-gg/pixelfx (MIT)",
-      "cellW": 184,
-      "cellH": 168,
-      "sheetW": 736,
-      "sheetH": 336,
-      "mit": "patch-gg/pixelfx fx/water/geyser (MIT)"
+      "bytes": 70304,
+      "mitAttribution": "patch-gg/pixelfx fx/water/geyser (MIT)"
     },
     {
       "id": "combat/tl-saber-phuc-ma",
@@ -2939,103 +2928,83 @@
       "category": "combat",
       "sheet": "gh_bich_hai_wave_proj.webp",
       "frameWidth": 160,
-      "frameHeight": 128,
+      "frameHeight": 88,
       "frameCount": 8,
       "cols": 4,
       "rows": 2,
       "imageWidth": 640,
-      "imageHeight": 256,
+      "imageHeight": 176,
       "fps": 16,
       "loop": false,
       "pivot": [
         80,
         44
       ],
-      "bytes": 6416,
-      "mitAttribution": "Hiep Khach Hanh HD-2D Original Baker",
-      "cellW": 160,
-      "cellH": 88,
-      "sheetW": 640,
-      "sheetH": 176,
-      "mit": "patch-gg/pixelfx fx/water/water-jet (MIT)"
+      "bytes": 18314,
+      "mitAttribution": "Hiep Khach Hanh HD-2D Original Baker + patch-gg/pixelfx fx/water/water-jet (MIT)"
     },
     {
       "id": "combat/gh-bich-hai-3rd-wave-proj",
       "name": "Bich Hai 3rd-Cast Climax PixelFX Jade Water-Jet Projectile",
       "category": "combat",
       "sheet": "gh_bich_hai_3rd_wave_proj.webp",
-      "frameWidth": 192,
-      "frameHeight": 144,
+      "frameWidth": 176,
+      "frameHeight": 96,
       "frameCount": 8,
       "cols": 4,
       "rows": 2,
-      "imageWidth": 768,
-      "imageHeight": 288,
+      "imageWidth": 704,
+      "imageHeight": 192,
       "fps": 16,
       "loop": false,
       "pivot": [
         88,
         48
       ],
-      "bytes": 10780,
-      "mitAttribution": "Hiep Khach Hanh HD-2D Original Baker",
-      "cellW": 176,
-      "cellH": 96,
-      "sheetW": 704,
-      "sheetH": 192,
-      "mit": "patch-gg/pixelfx fx/water/water-jet (MIT)"
+      "bytes": 33380,
+      "mitAttribution": "Hiep Khach Hanh HD-2D Original Baker + patch-gg/pixelfx fx/water/water-jet (MIT)"
     },
     {
       "id": "combat/gh-bich-hai-wave-explode",
       "name": "Bich Hai Primary PixelFX Jade Geyser Eruption",
       "category": "combat",
       "sheet": "gh_bich_hai_wave_explode.webp",
-      "frameWidth": 160,
-      "frameHeight": 160,
+      "frameWidth": 184,
+      "frameHeight": 168,
       "frameCount": 8,
       "cols": 4,
       "rows": 2,
-      "imageWidth": 640,
-      "imageHeight": 320,
+      "imageWidth": 736,
+      "imageHeight": 336,
       "fps": 16,
       "loop": false,
       "pivot": [
         92,
         146
       ],
-      "bytes": 8212,
-      "mitAttribution": "Hiep Khach Hanh HD-2D Original Baker",
-      "cellW": 184,
-      "cellH": 168,
-      "sheetW": 736,
-      "sheetH": 336,
-      "mit": "patch-gg/pixelfx fx/water/geyser (MIT)"
+      "bytes": 70410,
+      "mitAttribution": "Hiep Khach Hanh HD-2D Original Baker + patch-gg/pixelfx fx/water/geyser (MIT)"
     },
     {
       "id": "combat/gh-bich-hai-blossom-crest",
       "name": "Bich Hai 3rd-Cast Climax Tri-Geyser Eruption",
       "category": "combat",
       "sheet": "gh_bich_hai_blossom_crest.webp",
-      "frameWidth": 168,
-      "frameHeight": 144,
+      "frameWidth": 216,
+      "frameHeight": 176,
       "frameCount": 8,
       "cols": 4,
       "rows": 2,
-      "imageWidth": 672,
-      "imageHeight": 288,
+      "imageWidth": 864,
+      "imageHeight": 352,
       "fps": 16,
       "loop": false,
       "pivot": [
         108,
         152
       ],
-      "bytes": 10014,
-      "mitAttribution": "Hiep Khach Hanh HD-2D Original Baker",
-      "cellW": 216,
-      "cellH": 176,
-      "sheetW": 864,
-      "sheetH": 352,
-      "mit": "patch-gg/pixelfx fx/water/geyser x3 (MIT)"
+      "bytes": 158564,
+      "mitAttribution": "Hiep Khach Hanh HD-2D Original Baker + patch-gg/pixelfx fx/water/geyser x3 (MIT)"
     },
     {
       "id": "combat/gh-bich-hai-tide",
@@ -3055,39 +3024,29 @@
         72,
         72
       ],
-      "bytes": 8848,
-      "mitAttribution": "Hiep Khach Hanh HD-2D Original Baker",
-      "cellW": 144,
-      "cellH": 144,
-      "sheetW": 576,
-      "sheetH": 288,
-      "mit": "patch-gg/pixelfx fx/water/_lib+whirlpool (MIT)"
+      "bytes": 33068,
+      "mitAttribution": "Hiep Khach Hanh HD-2D Original Baker + patch-gg/pixelfx fx/water/_lib+whirlpool (MIT)"
     },
     {
       "id": "combat/gh-bich-hai-blossom-tide",
       "name": "Bich Hai Climax Circular PixelFX Jade Maelstrom",
       "category": "combat",
       "sheet": "gh_bich_hai_blossom_tide.webp",
-      "frameWidth": 168,
-      "frameHeight": 168,
+      "frameWidth": 160,
+      "frameHeight": 160,
       "frameCount": 8,
       "cols": 4,
       "rows": 2,
-      "imageWidth": 672,
-      "imageHeight": 336,
+      "imageWidth": 640,
+      "imageHeight": 320,
       "fps": 16,
       "loop": false,
       "pivot": [
         80,
         80
       ],
-      "bytes": 13630,
-      "mitAttribution": "Hiep Khach Hanh HD-2D Original Baker",
-      "cellW": 160,
-      "cellH": 160,
-      "sheetW": 640,
-      "sheetH": 320,
-      "mit": "patch-gg/pixelfx fx/water/_lib+whirlpool (MIT)"
+      "bytes": 41550,
+      "mitAttribution": "Hiep Khach Hanh HD-2D Original Baker + patch-gg/pixelfx fx/water/_lib+whirlpool (MIT)"
     },
     {
       "id": "combat/tl-tam-gioi-detonate-ring",
@@ -3191,7 +3150,7 @@
         56,
         172
       ],
-      "bytes": 7710,
+      "bytes": 7640,
       "mitAttribution": "Hiep Khach Hanh HD-2D Co Long GLB Baker"
     },
     {
@@ -3212,9 +3171,8 @@
         96,
         96
       ],
-      "bytes": 30222,
-      "mitAttribution": "Hiep Khach Hanh HD-2D Soil Sculptor",
-      "mitSource": "Hiep Khach Hanh WWM Guardian Palm Golden Imprint Sculptor"
+      "bytes": 83528,
+      "mitAttribution": "Hiep Khach Hanh HD-2D Soil Sculptor + Hiep Khach Hanh WWM Guardian Palm Golden Imprint Sculptor"
     },
     {
       "id": "combat/tl-sky-buddha-crater",
@@ -3234,9 +3192,8 @@
         96,
         96
       ],
-      "bytes": 38090,
-      "mitAttribution": "Hiep Khach Hanh HD-2D Soil Sculptor",
-      "mitSource": "Hiep Khach Hanh WWM Guardian Palm Golden Imprint Sculptor"
+      "bytes": 101280,
+      "mitAttribution": "Hiep Khach Hanh HD-2D Soil Sculptor + Hiep Khach Hanh WWM Guardian Palm Golden Imprint Sculptor"
     },
     {
       "id": "combat/tl-dai-luc-sky-palm",
@@ -3455,17 +3412,19 @@
       "cols": 4,
       "rows": 2,
       "frameCount": 8,
-      "cellW": 192,
-      "cellH": 192,
-      "sheetW": 768,
-      "sheetH": 384,
       "fps": 16,
       "loop": false,
       "pivot": [
         96,
         96
       ],
-      "mit": "HKH Vo Dang 5-Shade Sumi-e Brush Calligraphy"
+      "frameWidth": 192,
+      "frameHeight": 192,
+      "imageWidth": 768,
+      "imageHeight": 384,
+      "mitAttribution": "HKH Vo Dang 5-Shade Sumi-e Brush Calligraphy",
+      "category": "combat",
+      "bytes": 59966
     },
     {
       "id": "combat/vd-but-ngan-cau-hit",
@@ -3495,17 +3454,19 @@
       "cols": 8,
       "rows": 22,
       "frameCount": 176,
-      "cellW": 88,
-      "cellH": 88,
-      "sheetW": 704,
-      "sheetH": 1936,
       "fps": 16,
       "loop": false,
       "pivot": [
         44,
         44
       ],
-      "mit": "Make Me a Hanzi (Arphic PL / LGPL) + HKH Sumi-e Brush Engine"
+      "frameWidth": 88,
+      "frameHeight": 88,
+      "imageWidth": 704,
+      "imageHeight": 1936,
+      "mitAttribution": "Make Me a Hanzi (Arphic PL / LGPL) + HKH Sumi-e Brush Engine",
+      "category": "combat",
+      "bytes": 294176
     },
     {
       "id": "combat/vd-ytdl-seal-air-shockwave",

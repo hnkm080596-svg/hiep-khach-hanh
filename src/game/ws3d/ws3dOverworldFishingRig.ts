@@ -13,6 +13,53 @@ export interface Ws3dOverworldFishingVisualState {
   readonly fishInside: boolean
   readonly reeling: boolean
   readonly progress: number
+  readonly facing?: 'east' | 'west'
+  readonly dockId?: string | null
+}
+
+const FISHING_CLOSEUP_CAMERA_DIST_M = 14.8
+const FISHING_CLOSEUP_CAMERA_ELEV_DEG = 18.2
+const FISHING_CLOSEUP_CAMERA_YAW_DEG = 18
+
+export function resolveActiveFishingCameraOrbit(
+  blend01: number,
+  facing: 'east' | 'west' = 'east',
+): { readonly yawDeg: number; readonly elevDeg: number; readonly distM: number } | null {
+  const b = Math.max(0, Math.min(1, Number.isFinite(blend01) ? blend01 : 0))
+  if (b <= 1e-4) return null
+  const ease = 1 - (1 - b) * (1 - b) * (1 - b)
+  const targetYaw = facing === 'west' ? -FISHING_CLOSEUP_CAMERA_YAW_DEG : FISHING_CLOSEUP_CAMERA_YAW_DEG
+  return {
+    yawDeg: targetYaw * ease,
+    elevDeg: 20.6 + (FISHING_CLOSEUP_CAMERA_ELEV_DEG - 20.6) * ease,
+    distM: 32.6 + (FISHING_CLOSEUP_CAMERA_DIST_M - 32.6) * ease,
+  }
+}
+
+export function stepFishingCameraBlend(currentBlend01: number, fishingActive: boolean, dtSec: number): number {
+  const safeDt = Number.isFinite(dtSec) && dtSec > 0 ? dtSec : 0
+  return fishingActive
+    ? Math.min(1, currentBlend01 + safeDt / 0.55)
+    : Math.max(0, currentBlend01 - safeDt / 0.55)
+}
+
+export function resolveFishingCastTargetWorldPos(input: {
+  readonly zoneId: string
+  readonly dockId?: string | null
+  readonly islandStreamTarget: THREE.Vector3
+  readonly getDockById: (id: string) => { readonly facing: 'east' | 'west'; readonly position: { readonly x: number; readonly y: number }; readonly castReachM: number; readonly waterY: number } | undefined
+  readonly coreToWorldXZ: (x: number, y: number) => { readonly wx: number; readonly wz: number }
+  readonly out: THREE.Vector3
+}): THREE.Vector3 | null {
+  if (input.dockId) {
+    const dock = input.getDockById(input.dockId)
+    if (dock) {
+      const p = input.coreToWorldXZ(dock.position.x, dock.position.y)
+      const sign = dock.facing === 'west' ? -1 : 1
+      return input.out.set(p.wx + sign * dock.castReachM, dock.waterY + 0.04, p.wz)
+    }
+  }
+  return input.zoneId === 'tieu_vien_gia_vien' ? input.islandStreamTarget : null
 }
 
 const LINE_SEGMENTS = 16
@@ -326,7 +373,8 @@ export class Ws3dOverworldFishingRig {
     }
     setWs3dSubtreeActive(this.root, true)
 
-    const targetPos = castTargetWorldPos ?? TMP_TARGET_FALLBACK.set(heroWorldPos.x + DEFAULT_EAST_CAST_OFFSET_M, DEFAULT_WATER_SURFACE_Y, heroWorldPos.z)
+    const castSign = state.facing === 'west' ? -1 : 1
+    const targetPos = castTargetWorldPos ?? TMP_TARGET_FALLBACK.set(heroWorldPos.x + castSign * DEFAULT_EAST_CAST_OFFSET_M, DEFAULT_WATER_SURFACE_Y, heroWorldPos.z)
     const dx = targetPos.x - heroWorldPos.x
     const dz = targetPos.z - heroWorldPos.z
     const distSq = dx * dx + dz * dz
@@ -365,7 +413,7 @@ export class Ws3dOverworldFishingRig {
       const p = Math.max(0, Math.min(1, state.castProgress01))
       const whipT = Math.min(1, p / 0.68)
       const easeOut = 1 - (1 - whipT) * (1 - whipT)
-      const surfaceY = Math.max(DEFAULT_WATER_SURFACE_Y, targetPos.y)
+      const surfaceY = castTargetWorldPos ? targetPos.y : Math.max(DEFAULT_WATER_SURFACE_Y, targetPos.y)
       const arcLift = Math.sin(whipT * Math.PI) * 0.92
       TMP_LURE_WORLD.set(
         TMP_TIP_WORLD.x + (targetPos.x - TMP_TIP_WORLD.x) * easeOut,
@@ -419,8 +467,7 @@ export class Ws3dOverworldFishingRig {
     this.hasPrevFish = true
 
     const sampledBedY = groundHeightFn(coords.bobberX, coords.bobberZ)
-    const surfaceFloor = Math.max(DEFAULT_WATER_SURFACE_Y, targetWorldPos.y)
-    const waterY = Math.min(heroWorldPos.y - 0.18, Math.max(surfaceFloor, sampledBedY + DEFAULT_WATER_SURFACE_Y))
+    const waterY = Math.min(heroWorldPos.y - 0.04, Math.max(targetWorldPos.y, sampledBedY + DEFAULT_WATER_SURFACE_Y))
 
     TMP_BOBBER_WORLD.set(coords.bobberX, waterY + coords.dipY, coords.bobberZ)
     this.bobberGroup.position.copy(TMP_BOBBER_WORLD)

@@ -160,8 +160,9 @@ describe('Wave 3 Craft Minigame UI Modals & Batching', () => {
 
     ;(tab.host.querySelector('[data-testid="btn-forge-craft-equipment"]') as HTMLButtonElement).click()
     await nextTick()
+    expect(tab.host.querySelector('.wx-mg-backdrop.wx-mg-backdrop--standalone')).not.toBeNull()
     await startAndFinishCountdown(tab.host, raf)
-    expect(tab.host.querySelector('[data-testid="btn-forge-minigame-action"]')).not.toBeNull()
+    expect(tab.host.querySelector('.wx-mg-foot [data-testid="btn-forge-minigame-action"]')).not.toBeNull()
     const trackStyle = (tab.host.querySelector('.cfm-cursor-track') as HTMLElement | null)?.getAttribute('style') ?? ''
     expect(trackStyle).toContain('translate3d(')
 
@@ -239,6 +240,7 @@ describe('Wave 3 Craft Minigame UI Modals & Batching', () => {
       }
       await nextTick()
     }
+    expect(station.host.querySelector('.wx-mg-foot [data-testid="alchemy-minigame-result"]')).not.toBeNull()
 
     ;(station.host.querySelector('[data-testid="btn-alchemy-claim"]') as HTMLButtonElement).click()
     await nextTick()
@@ -287,6 +289,7 @@ describe('Wave 3 Craft Minigame UI Modals & Batching', () => {
     }
     const finalLiquidStyle = (station.host.querySelector('.dtm-liquid-rise') as HTMLElement | null)?.getAttribute('style') ?? ''
     expect(finalLiquidStyle).not.toContain('translateY(118.00px)')
+    expect(station.host.querySelector('.wx-mg-foot [data-testid="poison-minigame-result"]')).not.toBeNull()
 
     ;(station.host.querySelector('[data-testid="btn-poison-claim"]') as HTMLButtonElement).click()
     await nextTick()
@@ -340,6 +343,7 @@ describe('Wave 3 Craft Minigame UI Modals & Batching', () => {
       raf.step(75)
       await nextTick()
     }
+    expect(station.host.querySelector('.wx-mg-foot [data-testid="brew-minigame-result"]')).not.toBeNull()
 
     ;(station.host.querySelector('[data-testid="btn-brew-claim"]') as HTMLButtonElement).click()
     await nextTick()

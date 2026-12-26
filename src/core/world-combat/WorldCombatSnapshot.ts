@@ -317,31 +317,19 @@ function computeMountOocSpeedMultiplier(
   return !inCombat && player?.mountRideEnabled !== false && outOfCombatMoveSpeed > 0 ? 1 + outOfCombatMoveSpeed : 1
 }
 
+function buildPlayerMountPatch(mountTier: number, mountId?: string | null): Partial<WorldActorVisualState> {
+  return mountTier <= 0 ? {} : (mountId ? { mountTier, mountId } : { mountTier })
+}
+
 function buildPlayerVisual(
-  playerSlice: PlayerSlice,
-  worldSlice: WorldSlice,
-  player: PlayerVisualSource | null,
-  playerSeals: readonly ElementSealBadgeVisual[],
-  equippedWeaponType: WeaponQualificationKey,
-  activeTransformVisual?: {
-    readonly buffId: string
-    readonly remainingSec: number
-    readonly weaponAuraKind?: WeaponAuraKind
-    readonly groundAuraKind?: GroundAuraKind
-  } | null,
-  passiveBodyAuraKind?: BodyAuraKind | null,
-  passiveGroundAuraKind?: GroundAuraKind | null,
-  stanceVisualMode?: HeroStanceVisualMode,
-  floatingSwordCount?: number,
-  baguaLitMask?: number,
-  inCombat = false,
-  battleStanceId?: HeroBattleStanceId,
-  islandActivityClipOverride?: string | null,
-  effectiveResting = Boolean(player?.isResting),
-  heartMethodAura?: HeartMethodAuraVisualState | null,
-  mountTier = 0,
-  playerDebuffs: readonly ActorDebuffVisual[] = [],
-  outOfCombatMoveSpeed = 0,
+  playerSlice: PlayerSlice, worldSlice: WorldSlice, player: PlayerVisualSource | null,
+  playerSeals: readonly ElementSealBadgeVisual[], equippedWeaponType: WeaponQualificationKey,
+  activeTransformVisual?: { readonly buffId: string; readonly remainingSec: number; readonly weaponAuraKind?: WeaponAuraKind; readonly groundAuraKind?: GroundAuraKind } | null,
+  passiveBodyAuraKind?: BodyAuraKind | null, passiveGroundAuraKind?: GroundAuraKind | null,
+  stanceVisualMode?: HeroStanceVisualMode, floatingSwordCount?: number, baguaLitMask?: number,
+  inCombat = false, battleStanceId?: HeroBattleStanceId, islandActivityClipOverride?: string | null,
+  effectiveResting = Boolean(player?.isResting), heartMethodAura?: HeartMethodAuraVisualState | null,
+  mountTier = 0, playerDebuffs: readonly ActorDebuffVisual[] = [], outOfCombatMoveSpeed = 0, mountId?: string | null,
 ): WorldActorVisualState {
   const ce = player?.combatEntity
   const alive = ce ? ce.alive : true
@@ -387,7 +375,7 @@ function buildPlayerVisual(
     ...buildPlayerAnimAndAuraPatch(player, activeAnimClip, alive, passiveBodyAuraKind, stanceVisualMode, floatingSwordCount, baguaLitMask, pose),
     ...buildPlayerTransformPatch(activeTransformVisual, passiveGroundAuraKind, alive),
     ...(alive && heartMethodAura ? { heartMethodAura } : {}),
-    ...(mountTier > 0 ? { mountTier } : {}),
+    ...buildPlayerMountPatch(mountTier, mountId),
     ...(alive && playerDebuffs.length > 0 ? { activeDebuffs: playerDebuffs.map((d) => ({ ...d })) } : {}),
   }
 }
@@ -578,6 +566,21 @@ function resolveSnapshotInCombat(enemies: readonly WorldEnemyActor[], bacMinhSat
 function buildOptionalSnapshotTail(scriptedDefeatReasonKey?: string, bacMinhSatTran?: BacMinhSatTranVisualState): Partial<Pick<WorldCombatStateSnapshot, 'scriptedDefeatReasonKey' | 'bacMinhSatTran'>> {
   return { ...(scriptedDefeatReasonKey ? { scriptedDefeatReasonKey } : {}), ...(bacMinhSatTran ? { bacMinhSatTran } : {}) }
 }
+function resolveFloatingSwordSnapshotVisuals(
+  stanceVisualMode: HeroStanceVisualMode | undefined,
+  mpScaledSpec: ReturnType<typeof findActiveMpScaledMultiStage>,
+  barrageFloatingSwordCount: number | null | undefined,
+  currentMp: number,
+): { readonly stanceMode?: HeroStanceVisualMode; readonly floatingSwords?: number; readonly fallbackAura: BodyAuraKind | null } {
+  if (stanceVisualMode !== 'floating_back_swords' || mpScaledSpec === null) {
+    return { stanceMode: stanceVisualMode === 'floating_back_swords' ? 'standard' : stanceVisualMode, fallbackAura: null }
+  }
+  return {
+    stanceMode: 'floating_back_swords',
+    floatingSwords: barrageFloatingSwordCount ?? computeFloatingSwordCount(currentMp, mpScaledSpec),
+    fallbackAura: 'floating_back_swords',
+  }
+}
 
 export function buildDetachedWorldCombatSnapshot(input: {
   readonly zone: WorldZoneDef | null
@@ -608,6 +611,7 @@ export function buildDetachedWorldCombatSnapshot(input: {
   readonly islandActivityClipOverride?: string | null
   readonly heartMethodAura?: HeartMethodAuraVisualState | null
   readonly mountTier?: number
+  readonly mountId?: string | null
   readonly activeTransformVisual?: {
     readonly buffId: string
     readonly remainingSec: number
@@ -622,26 +626,25 @@ export function buildDetachedWorldCombatSnapshot(input: {
   const { player, enemies, playerSlice, worldSlice, combatSlice, tickerSnap } = input
   const passiveWardSpec = findActivePassiveWardAuraSpec(input.skillsBySlot, input.lockedSlots)
   const mpScaledSpec = findActiveMpScaledMultiStage(input.skillsBySlot, input.lockedSlots)
-  const isFloatingBackSwords = input.stanceVisualMode === 'floating_back_swords'
-  const floatingSwords = isFloatingBackSwords
-    ? (input.barrageFloatingSwordCount ?? computeFloatingSwordCount(player?.combatEntity.currentMp ?? 0, mpScaledSpec))
-    : undefined
-  const fallbackStanceAura: BodyAuraKind | null = isFloatingBackSwords ? 'floating_back_swords' : null
-  const bodyAura = input.activeBodyAuraOverride ?? passiveWardSpec?.bodyAuraKind ?? fallbackStanceAura
+  const swordVis = resolveFloatingSwordSnapshotVisuals(input.stanceVisualMode, mpScaledSpec, input.barrageFloatingSwordCount, player?.combatEntity.currentMp ?? 0)
+  const effectiveStanceVisualMode = swordVis.stanceMode
+  const floatingSwords = swordVis.floatingSwords
+  const bodyAura = input.activeBodyAuraOverride ?? passiveWardSpec?.bodyAuraKind ?? swordVis.fallbackAura
   const inCombat = resolveSnapshotInCombat(enemies, input.bacMinhSatTran)
   const alive = player?.combatEntity.alive ?? true
   const effectiveResting = resolveEffectivePlayerResting(player, playerSlice, alive, inCombat)
   const playerInCombat = resolvePlayerInCombat(player, alive, inCombat, effectiveResting)
   const effectiveWeapon = input.equippedWeaponType ?? 'fist'
   const autoWeapon = input.skillsBySlot.auto.weaponQualification ?? effectiveWeapon
-  const battleStanceId = input.skillsBySlot.auto.battleStanceId ?? resolveDefaultBattleStance(autoWeapon, input.stanceVisualMode)
+  const battleStanceId = input.skillsBySlot.auto.battleStanceId ?? resolveDefaultBattleStance(autoWeapon, effectiveStanceVisualMode)
   const playerVisual = buildPlayerVisual(
     playerSlice, worldSlice, player, input.getSeals('player'),
     effectiveWeapon, input.activeTransformVisual,
-    bodyAura, input.passiveGroundAuraKind ?? null, input.stanceVisualMode, floatingSwords, input.baguaLitMask,
+    bodyAura, input.passiveGroundAuraKind ?? null, effectiveStanceVisualMode, floatingSwords, input.baguaLitMask,
     playerInCombat, battleStanceId, input.islandActivityClipOverride, effectiveResting, input.heartMethodAura, input.mountTier ?? 0,
     input.getDebuffs?.('player') ?? [],
     input.outOfCombatMoveSpeed ?? 0,
+    input.mountId,
   )
   const enemyVisuals = enemies.filter((e) => e.actorState !== 'dead' && e.combatEntity.alive).map((e) => buildEnemyVisual(e, input.selectedTargetId, input.getSeals(e.id), input.getDebuffs?.(e.id) ?? []))
   const autoAttackEnabled = combatSlice.autoCombatModeV2 === true ? combatSlice.autoCastBySlot?.auto !== false : Boolean(combatSlice.autoCombatEnabled && combatSlice.autoCastBySlot?.auto !== false)

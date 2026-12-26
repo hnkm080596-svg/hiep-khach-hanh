@@ -404,6 +404,7 @@ export function applyWsArchShader(
       'varying vec3 vWsWorldPos;',
       'varying vec3 vWorldNormal;',
       'varying float vWsNormH;',
+      isFoliage ? 'attribute float aTreeHide;\nvarying float vWsTreeFade;' : '',
       'uniform float uBoundsMinY;\nuniform float uBoundsSpanY;',
       hasSway
         ? 'uniform float uTime;\nuniform float uWindStrength;\nuniform vec2 uWindDir;\nuniform float uSwayAmp;\nuniform float uSwayHeightM;\nuniform float uSwayMinY;\nuniform float uInvertWindHeight;'
@@ -415,6 +416,7 @@ export function applyWsArchShader(
 
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${vertHeader}`)
+      .replace('#include <begin_vertex>', isFoliage ? '#include <begin_vertex>\nvWsTreeFade = 1.0 - clamp(aTreeHide, 0.0, 1.0);' : '#include <begin_vertex>')
       .replace('#include <defaultnormal_vertex>', WORLD_NORMAL_VERTEX_CHUNK)
       .replace('#include <project_vertex>', buildLivingVertexProjectChunk({ hasSway, isInteractiveGrass, emitWorldPosVarying: true, emitNormHVarying: true }))
       .replace('#include <worldpos_vertex>', LIVING_WORLDPOS_VERTEX_CHUNK)
@@ -426,6 +428,7 @@ export function applyWsArchShader(
       'uniform float uAlbedoLift;\nuniform vec3 uSunDir;\nuniform vec3 uSunColor;',
       `uniform vec4 uShelterBoxMin[${WS3D_MAX_SHELTER_BOXES}];\nuniform vec4 uShelterBoxMax[${WS3D_MAX_SHELTER_BOXES}];`,
       hasFade ? 'uniform float uFadeAlpha;' : '',
+      isFoliage ? 'varying float vWsTreeFade;' : '',
       'varying vec3 vWsWorldPos;\nvarying vec3 vWorldNormal;\nvarying float vWsNormH;',
       BAYER_GLSL_HELPER,
       VALUE_NOISE_GLSL_HELPER,
@@ -439,7 +442,7 @@ export function applyWsArchShader(
 
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${fragHeader}`)
-      .replace('#include <map_fragment>', `#include <map_fragment>\n${buildLivingSurfaceMapChunk({ isFoliage, hasFade, includePuddleRipples: false })}`)
+      .replace('#include <map_fragment>', `#include <map_fragment>\n${buildLivingSurfaceMapChunk({ isFoliage, hasFade, hasTreeHide: isFoliage, includePuddleRipples: false })}`)
       .replace('#include <normal_fragment_begin>', doubleSideNormalFix)
       .replace('#include <roughnessmap_fragment>', LIVING_SURFACE_ROUGHNESS_CHUNK)
 

@@ -264,7 +264,7 @@ export async function checkpointSessionToCloudWithCasRetry(
     ...(input.skipIfUnchanged ? { skipIfUnchanged: true } : {}),
   }
   try {
-    const first = await cloudService.checkpointCharacterSaveV3({ envelope, ...opts })
+    const first = await cloudService.checkpointCharacterSaveV3({ envelope, ownerUid: userId, ...opts })
     if (first.ok) {
       return {
         ok: true,

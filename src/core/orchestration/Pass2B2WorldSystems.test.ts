@@ -332,6 +332,7 @@ describe('Pass 2B-2 Wuxia v3.2 World Systems', () => {
     expect(xinfaAfterEnroll.ownedScrollIds).toContain('vo_dang_noi_dan_tam_phap')
 
     session.dispatchCommand({ kind: 'toggle_rest' })
+    for (let i = 0; i < 10; i += 1) session.stepFrame(1_000)
     const claimRestDuty = session.performSectAction({ kind: 'claim_auto_duty', dutyKey: 'sect_daily_meditate' })
     expect(claimRestDuty.ok).toBe(true)
     expect(session.getSectStateSnapshot().sect.contribution).toBeGreaterThanOrEqual(35)
@@ -455,7 +456,7 @@ describe('Pass 2B-2 Wuxia v3.2 World Systems', () => {
     const mingJi = session.kernel.getDetachedSlice<MingJiPersistedState>(MING_JI_MODULE_ID)!
     expect(mingJi.telemetryCountersByWord.duyen).toBeGreaterThan(0)
 
-    expect(WUXIA_ACHIEVEMENTS).toHaveLength(12)
+    expect(WUXIA_ACHIEVEMENTS).toHaveLength(27)
     expect(WUXIA_ACHIEVEMENTS.map((a) => a.achievementId)).toContain('ach_six_arts_adept')
     expect(WUXIA_ACHIEVEMENTS.map((a) => a.achievementId)).toContain('ach_xinfa_nodes_5')
     expect(WUXIA_ACHIEVEMENTS.some((a) => a.achievementId.startsWith('ach_prof_'))).toBe(false)
@@ -501,23 +502,26 @@ describe('Pass 2B-2 Wuxia v3.2 World Systems', () => {
     seeded.equipment!.silver = 2_000
     seeded.equipment!.materials.quang_sat = 10
     seeded.equipment!.materials.than_cui = 10
+    seeded.equipment!.materials.cao_luong = 4
+    seeded.equipment!.materials.to_tam = 2
     expect(session.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices: seeded }, wallMs).restored).toBe(true)
 
     expect(session.buyFromMerchant('shop_cao_luong', 'farm_crop_1').ok).toBe(true)
     expect(session.buyFromMerchant('shop_to_tam', 'silk_buy_1').ok).toBe(true)
     expect(session.buyFromMerchant('shop_moi_cau', 'bait_buy_removed').ok).toBe(false)
 
-    // Run Vuon Duoc Match-2 (crop_silk pool) in Du Tien Dao (10 Hoat Luc on completion, 0 Six Arts EXP).
+    // Run Vuon Duoc Match-2 (pure herb pool) in Du Tien Dao (10 Hoat Luc on completion, 0 Six Arts EXP).
     expect(
       session.dispatchV3Action({
         kind: 'six_arts_homestead_v3.complete_garden_match2',
-        poolId: 'crop_silk',
+        poolId: 'herb',
         grade: 'perfect',
-        matchedMaterialIds: ['cao_luong', 'to_tam'],
+        matchedMaterialIds: ['cam_thao', 'duong_quy'],
       }).ok,
     ).toBe(true)
 
     const afterHarvest = session.getDetachedSlices()
+    expect(afterHarvest.equipment!.materials.cam_thao).toBeGreaterThanOrEqual(1)
     expect(afterHarvest.equipment!.materials.cao_luong).toBeGreaterThanOrEqual(4)
     expect(afterHarvest.equipment!.materials.to_tam).toBeGreaterThanOrEqual(2)
     const hsAfterHarvest = session.kernel.getDetachedSlice<SixArtsHomesteadState>(SIX_ARTS_HOMESTEAD_MODULE_ID)!
@@ -613,14 +617,14 @@ describe('Pass 2B-2 Wuxia v3.2 World Systems', () => {
     ).toEqual({ ok: false, reason: 'daily_fishing_silver_cap_reached' })
     expect(session.getDetachedSlices().equipment!.materials[caughtFishId]).toBe(2)
 
-    // Escrow rollover regression: when prior-day 510 escrowed Silver releases on the new UTC day (leaving 40 headroom on 550 cap),
-    // selling 5x ca_que_kim_tuyen (36 Silver each) sells ONLY 1 fish (36 <= 40), leaves 4 fish intact, and pays exact fish revenue!
+    // Escrow rollover regression: when prior-day 470 escrowed Silver releases on the new UTC day (leaving 80 headroom on 550 cap),
+    // selling 5x ca_que_kim_tuyen (72 Silver each) sells ONLY 1 fish (72 <= 80), leaves 4 fish intact, and pays exact fish revenue!
     const nextUtcDayMs = wallMs + 86_400_000
     const escrowRolloverSlices = session.getDetachedSlices()
     escrowRolloverSlices.professionEconomy!.silverLedger.dailyGeneralEarned = 550
     escrowRolloverSlices.professionEconomy!.silverLedger.dailyFishingEarned = 0
-    escrowRolloverSlices.professionEconomy!.silverLedger.pendingEscrowSilver = 510
-    escrowRolloverSlices.professionEconomy!.silverLedger.escrowBatches = [{ amount: 510, createdAtMs: wallMs }]
+    escrowRolloverSlices.professionEconomy!.silverLedger.pendingEscrowSilver = 470
+    escrowRolloverSlices.professionEconomy!.silverLedger.escrowBatches = [{ amount: 470, createdAtMs: wallMs }]
     escrowRolloverSlices.equipment!.silver = 100
     escrowRolloverSlices.equipment!.materials.ca_que_kim_tuyen = 5
     wallMs = nextUtcDayMs
@@ -638,14 +642,14 @@ describe('Pass 2B-2 Wuxia v3.2 World Systems', () => {
       data: {
         fishId: 'ca_que_kim_tuyen',
         qty: 1,
-        silverGained: 36,
+        silverGained: 72,
         silverEscrowed: 0,
-        escrowReleased: 510,
+        escrowReleased: 470,
       },
     })
     const afterEscrowFish = session.getDetachedSlices()
     expect(afterEscrowFish.equipment!.materials.ca_que_kim_tuyen).toBe(4)
-    expect(afterEscrowFish.equipment!.silver).toBe(100 + 510 + 36)
+    expect(afterEscrowFish.equipment!.silver).toBe(100 + 470 + 72)
     expect(afterEscrowFish.professionEconomy!.silverLedger.pendingEscrowSilver).toBe(0)
 
     // Cliff Mining Match-3: 0 Six Arts EXP, yields Tier 0 ores/coal -> feeds Cong Tuong armor forge!
@@ -764,6 +768,7 @@ describe('Pass 2B-2 Wuxia v3.2 World Systems', () => {
 
     // 5. Death respawn forfeits convoy + applies -10% Silver (floor 15) and persists across save/restore.
     const penalty = afterConvoy > 15 ? Math.min(afterConvoy - 15, Math.floor(afterConvoy * 0.1)) : 0
+    expect(current.triggerScriptedDefeat('convoy_defeat', 'combat.defeatDock.subtitle')).toBe(true)
     const respawnRes = current.respawnPlayer('tieu_vien_gia_vien')
     expect(respawnRes.ok).toBe(true)
     expect(current.getM7Snapshot().activeConvoy).toBeNull()
@@ -910,6 +915,7 @@ describe('Pass 2B-2 Wuxia v3.2 World Systems', () => {
     }
     expect(session.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices: enrolledSlices }, wallMs).restored).toBe(true)
     session.dispatchCommand({ kind: 'toggle_rest' })
+    for (let i = 0; i < 10; i += 1) session.stepFrame(1_000)
 
     const historyBefore = notifyStore.history.length
     const claimRes = m3.dispatchSectAction({ kind: 'claim_auto_duty', dutyKey: 'sect_daily_meditate' })

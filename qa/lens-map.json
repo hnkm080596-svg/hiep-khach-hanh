@@ -2,6 +2,12 @@
   "version": 1,
   "rules": [
     {
+      "pattern": "_hkh_drive_readable/**/*.txt",
+      "layer": "docs",
+      "risk": "none",
+      "lenses": []
+    },
+    {
       "pattern": ".agents/**",
       "layer": "docs",
       "risk": "none",

@@ -6,6 +6,7 @@ import { isTrainingDrillAtCap } from '@/core/duong-thanh/DuongThanhSystem'
 import { RESOURCE_POOLS_MODULE_ID } from '@/core/economy/ResourcePoolsModule'
 import type { ResourcePoolKey, ResourcePoolsV3State } from '@/core/economy/ResourcePoolsV3'
 import type { DuTienDaoActivityOutcome } from '@/core/homestead/DuTienDaoActivityRuntime'
+import type { CanhNongGrade, CanhNongPoolId } from '@/core/homestead/CanhNongSickleEngine'
 import type { CauCaFishingGrade } from '@/core/homestead/CauCaFishingEngine'
 import type { CraftBatchSize, CraftMinigameGrade } from '@/core/homestead/CraftMinigameGradePolicy'
 import type { KhaiKhoangGrade } from '@/core/homestead/KhaiKhoangMatch3Engine'
@@ -22,6 +23,10 @@ import { DU_TIEN_DAO_BOAT_DOCK_POSITION } from '@/data/maps/duTienDaoZoneManifes
 import {
   ISLAND_FISHING_HOAT_LUC_COST,
 } from '@/data/professions/wineFishSilkCatalog'
+import {
+  getFishingDockById,
+  getFishingDockRemainingCooldownSec,
+} from '@/data/world/fishingDockCatalog'
 import type { useWorldHudStore } from '@/stores/worldHudStore'
 import {
   STATION_SHOWCASE_DURATION_SEC,
@@ -50,6 +55,7 @@ const ISLAND_STATION_MODAL_SPOT_IDS = new Set<string>([
   'art_doc_thuat',
   'art_cau_ca',
   'art_khai_khoang',
+  'art_canh_nong',
   'drill_dien_vo',
   'drill_noi_cong_rest',
 ])
@@ -71,6 +77,13 @@ export type HomesteadPanelAction =
       readonly coreDetonations?: number
     }
   | {
+      readonly kind: 'complete_farm_harvest'
+      readonly poolId: CanhNongPoolId
+      readonly grade: CanhNongGrade
+      readonly harvestedByMaterial?: Readonly<Record<string, number>>
+      readonly hoanhTaoBursts?: number
+    }
+  | {
       readonly kind: 'craft_alchemy_poison'
       readonly recipeId: string
       readonly batchCount?: CraftBatchSize
@@ -83,7 +96,7 @@ export type HomesteadPanelAction =
       readonly minigameGrade?: CraftMinigameGrade
     }
   | { readonly kind: 'start_fishing_minigame' }
-  | { readonly kind: 'catch_island_fish'; readonly minigameGrade?: CauCaFishingGrade }
+  | { readonly kind: 'catch_island_fish'; readonly minigameGrade?: CauCaFishingGrade; readonly dockId?: string }
   | { readonly kind: 'sell_island_fish'; readonly fishId: string; readonly qty?: number }
   | { readonly kind: 'consume_food_wine'; readonly itemId: string }
   | {
@@ -141,11 +154,14 @@ export function createWorldHomesteadController(deps: {
     startedAtMs: number
     durationMs: number
   } | null = null
+  let pendingWalkDockId: string | null = null
   const pendingWalkSpotIdRef = ref<string | null>(null)
+  const activeFishingDockId = ref<string | null>(null)
   const overworldFishingOpen = ref(false)
   const lastFishingCatch = ref<OverworldFishingCatchInfo | null>(null)
   const lastGardenRewards = ref<Readonly<Record<string, number>> | null>(null)
   const lastMiningRewards = ref<Readonly<Record<string, number>> | null>(null)
+  const lastFarmRewards = ref<Readonly<Record<string, number>> | null>(null)
   const activeStationShowcase = ref<StationShowcasePayload | null>(null)
 
   type WorldSceneShowcaseBridge = {
@@ -190,6 +206,10 @@ export function createWorldHomesteadController(deps: {
   function closeOverworldFishing(): void {
     overworldFishingOpen.value = false
     lastFishingCatch.value = null
+    if (deps.hudStore.activeIslandStationSpotId !== 'art_cau_ca') {
+      activeFishingDockId.value = null
+    }
+    syncStationOverlayClosed()
   }
 
   function resolveCurrentWorldMode(): 'solo' | 'online_hub' | 'coop_instance' {
@@ -276,17 +296,30 @@ export function createWorldHomesteadController(deps: {
     return Boolean(homestead?.activeIslandActivity)
   }
 
+  function recordGatheringOutcome(
+    action: HomesteadStationAction,
+    data: Readonly<Record<string, unknown>> | undefined,
+  ): void {
+    if (action.kind === 'catch_island_fish') {
+      const caught = extractCaughtFishOutcome(data)
+      if (caught) lastFishingCatch.value = caught
+      return
+    }
+    const raw = data?.rewards
+    if (!raw || typeof raw !== 'object') return
+    const copy = { ...(raw as Record<string, number>) }
+    if (action.kind === 'complete_garden_match2') lastGardenRewards.value = copy
+    else if (action.kind === 'complete_mining_match3') lastMiningRewards.value = copy
+    else if (action.kind === 'complete_farm_harvest') lastFarmRewards.value = copy
+  }
+
   function executeCoordinatorAction(
     coordinator: SessionCoordinator,
-    action: Exclude<
-      HomesteadPanelAction,
-      { readonly kind: 'guide_ferry_target' | 'open_boat_map' | 'start_fishing_minigame' }
-    >,
+    action: HomesteadStationAction,
   ): KernelCommandResult {
     const res = dispatchHomesteadCoordinatorAction(coordinator, action)
     if (!res.ok) {
-      const reasonKey = `homestead.errors.${res.reason ?? 'blocked'}`
-      deps.hudStore.setHomesteadStatusKey(reasonKey)
+      deps.hudStore.setHomesteadStatusKey(`homestead.errors.${res.reason ?? 'blocked'}`)
       syncV3Projection()
       return res
     }
@@ -295,16 +328,7 @@ export function createWorldHomesteadController(deps: {
       deps.dispatchWorldCommand?.({ kind: 'stop_move' })
       deps.hudStore.setActiveIslandStationSpotId(null)
     }
-    if (action.kind === 'catch_island_fish') {
-      const caught = extractCaughtFishOutcome(res.data)
-      if (caught) lastFishingCatch.value = caught
-    } else if (action.kind === 'complete_garden_match2') {
-      const raw = res.data?.rewards
-      if (raw && typeof raw === 'object') lastGardenRewards.value = { ...(raw as Record<string, number>) }
-    } else if (action.kind === 'complete_mining_match3') {
-      const raw = res.data?.rewards
-      if (raw && typeof raw === 'object') lastMiningRewards.value = { ...(raw as Record<string, number>) }
-    }
+    recordGatheringOutcome(action, res.data)
     if (action.kind === 'select_bgm_track') {
       deps.onSelectBgmTrack?.(action.trackId)
     } else if (action.kind === 'play_music') {
@@ -326,6 +350,14 @@ export function createWorldHomesteadController(deps: {
   }
 
   function openStationModalOrForge(coordinator: SessionCoordinator, spotId: string): KernelCommandResult {
+    if (spotId === 'art_cau_ca') {
+      syncV3Projection()
+      deps.hudStore.setActiveIslandStationSpotId(null)
+      deps.hudStore.setHomesteadStatusKey(null)
+      lastFishingCatch.value = null
+      overworldFishingOpen.value = true
+      return { ok: true }
+    }
     if (spotId === 'art_cong_tuong') {
       syncV3Projection()
       deps.hudStore.setHomesteadStatusKey(null)
@@ -344,12 +376,16 @@ export function createWorldHomesteadController(deps: {
   }
 
   function syncStationOverlayClosed(): void {
-    if (!deps.hudStore.activeIslandStationSpotId) deps.hudStore.setHomesteadStatusKey(null)
+    if (!deps.hudStore.activeIslandStationSpotId) {
+      deps.hudStore.setHomesteadStatusKey(null)
+      if (!overworldFishingOpen.value) activeFishingDockId.value = null
+    }
     if (!pendingShowcase || pendingShowcase.phase !== 'open') return
     const stillOpen =
       pendingShowcase.spotId === 'art_cong_tuong'
         ? deps.hudStore.activeM2Drawer === 'cong_tuong_forge'
-        : deps.hudStore.activeIslandStationSpotId === pendingShowcase.spotId
+        : deps.hudStore.activeIslandStationSpotId === pendingShowcase.spotId ||
+          (pendingShowcase.spotId === 'art_cau_ca' && overworldFishingOpen.value)
     if (stillOpen) return
     const coordinator = deps.getCoordinator()
     const nowMs = coordinator?.timeAuthority.now() ?? 0
@@ -486,24 +522,69 @@ export function createWorldHomesteadController(deps: {
     return { ok: true, data: { walkingToSpotId: spotId } }
   }
 
+  function openArrivedFishingDock(coordinator: SessionCoordinator, dockId: string): KernelCommandResult {
+    if (coordinator.getSnapshot().player.isMoving) deps.dispatchWorldCommand?.({ kind: 'stop_move' })
+    clearHeroRestingState(coordinator)
+    syncV3Projection()
+    activeFishingDockId.value = dockId
+    deps.hudStore.setHomesteadStatusKey(null)
+    deps.hudStore.setActiveIslandStationSpotId('art_cau_ca')
+    return { ok: true, data: { dockId } }
+  }
+
+  function stepPendingDockWalk(coordinator: SessionCoordinator | null): void {
+    if (!pendingWalkDockId) return
+    const dock = getFishingDockById(pendingWalkDockId)
+    const snap = coordinator?.getSnapshot()
+    if (!coordinator || !dock || !snap || snap.zoneId !== dock.zoneId) {
+      pendingWalkDockId = null
+      return
+    }
+    const dist = Math.hypot(snap.player.x - dock.position.x, snap.player.y - dock.position.y)
+    const arrivalPx = snap.player.isMoving ? 44 : Math.max(108, dock.interactRadiusPx)
+    if (dist <= arrivalPx) {
+      const arrivedDockId = pendingWalkDockId
+      pendingWalkDockId = null
+      openArrivedFishingDock(coordinator, arrivedDockId)
+      return
+    }
+    if (!snap.player.isMoving && !deps.hudStore.zoneTransitioning) {
+      pendingWalkIdleTicks += 1
+      if (pendingWalkIdleTicks > 4) pendingWalkDockId = null
+    } else {
+      pendingWalkIdleTicks = 0
+    }
+  }
+
+  function handleFishingDockClick(dockId: string): KernelCommandResult {
+    const coordinator = deps.getCoordinator()
+    const dock = getFishingDockById(dockId)
+    if (!coordinator || !dock) return { ok: false, reason: 'unknown_fishing_dock' }
+    const snap = coordinator.getSnapshot()
+    if (snap.zoneId !== dock.zoneId) return { ok: false, reason: 'wrong_zone' }
+    cancelStationShowcase()
+    clearPendingWalk()
+    closeOverworldFishing()
+    deps.hudStore.setActiveIslandStationSpotId(null)
+    const dist = Math.hypot(snap.player.x - dock.position.x, snap.player.y - dock.position.y)
+    const entryPx = snap.player.isMoving ? 44 : Math.max(108, dock.interactRadiusPx)
+    if (dist <= entryPx) return openArrivedFishingDock(coordinator, dock.dockId)
+    pendingWalkDockId = dock.dockId
+    pendingWalkIdleTicks = 0
+    deps.dispatchWorldCommand?.({ kind: 'move_to', target: dock.position, stopRadiusPx: 18 })
+    return { ok: true, data: { walkingToDockId: dock.dockId } }
+  }
+
   function checkPendingSpotArrival(): void {
     const coordinator = deps.getCoordinator()
     if (coordinator) stepStationShowcase(coordinator)
+    stepPendingDockWalk(coordinator)
     if (!pendingWalkSpotId) return
-    if (!coordinator) {
-      clearPendingWalk()
-      return
-    }
+    if (!coordinator) { clearPendingWalk(); return }
     const snap = coordinator.getSnapshot()
-    if (snap.zoneId !== DU_TIEN_DAO_ZONE_ID) {
-      clearPendingWalk()
-      return
-    }
+    if (snap.zoneId !== DU_TIEN_DAO_ZONE_ID) { clearPendingWalk(); return }
     const target = resolveSpotTarget(coordinator, pendingWalkSpotId)
-    if (!target) {
-      clearPendingWalk()
-      return
-    }
+    if (!target) { clearPendingWalk(); return }
     const dist = Math.hypot(snap.player.x - target.position.x, snap.player.y - target.position.y)
     const effectiveArrivalPx = snap.player.isMoving ? Math.min(target.arrivalRadiusPx, 42) : target.arrivalRadiusPx
     if (dist <= effectiveArrivalPx) {
@@ -525,11 +606,21 @@ export function createWorldHomesteadController(deps: {
     walkToAndInteractSpot(spotId)
   }
 
+  function readShoalCooldownSec(coordinator: SessionCoordinator, dockId: string): number {
+    const map = (deps.hudStore.v3Contracts?.sixArtsHomestead as { spiritShoalReadyAtByDockId?: Record<string, number> } | undefined)?.spiritShoalReadyAtByDockId
+    return getFishingDockRemainingCooldownSec(map, dockId, coordinator.timeAuthority.now())
+  }
+
   function startFishingMinigame(coordinator: SessionCoordinator): KernelCommandResult {
     const snap = coordinator.getSnapshot()
-    if (snap.zoneId !== DU_TIEN_DAO_ZONE_ID) {
+    const dock = getFishingDockById(activeFishingDockId.value)
+    if (snap.zoneId !== DU_TIEN_DAO_ZONE_ID && (!dock || dock.zoneId !== snap.zoneId)) {
       deps.hudStore.setHomesteadStatusKey('homestead.errors.must_return_to_du_tien_dao')
       return { ok: false, reason: 'must_return_to_du_tien_dao' }
+    }
+    if (dock?.tier === 'spirit_shoal' && readShoalCooldownSec(coordinator, dock.dockId) > 0) {
+      deps.hudStore.setHomesteadStatusKey('homestead.errors.spirit_shoal_cooldown')
+      return { ok: false, reason: 'spirit_shoal_cooldown' }
     }
     const pools = coordinator.kernel.getDetachedSlice<ResourcePoolsV3State>(RESOURCE_POOLS_MODULE_ID)
     if ((pools?.activityEnergy ?? 0) < ISLAND_FISHING_HOAT_LUC_COST) {
@@ -546,26 +637,26 @@ export function createWorldHomesteadController(deps: {
   }
 
   function handleHomesteadAction(action: HomesteadPanelAction): KernelCommandResult {
-    if (action.kind === 'guide_ferry_target') {
-      deps.onGuideZone?.(action.zoneId)
-      return { ok: true }
-    }
-    if (action.kind === 'open_boat_map') {
-      deps.onOpenBoatMap?.()
-      return { ok: true }
-    }
+    if (action.kind === 'guide_ferry_target') { deps.onGuideZone?.(action.zoneId); return { ok: true } }
+    if (action.kind === 'open_boat_map') { deps.onOpenBoatMap?.(); return { ok: true } }
     const coordinator = deps.getCoordinator()
     if (!coordinator) return { ok: false, reason: 'coordinator_unavailable' }
     if (action.kind === 'start_fishing_minigame') return startFishingMinigame(coordinator)
-    return executeCoordinatorAction(coordinator, action)
+    const enriched =
+      action.kind === 'catch_island_fish' && !action.dockId && activeFishingDockId.value
+        ? { ...action, dockId: activeFishingDockId.value }
+        : action
+    return executeCoordinatorAction(coordinator, enriched)
   }
 
   return {
     pendingWalkSpotId: pendingWalkSpotIdRef,
+    activeFishingDockId,
     overworldFishingOpen,
     lastFishingCatch,
     lastGardenRewards,
     lastMiningRewards,
+    lastFarmRewards,
     activeStationShowcase,
     cancelStationShowcase,
     cancelIntroShowcase,
@@ -577,6 +668,7 @@ export function createWorldHomesteadController(deps: {
     walkToAndInteractSpot,
     checkPendingSpotArrival,
     handleWorldSpotClick,
+    handleFishingDockClick,
     handleHomesteadAction,
   }
 }

@@ -261,6 +261,7 @@ const DEDICATED_ACTION_ONLY_SPOT_IDS: Readonly<Record<string, string>> = {
   art_ky_nghe: 'use_ky_ban_cooldown_action',
   art_cau_ca: 'use_island_fishing_action',
   art_khai_khoang: 'use_island_mining_action',
+  art_canh_nong: 'use_island_farm_action',
 }
 
 export function executeStartIslandActivity(

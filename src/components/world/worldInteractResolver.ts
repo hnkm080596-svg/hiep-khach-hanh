@@ -8,6 +8,7 @@ import { hasBoatHarbor, isZoneUnlockedByStoryFlags, resolveZoneBoatDockPoint } f
 import { getWorldZone } from '@/core/world/WorldZoneRegistry'
 import type { ActiveWorldEncounterSpot } from '@/core/world/WorldScheduleSystem'
 import { DU_TIEN_DAO_BOAT_DOCK_POSITION } from '@/data/maps/duTienDaoZoneManifest'
+import { getFishingDockById, getFishingDocksForZone } from '@/data/world/fishingDockCatalog'
 import { getIncenseShrineById, getIncenseShrinesForZone } from '@/data/world/incenseShrineCatalog'
 import type { M2DrawerId } from '@/stores/worldHudStore'
 
@@ -58,7 +59,7 @@ export function isWorldGlobalHotkeyBlocked(state: GlobalHotkeyBlockState): boole
   )
 }
 
-export type NearestInteractableKind = 'npc' | 'relay' | 'portal' | 'boat' | 'islandSpot' | 'resourceNode' | 'encounterSpot' | 'incenseShrine'
+export type NearestInteractableKind = 'npc' | 'relay' | 'portal' | 'boat' | 'islandSpot' | 'resourceNode' | 'encounterSpot' | 'incenseShrine' | 'fishingDock'
 
 export interface ResolvedWorldInteractable {
   readonly kind: NearestInteractableKind
@@ -145,6 +146,9 @@ export function resolveNearestWorldInteractable(input: {
   }
   for (const shrine of getIncenseShrinesForZone(zone.id)) {
     best = considerCandidate(best, playerPos, shrine.position, Math.min(180, Math.max(120, shrine.interactRadiusPx)), 'incenseShrine', shrine.shrineId)
+  }
+  for (const dock of getFishingDocksForZone(zone.id)) {
+    best = considerCandidate(best, playerPos, dock.position, Math.min(180, Math.max(120, dock.interactRadiusPx)), 'fishingDock', dock.dockId)
   }
   if (boatDockCandidate) {
     best = considerCandidate(best, playerPos, boatDockCandidate.position, boatDockCandidate.radiusPx, 'boat', boatDockCandidate.id)
@@ -287,9 +291,9 @@ export function resolveWorldInteractLabel(input: {
     if (hasKey('hud.combatV3.interactKinds.boat')) return translate('hud.combatV3.interactKinds.boat')
     return translateKeyOrFallback('relay.boatTitle', id, translate, hasKey)
   }
-  if (kind === 'incenseShrine') {
-    const shrine = getIncenseShrineById(id)
-    return translateKeyOrFallback(shrine?.nameKey, id, translate, hasKey)
+  if (kind === 'incenseShrine' || kind === 'fishingDock') {
+    const nameKey = kind === 'incenseShrine' ? getIncenseShrineById(id)?.nameKey : getFishingDockById(id)?.nameKey
+    return translateKeyOrFallback(nameKey, id, translate, hasKey)
   }
   if (kind === 'islandSpot') {
     return translateKeyOrFallback(`homestead.spots.${id}`, id, translate, hasKey)

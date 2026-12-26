@@ -665,6 +665,7 @@ export function resolveWs3dHeartAndLangBaState(input: {
     | undefined
   readonly langBaStanceActive: boolean | undefined
   readonly langBaPalaceRadiusM: number | undefined
+  readonly langBaBacMinhFusionActive?: boolean | undefined
 }): {
   readonly playerHeartMethodAura: HeartMethodAuraVisualState | null
   readonly playerLangBaStanceActive: boolean
@@ -673,8 +674,12 @@ export function resolveWs3dHeartAndLangBaState(input: {
 } {
   const playerHeartMethodAura = resolveEffectiveHeartMethodAura(input.liveAura, input.overrides)
   const playerLangBaStanceActive = Boolean(input.langBaStanceActive)
+  const hasExplicitPreview = Boolean(input.overrides?.heartAuraPreviewScrollId)
   const playerLangBaFusionActive =
-    playerLangBaStanceActive && playerHeartMethodAura?.scrollId === 'giang_ho_bac_minh_than_cong'
+    playerLangBaStanceActive &&
+    (hasExplicitPreview
+      ? playerHeartMethodAura?.scrollId === 'giang_ho_bac_minh_than_cong'
+      : Boolean(input.langBaBacMinhFusionActive) || playerHeartMethodAura?.scrollId === 'giang_ho_bac_minh_than_cong')
   const resolvedRadius =
     typeof input.langBaPalaceRadiusM === 'number' && Number.isFinite(input.langBaPalaceRadiusM) && input.langBaPalaceRadiusM > 0
       ? input.langBaPalaceRadiusM
@@ -682,7 +687,7 @@ export function resolveWs3dHeartAndLangBaState(input: {
   return {
     playerHeartMethodAura,
     playerLangBaStanceActive,
-    playerLangBaPalaceRadiusM: resolvedRadius ?? (playerLangBaFusionActive ? 2.4 : undefined),
+    playerLangBaPalaceRadiusM: resolvedRadius ?? (playerLangBaFusionActive ? 1.7 : undefined),
     playerLangBaFusionActive,
   }
 }

@@ -297,10 +297,10 @@ const ALL_33_SKILL_TIER_ENTRIES: readonly (readonly [string, V34SkillAllTiersSpe
   ),
   tierSet(
     'skill_gh_lang_ba_vi_bo',
-    { palaceRadiusBonusM: 0.08, stanceDrainReductionFraction: 0.05 },
-    { palaceRadiusBonusM: 0.15, stanceDrainReductionFraction: 0.10, dodgeRefundBonusFraction: 0.005 },
-    { palaceRadiusBonusM: 0.22, stanceDrainReductionFraction: 0.15, dodgeRefundBonusFraction: 0.01 },
-    { palaceRadiusBonusM: 0.30, stanceDrainReductionFraction: 0.20, dodgeRefundBonusFraction: 0.015 },
+    { palaceRadiusBonusM: 0.06, stanceDrainReductionFraction: 0.05 },
+    { palaceRadiusBonusM: 0.11, stanceDrainReductionFraction: 0.10, dodgeRefundBonusFraction: 0.005 },
+    { palaceRadiusBonusM: 0.16, stanceDrainReductionFraction: 0.15, dodgeRefundBonusFraction: 0.01 },
+    { palaceRadiusBonusM: 0.21, stanceDrainReductionFraction: 0.20, dodgeRefundBonusFraction: 0.015 },
     true,
   ),
 ] as const

@@ -5,8 +5,10 @@ import * as THREE from 'three'
 import type { SharedResourceNodeDef } from '@/core/contracts/professionEconomy'
 import type { WorldRelayStationDef, WorldZoneDef } from '@/core/world/WorldMapContract'
 import type { ScheduledEncounterMarkerKind } from '@/core/world/WorldScheduleSystem'
+import { getFishingDocksForZone } from '@/data/world/fishingDockCatalog'
 import { getIncenseShrinesForZone, type WorldIncenseShrineDef } from '@/data/world/incenseShrineCatalog'
 import { createDiegeticPropTexturePack } from './ws3dDiegeticPropTextures'
+import { buildDiegeticFishingDockProp, stepSpiritShoalRipples, type SpiritShoalRippleHandle } from './ws3dFishingDockPropsHelper'
 import { buildKyNgoMidChainProp } from './ws3dKyNgoMidPropsHelper'
 import { buildKyNgoSpecialProp } from './ws3dKyNgoPropsHelper'
 import { buildKyNgoWave6dProp } from './ws3dKyNgoWave6dPropsHelper'
@@ -391,17 +393,20 @@ export function populateZoneDiegeticWorldProps(input: {
   const zonePortals = input.zoneDef.portals.filter((p) => DIEGETIC_PORTAL_PROP_IDS.has(p.id))
   const zoneRelays = input.zoneDef.relayStations.filter((r) => DIEGETIC_RELAY_PROP_IDS.has(r.id))
   const zoneShrines = getIncenseShrinesForZone(input.zoneDef.id)
+  const zoneFishingDocks = getFishingDocksForZone(input.zoneDef.id)
   const hasDuTienDaoCenser = input.zoneDef.id === 'tieu_vien_gia_vien'
   if (
     zoneResources.length === 0
     && zonePortals.length === 0
     && zoneRelays.length === 0
     && zoneShrines.length === 0
+    && zoneFishingDocks.length === 0
     && !hasDuTienDaoCenser
   ) return hoverGroups
 
   const mats = createSharedDiegeticMaterials(input.disposables)
   const clusters: DiegeticMoteCluster[] = []
+  const shoalRipples: SpiritShoalRippleHandle[] = []
   const propsRoot = new THREE.Group()
   propsRoot.name = 'WS3D_DiegeticWorldProps'
 
@@ -437,6 +442,15 @@ export function populateZoneDiegeticWorldProps(input: {
     hoverGroups.set(`incenseShrine:${shrine.shrineId}`, built.group)
     clusters.push(built.motes)
   }
+  for (const dock of zoneFishingDocks) {
+    const pos = input.coordMapper.coreToWorldXZ(dock.position.x, dock.position.y)
+    const groundY = input.getGroundHeight(pos.wx, pos.wz)
+    const built = buildDiegeticFishingDockProp({ dock, groundY, mats, disposables: input.disposables })
+    built.group.position.set(pos.wx, groundY, pos.wz)
+    propsRoot.add(built.group)
+    hoverGroups.set(`fishingDock:${dock.dockId}`, built.group)
+    if (built.shoalRipple) shoalRipples.push(built.shoalRipple)
+  }
   if (hasDuTienDaoCenser) {
     // Subtle translucent incense smoke wisps over Du Tien Dao Dai Toa Thien NE tripod censer only.
     const incenseMat = mats.moteMat.clone()
@@ -456,9 +470,10 @@ export function populateZoneDiegeticWorldProps(input: {
   }
   input.zoneGroup.add(propsRoot)
   freezeWs3dStaticSubtree(propsRoot)
-  if (clusters.length > 0) {
+  if (clusters.length > 0 || shoalRipples.length > 0) {
     input.zoneGroup.userData.stepDiegeticWorldProps = (elapsedSec: number): void => {
-      stepDiegeticMotes(clusters, elapsedSec)
+      if (clusters.length > 0) stepDiegeticMotes(clusters, elapsedSec)
+      if (shoalRipples.length > 0) stepSpiritShoalRipples(shoalRipples, elapsedSec)
     }
   }
   return hoverGroups

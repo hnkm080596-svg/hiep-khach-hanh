@@ -6,7 +6,7 @@ import { equipmentItemInstanceSchema, type EquipmentItemInstance } from '../cont
 import type { SaveV1SlicesBundle } from '../contracts/saveSlices'
 import { addEquipmentToBag } from '../equipment/EquipmentSystem'
 import { resolveFinalUnitCost, type ResolvedMerchantUnitCost } from '../equipment/MerchantPricing'
-import { isMountMerchantTown, upgradeMountLinear } from '../equipment/MountUpgradeSystem'
+import { isMountMerchantTown, selectMountCompanion, upgradeMountLinear } from '../equipment/MountUpgradeSystem'
 import type { GameKernel } from '../kernel/GameKernel'
 import type { MartialSectRegistry } from '../sect/MartialSectRegistry'
 import { syncEquipmentSilverToKernel, syncEquipmentToKernelV3 } from './SessionCoordinatorHelpers'
@@ -32,6 +32,23 @@ export function execUpgradeMountAtMaPhu(input: {
   const res = upgradeMountLinear(equipment)
   if (res.ok) {
     syncEquipmentSilverToKernel(input.kernel, input.slices)
+    syncEquipmentToKernelV3(input.kernel, input.slices)
+  }
+  return res
+}
+
+export function execSelectMountCompanion(input: {
+  readonly slices: SaveV1SlicesBundle
+  readonly kernel: GameKernel
+  readonly inCombat: boolean
+  readonly mountId: string
+}) {
+  if (input.inCombat) {
+    return { ok: false as const, reason: IN_COMBAT_LOCK_REASON }
+  }
+  const { equipment } = ensureM2SlicesPresent(input.slices)
+  const res = selectMountCompanion(equipment, input.mountId)
+  if (res.ok) {
     syncEquipmentToKernelV3(input.kernel, input.slices)
   }
   return res

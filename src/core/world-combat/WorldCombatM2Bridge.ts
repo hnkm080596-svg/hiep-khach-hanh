@@ -70,6 +70,7 @@ export interface WorldCombatM2Context {
   readonly runtimeNowMs?: number
   readonly getV3AssembledStats?: () => AssembledUnitStats
   readonly v3MainScrollId?: string | null
+  readonly v3MainScrollRootLevel?: number
   readonly previewMainHeartScrollId?: string | null
   readonly xinfaAutoActivePassiveIds?: readonly string[]
   readonly xinfaLoadout?: Readonly<Partial<Record<SkillSlotKey, string | null>>>

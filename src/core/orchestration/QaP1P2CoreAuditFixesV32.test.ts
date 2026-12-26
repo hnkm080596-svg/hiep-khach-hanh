@@ -209,11 +209,12 @@ describe('Deep QA P1 & P2 Core Audit Fixes (v3.2)', () => {
     const session = new SessionCoordinator({ timeAuthority: clock, random: () => 0.99 })
     session.bootOrRestore()
 
-    // Toggle Chu Thien cultivation in safe zone -> advances DQ-04 and WK-04 cleanly.
+    // Complete an actual safe Chu Thien rest cycle -> advances DQ-04 and WK-04.
     const safeSlices = session.getDetachedSlices()
     safeSlices.world.currentZoneId = 'tieu_vien_gia_vien'
     expect(session.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices: safeSlices }, wallMs).restored).toBe(true)
     expect(session.toggleChuThienCultivation().ok).toBe(true)
+    for (let i = 0; i < 10; i += 1) session.stepFrame(1_000)
 
     const activeAfterRest = session.getM5Snapshot().wuxiaContent.activeQuests
     expect(activeAfterRest.find((q) => q.questId === 'DQ-04')?.progressCount).toBe(1)

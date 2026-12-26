@@ -425,6 +425,7 @@ function handleV3Action(cmd: V3KernelAction): void {
           :online-wallet-silver="resolvedOnlineWalletSilver" :online-loading="resolvedOnlineLoading"
           @buy-entry="(entryId: string) => emit('action', { kind: 'buy_merchant_entry', entryId })"
           @upgrade-mount="emit('action', { kind: 'upgrade_mount' })"
+          @select-mount="(mountId: string) => emit('action', { kind: 'select_mount', mountId })"
           @m4-action="(cmd: M4ActionCommand) => emit('m4Action', cmd)"
           @guide-zone="(zoneId: string) => emit('guideZone', zoneId)"
           @v3-action="handleV3Action"
@@ -452,6 +453,10 @@ function handleV3Action(cmd: V3KernelAction): void {
   height: min(608px, calc(100% - 16px));
   max-height: 100%;
   box-shadow: 0 22px 54px rgba(0, 0, 0, 0.56);
+}
+.m2-drawer-card:has(.wx-mg-backdrop) {
+  visibility: hidden;
+  pointer-events: none;
 }
 .m2-drawer-card--obsidian {
   position: relative;

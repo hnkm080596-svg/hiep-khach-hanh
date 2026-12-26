@@ -110,7 +110,7 @@ describe('WorldAmbientAudioController', () => {
   it('maps all 14 core Wuxia zones strictly to distinct verified audio-manifest IDs and switches cleanly', () => {
     const manifestIds = new Set(audioManifest.entries.map((e) => e.id))
     expect(manifestIds.size).toBe(audioManifest.totalFiles)
-    expect(manifestIds.size).toBe(99)
+    expect(manifestIds.size).toBe(177)
     for (const combatSfx of [
       'sfx_boss_telegraph_amber',
       'sfx_boss_telegraph_crimson',
@@ -214,7 +214,7 @@ describe('WorldAmbientAudioController', () => {
     expect(triggered.some((t) => t.id === 'Grass_Audio00' && t.action === 'play_sfx')).toBe(true)
     expect(triggered.some((t) => t.id === 'ambient_Scene031' && t.action === 'play_ambient')).toBe(true)
     expect(triggered.some((t) => t.id === 'Leaves00' && t.action === 'play_sfx')).toBe(true)
-    expect(triggered.some((t) => t.id === 'IsWater00' && t.action === 'play_sfx')).toBe(true)
+    expect(triggered.some((t) => ['IsWater00', 'IsWater01'].includes(t.id) && t.action === 'play_sfx')).toBe(true)
   })
 
   it('guarantees zero fetches and zero trigger emissions while audio bridge is muted', async () => {

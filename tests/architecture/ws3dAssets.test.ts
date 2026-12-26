@@ -718,7 +718,7 @@ describe('architecture: WS 3D v2 multi-tier scenes, decoupled skin slots, modula
         assertValidGlbFile(path.join(origZoneDir, glb), 5 * 1024 * 1024)
       }
 
-      // Validate every single clip, texture, and custom mesh referenced across all 33 v3.4 active skills exists on disk.
+      // Validate every single clip, texture, and custom mesh referenced across all 36 active skills exists on disk.
       const rig2dDir = path.join(WS3D_ROOT, 'rig2d')
       const allHeroClips = new Set<string>()
       for (const bankFile of ['banks/hero_male.rig2d.bin', 'banks/hero_female.rig2d.bin']) {
@@ -726,7 +726,7 @@ describe('architecture: WS 3D v2 multi-tier scenes, decoupled skin slots, modula
         const bank = parseRig2dBankBinary(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength))
         if (bank) for (const clipId of bank.clipIds) allHeroClips.add(clipId)
       }
-      expect(STATIC_V3_MARTIAL_SKILLS_BY_ID.size).toBe(33)
+      expect(STATIC_V3_MARTIAL_SKILLS_BY_ID.size).toBe(36)
       for (const entry of STATIC_V3_MARTIAL_SKILLS_BY_ID.values()) {
         const def = entry.combatSkillDef
         expect(def, `${entry.skillId} missing combatSkillDef`).not.toBeNull()

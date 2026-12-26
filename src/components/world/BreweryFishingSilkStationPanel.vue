@@ -20,6 +20,7 @@ import {
   type WuxiaVegetarianDishRecipeDef,
   type WuxiaWineRecipeDef,
 } from '@/data/professions/wineFishSilkCatalog'
+import { getFishingDockById } from '@/data/world/fishingDockCatalog'
 import TuuPhuongDistillModal from './homestead/TuuPhuongDistillModal.vue'
 import { resolveItemIconUrlById } from '@/ui/wuxiaItemIcons'
 
@@ -31,6 +32,8 @@ const props = defineProps<{
   readonly foodStatGained: number
   readonly blocksAlcoholConsumables?: boolean
   readonly blocksMeatConsumables?: boolean
+  readonly activeFishingDockId?: string | null
+  readonly spiritShoalCooldownSec?: number
 }>()
 
 const emit = defineEmits<{
@@ -106,9 +109,12 @@ function handleBrewComplete(payload: { readonly grade: CraftMinigameGrade }): vo
   })
 }
 
+const activeDock = computed(() => getFishingDockById(props.activeFishingDockId))
+const shoalCooldownSec = computed(() => Math.max(0, Math.floor(props.spiritShoalCooldownSec ?? 0)))
 const canCastLine = computed(
-  () => props.activityEnergy + 1e-6 >= ISLAND_FISHING_HOAT_LUC_COST,
+  () => props.activityEnergy + 1e-6 >= ISLAND_FISHING_HOAT_LUC_COST && shoalCooldownSec.value <= 0,
 )
+const isRegionalSpecialty = (fishId: string): boolean => (activeDock.value?.speciesWeightMultipliers[fishId] ?? 1) > 1
 
 const WINE_OUTPUT_IDS = new Set([
   ...WUXIA_WINE_RECIPES.map((r) => r.outputItemId),
@@ -288,7 +294,15 @@ const ownedWinesAndTea = computed(() =>
     </p>
     <div class="bfs-banner">
       <div class="bfs-meta">
-        <strong class="bfs-name">{{ tr('homestead.fishing.title') }}</strong>
+        <div class="bfs-title-row">
+          <strong class="bfs-name">{{ activeDock ? tr(activeDock.nameKey) : tr('homestead.fishing.title') }}</strong>
+          <span v-if="activeDock?.tier === 'spirit_shoal'" class="bfs-exp-badge" data-testid="fishing-spirit-shoal-badge">
+            {{ tr('homestead.fishing.spiritShoalBadge') }}
+          </span>
+          <span v-if="shoalCooldownSec > 0" class="bfs-lock" data-testid="fishing-spirit-shoal-cooldown">
+            {{ tr('homestead.fishing.spiritShoalCooldown', { sec: shoalCooldownSec }) }}
+          </span>
+        </div>
         <span class="bfs-sub-text">
           {{ tr('homestead.fishing.costSummary', { hoatLuc: ISLAND_FISHING_HOAT_LUC_COST }) }}
         </span>
@@ -300,7 +314,7 @@ const ownedWinesAndTea = computed(() =>
         data-testid="btn-cast-fishing-line"
         @click="emit('catchFish')"
       >
-        {{ tr('homestead.fishing.castBtn') }}
+        {{ shoalCooldownSec > 0 ? tr('homestead.fishing.spiritShoalCooldown', { sec: shoalCooldownSec }) : tr('homestead.fishing.castBtn') }}
       </WuxiaActionButton>
     </div>
 
@@ -317,6 +331,7 @@ const ownedWinesAndTea = computed(() =>
           <div class="bfs-title-row">
             <strong class="bfs-name">{{ tr(fish.nameKey) }}</strong>
             <span class="bfs-tag">{{ tr(`equipment.rarities.${fish.rarity}`) }}</span>
+            <span v-if="isRegionalSpecialty(fish.id)" class="bfs-exp-badge" :data-testid="`fish-specialty-badge-${fish.id}`">{{ tr('homestead.fishing.specialtyBadge') }}</span>
             <span class="bfs-qty-badge">x{{ ownedCount(fish.id) }}</span>
           </div>
           <div class="bfs-sub-row">

@@ -5,13 +5,14 @@ import * as THREE from 'three'
 import type { SharedResourceNodeDef } from '@/core/contracts/professionEconomy'
 import type { WorldZoneDef } from '@/core/world/WorldMapContract'
 import { isDungeonInstanceZoneId } from '@/core/world/dungeonInstanceZones'
+import { getFishingDocksForZone } from '@/data/world/fishingDockCatalog'
 import { getIncenseShrinesForZone } from '@/data/world/incenseShrineCatalog'
 import { populateZoneDiegeticWorldProps } from './ws3dDiegeticWorldProps'
 import { registerHoverHighlightTarget } from './ws3dHoverHighlight'
 import { freezeWs3dStaticSubtree } from './ws3dMaterialPolicy'
 import { DEFAULT_WS3D_COORD_MAPPER, type Ws3dCoordMapper } from './ws3dProtoSchema'
 
-export type ZoneInteractiveMarkerKind = 'portal' | 'relay' | 'resourceNode' | 'boat' | 'islandSpot' | 'incenseShrine'
+export type ZoneInteractiveMarkerKind = 'portal' | 'relay' | 'resourceNode' | 'boat' | 'islandSpot' | 'incenseShrine' | 'fishingDock'
 
 export interface BoatInteractiveMarkerSpot {
   readonly id: string
@@ -185,6 +186,10 @@ export function buildZoneInteractiveMarkers(
   for (const shrine of getIncenseShrinesForZone(zoneDef.id)) {
     const pos = coordMapper.coreToWorldXZ(shrine.position.x, shrine.position.y)
     addHitTarget(pos.wx, pos.wz, 'incenseShrine', shrine.shrineId, 1.75)
+  }
+  for (const dock of getFishingDocksForZone(zoneDef.id)) {
+    const pos = coordMapper.coreToWorldXZ(dock.position.x, dock.position.y)
+    addHitTarget(pos.wx, pos.wz, 'fishingDock', dock.dockId, 1.55)
   }
 
   const hoverGroups = populateZoneDiegeticWorldProps({

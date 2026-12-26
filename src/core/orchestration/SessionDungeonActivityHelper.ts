@@ -201,7 +201,7 @@ export function executeEnterDungeonArenaHelper(
   slices.world.currentZoneId = arenaZone.id
   slices.world.position = { x: arenaZone.safeSpawn.x, y: arenaZone.safeSpawn.y }
   slices.world.facing = 'north'
-  ctx.combatRuntime?.resetZoneRuntime(arenaZone, slices.player, slices.world, slices.combat, nowMs)
+  ctx.combatRuntime?.resetZoneRuntime(arenaZone, slices.player, slices.world, slices.combat, nowMs, true)
   const res = ctx.dungeonArena.enterArena({
     dungeonId,
     playerEntity: resolveLivePlayer(ctx),
@@ -218,7 +218,7 @@ export function executeEnterDungeonArenaHelper(
     slices.world.position = previousPosition
     slices.world.facing = previousFacing
     const fallbackZone = getResolvedWorldZone(previousZoneId)
-    if (fallbackZone) ctx.combatRuntime?.resetZoneRuntime(fallbackZone, slices.player, slices.world, slices.combat, nowMs)
+    if (fallbackZone) ctx.combatRuntime?.resetZoneRuntime(fallbackZone, slices.player, slices.world, slices.combat, nowMs, true)
     return { ok: false, reason: res.reason }
   }
   ctx.onDungeonEntered()
@@ -249,7 +249,7 @@ export function executeRetreatDungeonArenaHelper(
     slices.world.currentZoneId = recovered.zoneId
     slices.world.position = recovered.position
     const returnZoneDef = getResolvedWorldZone(recovered.zoneId)
-    if (returnZoneDef) ctx.combatRuntime?.resetZoneRuntime(returnZoneDef, slices.player, slices.world, slices.combat, nowMs)
+    if (returnZoneDef) ctx.combatRuntime?.resetZoneRuntime(returnZoneDef, slices.player, slices.world, slices.combat, nowMs, true)
     ctx.syncDynamicActorsAfterZoneReset()
     ctx.syncAll()
   }

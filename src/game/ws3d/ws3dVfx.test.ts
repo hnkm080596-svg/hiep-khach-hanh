@@ -2047,7 +2047,7 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
     expect(daoCleave!.wx).toBeCloseTo(heroStart.wx + 1.15, 2)
     expect(poolsRef.decals.burstPool.filter((d) => d.active)).toHaveLength(0)
 
-    // 4) [Space] Wave 2A: Kim Nhan origin feather burst & Lang Ba stance ripple render 100% via HD-2D flipbooks (0 legacy 3D meshes/decals!).
+    // 4) Kim Nhan origin feather burst and Lang Ba micro-sidestep ripple use HD-2D flipbooks; stance itself is silent.
     vfx.enqueueEvents([
       {
         id: 'agile_knc', kind: 'skill_burst', burstKind: 'tp_kim_nhan_feather_burst', vfxPackId: null,
@@ -2056,10 +2056,10 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
         vfx3d: V34_MARTIAL_SKILL_SPECS_BY_ID.get('skill_gh_kim_nhan_cong')!.stages[0]!.vfx.vfx3d,
       },
       {
-        id: 'agile_lbvb', kind: 'skill_burst', burstKind: 'lang_ba_cuu_cung_stance', vfxPackId: null,
+        id: 'agile_lbvb', kind: 'skill_burst', burstKind: 'lang_ba_micro_sidestep', vfxPackId: null,
         fromX: 500, fromY: 500, x: 500, y: 500, rotationRad: 0, radiusPx: 110, worldScale: 1.0,
         anchorPlane: 'ground_25d', verticalOffsetPx: 0, element: 'water', delayMs: 0, ttlMs: 420,
-        vfx3d: V34_MARTIAL_SKILL_SPECS_BY_ID.get('skill_gh_lang_ba_vi_bo')!.stages[0]!.vfx.vfx3d,
+        vfx3d: { ...V34_MARTIAL_SKILL_SPECS_BY_ID.get('skill_gh_lang_ba_vi_bo')!.stages[0]!.vfx.vfx3d!, presetId: 'lang_ba_micro_sidestep' },
       },
     ])
     vfx.update(0.05, 630, 500, 0)
@@ -2180,7 +2180,7 @@ describe('game/ws3d: 3D VFX asset bank, SubUV math, heightfield decals, zero-GC 
     // Advance past golden Qi mist touchdown (0.24 + 0.17 = 0.41s) -> pure air-shockwave explosion with ZERO ground handprint!
     for (let i = 0; i < 6; i += 1) vfx.update(0.08, 500, 500, 0)
     const tlPixelSlots = vfx.getThieuLamVfxController().getFlipbookPool().getActiveSlots()
-    expect(tlPixelSlots.some((s) => s.fxId === 'combat/tl-palm-air-shockwave' && s.orientation === 'billboard')).toBe(true)
+    expect(tlPixelSlots.some((s) => s.fxId === 'combat/tl-palm-air-shockwave' && s.orientation === 'ground_flat')).toBe(true)
     expect(tlPixelSlots.some((s) => s.fxId === 'combat/tl-sky-buddha-crater')).toBe(false)
     // Legacy 3D buddha_palm_sky mesh, rockShards, and legacy decals stay 100% suppressed!
     expect(poolsRef.shaolinVfx.palmMesh.visible).toBe(false)

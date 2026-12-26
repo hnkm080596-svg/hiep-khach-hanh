@@ -11,7 +11,7 @@ import type {
   EquipmentSlotId,
 } from '@/core/contracts/equipment'
 import type { V3OwnerUiContractsBundle } from '@/core/contracts/v3UiContracts'
-import { getMountTierDef, MAX_MOUNT_TIER } from '@/core/equipment/MountUpgradeSystem'
+import { getMountTierDef, MAX_MOUNT_TIER, resolveActiveMountCompanionDef } from '@/core/equipment/MountUpgradeSystem'
 import { computeSelfCultivatedBaseStats, evaluateEquipmentStatRequirement } from '@/core/stats/SelfCultivatedStats'
 import {
   computeTooltipBoxStyle,
@@ -66,6 +66,7 @@ const mountTipModel = computed(() => {
   if (!ms) return null
   const tier = Number.isFinite(ms.tier) ? Math.max(0, Math.trunc(ms.tier)) : 0
   const def = getMountTierDef(tier)
+  const activeCompanion = resolveActiveMountCompanionDef(tier, ms.mountId)
   const rarity = resolveMountRarity(tier)
   const slotLabel = mountSlotLabel.value
   if (!def || tier <= 0) {
@@ -86,9 +87,9 @@ const mountTipModel = computed(() => {
   return {
     tier: def.tier,
     slotLabel,
-    title: tr(def.nameKey),
+    title: tr(activeCompanion?.nameKey ?? def.nameKey),
     badge: trFallback('equipment.mounts.ui.tierShort', 'Bậc {tier}', { tier: def.tier }),
-    flavor: tr(def.flavorKey),
+    flavor: tr(activeCompanion?.flavorKey ?? def.flavorKey),
     moveSpeedPct: Math.round(def.moveSpeedBonus * 100),
     rarityColor: rarity ? RARITY_COLORS[rarity] : '#b8ae97',
     hint:

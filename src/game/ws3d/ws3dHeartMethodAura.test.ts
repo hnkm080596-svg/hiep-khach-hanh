@@ -10,6 +10,7 @@ import {
   HEART_METHOD_AURA_SPECS,
   resolveEffectiveHeartMethodAura,
   resolveHeartMethodAuraSpec,
+  resolveWs3dHeartAndLangBaState,
 } from './ws3dHeartMethodAuraSpecs'
 import { createHeroAgileMotionState, triggerLangBaMicroSidestep } from './ws3dHeroAgileMotion'
 import { DEFAULT_WS3D_LIVE_TUNER_OVERRIDES } from './ws3dLivingWorldTypes'
@@ -307,19 +308,15 @@ describe('ws3dHeartMethodAura', () => {
     vfx.update(0.05, 500, 500, 0.35, {
       playerHeartMethodAura: { scrollId: 'giang_ho_bac_minh_than_cong', tier: 5, reactiveIntensity01: 0.4, reactivePulseSeq: 1, stackRatio01: 0.5 },
       playerLangBaStanceActive: true,
-      playerLangBaPalaceRadiusM: 2.4,
+      playerLangBaPalaceRadiusM: 1.7,
       playerLangBaFusionActive: true,
       heroGroundY: 0.5,
       playerFootY: 2.15,
     })
     const cuuCung = vfx.getBasicAndAgileVfxController().getThanPhapController().getCuuCungController()
-    expect(cuuCung.isActive()).toBe(true)
-    expect(cuuCung.getLastRadiusM()).toBeCloseTo(2.4, 2)
-    expect(cuuCung.getMesh().position.y).toBeCloseTo(2.15, 3)
-    expect(cuuCung.getShaderMaterial().uniforms.uFusion01!.value).toBe(1)
-    expect(requestedUrls.filter((u) => u.includes('/auras/'))).toEqual([
-      '/assets/hd2d/auras/aura_giang_ho_bac_minh_fusion.webp',
-    ])
+    expect(cuuCung.isActive()).toBe(false)
+    expect(cuuCung.getMesh().visible).toBe(false)
+    expect(requestedUrls.filter((u) => u.includes('/auras/'))).toEqual([])
 
     const receivedOffsets: number[] = []
     vfx.setLangBaMicroSidestepListener((_dx, _dz, offsetM) => { receivedOffsets.push(offsetM) })
@@ -381,7 +378,7 @@ describe('ws3dHeartMethodAura', () => {
     })
     const step0 = skillPreview.step(0.05, dummyPlayer)
     expect(step0.playerForActorLayer.langBaStanceActive).toBe(true)
-    expect(step0.playerForActorLayer.langBaPalaceRadiusM).toBeCloseTo(2.4, 2)
+    expect(step0.playerForActorLayer.langBaPalaceRadiusM).toBeCloseTo(1.7, 2)
 
     const live = {
       scrollId: 'co_ban_noi_cong',
@@ -404,6 +401,22 @@ describe('ws3dHeartMethodAura', () => {
       reactiveIntensity01: 0.8,
       reactivePulseSeq: 3,
       stackRatio01: 0.8,
+    })
+
+    // Below Dao mastery (liveAura === null), body aura stays null while underfoot Lang Ba x Bac Minh fusion stays active:
+    expect(
+      resolveWs3dHeartAndLangBaState({
+        liveAura: null,
+        overrides: null,
+        langBaStanceActive: true,
+        langBaPalaceRadiusM: 1.7,
+        langBaBacMinhFusionActive: true,
+      }),
+    ).toEqual({
+      playerHeartMethodAura: null,
+      playerLangBaStanceActive: true,
+      playerLangBaPalaceRadiusM: 1.7,
+      playerLangBaFusionActive: true,
     })
   })
 

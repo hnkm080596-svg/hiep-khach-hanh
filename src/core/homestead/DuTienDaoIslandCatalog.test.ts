@@ -12,20 +12,21 @@ import {
 } from './DuTienDaoIslandCatalog'
 
 describe('DuTienDaoIslandCatalog (separated Cam/Ky/Y/Doc spots, zero island level)', () => {
-  it('opens all 17 separated spots immediately with 2-3s auto clips and covers all 6 Six Arts + 6 drills', () => {
+  it('opens all 18 separated spots immediately with 2-3s auto clips and covers all 6 Six Arts + 6 drills + Dien Trang', () => {
     expect(DU_TIEN_DAO_ZONE_ID).toBe('tieu_vien_gia_vien')
     expect(DU_TIEN_DAO_FERRY_TARGET_ZONE_ID).toBe('town_gia_hung')
-    expect(DU_TIEN_DAO_ACTIVITY_SPOTS).toHaveLength(17)
+    expect(DU_TIEN_DAO_ACTIVITY_SPOTS).toHaveLength(18)
 
     const ids = new Set(DU_TIEN_DAO_ACTIVITY_SPOTS.map((s) => s.spotId))
-    expect(ids.size).toBe(17)
+    expect(ids.size).toBe(18)
     expect(ids.has('art_cam_nghe')).toBe(true)
     expect(ids.has('art_ky_nghe')).toBe(true)
     expect(ids.has('art_y_thuat')).toBe(true)
     expect(ids.has('art_doc_thuat')).toBe(true)
+    expect(ids.has('art_canh_nong')).toBe(true)
     expect(ids.has('drill_dien_vo')).toBe(true)
 
-    expect(getUnlockedDuTienDaoSpots(1)).toHaveLength(17)
+    expect(getUnlockedDuTienDaoSpots(1)).toHaveLength(18)
     expect(isDuTienDaoSpotUnlocked('spawn_home', 1)).toBe(true)
     expect(isDuTienDaoSpotUnlocked('art_trong_duoc', 1)).toBe(true)
     expect(isDuTienDaoSpotUnlocked('art_cong_tuong', 1)).toBe(true)
@@ -52,7 +53,7 @@ describe('DuTienDaoIslandCatalog (separated Cam/Ky/Y/Doc spots, zero island leve
       }
       if (spot.kind === 'luc_nghe') {
         expect(spot.poolType).toBe('activity')
-        if (spot.spotId === 'art_cau_ca' || spot.spotId === 'art_khai_khoang') {
+        if (spot.spotId === 'art_cau_ca' || spot.spotId === 'art_khai_khoang' || spot.spotId === 'art_canh_nong') {
           expect(spot.linkedSixArtKey).toBeUndefined()
         } else {
           expect(spot.linkedSixArtKey).toBeTruthy()
@@ -79,8 +80,8 @@ describe('DuTienDaoIslandCatalog (separated Cam/Ky/Y/Doc spots, zero island leve
 
     const summary = getDuTienDaoClusterSummary(1)
     expect(summary.allFunctionsOpen).toBe(true)
-    expect(summary.unlockedSpotCount).toBe(17)
-    expect(summary.totalSpotCount).toBe(17)
+    expect(summary.unlockedSpotCount).toBe(18)
+    expect(summary.totalSpotCount).toBe(18)
     expect(summary.islandEfficiencyMultiplier).toBe(1.0)
     expect(summary.nextClusterLevel).toBeNull()
   })

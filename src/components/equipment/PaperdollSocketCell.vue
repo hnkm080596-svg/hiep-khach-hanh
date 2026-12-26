@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import SlotView from '@/components/common/SlotView.vue'
 import type { EquipmentItemInstance, EquipmentSlotId, MountState } from '@/core/contracts/equipment'
-import { getMountTierDef } from '@/core/equipment/MountUpgradeSystem'
+import { getMountTierDef, resolveActiveMountCompanionDef } from '@/core/equipment/MountUpgradeSystem'
 import {
   resolveEmptyEquipmentSlotIconUrl,
   resolveEquipmentItemIconUrl,
@@ -48,6 +48,7 @@ const mountTier = computed(() => {
   return Number.isFinite(raw) ? Math.max(0, Math.trunc(raw)) : 0
 })
 const mountDef = computed(() => getMountTierDef(mountTier.value))
+const activeMountCompanion = computed(() => resolveActiveMountCompanionDef(mountTier.value, props.mountState?.mountId))
 const isSlotEmpty = computed(() => (isMountSlot.value ? mountTier.value <= 0 : !props.item))
 const slotRarity = computed(() => (isMountSlot.value ? resolveMountRarity(mountTier.value) : props.item?.rarity))
 const slotForegroundIcon = computed(() => {
@@ -73,7 +74,7 @@ const slotLabelText = computed(() => {
 const slotAriaLabel = computed(() => {
   if (isMountSlot.value) {
     return mountDef.value
-      ? tr('equipment.mounts.ui.tierTitle', { tier: mountDef.value.tier, name: tr(mountDef.value.nameKey) })
+      ? tr('equipment.mounts.ui.tierTitle', { tier: mountDef.value.tier, name: tr(activeMountCompanion.value?.nameKey ?? mountDef.value.nameKey) })
       : slotLabelText.value
   }
   return props.item ? tr(props.item.nameKey) : slotLabelText.value

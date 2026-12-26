@@ -255,6 +255,8 @@ export const skillStageDeliverySpecSchema = z
     tauntDurationSec: z.number().finite().min(0.5).max(12.0).optional(),
     preContactFootVisualSpec: skillPreContactFootVisualSpecSchema.optional(),
     windupVfx3d: skillVfx3dSpecSchema.optional(),
+    windupAudioId: z.string().min(1).optional(),
+    audioPitch: z.number().finite().min(0.5).max(2.0).optional(),
     currentMpDamageReductionSpec: skillCurrentMpDamageReductionSpecSchema.optional(),
     projectileSpec: skillProjectileSpecSchema.optional(),
     secondaryProjectileSpec: skillSecondaryProjectileSpecSchema.optional(),

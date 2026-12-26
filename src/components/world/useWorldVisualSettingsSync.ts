@@ -5,6 +5,7 @@ import {
   type Ws3dLiveTunerOverrides,
 } from '@/game/ws3d/ws3dLivingWorldTypes'
 import type { MountedPhaserHost } from '@/game/PhaserHost'
+import type { Ws3dPeerButterflySyncEntry } from '@/game/ws3d/ws3dPeerSpiritButterflyVfx'
 import type { useAuthSettingsStore } from '@/stores/authSettingsStore'
 import type { useWorldHudStore } from '@/stores/worldHudStore'
 
@@ -40,6 +41,24 @@ function isEditableTarget(target: EventTarget | null): boolean {
   return el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable
 }
 
+function buildPeerSpiritButterflyEntries(hudStore: ReturnType<typeof useWorldHudStore>): Ws3dPeerButterflySyncEntry[] {
+  const mode = hudStore.v3Contracts?.hudHeaderAndPools.worldMode ?? 'solo'
+  const m7 = hudStore.m7Snapshot
+  if (mode === 'solo' && !m7?.activeCoop) return []
+  const byId = new Map<string, Ws3dPeerButterflySyncEntry>()
+  for (const p of m7?.nearbyPeers ?? []) {
+    if (p.zoneId !== hudStore.currentZoneId) continue
+    byId.set(p.peerId, { peerId: p.peerId, phase: p.transitionPhase ?? 'active', dx: p.arrivalOffsetMeters?.dx ?? 1.85, dz: p.arrivalOffsetMeters?.dz ?? -1.15 })
+  }
+  const coop = m7?.activeCoop
+  if (coop) {
+    coop.memberIds.forEach((id, idx) => {
+      byId.set(id, { peerId: id, phase: coop.memberTransitionPhases?.[id] ?? 'active', dx: idx % 2 === 1 ? 1.85 : -1.95, dz: idx % 2 === 1 ? -1.15 : -1.25 })
+    })
+  }
+  return [...byId.values()]
+}
+
 export function useWorldVisualSettingsSync(
   options: UseWorldVisualSettingsSyncOptions,
 ): WorldVisualSettingsSyncHandle {
@@ -66,6 +85,8 @@ export function useWorldVisualSettingsSync(
       weather: authSettings.weatherMode,
     })
     host.setControlScheme?.(authSettings.controlScheme)
+    host.setWorldMode?.(hudStore.v3Contracts?.hudHeaderAndPools.worldMode ?? 'solo')
+    host.syncPeerSpiritButterflies?.(buildPeerSpiritButterflyEntries(hudStore))
     host.setLiveTunerOverrides?.({ ...liveTunerOverrides.value })
   }
 
@@ -150,6 +171,18 @@ export function useWorldVisualSettingsSync(
   watch(() => authSettings.controlScheme, (scheme) => {
     getPhaserHost()?.setControlScheme?.(scheme)
   })
+  watch(
+    () => hudStore.v3Contracts?.hudHeaderAndPools.worldMode ?? 'solo',
+    (mode) => {
+      getPhaserHost()?.setWorldMode?.(mode)
+      getPhaserHost()?.syncPeerSpiritButterflies?.(buildPeerSpiritButterflyEntries(hudStore))
+    },
+    { immediate: true },
+  )
+  watch(
+    () => [hudStore.m7Snapshot, hudStore.currentZoneId] as const,
+    () => { getPhaserHost()?.syncPeerSpiritButterflies?.(buildPeerSpiritButterflyEntries(hudStore)) },
+  )
 
   const handleKeyDown = (event: KeyboardEvent): void => {
     if (!import.meta.env.DEV) return

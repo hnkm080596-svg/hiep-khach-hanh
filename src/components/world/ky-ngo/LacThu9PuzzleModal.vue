@@ -5,7 +5,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import WuxiaActionButton from '@/components/common/WuxiaActionButton.vue'
-import WuxiaButton from '@/components/common/WuxiaButton.vue'
+import WuxiaMinigameShell from '@/components/common/WuxiaMinigameShell.vue'
 import {
   isCompleteLacThuGrid,
   LAC_THU_GRID_SIZE,
@@ -215,323 +215,56 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div
-    class="lac-thu-backdrop"
-    role="dialog"
-    aria-modal="true"
-    :aria-label="tr('kyNgo.lacThu.title')"
-    data-testid="lac-thu-puzzle-modal"
-  >
-    <section class="lac-thu-stele">
-      <header class="lac-thu-head">
-        <div>
-          <span class="lac-thu-badge">{{ tr('kyNgo.worldBadge') }}</span>
-          <h2 class="lac-thu-title">{{ tr('kyNgo.lacThu.title') }}</h2>
-          <p class="lac-thu-subtitle">{{ tr('kyNgo.lacThu.inscription') }}</p>
-        </div>
-        <div class="lac-thu-meta">
-          <div
-            class="lac-thu-timer"
-            :class="{ 'is-urgent': remainingSec <= 20 }"
-            data-testid="lac-thu-timer"
-          >
-            {{ formattedTimer }}
-          </div>
-          <WuxiaButton
-            variant="secondary"
-            size="sm"
-            data-testid="btn-lac-thu-leave"
-            @click="handleLeave"
-          >
-            {{ tr('kyNgo.lacThu.leaveBtn') }}
-          </WuxiaButton>
-        </div>
-      </header>
-
-      <div class="lac-thu-workspace">
-        <div class="lac-thu-board-wrap">
-          <div class="lac-thu-grid" role="grid" :aria-label="tr('kyNgo.lacThu.gridAria')">
-            <button
-              v-for="(cellVal, idx) in grid"
-              :key="idx"
-              type="button"
-              class="lac-thu-cell"
-              :class="{
-                'is-selected': selectedSlotIndex === idx,
-                'is-filled': cellVal !== null,
-              }"
-              :disabled="submitted"
-              :data-testid="`lac-thu-cell-${idx}`"
-              @click="handleCellClick(idx)"
-            >
-              <span v-if="cellVal !== null" class="lac-thu-cell__num">{{ cellVal }}</span>
-              <span v-else class="lac-thu-cell__empty">.</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="lac-thu-tray-col">
-          <p class="lac-thu-rule-note">{{ tr('kyNgo.lacThu.steleHint') }}</p>
-          <div class="lac-thu-tray" data-testid="lac-thu-tile-tray">
-            <button
-              v-for="num in TILE_NUMBERS"
-              :key="num"
-              type="button"
-              class="lac-thu-tile"
-              :class="{
-                'is-used': placedSet.has(num),
-                'is-picked': selectedTrayTile === num,
-              }"
-              :disabled="submitted"
-              :data-testid="`lac-thu-tile-${num}`"
-              @click="handleTrayClick(num)"
-            >
-              {{ num }}
-            </button>
-          </div>
-          <p class="lac-thu-warning">{{ tr('kyNgo.lacThu.singleSubmitWarn') }}</p>
+  <WuxiaMinigameShell variant="obsidian" backdrop-mode="standalone" layout="split" :badge="tr('kyNgo.worldBadge')" :title="tr('kyNgo.lacThu.title')" :aria-label="tr('kyNgo.lacThu.title')" test-id="lac-thu-puzzle-modal">
+    <template #actions>
+      <div class="lac-thu-timer" :class="{ 'is-urgent': remainingSec <= 20 }" data-testid="lac-thu-timer">{{ formattedTimer }}</div>
+      <WuxiaActionButton :filter-art="false" :gold="false" data-testid="btn-lac-thu-leave" @click="handleLeave">{{ tr('kyNgo.lacThu.leaveBtn') }}</WuxiaActionButton>
+    </template>
+    <div class="lac-thu-stage-main">
+      <p class="lac-thu-subtitle">{{ tr('kyNgo.lacThu.inscription') }}</p>
+      <div class="lac-thu-board-wrap">
+        <div class="lac-thu-grid" role="grid" :aria-label="tr('kyNgo.lacThu.gridAria')">
+          <button v-for="(cellVal, idx) in grid" :key="idx" type="button" class="lac-thu-cell" :class="{ 'is-selected': selectedSlotIndex === idx, 'is-filled': cellVal !== null }" :disabled="submitted" :data-testid="`lac-thu-cell-${idx}`" @click="handleCellClick(idx)">
+            <span v-if="cellVal !== null" class="lac-thu-cell__num">{{ cellVal }}</span>
+            <span v-else class="lac-thu-cell__empty">.</span>
+          </button>
         </div>
       </div>
-
-      <footer class="lac-thu-foot">
-        <WuxiaButton
-          variant="secondary"
-          size="sm"
-          :disabled="submitted"
-          data-testid="btn-lac-thu-clear"
-          @click="handleClearAll"
-        >
-          {{ tr('kyNgo.lacThu.clearBtn') }}
-        </WuxiaButton>
-        <WuxiaActionButton
-          :gold="true"
-          :disabled="submitted || !isGridComplete"
-          data-testid="btn-lac-thu-submit"
-          @click="handleSubmit"
-        >
-          {{ tr('kyNgo.lacThu.submitBtn') }}
-        </WuxiaActionButton>
-      </footer>
-    </section>
-  </div>
+    </div>
+    <template #sidebar>
+      <div class="lac-thu-tray-col">
+        <p class="lac-thu-rule-note">{{ tr('kyNgo.lacThu.steleHint') }}</p>
+        <div class="lac-thu-tray" data-testid="lac-thu-tile-tray">
+          <button v-for="num in TILE_NUMBERS" :key="num" type="button" class="lac-thu-tile" :class="{ 'is-used': placedSet.has(num), 'is-picked': selectedTrayTile === num }" :disabled="submitted" :data-testid="`lac-thu-tile-${num}`" @click="handleTrayClick(num)">{{ num }}</button>
+        </div>
+        <p class="lac-thu-warning">{{ tr('kyNgo.lacThu.singleSubmitWarn') }}</p>
+      </div>
+    </template>
+    <template #footer>
+      <WuxiaActionButton :filter-art="false" :gold="false" :disabled="submitted" data-testid="btn-lac-thu-clear" @click="handleClearAll">{{ tr('kyNgo.lacThu.clearBtn') }}</WuxiaActionButton>
+      <WuxiaActionButton :filter-art="false" :gold="true" :disabled="submitted || !isGridComplete" data-testid="btn-lac-thu-submit" @click="handleSubmit">{{ tr('kyNgo.lacThu.submitBtn') }}</WuxiaActionButton>
+    </template>
+  </WuxiaMinigameShell>
 </template>
 
 <style scoped>
-.lac-thu-backdrop {
-  position: absolute;
-  inset: 0;
-  z-index: 46;
-  pointer-events: auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 18px;
-  background: radial-gradient(circle at 50% 45%, rgba(16, 28, 26, 0.52), rgba(7, 11, 10, 0.84));
-}
-
-.lac-thu-stele {
-  width: min(650px, calc(100vw - 32px));
-  border-radius: 12px;
-  background: linear-gradient(175deg, rgba(28, 41, 38, 0.98) 0%, rgba(18, 27, 25, 0.99) 100%);
-  border: 2px solid #b89855;
-  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.72), inset 0 0 0 2px rgba(102, 166, 146, 0.24);
-  color: #e9e4d3;
-  font-family: var(--hk-font-ui);
-  overflow: hidden;
-}
-
-.lac-thu-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 15px 18px 12px;
-  border-bottom: 1px solid rgba(184, 152, 85, 0.34);
-  background: linear-gradient(90deg, rgba(44, 77, 68, 0.32), rgba(184, 152, 85, 0.1));
-}
-
-.lac-thu-badge {
-  display: inline-block;
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: rgba(84, 158, 136, 0.2);
-  border: 1px solid rgba(126, 212, 186, 0.45);
-  color: #a8f0cf;
-  font-size: 11px;
-  font-weight: 700;
-  margin-bottom: 4px;
-}
-
-.lac-thu-title {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 800;
-  color: #f4dfab;
-}
-
-.lac-thu-subtitle {
-  margin: 4px 0 0;
-  font-size: 13px;
-  line-height: 1.45;
-  color: #c2d2ca;
-}
-
-.lac-thu-meta {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.lac-thu-timer {
-  padding: 4px 12px;
-  border-radius: 999px;
-  border: 1px solid rgba(184, 152, 85, 0.58);
-  background: rgba(14, 22, 20, 0.84);
-  color: #f5de9a;
-  font-size: 15px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-
-.lac-thu-timer.is-urgent {
-  border-color: #d65a47;
-  color: #ffaaa0;
-  background: rgba(86, 24, 18, 0.65);
-}
-
-.lac-thu-workspace {
-  display: grid;
-  grid-template-columns: 276px minmax(0, 1fr);
-  gap: 18px;
-  padding: 18px;
-  align-items: center;
-}
-
-.lac-thu-board-wrap {
-  padding: 12px;
-  border-radius: 10px;
-  background: linear-gradient(145deg, #2b3c37, #1b2824);
-  border: 2px solid rgba(154, 186, 174, 0.36);
-  box-shadow: inset 0 4px 16px rgba(0, 0, 0, 0.55);
-}
-
-.lac-thu-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-}
-
-.lac-thu-cell {
-  aspect-ratio: 1;
-  border-radius: 8px;
-  border: 2px solid rgba(140, 178, 166, 0.34);
-  background: linear-gradient(160deg, rgba(46, 64, 59, 0.92), rgba(29, 43, 39, 0.95));
-  color: #f6e7bd;
-  font-family: var(--hk-font-display, serif);
-  font-size: 28px;
-  font-weight: 800;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
-  transition: border-color 0.14s ease, transform 0.1s ease, background 0.14s ease;
-}
-
-.lac-thu-cell:hover:not(:disabled) {
-  border-color: #dfbc72;
-  transform: translateY(-1px);
-}
-
-.lac-thu-cell.is-selected {
-  border-color: #f3cf7a;
-  box-shadow: 0 0 0 2px rgba(243, 207, 122, 0.35), inset 0 0 12px rgba(126, 224, 196, 0.2);
-}
-
-.lac-thu-cell.is-filled {
-  background: linear-gradient(155deg, rgba(64, 94, 84, 0.95), rgba(37, 57, 51, 0.98));
-  border-color: rgba(196, 165, 96, 0.72);
-}
-
-.lac-thu-cell__empty {
-  font-size: 22px;
-  color: rgba(164, 194, 184, 0.35);
-}
-
-.lac-thu-tray-col {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.lac-thu-rule-note {
-  margin: 0;
-  font-size: 13.5px;
-  line-height: 1.5;
-  color: #d7e2db;
-}
-
-.lac-thu-tray {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.lac-thu-tile {
-  height: 46px;
-  border-radius: 7px;
-  border: 1.5px solid rgba(184, 152, 85, 0.62);
-  background: linear-gradient(180deg, rgba(60, 76, 68, 0.92), rgba(36, 48, 43, 0.96));
-  color: #f7e6b8;
-  font-family: var(--hk-font-display, serif);
-  font-size: 20px;
-  font-weight: 800;
-  cursor: pointer;
-  transition: border-color 0.14s ease, opacity 0.14s ease, transform 0.1s ease;
-}
-
-.lac-thu-tile:hover:not(:disabled) {
-  border-color: #f5d27a;
-  transform: translateY(-1px);
-}
-
-.lac-thu-tile.is-picked {
-  border-color: #7ee8c8;
-  background: rgba(48, 108, 92, 0.9);
-  color: #ffffff;
-}
-
-.lac-thu-tile.is-used {
-  opacity: 0.45;
-  border-style: dashed;
-}
-
-.lac-thu-warning {
-  margin: 0;
-  padding: 7px 10px;
-  border-radius: 6px;
-  background: rgba(145, 52, 38, 0.2);
-  border: 1px solid rgba(208, 98, 82, 0.36);
-  color: #f1bbb2;
-  font-size: 12px;
-  line-height: 1.4;
-}
-
-.lac-thu-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 18px 15px;
-  border-top: 1px solid rgba(184, 152, 85, 0.28);
-  background: rgba(14, 21, 19, 0.72);
-}
-
-@media (max-width: 620px) {
-  .lac-thu-workspace {
-    grid-template-columns: 1fr;
-  }
-}
+.lac-thu-timer { padding: 4px 12px; border-radius: 4px; border: 1px solid rgba(207, 158, 66, 0.62); background: rgba(16, 22, 24, 0.9); color: #f6df9e; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.lac-thu-timer.is-urgent { border-color: #d65a47; color: #ffaaa0; background: rgba(86, 24, 18, 0.68); }
+.lac-thu-stage-main { flex: 1 1 0; min-height: 0; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 8px 14px; border-radius: 7px; border: 1.5px solid rgba(207, 158, 66, 0.38); background: radial-gradient(circle at 50% 45%, rgba(28, 42, 38, 0.76), rgba(10, 14, 15, 0.94)); box-sizing: border-box; }
+.lac-thu-subtitle { margin: 0; font-size: 12.5px; line-height: 1.35; color: #c8d8cf; text-align: center; flex-shrink: 0; }
+.lac-thu-board-wrap { width: min(438px, 100%); height: min(438px, 100%); max-height: calc(100% - 26px); aspect-ratio: 1; padding: 12px; border-radius: 8px; background: linear-gradient(145deg, #212f2b, #121b18); border: 2px solid rgba(207, 158, 66, 0.58); box-shadow: inset 0 4px 18px rgba(0, 0, 0, 0.68); box-sizing: border-box; }
+.lac-thu-grid { width: 100%; height: 100%; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 12px; }
+.lac-thu-cell { border-radius: 7px; border: 1.5px solid rgba(154, 194, 180, 0.38); background: linear-gradient(160deg, rgba(40, 58, 53, 0.94), rgba(22, 34, 31, 0.97)); color: #f6e7bd; font-family: var(--hk-font-display, serif); font-size: 36px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5); transition: border-color 0.14s ease, transform 0.1s ease; }
+.lac-thu-cell:hover:not(:disabled) { border-color: #e4b65a; transform: translateY(-1px); }
+.lac-thu-cell.is-selected { border-color: #f6df9e; box-shadow: 0 0 0 2px rgba(246, 223, 158, 0.35), inset 0 0 12px rgba(126, 227, 184, 0.24); }
+.lac-thu-cell.is-filled { background: linear-gradient(155deg, rgba(58, 88, 78, 0.95), rgba(32, 50, 44, 0.98)); border-color: rgba(215, 168, 82, 0.78); }
+.lac-thu-cell__empty { font-size: 24px; color: rgba(164, 194, 184, 0.35); }
+.lac-thu-tray-col { display: flex; flex-direction: column; justify-content: space-between; gap: 12px; height: 100%; padding: 14px; border-radius: 7px; border: 1px solid rgba(207, 158, 66, 0.36); background: rgba(16, 22, 24, 0.76); box-sizing: border-box; }
+.lac-thu-rule-note { margin: 0; font-size: 12.5px; line-height: 1.5; color: #dcd4be; }
+.lac-thu-tray { flex: 1 1 auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(60px, 1fr)); gap: 10px; align-content: stretch; }
+.lac-thu-tile { height: 100%; min-height: 60px; border-radius: 6px; border: 1.5px solid rgba(207, 158, 66, 0.64); background: linear-gradient(180deg, rgba(46, 62, 56, 0.94), rgba(24, 34, 31, 0.97)); color: #f7e6b8; font-family: var(--hk-font-display, serif); font-size: 24px; font-weight: 700; cursor: pointer; transition: border-color 0.14s ease, opacity 0.14s ease, transform 0.1s ease; }
+.lac-thu-tile:hover:not(:disabled) { border-color: #f6df9e; transform: translateY(-1px); }
+.lac-thu-tile.is-picked { border-color: #7ee3b8; background: rgba(38, 94, 78, 0.94); color: #ffffff; }
+.lac-thu-tile.is-used { opacity: 0.42; border-style: dashed; }
+.lac-thu-warning { margin: 0; padding: 9px 11px; border-radius: 6px; background: rgba(138, 44, 32, 0.26); border: 1px solid rgba(214, 96, 78, 0.44); color: #f4c2b8; font-size: 11.5px; line-height: 1.45; }
 </style>

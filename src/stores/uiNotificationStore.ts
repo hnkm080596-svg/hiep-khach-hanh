@@ -1,6 +1,7 @@
 // Thin Pinia queue store for non-blocking Wuxia UI toasts and Jianghu chat/event history (Owner 19).
 
 import { defineStore } from 'pinia'
+import { playWuxiaUiCue, resolveUiToastCue } from '@/game/audio/WuxiaUiAudioDirector'
 
 export type UiToastTone = 'info' | 'success' | 'warning' | 'error'
 export type UiChatChannel = 'jianghu' | 'loot' | 'system'
@@ -82,6 +83,8 @@ export const useUiNotificationStore = defineStore('uiNotification', {
         tone,
         simSeconds: input.simSeconds,
       })
+      const cue = resolveUiToastCue(input.key, tone)
+      if (cue) playWuxiaUiCue(cue)
       return id
     },
     pushSystemNotice(text: string, tone: UiToastTone = 'info', simSeconds?: number): number {

@@ -54,12 +54,14 @@ export function resolveXinfaNodeInsightCategory(
   return 'stat'
 }
 
+export const XINFA_DAO_MASTERY_LEVEL = 5
+
 export const XINFA_MASTERY_TIERS: readonly XinfaMasteryTierDef[] = [
   { level: 1, id: 'so_khuy_mon_kinh', nameKey: 'v3.xinfa.ui.masteryTiers.lv1', multiplier: 1.0 },
   { level: 2, id: 'dang_duong_nhap_that', nameKey: 'v3.xinfa.ui.masteryTiers.lv2', multiplier: 1.15 },
   { level: 3, id: 'lo_hoa_thuan_thanh', nameKey: 'v3.xinfa.ui.masteryTiers.lv3', multiplier: 1.3 },
   { level: 4, id: 'dang_phong_tao_cuc', nameKey: 'v3.xinfa.ui.masteryTiers.lv4', multiplier: 1.45 },
-  { level: 5, id: 'dao', nameKey: 'v3.xinfa.ui.masteryTiers.lv5', multiplier: 1.6 },
+  { level: XINFA_DAO_MASTERY_LEVEL, id: 'dao', nameKey: 'v3.xinfa.ui.masteryTiers.lv5', multiplier: 1.6 },
 ] as const
 
 export const MARTIAL_SKILL_MASTERY_TIERS: readonly XinfaMasteryTierDef[] = [

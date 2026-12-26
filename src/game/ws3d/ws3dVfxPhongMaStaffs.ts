@@ -17,7 +17,7 @@ const TRIANGLE_POOL_GROUPS = 4
 const STAFFS_PER_GROUP = 3
 const TOTAL_SLOTS = TRIANGLE_POOL_GROUPS * STAFFS_PER_GROUP
 const GROUND_HIT_FX_ID = 'combat/tl-phong-ma-ground-hit'
-export const VFX_VI_DA_STAFF_REL_PATH = 'assets/ws3d/weapons/wp4002a_staff.glb' as const
+const VFX_VI_DA_STAFF_REL_PATH = 'assets/ws3d/weapons/wp4002a_staff.glb' as const
 
 // Measured shaft lean of wp4002a_staff.glb (+9.11035 deg in XY) straightened to 0.000 deg vertical (+Y).
 const STAFF_AXIS_ALIGN_RAD = (9.11035 * Math.PI) / 180
@@ -203,7 +203,7 @@ function createRadialSmearGeometry(lengthM: number): THREE.BufferGeometry {
   return geo
 }
 
-export function extractStraightenedViDaStaff(
+function extractStraightenedViDaStaff(
   parsedRoot: THREE.Object3D,
   targetLengthM = PHONG_MA_STAFF_LENGTH_M,
 ): { readonly geometry: THREE.BufferGeometry; readonly texture: THREE.Texture | null } | null {
@@ -357,7 +357,7 @@ export class Ws3dVfxPhongMaStaffPool {
       const staffMat = new THREE.ShaderMaterial({
         uniforms: { uMap: { value: this.fallbackTex }, uOpacity: { value: 1 }, uImpactFlash: { value: 0 } },
         vertexShader: STAFF_VERT, fragmentShader: STAFF_FRAG,
-        transparent: true, depthWrite: true, side: THREE.DoubleSide, toneMapped: false,
+        transparent: true, depthWrite: true, side: THREE.DoubleSide, forceSinglePass: true, toneMapped: false,
       })
       const staffMesh = new THREE.Mesh(this.fallbackGeo, staffMat)
       staffMesh.renderOrder = 21

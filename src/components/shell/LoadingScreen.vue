@@ -13,6 +13,7 @@ const ALL_TIP_KEYS = [
   'loading.tips.pools',
   'loading.tips.dock',
   'loading.tips.respec',
+  'loading.tips.guidingWind',
 ] as const
 
 const props = withDefaults(
@@ -44,9 +45,10 @@ const { t, te } = useI18n()
 const paperUrl = wuxiaSourceUrl('shared-paper-page-v1')
 const titleCloudUrl = wuxiaSourceUrl('shared-title-cloud-v1')
 
-const isJsdom = typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent ?? '')
+const isJsdomEnv = (): boolean => typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent ?? '')
 const rendered = ref(props.visible)
 const revealing = ref(false)
+const smoothedProgress = computed(() => Math.max(0, Math.min(1, Number.isFinite(props.progress) ? props.progress : 0.42)))
 let revealTimer: ReturnType<typeof setTimeout> | undefined
 
 function clearRevealTimer(): void {
@@ -65,7 +67,7 @@ watch(
       revealing.value = false
       return
     }
-    if (isJsdom || prefersReducedMotion()) {
+    if (isJsdomEnv() || prefersReducedMotion()) {
       rendered.value = false
       revealing.value = false
       return
@@ -83,7 +85,9 @@ onBeforeUnmount(clearRevealTimer)
 
 const displayPercent = computed(() => {
   if (revealing.value) return 100
-  const raw = Number.isFinite(props.progress) ? props.progress : 0.42
+  const raw = isJsdomEnv() || prefersReducedMotion()
+    ? (Number.isFinite(props.progress) ? props.progress : 0.42)
+    : smoothedProgress.value
   return Math.round(Math.max(0, Math.min(1, raw)) * 100)
 })
 

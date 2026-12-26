@@ -52,47 +52,49 @@ const emit = defineEmits<{
   border-radius: 6px;
 }
 .cpo-ready {
-  background: rgba(16, 12, 8, 0.86);
+  background: rgba(18, 14, 10, 0.62);
 }
 .cpo-card {
-  width: min(460px, 94%);
-  padding: 16px 20px;
-  border-radius: 8px;
-  border: 1.5px solid rgba(226, 188, 102, 0.68);
-  background: linear-gradient(165deg, rgba(28, 21, 15, 0.96), rgba(16, 12, 9, 0.98));
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.62), inset 0 0 0 1px rgba(255, 236, 182, 0.14);
+  width: min(520px, 92%);
+  padding: 18px 24px;
+  border-radius: 4px;
+  border: 3px double #b28a43;
+  background: linear-gradient(180deg, #fbf3e1 0%, #ede0c0 100%);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.54), inset 0 0 0 1px rgba(255, 250, 238, 0.72);
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 8px;
+  gap: 9px;
 }
 .cpo-badge {
   font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.06em;
+  text-transform: uppercase;
   padding: 2px 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(226, 188, 102, 0.55);
-  background: rgba(124, 88, 28, 0.35);
-  color: #ffe39d;
+  border-radius: 3px;
+  border: 1px solid rgba(154, 48, 36, 0.55);
+  background: linear-gradient(180deg, #a63429, #82231a);
+  color: #fdf3df;
 }
 .cpo-title {
   margin: 0;
-  font-family: var(--hk-font-display);
-  font-size: 18px;
+  font-family: var(--pc-font-title, 'UTM OngDoGia', 'PC Paper Serif', var(--hk-font-display));
+  font-size: 24px;
   font-weight: 400;
-  color: #f8e2aa;
+  color: #2f2214;
 }
 .cpo-instructions {
   margin: 0;
-  font-size: 12px;
-  line-height: 1.45;
-  color: #dfd0b2;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #4e3b22;
 }
 .cpo-hint {
-  font-size: 11px;
-  color: #9ad8c3;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #1f5c42;
 }
 .cpo-countdown {
   background: rgba(12, 9, 7, 0.72);

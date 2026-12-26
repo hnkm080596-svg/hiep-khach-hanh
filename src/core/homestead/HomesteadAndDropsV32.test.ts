@@ -369,7 +369,11 @@ describe('Wuxia v3.2 Homestead, Wine/Fish, Chu Thien, Drops & Silent Ming Ji (#C
     expect(tier7Mount.materialCosts).toEqual({ huyen_thiet_tinh: 18, nhan_sam: 6, doan_bao_thach: 4 })
     expect(tier8Mount.materialCosts).toEqual({ thien_tinh_thiet: 10, lua_tuyet: 6, doan_bao_thach: 6 })
 
-    // World node harvest grants real crops/seeds with strictly 0 legacy metal..earth profession EXP.
+    // World node harvest grants pure specialized herbs/ores (zero go_tho on world nodes) with strictly 0 legacy metal..earth profession EXP.
+    for (const node of SHARED_WORLD_RESOURCE_NODES) {
+      expect(node.rewardMaterials.go_tho, `${node.nodeId} must not drop go_tho`).toBeUndefined()
+      expect(node.rewardMaterials.go_than, `${node.nodeId} must not drop go_than`).toBeUndefined()
+    }
     const wallMs = 1_760_400_000_000
     const clock = new TimeAuthority({ wallNow: () => wallMs, monotonicNow: () => wallMs })
     const session = new SessionCoordinator({ timeAuthority: clock, random: () => 0.5 })
@@ -381,7 +385,8 @@ describe('Wuxia v3.2 Homestead, Wine/Fish, Chu Thien, Drops & Silent Ming Ji (#C
     expect(session.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices: nearBamboo }, wallMs).restored).toBe(true)
     const harvestRes = session.performM4Action({ kind: 'world_harvest_node', nodeId: bambooNode.nodeId })
     expect(harvestRes.ok).toBe(true)
-    expect(session.getDetachedSlices().equipment!.materials.cao_luong).toBeGreaterThanOrEqual(1)
+    expect(session.getDetachedSlices().equipment!.materials.cam_thao).toBeGreaterThanOrEqual(3)
+    expect(session.getDetachedSlices().equipment!.materials.go_tho).toBeUndefined()
     expect(session.getM4Snapshot().professionEconomy.professionExpByElement).toEqual({
       metal: 0,
       wood: 0,

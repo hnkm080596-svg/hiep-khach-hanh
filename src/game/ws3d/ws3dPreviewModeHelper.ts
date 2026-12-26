@@ -5,6 +5,7 @@ import { deriveSkillStageTiming } from '@/core/combat/CombatTiming'
 import type { ElementOrPhysical, SkillStageDeliverySpec } from '@/core/contracts/combat'
 import type { SkillVfxEvent } from '@/core/contracts/worldRuntime'
 import { resolveSecondaryProjectileImpactOrigin } from '@/core/world-combat/WorldCombatChannelHelper'
+import { doesStageDeferPrimaryImpactAudio } from '@/core/world-combat/WorldCombatSkillAudioHelper'
 import { resolveConstellationStarWorldPoints, resolveRandomScatterStarPoints } from '@/core/world-combat/WorldSkySwordBarrageHelper'
 import type { V34MartialSkillSpec } from '@/data/xinfa/v34SkillSpecTypes'
 import type { ActivePreviewProjectile } from './ws3dPreviewProjectileHelper'
@@ -12,10 +13,33 @@ import type { ActivePreviewProjectile } from './ws3dPreviewProjectileHelper'
 export type SkillPreviewMode = 'auto' | 'skill_only' | 'impact_only' | 'climax' | 'kite'
 export type PreviewVfxLayer = 'full' | 'skill_only' | 'impact_only'
 
+export interface PreviewAudioCue {
+  readonly id: string
+  readonly pitch?: number
+  readonly volume?: number
+}
+
 export interface PendingPreviewScheduleItem {
   delaySec: number
   readonly event?: SkillVfxEvent
   readonly spawnProjectile?: () => void
+  readonly audioCue?: PreviewAudioCue
+}
+
+export function resolvePreviewTriggerInitialAudio(
+  stage: SkillStageDeliverySpec,
+  fallbackAudioId: string | null,
+): { readonly audioId: string | null; readonly audioPitch?: number; readonly audioVolume?: number } {
+  if (doesStageDeferPrimaryImpactAudio(stage)) {
+    return stage.windupAudioId
+      ? { audioId: stage.windupAudioId, audioVolume: 0.85, ...(stage.audioPitch !== undefined ? { audioPitch: stage.audioPitch } : {}) }
+      : { audioId: null }
+  }
+  const rep = stage.repeatHitSpec
+  const id = stage.vfx.audioId ?? rep?.perHitAudioIds?.[0] ?? rep?.perHitAudioId ?? fallbackAudioId
+  if (!id) return { audioId: null }
+  const pitch = id.startsWith('sfx_climax_') ? undefined : (rep?.perHitAudioPitches?.[0] ?? stage.audioPitch)
+  return { audioId: id, ...(pitch !== undefined ? { audioPitch: pitch } : {}) }
 }
 
 export function withPreviewLayer(
@@ -147,17 +171,18 @@ const BARRAGE_PREVIEW_OFFSETS: readonly { readonly dx: number; readonly dy: numb
   { dx: 0, dy: 0 },
 ]
 
+function resolvePreviewPalmDropAudio(stage: SkillStageDeliverySpec, isFinal: boolean, vfxScale: number): PreviewAudioCue | undefined {
+  const bSpec = stage.sectGaugeBarrageSpec!
+  if (isFinal && bSpec.finalPalmAudioId) return { id: bSpec.finalPalmAudioId }
+  const id = bSpec.palmAudioId ?? stage.vfx.audioId
+  if (!id) return undefined
+  return { id, pitch: vfxScale >= 1.15 ? 0.93 : vfxScale <= 0.85 ? 1.06 : 1.0, volume: 0.9 }
+}
+
 export function buildSectGaugeBarragePreviewSchedule(input: {
-  readonly stage: SkillStageDeliverySpec
-  readonly element: ElementOrPhysical
-  readonly startX: number
-  readonly startY: number
-  readonly targetX: number
-  readonly targetY: number
-  readonly aimAngleRad: number
-  readonly palmCount: number
-  readonly previewLayer: PreviewVfxLayer
-  readonly nextSeq: () => number
+  readonly stage: SkillStageDeliverySpec; readonly element: ElementOrPhysical
+  readonly startX: number; readonly startY: number; readonly targetX: number; readonly targetY: number
+  readonly aimAngleRad: number; readonly palmCount: number; readonly previewLayer: PreviewVfxLayer; readonly nextSeq: () => number
 }): { readonly pending: PendingPreviewScheduleItem[]; readonly totalSec: number } {
   const bSpec = input.stage.sectGaugeBarrageSpec
   if (!bSpec) return { pending: [], totalSec: 0 }
@@ -172,63 +197,54 @@ export function buildSectGaugeBarragePreviewSchedule(input: {
     const off = isFinal ? { dx: 0, dy: 0 } : BARRAGE_PREVIEW_OFFSETS[i % BARRAGE_PREVIEW_OFFSETS.length]!
     const delaySec = bSpec.firstDropDelaySec + (count > 1 ? (i / (count - 1)) * span : 0)
     const vfx3d = isFinal ? bSpec.finalPalmVfx3d : bSpec.palmVfx3d
+    const audioCue = resolvePreviewPalmDropAudio(input.stage, isFinal, tier.vfxScale)
     pending.push({
       delaySec,
+      ...(audioCue ? { audioCue } : {}),
       event: buildPreviewEvent({
-        seq: input.nextSeq(),
-        idPrefix: isFinal ? 'vfx_barrage_final' : 'vfx_barrage',
-        kind: 'skill_burst',
+        seq: input.nextSeq(), idPrefix: isFinal ? 'vfx_barrage_final' : 'vfx_barrage', kind: 'skill_burst',
         burstKind: isFinal ? bSpec.finalPalmBurstKind : bSpec.palmBurstKind,
-        x: input.targetX + off.dx,
-        y: input.targetY + off.dy,
-        fromX: input.startX,
-        fromY: input.startY,
-        rotationRad: input.aimAngleRad,
-        radiusPx: tier.aoeRadiusPx,
-        worldScale: tier.vfxScale,
-        element: input.element,
-        ttlMs: isFinal ? 680 : 540,
-        anchorPlane: vfx3d.groundConform ? 'ground_25d' : 'body_25d',
-        verticalOffsetPx: 0,
-        vfx3d,
-        previewLayer: input.previewLayer,
+        x: input.targetX + off.dx, y: input.targetY + off.dy, fromX: input.startX, fromY: input.startY,
+        rotationRad: input.aimAngleRad, radiusPx: tier.aoeRadiusPx, worldScale: tier.vfxScale,
+        element: input.element, ttlMs: isFinal ? 680 : 540,
+        anchorPlane: vfx3d.groundConform ? 'ground_25d' : 'body_25d', verticalOffsetPx: 0, vfx3d, previewLayer: input.previewLayer,
       }),
     })
   }
   return { pending, totalSec: bSpec.totalDurationSec + 0.58 }
 }
 
+function resolvePreviewSkySwordAudio(stage: SkillStageDeliverySpec, index: number, isMaxClimax: boolean): PreviewAudioCue | undefined {
+  const sSpec = stage.skyConstellationBarrageSpec!
+  if (isMaxClimax && sSpec.maxSwordBonus?.audioId) return { id: sSpec.maxSwordBonus.audioId }
+  const id = sSpec.swordAudioId ?? stage.vfx.audioId
+  return id ? { id, pitch: Number((0.93 + Math.min(6, index) * 0.035).toFixed(3)), volume: 0.88 } : undefined
+}
+
 export function buildSkyConstellationPreviewSchedule(input: {
-  readonly stage: SkillStageDeliverySpec
-  readonly element: ElementOrPhysical
-  readonly targetX: number
-  readonly targetY: number
-  readonly aimAngleRad: number
-  readonly swordCount: number
-  readonly includeFullBonus: boolean
-  readonly previewLayer: PreviewVfxLayer
-  readonly nextSeq: () => number
+  readonly stage: SkillStageDeliverySpec; readonly element: ElementOrPhysical
+  readonly targetX: number; readonly targetY: number; readonly aimAngleRad: number
+  readonly swordCount: number; readonly includeFullBonus: boolean; readonly previewLayer: PreviewVfxLayer; readonly nextSeq: () => number
 }): { readonly pending: PendingPreviewScheduleItem[]; readonly totalSec: number } {
   const sSpec = input.stage.skyConstellationBarrageSpec
   if (!sSpec) return { pending: [], totalSec: 0 }
   const count = Math.max(sSpec.minSwords, Math.min(sSpec.maxSwords, input.swordCount))
-  const starPts =
-    sSpec.randomScatterRadiusM !== undefined
-      ? resolveRandomScatterStarPoints({ x: input.targetX, y: input.targetY }, count, sSpec.randomScatterRadiusM)
-      : resolveConstellationStarWorldPoints({ x: input.targetX, y: input.targetY }, sSpec.starOffsetsM ?? [[0, 0]], count)
+  const starPts = sSpec.randomScatterRadiusM !== undefined
+    ? resolveRandomScatterStarPoints({ x: input.targetX, y: input.targetY }, count, sSpec.randomScatterRadiusM)
+    : resolveConstellationStarWorldPoints({ x: input.targetX, y: input.targetY }, sSpec.starOffsetsM ?? [[0, 0]], count)
   const flightSec = sSpec.swordGatherSec + sSpec.swordPlungeSec
   const flightMs = Math.round(flightSec * 1000)
   const pending: PendingPreviewScheduleItem[] = []
   const maxBonus = sSpec.maxSwordBonus
   const applyMaxBonus = Boolean(input.includeFullBonus && maxBonus && count >= maxBonus.requiredSwords)
   let lastImpactSec = flightSec
-
   for (let i = 0; i < starPts.length; i += 1) {
     const pt = starPts[i]!
     const spawnSec = i * sSpec.staggerIntervalSec
     const impactSec = spawnSec + flightSec
     lastImpactSec = impactSec
-    const beamWorldScale = applyMaxBonus && i === starPts.length - 1 && maxBonus ? maxBonus.impactWorldScale : 1.0
+    const isLastMax = applyMaxBonus && i === starPts.length - 1
+    const beamWorldScale = isLastMax && maxBonus ? maxBonus.impactWorldScale : 1.0
     pending.push({
       delaySec: spawnSec,
       event: buildPreviewEvent({
@@ -240,8 +256,10 @@ export function buildSkyConstellationPreviewSchedule(input: {
       }),
     })
     if (input.previewLayer !== 'skill_only') {
+      const audioCue = resolvePreviewSkySwordAudio(input.stage, i, isLastMax)
       pending.push({
         delaySec: impactSec,
+        ...(audioCue ? { audioCue } : {}),
         event: buildPreviewEvent({
           seq: input.nextSeq(), idPrefix: 'vfx_skysword_hit', kind: 'skill_burst', burstKind: sSpec.swordImpactBurstKind,
           x: pt.x, y: pt.y, fromX: input.targetX, fromY: input.targetY, rotationRad: input.aimAngleRad,
@@ -304,6 +322,7 @@ export function enqueueProjectileSkyBeamArrivalPreview(input: {
   }))
   input.pushPendingItem({
     delaySec: flightSec,
+    ...(spec.audioId ? { audioCue: { id: spec.audioId, pitch: 0.98, volume: 0.88 } } : {}),
     event: buildPreviewEvent({
       seq: input.nextSeq(),
       idPrefix: 'vfx_skysword_hit',
@@ -373,8 +392,11 @@ function buildFinalRepeatPulseClimaxPreview(input: {
     const isFinal = idx === rep.hitCount - 1
     const dSec = contactSec + firstDelay + (idx - 1) * rep.intervalSec
     lastDelay = dSec
+    const pAudio = isFinal ? cl.audioId : (rep.perHitAudioIds?.[idx] ?? rep.perHitAudioId ?? stage.vfx.audioId)
+    const pPitch = isFinal ? undefined : rep.perHitAudioPitches?.[idx]
     pending.push({
       delaySec: dSec,
+      ...(pAudio ? { audioCue: { id: pAudio, ...(pPitch !== undefined ? { pitch: pPitch } : {}) } } : {}),
       event: buildPreviewEvent({
         seq: nextSeq(), idPrefix: isFinal ? 'vfx_v34_fpc' : 'preview_pulse', kind: 'skill_burst',
         burstKind: isFinal ? cl.presetId : (rep.perHitBurstKinds?.[idx] ?? rep.perHitBurstKind ?? stage.vfx.burstKind),
@@ -384,7 +406,8 @@ function buildFinalRepeatPulseClimaxPreview(input: {
       }),
     })
   }
-  return { handled: true, immediate: [imm], pending, totalSec: Math.max(1.2, lastDelay + 0.68), audioId: cl.audioId ?? null }
+  const hit1Audio = rep.perHitAudioIds?.[0] ?? rep.perHitAudioId ?? stage.vfx.audioId ?? cl.audioId ?? null
+  return { handled: true, immediate: [imm], pending, totalSec: Math.max(1.2, lastDelay + 0.68), audioId: hit1Audio }
 }
 
 export function buildClimaxOverridePreviewItems(input: {
@@ -466,6 +489,7 @@ interface RepeatAndSecondaryInput {
   readonly skillId: string
   readonly spec: V34MartialSkillSpec
   readonly stage: SkillStageDeliverySpec
+  readonly fallbackAudioId?: string | null
   readonly element: ElementOrPhysical
   readonly startX: number
   readonly startY: number
@@ -536,11 +560,17 @@ function makeSingleRepeatPreviewItem(
   const rep = stage.repeatHitSpec!
   const vfxSpec = rep.perHitVfx3ds?.[hitArrayIdx] ?? rep.perHitVfx3d ?? stage.vfx.vfx3d
   const burstKind = rep.perHitBurstKinds?.[hitArrayIdx] ?? rep.perHitBurstKind ?? stage.vfx.burstKind
+  const totalHits = Math.max(1, rep.hitCount)
+  const defaultPitch = totalHits > 1 ? Number((0.96 + (Math.min(hitArrayIdx, totalHits - 1) / Math.max(1, totalHits - 1)) * 0.1).toFixed(3)) : undefined
+  const pPitch = rep.perHitAudioPitches?.[hitArrayIdx] ?? stage.audioPitch ?? defaultPitch
+  const pAudioId = rep.perHitAudioIds?.[hitArrayIdx] ?? rep.perHitAudioId ?? stage.vfx.audioId ?? input.fallbackAudioId ?? undefined
+  const audioCue = pAudioId ? { id: pAudioId, ...(pPitch !== undefined ? { pitch: pPitch } : {}) } : undefined
   if (stage.targetingMode === 'projectile' && stage.projectileSpec) {
     const allowHit = previewLayer !== 'skill_only'
     const projSpec = stage.projectileSpec
     return {
       delaySec,
+      ...(audioCue ? { audioCue } : {}),
       spawnProjectile: () => input.spawnProjectilesAtAngle(
         pulseAngle, projSpec, withPreviewLayer(vfxSpec, previewLayer), burstKind,
         allowHit ? stage.onHitBurstKind : undefined, allowHit ? stage.onHitVfx3d : undefined,
@@ -550,6 +580,7 @@ function makeSingleRepeatPreviewItem(
   const groundConform = Boolean(vfxSpec?.groundConform)
   return {
     delaySec,
+    ...(audioCue ? { audioCue } : {}),
     event: buildPreviewEvent({
       seq: nextSeq(), idPrefix: 'preview_pulse', kind: 'skill_burst', burstKind,
       x: startX + Math.cos(pulseAngle) * targetDistPx, y: startY + Math.sin(pulseAngle) * targetDistPx,
@@ -630,5 +661,13 @@ export function buildRepeatAndSecondaryPreviewItems(
   const d1 = appendMeleeOnHitPreview(input, pending)
   const d2 = appendRepeatHitPreviewItems(input, pending)
   const d3 = appendSecondaryProjectilePreviewItems(input, pending)
+  const tickAudio = input.stage.channelSpec?.tickAudioId
+  if (tickAudio) {
+    const iv = Math.max(0.16, input.stage.channelSpec!.tickIntervalSec)
+    const dur = input.stage.channelSpec!.continuousUntilStopped ? 2.1 : input.stage.channelSpec!.durationSec
+    for (let t = iv, k = 1; t < dur - 0.05; t += iv, k += 1) {
+      pending.push({ delaySec: t, audioCue: { id: tickAudio, pitch: Number((0.97 + (k % 3) * 0.03).toFixed(3)), volume: 0.82 } })
+    }
+  }
   return { pending, minDurationSec: Math.max(d1, d2, d3) }
 }

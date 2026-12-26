@@ -84,6 +84,7 @@ const emit = defineEmits<{
   (e: 'clearToast'): void
   (e: 'closeMountModal'): void
   (e: 'upgradeMount'): void
+  (e: 'selectMount', mountId: string): void
   (e: 'closeEscortModal'): void
   (e: 'startEscort', routeId: ConvoyEscortRouteId): void
   (e: 'abandonEscort'): void
@@ -298,6 +299,7 @@ function forwardStartEscort(routeId: ConvoyEscortRouteId): void {
         :equipment="equipment"
         :current-zone-id="currentZoneId"
         @upgrade-mount="emit('upgradeMount')"
+        @select-mount="(mountId: string) => emit('selectMount', mountId)"
         @guide-zone="(zoneId: string) => { emit('closeMountModal'); emit('guideZone', zoneId) }"
         @close="emit('closeMountModal')"
       />

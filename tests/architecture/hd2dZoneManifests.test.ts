@@ -66,6 +66,11 @@ describe('architecture: HD-2D FX, wildlife cutouts, sprite packs, and zero legac
     for (const effect of fxManifest.effects) {
       expect(effect.sheet.toLowerCase().endsWith('.webp'), `Expected .webp sheet for ${effect.id}`).toBe(true)
       assertSafeRelativeAssetFile(fxDir, effect.sheet, `fx.${effect.id}.sheet`, checkBinaries)
+      expect(effect.frameWidth * effect.cols, effect.id).toBe(effect.imageWidth)
+      expect(effect.frameHeight * effect.rows, effect.id).toBe(effect.imageHeight)
+      if (checkBinaries) {
+        expect(effect.bytes, effect.id).toBe(fs.statSync(path.join(fxDir, effect.sheet)).size)
+      }
     }
 
     // Verify all 21 Phase 2 Giang Ho combat HD-2D sheets are registered cleanly under hd2d/fx/ (16 FPS, exact loop flags).
@@ -124,7 +129,7 @@ describe('architecture: HD-2D FX, wildlife cutouts, sprite packs, and zero legac
       { id: 'combat/gh-huyen-am-wave', loop: true, w: 84, h: 48, pivot: [42, 24] },
       { id: 'combat/gh-that-luat-crescent', loop: true, w: 96, h: 52, pivot: [48, 26] },
       { id: 'combat/gh-bao-vu-orb', loop: true, w: 72, h: 72, pivot: [36, 36] },
-      { id: 'combat/gh-bich-hai-wave-crash', loop: false, w: 160, h: 104, pivot: [80, 86] },
+      { id: 'combat/gh-bich-hai-wave-crash', loop: false, w: 184, h: 168, pivot: [92, 146] },
     ] as const
     for (const spec of expectedWave2BSpecs) {
       const entry = fxById.get(spec.id)

@@ -39,6 +39,7 @@ import { createInitialCombatEntity } from './WorldCombatSpawnSync'
 import type { WorldGroundZoneSystem } from './WorldGroundZoneSystem'
 import type { MutableActionPlayer } from './WorldCombatSnapshot'
 import { buildThreatFromEnemySkillEvent, type IncomingThreatGeometry } from './WorldLangBaCuuCungSolver'
+import { resolveEnemyAttackAudioCue, type PushCombatAudioFn } from './WorldCombatSkillAudioHelper'
 import { isPlayerImmuneToGroundHazard } from './WorldTheVanAerialHelper'
 import type { ActiveWorldProjectile, WorldProjectileSystem } from './WorldProjectileSystem'
 import type { WorldTimedStatusSystem } from './WorldTimedStatusSystem'
@@ -378,9 +379,11 @@ function resolveEnemySkillHitHook(
     activeTelegraphKind: ev.telegraphKind, telegraphShape: ev.shape,
     telegraphArcAngleDeg: ev.arcAngleDeg, telegraphInnerRadiusPx: ev.innerRadiusPx,
   }))
-  if (enemy.spawnSpec.tier === 'boss') {
-    input.pushAudio('sfx_boss_heavy_impact', 'combat', 'play_sfx', input.nowMs, ev.origin)
-  }
+  const skCue = resolveEnemyAttackAudioCue({
+    kind: 'skill', weaponQualification: enemy.weaponQualification, attackStyle: enemy.attackStyle,
+    spritePackId: enemy.spawnSpec.spritePackId, isBoss: enemy.spawnSpec.tier === 'boss', seq: enemy.activeAnimSeq,
+  })
+  input.pushAudio(skCue.id, 'combat', 'play_sfx', input.nowMs, ev.origin, skCue.opts)
   if (ev.shape === 'poison_ground_zone' && (ev.groundZoneDurationSec ?? 0) > 0) {
     if (input.groundZones) {
       const payload = buildHostilePoisonGroundZonePayload(ev)
@@ -410,7 +413,7 @@ export function stepWorldEnemyAiWithHooks(input: {
   readonly timedStatuses: WorldTimedStatusSystem; readonly vitals: EntityVitalsSystem
   readonly defeatTelemetry?: CombatDefeatTelemetry; readonly playerSlice: PlayerSlice; readonly worldSlice: WorldSlice
   readonly nextSeq: () => number; readonly pushVfx: (ev: SkillVfxEvent) => void
-  readonly pushAudio: (id: string, cat: AudioTriggerEvent['category'], act: AudioTriggerEvent['action'], ts: number, pt?: WorldPoint) => void
+  readonly pushAudio: PushCombatAudioFn
   readonly onClearEnemyCombatState: (enemy: WorldEnemyActor) => void
   readonly onResolveEnemyStrike: (ev: EnemyStrikeTriggerInput) => void
   readonly onSpawnHostileGroundZone?: (ev: HostileGroundZoneSpawnEvent) => void
@@ -435,8 +438,14 @@ export function stepWorldEnemyAiWithHooks(input: {
       if (actor?.dynamicTag) return false
       return resolvePlayerSafeRegion(zone, player.position) && (!actor || !resolvePlayerSafeRegion(zone, actor.homePosition))
     },
-    onEnemyStrikePlayer: (enemy) =>
-      input.onResolveEnemyStrike({ enemy, allEnemies: enemies, player, playerSlice: input.playerSlice, worldSlice: input.worldSlice, nowMs }),
+    onEnemyStrikePlayer: (enemy) => {
+      const cue = resolveEnemyAttackAudioCue({
+        kind: 'melee', weaponQualification: enemy.weaponQualification, attackStyle: enemy.attackStyle,
+        spritePackId: enemy.spawnSpec.spritePackId, seq: enemy.activeAnimSeq,
+      })
+      input.pushAudio(cue.id, 'combat', 'play_sfx', nowMs, enemy.position, cue.opts)
+      input.onResolveEnemyStrike({ enemy, allEnemies: enemies, player, playerSlice: input.playerSlice, worldSlice: input.worldSlice, nowMs })
+    },
     onRefillDummy: (dummy) => { vitals.restoreFullHp(dummy.combatEntity, 'regen', dummy.id) },
     onEnemyLeaveCombat: input.onClearEnemyCombatState,
     onEmitWindupTelegraph: (enemy, aimRad) => {
@@ -465,10 +474,11 @@ export function stepWorldEnemyAiWithHooks(input: {
       }
     },
     onEnemyFireProjectile: (ev: EnemyFireProjectileEvent) => {
+      const cue = resolveEnemyAttackAudioCue({ kind: 'projectile' })
+      input.pushAudio(cue.id, 'combat', 'play_sfx', nowMs, ev.origin, cue.opts)
       projectiles.spawnHostileProjectile({
         ownerId: ev.enemyId, origin: ev.origin, aimAngleRad: ev.aimAngleRad, speedPxPerSec: ev.speedPxPerSec,
-        radiusPx: ev.radiusPx, maxRangePx: ev.maxRangePx, element: ev.element, baseDamage: ev.baseDamage, skillId: ev.skillId,
-        zonePxPerMeter,
+        radiusPx: ev.radiusPx, maxRangePx: ev.maxRangePx, element: ev.element, baseDamage: ev.baseDamage, skillId: ev.skillId, zonePxPerMeter,
       })
     },
     onEnemySkillHit: (ev: EnemySkillHitEvent) => {
@@ -572,45 +582,25 @@ export function applyEnemyTargetHurtReaction(input: {
   target.hurtAnimSeq = (target.hurtAnimSeq ?? 0) + 1
 }
 
-function resolveScaledFlatBonus(
-  skill: CombatSkillDef,
-  stage?: SkillStageDeliverySpec,
-  flatBonusScaleOverride?: number,
-): number | undefined {
-  return skill.flatBonusDamage === undefined
-    ? undefined
-    : skill.flatBonusDamage * (flatBonusScaleOverride ?? stage?.flatBonusDamageScale ?? 1)
+function resolveScaledFlatBonus(skill: CombatSkillDef, stage?: SkillStageDeliverySpec, flatBonusScaleOverride?: number): number | undefined {
+  return skill.flatBonusDamage === undefined ? undefined : skill.flatBonusDamage * (flatBonusScaleOverride ?? stage?.flatBonusDamageScale ?? 1)
 }
 
 export function resolveIncomingPlayerFloorHp(
-  timedStatuses: WorldTimedStatusSystem | undefined,
-  playerId: string,
-  parried: boolean,
-  attacker: WorldEnemyActor | undefined,
+  timedStatuses: WorldTimedStatusSystem | undefined, playerId: string, parried: boolean, attacker: WorldEnemyActor | undefined,
 ): number {
   const selfFloor = timedStatuses?.getCasterSelfNonLethalFloorHp(playerId) ?? 0
   const sparFloor = attacker?.nonLethalMinHp === 1 ? 1 : 0
   return Math.max(sparFloor, parried ? Math.max(1, selfFloor) : selfFloor)
 }
 
-function resolveCombinedArmorPierce(
-  skill: CombatSkillDef,
-  stage: SkillStageDeliverySpec | undefined,
-  preHitArmorPierceBonus: number | undefined,
-): number {
-  const preHitVal =
-    preHitArmorPierceBonus !== undefined
-      ? preHitArmorPierceBonus
-      : skill.weaponQualification === 'fist'
-        ? UNARMED_NATURAL_ARMOR_PIERCE_BONUS
-        : 0
+function resolveCombinedArmorPierce(skill: CombatSkillDef, stage: SkillStageDeliverySpec | undefined, preHitBonus: number | undefined): number {
+  const preHitVal = preHitBonus !== undefined ? preHitBonus : skill.weaponQualification === 'fist' ? UNARMED_NATURAL_ARMOR_PIERCE_BONUS : 0
   return Math.min(0.95, (stage?.armorPierceFraction ?? 0) + (skill.armorPierceFraction ?? 0) + preHitVal)
 }
 
 function resolveEffectiveStageOverride(
-  stage: SkillStageDeliverySpec | undefined,
-  knockbackPxOverride: number | undefined,
-  staggerSecOverride: number | undefined,
+  stage: SkillStageDeliverySpec | undefined, knockbackPxOverride: number | undefined, staggerSecOverride: number | undefined,
 ): SkillStageDeliverySpec | undefined {
   if (!stage || (knockbackPxOverride === undefined && staggerSecOverride === undefined)) return stage
   return {

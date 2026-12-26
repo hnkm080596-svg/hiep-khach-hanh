@@ -1235,15 +1235,17 @@ async function main() {
       rows: s.rows,
       imageWidth: s.sheetW,
       imageHeight: s.sheetH,
+      bytes: fs.statSync(path.join(FX_DIR, s.sheet)).size,
       fps: 16,
       loop: s.loop,
       pivot: s.pivot,
-      mitSource: s.mit,
+      mitAttribution: s.mit,
     }
     const idx = fxList.findIndex((e) => e.id === s.id)
     if (idx >= 0) fxList[idx] = { ...fxList[idx], ...entry }
     else fxList.push(entry)
   }
+  if (!Array.isArray(rawManifest)) rawManifest.count = fxList.length
   fs.writeFileSync(MANIFEST_PATH, `${JSON.stringify(rawManifest, null, 2)}\n`, 'utf8')
   writeProofImages(regImprint.settled576, specs)
 }

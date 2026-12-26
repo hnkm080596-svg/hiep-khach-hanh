@@ -31,7 +31,7 @@ export const CANONICAL_EQUIPMENT_ICON_FAMILIES = [
 
 export const CANONICAL_MINERAL_ICON_IDS = PRECIOUS_MINERAL_IDS
 
-export const CANONICAL_MOUNT_ICON_IDS = [
+export const CANONICAL_HORSE_TIER_ICON_IDS = [
   'tuan_ma_thuong',
   'hoang_phieu_ma',
   'bach_ngoc_cau',
@@ -42,6 +42,24 @@ export const CANONICAL_MOUNT_ICON_IDS = [
   'da_chieu_ngoc_su_tu',
   'thien_ly_truy_van',
   'dich_lo_tuyet_anh',
+] as const
+
+export const CANONICAL_BEAST_MOUNT_ICON_IDS = [
+  'thanh_lu_giang_ho',
+  'thanh_nguu_dao_gia',
+  'linh_loc_tien_son',
+  'lac_da_tay_vuc',
+  'kim_mao_son_tru',
+  'thuong_lang_bac_nguyen',
+  'huyen_bao_am_anh',
+  'hac_hung_thuong_son',
+  'thiet_giap_linh_te',
+  'khieu_son_manh_ho',
+] as const
+
+export const CANONICAL_MOUNT_ICON_IDS = [
+  ...CANONICAL_HORSE_TIER_ICON_IDS,
+  ...CANONICAL_BEAST_MOUNT_ICON_IDS,
 ] as const
 
 export const CANONICAL_HERB_ICON_IDS = [
@@ -330,17 +348,17 @@ export function resolveMountIconUrl(
     }
     const tierToken = cleaned.match(/^(?:mount_tier_|tier_)?(\d+)$/)
     if (tierToken) {
-      const idx = Math.max(0, Math.min(CANONICAL_MOUNT_ICON_IDS.length - 1, Number(tierToken[1]) - 1))
-      const resolvedId = CANONICAL_MOUNT_ICON_IDS[idx] ?? 'tuan_ma_thuong'
+      const idx = Math.max(0, Math.min(CANONICAL_HORSE_TIER_ICON_IDS.length - 1, Number(tierToken[1]) - 1))
+      const resolvedId = CANONICAL_HORSE_TIER_ICON_IDS[idx] ?? 'tuan_ma_thuong'
       return `${WUXIA_ITEM_ICON_BASE}/mounts/${resolvedId}.png`
     }
   }
   const rawTier = typeof mountIdOrTier === 'number' ? mountIdOrTier : (fallbackTier ?? 1)
   const clampedIdx = Math.max(
     0,
-    Math.min(CANONICAL_MOUNT_ICON_IDS.length - 1, Math.floor(rawTier) - 1),
+    Math.min(CANONICAL_HORSE_TIER_ICON_IDS.length - 1, Math.floor(rawTier) - 1),
   )
-  const fallbackId = CANONICAL_MOUNT_ICON_IDS[clampedIdx] ?? 'tuan_ma_thuong'
+  const fallbackId = CANONICAL_HORSE_TIER_ICON_IDS[clampedIdx] ?? 'tuan_ma_thuong'
   return `${WUXIA_ITEM_ICON_BASE}/mounts/${fallbackId}.png`
 }
 

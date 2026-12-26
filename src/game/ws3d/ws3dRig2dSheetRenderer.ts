@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import type { CompassDirection } from '@/core/foundation/spatial25d'
 import { ACTOR_CONTACT_SHADOW_Y, type ActorVisualBinding } from './ws3dActorUi'
 import { swapWs3dMaterialMap } from './ws3dMaterialPolicy'
+import { BEAST_MOUNT_SHEET_PACK_ID } from './ws3dMountCoatVisuals'
 import type { HeroDissolveFrameState } from './ws3dPlayerDissolve'
 import type { Rig2dLoadedSheetBundle, Ws3dRig2dAssetStore } from './ws3dRig2dLoader'
 import {
@@ -34,6 +35,7 @@ export interface Rig2dSheetStepInput {
   readonly isHero?: boolean; readonly warmLantern01?: number; readonly visualScale?: number
   readonly suppressBakedJumpLift?: boolean; readonly inCombat?: boolean
   readonly reversePlayback?: boolean; readonly overlayCoatTintHex?: number; readonly overlayCoatTintStrength?: number
+  readonly mountOverlaySpeciesId?: string | null
 }
 
 interface SheetOverlayNodes {
@@ -284,7 +286,7 @@ export class Ws3dRig2dSheetRenderer {
     slot.lastClipName = step.clipName; slot.lastDirIdx = dirIdx; slot.lastFrameIdx = frameIdx
 
     const visualScale = typeof input.visualScale === 'number' && Number.isFinite(input.visualScale) && input.visualScale > 0 ? input.visualScale : 1
-    this.syncFrameQuad(slot, sheet, absFrameIdx, dirIdx, dirCount, visualScale, Boolean(input.suppressBakedJumpLift))
+    this.syncFrameQuad(slot, sheet, absFrameIdx, dirIdx, dirCount, visualScale, Boolean(input.suppressBakedJumpLift), input.mountOverlaySpeciesId)
     this.applyPlacementAndMaterials(slot, sheet, input, absFrameIdx, actorYawRad, visualScale)
     return true
   }
@@ -402,13 +404,29 @@ export class Ws3dRig2dSheetRenderer {
     }
   }
 
+  private resolveBeastMountVariant(
+    speciesId: string | null | undefined, fdIdx: number,
+  ): { readonly sheet: Rig2dLoadedSheetBundle; readonly ovEntry: NonNullable<Rig2dLoadedSheetBundle['def']['overlayByFrameDir']>[string]; readonly dxM: number; readonly dyM: number } | null {
+    if (!speciesId) return null
+    const beastSheet = this.store.getSheetSync(BEAST_MOUNT_SHEET_PACK_ID)
+    if (!beastSheet) {
+      void this.store.loadSheet(BEAST_MOUNT_SHEET_PACK_ID)
+      return null
+    }
+    const speciesSpec = beastSheet.def.mountSpeciesOverlays?.[speciesId]
+    const ovEntry = speciesSpec?.overlayByFrameDir[String(fdIdx)]
+    if (!ovEntry) return null
+    const off = speciesSpec?.riderOffsetByFrameDir?.[String(fdIdx)]
+    return { sheet: beastSheet, ovEntry, dxM: off?.[0] ?? 0, dyM: off?.[1] ?? 0 }
+  }
+
   private syncOverlayFrameQuad(
-    slot: SheetSlot, sheet: Rig2dLoadedSheetBundle, fdIdx: number,
+    slot: SheetSlot, overlaySheet: Rig2dLoadedSheetBundle,
+    ovEntry: NonNullable<Rig2dLoadedSheetBundle['def']['overlayByFrameDir']>[string] | undefined,
     u0: number, v0: number, u1: number, v1: number, hM: number, anchorY: number, visualScale: number,
   ): void {
     const rY0 = -anchorY * hM, rY1 = (1 - anchorY) * hM
     slot.lightHandle.uCellUBounds.value.set(u0, Math.max(1e-4, u1 - u0))
-    const ovEntry = sheet.def.overlayByFrameDir?.[String(fdIdx)]
     if (!ovEntry) {
       slot.silhouetteBottomY = rY0; slot.silhouetteTopY = rY1
       slot.lightHandle.uCellVBounds.value.set(v0, Math.max(1e-4, v1 - v0))
@@ -421,7 +439,7 @@ export class Ws3dRig2dSheetRenderer {
     const [oPage, ou0, ov0, ou1, ov1, rawOwM, rawOhM, oAx, oAy, zOrder] = ovEntry
     const owM = rawOwM * visualScale
     const ohM = rawOhM * visualScale
-    const oTex = sheet.textures[oPage] ?? sheet.textures[0] ?? this.placeholderTex
+    const oTex = overlaySheet.textures[oPage] ?? overlaySheet.textures[0] ?? this.placeholderTex
     const ov = this.ensureOverlayNodes(slot, oTex)
     ov.hasFrame = true
     ov.zOrder = zOrder === 1 ? 1 : 0
@@ -430,7 +448,7 @@ export class Ws3dRig2dSheetRenderer {
       swapWs3dMaterialMap(ov.depthMat, oTex)
       if (ov.xrayMat?.uniforms.uMap) ov.xrayMat.uniforms.uMap.value = oTex
     }
-    // Project both rider and horse quads onto one unified world-Y silhouette [yMin..yMax] for lockstep dissolve cuts.
+    // Project both rider and mount quads onto one unified world-Y silhouette [yMin..yMax] for lockstep dissolve cuts.
     const oY0 = -oAy * ohM, oY1 = (1 - oAy) * ohM
     const yMin = Math.min(rY0, oY0), yMax = Math.max(rY1, oY1), totalH = Math.max(1e-4, yMax - yMin)
     slot.silhouetteBottomY = yMin; slot.silhouetteTopY = yMax
@@ -444,18 +462,22 @@ export class Ws3dRig2dSheetRenderer {
   }
 
   private syncFrameQuad(
-    slot: SheetSlot, sheet: Rig2dLoadedSheetBundle, absFrameIdx: number, dirIdx: number, dirCount: number, visualScale: number, suppressBakedJumpLift: boolean,
+    slot: SheetSlot, sheet: Rig2dLoadedSheetBundle, absFrameIdx: number, dirIdx: number, dirCount: number,
+    visualScale: number, suppressBakedJumpLift: boolean, mountOverlaySpeciesId?: string | null,
   ): void {
     const fdIdx = absFrameIdx * dirCount + dirIdx
     const fd = sheet.def.framesDir[fdIdx] ?? sheet.def.framesDir[0]
     if (!fd) return
     const [pageIdx, u0, v0, u1, v1, rawWM, rawHM, anchorX, rawAnchorY] = fd
     const tex = sheet.textures[pageIdx] ?? sheet.textures[0] ?? this.placeholderTex
-    const geoSig = `${sheet.def.id}|${absFrameIdx}|${dirIdx}|${visualScale.toFixed(3)}|${suppressBakedJumpLift ? 1 : 0}`
+    const beastVar = this.resolveBeastMountVariant(mountOverlaySpeciesId, fdIdx)
+    const geoSig = `${sheet.def.id}|${absFrameIdx}|${dirIdx}|${visualScale.toFixed(3)}|${suppressBakedJumpLift ? 1 : 0}|${beastVar ? mountOverlaySpeciesId : ''}`
     if (slot.lastGeoSig === geoSig && slot.quadMat.map === tex) return
     slot.lastGeoSig = geoSig
 
-    const anchorY = suppressBakedJumpLift ? Math.max(0, rawAnchorY) : rawAnchorY
+    const baseAnchorY = suppressBakedJumpLift ? Math.max(0, rawAnchorY) : rawAnchorY
+    const effAnchorX = beastVar && rawWM > 1e-4 ? anchorX - beastVar.dxM / rawWM : anchorX
+    const effAnchorY = beastVar && rawHM > 1e-4 ? baseAnchorY - beastVar.dyM / rawHM : baseAnchorY
     const wM = rawWM * visualScale
     const hM = rawHM * visualScale
     if (slot.quadMat.map !== tex) {
@@ -464,8 +486,10 @@ export class Ws3dRig2dSheetRenderer {
       if (slot.xrayMat?.uniforms.uMap) slot.xrayMat.uniforms.uMap.value = tex
     }
     slot.silhouetteWidthM = wM
-    writeQuadBoundsAndUv(slot.quadGeo, slot.posAttr, slot.uvAttr, u0, v0, u1, v1, wM, hM, anchorX, anchorY)
-    this.syncOverlayFrameQuad(slot, sheet, fdIdx, u0, v0, u1, v1, hM, anchorY, visualScale)
+    writeQuadBoundsAndUv(slot.quadGeo, slot.posAttr, slot.uvAttr, u0, v0, u1, v1, wM, hM, effAnchorX, effAnchorY)
+    const ovSheet = beastVar ? beastVar.sheet : sheet
+    const ovEntry = beastVar ? beastVar.ovEntry : sheet.def.overlayByFrameDir?.[String(fdIdx)]
+    this.syncOverlayFrameQuad(slot, ovSheet, ovEntry, u0, v0, u1, v1, hM, effAnchorY, visualScale)
   }
 
   public resnapSlotIfMoved(id: string, binding: ActorVisualBinding, camYawRad: number): void {

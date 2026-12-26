@@ -56,6 +56,15 @@
       "thieuLamDaiHung": "Lư Hương Đại Hùng Bảo Điện",
       "voDangTuTieu": "Lư Hương Tử Tiêu Cung",
       "starterMieuNho": "Miếu Nhỏ Thạch Khê Thôn"
+    },
+    "fishingDocks": {
+      "starterThanhPhong": "Bến Suối Thanh Phong",
+      "giangNamCoDo": "Bến Giang Nam Cổ Độ",
+      "lacDuongNguHa": "Bến Ngự Hà Lạc Dương",
+      "giaHungNamHo": "Đầm Linh Ngư Nam Hồ",
+      "voDangHanDam": "Đầm Hàn Tuyền Võ Đang",
+      "daoHoaBichHai": "Đầm Linh Ngư Bích Hải",
+      "hiepKhachDongHai": "Đầm Linh Ngư Đông Hải"
     }
   },
   "elements": {
@@ -954,7 +963,8 @@
         "islandSpot": "Luyện Vân Tê Đảo",
         "resourceNode": "Khai Thác Tài Nguyên",
         "encounterSpot": "Kỳ Ngộ Giang Hồ",
-        "incenseShrine": "Dâng Hương Cầu Phúc"
+        "incenseShrine": "Dâng Hương Cầu Phúc",
+        "fishingDock": "Buông Cần Câu Cá"
       },
       "cycleTargetBtn": "Đổi [T]",
       "clearTargetBtn": "Bỏ khóa",
@@ -1075,8 +1085,23 @@
         "bgm004": "Cổ Sát Thiền Âm",
         "bgm007": "Kiếm Ảnh Quan Đạo",
         "bgm012": "Vân Tê Tĩnh Thủy",
+        "bgm_guqin_tinh_tam": "Cầm Tâm Tĩnh Viện",
+        "bgm_dao_hoa_hai_van": "Đào Hoa Hải Vân",
+        "bgm_mieu_cuong_u_tich": "Miêu Cương U Tịch",
+        "bgm_combat_giang_ho": "Đao Kiếm Giang Hồ",
+        "bgm_boss_quyet_chien": "Quyết Chiến Cường Địch",
+        "bgm_pt_wuxia": "Hiệp Khách Hùng Phong (PeriTune)",
+        "bgm_pt_wuxia2": "Long Tranh Hổ Đấu (PeriTune)",
+        "bgm_pt_wuxia2_guzheng": "Tùng Sơn Cầm Vận (PeriTune)",
+        "bgm_pt_wuxia3": "Kiếm Vũ Cửu Thiên (PeriTune)",
+        "bgm_pt_wuxia3_healing": "Giang Nam Hành Lộ (PeriTune)",
+        "bgm_pt_shenxian": "Thái Hòa Tiên Cảnh (PeriTune)",
+        "bgm_pt_shenxian_drumless": "Đào Hoa Tiên Đảo (PeriTune)",
+        "bgm_pt_chinatown": "Kinh Thành Phồn Hoa (PeriTune)",
+        "bgm_pt_chinatown_healing": "Giang Nam Yên Vũ (PeriTune)",
         "giang_son_huu_mong": "Giang Sơn Hữu Mộng"
-      }
+      },
+      "perituneCredit": "Nhạc cổ phong: PeriTune (Sei Mutsuki) · CC BY 4.0"
     }
   },
   "offline": {
@@ -2220,8 +2245,48 @@
         "name": "Đích Lô Tuyệt Ảnh",
         "flavor": "Danh mã truyền thuyết nhất bộ thiên lý, cực phẩm tọa kỵ võ lâm."
       },
+      "thanh_lu_giang_ho": {
+        "name": "Giang Hồ Thanh Lư",
+        "flavor": "Lừa xám tai dài gắn bó cùng các kỳ nhân ẩn sĩ, khoác thảm yên chàm viền chu sa dạo khắp thị thành."
+      },
+      "thanh_nguu_dao_gia": {
+        "name": "Đạo Gia Thanh Ngưu",
+        "flavor": "Thanh ngưu sừng cong khoan thai mà vững như bàn thạch, lưng trải đệm cói viền ngọc bích đạo gia."
+      },
+      "linh_loc_tien_son": {
+        "name": "Tiên Sơn Linh Lộc",
+        "flavor": "Linh lộc sừng nhánh ánh kim đốm tuyết nơi u cốc, bước nhảy thanh thoát như lướt trên sương sớm."
+      },
+      "lac_da_tay_vuc": {
+        "name": "Tây Vực Lạc Đà",
+        "flavor": "Lạc đà hai bướu vượt vạn dặm cát vàng, trải thảm gấm Ba Tư thêu chỉ vàng rủ tua đỏ thẫm."
+      },
+      "kim_mao_son_tru": {
+        "name": "Kim Mao Sơn Trư",
+        "flavor": "Sơn trư nanh ngà bờm ánh kim dũng mãnh chốn rừng sâu, đóng yên da nạm đinh đồng càn lướt bụi rậm."
+      },
+      "thuong_lang_bac_nguyen": {
+        "name": "Bắc Nguyên Tuyết Lang",
+        "flavor": "Cự lang lông bạc mắt hổ phách từ thảo nguyên tuyết lạnh, phóng đi nhanh tựa gió bấc."
+      },
+      "huyen_bao_am_anh": {
+        "name": "Ám Ảnh Huyền Báo",
+        "flavor": "Huyền báo thân dài uyển chuyển ẩn trong bóng đêm, lông đen ánh mực điểm yên gấm đỏ thẫm."
+      },
+      "hac_hung_thuong_son": {
+        "name": "Thương Sơn Hắc Hùng",
+        "flavor": "Cự hùng lực lưỡng nơi đỉnh Thương Sơn, vai rộng như vách đá, lưng đóng chiến yên nạm đồng vàng."
+      },
+      "thiet_giap_linh_te": {
+        "name": "Thiết Giáp Linh Tê",
+        "flavor": "Linh tê sừng ngọc da dày tựa thiết giáp ngàn cân, phủ chiến bào chu sa uy mãnh vô song."
+      },
+      "khieu_son_manh_ho": {
+        "name": "Khiếu Sơn Mãnh Hổ",
+        "flavor": "Chúa tể sơn lâm vằn mực ánh kim, tiếng gầm rung chuyển núi rừng, lưng ngự chiến yên vương giả."
+      },
       "ui": {
-        "title": "Mã Phu · Thương Nhân Buôn Ngựa",
+        "title": "Mã Phu · Tọa Kỵ & Dị Thú",
         "subtitle": "Nâng bậc Tọa Kỵ tuyến tính từ Bậc 1 đến Bậc 10.",
         "worldServiceBtn": "Mã Phu (Tọa Kỵ)",
         "openMaPhuBtn": "Gặp Mã Phu",
@@ -2229,23 +2294,29 @@
         "visitMaPhuShort": "Gặp Mã Phu tại trấn an toàn",
         "townRequiredHint": "Chỉ có thể mua và nâng bậc Tọa Kỵ tại Mã Phu ở Thủy Vân Trấn, Trung Châu Thành hoặc Ô Nham Biên Trấn.",
         "guideToGiaHungBtn": "Chỉ đường về Thủy Vân",
-        "currentCardTitle": "Tọa Kỵ Hiện Tại & Lộ Trình 10 Bậc",
+        "currentCardTitle": "Tọa Kỵ Hiện Tại & Linh Thú Đã Mở",
         "upgradeCardTitle": "Nâng Bậc Kế Tiếp",
         "tierTitle": "Bậc {tier} · {name}",
         "tierShort": "Bậc {tier}",
         "noMountTitle": "Chưa sở hữu Tọa Kỵ",
-        "noMountDesc": "Hãy mua Bậc 1 Tuấn Mã Dịch Trạm tại Mã Phu để tăng tốc độ di chuyển trên giang hồ.",
+        "noMountDesc": "Hãy mua Bậc 1 tại Mã Phu để mở khóa Tuấn Mã cùng Dị Thú Giang Hồ và tăng tốc độ di chuyển.",
         "acquireTier1Btn": "Mua Tọa Kỵ Bậc 1",
         "upgradeToTierBtn": "Nâng Lên Bậc {tier}",
         "maxTierTitle": "Đã Đạt Tối Đa Bậc {max}",
-        "maxTierDesc": "Đích Lô Tuyệt Ảnh đã đạt đỉnh phong tốc độ hành tẩu giang hồ.",
+        "maxTierDesc": "Tọa kỵ đã đạt đỉnh phong tốc độ hành tẩu giang hồ; bạn có thể tự do đổi mọi Chiến Mã và Dị Thú.",
         "slotLabel": "Tọa Kỵ",
         "moveSpeedLabel": "Tốc Độ Di Chuyển",
-        "tooltipClickOpenMaPhu": "Bấm vào ô để mở Mã Phu (Thương Nhân Buôn Ngựa).",
-        "tooltipClickUpgradeMaPhu": "Bấm vào ô để mở Mã Phu nâng bậc Tọa Kỵ."
+        "tooltipClickOpenMaPhu": "Bấm vào ô để mở Mã Phu (Tọa Kỵ & Dị Thú).",
+        "tooltipClickUpgradeMaPhu": "Bấm vào ô để đổi Tọa Kỵ / Dị Thú hoặc nâng bậc.",
+        "tabWarhorses": "Chiến Mã (10)",
+        "tabBeasts": "Dị Thú Giang Hồ (10)",
+        "switchCompanionHint": "Bấm vào bất kỳ Chiến Mã hoặc Dị Thú đã mở khóa để xuất kỵ (vẫn giữ tốc độ bậc cao nhất).",
+        "equippedBadge": "Đang cưỡi",
+        "unlocksBeastLabel": "Mở khóa kèm Dị Thú Giang Hồ"
       },
       "toasts": {
-        "upgraded": "Đã nâng Tọa Kỵ lên Bậc {tier} thành công.",
+        "upgraded": "Đã nâng Tọa Kỵ lên Bậc {tier} và mở khóa thêm Dị Thú mới!",
+        "selected": "Đã đổi Tọa Kỵ xuất hành.",
         "errTownRequired": "Cần đứng tại thành trấn an toàn để gặp Mã Phu.",
         "errMaxTier": "Tọa Kỵ đã đạt Bậc 10 tối đa."
       }
@@ -2752,11 +2823,11 @@
         "ruou_do_khang": "Cổ tửu Đỗ Khang (có cồn, hồi chiêu 60s): +20 Tâm Trạng, +20% tốc độ Chu Thiên, +36 Ngoại Công và +3% Tỷ Lệ Bạo Kích trong 30 phút.",
         "ruou_hau_nhi": "Mỹ tửu sơn lâm (có cồn, hồi chiêu 60 giây): +24 Tâm Trạng, +25% tốc độ Chu Thiên, +480 Khí Huyết, +10% Tốc Độ Đánh và +4.5% Tỷ Lệ Bạo Kích.",
         "ruou_tuy_sinh_mong_tu": "Tuyệt phẩm danh tửu (có cồn, hồi chiêu 60s): +30 Tâm Trạng, +32% tốc độ Chu Thiên, +65 Ngoại Công, +6.5% Tỷ Lệ Bạo Kích và +8 Hồi Nội Lực/s trong 30 phút.",
-        "ca_chep_thanh_giang": "Cá nước ngọt Thanh Giang: dùng ngoài chiến đấu hồi +8 Tâm Trạng và +180 Khí Huyết, hoặc bán 12 Bạc.",
-        "ca_tram_co": "Cá trắm cỏ béo ngọt: dùng ngoài chiến đấu hồi +10 Tâm Trạng và +220 Khí Huyết, hoặc bán 14 Bạc.",
-        "ca_loc_hac_thuy": "Cá lóc vùng Ô Nham: dùng ngoài chiến đấu hồi +14 Tâm Trạng và +320 Khí Huyết, hoặc bán 22 Bạc.",
-        "ngan_ngu_thai_ho": "Ngân ngư quý vùng Thái Hồ: dùng ngoài chiến đấu hồi +20 Tâm Trạng và +500 Khí Huyết, hoặc bán 40 Bạc.",
-        "ca_que_kim_tuyen": "Cá quế vảy ánh kim cực hiếm: dùng ngoài chiến đấu hồi +28 Tâm Trạng và +800 Khí Huyết, hoặc bán 75 Bạc."
+        "ca_chep_thanh_giang": "Cá nước ngọt Thanh Giang: dùng ngoài chiến đấu hồi +16 Tâm Trạng và +360 Khí Huyết, hoặc bán 10 Bạc.",
+        "ca_tram_co": "Cá trắm cỏ béo ngọt: dùng ngoài chiến đấu hồi +20 Tâm Trạng và +440 Khí Huyết, hoặc bán 14 Bạc.",
+        "ca_loc_hac_thuy": "Cá lóc vùng Ô Nham: dùng ngoài chiến đấu hồi +28 Tâm Trạng và +640 Khí Huyết, hoặc bán 24 Bạc.",
+        "ngan_ngu_thai_ho": "Ngân ngư quý vùng Thái Hồ: dùng ngoài chiến đấu hồi +40 Tâm Trạng và +1000 Khí Huyết, hoặc bán 44 Bạc.",
+        "ca_que_kim_tuyen": "Cá quế vảy ánh kim cực hiếm: dùng ngoài chiến đấu hồi +56 Tâm Trạng và +1600 Khí Huyết, hoặc bán 72 Bạc."
       },
       "source": {
         "worldNode": "Mạch Tài Nguyên Thế Giới",
@@ -4097,7 +4168,7 @@
         },
         "sect_daily_meditate": {
           "name": "Công Khóa Ngày: Điều Tức Tĩnh Tâm",
-          "desc": "Thực hiện Điều Tức tại khu an toàn 1 lần để ổn định nội tức."
+          "desc": "Điều tức liên tục 10 giây tại khu an toàn để ổn định nội tức."
         },
         "sect_daily_discipline": {
           "name": "Công Khóa Ngày: Rèn Luyện Kỹ Nghệ",
@@ -4785,7 +4856,7 @@
     },
     "DQ-04": {
       "name": "Nhật Nhiệm: Tĩnh Tâm Điều Tức",
-      "desc": "Điều tức một lần tại khu vực an toàn hoặc tấu đàn tại Cầm Đài, đánh cờ tại Kỳ Bàn."
+      "desc": "Điều tức liên tục 10 giây tại khu vực an toàn hoặc tấu đàn tại Cầm Đài, đánh cờ tại Kỳ Bàn."
     },
     "DQ-05": {
       "name": "Nhật Nhiệm: Công Khóa & Dưỡng Thành",
@@ -4797,7 +4868,7 @@
     },
     "WK-04": {
       "name": "Tuần Nhiệm: Tu Tâm Dưỡng Tính",
-      "desc": "Hoàn thành 3 lượt điều tức an toàn, Cầm Kỳ, Công Khóa sư môn hoặc rèn luyện Dưỡng Thành trong tuần."
+      "desc": "Hoàn thành 3 lượt điều tức an toàn (mỗi lượt 10 giây liên tục), Cầm Kỳ, Công Khóa sư môn hoặc rèn luyện Dưỡng Thành trong tuần."
     }
   },
   "achievements": {
@@ -4855,7 +4926,67 @@
     },
     "ach_xinfa_nodes_5": {
       "name": "Tâm Pháp Sơ Thành",
-      "desc": "Đả thông tổng cộng 5 nút huyệt vị Tâm Pháp."
+      "desc": "Đả thông tổng cộng 5 cấp huyệt vị Tâm Pháp."
+    },
+    "ach_xinfa_nodes_15": {
+      "name": "Chu Thiên Quán Thông",
+      "desc": "Đả thông tổng cộng 15 cấp huyệt vị Tâm Pháp."
+    },
+    "ach_xinfa_dao_mastery": {
+      "name": "Ngộ Đạo Chân Kinh",
+      "desc": "Tu luyện gốc của ít nhất 1 bộ Tâm Pháp đạt bậc Đạo (tầng 5)."
+    },
+    "ach_learned_skills_8": {
+      "name": "Bách Gia Võ Học",
+      "desc": "Lĩnh hội 8 chiêu thức võ học các lộ trên giang hồ."
+    },
+    "ach_learned_skills_16": {
+      "name": "Võ Học Đại Thành",
+      "desc": "Tinh thông 16 chiêu thức võ học các lộ trên giang hồ."
+    },
+    "ach_combat_slayer_50": {
+      "name": "Trảm Tà Trừ Ác",
+      "desc": "Hạ gục tổng cộng 50 kẻ địch trên giang hồ."
+    },
+    "ach_combat_slayer_200": {
+      "name": "Uy Chấn Võ Lâm",
+      "desc": "Hạ gục tổng cộng 200 kẻ địch trên giang hồ."
+    },
+    "ach_gear_temper_6": {
+      "name": "Thần Binh Tôi Luyện",
+      "desc": "Cường hóa một ô trang bị đạt cấp +6."
+    },
+    "ach_gear_temper_10": {
+      "name": "Kim Cang Bất Hoại",
+      "desc": "Cường hóa một ô trang bị đạt cấp +10."
+    },
+    "ach_sect_contribution_300": {
+      "name": "Đống Lương Sư Môn",
+      "desc": "Tích lũy 300 điểm Cống Hiến môn phái."
+    },
+    "ach_sect_contribution_1000": {
+      "name": "Hộ Pháp Trấn Phái",
+      "desc": "Tích lũy 1000 điểm Cống Hiến môn phái."
+    },
+    "ach_relay_grand_tour": {
+      "name": "Tung Hoành Cửu Châu",
+      "desc": "Khai thông 8 Dịch Trạm khắp chốn giang hồ."
+    },
+    "ach_ky_ngo_first": {
+      "name": "Phúc Duyên Sơ Hiện",
+      "desc": "Hoàn thành bước cơ duyên Kỳ Ngộ đầu tiên."
+    },
+    "ach_ky_ngo_secret_manual": {
+      "name": "Cơ Duyên Tuyệt Học",
+      "desc": "Lĩnh ngộ thành công 1 bộ Tuyệt Học Kỳ Ngộ thất truyền."
+    },
+    "ach_quest_chronicle_12": {
+      "name": "Hiệp Danh Viễn Dương",
+      "desc": "Hoàn thành nhận thưởng 12 nhiệm vụ hoặc biến cố võ lâm."
+    },
+    "ach_six_arts_master": {
+      "name": "Lục Nghệ Tinh Thông",
+      "desc": "Đạt 40 điểm thuần thục ở bất kỳ kỹ nghệ Lục Nghệ nào."
     }
   },
   "titles": {
@@ -4900,6 +5031,30 @@
     },
     "title_gian_thuong_ky_gui": {
       "name": "Thương Nhân Trung Châu"
+    },
+    "title_ngo_dao_chan_nhan": {
+      "name": "Ngộ Đạo Chân Nhân"
+    },
+    "title_vo_hoc_dai_thanh": {
+      "name": "Võ Học Đại Thành"
+    },
+    "title_uy_chan_vo_lam": {
+      "name": "Uy Chấn Võ Lâm"
+    },
+    "title_than_cong_lo_hoa": {
+      "name": "Thần Công Lô Hỏa"
+    },
+    "title_ho_phap_tran_phai": {
+      "name": "Hộ Pháp Trấn Phái"
+    },
+    "title_tung_hoanh_cuu_chau": {
+      "name": "Tung Hoành Cửu Châu"
+    },
+    "title_phuc_duyen_tham_hau": {
+      "name": "Phúc Duyên Thâm Hậu"
+    },
+    "title_luc_nghe_danh_gia": {
+      "name": "Lục Nghệ Danh Gia"
     }
   },
   "cosmetics": {
@@ -7073,6 +7228,7 @@
       "drill_doc_sach": "Thư Các · Đọc Sách Ngộ Đạo",
       "drill_khinh_cong": "Mai Hoa Thung · Thân Pháp",
       "art_khai_khoang": "Mỏ Vách Đá · Khai Khoáng",
+      "art_canh_nong": "Điền Trang · Canh Nông",
       "art_tuu_nghe": "Tửu Phường · Tửu Nghệ",
       "drill_nhan_nhi_cong": "Lâm Sương · Nhãn Nhĩ Công",
       "art_cong_tuong": "Lò Rèn · Công Tượng",
@@ -7110,6 +7266,7 @@
       "out_of_range": "Hãy đến gần điểm sinh hoạt hơn để bắt đầu.",
       "blocked": "Không thể thực hiện thao tác Gia Viên này.",
       "must_return_to_du_tien_dao": "Hãy quay về Vân Tê Đảo hoặc vào Khu An Toàn để vận công Chu Thiên.",
+      "spirit_shoal_cooldown": "Đầm Linh Ngư vừa khuấy nước, hãy đợi đàn linh ngư tụ về sau ít giây.",
       "unknown_herb_crop": "Loại hạt giống thảo dược không hợp lệ.",
       "insufficient_herb_seeds": "Không đủ hạt giống thảo dược trong túi.",
       "craft_only_profession": "Nghề Công Tượng, Y Thuật, Độc Thuật và Tửu Nghệ chỉ tăng kinh nghiệm thông qua chế tạo vật phẩm thật.",
@@ -7128,9 +7285,12 @@
       "blocked_in_combat": "Không thể dùng vật phẩm này trong chiến đấu.",
       "use_island_fishing_action": "Hãy thả câu trực tiếp tại giao diện Câu Cá (không tăng KN Lục Nghệ).",
       "use_island_mining_action": "Hãy mở bàn Ghép Ba Khai Khoáng tại Mỏ Vách Đá (không tăng KN Lục Nghệ).",
+      "use_island_farm_action": "Hãy mở Ruộng Gặt Nối Liềm tại Điền Trang để thu hoạch tửu lương và tơ lụa.",
       "daily_garden_cap_reached": "Đã dùng hết 6 lượt thu hoạch Vườn Dược hôm nay.",
       "daily_mining_cap_reached": "Đã dùng hết 6 lượt khai khoáng vách đá hôm nay.",
+      "daily_farm_cap_reached": "Đã dùng hết 6 lượt thu hoạch Điền Trang hôm nay.",
       "invalid_garden_pool": "Nhóm nguyên liệu Vườn Dược không hợp lệ.",
+      "invalid_farm_pool": "Nhóm nguyên liệu Điền Trang không hợp lệ.",
       "insufficient_fishing_bait": "Câu cá hiện chỉ dùng Hoạt Lực, không còn yêu cầu Mồi Câu.",
       "insufficient_mulberry_leaves": "Không đủ Lá Dâu Tằm (cần 2 Lá Dâu Tằm mỗi lượt ươm tơ).",
       "unknown_fish": "Không tìm thấy loại cá tương ứng.",
@@ -7142,7 +7302,8 @@
       "locked_in_combat": "Đang trong chiến đấu, không thể thực hiện thao tác này.",
       "player_not_alive": "Nhân vật đang trọng thương, chưa thể Tọa Thiền Chu Thiên.",
       "requires_toi_cot_step_1": "Cần hoàn tất 24/24 Rèn Thân trước khi khai thông Kỳ Kinh Bát Mạch.",
-      "insufficient_insight_or_combat_exp": "Không đủ Tâm Đắc hoặc Kinh Nghiệm Võ Học để tôi luyện."
+      "insufficient_insight_or_combat_exp": "Không đủ Tâm Đắc hoặc Kinh Nghiệm Võ Học để tôi luyện.",
+      "protected_story_tree": "Cổ thụ linh mộc này gắn liền điển tích giang hồ, không thể đốn hạ."
     },
     "npcGenericSkillDesc": "Chiêu thức chân truyền từ cao nhân Gia Viên.",
     "npcGenericMasterSkillDesc": "Tuyệt học bí truyền từ tông sư Gia Viên.",
@@ -7197,6 +7358,7 @@
       "art_trong_duoc": "Dược Viên",
       "art_cau_ca": "Câu Cá",
       "art_khai_khoang": "Khai Khoáng",
+      "art_canh_nong": "Điền Trang",
       "boat_dock": "Bến Thuyền"
     },
     "station": {
@@ -7315,12 +7477,19 @@
         "trackLabel": "Ống tre giữ lực câu cá",
         "progressLabel": "Tiến độ kéo cá",
         "hookedBadge": "Đang Giữ Cá",
-        "chasingBadge": "Đuổi Bóng Cá"
-      }
+        "chasingBadge": "Đuổi Bóng Cá",
+        "costChip": "10 Hoạt Lực / lượt",
+        "readyBadge": "Chuẩn bị thả cần",
+        "readyHint": "Ngắm mặt nước hoặc ăn/bán cá trong giỏ, bấm Bắt Đầu để thả cần (10 Hoạt Lực).",
+        "startBtn": "Bắt Đầu"
+      },
+      "spiritShoalBadge": "Đầm Linh Ngư (90-120s)",
+      "spiritShoalCooldown": "Hồi đàn: {sec}s",
+      "specialtyBadge": "Đặc sản"
     },
     "gardenMatch2": {
       "stationTitle": "Thảo Dược Viên · Hái Dược",
-      "quotaSummary": "Còn {remaining}/{cap} lượt hôm nay · -{cost} Hoạt Lực khi hoàn thành",
+      "quotaSummary": "Còn {remaining}/{cap} lượt hôm nay · {cost} Hoạt Lực",
       "openBtn": "Mở Ván Lật Bài (-10 Hoạt Lực)",
       "modalTitle": "Thảo Dược Viên · Song Tầm Dược Thảo",
       "cancelBtn": "Rời Vườn (0 Tổn Thất)",
@@ -7337,17 +7506,22 @@
       "wonDesc": "Phẩm hạng {grade} — giữ nguyên thành phẩm & thưởng cộng thêm!",
       "zeroLossNote": "Không mất Hoạt Lực. Bạn có thể mở ván mới ngay.",
       "claimBtn": "Nhận Thảo Dược",
+      "startBtn": "Bắt Đầu Chia Bài",
+      "prepHint": "Nhấn Bắt Đầu hoặc Space để chia 20 thẻ thảo dược ra bàn",
+      "possibleDropsLabel": "Có thể nhận:",
+      "collectedLabel": "Đã nhận:",
+      "collectedEmpty": "Chưa ghép cặp thảo dược nào",
       "lastRewardsLabel": "Thành phẩm vừa thu:",
       "pools": {
         "herb": {
-          "title": "Khu Dược Thảo",
-          "scaleLabel": "Sản lượng theo Y Thuật: Cấp {lv}",
-          "desc": "Cam Thảo, Đương Quy, Tam Thất, Nhân Sâm, Linh Chi, Tuyết Liên theo bậc Y Thuật."
+          "title": "Khu Linh Dược",
+          "scaleLabel": "Tỷ lệ hiếm theo Y Thuật: Cấp {lv}",
+          "desc": "Toàn bộ 12 vị linh dược đều có thể xuất hiện; Y Thuật càng cao càng dễ gặp dược quý."
         },
         "poison": {
           "title": "Khu Độc Thảo",
-          "scaleLabel": "Sản lượng theo Độc Thuật: Cấp {lv}",
-          "desc": "Phụ Tử, Ô Đầu, Đoạn Trường Thảo, Mạn Đà La theo bậc Độc Thuật."
+          "scaleLabel": "Tỷ lệ hiếm theo Độc Thuật: Cấp {lv}",
+          "desc": "Toàn bộ kỳ độc thảo đều có thể xuất hiện; Độc Thuật càng cao càng dễ gặp độc quý."
         },
         "crop_silk": {
           "title": "Nông Sản & Tơ Lụa",
@@ -7361,6 +7535,11 @@
       "quotaSummary": "Còn {remaining}/{cap} lượt hôm nay · -{cost} Hoạt Lực · Công Tượng cấp {score}",
       "openBtn": "Khai Mỏ Ghép Ba (-10 Hoạt Lực)",
       "tierDropsTitle": "Mạch quặng mở khóa (từ Công Tượng {minScore}):",
+      "prepBadge": "Chuẩn Bị Khai Mỏ",
+      "startBtn": "Bắt Đầu Khai Mỏ",
+      "prepHint": "Nhấn Bắt Đầu hoặc Space để khoáng thạch rơi vào vách đá 8×6",
+      "possibleDropsLabel": "Có thể nhận:",
+      "collectedLabel": "Đã nhận:",
       "rareBonusTag": "Thưởng hiếm: {item}",
       "lastRewardsLabel": "Khoáng thạch vừa khai:",
       "modalTitle": "Mỏ Vách Đá · Đập Mạch Ghép Ba",
@@ -7388,6 +7567,61 @@
         "crimson": "Huyết",
         "celestial": "Tinh"
       }
+    },
+    "farmSickle": {
+      "stationTitle": "Điền Trang Vân Tê · Ruộng Gặt Nối Liềm",
+      "quotaSummary": "Còn {remaining}/{cap} lượt hôm nay · {cost} Hoạt Lực",
+      "openBtn": "Vào Ruộng Gặt Liềm (-10 Hoạt Lực)",
+      "lastRewardsLabel": "Nông sản & tơ lụa vừa gặt:",
+      "modalTitle": "Nhất Bút Điền Canh",
+      "cancelBtn": "Rời Ruộng (0 Tổn Thất)",
+      "prepBadge": "Chuẩn Bị Vung Liềm",
+      "startBtn": "Bắt Đầu Gặt",
+      "prepHint": "Chọn Tửu Lương hoặc Tang Tơ ở cột phải rồi bấm Bắt Đầu.",
+      "swipesLeft": "Còn {count} nhát liềm",
+      "scoreStat": "Điểm mùa vụ: {score}",
+      "hoanhTaoStat": "Hoành tảo: {count}",
+      "possibleDropsLabel": "Có thể nhận:",
+      "collectedLabel": "Đã nhận:",
+      "collectedEmpty": "Chưa gặt luống nào",
+      "instructions": "Giữ chuột kéo vệt liềm nối 3–8 ô cùng loại liền kề (ngang/dọc/chéo). Nối từ 5 ô kích phát Kim Liềm Hoành Tảo quét sạch cỏ héo quanh luống!",
+      "shortChainHint": "Cần nối tối thiểu 3 luống chín cùng loại — không trừ nhát liềm.",
+      "blightHint": "Bụi cỏ héo sâu bệnh chặn đường liềm — hãy lách quanh hoặc gặt chuỗi 5+ để quét sạch!",
+      "reshuffledHint": "Ruộng cạn mạch gặt — mầm mới vừa đâm chồi!",
+      "hoanhTaoBanner": "Kim Liềm Hoành Tảo!",
+      "completedTitle": "Thu Hoạch Mùa Vụ Hoàn Tất!",
+      "completedDesc": "Tổng {score} điểm · Hạng {grade}",
+      "claimBtn": "Thu Nông Sản Về Túi",
+      "plots": {
+        "cao_luong": "Cao Lương",
+        "gao_nep": "Gạo Nếp",
+        "thanh_mai": "Thanh Mai",
+        "mulberry": "Lá Dâu",
+        "to_tam": "Tơ Tằm",
+        "lua_tuyet": "Lụa Tuyết",
+        "blight": "Cỏ Héo"
+      },
+      "pools": {
+        "wine_grain": {
+          "title": "Khu Tửu Lương",
+          "scaleLabel": "Tỷ lệ hiếm theo Tửu Nghệ: Cấp {lv}",
+          "desc": "Thuần 100% nguyên liệu ủ rượu: Cao Lương, Gạo Nếp và Thanh Mai theo bậc Tửu Nghệ."
+        },
+        "silk": {
+          "title": "Khu Tang Tơ",
+          "scaleLabel": "Tỷ lệ hiếm theo Công Tượng: Cấp {lv}",
+          "desc": "Ươm dâu gặt kén Tơ Tằm, Lụa Tuyết rèn giáp vải và cơ hội hiếm kết tinh Tơ Băng Tằm."
+        }
+      },
+      "oneStrokeStat": "Ô đã gặt: {done}/{total}",
+      "resetsLeft": "Đi lại: {count}",
+      "oneStrokeHint": "Kéo 1 nét liềm liên tục (4 hướng) né đá tảng để gặt sạch ruộng!",
+      "deadEndHint": "Kẹt đường liềm! Bấm Đi Lại để vạch lại từ ô xuất phát.",
+      "resetPathBtn": "Đi Lại ({count})",
+      "oneStrokeWonDesc": "Gặt sạch cánh đồng trong 1 nét liềm — Hạng {grade}!",
+      "lostTitle": "Kẹt Đường Liềm — Thất Bại",
+      "lostZeroCostDesc": "Chưa gặt kín ruộng (0 thưởng, không mất Hoạt Lực hay lượt ngày).",
+      "retryBtn": "Thử Ruộng Mới"
     },
     "craftMinigames": {
       "batchLabel": "Đóng mẻ bào chế:",
@@ -7577,7 +7811,32 @@
       }
     },
     "drillCompletedShort": "Hoàn tất rèn luyện",
-    "drillCancelledLog": "Đã hủy {spot} (0 mất khí lực)."
+    "drillCancelledLog": "Đã hủy {spot} (0 mất khí lực).",
+    "gatheringSidebar": {
+      "possibleTitle": "Có Thể Nhận",
+      "collectedTitle": "Đã Nhận",
+      "emptyCollected": "Chưa thu được sản vật nào trong phiên."
+    },
+    "woodcut": {
+      "title": "Đốn Cây Khai Mộc",
+      "strikeProgress": "Nhát rìu: {cur}/{max}",
+      "strikePip": "Nhát {idx}",
+      "choppingHint": "Bổ đủ 3 nhát để đốn cây (-10 Hoạt Lực). Di chuyển hoặc nhấn Esc để dừng (0 tổn thất).",
+      "cancelBtn": "Thu Rìu (0 Tổn Thất)",
+      "doneTitle": "Đã Đốn Hạ Cây!",
+      "felledBadge": "Thu Mộc",
+      "costNote": "Đã trừ 10 Hoạt Lực · Cây sẽ mọc lại sau 90-120 giây",
+      "chopNextBtn": "Đốn Cây Kế Tiếp",
+      "doneBtn": "Thu Rìu",
+      "costChip": "10 Hoạt Lực · 8-10 Gỗ Thô",
+      "grainsStat": "Vân đã chẻ: {done}/{total}",
+      "mistakesStat": "Lệch rìu: {count}",
+      "readyHint": "Bấm Bắt Đầu rồi giữ chuột kéo chém trùng 3 đường vân mờ khi vân hiện rõ.",
+      "startBtn": "Bắt Đầu",
+      "slashHint": "Giữ chuột kéo chém trùng chiều 3 đường vân mờ khi vân hiện lên!",
+      "failedTitle": "Lệch nhịp chẻ vân",
+      "retryBtn": "Chém Lại"
+    }
   },
   "common": {
     "close": "Đóng",
@@ -8957,8 +9216,8 @@
     "stations": {
       "herb_garden": {
         "title": "Vườn Dược Vân Tê",
-        "badge": "Ghép Đôi · 6/Ngày",
-        "body": "• Bàn Lật Bài 4×3 (12 Thẻ): Chọn 1 trong 3 khu (Dược Thảo theo Y Thuật, Độc Thảo theo Độc Thuật, hoặc Nông Sản & Tơ Lụa theo nghề cao nhất).\n• Thử Lại Miễn Phí & Giới Hạn Ngày: Tối đa 6 lượt/ngày; hủy hoặc hết giờ tốn 0 Hoạt Lực.\n• Thành Phẩm Rèn Chế: Cung cấp toàn bộ thảo dược, nông sản ủ rượu và Tơ Tằm/Lụa Tuyết."
+        "badge": "Ghép Đôi 5×4 · 6/Ngày",
+        "body": "• Bàn Lật Bài 5×4 (20 Thẻ / 10 Cặp): Chọn Khu Linh Dược hoặc Khu Độc Thảo; toàn bộ 16 thảo dược mở xác suất theo tháp hiếm và tăng tỷ lệ quý theo bậc Y/Độc.\n• Thử Lại Miễn Phí & Giới Hạn Ngày: Tối đa 6 lượt/ngày (10 Hoạt Lực khi thắng; hủy hoặc hết giờ tốn 0 Hoạt Lực)."
       },
       "medicine": {
         "title": "Y Lư · Y Thuật",
@@ -8982,8 +9241,13 @@
       },
       "mining": {
         "title": "Mỏ Vách Đá · Khai Khoáng",
-        "badge": "Ghép Ba · 6/Ngày",
-        "body": "• Bàn Ghép Ba 6×6 (10 Lượt): Ghép 3 khoáng thạch để tích điểm mạch quặng; ghép 4 nổ hàng/cột và ghép 5/chữ T-L kích nổ vùng 3×3.\n• Bậc Công Tượng: Loại quặng, gỗ thân và đá mài rơi ra mở rộng theo mốc Công Tượng 0 / 50 / 100 / 150.\n• Giới Hạn Ngày: Tối đa 6 lượt/ngày, không cộng kinh nghiệm Lục Nghệ trực tiếp."
+        "badge": "Ghép Ba 8×6 · 6/Ngày",
+        "body": "• Bàn Ghép Ba 8×6 (48 Ô · 10 Lượt): Ghép 3 khoáng thạch để tích điểm mạch quặng; ghép 4 nổ hàng/cột và ghép 5/chữ T-L kích nổ Địa Tâm 3×3.\n• Khoáng Vật Thuần Túy: Rơi toàn bộ quặng sắt, than, thổ tinh, đoạn bảo thạch theo Công Tượng và cơ hội rơi 6 Khoáng Thạch Quý khi nổ Địa Tâm / Hoàn Mỹ."
+      },
+      "farming": {
+        "title": "Điền Trang · Canh Nông",
+        "badge": "Nối Liềm 7×5 · 6/Ngày",
+        "body": "• Ruộng Gặt Nối Liềm 7×5 (8 Nhát Liềm): Kéo vệt liềm nối 3–8 ô cùng loại liền kề 8 hướng; nối từ 5 ô kích phát Kim Liềm Hoành Tảo quét sạch cỏ héo quanh luống.\n• Hai Khu Chuyên Biệt: Khu Tửu Lương (100% Cao Lương, Gạo Nếp, Thanh Mai ủ rượu) và Khu Tang Tơ (Tơ Tằm, Lụa Tuyết, hiếm Tơ Băng Tằm)."
       },
       "cam_dai": {
         "title": "Cầm Đài · Cầm Nghệ",

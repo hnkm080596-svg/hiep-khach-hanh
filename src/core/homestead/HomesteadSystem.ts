@@ -17,8 +17,10 @@ export const DAILY_PVE_CONVOY_CAP = 5
 export const DAILY_HOMESTEAD_EXPORT_SILVER_CAP = 1_500
 export const DAILY_GARDEN_MINIGAME_CAP = 6
 export const DAILY_MINING_MINIGAME_CAP = 6
+export const DAILY_FARM_MINIGAME_CAP = 6
 export const GARDEN_MINIGAME_HOAT_LUC_COST = 10
 export const MINING_MINIGAME_HOAT_LUC_COST = 10
+export const FARM_MINIGAME_HOAT_LUC_COST = 10
 export const MUSIC_CHESS_COOLDOWN_MS = 8 * 3_600_000
 
 export interface CamDaiBgmTrackDef {
@@ -97,6 +99,9 @@ export const sixArtsHomesteadStateSchema = z
     gardenDayBucket: z.number().int().min(0).default(0),
     dailyMiningRunCount: z.number().int().min(0).default(0),
     miningDayBucket: z.number().int().min(0).default(0),
+    dailyFarmRunCount: z.number().int().min(0).default(0),
+    farmDayBucket: z.number().int().min(0).default(0),
+    spiritShoalReadyAtByDockId: z.record(z.string(), z.number().finite().min(0)).default({}),
     hasCompletedHomesteadActivity: z.boolean().optional(),
   })
   .strict()
@@ -138,6 +143,9 @@ export function createInitialSixArtsHomesteadState(nowMs = 0): SixArtsHomesteadS
     gardenDayBucket: day,
     dailyMiningRunCount: 0,
     miningDayBucket: day,
+    dailyFarmRunCount: 0,
+    farmDayBucket: day,
+    spiritShoalReadyAtByDockId: {},
   }
 }
 
@@ -162,6 +170,10 @@ export function syncHomesteadDailyBuckets(state: SixArtsHomesteadState, nowMs: n
   if (day > state.miningDayBucket) {
     state.miningDayBucket = day
     state.dailyMiningRunCount = 0
+  }
+  if (day > state.farmDayBucket) {
+    state.farmDayBucket = day
+    state.dailyFarmRunCount = 0
   }
 }
 
@@ -235,6 +247,31 @@ export function consumeDailyMiningRun(input: {
     ok: true,
     debitedActivityEnergy: MINING_MINIGAME_HOAT_LUC_COST,
     remainingToday: DAILY_MINING_MINIGAME_CAP - input.state.dailyMiningRunCount,
+  }
+}
+
+export function consumeDailyFarmRun(input: {
+  readonly state: SixArtsHomesteadState
+  readonly availableActivityEnergy: number
+  readonly nowMs: number
+}): { readonly ok: boolean; readonly reason?: string; readonly debitedActivityEnergy: number; readonly remainingToday: number } {
+  syncHomesteadDailyBuckets(input.state, input.nowMs)
+  if (input.state.dailyFarmRunCount >= DAILY_FARM_MINIGAME_CAP) {
+    return { ok: false, reason: 'daily_farm_cap_reached', debitedActivityEnergy: 0, remainingToday: 0 }
+  }
+  if (input.availableActivityEnergy + 1e-6 < FARM_MINIGAME_HOAT_LUC_COST) {
+    return {
+      ok: false,
+      reason: 'insufficient_activity_energy',
+      debitedActivityEnergy: 0,
+      remainingToday: DAILY_FARM_MINIGAME_CAP - input.state.dailyFarmRunCount,
+    }
+  }
+  input.state.dailyFarmRunCount += 1
+  return {
+    ok: true,
+    debitedActivityEnergy: FARM_MINIGAME_HOAT_LUC_COST,
+    remainingToday: DAILY_FARM_MINIGAME_CAP - input.state.dailyFarmRunCount,
   }
 }
 

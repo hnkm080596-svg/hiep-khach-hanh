@@ -35,7 +35,7 @@ export interface SectPresentationTheme {
   readonly sectId: string
   readonly nature: PianxiangId
   readonly natureSealChar: string
-  readonly natureSealVariant: 'vermilion_round' | 'taiji_round'
+  readonly natureSealVariant: 'vermilion_round' | 'taiji_round' | 'vajra_round'
   readonly layoutMode: SectLayoutMode
   readonly motif: SectMotifId
   readonly frameVariant: 'gold' | 'silver'
@@ -84,7 +84,7 @@ const SECT_THEMES: Readonly<Record<string, SectPresentationTheme>> = {
     sectId: 'thieu_lam',
     nature: 'gang',
     natureSealChar: 'Cương',
-    natureSealVariant: 'vermilion_round',
+    natureSealVariant: 'vajra_round',
     layoutMode: 'altar_symmetrical',
     motif: 'lotus_bell',
     frameVariant: 'gold',

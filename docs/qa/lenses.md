@@ -3,6 +3,12 @@
 Ưu tiên **70% lỗi ở các mặt coding agent dễ bỏ sót** và **30% bảo mật / toàn vẹn dữ liệu thực dụng**.
 Mọi kết luận phải dựa trên bằng chứng đọc code hoặc lệnh chạy thật; không có ledger hay certificate.
 
+## Phạm vi kiểm chứng game
+
+CI chạy `npm run verify` cho game hiện hành và giữ bước Playwright khi có đủ asset. Bộ kiểm tra game vẫn cấm nhập mã từ tools vào src, kiểm tra bundle bản đồ đã xuất, mùa, thời tiết, GLB, Kỳ Ngộ và lưu game.
+
+Hai lệnh riêng chỉ dành cho checkout có đủ nguồn dự phòng. `npm run verify:mcs` kiểm tra Map Creation Studio. `npm run test:legacy-sql` kiểm tra tĩnh bốn migration trong `legacy/supabase-online`. Cả hai đều nằm ngoài điều kiện phát hành game.
+
 ---
 
 ## [runtime-wiring] 1. Nối mạch Runtime & Chống Xanh Giả

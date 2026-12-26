@@ -26,9 +26,9 @@ const V34_BASIC_AND_JIANGHU_SPECS: readonly V34MartialSkillSpec[] = [
     elementOverride: 'physical', combatDamageType: 'physical', damageComponents: [{ kind: 'physical', ratio: 1 }],
     engageRangePx: 92, meleeContactStandoffM: 2.08,
     stages: [
-      makeStage({ stageId: 'basic_quyen_1', animClipOverride: 'attack_dc_chinh_kich_l', targetingMode: 'melee_arc', stageCadenceSec: 0.78, defaultAoeRadiusPx: 74, arcAngleDeg: 105, armorPierceFraction: 0.05, worldScale: 0.90, vfx3d: makeVfx3d({ presetId: 'basic_quyen_imprint_1', meshKind: 'thrust_cone', textureSlot: 'tex_hit_flashes_7x4', elementPalette: 'physical', lightColorHex: '#f2e0ba', hdrIntensity: 0.95, subUvRows: 4, subUvCols: 7 }) }),
-      makeStage({ stageId: 'basic_quyen_2', animClipOverride: 'attack_dc_chinh_kich_r', targetingMode: 'melee_arc', stageCadenceSec: 0.78, defaultAoeRadiusPx: 74, arcAngleDeg: 105, armorPierceFraction: 0.05, worldScale: 0.90, vfx3d: makeVfx3d({ presetId: 'basic_quyen_imprint_2', meshKind: 'thrust_cone', textureSlot: 'tex_hit_flashes_7x4', elementPalette: 'physical', lightColorHex: '#f2e0ba', hdrIntensity: 0.95, subUvRows: 4, subUvCols: 7 }) }),
-      makeStage({ stageId: 'basic_quyen_3', animClipOverride: 'attack_dc_cau_quyen_r', targetingMode: 'melee_arc', stageCadenceSec: 0.78, defaultAoeRadiusPx: 74, arcAngleDeg: 110, armorPierceFraction: 0.05, worldScale: 0.90, vfx3d: makeVfx3d({ presetId: 'basic_quyen_imprint_3', meshKind: 'slash_arc_wide', textureSlot: 'tex_hit_flashes_7x4', elementPalette: 'physical', lightColorHex: '#f2e0ba', hdrIntensity: 0.95, subUvRows: 4, subUvCols: 7 }) }),
+      makeStage({ stageId: 'basic_quyen_1', animClipOverride: 'attack_dc_chinh_kich_l', targetingMode: 'melee_arc', stageCadenceSec: 0.78, defaultAoeRadiusPx: 74, arcAngleDeg: 105, armorPierceFraction: 0.05, worldScale: 0.90, audioPitch: 0.97, vfx3d: makeVfx3d({ presetId: 'basic_quyen_imprint_1', meshKind: 'thrust_cone', textureSlot: 'tex_hit_flashes_7x4', elementPalette: 'physical', lightColorHex: '#f2e0ba', hdrIntensity: 0.95, subUvRows: 4, subUvCols: 7 }) }),
+      makeStage({ stageId: 'basic_quyen_2', animClipOverride: 'attack_dc_chinh_kich_r', targetingMode: 'melee_arc', stageCadenceSec: 0.78, defaultAoeRadiusPx: 74, arcAngleDeg: 105, armorPierceFraction: 0.05, worldScale: 0.90, audioPitch: 1.01, vfx3d: makeVfx3d({ presetId: 'basic_quyen_imprint_2', meshKind: 'thrust_cone', textureSlot: 'tex_hit_flashes_7x4', elementPalette: 'physical', lightColorHex: '#f2e0ba', hdrIntensity: 0.95, subUvRows: 4, subUvCols: 7 }) }),
+      makeStage({ stageId: 'basic_quyen_3', animClipOverride: 'attack_dc_cau_quyen_r', targetingMode: 'melee_arc', stageCadenceSec: 0.78, defaultAoeRadiusPx: 74, arcAngleDeg: 110, armorPierceFraction: 0.05, worldScale: 0.90, audioPitch: 1.06, vfx3d: makeVfx3d({ presetId: 'basic_quyen_imprint_3', meshKind: 'slash_arc_wide', textureSlot: 'tex_hit_flashes_7x4', elementPalette: 'physical', lightColorHex: '#f2e0ba', hdrIntensity: 0.95, subUvRows: 4, subUvCols: 7 }) }),
     ],
     effects: { caoCap: { breakDamageBonusFraction: 0.25, restoreFlatMpOnCrit: 1 } },
   },
@@ -92,6 +92,7 @@ const V34_BASIC_AND_JIANGHU_SPECS: readonly V34MartialSkillSpec[] = [
   // --- Giang Ho 8 [Auto] Manuals ---
   {
     skillId: 'skill_gh_ngu_phong_kiem_quyet',
+    audioId: 'sfx_sword_wind_cut',
     elementOverride: 'physical', combatDamageType: 'physical', damageComponents: [{ kind: 'physical', ratio: 1 }],
     engageRangePx: 108, meleeContactStandoffM: 2.08,
     stages: [
@@ -101,6 +102,7 @@ const V34_BASIC_AND_JIANGHU_SPECS: readonly V34MartialSkillSpec[] = [
   },
   {
     skillId: 'skill_gh_cuong_phong_dao_phap',
+    audioId: 'sfx_saber_gale_flurry',
     elementOverride: 'physical', combatDamageType: 'physical', damageComponents: [{ kind: 'physical', ratio: 1 }],
     engageRangePx: 110, meleeContactStandoffM: 2.08,
     stages: [
@@ -113,6 +115,7 @@ const V34_BASIC_AND_JIANGHU_SPECS: readonly V34MartialSkillSpec[] = [
   },
   {
     skillId: 'skill_gh_huyen_am_tieu_phap',
+    audioId: 'sfx_flute_homing_chord',
     elementOverride: 'water', combatDamageType: 'elemental', damageComponents: [{ kind: 'element', element: 'water', ratio: 1 }],
     engageRangePx: 260,
     stages: [
@@ -137,6 +140,7 @@ const V34_BASIC_AND_JIANGHU_SPECS: readonly V34MartialSkillSpec[] = [
   },
   {
     skillId: 'skill_gh_truy_hon_doc_tieu',
+    audioId: 'sfx_dart_venom_shot',
     elementOverride: 'wood', combatDamageType: 'physical',
     damageComponents: [{ kind: 'physical', ratio: 0.6 }, { kind: 'element', element: 'wood', ratio: 0.4 }],
     engageRangePx: 245,
@@ -156,6 +160,7 @@ const V34_BASIC_AND_JIANGHU_SPECS: readonly V34MartialSkillSpec[] = [
   },
   {
     skillId: 'skill_gh_man_thien_hoa_vu',
+    audioId: 'sfx_dart_fan_volley',
     elementOverride: 'wood', combatDamageType: 'physical',
     damageComponents: [{ kind: 'physical', ratio: 0.6 }, { kind: 'element', element: 'wood', ratio: 0.4 }],
     engageRangePx: 250,
@@ -172,6 +177,7 @@ const V34_BASIC_AND_JIANGHU_SPECS: readonly V34MartialSkillSpec[] = [
   },
   {
     skillId: 'skill_gh_bao_vu_le_hoa_cham',
+    audioId: 'sfx_baovu_mech_launch',
     elementOverride: 'wood', combatDamageType: 'physical',
     damageComponents: [{ kind: 'physical', ratio: 0.55 }, { kind: 'element', element: 'wood', ratio: 0.45 }],
     engageRangePx: 260,
@@ -191,6 +197,8 @@ const V34_BASIC_AND_JIANGHU_SPECS: readonly V34MartialSkillSpec[] = [
             childVfx3d: makeVfx3d({ presetId: 'gh_bao_vu_needle', meshKind: 'projectile_bolt', textureSlot: 'tex_hit_spark_cross', elementPalette: 'wood', lightColorHex: '#96f28a', accentColorHex: '#e2d4ff', hdrIntensity: 1.12 }),
             childOnHitBurstKind: 'gh_bao_vu_needle_hit',
             childOnHitVfx3d: makeVfx3d({ presetId: 'gh_bao_vu_needle_hit', meshKind: 'shockwave_ring', textureSlot: 'tex_hit_spark_cross', elementPalette: 'wood', lightColorHex: '#96f28a', accentColorHex: '#e2d4ff', hdrIntensity: 1.05, lightRadiusM: 2.8, hitstopMs: 8, cameraShakePx: 1.0 }),
+            ringAudioId: 'sfx_baovu_needle_ring',
+            finalNovaAudioId: 'sfx_dart_fan_volley',
           },
         },
         onHitBurstKind: 'gh_bao_vu_needle_hit',
@@ -208,6 +216,7 @@ const V34_BASIC_AND_JIANGHU_SPECS: readonly V34MartialSkillSpec[] = [
   },
   {
     skillId: 'skill_gh_that_luat_doan_hon_tieu',
+    audioId: 'sfx_flute_seven_note',
     elementOverride: 'water', combatDamageType: 'elemental', damageComponents: [{ kind: 'element', element: 'water', ratio: 1 }],
     engageRangePx: 275,
     stages: [
@@ -227,6 +236,7 @@ const V34_BASIC_AND_JIANGHU_SPECS: readonly V34MartialSkillSpec[] = [
   },
   {
     skillId: 'skill_gh_bich_hai_trieu_sinh_khuc',
+    audioId: 'sfx_flute_tide_wave',
     elementOverride: 'water', combatDamageType: 'elemental', damageComponents: [{ kind: 'element', element: 'water', ratio: 1 }],
     engageRangePx: 235, finalRepeatPulseWorldScale: 1.04,
     stages: [
@@ -283,6 +293,7 @@ const V34_BASIC_AND_JIANGHU_SPECS: readonly V34MartialSkillSpec[] = [
   // --- Giang Ho 2 [Than Phap] Manuals ---
   {
     skillId: 'skill_gh_kim_nhan_cong',
+    audioId: 'sfx_qinggong_feather_leap',
     elementOverride: 'earth', combatDamageType: 'physical', damageComponents: [{ kind: 'physical', ratio: 1 }],
     engageRangePx: 165, cooldownSecOverride: 4.5, maxCharges: 1,
     stages: [
@@ -297,6 +308,7 @@ const V34_BASIC_AND_JIANGHU_SPECS: readonly V34MartialSkillSpec[] = [
   },
   {
     skillId: 'skill_gh_lang_ba_vi_bo',
+    audioId: 'sfx_qinggong_lang_ba',
     elementOverride: 'water', combatDamageType: 'elemental', damageComponents: [{ kind: 'element', element: 'water', ratio: 1 }],
     engageRangePx: 110, cooldownSecOverride: 0.25, maxCharges: 1,
     toggleStanceSpec: {
@@ -304,7 +316,7 @@ const V34_BASIC_AND_JIANGHU_SPECS: readonly V34MartialSkillSpec[] = [
       drainMaxMpFractionPerSec: 0.06,
       dodgeRefundMaxMpFraction: 0.04,
       dodgeRefundIcdSec: 0.35,
-      palaceRadiusM: 1.2,
+      palaceRadiusM: 0.85,
       microSidestepDurationSec: 0.28,
       fusionMainHeartScrollId: 'giang_ho_bac_minh_than_cong',
       fusionPalaceRadiusMultiplier: 2.0,

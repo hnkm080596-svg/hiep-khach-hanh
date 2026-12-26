@@ -236,13 +236,52 @@ function stepPreviewProjectileRadius(
   }
 }
 
+function stepPreviewRadialEmitter(
+  proj: ActivePreviewProjectile,
+  nextId: () => string,
+  spawnedChildren: ActivePreviewProjectile[],
+  onRadialAudioCue?: (cue: { readonly id: string; readonly pitch?: number; readonly volume?: number }) => void,
+): void {
+  const emitter = proj.radialEmitter
+  if (!emitter) return
+  const stepRad = (emitter.spec.ringAngularStepDeg * Math.PI) / 180
+  while (proj.ageSec + 1e-6 >= emitter.nextEmitAgeSec && proj.remainingSec > 0) {
+    emitPreviewRadialRing(proj, emitter, emitter.spec.needlesPerRing, emitter.baseWorldAngleRad + emitter.ringIndex * stepRad, nextId, spawnedChildren)
+    if (emitter.spec.ringAudioId) {
+      onRadialAudioCue?.({ id: emitter.spec.ringAudioId, pitch: Number((0.97 + Math.min(4, emitter.ringIndex) * 0.035).toFixed(3)), volume: 0.8 })
+    }
+    emitter.ringIndex += 1
+    emitter.nextEmitAgeSec += emitter.spec.emitIntervalSec
+  }
+}
+
+function finalizeExpiredPreviewProjectile(
+  proj: ActivePreviewProjectile,
+  nextId: () => string,
+  spawnedChildren: ActivePreviewProjectile[],
+  onArrival: (proj: ActivePreviewProjectile) => void,
+  onRadialAudioCue?: (cue: { readonly id: string; readonly pitch?: number; readonly volume?: number }) => void,
+): void {
+  const emitter = proj.radialEmitter
+  if (emitter && !emitter.novaEmitted && emitter.spec.finalNovaCount > 0) {
+    emitter.novaEmitted = true
+    const stepRad = (emitter.spec.ringAngularStepDeg * Math.PI) / 180
+    emitPreviewRadialRing(proj, emitter, emitter.spec.finalNovaCount, emitter.baseWorldAngleRad + emitter.ringIndex * stepRad, nextId, spawnedChildren)
+    const novaAudio = emitter.spec.finalNovaAudioId ?? emitter.spec.ringAudioId
+    if (novaAudio) onRadialAudioCue?.({ id: novaAudio, pitch: 0.92, volume: 0.94 })
+    return
+  }
+  if (!emitter) onArrival(proj)
+}
+
 export function stepPreviewProjectilesList(input: {
   readonly list: ActivePreviewProjectile[]
   readonly dt: number
   readonly nextId: () => string
   readonly onArrival: (proj: ActivePreviewProjectile) => void
+  readonly onRadialAudioCue?: (cue: { readonly id: string; readonly pitch?: number; readonly volume?: number }) => void
 }): void {
-  const { list, dt, nextId, onArrival } = input
+  const { list, dt, nextId, onArrival, onRadialAudioCue } = input
   const spawnedChildren: ActivePreviewProjectile[] = []
   for (let i = list.length - 1; i >= 0; i -= 1) {
     const proj = list[i]!
@@ -252,24 +291,10 @@ export function stepPreviewProjectilesList(input: {
     proj.y += proj.vy * dt
     proj.remainingSec -= dt
     stepPreviewProjectileRadius(proj, onArrival)
-    const emitter = proj.radialEmitter
-    if (emitter) {
-      const stepRad = (emitter.spec.ringAngularStepDeg * Math.PI) / 180
-      while (proj.ageSec + 1e-6 >= emitter.nextEmitAgeSec && proj.remainingSec > 0) {
-        emitPreviewRadialRing(proj, emitter, emitter.spec.needlesPerRing, emitter.baseWorldAngleRad + emitter.ringIndex * stepRad, nextId, spawnedChildren)
-        emitter.ringIndex += 1
-        emitter.nextEmitAgeSec += emitter.spec.emitIntervalSec
-      }
-    }
+    stepPreviewRadialEmitter(proj, nextId, spawnedChildren, onRadialAudioCue)
     if (proj.remainingSec <= 0) {
       list.splice(i, 1)
-      if (emitter && !emitter.novaEmitted && emitter.spec.finalNovaCount > 0) {
-        emitter.novaEmitted = true
-        const stepRad = (emitter.spec.ringAngularStepDeg * Math.PI) / 180
-        emitPreviewRadialRing(proj, emitter, emitter.spec.finalNovaCount, emitter.baseWorldAngleRad + emitter.ringIndex * stepRad, nextId, spawnedChildren)
-      } else if (!emitter) {
-        onArrival(proj)
-      }
+      finalizeExpiredPreviewProjectile(proj, nextId, spawnedChildren, onArrival, onRadialAudioCue)
     }
   }
   for (const child of spawnedChildren) list.push(child)

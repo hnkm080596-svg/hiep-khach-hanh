@@ -32,6 +32,7 @@ import {
 import {
   clearPendingUnloadWrite,
   getFirebaseSessionEpoch,
+  isFirebaseSessionSupersededByOtherTab,
   readFirebaseSession,
   readPendingUnloadWrite,
   recordPendingUnloadWrite,
@@ -66,17 +67,12 @@ export class FirebaseCloudSaveService {
   private readonly lastRevisionByUserId = new Map<string, number>()
   private readonly lastContentHashByUserId = new Map<string, string>()
   private readonly lastEpochByUserId = new Map<string, number>()
-  private readonly lastAmbiguousWriteByUserId = new Map<string, AmbiguousWriteRecord>()
+  private readonly lastAmbiguousWriteByUserId = new Map<string, AmbiguousWriteRecord & { epoch: number }>()
   private readonly casQuarantinedEpochByUserId = new Map<string, number>()
   private readonly pendingCheckpointByUserId = new Map<string, Promise<CloudSaveCheckpointResult>>()
-  private readonly pendingInFlightMetaByUserId = new Map<
-    string,
-    {
-      readonly contentHash: string
-      readonly abortController: AbortController | null
-      networkDispatched: boolean
-    }
-  >()
+  private ownsSession(uid: string, epoch: number): boolean {
+    return getFirebaseSessionEpoch() === epoch && readFirebaseSession()?.uid === uid && !isFirebaseSessionSupersededByOtherTab()
+  }
 
   constructor(configOrDeps?: FirebaseConfig | FirebaseCloudSaveServiceDeps | null) {
     if (isFirebaseConfig(configOrDeps)) {
@@ -133,10 +129,11 @@ export class FirebaseCloudSaveService {
   private async resolveCloudAuthContext(): Promise<CloudAuthContext | null> {
     const config = this.explicitConfig ?? getFirebaseConfig()
     if (!config) return null
+    const epoch = getFirebaseSessionEpoch()
     const initialSession = readFirebaseSession()
-    if (!initialSession) return null
+    if (!initialSession || !this.ownsSession(initialSession.uid, epoch)) return null
     const idToken = await this.ensureIdTokenFn(config, this.fetchFn)
-    if (!idToken) return null
+    if (!idToken || !this.ownsSession(initialSession.uid, epoch)) return null
     const activeSession = readFirebaseSession() ?? initialSession
     return { config, session: activeSession, idToken }
   }
@@ -147,6 +144,8 @@ export class FirebaseCloudSaveService {
     config: FirebaseConfig,
     initialIdToken: string,
   ): Promise<Response> {
+    const epoch = getFirebaseSessionEpoch()
+    const uid = readFirebaseSession()?.uid
     const firstTimeout = createFirestoreTimeout(FIRESTORE_REQUEST_TIMEOUT_MS)
     const fetchCall = this.fetchFn
     try {
@@ -158,11 +157,11 @@ export class FirebaseCloudSaveService {
         },
         ...(firstTimeout.signal ? { signal: firstTimeout.signal } : {}),
       })
-      if (firstResponse.status !== 401 || this.ensureIdTokenFn !== ensureFreshFirebaseIdToken) {
+      if (!uid || !this.ownsSession(uid, epoch) || firstResponse.status !== 401 || this.ensureIdTokenFn !== ensureFreshFirebaseIdToken) {
         return firstResponse
       }
       const refreshedToken = await forceRefreshFirebaseIdToken(config, this.fetchFn)
-      if (!refreshedToken) {
+      if (!refreshedToken || !this.ownsSession(uid, epoch)) {
         return firstResponse
       }
       const retryTimeout = createFirestoreTimeout(FIRESTORE_REQUEST_TIMEOUT_MS)
@@ -228,13 +227,15 @@ export class FirebaseCloudSaveService {
   }
 
   public async loadCharacterSaveV3(): Promise<CloudSaveLoadResult> {
+    const startEpoch = getFirebaseSessionEpoch()
     const initialUid = readFirebaseSession()?.uid
     if (initialUid) {
-      const pending = this.pendingCheckpointByUserId.get(initialUid)
+      const pending = this.pendingCheckpointByUserId.get(startEpoch + ':' + initialUid)
       if (pending) await pending.catch(() => {})
+      if (!this.ownsSession(initialUid, startEpoch)) return { ok: false, found: false, revision: 0, reason: 'unauthenticated_or_offline' }
     }
     const ctx = await this.resolveCloudAuthContext()
-    if (!ctx) {
+    if (!ctx || ctx.session.uid !== initialUid || !this.ownsSession(ctx.session.uid, startEpoch)) {
       return { ok: false, found: false, revision: 0, reason: 'unauthenticated_or_offline' }
     }
     const uid = ctx.session.uid
@@ -251,43 +252,29 @@ export class FirebaseCloudSaveService {
         result = await this.fetchSaveDocument(ctx, epoch)
       }
     }
+    if (!this.ownsSession(uid, epoch)) return { ok: false, found: false, revision: 0, reason: 'unauthenticated_or_offline' }
     clearPendingUnloadWrite()
     return result
   }
 
   public checkpointCharacterSaveV3(input: CloudSaveCheckpointInput): Promise<CloudSaveCheckpointResult> {
-    if (input.keepalive) {
-      return this.executeKeepaliveCheckpoint(input)
-    }
     const uid = readFirebaseSession()?.uid
-    if (!uid) {
-      return this.executeCheckpoint(input, 0)
+    const epoch = getFirebaseSessionEpoch()
+    if (!uid || (input.ownerUid !== undefined && input.ownerUid !== uid) || !this.ownsSession(uid, epoch)) {
+      return Promise.resolve({ ok: false, reason: 'unauthenticated_or_offline' })
     }
-    const previous = this.pendingCheckpointByUserId.get(uid)
-    const meta = {
-      contentHash: computeFirebaseContentHash(input.envelope),
-      abortController: typeof AbortController !== 'undefined' ? new AbortController() : null,
-      networkDispatched: false,
-    }
+    // Serialize all CAS writes, including unload. Dispatch immediately when the queue is empty.
+    const key = epoch + ':' + uid
+    const previous = this.pendingCheckpointByUserId.get(key)
     const run = async (): Promise<CloudSaveCheckpointResult> => {
-      if (previous) {
-        await previous.catch(() => {})
-      }
-      if (meta.abortController?.signal.aborted) {
-        return { ok: true, skipped: true, revision: this.getCachedRevision(uid) }
-      }
-      return this.executeCheckpoint(input, 0, meta)
+      if (previous) await previous.catch(() => {})
+      if (!this.ownsSession(uid, epoch)) return { ok: false, reason: 'unauthenticated_or_offline' }
+      return input.keepalive ? this.executeKeepaliveCheckpoint(input) : this.executeCheckpoint(input, 0)
     }
     const active = run().finally(() => {
-      if (this.pendingCheckpointByUserId.get(uid) === active) {
-        this.pendingCheckpointByUserId.delete(uid)
-      }
-      if (this.pendingInFlightMetaByUserId.get(uid) === meta) {
-        this.pendingInFlightMetaByUserId.delete(uid)
-      }
+      if (this.pendingCheckpointByUserId.get(key) === active) this.pendingCheckpointByUserId.delete(key)
     })
-    this.pendingCheckpointByUserId.set(uid, active)
-    this.pendingInFlightMetaByUserId.set(uid, meta)
+    this.pendingCheckpointByUserId.set(key, active)
     return active
   }
 
@@ -325,18 +312,7 @@ export class FirebaseCloudSaveService {
     return { contentHash, requestBody: built.requestBody, bodyBytes: built.bodyBytes }
   }
 
-  private clearSupersededInFlight(uid: string, contentHash: string): { readonly skip: boolean; readonly superseded: boolean } {
-    if (!this.pendingCheckpointByUserId.has(uid)) return { skip: false, superseded: false }
-    const inFlight = this.pendingInFlightMetaByUserId.get(uid)
-    if (!inFlight || inFlight.contentHash === contentHash) return { skip: true, superseded: false }
-    const superseded = inFlight.networkDispatched
-    inFlight.abortController?.abort()
-    this.pendingCheckpointByUserId.delete(uid)
-    this.pendingInFlightMetaByUserId.delete(uid)
-    return { skip: false, superseded }
-  }
-
-  private async executeKeepaliveCheckpoint(input: CloudSaveCheckpointInput): Promise<CloudSaveCheckpointResult> {
+  private async executeKeepaliveCheckpoint(input: CloudSaveCheckpointInput, attempt = 0): Promise<CloudSaveCheckpointResult> {
     const config = this.explicitConfig ?? getFirebaseConfig()
     const session = readFirebaseSession()
     if (!config || !session) return { ok: false, reason: 'unauthenticated_or_offline' }
@@ -344,8 +320,6 @@ export class FirebaseCloudSaveService {
     const epoch = getFirebaseSessionEpoch()
     if (this.isQuarantinedInEpoch(uid, epoch)) return { ok: false, reason: 'cas_revision_mismatch' }
     const contentHash = computeFirebaseContentHash(input.envelope)
-    const inFlightState = this.clearSupersededInFlight(uid, contentHash)
-    if (inFlightState.skip) return { ok: true, skipped: true, revision: this.getCachedRevision(uid) }
     if (session.expiresAtMs <= Date.now()) return { ok: false, reason: 'unauthenticated_or_offline' }
 
     const expectedRevision = input.expectedRevision ?? this.getCachedRevision(uid)
@@ -374,12 +348,12 @@ export class FirebaseCloudSaveService {
         body: payload.requestBody,
         keepalive: true,
       })
+      if (!this.ownsSession(uid, epoch)) return { ok: false, reason: 'unauthenticated_or_offline' }
       if (response.status === 409 || response.status === 412 || response.status === 403) {
         clearPendingUnloadWrite()
-        return {
-          ok: false,
-          reason: inFlightState.superseded ? 'unload_concurrent_write_race' : 'cas_revision_mismatch',
-        }
+        return this.handleUnloadConflict(
+          { config, session, idToken: session.idToken }, epoch, expectedRevision, response.status, input, attempt,
+        )
       }
       if (!response.ok) {
         clearPendingUnloadWrite()
@@ -388,12 +362,33 @@ export class FirebaseCloudSaveService {
       const text = await response.text()
       const doc = text ? (JSON.parse(text) as FirestoreDocumentResponse) : null
       const rev = parseFirestoreInt(doc?.fields?.revision, nextRevision)
+      if (!this.ownsSession(uid, epoch)) return { ok: false, reason: 'unauthenticated_or_offline' }
+      this.lastAmbiguousWriteByUserId.delete(uid)
       this.commitRevisionCache(uid, rev, payload.contentHash, epoch)
       return { ok: true, revision: rev, schemaVersion: 3 }
     } catch {
-      clearPendingUnloadWrite()
+      if (this.ownsSession(uid, epoch)) {
+        clearPendingUnloadWrite()
+        this.lastAmbiguousWriteByUserId.set(uid, { epoch, expectedRevision, nextRevision, contentHash: payload.contentHash })
+      }
       return { ok: false, reason: 'cloud_network_error' }
     }
+  }
+
+  private async handleUnloadConflict(
+    ctx: CloudAuthContext,
+    epoch: number,
+    expectedRevision: number,
+    status: number,
+    input: CloudSaveCheckpointInput,
+    attempt: number,
+  ): Promise<CloudSaveCheckpointResult> {
+    const previous = this.lastAmbiguousWriteByUserId.get(ctx.session.uid)
+    if (attempt !== 0 || input.expectedRevision !== undefined || previous?.epoch !== epoch ||
+        previous.expectedRevision !== expectedRevision) {
+      return { ok: false, reason: 'cas_revision_mismatch' }
+    }
+    return this.handleConflictOrPermission(ctx, epoch, expectedRevision, status, input, attempt)
   }
 
   private async handleConflictOrPermission(
@@ -408,10 +403,10 @@ export class FirebaseCloudSaveService {
     const docUrl = buildFirestoreDocUrl(ctx.config.projectId, uid)
     try {
       const verifyRes = await this.sendFirestoreRequest(docUrl, { method: 'GET', headers: {} }, ctx.config, ctx.idToken)
-      if (getFirebaseSessionEpoch() !== epoch) return { ok: false, reason: 'unauthenticated_or_offline' }
+      if (!this.ownsSession(uid, epoch)) return { ok: false, reason: 'unauthenticated_or_offline' }
       if (verifyRes.status === 403) return { ok: false, reason: 'permission_denied' }
       if (verifyRes.status === 404) {
-        if (expectedRevision > 0 && attempt < 1) {
+        if (!input.keepalive && expectedRevision > 0 && attempt < 1) {
           this.setCachedRevision(uid, 0)
           return this.executeCheckpoint({ ...input, expectedRevision: 0 }, attempt + 1)
         }
@@ -422,26 +417,39 @@ export class FirebaseCloudSaveService {
       }
       const rawText = await verifyRes.text()
       const doc = rawText ? (JSON.parse(rawText) as FirestoreDocumentResponse) : null
-      const serverRevision = parseFirestoreInt(doc?.fields?.revision, 0)
-      const serverClientHash = doc?.fields?.clientHash?.stringValue ?? ''
-      const ambiguous = this.lastAmbiguousWriteByUserId.get(uid)
-      if (ambiguous && serverRevision === ambiguous.nextRevision && serverClientHash === ambiguous.contentHash) {
-        this.lastAmbiguousWriteByUserId.delete(uid)
-        this.setCachedRevision(uid, serverRevision)
-        if (attempt < 1) {
-          return this.executeCheckpoint({ ...input, expectedRevision: serverRevision }, attempt + 1)
-        }
-      }
-      if (serverRevision !== expectedRevision || expectedRevision === 0) {
-        this.lastAmbiguousWriteByUserId.delete(uid)
-        if (input.expectedRevision === undefined) this.casQuarantinedEpochByUserId.set(uid, epoch)
-        return { ok: false, reason: 'cas_revision_mismatch', serverRevision }
-      }
-      return { ok: false, reason: 'rule_validation_rejected', serverRevision }
+      if (!this.ownsSession(uid, epoch)) return { ok: false, reason: 'unauthenticated_or_offline' }
+      return this.resolveVerifiedRevision(doc, uid, epoch, expectedRevision, input, attempt)
     } catch {
       if (status === 409 || status === 412) return { ok: false, reason: 'cas_revision_mismatch' }
       return { ok: false, reason: 'cloud_network_error' }
     }
+  }
+
+  private async resolveVerifiedRevision(
+    doc: FirestoreDocumentResponse | null,
+    uid: string,
+    epoch: number,
+    expectedRevision: number,
+    input: CloudSaveCheckpointInput,
+    attempt: number,
+  ): Promise<CloudSaveCheckpointResult> {
+    const serverRevision = parseFirestoreInt(doc?.fields?.revision, 0)
+    const serverClientHash = doc?.fields?.clientHash?.stringValue ?? ''
+    const ambiguous = this.lastAmbiguousWriteByUserId.get(uid)
+    if (ambiguous?.epoch === epoch && serverRevision === ambiguous.nextRevision && serverClientHash === ambiguous.contentHash) {
+      this.lastAmbiguousWriteByUserId.delete(uid)
+      this.setCachedRevision(uid, serverRevision)
+      if (attempt < 1) {
+        const retry = { ...input, expectedRevision: serverRevision }
+        return input.keepalive ? this.executeKeepaliveCheckpoint(retry, attempt + 1) : this.executeCheckpoint(retry, attempt + 1)
+      }
+    }
+    if (serverRevision !== expectedRevision || expectedRevision === 0) {
+      this.lastAmbiguousWriteByUserId.delete(uid)
+      if (input.expectedRevision === undefined) this.casQuarantinedEpochByUserId.set(uid, epoch)
+      return { ok: false, reason: 'cas_revision_mismatch', serverRevision }
+    }
+    return { ok: false, reason: 'rule_validation_rejected', serverRevision }
   }
 
   private isUnchangedSinceLastSync(input: {
@@ -486,11 +494,6 @@ export class FirebaseCloudSaveService {
   private async executeCheckpoint(
     input: CloudSaveCheckpointInput,
     attempt: number,
-    inFlightMeta?: {
-      readonly contentHash: string
-      readonly abortController: AbortController | null
-      networkDispatched: boolean
-    },
   ): Promise<CloudSaveCheckpointResult> {
     const earlyUid = readFirebaseSession()?.uid
     const earlyEpoch = getFirebaseSessionEpoch()
@@ -498,7 +501,7 @@ export class FirebaseCloudSaveService {
       return { ok: false, reason: 'cas_revision_mismatch' }
     }
     const ctx = await this.resolveCloudAuthContext()
-    if (!ctx) return { ok: false, reason: 'unauthenticated_or_offline' }
+    if (!ctx || ctx.session.uid !== earlyUid || !this.ownsSession(ctx.session.uid, earlyEpoch)) return { ok: false, reason: 'unauthenticated_or_offline' }
     const uid = ctx.session.uid
     const epoch = getFirebaseSessionEpoch()
     if (input.expectedRevision === undefined && this.isQuarantinedInEpoch(uid, epoch)) {
@@ -519,10 +522,6 @@ export class FirebaseCloudSaveService {
     if (!patch) return { ok: false, reason: 'payload_too_large' }
     const { patchUrl, requestBody, nextRevision } = patch
 
-    if (inFlightMeta?.abortController?.signal.aborted) {
-      return { ok: true, skipped: true, revision: expectedRevision }
-    }
-    if (inFlightMeta) inFlightMeta.networkDispatched = true
     let response: Response
     try {
       response = await this.sendFirestoreRequest(
@@ -532,15 +531,13 @@ export class FirebaseCloudSaveService {
         ctx.idToken,
       )
     } catch {
-      if (inFlightMeta?.abortController?.signal.aborted) {
-        return { ok: true, skipped: true, revision: expectedRevision }
-      }
       if (getFirebaseSessionEpoch() === epoch) {
-        this.lastAmbiguousWriteByUserId.set(uid, { expectedRevision, nextRevision, contentHash })
+        this.lastAmbiguousWriteByUserId.set(uid, { epoch, expectedRevision, nextRevision, contentHash })
       }
       return { ok: false, reason: 'cloud_network_error' }
     }
 
+    if (!this.ownsSession(uid, epoch)) return { ok: false, reason: 'unauthenticated_or_offline' }
     if (response.status === 409 || response.status === 412 || response.status === 403) {
       return this.handleConflictOrPermission(ctx, epoch, expectedRevision, response.status, input, attempt)
     }

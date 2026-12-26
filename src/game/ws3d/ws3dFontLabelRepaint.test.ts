@@ -235,4 +235,45 @@ describe('WS3D Canvas2D PC Paper Serif font, maxTextW clamping, NFC, and documen
     layer.dispose()
     cache.disposeAll()
   })
+
+  it('hides hero overhead name labelMesh in solo mode by default and displays it only when online mode is active', () => {
+    installMockCanvas2d()
+    const cache = new Ws3dAssetCache()
+    const layer = new Ws3dActorLayer(cache, (k) => k)
+
+    const hero = makeActor({ displayName: 'Hiep Khach Solo' })
+    const enemy = makeActor({ id: 'e1', kind: 'enemy', displayName: 'Son Tac' })
+    layer.setNpcPlacements([
+      {
+        npcId: 'npc_gate',
+        nameKey: 'Chuong Quay',
+        dialogKey: 'npc.dialog.merchant',
+        role: 'merchant',
+        position: { x: 420, y: 420 },
+        interactRadiusPx: 90,
+      },
+    ])
+
+    // Default solo mode -> hero overhead name is hidden, while NPC label remains visible:
+    expect(layer.isHeroOverheadLabelEnabled()).toBe(false)
+    layer.update(hero, [enemy], 0.1, 0, false, 1 / 60)
+    const heroGroup = layer.root.children.find((c) => c.type === 'Group')!
+    const heroLabelMesh = heroGroup.children.find((c) => c.renderOrder === 30)!
+    expect(heroLabelMesh.visible).toBe(false)
+
+    // Switching to online mode -> hero overhead name becomes visible:
+    layer.setShowHeroOverheadLabel(true)
+    expect(layer.isHeroOverheadLabelEnabled()).toBe(true)
+    layer.update(hero, [enemy], 0.2, 0, false, 1 / 60)
+    expect(heroLabelMesh.visible).toBe(true)
+
+    // Returning to solo mode -> hero overhead name hides immediately:
+    layer.setShowHeroOverheadLabel(false)
+    expect(heroLabelMesh.visible).toBe(false)
+    layer.update(hero, [enemy], 0.3, 0, false, 1 / 60)
+    expect(heroLabelMesh.visible).toBe(false)
+
+    layer.dispose()
+    cache.disposeAll()
+  })
 })

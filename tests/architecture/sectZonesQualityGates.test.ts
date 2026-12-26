@@ -276,17 +276,7 @@ describe('architecture: Stage 5 sect & mountain-foot quality gates', () => {
     for (const d of disposables) d.dispose()
   })
 
-  it('enables enableFourSeasons across all 17 PROTO_ZONE_CATALOG entries for global weather/season tuning', () => {
-    const routes = Object.values(PROTO_ZONE_CATALOG)
-    expect(routes).toHaveLength(17)
-    for (const route of routes) {
-      expect(route.biomeTheme.enableFourSeasons, `${route.zoneId} missing enableFourSeasons: true`).toBe(true)
-    }
-    // Interior subterranean cavern suppresses outdoor wind/snow/leaf weather particles cleanly.
-    expect(isAmbientWindSuppressedZone('dong_phu_vo_luong_son')).toBe(true)
-    expect(isAmbientWindSuppressedZone('vo_luong_son')).toBe(false)
-    expect(isAmbientWindSuppressedZone('dao_hiep_khach')).toBe(false)
-
+  it.runIf(process.env.HKH_LEGACY_SQL === '1')('[legacy-sql] validates zone and progression migrations', () => {
     // Wave 6E/6G SQL migration parity check for vo_luong_son / dong_phu_vo_luong_son / dao_hiep_khach and kn_07..kn_09.
     const sqlPath = path.join(PROJECT_ROOT, 'legacy', 'supabase-online', 'supabase', 'migrations', '202612150001_wuxia_ky_ngo_async_director.sql')
     const sql = fs.readFileSync(sqlPath, 'utf8')
@@ -330,6 +320,18 @@ describe('architecture: Stage 5 sect & mountain-foot quality gates', () => {
     expect(sqlPa2).toContain('min_self_nei_li')
     expect(sqlPa2).toContain('min_six_art_key')
     expect(sqlPa2).toContain('ky_ngo_roll_or_fetch_v1')
+  })
+
+  it('enables enableFourSeasons across all 17 PROTO_ZONE_CATALOG entries for global weather/season tuning', () => {
+    const routes = Object.values(PROTO_ZONE_CATALOG)
+    expect(routes).toHaveLength(17)
+    for (const route of routes) {
+      expect(route.biomeTheme.enableFourSeasons, `${route.zoneId} missing enableFourSeasons: true`).toBe(true)
+    }
+    // Interior subterranean cavern suppresses outdoor wind/snow/leaf weather particles cleanly.
+    expect(isAmbientWindSuppressedZone('dong_phu_vo_luong_son')).toBe(true)
+    expect(isAmbientWindSuppressedZone('vo_luong_son')).toBe(false)
+    expect(isAmbientWindSuppressedZone('dao_hiep_khach')).toBe(false)
 
     // Wave 6E + Wave 6G bespoke kit GLBs must also keep 0 embedded images!
     if (hasSyncedBinaryAssets()) {

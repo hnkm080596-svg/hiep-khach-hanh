@@ -259,7 +259,9 @@ describe('ws3dStationChoreography & Rig2D Transitions', () => {
   })
 
   it('frames station showcase smoothly across intro/open/closing and cancels immediately on WASD or rest toggle', () => {
-    expect(STATION_SHOWCASE_SPOT_IDS.size).toBe(8)
+    expect(STATION_SHOWCASE_SPOT_IDS.size).toBe(10)
+    expect(STATION_SHOWCASE_SPOT_IDS.has('art_canh_nong')).toBe(true)
+    expect(STATION_SHOWCASE_SPOT_IDS.has('art_cau_ca')).toBe(true)
     const director = new StationShowcaseDirector()
     director.setState({ spotId: 'art_cam_nghe', phase: 'intro', progress01: 0.5 })
     expect(director.isUnthrottled60Fps()).toBe(true)

@@ -6,8 +6,9 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
-# Scratch
+# Scratch & local sandbox profile folder
 tmp-*.txt
+/Microsoft/
 
 # Dependencies & Build outputs
 node_modules

@@ -30,17 +30,14 @@ import WorldLShapeDock, { type ToolbarBadgeMap } from './WorldLShapeDock.vue'
 import WorldPlayerDefeatDock from './WorldPlayerDefeatDock.vue'
 import WorldTopLeftDock from './WorldTopLeftDock.vue'
 import { ISLAND_FISHING_HOAT_LUC_COST } from '@/data/professions/wineFishSilkCatalog'
+import { getFishingDockRemainingCooldownSec } from '@/data/world/fishingDockCatalog'
 import DuTienDaoIslandHudHost from './DuTienDaoIslandHudHost.vue'
 import IslandStationModal from './IslandStationModal.vue'
 import OverworldFishingHud from './homestead/OverworldFishingHud.vue'
+import OverworldWoodcutHud from './homestead/OverworldWoodcutHud.vue'
+import { createWorldWoodcutController } from './useWorldWoodcutController'
 import { createWorldViewportControllers } from './createWorldViewportControllers'
-import {
-  bootWorldViewportSession,
-  createWorldCloudLifecycle,
-  installUnloadSaveFlush,
-  performIncenseShrineInteraction,
-  resolveChuThienToggleToastKey,
-} from './useWorldViewportMount'
+import { bootWorldViewportSession, createWorldCloudLifecycle, installUnloadSaveFlush, performIncenseShrineInteraction, resolveChuThienToggleToastKey } from './useWorldViewportMount'
 import { useWorldVisualSettingsSync } from './useWorldVisualSettingsSync'
 import {
   computeTopBannerOffsetPx,
@@ -56,6 +53,8 @@ const isDevToolsEnabled = import.meta.env.DEV
 const Ws3dLiveTunerOverlay = import.meta.env.DEV
   ? defineAsyncComponent({ loader: () => import('./Ws3dLiveTunerOverlay.vue'), suspensible: false })
   : null
+import { notifyUiSurfaceOpenChange, playWuxiaUiCue } from '@/game/audio/WuxiaUiAudioDirector'
+import { POST_REVEAL_WARMUP_DELAY_MS } from '@/game/ws3d/ws3dZoneLoadProgress'
 import { prefetchPrimaryWorldDrawers } from './worldDrawerRegistry'
 import { resolveZoneTitleKey } from './worldZoneTitles'
 
@@ -128,9 +127,8 @@ const { m2: m2Controller, m3: m3Controller, m4: m4Controller, m5: m5Controller, 
 
 const staminaCosts = computed(() => extractStaminaCostsFromXinfa(hudStore.v3Contracts?.xinfaAndSkillBar))
 
-const isDrawerDimVisible = computed(() =>
-  Boolean(hudStore.activeM2Drawer || (hudStore.currentZoneId === DU_TIEN_DAO_ZONE_ID && hudStore.activeIslandStationSpotId)),
-)
+const hasOpenStationModal = computed(() => Boolean((hudStore.currentZoneId === DU_TIEN_DAO_ZONE_ID || controllers.homestead.activeFishingDockId.value) && hudStore.activeIslandStationSpotId))
+const isDrawerDimVisible = computed(() => Boolean(hudStore.activeM2Drawer || hasOpenStationModal.value))
 const isModalLayerActive = computed(() =>
   Boolean(hudStore.relayModalOpen || hudStore.activeNpcDialog || hudStore.offlineReport || hudStore.settingsDrawerOpen || hudStore.mountModalOpen || hudStore.escortModalOpen || hudStore.kyNgoModalOpen || hudStore.isKyNgoChallengeOpen),
 )
@@ -141,7 +139,11 @@ const isSoftNpcModalOnly = computed(() =>
 const isOverlayBlockingWorld = computed(
   () => isDrawerDimVisible.value || poolPopoverOpen.value || isModalLayerActive.value || confirmReturnTitleOpen.value,
 )
-const canContinueFishing = computed(() => Number(hudStore.v3Contracts?.hudHeaderAndPools.pools?.activityEnergy ?? 0) >= ISLAND_FISHING_HOAT_LUC_COST)
+const canContinueFishing = computed(() => {
+  const hlOk = Number(hudStore.v3Contracts?.hudHeaderAndPools.pools?.activityEnergy ?? 0) >= ISLAND_FISHING_HOAT_LUC_COST
+  const shoalMap = (hudStore.v3Contracts?.sixArtsHomestead as { spiritShoalReadyAtByDockId?: Record<string, number> } | undefined)?.spiritShoalReadyAtByDockId
+  return hlOk && getFishingDockRemainingCooldownSec(shoalMap, controllers.homestead.activeFishingDockId.value, hudStore.m4NowMs) <= 0
+})
 watch(() => hudStore.simElapsedSeconds, (sec) => { toastStore.syncSimSeconds(sec) }, { immediate: true })
 watch(
   () => [props.authMode ?? 'guest', props.userId ?? null] as const,
@@ -236,18 +238,14 @@ const curtainSubtitle = computed(() =>
     : t('world.zoneTransitionLoading', { zone: curtainZoneLabel.value }),
 )
 
-watch([isOverlayBlockingWorld, () => controllers.homestead.overworldFishingOpen.value], ([blocked, fishing]) => {
-  phaserHost?.setWorldInputEnabled(!(blocked || fishing))
-  phaserHost?.setRenderThrottled?.(blocked)
-  if (!blocked) lastInteractedNpcId.value = null
+watch(() => isDrawerDimVisible.value || isModalLayerActive.value, (open, prev) => { notifyUiSurfaceOpenChange(Boolean(prev), open) })
+let drawerPrefetchTimer: ReturnType<typeof setTimeout> | null = null
+watch(() => hudStore.phaserReady, (ready) => {
+  if (!ready) return
+  if (drawerPrefetchTimer !== null) clearTimeout(drawerPrefetchTimer)
+  drawerPrefetchTimer = setTimeout(() => { drawerPrefetchTimer = null; if (!disposed) prefetchPrimaryWorldDrawers() }, POST_REVEAL_WARMUP_DELAY_MS)
 })
-watch(() => hudStore.phaserReady, (ready) => { if (ready) prefetchPrimaryWorldDrawers() })
-
-const visualSync = useWorldVisualSettingsSync({
-  authSettings,
-  hudStore,
-  getPhaserHost: () => phaserHost,
-})
+const visualSync = useWorldVisualSettingsSync({ authSettings, hudStore, getPhaserHost: () => phaserHost })
 
 watch(
   [() => hudStore.activeNpcDialog?.npcId ?? null, () => hudStore.activeM2Drawer, lastInteractedNpcId],
@@ -297,10 +295,11 @@ function handleHomesteadOrChuThienAction(action: Parameters<typeof controllers.h
 }
 function handleToggleAutoCombat(): void { dispatchWorldCommand({ kind: 'toggle_auto_combat', enabled: !hudStore.autoCombatEnabled }) }
 function handleToggleAutoAttack(): void { dispatchWorldCommand({ kind: 'toggle_auto_attack', enabled: !hudStore.autoAttackEnabled }) }
-function handleToggleMount(): void { if ((hudStore.equipment?.mountState?.tier ?? 0) < 1) return; mountRideEnabled.value = !mountRideEnabled.value; phaserHost?.setHeroMountToggleEnabled?.(mountRideEnabled.value); dispatchWorldCommand({ kind: 'set_mount_ride', enabled: mountRideEnabled.value }) }
+function handleToggleMount(): void { if ((hudStore.equipment?.mountState?.tier ?? 0) < 1) return; mountRideEnabled.value = !mountRideEnabled.value; playWuxiaUiCue({ id: 'ui_mount_saddle', volume: 0.52 }); phaserHost?.setHeroMountToggleEnabled?.(mountRideEnabled.value); dispatchWorldCommand({ kind: 'set_mount_ride', enabled: mountRideEnabled.value }) }
 function handleUseQuickConsumable(itemId: string): void {
   const res = controllers.handleV3Action({ kind: 'six_arts_homestead_v3.consume_food_wine', itemId })
-  if (!res.ok && res.reason && res.reason !== IN_COMBAT_LOCK_REASON && res.reason !== 'locked_in_combat') {
+  if (res.ok) playWuxiaUiCue({ id: 'ui_consume_elixir', volume: 0.54 })
+  else if (res.reason && res.reason !== IN_COMBAT_LOCK_REASON && res.reason !== 'locked_in_combat') {
     const errKey = `homestead.errors.${res.reason}`
     if (te(errKey)) toastStore.pushToast({ key: errKey, tone: 'warning' })
   }
@@ -325,28 +324,20 @@ watch(() => hudStore.equipment, (eq) => {
 })
 watch(() => hudStore.equipment?.mountState?.tier ?? 0, (next, prev) => { if ((prev ?? 0) < 1 && next >= 1) { mountRideEnabled.value = true; phaserHost?.setHeroMountToggleEnabled?.(true) } })
 function handleRespawn(): void { transitionDirector.triggerDefeatRespawn(DU_TIEN_DAO_ZONE_ID) }
+const woodcutController = createWorldWoodcutController({ hudStore, getCoordinator: () => coordinator, getPhaserHost: () => phaserHost, dispatchWorldCommand, onAfterMutation: syncAllProjections, pushToast: (key, tone) => toastStore.pushToast({ key, tone }), translate: (key) => t(key) })
+watch([isOverlayBlockingWorld, () => controllers.homestead.overworldFishingOpen.value, () => Boolean(woodcutController.activeTree.value)], ([blocked, fishing, chopping]) => {
+  phaserHost?.setWorldInputEnabled(!(blocked || fishing || chopping))
+  phaserHost?.setRenderThrottled?.(blocked)
+  if (!blocked) lastInteractedNpcId.value = null
+})
 const {
   handleClickResourceNode, handleCycleTarget, handleClearTarget,
   handleConvertPool, handleContextInteract, handleGuidingWindPulse, handleGlobalKeydown,
 } = createWorldViewportInputHandlers({
-  hudStore,
-  toastStore,
-  dockCollapsed,
-  poolPopoverOpen,
-  confirmReturnTitleOpen,
-  poolFeedbackKey,
-  poolFeedbackTone,
-  getCoordinator: () => coordinator,
-  getPhaserHost: () => phaserHost,
-  dispatchWorldCommand,
-  syncAllProjections,
-  handleToggleDrawer,
-  handleWorldNpcClick,
-  handleRelayClick: m3Controller.handleRelayClick,
-  handlePortalTrigger: m3Controller.handlePortalTrigger,
-  handleIslandSpotClick: controllers.homestead.handleWorldSpotClick,
-  handleEncounterSpotClick: handleEncounterSpotInteract,
-  handleIncenseShrineClick,
+  hudStore, toastStore, dockCollapsed, poolPopoverOpen, confirmReturnTitleOpen, poolFeedbackKey, poolFeedbackTone,
+  getCoordinator: () => coordinator, getPhaserHost: () => phaserHost, dispatchWorldCommand, syncAllProjections, handleToggleDrawer, handleWorldNpcClick,
+  handleRelayClick: m3Controller.handleRelayClick, handlePortalTrigger: m3Controller.handlePortalTrigger, handleIslandSpotClick: controllers.homestead.handleWorldSpotClick,
+  handleEncounterSpotClick: handleEncounterSpotInteract, handleIncenseShrineClick, handleFishingDockClick: controllers.homestead.handleFishingDockClick, tryChopNearestTree: () => woodcutController.tryChopNearestTree(),
   openRelayModal: m3Controller.openRelayModal,
   openBoatMapModal: m3Controller.openBoatMapModal,
   selectGuidingTarget: controllers.selectGuidingTarget, pulseGuidingWind: controllers.pulseGuidingWind,
@@ -388,10 +379,12 @@ function handleCanvasBackgroundClick(): void {
 function evaluateMerchantPrice(entryId: string, baseSilver: number): number { return coordinator?.resolveMerchantUnitCost(entryId, baseSilver).finalPrice ?? baseSilver }
 
 watch([() => hudStore.activeIslandStationSpotId, () => hudStore.activeM2Drawer], () => controllers.homestead.syncStationOverlayClosed?.())
-watch(() => hudStore.currentZoneId, (zoneId) => {
+watch(() => hudStore.currentZoneId, (zoneId, prevZoneId) => {
   if (zoneId !== DU_TIEN_DAO_ZONE_ID) controllers.homestead.cancelStationShowcase?.()
-  if (zoneId !== DU_TIEN_DAO_ZONE_ID && hudStore.activeIslandStationSpotId) hudStore.setActiveIslandStationSpotId(null)
-  if (zoneId !== DU_TIEN_DAO_ZONE_ID && controllers.homestead.overworldFishingOpen.value) { controllers.homestead.closeOverworldFishing(); phaserHost?.setOverworldFishingState?.(null) }
+  if (prevZoneId && zoneId !== prevZoneId) {
+    if (hudStore.activeIslandStationSpotId) hudStore.setActiveIslandStationSpotId(null); woodcutController.closeWoodcutHud()
+    if (controllers.homestead.overworldFishingOpen.value) { controllers.homestead.closeOverworldFishing(); phaserHost?.setOverworldFishingState?.(null) }
+  }
 })
 
 let lastLoggedTravelToast: string | null = null
@@ -408,7 +401,7 @@ watch(() => hudStore.playerAlive, (alive) => {
   if (alive) return
   hudStore.setActiveM2Drawer(null); hudStore.setActiveIslandStationSpotId(null); hudStore.setRelayModalOpen(false)
   hudStore.setMountModalOpen(false); hudStore.setEscortModalOpen(false); hudStore.setActiveNpcDialog(null)
-  hudStore.setSettingsDrawerOpen(false); poolPopoverOpen.value = false
+  hudStore.setSettingsDrawerOpen(false); poolPopoverOpen.value = false; woodcutController.closeWoodcutHud()
   if (controllers.homestead.overworldFishingOpen.value) { controllers.homestead.closeOverworldFishing(); phaserHost?.setOverworldFishingState?.(null) }
 })
 
@@ -418,13 +411,13 @@ onMounted(async () => {
     hostEl: canvasContainer.value, userId: props.userId, authMode: props.authMode, initialCreation: props.initialCreation, skipInitialCloudReconcile: props.skipInitialCloudReconcile,
     hudStore, authPrefs: { ...authSettings.$state, musicVolume: authSettings.effectiveMusicVolume }, controllers, isOverlayBlockingWorld: () => isOverlayBlockingWorld.value, isDisposed: () => disposed,
     translate: (key) => t(key), onCreationApplied: () => emit('creationApplied'), onClickNpc: handleWorldNpcClick, onClickResourceNode: handleClickResourceNode,
-    onClickEncounterSpot: handleEncounterSpotInteract, onClickIncenseShrine: handleIncenseShrineClick, onContextInteract: handleContextInteract, onGuidingWindPulse: handleGuidingWindPulse,
+    onClickEncounterSpot: handleEncounterSpotInteract, onClickIncenseShrine: handleIncenseShrineClick, onClickChoppableTree: (id) => { woodcutController.handleTreeClick(id) }, onContextInteract: handleContextInteract, onGuidingWindPulse: handleGuidingWindPulse,
     onToggleAutoCombat: handleToggleAutoCombat, onToggleMount: handleToggleMount, onCycleTarget: handleCycleTarget, onCommandRejected: (reason, cmd) => handleCombatGuardRejection(reason, cmd),
     onCoordinatorReady: (activeCoordinator) => { coordinator = activeCoordinator },
     onInitialCloudCasConflict: cloudLifecycle.triggerCasQuarantine,
     onCloudBootUnavailable: () => { if (!disposed) emit('cloudUnavailable') },
     onPhaserHostReady: (mountedHost) => { phaserHost = mountedHost; mountedHost.setHeroMountToggleEnabled?.(mountRideEnabled.value); visualSync.syncAllToHost(); if (coordinator) latestSnapshot.value = coordinator.getSnapshot() },
-    onSnapshotProjected: (snap) => { latestSnapshot.value = snap },
+    onSnapshotProjected: (snap) => { latestSnapshot.value = snap; woodcutController.stepPendingWoodcutArrival() },
   })
   phaserHost = session.mounted
   if (disposed || !session.mounted) return
@@ -439,6 +432,7 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleWorldKeydown)
   if (cloudAutosaveTimer !== null && typeof window !== 'undefined') { window.clearInterval(cloudAutosaveTimer); cloudAutosaveTimer = null }
+  if (drawerPrefetchTimer !== null) { clearTimeout(drawerPrefetchTimer); drawerPrefetchTimer = null }
   uninstallUnloadFlush?.(); uninstallUnloadFlush = null; disposed = true; controllers.kyNgo.dispose(); transitionDirector.dispose(); phaserHost?.destroy(); phaserHost = null; coordinator = null
   hudStore.setSettingsDrawerOpen(false); hudStore.setPhaserReady(false); hudStore.setZoneTransition(false, null)
 })
@@ -467,6 +461,8 @@ onBeforeUnmount(() => {
         :phase="transitionDirector.curtainPhase.value" :phase-started-at-ms="transitionDirector.curtainPhaseStartedAtMs.value"
         :phase-duration-ms="transitionDirector.curtainPhaseDurationMs.value" :transition-key="transitionDirector.curtainKey.value"
         :zone-name="curtainZoneLabel" :subtitle="curtainSubtitle"
+        :source-scene="transitionDirector.sourceScene.value" :dest-scene="transitionDirector.destScene.value"
+        @audio-openness="transitionDirector.handleCurtainAudioOpenness" @gpu-sweep="transitionDirector.handleCurtainGpuSweep"
       />
 
       <!-- Full-viewport transparent click-catcher behind Layer 1 HUD when Tra Dao popover is open -->
@@ -477,7 +473,7 @@ onBeforeUnmount(() => {
       />
 
       <!-- Layer 1: Full-viewport proportionally scaled HUD overlay pinning 4 corners to real screen edges -->
-      <SceneDesignCanvas overlay fill-viewport :z-index="20" :respect-user-scale="true">
+      <SceneDesignCanvas v-show="!transitionDirector.curtainActive.value" overlay fill-viewport :z-index="20" :respect-user-scale="true">
         <!-- Zone 1: Top-Left Minimap + Mini Control Bar + Collapsible Advisor -->
         <WorldTopLeftDock
           v-if="activeZoneDef"
@@ -498,14 +494,11 @@ onBeforeUnmount(() => {
 
         <!-- Zone 2: Top-Right Row 1 Currency & Pool Ribbon Only -->
         <WorldHudHeader
-          :active-realm-id="hudStore.activeRealmId"
-          :active-sect-id="hudStore.activeSectId"
+          :active-realm-id="hudStore.activeRealmId" :active-sect-id="hudStore.activeSectId"
           :equipped-title-id="hudStore.m5Snapshot?.wuxiaContent.equippedTitleId ?? null"
           :silver="hudStore.equipment?.silver ?? 0" :insight-pool="hudStore.insightPool" :combat-exp="hudStore.projectedCombatExp"
-          :v3-contracts="hudStore.v3Contracts"
-          :pool-feedback-key="poolFeedbackKey"
-          :pool-feedback-tone="poolFeedbackTone"
-          :pool-popover-open="poolPopoverOpen"
+          :v3-contracts="hudStore.v3Contracts" :pool-feedback-key="poolFeedbackKey"
+          :pool-feedback-tone="poolFeedbackTone" :pool-popover-open="poolPopoverOpen"
           @open-character="handleToggleDrawer('progression')"
           @convert-pool="handleConvertPool"
           @popover-open-change="poolPopoverOpen = $event"
@@ -575,16 +568,17 @@ onBeforeUnmount(() => {
 
       <!-- Full-viewport letterbox dim between Layer 1 HUD and Layer 1.5 Drawers -->
       <div
-        v-if="isDrawerDimVisible"
+        v-if="isDrawerDimVisible && !transitionDirector.curtainActive.value"
         class="wuxia-letterbox-dim wuxia-letterbox-dim--drawer"
         data-testid="world-drawer-letterbox-dim"
         @click="handleDismissDrawerDim"
       />
 
       <!-- Layer 1.5: Proportional M2 Drawers & Island Station Modal cleanly above HUD -->
-      <SceneDesignCanvas overlay fill-viewport :z-index="30" :respect-user-scale="true" :publish-frame="false">
-        <IslandStationModal v-if="hudStore.currentZoneId === DU_TIEN_DAO_ZONE_ID && hudStore.activeIslandStationSpotId" :spot-id="hudStore.activeIslandStationSpotId" :v3-contracts="hudStore.v3Contracts" :equipment="hudStore.equipment" :now-ms="hudStore.m4NowMs" :status-key="hudStore.homesteadStatusKey" :last-garden-rewards="controllers.homestead.lastGardenRewards.value" :last-mining-rewards="controllers.homestead.lastMiningRewards.value" @close="hudStore.setActiveIslandStationSpotId(null); hudStore.setHomesteadStatusKey(null)" @open-heart-methods="hudStore.setActiveIslandStationSpotId(null); hudStore.setHomesteadStatusKey(null); handleToggleDrawer('heart_methods')" @action="controllers.homestead.handleHomesteadAction" />
-        <OverworldFishingHud v-if="hudStore.currentZoneId === DU_TIEN_DAO_ZONE_ID && controllers.homestead.overworldFishingOpen.value" :can-continue="canContinueFishing" :last-catch="controllers.homestead.lastFishingCatch.value" @visual-update="(st) => phaserHost?.setOverworldFishingState?.(st)" @complete="({ grade }) => controllers.homestead.handleHomesteadAction({ kind: 'catch_island_fish', minigameGrade: grade })" @close="controllers.homestead.closeOverworldFishing(); phaserHost?.setOverworldFishingState?.(null)" />
+      <SceneDesignCanvas v-show="!transitionDirector.curtainActive.value" overlay fill-viewport :z-index="30" :respect-user-scale="true" :publish-frame="false">
+        <IslandStationModal v-if="hasOpenStationModal && hudStore.activeIslandStationSpotId" :spot-id="hudStore.activeIslandStationSpotId" :v3-contracts="hudStore.v3Contracts" :equipment="hudStore.equipment" :now-ms="hudStore.m4NowMs" :status-key="hudStore.homesteadStatusKey" :last-garden-rewards="controllers.homestead.lastGardenRewards.value" :last-mining-rewards="controllers.homestead.lastMiningRewards.value" :last-farm-rewards="controllers.homestead.lastFarmRewards.value" :active-fishing-dock-id="controllers.homestead.activeFishingDockId.value" @close="hudStore.setActiveIslandStationSpotId(null); hudStore.setHomesteadStatusKey(null)" @open-heart-methods="hudStore.setActiveIslandStationSpotId(null); hudStore.setHomesteadStatusKey(null); handleToggleDrawer('heart_methods')" @action="controllers.homestead.handleHomesteadAction" />
+        <OverworldFishingHud v-if="controllers.homestead.overworldFishingOpen.value" :auto-start="false" :can-continue="canContinueFishing" :last-catch="controllers.homestead.lastFishingCatch.value" :dock-id="controllers.homestead.activeFishingDockId.value" :equipment="hudStore.equipment" @visual-update="(st) => phaserHost?.setOverworldFishingState?.(st)" @complete="({ grade }) => controllers.homestead.handleHomesteadAction({ kind: 'catch_island_fish', minigameGrade: grade })" @eat-fish="(fishId) => controllers.homestead.handleHomesteadAction({ kind: 'consume_food_wine', itemId: fishId })" @sell-fish="(fishId) => controllers.homestead.handleHomesteadAction({ kind: 'sell_island_fish', fishId })" @close="controllers.homestead.closeOverworldFishing(); phaserHost?.setOverworldFishingState?.(null)" />
+        <OverworldWoodcutHud v-if="woodcutController.activeTree.value" :tree-id="woodcutController.activeTree.value.treeId" :tree-core-x="woodcutController.activeTree.value.coreX" :tree-core-y="woodcutController.activeTree.value.coreY" :can-chop-next="woodcutController.canChopNext.value" :last-chopped-qty="woodcutController.lastChoppedQty.value" :session-collected-qty="woodcutController.sessionCollectedQty.value" @visual-update="woodcutController.handleVisualUpdate" @complete="woodcutController.completeTreeChop" @chop-next="woodcutController.chopNextNearbyTree" @cancel="woodcutController.closeWoodcutHud" @close="woodcutController.closeWoodcutHud" />
         <KeepAlive :max="1">
           <WorldM2DrawerHost
             v-if="hudStore.activeM2Drawer && hudStore.progression && hudStore.equipment"
@@ -604,7 +598,7 @@ onBeforeUnmount(() => {
 
       <!-- Full-viewport letterbox dim behind Layer 2 blocking modals -->
       <div
-        v-if="isModalLayerActive && !hudStore.kyNgoKneelRitual"
+        v-if="isModalLayerActive && !hudStore.kyNgoKneelRitual && !transitionDirector.curtainActive.value"
         class="wuxia-letterbox-dim wuxia-letterbox-dim--modal"
         :class="{ 'is-soft': isSoftNpcModalOnly }"
         data-testid="world-modal-letterbox-dim"
@@ -612,7 +606,7 @@ onBeforeUnmount(() => {
       />
 
       <!-- Layer 2: Proportional blocking modals above HUD & Drawers -->
-      <SceneDesignCanvas overlay fill-viewport :z-index="40" :respect-user-scale="true" :publish-frame="false">
+      <SceneDesignCanvas v-show="!transitionDirector.curtainActive.value" overlay fill-viewport :z-index="40" :respect-user-scale="true" :publish-frame="false">
         <WorldM3Overlays
           :relay-modal-open="hudStore.relayModalOpen" :travel-modal-mode="hudStore.travelModalMode"
           :travel-zones="hudStore.travelZones" :mount-modal-open="hudStore.mountModalOpen"
@@ -625,7 +619,7 @@ onBeforeUnmount(() => {
           :active-npc-dialog="hudStore.activeNpcDialog" :travel-toast-key="hudStore.travelToastKey"
           :escort-modal-open="hudStore.escortModalOpen" :active-escort="hudStore.activeEscortConvoy" :impart-heart-method-scroll="m3Controller.impartNpcScroll"
           @travel-relay="m3Controller.fastTravelRelay" @teleport-zone="m3Controller.teleportViaBoat"
-          @close-mount-modal="hudStore.setMountModalOpen(false)" @upgrade-mount="m2Controller.dispatchPanelAction({ kind: 'upgrade_mount' })"
+          @close-mount-modal="hudStore.setMountModalOpen(false)" @upgrade-mount="m2Controller.dispatchPanelAction({ kind: 'upgrade_mount' })" @select-mount="(mountId: string) => m2Controller.dispatchPanelAction({ kind: 'select_mount', mountId })"
           @close-escort-modal="hudStore.setEscortModalOpen(false)"
           @start-escort="m6Controller.startEscortConvoy" @abandon-escort="m6Controller.abandonEscortConvoy"
           @close-relays="hudStore.setRelayModalOpen(false)" @close-npc-dialog="hudStore.setActiveNpcDialog(null)"
@@ -642,7 +636,7 @@ onBeforeUnmount(() => {
           :season-mode="authSettings.seasonMode" :time-of-day-mode="authSettings.timeOfDayMode"
           :weather-mode="authSettings.weatherMode" :dof-enabled="authSettings.dofEnabled"
           :overrides="visualSync.liveTunerOverrides.value" :current-zone-id="hudStore.currentZoneId" :travel-zones="hudStore.travelZones"
-          @close="visualSync.closeLiveTuner()" @reset="visualSync.resetLiveTuner()" @teleport-zone="m3Controller.teleportToZone"
+          @close="visualSync.closeLiveTuner()" @reset="visualSync.resetLiveTuner()" @teleport-zone="(z: string) => { visualSync.closeLiveTuner(); m3Controller.teleportToZone(z) }"
           @update:quality-profile="authSettings.setQualityProfile" @update:season-mode="authSettings.setSeasonMode"
           @update:time-of-day-mode="authSettings.setTimeOfDayMode" @update:weather-mode="authSettings.setWeatherMode"
           @update:dof-enabled="authSettings.setDofEnabled" @update:overrides="visualSync.updateLiveTunerOverrides"

@@ -19,7 +19,7 @@ import {
   isHeroSheetCombatActionClip, isHeroSheetSpinClip,
   resolveHeroMortalSheetClip, type HeroSheetClipResolution, type resolveLegacyHeroActorParams,
 } from './ws3dHeroSheetResolver'
-import { resolveMountTierCoatVisual } from './ws3dMountCoatVisuals'
+import { resolveHeroMountVisualConfig } from './ws3dMountCoatVisuals'
 import type { HeroDissolveFrameState } from './ws3dPlayerDissolve'
 import type { Rig2dSheetStepInput } from './ws3dRig2dSheetRenderer'
 import { getKyNgoKneelRitualAnchor } from './ws3dKyNgoRitualHelper'
@@ -118,14 +118,18 @@ export function resolveHeroSheetMotionFlags(input: {
   readonly res: HeroSheetClipResolution
   readonly leapCompleted: boolean
   readonly leapActive: boolean
-}): { readonly sheetClipName: string; readonly suppressBakedJumpLift: boolean; readonly isReverse: boolean; readonly coatHex: number; readonly coatStrength: number } {
+}): { readonly sheetClipName: string; readonly suppressBakedJumpLift: boolean; readonly isReverse: boolean; readonly coatHex: number; readonly coatStrength: number; readonly beastSpeciesId: string | null } {
   const { player, res, leapCompleted, leapActive } = input
   const sheetClipName = res.clipName === 'khinh_cong_leap' && leapCompleted ? 'jump_land' : res.clipName
   const suppressBakedJumpLift = (player.airborneHeightM ?? 0) > 0.01 || res.clipName === 'khinh_cong_descend' ||
     (res.clipName === 'khinh_cong_leap' && (leapActive || leapCompleted))
   const isReverse = Boolean(player.isBackpedaling) && (sheetClipName === 'walk' || sheetClipName === 'run')
-  const coat = res.isMounted ? resolveMountTierCoatVisual(player.mountTier) : null
-  return { sheetClipName, suppressBakedJumpLift, isReverse, coatHex: coat?.coatHex ?? 0xffffff, coatStrength: coat?.coatStrength ?? 0 }
+  const mountVis = res.isMounted ? resolveHeroMountVisualConfig(player.mountTier, player.mountId) : null
+  return {
+    sheetClipName, suppressBakedJumpLift, isReverse,
+    coatHex: mountVis?.coatHex ?? 0xffffff, coatStrength: mountVis?.coatStrength ?? 0,
+    beastSpeciesId: mountVis?.beastSpeciesId ?? null,
+  }
 }
 
 export function buildHeroSheetStepInput(input: {
@@ -155,6 +159,7 @@ export function buildHeroSheetStepInput(input: {
     ...(flags.suppressBakedJumpLift ? { suppressBakedJumpLift: true } : {}),
     ...(flags.isReverse ? { reversePlayback: true } : {}),
     ...(flags.coatStrength > 0 ? { overlayCoatTintHex: flags.coatHex, overlayCoatTintStrength: flags.coatStrength } : {}),
+    ...(flags.beastSpeciesId ? { mountOverlaySpeciesId: flags.beastSpeciesId } : {}),
     ...input.actionTiming,
   }
 }
@@ -335,12 +340,11 @@ function computeHeroRestRingRampStep(input: {
       : 1
   let nextRamp = input.currentRamp01 + (targetRamp - input.currentRamp01) * step
   if (nextRamp < 0.008 && targetRamp === 0) nextRamp = 0
-  const restVis = input.heroVisible && nextRamp > 0.008
-  input.heroRestRing.visible = restVis
-  input.heroRestRing.matrixAutoUpdate = restVis
-  input.heroRestRing.matrixWorldAutoUpdate = restVis
-  const ringScale = input.hasHeartMethodAura ? 0.52 : 1
-  input.heroRestMat.opacity = restVis ? (0.40 + 0.08 * Math.sin(input.elapsedSec * 3.2)) * nextRamp * ringScale : 0
+  // Meditation foot circle disabled per art direction; ramp01 drives ambient qi motes only.
+  input.heroRestRing.visible = false
+  input.heroRestRing.matrixAutoUpdate = false
+  input.heroRestRing.matrixWorldAutoUpdate = false
+  input.heroRestMat.opacity = 0
   return nextRamp
 }
 
@@ -369,6 +373,7 @@ export function syncHeroPostRigEffects(input: {
   readonly meditationParticles?: Ws3dHeroMeditationParticles
   readonly hero: ActorVisualBinding
   readonly heroLoadedPackRef: { packId: string }
+  readonly showHeroOverheadLabel?: boolean
 }): number {
   const { player, heroVisible, rig2dActive, heroUsesSheet } = input
   input.floatingSwordHalo.update({ dtSec: input.dtSec, active: heroVisible && player.alive && player.stanceVisualMode === 'floating_back_swords', swordCount: player.floatingSwordCount, heroYawRad: input.heroYawRad })
@@ -404,7 +409,7 @@ export function syncHeroPostRigEffects(input: {
     input.hero.lastLabelSig = labelSig
     paintPlayerLabel(input.hero.labelCanvas, input.hero.labelTex, player)
   }
-  input.hero.labelMesh.visible = heroVisible
+  input.hero.labelMesh.visible = heroVisible && Boolean(input.showHeroOverheadLabel)
   input.heroLoadedPackRef.packId = input.hero.loadedPackId ?? input.packId
   return nextRamp
 }

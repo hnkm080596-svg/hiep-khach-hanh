@@ -3,6 +3,7 @@
 // and boat/relay departure qi swirl (toneMapped: false, AdditiveBlending, zero external textures).
 
 import * as THREE from 'three'
+import { Ws3dPeerSpiritButterflyController, type Ws3dPeerButterflySyncEntry } from './ws3dPeerSpiritButterflyVfx'
 import { HERO_DISSOLVE_PALETTE, HERO_DISSOLVE_TIMINGS } from './ws3dPlayerDissolve'
 import {
   buildMoteDescriptors,
@@ -121,11 +122,12 @@ export class Ws3dTravelRespawnVfxController {
   private scanRingHeightM = 0
   private activeParticleCount = 0
   private meanParticleRadiusM = 0
+  private readonly peerButterflies = new Ws3dPeerSpiritButterflyController()
   private disposed = false
 
   constructor() {
     this.root.name = 'WS3D_TravelRespawnVfx'
-    this.root.visible = false
+    this.root.visible = this.peerButterflies.getActiveCount() > 0
     this.root.raycast = NOOP_RAYCAST
     this.discGeo = new THREE.PlaneGeometry(2, 2)
     this.discGeo.rotateX(-Math.PI / 2)
@@ -145,6 +147,7 @@ export class Ws3dTravelRespawnVfxController {
       this.streaksMesh,
       this.starsMesh,
       this.coreFlashMesh,
+      this.peerButterflies.root,
     )
   }
 
@@ -186,11 +189,20 @@ export class Ws3dTravelRespawnVfxController {
     this.root.visible = true
   }
 
+  public syncPeerButterflies(entries: readonly Ws3dPeerButterflySyncEntry[]): void {
+    if (this.disposed) return
+    this.peerButterflies.syncPeers(entries)
+    if (this.peerButterflies.getActiveCount() > 0) this.root.visible = true
+  }
+
   public update(
-    dtSec: number, heroWx: number, heroY: number, heroWz: number, _camYawRad: number,
+    dtSec: number, heroWx: number, heroY: number, heroWz: number, camYawRad: number,
     silhouetteBounds?: HeroSilhouetteBounds,
   ): void {
-    if (this.disposed || this.mode === 'idle') return
+    if (this.disposed) return
+    const peerCount = this.peerButterflies.getActiveCount()
+    if (peerCount > 0) { this.root.visible = true; this.root.position.set(heroWx, heroY, heroWz); this.peerButterflies.update(dtSec, 0, 0, 0, camYawRad) }
+    if (this.mode === 'idle') { if (this.peerButterflies.getActiveCount() === 0) this.root.visible = false; return }
     const safeDtMs = Math.max(0, Math.min(100, Number.isFinite(dtSec) ? dtSec * 1000 : 0))
     this.elapsedMs += safeDtMs
     if (this.elapsedMs >= this.durationMs) { this.deactivate(); return }
@@ -321,7 +333,7 @@ export class Ws3dTravelRespawnVfxController {
   private deactivate(): void {
     this.mode = 'idle'; this.variant = null; this.elapsedMs = 0; this.durationMs = 0
     this.scanRingHeightM = 0; this.activeParticleCount = 0; this.meanParticleRadiusM = 0
-    this.root.visible = false
+    this.root.visible = this.peerButterflies.getActiveCount() > 0
     for (const m of [this.scanRingMesh, this.groundWaveMesh, this.groundPoolMesh, this.coreFlashMesh, this.pixelMotesMesh, this.streaksMesh, this.starsMesh]) {
       m.visible = false
     }
@@ -336,15 +348,17 @@ export class Ws3dTravelRespawnVfxController {
   }
 
   public getActiveCount(): number {
-    if (this.mode === 'idle' || !this.root.visible) return 0
+    const peerCount = this.peerButterflies.getActiveCount()
+    if (this.mode === 'idle' || !this.root.visible) return peerCount
     const count = [this.scanRingMesh, this.groundWaveMesh, this.groundPoolMesh, this.coreFlashMesh, this.pixelMotesMesh, this.streaksMesh, this.starsMesh].filter((m) => m.visible).length
-    return Math.max(1, count)
+    return Math.max(1, count) + peerCount
   }
 
   public dispose(): void {
     if (this.disposed) return
     this.disposed = true
     this.deactivate()
+    this.peerButterflies.dispose()
     this.discGeo.dispose(); this.flashGeo.dispose()
     this.moteBuf.geometry.dispose(); this.streakBuf.geometry.dispose(); this.starBuf.geometry.dispose()
     this.scanRingMat.dispose(); this.groundWaveMat.dispose(); this.groundPoolMat.dispose()

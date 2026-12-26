@@ -15,6 +15,7 @@ import { XINFA_MODULE_ID } from '../xinfa/XinfaModule'
 import { resolveSkillLevelFromCasts, type XinfaPersistedState } from '../xinfa/XinfaContracts'
 import { isWithinInitialKyNgoGrace, resolveSessionWorldMode } from './SessionCoordinatorKyNgoHelper'
 import { stepChuThienMeditation1Hz } from './SessionHomesteadActions'
+import { stepSafeRestCycle } from './SessionRestHelper'
 
 export interface SessionSaveStoragePort {
   loadRaw(): unknown | null
@@ -216,6 +217,8 @@ export function stepSessionCoordinator1Hz(input: {
   readonly sectRegistry: MartialSectRegistry
   readonly uiFeedback: SessionUiFeedbackTracker
   readonly getSnapshot: () => WorldCombatStateSnapshot
+  readonly nowMs: number
+  readonly rng: () => number
   readonly autosaveAccumSec: number
   readonly autosaveIntervalSec: number
   readonly canAutosave: boolean
@@ -239,12 +242,14 @@ export function stepSessionCoordinator1Hz(input: {
     if (input.kernel.getStateEpoch() !== epochBefore1Hz) kernel1HzMutated = true
     const jobsAfter = input.kernel.selectModuleMetric<XinfaPersistedState>(XINFA_MODULE_ID, (s) => s.activeLearningJobs.length) ?? 0
     if (jobsBefore !== jobsAfter) xinfaJobsChanged = true
+    const snapshot = input.getSnapshot()
+    if (stepSafeRestCycle({ kernel: input.kernel, slices: input.slices, snapshot, nowMs: input.nowMs, rng: input.rng })) kernel1HzMutated = true
     if (input.slices.player.isCultivatingChuThien === true) {
       const chuRes = stepChuThienMeditation1Hz({
         slices: input.slices,
         kernel: input.kernel,
         sectRegistry: input.sectRegistry,
-        combatSnapshot: input.getSnapshot(),
+        combatSnapshot: snapshot,
       })
       if (chuRes.insightCredited || chuRes.cleared) chuThienChanged = true
       if (chuRes.dailyCapReached) input.uiFeedback.push({ kind: 'chu_thien_daily_cap_reached' })

@@ -68,8 +68,18 @@ function makeFrame(
   }
 }
 
-function evaluatePeelFrame(elapsedMs: number): HeroDissolveFrameState {
+function evaluatePeelFrame(elapsedMs: number, peaceful = false): HeroDissolveFrameState {
   const t = Math.max(0, elapsedMs)
+  if (peaceful) {
+    const leadMs = 140
+    if (t < leadMs) return makeFrame('peeling', 0, 1.2, t, 'peel', 0.22 * (t / leadMs), 0)
+    if (t < HERO_DISSOLVE_TIMINGS.peelCutEndMs) {
+      const peelT = clamp01((t - leadMs) / (HERO_DISSOLVE_TIMINGS.peelCutEndMs - leadMs))
+      const cutV = HERO_DISSOLVE_TIMINGS.cutTopV - cosineEase01(peelT) * (HERO_DISSOLVE_TIMINGS.cutTopV - HERO_DISSOLVE_TIMINGS.cutBottomV)
+      return makeFrame('peeling', 1, cutV, t, 'peel', Math.max(0, (1 - peelT * 2.2) * 0.24), 0)
+    }
+    return makeFrame('hidden_locked', 3, 0, t, 'peel', 0, 0)
+  }
   if (t < HERO_DISSOLVE_TIMINGS.peelJitterEndMs) {
     const sign = Math.floor(t / HERO_DISSOLVE_TIMINGS.jitterPeriodMs) % 2 === 0 ? 1 : -1
     const flash = 0.26 + 0.18 * (t / HERO_DISSOLVE_TIMINGS.peelJitterEndMs)
@@ -114,11 +124,12 @@ export function evaluateHeroDissolveFrame(
   phase: HeroDissolvePhase,
   elapsedMs: number,
   transitionHidden = false,
+  peaceful = false,
 ): HeroDissolveFrameState {
   if (transitionHidden || phase === 'hidden_locked') {
     return makeFrame('hidden_locked', 3, 0, Math.max(0, elapsedMs), 'peel', 0)
   }
-  if (phase === 'peeling') return evaluatePeelFrame(elapsedMs)
+  if (phase === 'peeling') return evaluatePeelFrame(elapsedMs, peaceful)
   if (phase === 'reforming') return evaluateReformFrame(elapsedMs)
   return IDLE_FRAME
 }
@@ -127,18 +138,25 @@ export class Ws3dHeroDissolveController {
   private phase: HeroDissolvePhase = 'idle'
   private elapsedMs = 0
   private transitionHidden = false
+  private peacefulPeel = false
   private currentFrame: HeroDissolveFrameState = IDLE_FRAME
 
   public playDisintegrate(): HeroDissolveFrameState {
-    this.transitionHidden = false
-    this.phase = 'peeling'
-    this.elapsedMs = 0
-    this.currentFrame = evaluateHeroDissolveFrame(this.phase, this.elapsedMs, false)
+    this.transitionHidden = false; this.peacefulPeel = false
+    this.phase = 'peeling'; this.elapsedMs = 0
+    this.currentFrame = evaluateHeroDissolveFrame(this.phase, this.elapsedMs, false, false)
+    return this.currentFrame
+  }
+
+  public playPeacefulDisintegrate(): HeroDissolveFrameState {
+    this.transitionHidden = false; this.peacefulPeel = true
+    this.phase = 'peeling'; this.elapsedMs = 0
+    this.currentFrame = evaluateHeroDissolveFrame(this.phase, this.elapsedMs, false, true)
     return this.currentFrame
   }
 
   public playArrivalReform(): HeroDissolveFrameState {
-    this.transitionHidden = false
+    this.transitionHidden = false; this.peacefulPeel = false
     this.phase = 'reforming'
     this.elapsedMs = 0
     this.currentFrame = evaluateHeroDissolveFrame(this.phase, this.elapsedMs, false)
@@ -148,17 +166,17 @@ export class Ws3dHeroDissolveController {
   public setTransitionHidden(hidden: boolean): HeroDissolveFrameState {
     this.transitionHidden = hidden
     if (hidden) this.phase = 'hidden_locked'
-    else if (this.phase === 'hidden_locked') { this.phase = 'idle'; this.elapsedMs = 0 }
-    this.currentFrame = evaluateHeroDissolveFrame(this.phase, this.elapsedMs, this.transitionHidden)
+    else if (this.phase === 'hidden_locked') { this.phase = 'idle'; this.elapsedMs = 0; this.peacefulPeel = false }
+    this.currentFrame = evaluateHeroDissolveFrame(this.phase, this.elapsedMs, this.transitionHidden, this.peacefulPeel)
     return this.currentFrame
   }
 
   public step(dtSec: number): HeroDissolveFrameState {
     const safeDtMs = Math.max(0, Number.isFinite(dtSec) ? dtSec * 1000 : 0)
     if (this.phase === 'peeling' || this.phase === 'reforming') this.elapsedMs += safeDtMs
-    const next = evaluateHeroDissolveFrame(this.phase, this.elapsedMs, this.transitionHidden)
+    const next = evaluateHeroDissolveFrame(this.phase, this.elapsedMs, this.transitionHidden, this.peacefulPeel)
     this.phase = next.phase
-    if (this.phase === 'idle') this.elapsedMs = 0
+    if (this.phase === 'idle') { this.elapsedMs = 0; this.peacefulPeel = false }
     this.currentFrame = next
     return next
   }
@@ -169,7 +187,7 @@ export class Ws3dHeroDissolveController {
   public isActive(): boolean { return this.currentFrame.active }
 
   public reset(): void {
-    this.phase = 'idle'; this.elapsedMs = 0; this.transitionHidden = false; this.currentFrame = IDLE_FRAME
+    this.phase = 'idle'; this.elapsedMs = 0; this.transitionHidden = false; this.peacefulPeel = false; this.currentFrame = IDLE_FRAME
   }
 }
 

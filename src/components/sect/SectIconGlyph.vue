@@ -68,8 +68,20 @@ withDefaults(
     :class="`glyph-seal--${variant}`"
     :aria-label="label || undefined"
   >
-    <template v-if="variant === 'vermilion_round'">
-      <span class="seal-ring-inner">{{ label }}</span>
+    <template v-if="variant === 'vajra_round'">
+      <svg viewBox="0 0 20 20" width="15" height="15" fill="none" aria-hidden="true">
+        <circle cx="10" cy="10" r="7.8" stroke="#f5c95e" stroke-width="1.2" />
+        <path d="M10 2.8L12.1 7.9L17.2 10L12.1 12.1L10 17.2L7.9 12.1L2.8 10L7.9 7.9L10 2.8Z" fill="rgba(245, 201, 94, 0.28)" stroke="#ffe5a3" stroke-width="1.1" stroke-linejoin="round" />
+        <circle cx="10" cy="10" r="2.0" fill="#ffe5a3" />
+      </svg>
+      <span>{{ label }}</span>
+    </template>
+    <template v-else-if="variant === 'vermilion_round'">
+      <svg viewBox="0 0 20 20" width="14" height="14" fill="none" aria-hidden="true">
+        <rect x="2.5" y="2.5" width="15" height="15" rx="2.5" stroke="currentColor" stroke-width="1.3" fill="rgba(196, 62, 46, 0.18)" />
+        <path d="M6.5 7H13.5M10 5.5V14.5M6.8 10.5H13.2M6.5 13.8H13.5" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" />
+      </svg>
+      <span>{{ label }}</span>
     </template>
     <template v-else-if="variant === 'taiji_round'">
       <svg viewBox="0 0 20 20" width="15" height="15" fill="none" aria-hidden="true">
@@ -128,30 +140,35 @@ withDefaults(
   color: var(--sect-accent, #e7c06a);
 }
 
+.glyph-seal--vajra_round {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(224, 172, 68, 0.64);
+  background: linear-gradient(180deg, rgba(44, 28, 10, 0.86), rgba(22, 14, 5, 0.92));
+  box-shadow: inset 0 1px 0 rgba(255, 232, 168, 0.18);
+  color: #ffe5a3;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  flex-shrink: 0;
+}
+
 .glyph-seal--vermilion_round {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  padding: 2px;
-  border-radius: 50%;
-  border: 1.5px solid #df4c39;
-  background: rgba(176, 40, 26, 0.16);
-  transform: rotate(-11deg);
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 96, 78, 0.58);
+  background: rgba(46, 18, 16, 0.78);
+  color: #ffb6a8;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.2;
   flex-shrink: 0;
-}
-.seal-ring-inner {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 28px;
-  height: 28px;
-  padding: 0 5px;
-  border-radius: 50%;
-  border: 1px dashed rgba(242, 98, 78, 0.84);
-  color: #ff927f;
-  font-family: var(--pc-font-title, 'UTM OngDoGia', 'PC Paper Serif', serif);
-  font-size: 13px;
-  line-height: 1;
 }
 
 .glyph-seal--taiji_round {

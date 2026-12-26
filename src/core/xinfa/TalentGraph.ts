@@ -94,6 +94,22 @@ export function isScrollRootUnlocked(
   return getScrollRootLevel(state, scroll) >= 1
 }
 
+export function resolveMainScrollRootLevel(
+  state: XinfaPersistedState | null | undefined,
+  catalogById: ReadonlyMap<string, XinfaScrollDef> = XINFA_SCROLLS_BY_ID,
+): number {
+  const rawMainId = state?.xinfaDeck.mainScrollId
+  if (!state || !rawMainId) return 0
+  const canonicalId =
+    rawMainId === 'thieu_lam_la_han_phuc_ma_cong' ? 'thieu_lam_thien_tong_van_thu' : rawMainId
+  if (!state.ownedScrollIds.includes(rawMainId) && !state.ownedScrollIds.includes(canonicalId)) {
+    return 0
+  }
+  const scroll = catalogById.get(canonicalId)
+  if (!scroll || scroll.manualCategory === 'martial_skill') return 0
+  return getScrollRootLevel(state, scroll)
+}
+
 /** Slot-weighted Chu Thien/sec summed across active Heart Methods (Main 100%, Sub T1..2 33.3% / T3..5 35%, Unequipped 0%). */
 function resolveScrollChuThienWeight(
   state: XinfaPersistedState,

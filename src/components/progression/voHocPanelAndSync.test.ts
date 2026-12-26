@@ -1047,7 +1047,7 @@ describe('Vo Hoc 3-Column Huyen Kim Panel & Runtime Split-Brain Elimination (A1-
     expect(contractAuto.effectiveMpCost).toBe(17)
     expect(contractAuto.castBlockReason).toBeNull()
 
-    // Mount SkillBarHud.vue: MUST NOT render a false low_mp badge, tooltip MUST show 17 MP, and icon MUST match Vo Hoc (ultimate_seal).
+    // Mount SkillBarHud.vue: MUST NOT render a false low_mp badge, tooltip MUST show 17 MP, and the bespoke icon MUST match Vo Hoc.
     const hud = mountReactiveComp(SkillBarHud, {
       skillSlots: liveSnap.skillSlots,
       skillBarContracts: liveContracts.skillBarHud,
@@ -1058,13 +1058,13 @@ describe('Vo Hoc 3-Column Huyen Kim Panel & Runtime Split-Brain Elimination (A1-
     const autoBadge = hud.host.querySelector('[data-testid="skill-v3-badge-auto"]')
     expect(autoBadge?.classList.contains('is-blocked')).not.toBe(true)
     const autoImgHref = hud.host.querySelector('#hkh-ds-slot-auto')?.parentElement?.parentElement?.querySelector('image')?.getAttribute('href') ?? ''
-    expect(autoImgHref).toContain('ultimate_seal')
+    expect(autoImgHref).toBe('/assets/ui/wuxia-skills/skill_vo_dang_thai_cuc_kiem.png?v=2')
     hud.host.querySelector('[data-testid="skill-slot-auto"]')?.dispatchEvent(new MouseEvent('mouseenter'))
     await nextTick()
     expect(hud.host.querySelector('[data-testid="skill-hover-tooltip"]')?.textContent).toContain('17')
     hud.unmount()
 
-    // Verify Vo Hoc panel uses the exact same iconName ('ultimate_seal') for vo_dang_thai_cuc_kiem.
+    // Verify Vo Hoc panel uses the exact same bespoke iconName for vo_dang_thai_cuc_kiem.
     const vm = buildVoHocPanelViewModel({
       v3Contracts: liveContracts,
       progression: session.getDetachedSlices().progression,
@@ -1072,7 +1072,7 @@ describe('Vo Hoc 3-Column Huyen Kim Panel & Runtime Split-Brain Elimination (A1-
       selectedSlotKey: 'slot1',
       selectedSkillId: 'vo_dang_thai_cuc_kiem',
     })
-    expect(vm.selectedSkill?.iconName).toBe('ultimate_seal')
+    expect(vm.selectedSkill?.iconName).toBe('skill_vo_dang_thai_cuc_kiem')
 
     // Reactive Item 18 check on VoHocSkillInspector: is-on-nature vs is-off-nature toggle cleanly on [data-testid="vohoc-formula-card"].
     const kiemSkillVm = vm.learnedSkills.find((s) => s.skillId === 'skill_basic_kiem_phap')!

@@ -178,6 +178,9 @@ function selectLocale(next: SupportedLocale): void {
               {{ t('settings.reducedMotionLabel') }}
             </WuxiaTabButton>
           </div>
+          <p class="wx-section-note" data-testid="settings-audio-peritune-credit">
+            {{ te('hud.bgmPlayer.perituneCredit') ? t('hud.bgmPlayer.perituneCredit') : 'Orchestral BGM: PeriTune (Sei Mutsuki) - CC BY 4.0' }}
+          </p>
         </WuxiaCard>
 
         <template v-else-if="activeTab === 'display'">

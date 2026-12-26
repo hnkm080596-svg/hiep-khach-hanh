@@ -127,7 +127,7 @@ export class Ws3dActorLayer {
   private heroPlaybackMirror = createRig2dPlaybackState()
   private readonly heroPlaybackMirrorPackRef: { packId: string | null } = { packId: null }
   private lastStationAnchorSpotId: string | null = null
-  private heroMountToggleEnabled = true; private heroMountedActive = false
+  private heroMountToggleEnabled = true; private heroMountedActive = false; private showHeroOverheadLabel = false
   private heroQiBurstRemainingSec = 0; private heroShadowScaleX = 1; private heroShadowScaleZ = 1
   private heroLanternSuppressRemainingSec = 0
   private readonly heroActionTrigger = new Ws3dHeroActionTriggerController()
@@ -143,8 +143,7 @@ export class Ws3dActorLayer {
   constructor(private readonly assetCache: Ws3dAssetCache, private readonly translate?: (k: string, p?: Record<string, unknown>) => string) {
     this.root.name = 'WS3D_Actors'
     this.sharedAssets = createActorSharedAssets(this.shadowTex)
-    this.hero = createActorBinding('hero', this.sharedAssets, null, HERO_MORTAL_FOOT_LABEL_Y)
-    this.hero.requestedPackId = ''
+    this.hero = createActorBinding('hero', this.sharedAssets, null, HERO_MORTAL_FOOT_LABEL_Y); this.hero.labelMesh.visible = false; this.hero.requestedPackId = ''
     this.hero.group.userData.ws3dKeepMatrixWhenHidden = true
     this.heroLanternLight.root.userData.ws3dHasLight = true
     const restRing = createHeroRestRingMesh()
@@ -211,8 +210,8 @@ export class Ws3dActorLayer {
       camYawRad: 0, dtSec: 0, visible: true, occluded: false, enableXray: true, isHero: true, alive: true, activeAnimClip: 'idle',
     })
   }
-  public setHeroMountToggleEnabled(enabled: boolean): void { this.heroMountToggleEnabled = enabled }
-  public isHeroMountToggleEnabled(): boolean { return this.heroMountToggleEnabled }
+  public setHeroMountToggleEnabled(enabled: boolean): void { this.heroMountToggleEnabled = enabled }; public isHeroMountToggleEnabled(): boolean { return this.heroMountToggleEnabled }
+  public setShowHeroOverheadLabel(show: boolean): void { this.showHeroOverheadLabel = show; if (!show) this.hero.labelMesh.visible = false }; public isHeroOverheadLabelEnabled(): boolean { return this.showHeroOverheadLabel }
   public isHeroMounted(): boolean { return this.heroMountedActive }
   public triggerHeroQiBurst(durationSec = 0.72): void { this.heroQiBurstRemainingSec = Math.max(this.heroQiBurstRemainingSec, durationSec) }
   public triggerHeroActionClip(clipName: string, durationSec = 1.4): void { this.heroActionTrigger.trigger(clipName, durationSec) }
@@ -575,7 +574,7 @@ export class Ws3dActorLayer {
       weaponAura: this.weaponAura, spectralPhapTuong: this.spectralPhapTuong,
       rig2dPool: this.rig2dPool, sheetRenderer: this.sheetRenderer, rig2dStore: this.rig2dStore,
       heroRestRing: this.heroRestRing, heroRestMat: this.heroRestMat, meditationParticles: this.meditationParticles,
-      hero: this.hero, heroLoadedPackRef: this.heroLoadedPackRef,
+      hero: this.hero, heroLoadedPackRef: this.heroLoadedPackRef, showHeroOverheadLabel: this.showHeroOverheadLabel,
     })
   }
 

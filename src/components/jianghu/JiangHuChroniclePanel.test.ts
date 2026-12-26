@@ -118,7 +118,7 @@ describe('JiangHuChroniclePanel ("So Nhap Giang Ho" 6-Step Non-Blocking Prologue
     expect(mounted.host.querySelector('[data-testid="prologue-status-PROLOGUE_01"]')?.textContent?.trim()).toBe('Hoàn Thành')
     expect(mounted.host.querySelector('[data-testid="prologue-count-pill"]')?.textContent?.trim()).toBe('1/6')
 
-    // Verify 5-tab split: Achievements (3x3 paginated 9+3, no summary bar, claimable-first) & Titles (zero spoiler list when empty).
+    // Verify 5-tab split: Achievements (3x3 paginated 9+9+9, no summary bar, claimable-first) & Titles (zero spoiler list when empty).
     expect(mounted.host.querySelector('[data-testid="m5-tab-titles"]')).not.toBeNull()
     mounted.host.querySelector<HTMLButtonElement>('[data-testid="m5-tab-achievements"]')?.click()
     await nextTick()
@@ -126,11 +126,16 @@ describe('JiangHuChroniclePanel ("So Nhap Giang Ho" 6-Step Non-Blocking Prologue
     expect(mounted.host.querySelector('[data-testid="achievements-summary-line"]')).toBeNull()
     expect(mounted.host.querySelector('[data-testid="badge-consignment-slot-bonus"]')).toBeNull()
     expect(mounted.host.querySelectorAll('[data-testid^="achievement-card-"]')).toHaveLength(9)
-    expect(mounted.host.querySelector('[data-testid="ach-page-label"]')?.textContent?.trim()).toBe('1/2')
+    expect(mounted.host.querySelector('[data-testid="ach-page-label"]')?.textContent?.trim()).toBe('1/3')
     mounted.host.querySelector<HTMLButtonElement>('[data-testid="ach-page-next"]')?.click()
     await nextTick()
-    expect(mounted.host.querySelector('[data-testid="ach-page-label"]')?.textContent?.trim()).toBe('2/2')
-    expect(mounted.host.querySelectorAll('[data-testid^="achievement-card-"]')).toHaveLength(3)
+    expect(mounted.host.querySelector('[data-testid="ach-page-label"]')?.textContent?.trim()).toBe('2/3')
+    expect(mounted.host.querySelectorAll('[data-testid^="achievement-card-"]')).toHaveLength(9)
+    mounted.host.querySelector<HTMLButtonElement>('[data-testid="ach-page-next"]')?.click()
+    await nextTick()
+    expect(mounted.host.querySelector('[data-testid="ach-page-label"]')?.textContent?.trim()).toBe('3/3')
+    expect(mounted.host.querySelectorAll('[data-testid^="achievement-card-"]')).toHaveLength(9)
+    expect(mounted.host.querySelector<HTMLButtonElement>('[data-testid="ach-page-next"]')?.disabled).toBe(true)
     mounted.host.querySelector<HTMLButtonElement>('[data-testid="ach-page-prev"]')?.click()
     await nextTick()
 
@@ -202,7 +207,7 @@ describe('JiangHuChroniclePanel ("So Nhap Giang Ho" 6-Step Non-Blocking Prologue
     // Late-catalog achievement #12 (ach_combat_slayer) auto-sorts onto Page 1 when claimable.
     mounted.host.querySelector<HTMLButtonElement>('[data-testid="m5-tab-achievements"]')?.click()
     await nextTick()
-    expect(mounted.host.querySelector('[data-testid="ach-page-label"]')?.textContent?.trim()).toBe('1/2')
+    expect(mounted.host.querySelector('[data-testid="ach-page-label"]')?.textContent?.trim()).toBe('1/3')
     const firstPageIds = Array.from(mounted.host.querySelectorAll('[data-testid^="achievement-card-"]')).map((el) =>
       el.getAttribute('data-testid'),
     )

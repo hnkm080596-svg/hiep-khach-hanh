@@ -10,7 +10,7 @@ import WuxiaRichText from '@/components/common/WuxiaRichText.vue'
 import type { EquipmentSlice } from '@/core/contracts/equipment'
 import type { V3OwnerUiContractsBundle } from '@/core/contracts/v3UiContracts'
 import { DU_TIEN_DAO_ACTIVITY_SPOTS } from '@/core/homestead/DuTienDaoIslandCatalog'
-import { CAM_DAI_BGM_TRACKS, DAILY_GARDEN_MINIGAME_CAP, DAILY_MINING_MINIGAME_CAP } from '@/core/homestead/HomesteadSystem'
+import { CAM_DAI_BGM_TRACKS, DAILY_FARM_MINIGAME_CAP, DAILY_GARDEN_MINIGAME_CAP, DAILY_MINING_MINIGAME_CAP } from '@/core/homestead/HomesteadSystem'
 import {
   MUSIC_CHESS_ACTIVITY_ENERGY_COST,
   MUSIC_CHESS_SIX_ART_EXP_GAIN,
@@ -30,10 +30,12 @@ import type { CamDaiMinigameOutcome } from '@/core/homestead/CamDaiRhythmEngine'
 import type { KyBanMinigameOutcome } from '@/core/homestead/KyBanGomokuEngine'
 import AlchemyPoisonStationPanel from './AlchemyPoisonStationPanel.vue'
 import BreweryFishingSilkStationPanel from './BreweryFishingSilkStationPanel.vue'
+import CanhNongStationPanel from './CanhNongStationPanel.vue'
 import HerbGardenStationSection from './HerbGardenStationSection.vue'
 import KhaiKhoangStationPanel from './KhaiKhoangStationPanel.vue'
 import CamDaiMinigameModal from './homestead/CamDaiMinigameModal.vue'
 import KyBanCaroModal from './homestead/KyBanCaroModal.vue'
+import { getFishingDockRemainingCooldownSec } from '@/data/world/fishingDockCatalog'
 import type { HomesteadPanelAction } from './useWorldHomesteadController'
 import { buildIslandStationHelpTooltip } from '@/ui/panelHelpTooltips'
 
@@ -47,6 +49,7 @@ const NO_RAW_PRACTICE_SPOTS = new Set<string>([
   'art_tuu_nghe',
   'art_cau_ca',
   'art_khai_khoang',
+  'art_canh_nong',
 ])
 
 const props = defineProps<{
@@ -57,6 +60,8 @@ const props = defineProps<{
   readonly statusKey: string | null
   readonly lastGardenRewards?: Readonly<Record<string, number>> | null
   readonly lastMiningRewards?: Readonly<Record<string, number>> | null
+  readonly lastFarmRewards?: Readonly<Record<string, number>> | null
+  readonly activeFishingDockId?: string | null
 }>()
 
 const emit = defineEmits<{
@@ -75,6 +80,10 @@ const spotSpec = computed(
 const stationHelpTooltip = computed(() =>
   buildIslandStationHelpTooltip(props.spotId ?? '', tr),
 )
+const spiritShoalCooldownSec = computed(() => {
+  const map = (props.v3Contracts?.sixArtsHomestead as { spiritShoalReadyAtByDockId?: Record<string, number> } | undefined)?.spiritShoalReadyAtByDockId
+  return getFishingDockRemainingCooldownSec(map, props.activeFishingDockId, props.nowMs)
+})
 
 const practiceButtonLabel = computed(() =>
   spotSpec.value?.poolType === 'spirit'
@@ -130,12 +139,10 @@ const dailyGardenRunCount = computed(() =>
 const dailyGardenRunCap = computed(() =>
   Number(props.v3Contracts?.sixArtsHomestead?.dailyGardenRunCap ?? DAILY_GARDEN_MINIGAME_CAP),
 )
-const dailyMiningRunCount = computed(() =>
-  Number(props.v3Contracts?.sixArtsHomestead?.dailyMiningRunCount ?? 0),
-)
-const dailyMiningRunCap = computed(() =>
-  Number(props.v3Contracts?.sixArtsHomestead?.dailyMiningRunCap ?? DAILY_MINING_MINIGAME_CAP),
-)
+const dailyMiningRunCount = computed(() => Number(props.v3Contracts?.sixArtsHomestead?.dailyMiningRunCount ?? 0))
+const dailyMiningRunCap = computed(() => Number(props.v3Contracts?.sixArtsHomestead?.dailyMiningRunCap ?? DAILY_MINING_MINIGAME_CAP))
+const dailyFarmRunCount = computed(() => Number(props.v3Contracts?.sixArtsHomestead?.dailyFarmRunCount ?? 0))
+const dailyFarmRunCap = computed(() => Number(props.v3Contracts?.sixArtsHomestead?.dailyFarmRunCap ?? DAILY_FARM_MINIGAME_CAP))
 
 const isCultivatingChuThien = computed(() =>
   Boolean(props.v3Contracts?.hudHeaderAndPools.isCultivatingChuThien),
@@ -343,7 +350,10 @@ watchSystemNotification(
 </script>
 
 <template>
-  <div class="station-backdrop" data-testid="island-station-backdrop" @click.self="emit('close')">
+  <HerbGardenStationSection v-if="spotId === 'art_trong_duoc'" :six-arts="sixArtsRecord" :activity-energy="activityEnergy" :daily-run-count="dailyGardenRunCount" :daily-run-cap="dailyGardenRunCap" :last-rewards="lastGardenRewards ?? null" @close="emit('close')" @complete-match2="(p) => emit('action', { kind: 'complete_garden_match2', poolId: p.poolId, grade: p.grade, matchedMaterialIds: p.matchedMaterialIds })" />
+  <KhaiKhoangStationPanel v-else-if="spotId === 'art_khai_khoang'" :cong-tuong-score="sixArtsRecord.cong_tuong?.score ?? 0" :activity-energy="activityEnergy" :daily-run-count="dailyMiningRunCount" :daily-run-cap="dailyMiningRunCap" :equipment="equipment" :last-rewards="lastMiningRewards ?? null" @close="emit('close')" @complete-mining="(p) => emit('action', { kind: 'complete_mining_match3', grade: p.grade, clearedByTile: p.clearedByTile, veinBursts: p.veinBursts, coreDetonations: p.coreDetonations })" />
+  <CanhNongStationPanel v-else-if="spotId === 'art_canh_nong'" :six-arts="sixArtsRecord" :activity-energy="activityEnergy" :daily-run-count="dailyFarmRunCount" :daily-run-cap="dailyFarmRunCap" :equipment="equipment" :last-rewards="lastFarmRewards ?? null" @close="emit('close')" @complete-farm="(p) => emit('action', { kind: 'complete_farm_harvest', poolId: p.poolId, grade: p.grade, harvestedByMaterial: p.harvestedByMaterial, hoanhTaoBursts: p.hoanhTaoBursts })" />
+  <div v-else class="station-backdrop" data-testid="island-station-backdrop" @click.self="emit('close')">
     <WuxiaPanel
       variant="paper"
       class="station-modal-card"
@@ -394,29 +404,8 @@ watchSystemNotification(
           </WuxiaActionButton>
         </div>
 
-        <HerbGardenStationSection
-          v-if="spotId === 'art_trong_duoc'"
-          :six-arts="sixArtsRecord"
-          :activity-energy="activityEnergy"
-          :daily-run-count="dailyGardenRunCount"
-          :daily-run-cap="dailyGardenRunCap"
-          :last-rewards="lastGardenRewards ?? null"
-          @complete-match2="(p) => emit('action', { kind: 'complete_garden_match2', poolId: p.poolId, grade: p.grade, matchedMaterialIds: p.matchedMaterialIds })"
-        />
-
-        <KhaiKhoangStationPanel
-          v-else-if="spotId === 'art_khai_khoang'"
-          :cong-tuong-score="sixArtsRecord.cong_tuong?.score ?? 0"
-          :activity-energy="activityEnergy"
-          :daily-run-count="dailyMiningRunCount"
-          :daily-run-cap="dailyMiningRunCap"
-          :equipment="equipment"
-          :last-rewards="lastMiningRewards ?? null"
-          @complete-mining="(p) => emit('action', { kind: 'complete_mining_match3', grade: p.grade, clearedByTile: p.clearedByTile, veinBursts: p.veinBursts, coreDetonations: p.coreDetonations })"
-        />
-
         <AlchemyPoisonStationPanel
-          v-else-if="spotId === 'art_y_thuat' || spotId === 'art_doc_thuat'"
+          v-if="spotId === 'art_y_thuat' || spotId === 'art_doc_thuat'"
           :profession="spotId === 'art_doc_thuat' ? 'doc_thuat' : 'y_thuat'"
           :profession-score="currentSixArtEntry?.entry.score ?? 0"
           :activity-energy="activityEnergy"
@@ -514,6 +503,8 @@ watchSystemNotification(
           :food-stat-gained="foodStatGained"
           :blocks-alcohol-consumables="v3Contracts?.equipmentSectMarket?.sectPrecepts?.blocksAlcoholConsumables ?? false"
           :blocks-meat-consumables="v3Contracts?.equipmentSectMarket?.sectPrecepts?.blocksMeatConsumables ?? false"
+          :active-fishing-dock-id="activeFishingDockId"
+          :spirit-shoal-cooldown-sec="spiritShoalCooldownSec"
           @brew-wine="(p) => emit('action', { kind: 'brew_island_wine', recipeId: p.recipeId, batchCount: p.batchCount, minigameGrade: p.minigameGrade })"
           @catch-fish="emit('action', { kind: 'start_fishing_minigame' })"
           @sell-fish="(fishId) => emit('action', { kind: 'sell_island_fish', fishId })"
@@ -630,11 +621,12 @@ watchSystemNotification(
 <style scoped>
 .station-backdrop {
   position: absolute; inset: 0; z-index: 24; display: flex; align-items: center; justify-content: center;
-  background: var(--wx-modal-backdrop-bg, rgba(10, 12, 10, 0.48)); pointer-events: auto;
+  padding: 12px; background: transparent; pointer-events: auto;
 }
-.station-modal-card { width: min(680px, 94%); max-height: 86%; }
-.station-title { margin: 0; font-size: 26px; color: #302519; }
-.station-body { display: flex; flex-direction: column; gap: 12px; color: #302519; font-family: var(--hk-font-ui); }
+.station-modal-card { width: min(960px, calc(100% - 20px)); height: min(620px, calc(100% - 20px)); max-height: calc(100% - 20px); }
+.station-modal-card:has(.wx-mg-backdrop) { visibility: hidden; pointer-events: none; }
+.station-title { margin: 0; font-size: 28px; line-height: 32px; color: #302519; }
+.station-body { flex: 1 1 0; min-height: 0; overflow-y: auto; padding-right: 4px; display: flex; flex-direction: column; gap: 12px; color: #302519; font-family: var(--hk-font-ui); }
 .station-warn-row {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   padding: 8px 11px; border-radius: 6px; border: 1px solid rgba(182, 108, 36, 0.55);

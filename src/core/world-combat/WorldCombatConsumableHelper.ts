@@ -6,9 +6,7 @@ import type { CombatEntity } from '../contracts/combat'
 import type { StatKey, StatModifier } from '../contracts/stats'
 import { DEFAULT_WORLD_PX_PER_METER, type WorldPoint } from '../foundation/spatial25d'
 
-function distance2D(a: WorldPoint, b: WorldPoint): number {
-  return Math.hypot(a.x - b.x, a.y - b.y)
-}
+import { worldGroundDistanceMeters } from './spatial/worldCombatMeters'
 import type { CombatHitPipeline } from '../combat/CombatHitPipeline'
 import type { WorldEnemyActor } from './WorldCombatEnemyAi'
 import type { PlayerActorState } from './WorldCombatPlayerOps'
@@ -397,20 +395,21 @@ export class WorldCombatConsumableTracker {
     }
 
     const pxPerMeter = input.pxPerMeter ?? DEFAULT_WORLD_PX_PER_METER
-    const castRangePx = Math.max(120, (eff.castRangeMeters ?? 6.5) * pxPerMeter)
-    const aoeRadiusPx = Math.max(80, (eff.aoeRadiusMeters ?? 2.5) * pxPerMeter)
+    const castRangeM = eff.castRangeMeters ?? 6.5
+    const aoeRadiusM = eff.aoeRadiusMeters ?? 2.5
+    const distanceM = (a: WorldPoint, b: WorldPoint) => worldGroundDistanceMeters(a, b, pxPerMeter)
     const living = enemies.filter((e) => e.combatEntity.alive && e.actorState !== 'dead')
     const primary =
-      living.find((e) => e.id === selectedTargetId && distance2D(player.position, e.position) <= castRangePx) ??
+      living.find((e) => e.id === selectedTargetId && distanceM(player.position, e.position) <= castRangeM) ??
       living
-        .filter((e) => distance2D(player.position, e.position) <= castRangePx)
-        .sort((a, b) => distance2D(player.position, a.position) - distance2D(player.position, b.position))[0] ??
+        .filter((e) => distanceM(player.position, e.position) <= castRangeM)
+        .sort((a, b) => distanceM(player.position, a.position) - distanceM(player.position, b.position))[0] ??
       null
     if (!primary) return { ok: false, reason: 'no_poison_target_in_range' }
 
     const affected: string[] = []
     for (const enemy of living) {
-      if (enemy.id === primary.id || distance2D(primary.position, enemy.position) <= aoeRadiusPx) {
+      if (enemy.id === primary.id || distanceM(primary.position, enemy.position) <= aoeRadiusM) {
         applyPoisonToEnemy({
           target: enemy,
           playerEntity: player.combatEntity,

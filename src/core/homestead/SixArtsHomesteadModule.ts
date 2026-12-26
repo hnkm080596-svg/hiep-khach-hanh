@@ -58,11 +58,13 @@ import {
   claimCoopHomesteadVisitReward,
   completePveConvoy,
   computeHomesteadUpgradeSilverCost,
+  consumeDailyFarmRun,
   consumeDailyGardenRun,
   consumeDailyMiningRun,
   consumeHomesteadExportQuota,
   createInitialSixArtsHomesteadState,
   DAILY_COOP_VISIT_REWARD_CAP,
+  DAILY_FARM_MINIGAME_CAP,
   DAILY_GARDEN_MINIGAME_CAP,
   DAILY_HOMESTEAD_EXPORT_SILVER_CAP,
   DAILY_MINING_MINIGAME_CAP,
@@ -193,6 +195,18 @@ const HOMESTEAD_ACTION_HANDLERS: Readonly<Record<string, HomesteadActionHandler>
   consume_daily_mining_run: (state, payload, ctx) => {
     const energy = readLiveActivityEnergy(payload, ctx)
     const res = consumeDailyMiningRun({ state, availableActivityEnergy: energy.value, nowMs: ctx.nowMs() })
+    if (res.ok && energy.fromPool && res.debitedActivityEnergy > 0) {
+      ctx.dispatchCommand({
+        moduleId: RESOURCE_POOLS_MODULE_ID,
+        action: 'spend_pool',
+        payload: { poolKey: 'activityEnergy', amount: res.debitedActivityEnergy },
+      })
+    }
+    return res.ok ? { ok: true, data: { ...res } } : { ok: false, reason: res.reason }
+  },
+  consume_daily_farm_run: (state, payload, ctx) => {
+    const energy = readLiveActivityEnergy(payload, ctx)
+    const res = consumeDailyFarmRun({ state, availableActivityEnergy: energy.value, nowMs: ctx.nowMs() })
     if (res.ok && energy.fromPool && res.debitedActivityEnergy > 0) {
       ctx.dispatchCommand({
         moduleId: RESOURCE_POOLS_MODULE_ID,
@@ -377,6 +391,13 @@ const HOMESTEAD_ACTION_HANDLERS: Readonly<Record<string, HomesteadActionHandler>
     })
     return { ok: true, data: { artKey, ...res } }
   },
+  record_spirit_shoal_cooldown(state, payload): KernelCommandResult {
+    const dockId = typeof payload?.dockId === 'string' ? payload.dockId.trim() : ''
+    const readyAtMs = typeof payload?.readyAtMs === 'number' && Number.isFinite(payload.readyAtMs) ? Math.max(0, Math.round(payload.readyAtMs)) : 0
+    if (!dockId) return { ok: false, reason: 'invalid_dock_id' }
+    state.spiritShoalReadyAtByDockId = { ...state.spiritShoalReadyAtByDockId, [dockId]: readyAtMs }
+    return { ok: true, data: { dockId, readyAtMs } }
+  },
 }
 
 export function createSixArtsHomesteadFeatureModule(): GameFeatureModule<SixArtsHomesteadState> {
@@ -450,7 +471,7 @@ export function createSixArtsHomesteadFeatureModule(): GameFeatureModule<SixArts
       const handler = HOMESTEAD_ACTION_HANDLERS[action]
       if (!handler) return { ok: false, reason: 'unknown_action' }
       const res = handler(state, payload, ctx)
-      if (res.ok && (action === 'consume_daily_garden_run' || action === 'consume_daily_mining_run' || action === 'complete_six_art_craft' || action === 'play_cam_dai' || action === 'play_ky_ban' || action === 'play_music_chess')) {
+      if (res.ok && (action === 'consume_daily_garden_run' || action === 'consume_daily_mining_run' || action === 'consume_daily_farm_run' || action === 'complete_six_art_craft' || action === 'play_cam_dai' || action === 'play_ky_ban' || action === 'play_music_chess')) {
         state.hasCompletedHomesteadActivity = true
       }
       return res
@@ -478,6 +499,9 @@ export function createSixArtsHomesteadFeatureModule(): GameFeatureModule<SixArts
         dailyGardenRunCap: DAILY_GARDEN_MINIGAME_CAP,
         dailyMiningRunCount: state.dailyMiningRunCount,
         dailyMiningRunCap: DAILY_MINING_MINIGAME_CAP,
+        dailyFarmRunCount: state.dailyFarmRunCount,
+        dailyFarmRunCap: DAILY_FARM_MINIGAME_CAP,
+        spiritShoalReadyAtByDockId: { ...state.spiritShoalReadyAtByDockId },
         hasCompletedHomesteadActivity: Boolean(state.hasCompletedHomesteadActivity),
         travelBlockedByConvoy: isTravelBlockedByPveConvoy(state),
         duTienDaoZoneId: DU_TIEN_DAO_ZONE_ID,

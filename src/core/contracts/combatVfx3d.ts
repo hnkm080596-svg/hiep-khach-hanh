@@ -87,6 +87,8 @@ export const skillProjectileRadialEmitterSpecSchema = z
     childVfx3d: skillVfx3dSpecSchema,
     childOnHitBurstKind: z.string().min(1).optional(),
     childOnHitVfx3d: skillVfx3dSpecSchema.optional(),
+    ringAudioId: z.string().min(1).optional(),
+    finalNovaAudioId: z.string().min(1).optional(),
   })
   .strict()
 
@@ -241,6 +243,7 @@ export const skillChannelSpecSchema = z
     deflectProjectiles: z.boolean().optional(),
     deflectRadiusPx: z.number().finite().min(40).max(240).optional(),
     scaleTickRateByAttackSpeed: z.boolean().optional(),
+    tickAudioId: z.string().min(1).optional(),
   })
   .strict()
 
@@ -271,6 +274,9 @@ export const skillRepeatHitSpecSchema = z
     lockImpactPoint: z.boolean().optional(),
     perPulseAngleOffsetsDeg: z.array(z.number().finite().min(-180).max(180)).min(1).max(6).optional(),
     finalPulseOnlyKnockback: z.boolean().optional(),
+    perHitAudioId: z.string().min(1).optional(),
+    perHitAudioIds: z.array(z.string().min(1)).min(1).max(6).optional(),
+    perHitAudioPitches: z.array(z.number().finite().min(0.5).max(2.0)).min(1).max(6).optional(),
     finalPulseAudioId: z.string().min(1).optional(),
     finalPulseWorldScale: z.number().finite().min(0.4).max(2.5).optional(),
     finalPulseIsClimax: z.boolean().optional(),
@@ -325,6 +331,7 @@ export const skillSectGaugeBarrageSpecSchema = z
     overlapDamageCurve: z.array(z.number().finite().min(0.05).max(1.5)).min(1).max(12),
     palmBurstKind: z.string().min(1),
     palmVfx3d: skillVfx3dSpecSchema,
+    palmAudioId: z.string().min(1).optional(),
     finalPalmBurstKind: z.string().min(1),
     finalPalmVfx3d: skillVfx3dSpecSchema,
     finalPalmAudioId: z.string().min(1).optional(),
@@ -376,6 +383,7 @@ export const skillSkyConstellationBarrageSpecSchema = z
     swordVfx3d: skillVfx3dSpecSchema,
     swordImpactBurstKind: z.string().min(1),
     swordImpactVfx3d: skillVfx3dSpecSchema,
+    swordAudioId: z.string().min(1).optional(),
     fullConstellationBonus: skillSkyConstellationFullBonusSpecSchema.optional(),
     maxSwordBonus: skillSkyConstellationMaxSwordBonusSpecSchema.optional(),
   })

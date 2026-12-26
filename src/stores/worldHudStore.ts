@@ -329,7 +329,9 @@ export const useWorldHudStore = defineStore('worldHud', {
     },
     setLoadingProgress(progress: number, stageKey?: string): void {
       const clamped = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0))
-      this.loadingProgress = clamped
+      this.loadingProgress = !this.phaserReady && this.loadingProgress < 1
+        ? Math.max(this.loadingProgress, clamped)
+        : clamped
       if (stageKey) {
         this.loadingStageKey = stageKey
       }

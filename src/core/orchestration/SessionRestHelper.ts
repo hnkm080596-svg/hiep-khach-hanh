@@ -17,16 +17,35 @@ export interface UnifiedRestCommandResult {
   readonly autoStoppedCapReached?: boolean
 }
 
-const REST_ACTION_TELEMETRY_ICD_MS = 10_000
-const lastRestTelemetryAtMsByKernel = new WeakMap<GameKernel, number>()
+// A rest cycle must contain actual uninterrupted safe rest, not merely toggling the pose.
+const SAFE_REST_CYCLE_SECONDS = 10
+const safeRestCycleByKernel = new WeakMap<GameKernel, { seconds: number; credited: boolean }>()
 
-function tryConsumeRestTelemetryWindow(kernel: GameKernel, nowMs: number): boolean {
-  const safeNow = Number.isFinite(nowMs) ? nowMs : 0
-  const lastAt = lastRestTelemetryAtMsByKernel.get(kernel)
-  if (lastAt !== undefined && safeNow >= lastAt && safeNow - lastAt < REST_ACTION_TELEMETRY_ICD_MS) {
+function resetSafeRestCycle(kernel: GameKernel): void {
+  safeRestCycleByKernel.delete(kernel)
+}
+
+export function stepSafeRestCycle(input: {
+  readonly kernel: GameKernel
+  readonly slices: SaveV1SlicesBundle
+  readonly snapshot: ReturnType<WorldCombatRuntime['buildDetachedSnapshot']>
+  readonly nowMs: number
+  readonly rng: () => number
+}): boolean {
+  const { kernel, slices, snapshot } = input
+  if (!snapshot.isResting || !snapshot.player.alive || snapshot.player.isMoving || snapshot.isInCombat ||
+    hasActiveCombatThreat(snapshot) || !isPositionAllowedForSafeRest(slices.world.currentZoneId, snapshot.player)) {
+    resetSafeRestCycle(kernel)
     return false
   }
-  lastRestTelemetryAtMsByKernel.set(kernel, safeNow)
+  const state = safeRestCycleByKernel.get(kernel) ?? { seconds: 0, credited: false }
+  if (state.credited) return false
+  state.seconds += 1
+  safeRestCycleByKernel.set(kernel, state)
+  if (state.seconds < SAFE_REST_CYCLE_SECONDS) return false
+  state.credited = true
+  kernel.emitEvent('combat:telemetry', { kind: 'offline_chuthien', delta: 2 })
+  recordRealGameplayAction({ slices, kernel, event: 'safe_zone_rest', nowMs: input.nowMs, rng: input.rng })
   return true
 }
 
@@ -71,6 +90,7 @@ export function execUnifiedRestCommand(input: {
     y: snap.player.y,
   })
   const wantsRest = input.cmd.active ?? !wasResting
+  if (!wantsRest || !wasResting) resetSafeRestCycle(input.kernel)
   if (wantsRest && !snap.player.alive) {
     input.slices.player.isCultivatingChuThien = false
     return { ok: false, reason: 'player_not_alive' }
@@ -125,16 +145,6 @@ export function execUnifiedRestCommand(input: {
   if (!nowResting) {
     input.slices.player.isCultivatingChuThien = false
   } else {
-    if (!wasResting && tryConsumeRestTelemetryWindow(input.kernel, input.nowMs)) {
-      input.kernel.emitEvent('combat:telemetry', { kind: 'offline_chuthien', delta: 2 })
-      recordRealGameplayAction({
-        slices: input.slices,
-        kernel: input.kernel,
-        event: 'safe_zone_rest',
-        nowMs: input.nowMs,
-        rng: input.rng,
-      })
-    }
     if (!input.slices.player.isCultivatingChuThien) {
       const ctRes = execToggleChuThienCultivation({
         kernel: input.kernel,
@@ -200,15 +210,7 @@ export function execUnifiedChuThienToggle(input: {
       input.slices.combat,
       input.nowMs,
     )
-    if (!wasActive && nextActive && tryConsumeRestTelemetryWindow(input.kernel, input.nowMs)) {
-      recordRealGameplayAction({
-        slices: input.slices,
-        kernel: input.kernel,
-        event: 'safe_zone_rest',
-        nowMs: input.nowMs,
-        rng: input.rng,
-      })
-    }
+    if (!nextActive || !wasActive) resetSafeRestCycle(input.kernel)
     input.syncKernelToSlices()
     input.syncM2Context()
   }

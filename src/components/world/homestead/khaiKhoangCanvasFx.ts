@@ -34,7 +34,7 @@ export const KHAI_KHOANG_TILE_VISUALS: Readonly<Record<KhaiKhoangTileKind, KhaiK
     spark: '#ff9c42',
   },
   jade: {
-    iconUrl: '/assets/ui/wuxia-ui/icons/items/gems/sinh_mach_t2.png',
+    iconUrl: '/assets/ui/wuxia-ui/icons/items/materials/tho_tinh.png',
     hot: '#e0fff0',
     mid: '#34bf80',
     deep: '#144f36',

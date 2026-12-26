@@ -8,12 +8,6 @@
     "prop_tieu_xa",
     "boss_tam_ma_tong_su"
   ],
-  "vfxPacks": [
-    "vfx_slash_basic",
-    "vfx_wind_strike",
-    "vfx_qinggong_dash",
-    "vfx_wuxing_burst"
-  ],
   "maps": [
     "thanh_phong_thon",
     "town_gia_hung",
@@ -31,10 +25,7 @@
     "tieu_vien_gia_vien",
     "vo_luong_son",
     "dong_phu_vo_luong_son",
-    "dao_hiep_khach",
-    "arena_breakthrough_dais"
+    "dao_hiep_khach"
   ],
-  "audioManifest": "audio/audio-manifest.json",
-  "vfxManifest": "vfx/vfx-manifest.json",
-  "vfxLayout": "vfx/<id>/<id>.vfx.json"
+  "audioManifest": "audio/audio-manifest.json"
 }

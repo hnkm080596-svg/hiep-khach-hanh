@@ -1,6 +1,6 @@
 // Zero-GC 2x2 Inside-the-Seal 4-Character Ground Pool for Vo Dang Y Thien Do Long Cong (Hits 1..4):
 //   - Drops Yi (top-left), Tian (top-right), Tu (bottom-left), Long (bottom-right) into the EXACT 4 inner
-//     quadrant centers (±0.538m) of the 4.68m Square Imperial Seal footprint in pure black sumi-e ink!
+//     quadrant centers (+/-0.538m) of the 4.68m Square Imperial Seal footprint in pure black sumi-e ink!
 //   - When the 5th-hit 3D Imperial Seal slams down right over them (activateGroundedNear), the grand seal frame
 //     encloses all 4 characters 1:1 while the 4 ink characters turn Vermilion-Cinnabar Red as one unified seal!
 
@@ -21,7 +21,7 @@ export const YTDL_UNIFIED_SEAL_DIAM_M = 4.68
 // Exact center of each inner quadrant [0.036m..1.040m] inside the 4.68m open 4-quadrant seal imprint:
 const QUAD_CENTER_OFFSET_M = 0.538
 
-export const YTDL_FOUR_PREHIT_ATLAS_ROWS: readonly [number, number, number, number] = [16, 10, 6, 7]
+const YTDL_FOUR_PREHIT_ATLAS_ROWS: readonly [number, number, number, number] = [16, 10, 6, 7]
 
 // [lx, lz] in local ground_flat seal space (matches conformGroundFlipbookGeo 1:1):
 const FOUR_QUADRANT_LOCAL_XZ_M: readonly (readonly [number, number])[] = [

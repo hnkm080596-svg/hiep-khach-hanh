@@ -1,8 +1,10 @@
-// Pure Khai Khoang 6x6 Match-3 engine for Du Tien Dao Cliff Mining (Wave 2, replacing Nuoi Tam).
-// 10 moves/run, Match-4 vein burst (row/col clear), Match-5/L-T 3x3 core detonation, cong_tuong 0..200 tier drops.
+// Pure Khai Khoang 8x6 Match-3 engine for Du Tien Dao Cliff Mining (v3.7 Ngu Dai Khai Thac).
+// 48 tiles (8x6), 10 moves/run, Match-4 vein burst, Match-5/L-T 3x3 core detonation, pure un-gated mineral pool.
 
+import type { EquipmentRarity } from '../contracts/equipment'
+
+export const KHAI_KHOANG_COLS = 8
 export const KHAI_KHOANG_ROWS = 6
-export const KHAI_KHOANG_COLS = 6
 export const KHAI_KHOANG_BOARD_SIZE = KHAI_KHOANG_ROWS * KHAI_KHOANG_COLS
 export const KHAI_KHOANG_MAX_MOVES = 10
 export const KHAI_KHOANG_GRADE_GOOD_SCORE = 380
@@ -19,9 +21,24 @@ export const KHAI_KHOANG_TILE_KINDS = [
   'celestial',
 ] as const
 
+export const KHAI_KHOANG_PRECIOUS_MINERAL_IDS = [
+  'han_thiet',
+  'xich_viem_dong',
+  'huyen_thiet_khoang',
+  'bich_lan_tinh',
+  'van_thiet_sa',
+  'thanh_ngoc_tuy',
+] as const
+
 export type KhaiKhoangTileKind = (typeof KHAI_KHOANG_TILE_KINDS)[number]
 export type KhaiKhoangGrade = 'pass' | 'good' | 'perfect'
 export type KhaiKhoangStatus = 'playing' | 'completed' | 'cancelled'
+
+export interface KhaiKhoangMineralCandidate {
+  readonly materialId: string
+  readonly rarity: EquipmentRarity
+  readonly weight: number
+}
 
 export interface KhaiKhoangCascadeStep {
   readonly depth: number
@@ -225,12 +242,12 @@ export function hasValidKhaiKhoangSwap(board: readonly KhaiKhoangTileKind[]): bo
 }
 
 const FALLBACK_PLAYABLE_BASE_INDICES: readonly number[] = [
-  0, 1, 2, 3, 4, 1,
-  2, 3, 4, 0, 1, 2,
-  4, 0, 0, 1, 2, 3,
-  1, 2, 3, 4, 0, 4,
-  3, 4, 1, 2, 3, 0,
-  0, 1, 2, 3, 4, 1,
+  0, 1, 2, 3, 4, 1, 2, 3,
+  2, 3, 4, 0, 1, 2, 3, 4,
+  4, 0, 0, 1, 2, 3, 4, 0,
+  1, 2, 3, 4, 0, 4, 0, 1,
+  3, 4, 1, 2, 3, 0, 1, 2,
+  0, 1, 2, 3, 4, 1, 2, 3,
 ]
 
 function buildPlayableCandidateBoard(rng: () => number, salt: number): KhaiKhoangTileKind[] {
@@ -329,16 +346,30 @@ export function computeKhaiKhoangGrade(score: number, specialCount: number): Kha
   return 'pass'
 }
 
-function resolveCongTuongDropTable(congTuongScore: number): {
-  readonly primary: readonly string[]
-  readonly rareBonus: string
-  readonly baseCount: number
-} {
-  const score = Math.max(0, Math.floor(Number.isFinite(congTuongScore) ? congTuongScore : 0))
-  if (score >= 150) return { primary: ['thien_tinh_thiet', 'huyen_thiet_tinh', 'doan_bao_thach'], rareBonus: 'hoa_vi_phoi', baseCount: 7 }
-  if (score >= 100) return { primary: ['huyen_thiet_tinh', 'doan_bao_thach', 'tinh_luyen_thiet', 'nuoc_toi_thep'], rareBonus: 'thien_tinh_thiet', baseCount: 7 }
-  if (score >= 50) return { primary: ['tinh_luyen_thiet', 'go_than', 'quang_sat', 'nuoc_toi_thep'], rareBonus: 'doan_bao_thach', baseCount: 7 }
-  return { primary: ['quang_sat', 'than_cui', 'go_tho'], rareBonus: 'tinh_luyen_thiet', baseCount: 6 }
+export function resolveKhaiKhoangPoolCandidates(congTuongScore: number): readonly KhaiKhoangMineralCandidate[] {
+  const safe = Math.max(0, Math.min(200, Math.floor(Number.isFinite(congTuongScore) ? congTuongScore : 0)))
+  const ratio = safe / 200
+  return [
+    { materialId: 'quang_sat', rarity: 'common', weight: Number((30 * (1 - 0.35 * ratio)).toFixed(2)) },
+    { materialId: 'than_cui', rarity: 'common', weight: Number((22 * (1 - 0.35 * ratio)).toFixed(2)) },
+    { materialId: 'tho_tinh', rarity: 'uncommon', weight: Number((16 * (1 - 0.15 * ratio)).toFixed(2)) },
+    { materialId: 'tinh_luyen_thiet', rarity: 'uncommon', weight: Number((14 * (1 + 0.55 * ratio)).toFixed(2)) },
+    { materialId: 'nuoc_toi_thep', rarity: 'uncommon', weight: Number((10 * (1 + 0.45 * ratio)).toFixed(2)) },
+    { materialId: 'doan_bao_thach', rarity: 'rare', weight: Number((7.5 * (1 + 1.05 * ratio)).toFixed(2)) },
+    { materialId: 'huyen_thiet_tinh', rarity: 'epic', weight: Number((3.5 * (1 + 1.9 * ratio)).toFixed(2)) },
+    { materialId: 'thien_tinh_thiet', rarity: 'epic', weight: Number((2.0 * (1 + 2.5 * ratio)).toFixed(2)) },
+    { materialId: 'hoa_vi_phoi', rarity: 'legendary', weight: Number((0.9 * (1 + 2.8 * ratio)).toFixed(2)) },
+  ]
+}
+
+function pickWeightedMineral(candidates: readonly KhaiKhoangMineralCandidate[], rng: () => number): KhaiKhoangMineralCandidate {
+  const total = candidates.reduce((acc, c) => acc + c.weight, 0)
+  let roll = clampUnit01(rng) * Math.max(0.01, total)
+  for (const item of candidates) {
+    roll -= item.weight
+    if (roll < 0) return item
+  }
+  return candidates[0]!
 }
 
 export function rollKhaiKhoangRewards(input: {
@@ -348,19 +379,33 @@ export function rollKhaiKhoangRewards(input: {
   readonly coreDetonations?: number
   readonly rng: () => number
 }): Readonly<Record<string, number>> {
-  const table = resolveCongTuongDropTable(input.congTuongScore)
+  const candidates = resolveKhaiKhoangPoolCandidates(input.congTuongScore)
+  const rareCandidates = candidates.filter((c) => c.rarity === 'rare' || c.rarity === 'epic' || c.rarity === 'legendary')
   const totalYield =
-    table.baseCount + (input.grade === 'perfect' ? 5 : input.grade === 'good' ? 2 : 0) + Math.min(2, Math.floor((input.veinBursts ?? 0) / 2))
-  const out: Record<string, number> = {}
-  for (let i = 0; i < totalYield; i += 1) {
-    const matId = i < table.primary.length ? table.primary[i]! : table.primary[Math.floor(clampUnit01(input.rng) * table.primary.length)]!
-    out[matId] = (out[matId] ?? 0) + 1
+    7 + (input.grade === 'perfect' ? 5 : input.grade === 'good' ? 2 : 0) + Math.min(2, Math.floor((input.veinBursts ?? 0) / 2))
+  const out: Record<string, number> = { quang_sat: 1 }
+
+  for (let i = 1; i < totalYield; i += 1) {
+    const picked = pickWeightedMineral(candidates, input.rng)
+    out[picked.materialId] = (out[picked.materialId] ?? 0) + 1
   }
+
   const detonations = input.coreDetonations ?? 0
   if (input.grade === 'perfect' || detonations >= 1) {
-    out[table.rareBonus] = (out[table.rareBonus] ?? 0) + (input.grade === 'perfect' && detonations >= 1 ? 2 : 1)
-  } else if (input.grade === 'good' && clampUnit01(input.rng) < 0.35) {
-    out[table.rareBonus] = (out[table.rareBonus] ?? 0) + 1
+    const bonusRolls = input.grade === 'perfect' && detonations >= 1 ? 2 : 1
+    for (let i = 0; i < bonusRolls; i += 1) {
+      const rarePick = pickWeightedMineral(rareCandidates, input.rng)
+      out[rarePick.materialId] = (out[rarePick.materialId] ?? 0) + 1
+    }
+    const preciousChance = input.grade === 'perfect' && detonations >= 1 ? 0.30 : 0.16
+    if (clampUnit01(input.rng) < preciousChance) {
+      const idx = Math.floor(clampUnit01(input.rng) * KHAI_KHOANG_PRECIOUS_MINERAL_IDS.length)
+      const preciousId = KHAI_KHOANG_PRECIOUS_MINERAL_IDS[idx]!
+      out[preciousId] = (out[preciousId] ?? 0) + 1
+    }
+  } else if (input.grade === 'good') {
+    const rarePick = pickWeightedMineral(rareCandidates, input.rng)
+    out[rarePick.materialId] = (out[rarePick.materialId] ?? 0) + 1
   }
   return out
 }

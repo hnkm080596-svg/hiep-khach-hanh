@@ -6,12 +6,14 @@ import type { WorldCombatStateSnapshot } from '@/core/contracts/worldRuntime'
 import type { SessionCoordinator } from '@/core/orchestration/SessionCoordinator'
 import type { WorldZoneDef, WorldZoneGroundManifestDef } from '@/core/world/WorldMapContract'
 import { WuxiaAudioBridge, type WuxiaAudioPreferences } from '@/game/audio/WuxiaAudioBridge'
+import type { Ws3dTransitionSweepUniforms } from './ws3d/ws3dPostPipeline'
+import type { Ws3dPeerButterflySyncEntry } from './ws3d/ws3dPeerSpiritButterflyVfx'
 import type {
   Ws3dLiveTunerOverrides,
   Ws3dQualityProfile,
   Ws3dSeasonMode,
 } from './ws3d/ws3dLivingWorldTypes'
-import type { Ws3dLiveTunerStateSnapshot } from './ws3d/Ws3dWorldHost'
+import type { Ws3dLiveTunerStateSnapshot, Ws3dWorldMode } from './ws3d/Ws3dWorldHost'
 import type { Ws3dOverworldFishingVisualState } from './ws3d/ws3dOverworldFishingRig'
 import type {
   ModularHairId,
@@ -37,6 +39,7 @@ export interface MountPhaserHostOptions {
   readonly initialSeasonMode?: Ws3dSeasonMode
   readonly initialEnvironmentMode?: Ws3dEnvironmentMode
   readonly initialControlScheme?: ControlSchemeId
+  readonly initialWorldMode?: Ws3dWorldMode
   readonly initialCollisionDebug?: boolean
   readonly initialWorldInputEnabled?: boolean
   readonly translate?: (key: string) => string
@@ -48,6 +51,8 @@ export interface MountPhaserHostOptions {
   readonly onClickResourceNode?: (nodeId: string) => void
   readonly onClickEncounterSpot?: (encounterId: string) => void
   readonly onClickIncenseShrine?: (shrineId: string) => void
+  readonly onClickFishingDock?: (dockId: string) => void
+  readonly onClickChoppableTree?: (treeId: string) => void
   readonly onContextInteract?: () => void
   readonly onGuidingWindPulse?: () => void
   readonly onToggleAutoCombat?: () => void
@@ -80,6 +85,8 @@ export interface MountedPhaserHost {
   setDofEnabled?(enabled: boolean): void
   isDofEnabled?(): boolean
   setControlScheme?(scheme: ControlSchemeId): void
+  setWorldMode?(mode: Ws3dWorldMode): void
+  getWorldMode?(): Ws3dWorldMode
   setCollisionDebugVisible(visible: boolean): void
   isCollisionDebugVisible(): boolean
   setWorldInputEnabled(enabled: boolean): void
@@ -90,6 +97,10 @@ export interface MountedPhaserHost {
   getBoatPositions?(): readonly { readonly id: string; readonly x: number; readonly y: number }[]
   setActiveDialogNpcId?(npcId: string | null): void
   setOverworldFishingState?(state: Ws3dOverworldFishingVisualState | null): void
+  setOverworldWoodcutState?(state: import('./ws3d/Ws3dChoppableTreeController').Ws3dOverworldWoodcutVisualState | null): void
+  getChoppableTreeById?(treeId: string): import('./ws3d/Ws3dChoppableTreeController').ChoppableTreeSummary | null
+  findNearestStandingTree?(coreX: number, coreY: number, maxRadiusPx?: number): import('./ws3d/Ws3dChoppableTreeController').ChoppableTreeSummary | null
+  fellChoppableTree?(treeId: string): boolean
   setEnvironmentMode?(mode: Ws3dEnvironmentMode): void
   setQualityProfile?(profile: Ws3dQualityProfile): void
   setSeasonMode?(mode: Ws3dSeasonMode): void
@@ -109,9 +120,18 @@ export interface MountedPhaserHost {
   ): void
   triggerJadeStatueSlide?(offsetX?: number, durationSec?: number): void
   playHeroDisintegrate(): void
+  playPeacefulHeroDisintegrate?(): void
+  isHeroDissolvePeeling?(): boolean
   playHeroDepartureSeal(): void
   playHeroArrivalReform(variant: 'respawn' | 'home' | 'relay'): void
   setHeroTransitionHidden(hidden: boolean): void
+  setTransitionFrozen?(frozen: boolean): void
+  setTransitionSweep?(sweep: Ws3dTransitionSweepUniforms | null): void
+  setTransitionAudioOpenness?(openness01: number): void
+  syncPeerSpiritButterflies?(entries: readonly Ws3dPeerButterflySyncEntry[]): void
+  prefetchZoneAssets?(targetZoneId: string | null | undefined): void
+  notifyWorldZoneMutated?(): void
+  getHeroChestNormalized?(): { readonly nx: number; readonly ny: number }
   getHeroScreenYNormalized(): number | null
   destroy(): void
 }
@@ -145,6 +165,7 @@ export async function mountPhaserHost(
     initialSeasonMode: options.initialSeasonMode,
     initialEnvironmentMode: options.initialEnvironmentMode,
     initialControlScheme: options.initialControlScheme,
+    initialWorldMode: options.initialWorldMode,
     translate: options.translate,
     onClickPortal: options.onClickPortal,
     onClickRelay: options.onClickRelay,
@@ -154,6 +175,8 @@ export async function mountPhaserHost(
     onClickResourceNode: options.onClickResourceNode,
     onClickEncounterSpot: options.onClickEncounterSpot,
     onClickIncenseShrine: options.onClickIncenseShrine,
+    onClickFishingDock: options.onClickFishingDock,
+    onClickChoppableTree: options.onClickChoppableTree,
     onContextInteract: options.onContextInteract,
     onGuidingWindPulse: options.onGuidingWindPulse,
     onToggleAutoCombat: options.onToggleAutoCombat,
@@ -257,6 +280,12 @@ export async function mountPhaserHost(
     setControlScheme(scheme: ControlSchemeId) {
       worldHost.setControlScheme(scheme)
     },
+    setWorldMode(mode: Ws3dWorldMode) {
+      worldHost.setWorldMode(mode)
+    },
+    getWorldMode(): Ws3dWorldMode {
+      return worldHost.getWorldMode()
+    },
     setCollisionDebugVisible(visible: boolean) {
       worldHost.setCollisionDebugVisible(visible)
     },
@@ -286,6 +315,18 @@ export async function mountPhaserHost(
     },
     setOverworldFishingState(state: Ws3dOverworldFishingVisualState | null) {
       worldHost.setOverworldFishingState(state)
+    },
+    setOverworldWoodcutState(state) {
+      worldHost.setOverworldWoodcutState(state)
+    },
+    getChoppableTreeById(treeId: string) {
+      return worldHost.getChoppableTreeById(treeId)
+    },
+    findNearestStandingTree(coreX: number, coreY: number, maxRadiusPx?: number) {
+      return worldHost.findNearestStandingTree(coreX, coreY, maxRadiusPx)
+    },
+    fellChoppableTree(treeId: string) {
+      return worldHost.fellChoppableTree(treeId)
     },
     setEnvironmentMode(mode: Ws3dEnvironmentMode) {
       worldHost.setEnvironmentMode(mode)
@@ -338,15 +379,26 @@ export async function mountPhaserHost(
     playHeroDisintegrate() {
       worldHost.playHeroDisintegrate()
     },
+    playPeacefulHeroDisintegrate() {
+      worldHost.playPeacefulHeroDisintegrate()
+    },
+    isHeroDissolvePeeling() {
+      return worldHost.isHeroDissolvePeeling()
+    },
     playHeroDepartureSeal() {
       worldHost.playHeroDepartureSeal()
     },
     playHeroArrivalReform(variant: 'respawn' | 'home' | 'relay') {
       worldHost.playHeroArrivalReform(variant)
     },
-    setHeroTransitionHidden(hidden: boolean) {
-      worldHost.setHeroTransitionHidden(hidden)
-    },
+    setHeroTransitionHidden(hidden: boolean) { worldHost.setHeroTransitionHidden(hidden) },
+    setTransitionFrozen(frozen: boolean) { worldHost.setTransitionFrozen(frozen) },
+    setTransitionSweep(sweep: Ws3dTransitionSweepUniforms | null) { worldHost.setTransitionSweep(sweep) },
+    setTransitionAudioOpenness(openness01: number) { worldHost.setTransitionAudioOpenness(openness01) },
+    syncPeerSpiritButterflies(entries: readonly Ws3dPeerButterflySyncEntry[]) { worldHost.syncPeerSpiritButterflies(entries) },
+    prefetchZoneAssets(targetZoneId: string | null | undefined) { worldHost.prefetchZoneAssets(targetZoneId) },
+    notifyWorldZoneMutated() { worldHost.notifyWorldZoneMutated() },
+    getHeroChestNormalized() { return worldHost.getHeroChestNormalized() },
     getHeroScreenYNormalized(): number | null {
       return worldHost.getHeroScreenYNormalized()
     },

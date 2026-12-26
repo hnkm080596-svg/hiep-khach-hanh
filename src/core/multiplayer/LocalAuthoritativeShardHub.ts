@@ -2,7 +2,7 @@
 // Unifies shards, peer inspect cards, chat, 1v1 duel, 3-player co-op, manual convoy PK,
 // Level A bounty capture, and online Sat Khi decay for headless & offline-capable client play.
 
-import type { ShardInfo } from '../contracts/multiplayer'
+import type { PeerTransitionPhase, ShardInfo } from '../contracts/multiplayer'
 import type { ZoneId } from '../foundation/ids'
 import type { WorldRegionCategory } from '../world/WorldMapContract'
 import {
@@ -11,6 +11,7 @@ import {
   completeCoopSession,
   createCoopSession,
   joinCoopMember,
+  setCoopMemberTransitionPhase,
 } from './CoopArenaSessionContract'
 import {
   deliverManualConvoy,
@@ -37,6 +38,7 @@ import {
 export class LocalAuthoritativeShardHub implements MultiplayerShardPort {
   private readonly shardsByZone = new Map<ZoneId, ShardInfo[]>()
   private chatSequence = 0
+  private readonly peerTransitions = new Map<string, { phase: PeerTransitionPhase; dx?: number; dz?: number }>()
 
   listZoneShards(
     zoneId: ZoneId,
@@ -63,8 +65,16 @@ export class LocalAuthoritativeShardHub implements MultiplayerShardPort {
     })
   }
 
-  listNearbyPeers: MultiplayerShardPort['listNearbyPeers'] = (input) =>
-    buildNearbyWuxiaPeerCards(input)
+  listNearbyPeers: MultiplayerShardPort['listNearbyPeers'] = (input) => {
+    const base = buildNearbyWuxiaPeerCards(input)
+    const defaults = [{ dx: 0, dz: 0 }, { dx: 1.85, dz: -1.15 }, { dx: -1.95, dz: -1.25 }]
+    return base.map((c, idx) => {
+      const bare = c.peerId.split('@')[0] ?? c.peerId
+      const st = this.peerTransitions.get(c.peerId) ?? this.peerTransitions.get(bare)
+      const off = st?.dx !== undefined && st?.dz !== undefined ? { dx: st.dx, dz: st.dz } : defaults[idx % defaults.length]!
+      return { ...c, transitionPhase: st?.phase ?? 'active', arrivalOffsetMeters: off }
+    })
+  }
 
   postChatMessage: MultiplayerShardPort['postChatMessage'] = (input) => {
     this.chatSequence += 1
@@ -103,6 +113,12 @@ export class LocalAuthoritativeShardHub implements MultiplayerShardPort {
     settleWantedCaptureLevelA(input)
   tickOnlineSatKhiDecay: MultiplayerShardPort['tickOnlineSatKhiDecay'] = (input) =>
     tickOnlineSatKhiDecay(input)
+
+  syncPeerTransitionPhase: NonNullable<MultiplayerShardPort['syncPeerTransitionPhase']> = (input) => {
+    this.peerTransitions.set(input.peerId, { phase: input.phase, dx: input.arrivalOffsetMeters?.dx, dz: input.arrivalOffsetMeters?.dz })
+    if (input.shardId) this.peerTransitions.set(`${input.peerId}@${input.shardId}`, { phase: input.phase, dx: input.arrivalOffsetMeters?.dx, dz: input.arrivalOffsetMeters?.dz })
+    if (input.multiplayer?.activeCoop) setCoopMemberTransitionPhase({ multiplayer: input.multiplayer, memberId: input.peerId, phase: input.phase })
+  }
 
   private ensureZoneShards(
     zoneId: ZoneId,

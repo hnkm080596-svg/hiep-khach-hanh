@@ -76,6 +76,7 @@ const CHAN_VO_SKY_BARRAGE_SPEC = {
   swordVfx3d: SKY_SWORD_DROP_VFX,
   swordImpactBurstKind: 'vd_cv_sky_sword_impact',
   swordImpactVfx3d: SKY_SWORD_IMPACT_VFX,
+  swordAudioId: 'sfx_sword_sky_drop',
   maxSwordBonus: {
     requiredSwords: 7,
     bonusPowerRatio: 0.45,
@@ -133,6 +134,7 @@ const TCQ_TIER3_VFX = makeVfx3d({
 export const V34_VO_DANG_SKILL_SPECS: readonly V34MartialSkillSpec[] = [
   {
     skillId: 'than_mon_thap_tam_kiem',
+    audioId: 'sfx_sword_acupoint_ring',
     elementOverride: 'earth',
     combatDamageType: 'elemental',
     damageComponents: [
@@ -155,6 +157,7 @@ export const V34_VO_DANG_SKILL_SPECS: readonly V34MartialSkillSpec[] = [
         contactFrame: 8,
         vfxPeakFrame: 8,
         worldScale: 0.92,
+        audioPitch: 0.98,
         onHitBurstKind: 'vd_sword_than_mon_hit',
         onHitVfx3d: THAN_MON_HIT_VFX,
         vfx3d: makeVfx3d({
@@ -181,6 +184,7 @@ export const V34_VO_DANG_SKILL_SPECS: readonly V34MartialSkillSpec[] = [
         contactFrame: 8,
         vfxPeakFrame: 8,
         worldScale: 0.92,
+        audioPitch: 1.05,
         onHitBurstKind: 'vd_sword_than_mon_hit',
         onHitVfx3d: THAN_MON_HIT_VFX,
         vfx3d: makeVfx3d({
@@ -203,6 +207,7 @@ export const V34_VO_DANG_SKILL_SPECS: readonly V34MartialSkillSpec[] = [
   },
   {
     skillId: 'vd_chan_vo_that_tiet_kiem',
+    audioId: 'sfx_sword_qi_fly',
     elementOverride: 'fire',
     combatDamageType: 'elemental',
     damageComponents: [{ kind: 'element', element: 'fire', ratio: 1 }],
@@ -220,6 +225,7 @@ export const V34_VO_DANG_SKILL_SPECS: readonly V34MartialSkillSpec[] = [
         contactFrame: 6,
         vfxPeakFrame: 6,
         worldScale: 0.95,
+        windupAudioId: 'sfx_windup_sword_array',
         skyConstellationBarrageSpec: CHAN_VO_SKY_BARRAGE_SPEC,
         vfx3d: makeVfx3d({
           presetId: 'vd_cv_sky_sword_cast',
@@ -244,6 +250,7 @@ export const V34_VO_DANG_SKILL_SPECS: readonly V34MartialSkillSpec[] = [
         contactFrame: 6,
         vfxPeakFrame: 6,
         worldScale: 0.95,
+        windupAudioId: 'sfx_windup_sword_array',
         skyConstellationBarrageSpec: CHAN_VO_SKY_BARRAGE_SPEC,
         vfx3d: makeVfx3d({
           presetId: 'vd_cv_sky_sword_cast',
@@ -260,6 +267,7 @@ export const V34_VO_DANG_SKILL_SPECS: readonly V34MartialSkillSpec[] = [
   },
   {
     skillId: 'vo_dang_thai_cuc_kiem',
+    audioId: 'sfx_sword_taiji_wheel',
     elementOverride: 'earth',
     combatDamageType: 'elemental',
     damageComponents: [{ kind: 'element', element: 'earth', ratio: 1 }],
@@ -299,6 +307,7 @@ export const V34_VO_DANG_SKILL_SPECS: readonly V34MartialSkillSpec[] = [
           beamVfx3d: SKY_SWORD_DROP_VFX,
           impactBurstKind: 'vd_cv_sky_sword_impact',
           impactVfx3d: SKY_SWORD_IMPACT_VFX,
+          audioId: 'sfx_sword_sky_drop',
         },
         vfx3d: makeVfx3d({
           presetId: 'vd_thai_cuc_auto_silent',
@@ -346,6 +355,7 @@ export const V34_VO_DANG_SKILL_SPECS: readonly V34MartialSkillSpec[] = [
   },
   {
     skillId: 'vo_dang_mien_chuong',
+    audioId: 'sfx_palm_soft_cotton',
     elementOverride: 'earth',
     combatDamageType: 'elemental',
     damageComponents: [{ kind: 'element', element: 'earth', ratio: 1 }],
@@ -365,6 +375,7 @@ export const V34_VO_DANG_SKILL_SPECS: readonly V34MartialSkillSpec[] = [
         contactFrame: 6,
         vfxPeakFrame: 6,
         worldScale: 0.9,
+        audioPitch: 0.98,
         onHitBurstKind: 'vd_mien_taiji_imprint_hit',
         onHitVfx3d: MIEN_TAIJI_IMPRINT_VFX,
         vfx3d: makeVfx3d({
@@ -389,6 +400,7 @@ export const V34_VO_DANG_SKILL_SPECS: readonly V34MartialSkillSpec[] = [
         contactFrame: 6,
         vfxPeakFrame: 6,
         worldScale: 0.9,
+        audioPitch: 1.03,
         onHitBurstKind: 'vd_mien_taiji_imprint_hit',
         onHitVfx3d: MIEN_TAIJI_IMPRINT_VFX,
         vfx3d: makeVfx3d({
@@ -405,6 +417,7 @@ export const V34_VO_DANG_SKILL_SPECS: readonly V34MartialSkillSpec[] = [
   },
   {
     skillId: 'vd_bat_quai_du_than_chuong',
+    audioId: 'sfx_palm_bagua_yin',
     elementOverride: 'fire',
     combatDamageType: 'elemental',
     damageComponents: [{ kind: 'element', element: 'fire', ratio: 1 }],
@@ -420,6 +433,7 @@ export const V34_VO_DANG_SKILL_SPECS: readonly V34MartialSkillSpec[] = [
         arcAngleDeg: 130,
         armorPierceFraction: 0.12,
         worldScale: 0.92,
+        audioId: 'sfx_palm_bagua_yin',
         vfx3d: makeVfx3d({
           presetId: 'vd_quyen_bat_quai_palm',
           meshKind: 'shockwave_ring',
@@ -440,6 +454,7 @@ export const V34_VO_DANG_SKILL_SPECS: readonly V34MartialSkillSpec[] = [
         arcAngleDeg: 130,
         armorPierceFraction: 0.12,
         worldScale: 0.92,
+        audioId: 'sfx_palm_bagua_yang',
         vfx3d: makeVfx3d({
           presetId: 'vd_quyen_bat_quai_palm',
           meshKind: 'shockwave_ring',
@@ -479,6 +494,7 @@ export const V34_VO_DANG_SKILL_SPECS: readonly V34MartialSkillSpec[] = [
   },
   {
     skillId: 'vo_dang_thai_cuc_quyen',
+    audioId: 'sfx_palm_taiji_pulse',
     elementOverride: 'earth',
     combatDamageType: 'elemental',
     damageComponents: [{ kind: 'element', element: 'earth', ratio: 1 }],
@@ -519,6 +535,8 @@ export const V34_VO_DANG_SKILL_SPECS: readonly V34MartialSkillSpec[] = [
           perHitPowerRatios: [0.30, 0.30, 0.40],
           perHitBreakDamage: 6,
           perHitBreakDamages: [6, 6, 10],
+          perHitAudioId: 'sfx_palm_taiji_pulse',
+          perHitAudioPitches: [0.95, 1.01, 1.08],
           perHitBurstKind: 'vd_thai_cuc_quyen_tier_2',
           perHitBurstKinds: [
             'vd_thai_cuc_quyen_tier_1',
@@ -573,6 +591,7 @@ export const V34_VO_DANG_SKILL_SPECS: readonly V34MartialSkillSpec[] = [
   },
   {
     skillId: 'the_van_dap_khong',
+    audioId: 'sfx_qinggong_cloud_step',
     elementOverride: 'earth',
     combatDamageType: 'elemental',
     damageComponents: [{ kind: 'element', element: 'earth', ratio: 1 }],

@@ -3,7 +3,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import WuxiaActionButton from '@/components/common/WuxiaActionButton.vue'
-import WuxiaPanel from '@/components/common/WuxiaPanel.vue'
+import WuxiaMinigameShell from '@/components/common/WuxiaMinigameShell.vue'
 import type { CraftBatchSize, CraftMinigameGrade } from '@/core/homestead/CraftMinigameGradePolicy'
 import {
   createLoDanAlchemySession,
@@ -407,32 +407,31 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div
-    class="lam-backdrop"
-    role="dialog"
-    aria-modal="true"
+  <WuxiaMinigameShell
+    variant="paper"
+    backdrop-mode="seamless"
+    test-id="alchemy-minigame-modal"
+    title-id="lam-title"
     aria-labelledby="lam-title"
-    data-testid="alchemy-minigame-modal"
-    @click.self="isSessionActive && handleCancel()"
+    @backdrop-click="isSessionActive && handleCancel()"
   >
-    <WuxiaPanel variant="paper" class="lam-panel" title-id="lam-title">
-      <template #header>
-        <div class="lam-head">
-          <h2 id="lam-title" class="wx-panel__title lam-title">{{ tr('homestead.craftMinigames.alchemy.modalTitle') }}</h2>
-          <span class="lam-chip">
-            <img v-if="recipeIconPath" :src="recipeIconPath" alt="" class="lam-chip-icon" draggable="false" />
-            <span>{{ recipeName }} x{{ batchCount }}</span>
-          </span>
-        </div>
-      </template>
+    <template #header>
+      <div class="lam-head">
+        <h2 id="lam-title" class="lam-title">{{ tr('homestead.craftMinigames.alchemy.modalTitle') }}</h2>
+        <span class="lam-chip">
+          <img v-if="recipeIconPath" :src="recipeIconPath" alt="" class="lam-chip-icon" draggable="false" />
+          <span>{{ recipeName }} x{{ batchCount }}</span>
+        </span>
+      </div>
+    </template>
 
-      <template #actions>
-        <WuxiaActionButton :filter-art="false" :gold="false" data-testid="btn-alchemy-cancel" @click="handleDismissOrClaim">
-          {{ isSessionActive ? tr('homestead.craftMinigames.cancelBtn') : tr('common.close') }}
-        </WuxiaActionButton>
-      </template>
+    <template #actions>
+      <WuxiaActionButton :filter-art="false" :gold="false" data-testid="btn-alchemy-cancel" @click="handleDismissOrClaim">
+        {{ isSessionActive ? tr('homestead.craftMinigames.cancelBtn') : tr('common.close') }}
+      </WuxiaActionButton>
+    </template>
 
-      <div class="lam-body">
+    <div class="lam-body">
         <div class="lam-metrics">
           <span class="lam-pill" :class="{ 'is-optimal': inOptimalBand }" data-testid="alchemy-heat-value">
             {{ tr('homestead.craftMinigames.alchemy.heatLabel', { heat: Math.round(snap.heat) }) }}
@@ -576,102 +575,102 @@ onBeforeUnmount(() => {
           <p v-else class="lam-hint">{{ tr('homestead.craftMinigames.alchemy.instructions') }}</p>
         </div>
 
-        <div v-if="isPlayingPhase" class="lam-controls">
-          <WuxiaActionButton :filter-art="false" :gold="snap.isStoking" data-testid="btn-alchemy-stoke" @pointerdown="startStokeHold" @pointerup="stopStokeHold(false)" @pointerleave="stopStokeHold(true)" @pointercancel="stopStokeHold(true)" @click="handleStokeClick">
-            {{ tr('homestead.craftMinigames.alchemy.stokeBtn') }}
-          </WuxiaActionButton>
-          <WuxiaActionButton :filter-art="false" :gold="snap.isVenting" data-testid="btn-alchemy-vent" @pointerdown="startVentHold" @pointerup="stopVentHold(false)" @pointerleave="stopVentHold(true)" @pointercancel="stopVentHold(true)" @click="handleVentClick">
-            {{ tr('homestead.craftMinigames.alchemy.ventBtn') }}
-          </WuxiaActionButton>
-          <WuxiaActionButton :filter-art="false" :gold="snap.activeHerbWindowIndex !== null" data-testid="btn-alchemy-drop-herb" @click="handleDropHerb">
-            {{ tr('homestead.craftMinigames.alchemy.dropHerbBtn') }}
-          </WuxiaActionButton>
-        </div>
+      <CraftPrepOverlay v-if="isSessionActive && phase !== 'playing'" :phase="phase" :title="`${tr('homestead.craftMinigames.alchemy.modalTitle')} (${recipeName} x${batchCount})`" :instructions="tr('homestead.craftMinigames.alchemy.instructions')" :start-btn-label="tr('homestead.craftMinigames.prep.startBtn')" :ready-badge="tr('homestead.craftMinigames.prep.readyBadge')" :ready-hint="tr('homestead.craftMinigames.prep.readyHint')" :countdown-number="countdownNumber" @start="startCraft" />
+    </div>
 
-        <div v-else-if="isFinished" class="lam-result" data-testid="alchemy-minigame-result">
-          <div class="lam-result-copy">
-            <strong>{{ snap.status === 'won' ? tr('homestead.craftMinigames.wonTitle') : tr('homestead.craftMinigames.lostTitle') }}</strong>
-            <span>{{ snap.status === 'won' ? tr('homestead.craftMinigames.wonDesc', { grade: tr(`homestead.minigame.grades.${snap.estimatedGrade}`) }) : tr('homestead.craftMinigames.zeroLossNote') }}</span>
-          </div>
-          <WuxiaActionButton v-if="snap.status === 'won'" :filter-art="false" :gold="true" data-testid="btn-alchemy-claim" @click="handleClaim">
-            {{ tr('homestead.craftMinigames.alchemy.claimBtn') }}
-          </WuxiaActionButton>
-          <WuxiaActionButton v-else :filter-art="false" :gold="false" data-testid="btn-alchemy-close" @click="handleCancel">
-            {{ tr('common.close') }}
-          </WuxiaActionButton>
-        </div>
-
-        <CraftPrepOverlay v-if="isSessionActive && phase !== 'playing'" :phase="phase" :title="`${tr('homestead.craftMinigames.alchemy.modalTitle')} (${recipeName} x${batchCount})`" :instructions="tr('homestead.craftMinigames.alchemy.instructions')" :start-btn-label="tr('homestead.craftMinigames.prep.startBtn')" :ready-badge="tr('homestead.craftMinigames.prep.readyBadge')" :ready-hint="tr('homestead.craftMinigames.prep.readyHint')" :countdown-number="countdownNumber" @start="startCraft" />
+    <template #footer>
+      <div v-if="isPlayingPhase" class="lam-controls">
+        <WuxiaActionButton :filter-art="false" :gold="snap.isStoking" data-testid="btn-alchemy-stoke" @pointerdown="startStokeHold" @pointerup="stopStokeHold(false)" @pointerleave="stopStokeHold(true)" @pointercancel="stopStokeHold(true)" @click="handleStokeClick">
+          {{ tr('homestead.craftMinigames.alchemy.stokeBtn') }}
+        </WuxiaActionButton>
+        <WuxiaActionButton :filter-art="false" :gold="snap.isVenting" data-testid="btn-alchemy-vent" @pointerdown="startVentHold" @pointerup="stopVentHold(false)" @pointerleave="stopVentHold(true)" @pointercancel="stopVentHold(true)" @click="handleVentClick">
+          {{ tr('homestead.craftMinigames.alchemy.ventBtn') }}
+        </WuxiaActionButton>
+        <WuxiaActionButton :filter-art="false" :gold="snap.activeHerbWindowIndex !== null" data-testid="btn-alchemy-drop-herb" @click="handleDropHerb">
+          {{ tr('homestead.craftMinigames.alchemy.dropHerbBtn') }}
+        </WuxiaActionButton>
       </div>
-    </WuxiaPanel>
-  </div>
+
+      <div v-else-if="isFinished" class="lam-result" data-testid="alchemy-minigame-result">
+        <div class="lam-result-copy">
+          <strong>{{ snap.status === 'won' ? tr('homestead.craftMinigames.wonTitle') : tr('homestead.craftMinigames.lostTitle') }}</strong>
+          <span>{{ snap.status === 'won' ? tr('homestead.craftMinigames.wonDesc', { grade: tr(`homestead.minigame.grades.${snap.estimatedGrade}`) }) : tr('homestead.craftMinigames.zeroLossNote') }}</span>
+        </div>
+        <WuxiaActionButton v-if="snap.status === 'won'" :filter-art="false" :gold="true" data-testid="btn-alchemy-claim" @click="handleClaim">
+          {{ tr('homestead.craftMinigames.alchemy.claimBtn') }}
+        </WuxiaActionButton>
+        <WuxiaActionButton v-else :filter-art="false" :gold="false" data-testid="btn-alchemy-close" @click="handleCancel">
+          {{ tr('common.close') }}
+        </WuxiaActionButton>
+      </div>
+
+      <span v-else class="lam-foot-hint">{{ tr('homestead.craftMinigames.prep.readyHint') }}</span>
+    </template>
+  </WuxiaMinigameShell>
 </template>
 
 <style scoped>
-.lam-backdrop { position: fixed; inset: 0; z-index: 66; display: flex; align-items: center; justify-content: center; background: rgba(10, 8, 6, 0.84); pointer-events: auto; }
-.lam-panel { width: min(820px, 94vw); max-height: 92vh; display: flex; flex-direction: column; }
-.lam-panel.wx-panel :deep(.wx-panel__head) { min-height: 40px; align-items: center; padding-bottom: 8px; margin-bottom: 6px; }
-.lam-panel.wx-panel :deep(.wx-panel__line) { bottom: 0; }
-.lam-panel .lam-head .wx-panel__title.lam-title { margin: 0; font-size: 22px; line-height: 28px; }
+.lam-title { margin: 0; font-family: var(--pc-font-title, 'UTM OngDoGia', 'PC Paper Serif', var(--hk-font-display)); font-weight: 400; font-size: 28px; line-height: 1.1; color: #302519; }
 .lam-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.lam-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 999px; border: 1px solid rgba(139, 104, 52, 0.55); background: rgba(235, 222, 192, 0.9); color: #463218; }
+.lam-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px; border: 1px solid rgba(139, 104, 52, 0.55); background: rgba(235, 222, 192, 0.9); color: #463218; }
 .lam-chip-icon { width: 16px; height: 16px; border-radius: 50%; object-fit: cover; }
 .lam-chip.is-grade { background: linear-gradient(180deg, #f3dc97, #d6a84a); color: #362208; border-color: #9c7224; }
-.lam-body { position: relative; flex: 1 1 auto; min-height: 360px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
-.lam-metrics { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 12px; font-weight: 700; color: #3d2c17; padding: 5px 10px; border-radius: 6px; background: rgba(232, 220, 194, 0.78); border: 1px solid rgba(139, 104, 52, 0.35); }
-.lam-pill { padding: 2px 8px; border-radius: 5px; background: rgba(255, 250, 236, 0.72); border: 1px solid rgba(139, 104, 52, 0.25); transition: border-color 0.2s ease, background-color 0.2s ease; }
-.lam-pill.is-optimal { background: rgba(212, 245, 224, 0.9); border-color: #2f9668; color: #154e34; }
+.lam-body { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 8px; }
+.lam-metrics { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 12.5px; font-weight: 700; color: #3d2c17; padding: 6px 12px; border-radius: 6px; background: rgba(232, 220, 194, 0.82); border: 1px solid rgba(139, 104, 52, 0.38); font-variant-numeric: tabular-nums; }
+.lam-pill { padding: 3px 10px; border-radius: 5px; background: rgba(255, 250, 236, 0.76); border: 1px solid rgba(139, 104, 52, 0.28); transition: border-color 0.2s ease, background-color 0.2s ease; }
+.lam-pill.is-optimal { background: rgba(212, 245, 224, 0.92); border-color: #2f9668; color: #154e34; }
 .lam-timer { font-family: var(--hk-font-mono); }
-.lam-chamber { position: relative; min-height: 316px; border-radius: 8px; overflow: hidden; background: radial-gradient(circle at 50% 42%, #192d26 0%, #101b17 65%, #0a120f 100%); border: 2px solid #96743c; box-shadow: inset 0 0 0 1px rgba(242, 212, 138, 0.26), inset 0 0 36px rgba(0, 0, 0, 0.65); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 10px 14px 14px; box-sizing: border-box; }
+.lam-chamber { position: relative; flex: 1 1 0; min-height: 0; border-radius: 8px; overflow: hidden; background: radial-gradient(circle at 50% 44%, #1a3029 0%, #101d19 66%, #0a120f 100%); border: 2px solid #96743c; box-shadow: inset 0 0 0 1px rgba(242, 212, 138, 0.28), inset 0 0 38px rgba(0, 0, 0, 0.68); display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 10px 24px 12px; box-sizing: border-box; }
 .lam-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
-.lam-corner { position: absolute; width: 14px; height: 14px; border-color: #d6ae5a; border-style: solid; pointer-events: none; z-index: 3; opacity: 0.75; }
-.lam-corner-tl { top: 5px; left: 5px; border-width: 2px 0 0 2px; }
-.lam-corner-tr { top: 5px; right: 5px; border-width: 2px 2px 0 0; }
-.lam-corner-bl { bottom: 5px; left: 5px; border-width: 0 0 2px 2px; }
-.lam-corner-br { bottom: 5px; right: 5px; border-width: 0 2px 2px 0; }
-.lam-phase-pill { position: relative; z-index: 6; display: inline-flex; align-items: center; gap: 8px; padding: 3px 12px; border-radius: 999px; background: rgba(20, 31, 27, 0.94); border: 1.5px solid #c79e4e; color: #ffe7a3; font-size: 12px; font-weight: 700; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5); }
-.lam-phase-pill small { color: #9de8bd; font-size: 10.5px; }
-.lam-arc-wrap { position: relative; z-index: 3; width: min(360px, 84%); margin-top: -4px; aspect-ratio: 360 / 196; pointer-events: none; }
+.lam-corner { position: absolute; width: 16px; height: 16px; border-color: #d6ae5a; border-style: solid; pointer-events: none; z-index: 3; opacity: 0.78; }
+.lam-corner-tl { top: 6px; left: 6px; border-width: 2px 0 0 2px; }
+.lam-corner-tr { top: 6px; right: 6px; border-width: 2px 2px 0 0; }
+.lam-corner-bl { bottom: 6px; left: 6px; border-width: 0 0 2px 2px; }
+.lam-corner-br { bottom: 6px; right: 6px; border-width: 0 2px 2px 0; }
+.lam-phase-pill { position: relative; z-index: 6; display: inline-flex; align-items: center; gap: 10px; padding: 4px 16px; border-radius: 999px; background: rgba(20, 31, 27, 0.94); border: 1.5px solid #c79e4e; color: #ffe7a3; font-size: 13px; font-weight: 700; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5); }
+.lam-phase-pill small { color: #9de8bd; font-size: 11.5px; }
+.lam-arc-wrap { position: relative; z-index: 3; width: min(456px, 58%); margin-top: -6px; aspect-ratio: 360 / 196; pointer-events: none; }
 .lam-arc-svg { width: 100%; height: 100%; overflow: visible; }
 .lam-arc-bezel { fill: none; stroke: url(#lamBronzeGrad); stroke-width: 20; stroke-linecap: round; }
 .lam-arc-groove { fill: none; stroke: #0c1411; stroke-width: 13; stroke-linecap: round; }
-.lam-arc-cool { fill: none; stroke: rgba(56, 162, 224, 0.52); stroke-width: 9; stroke-linecap: round; }
-.lam-arc-warm { fill: none; stroke: rgba(182, 134, 58, 0.32); stroke-width: 9; }
-.lam-arc-hot { fill: none; stroke: rgba(214, 64, 46, 0.58); stroke-width: 9; stroke-linecap: round; }
-.lam-arc-optimal { fill: none; stroke: url(#lamOptimalGrad); stroke-width: 11; stroke-linecap: round; opacity: 0.82; transition: opacity 0.2s ease; }
-.lam-arc-optimal-core { fill: none; stroke: #fff8cf; stroke-width: 2.5; stroke-linecap: round; opacity: 0.48; transition: opacity 0.2s ease; }
+.lam-arc-cool { fill: none; stroke: rgba(56, 162, 224, 0.54); stroke-width: 9; stroke-linecap: round; }
+.lam-arc-warm { fill: none; stroke: rgba(182, 134, 58, 0.34); stroke-width: 9; }
+.lam-arc-hot { fill: none; stroke: rgba(214, 64, 46, 0.6); stroke-width: 9; stroke-linecap: round; }
+.lam-arc-optimal { fill: none; stroke: url(#lamOptimalGrad); stroke-width: 11; stroke-linecap: round; opacity: 0.84; transition: opacity 0.2s ease; }
+.lam-arc-optimal-core { fill: none; stroke: #fff8cf; stroke-width: 2.5; stroke-linecap: round; opacity: 0.52; transition: opacity 0.2s ease; }
 .lam-arc-optimal.is-active, .lam-arc-optimal-core.is-active { opacity: 1; }
-.lam-needle-track { position: absolute; left: 50%; bottom: 9%; width: 18px; height: 64%; transform-origin: 50% 100%; will-change: transform; z-index: 4; }
+.lam-needle-track { position: absolute; left: 50%; bottom: 9%; width: 22px; height: 64%; transform-origin: 50% 100%; will-change: transform; z-index: 4; }
 .lam-needle-blade { width: 100%; height: 90%; display: block; }
-.lam-stage-row { position: relative; z-index: 4; width: 100%; margin-top: -54px; display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; padding: 0 18px; box-sizing: border-box; }
-.lam-herb-slot { width: 92px; display: flex; flex-direction: column; align-items: center; gap: 4px; transition: transform 0.2s ease, opacity 0.2s ease; }
+.lam-stage-row { position: relative; z-index: 4; width: 100%; max-width: 724px; margin: -78px auto 0; display: flex; align-items: flex-end; justify-content: space-around; gap: 28px; padding: 0 12px; box-sizing: border-box; }
+.lam-herb-slot { width: 120px; display: flex; flex-direction: column; align-items: center; gap: 6px; transition: transform 0.2s ease, opacity 0.2s ease; }
 .lam-herb-slot.is-left { order: 0; }
 .lam-herb-slot.is-right { order: 2; }
 .lam-herb-slot.is-window-active { transform: scale(1.06); }
 .lam-herb-slot.is-dropped { opacity: 0.72; }
-.lam-herb-frame { position: relative; width: 76px; height: 76px; display: flex; align-items: center; justify-content: center; }
-.lam-herb-ring-svg { position: absolute; inset: -4px; width: 84px; height: 84px; transform: rotate(-90deg); pointer-events: none; z-index: 3; }
-.lam-ring-bg { fill: none; stroke: rgba(196, 158, 86, 0.28); stroke-width: 2.5; }
+.lam-herb-frame { position: relative; width: 98px; height: 98px; display: flex; align-items: center; justify-content: center; }
+.lam-herb-ring-svg { position: absolute; inset: -5px; width: 108px; height: 108px; transform: rotate(-90deg); pointer-events: none; z-index: 3; }
+.lam-ring-bg { fill: none; stroke: rgba(196, 158, 86, 0.3); stroke-width: 2.5; }
 .lam-ring-fg { fill: none; stroke: #ffe27a; stroke-width: 4; stroke-linecap: round; }
-.lam-herb-oct-svg { position: absolute; inset: 0; width: 76px; height: 76px; pointer-events: none; z-index: 1; }
+.lam-herb-oct-svg { position: absolute; inset: 0; width: 98px; height: 98px; pointer-events: none; z-index: 1; }
 .lam-oct-outer { fill: #193127; stroke: #d3a754; stroke-width: 2.4; }
 .lam-oct-inner { fill: #12261e; stroke: rgba(242, 212, 138, 0.55); stroke-width: 1.2; }
 .lam-herb-slot.is-window-active .lam-oct-outer { fill: #244a37; stroke: #ffe88a; }
-.lam-herb-oct { position: relative; z-index: 2; width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; }
-.lam-herb-icon { width: 46px; height: 46px; object-fit: contain; pointer-events: none; }
-.lam-herb-badge { position: absolute; bottom: -5px; z-index: 4; padding: 1px 6px; border-radius: 999px; font-size: 9.5px; font-weight: 700; white-space: nowrap; }
+.lam-herb-oct { position: relative; z-index: 2; width: 72px; height: 72px; display: flex; align-items: center; justify-content: center; }
+.lam-herb-icon { width: 60px; height: 60px; object-fit: contain; pointer-events: none; }
+.lam-herb-badge { position: absolute; bottom: -6px; z-index: 4; padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700; white-space: nowrap; }
 .lam-herb-badge.is-ready { background: #ffe27a; color: #362004; border: 1px solid #8a5e14; animation: lamPulse 0.8s ease-in-out infinite; }
 .lam-herb-badge.is-done { background: #266b4b; color: #e2fff0; border: 1px solid #6bd69e; }
-.lam-herb-name { font-size: 11px; font-weight: 700; color: #efe2c0; text-align: center; text-shadow: 0 1px 2px #000; }
-.lam-cauldron-box { order: 1; flex: 0 0 auto; width: 176px; pointer-events: none; }
+.lam-herb-name { font-size: 12.5px; font-weight: 700; color: #efe2c0; text-align: center; text-shadow: 0 1px 2px #000; }
+.lam-cauldron-box { order: 1; flex: 0 0 auto; width: 244px; pointer-events: none; }
 .lam-cauldron-svg { width: 100%; height: auto; display: block; }
 .lam-hearth-floor { position: absolute; left: 8%; right: 8%; bottom: 0; height: 14px; border-top: 1px solid rgba(196, 158, 88, 0.35); background: linear-gradient(180deg, rgba(38, 32, 24, 0.55), rgba(16, 14, 11, 0.9)); z-index: 1; }
-.lam-window-slot { min-height: 30px; display: flex; align-items: center; justify-content: center; }
-.lam-hint { margin: 0; padding: 3px 12px; border-radius: 6px; background: rgba(242, 232, 208, 0.88); font-size: 11.5px; font-weight: 600; color: #36220a; text-align: center; }
-.lam-window-alert { width: 100%; padding: 5px 10px; border-radius: 6px; background: rgba(238, 188, 66, 0.28); border: 1px solid #c58c24; color: #694206; font-size: 12px; font-weight: 700; text-align: center; box-sizing: border-box; }
-.lam-controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
-.lam-result { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 6px; border: 1px solid rgba(139, 104, 52, 0.5); background: rgba(242, 233, 211, 0.9); }
-.lam-result-copy { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: #3d2c19; }
+.lam-window-slot { flex-shrink: 0; min-height: 28px; display: flex; align-items: center; justify-content: center; }
+.lam-hint { width: 100%; margin: 0; padding: 4px 14px; border-radius: 6px; background: rgba(242, 232, 208, 0.88); font-size: 12px; font-weight: 600; color: #36220a; text-align: center; box-sizing: border-box; }
+.lam-window-alert { width: 100%; padding: 5px 12px; border-radius: 6px; background: rgba(238, 188, 66, 0.3); border: 1px solid #c58c24; color: #694206; font-size: 12.5px; font-weight: 700; text-align: center; box-sizing: border-box; }
+.lam-controls { width: 100%; display: flex; align-items: center; justify-content: center; gap: 12px; }
+.lam-result { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.lam-result-copy { display: flex; align-items: baseline; gap: 10px; min-width: 0; font-size: 12.5px; color: #3d2c19; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lam-foot-hint { width: 100%; text-align: center; font-size: 12px; font-weight: 600; color: #4e3920; }
 @keyframes lamPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
 @media (prefers-reduced-motion: reduce) { .lam-herb-badge.is-ready { animation: none; } .lam-herb-slot { transition: none; } }
 :global(html[data-reduced-motion='true']) .lam-herb-badge.is-ready { animation: none; }

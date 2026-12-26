@@ -52,6 +52,8 @@ import {
   type SkyDomeHandle,
 } from './ws3dTerrain'
 import { Ws3dPixelFxSky } from './ws3dPixelFxSky'
+import { extractSpatialLayoutFromManifest } from '@/game/audio/ws3dSceneAudioExtractor'
+import { Ws3dSpatialAmbientSystem } from '@/game/audio/Ws3dSpatialAmbientSystem'
 import { buildBiomeWater, updateWaterUniforms, type Ws3dWaterUpdater } from './ws3dWater'
 import { Ws3dWildlifeController } from './ws3dWildlife'
 
@@ -80,6 +82,7 @@ export interface Ws3dZoneHandle {
   readonly cameraBoundsM?: Ws3dZoneCameraBoundsM
   readonly coordMapper: Ws3dCoordMapper
   readonly heightfield?: Ws3dHeightfield
+  readonly choppableTrees?: import('./Ws3dChoppableTreeController').Ws3dChoppableTreeController
   readonly weatherDefault: string
   readonly biomeTint: Ws3dDayNightBiomeTint
   readonly placedDepthCount: number
@@ -253,6 +256,7 @@ interface ZoneFrameContext {
   readonly waterHandles: readonly Ws3dWaterUpdater[]
   readonly atmosphere: Ws3dAtmosphereController
   readonly wildlife: Ws3dWildlifeController
+  readonly spatialAudio: Ws3dSpatialAmbientSystem
   readonly updateSightlineOccluders: (cameraPos: THREE.Vector3, heroPos: THREE.Vector3, dtSec: number) => void
 }
 
@@ -292,6 +296,8 @@ function stepBuiltZoneFrame(
   const camYawRad = Math.atan2(cameraPos.x - heroPos.x, cameraPos.z - heroPos.z)
   ctx.atmosphere.setSeason(effectiveSeason)
   ctx.atmosphere.update(deltaSec, elapsedSec, heroPos, atmosMode, dayNightState, ctx.scene3d.biome.windStrength, ctx.scene3d.biome.windAngleRad, { cameraPos, camYawRad })
+  const gustEnvelope01 = ctx.atmosphere.getAmbientWindDiagnostics().gustEnvelope01
+  ctx.spatialAudio.update({ dtSec: deltaSec, heroX: heroPos.x, heroY: heroPos.y, heroZ: heroPos.z, camYawRad, gustEnvelope01, windStrength: ctx.scene3d.biome.windStrength, windAngleRad: ctx.scene3d.biome.windAngleRad, nightFactor: dayNightState.nightFactor, activeSeason: effectiveSeason, effectiveWeather })
   ctx.wildlife.update(deltaSec, elapsedSec, dayNightState, camAwayXZ, scheduleState)
   ctx.updateSightlineOccluders(cameraPos, heroPos, deltaSec)
 }
@@ -468,8 +474,10 @@ export async function buildWs3dZone(options: Ws3dZoneBuildOptions): Promise<Ws3d
     )
   }
 
+  const spatialAudio = new Ws3dSpatialAmbientSystem(extractSpatialLayoutFromManifest(scene3d))
+  disposables.push(spatialAudio)
   const frameCtx: ZoneFrameContext = {
-    state: livingState, fallbackAccum, wsUniforms, scene3d, skyDome, pixelFxSky, waterHandles, atmosphere, wildlife, updateSightlineOccluders,
+    state: livingState, fallbackAccum, wsUniforms, scene3d, skyDome, pixelFxSky, waterHandles, atmosphere, wildlife, spatialAudio, updateSightlineOccluders,
   }
 
   return {

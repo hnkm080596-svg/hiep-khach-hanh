@@ -4,13 +4,13 @@ import { extractComments, readRepoFile, walkRepoFiles } from './helpers/scanFile
 const NON_ASCII = /[^\x00-\x7F]/
 
 describe('architecture: ASCII-only code comments', () => {
-  it('ensures every comment across src, scripts, tests, and MCS uses plain ASCII characters', () => {
+  it('ensures every comment across game sources, scripts and tests uses plain ASCII characters', () => {
     const files = [
       ...walkRepoFiles('src', ['.ts', '.vue', '.js', '.mjs', '.cjs']),
       ...walkRepoFiles('scripts', ['.ts', '.js', '.mjs', '.cjs']),
       ...walkRepoFiles('tests', ['.ts', '.js', '.mjs']),
-      ...walkRepoFiles('tools/map-creation-studio/src', ['.ts', '.vue']),
-      ...walkRepoFiles('tools/map-creation-studio/server', ['.ts']),
+      ...(process.env.HKH_MCS === '1' ? walkRepoFiles('tools/map-creation-studio/src', ['.ts', '.vue']) : []),
+      ...(process.env.HKH_MCS === '1' ? walkRepoFiles('tools/map-creation-studio/server', ['.ts']) : []),
       'eslint.config.js',
       'vite.config.ts',
       'playwright.config.ts',

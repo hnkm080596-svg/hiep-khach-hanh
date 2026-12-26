@@ -1492,7 +1492,7 @@ describe('Wutong occluder classifier and zone routing', () => {
     fp.dispose(); for (const d of disposables) d.dispose()
   })
 
-  it('plays Leaves00 (>= 0.85s cooldown & soft gain) in autumn and Snow00 in winter on Du Tien Dao', () => {
+  it('plays Leaves00 (walking cadence & softer gain) in autumn and Snow00 in winter on Du Tien Dao', () => {
     const events: Array<{ id: string; volume?: number }> = []
     let activeBgmId: string | null = null
     const fakeBridge = {
@@ -1521,12 +1521,12 @@ describe('Wutong occluder classifier and zone routing', () => {
     const ctrl = new WorldAmbientAudioController(fakeBridge)
     for (let i = 0; i < 6; i += 1) ctrl.update(snap, 200, 1000 + i * 200, 'autumn')
     const leafEvents = events.filter((e) => e.id === 'Leaves00')
-    expect(leafEvents).toHaveLength(1)
-    expect(leafEvents[0]!.volume).toBeLessThanOrEqual(0.16)
+    expect(leafEvents).toHaveLength(3)
+    expect(leafEvents.every(e => e.volume === 0.52)).toBe(true)
 
-    // Stepping past 0.85s cooldown allows the next Leaves00 step.
+    // At the current walking cadence, the next step is emitted after enough accumulated time.
     ctrl.update(snap, 200, 2400, 'autumn')
-    expect(events.filter((e) => e.id === 'Leaves00')).toHaveLength(2)
+    expect(events.filter((e) => e.id === 'Leaves00')).toHaveLength(4)
 
     ctrl.update(snap, 200, 2600, 'winter')
     ctrl.update(snap, 200, 2800, 'winter')

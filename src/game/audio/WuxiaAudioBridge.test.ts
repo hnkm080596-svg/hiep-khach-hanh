@@ -202,11 +202,15 @@ describe('WuxiaAudioBridge', () => {
     expect(STATIC_V3_MARTIAL_SKILLS_BY_ID.get('skill_basic_kiem_phap')?.combatSkillDef?.audioId).toBe('sfx_sword_slash')
     expect(STATIC_V3_MARTIAL_SKILLS_BY_ID.get('skill_basic_am_khi')?.combatSkillDef?.audioId).toBe('sfx_dart_throw')
     expect(STATIC_V3_MARTIAL_SKILLS_BY_ID.get('skill_basic_tieu_phap')?.combatSkillDef?.audioId).toBe('sfx_flute_wave')
-    expect(STATIC_V3_MARTIAL_SKILLS_BY_ID.get('skill_gh_huyen_am_tieu_phap')?.combatSkillDef?.audioId).toBe('sfx_flute_wave')
-    expect(STATIC_V3_MARTIAL_SKILLS_BY_ID.get('skill_gh_that_luat_doan_hon_tieu')?.combatSkillDef?.audioId).toBe('sfx_flute_wave')
-    expect(STATIC_V3_MARTIAL_SKILLS_BY_ID.get('skill_gh_bich_hai_trieu_sinh_khuc')?.combatSkillDef?.audioId).toBe('sfx_flute_wave')
+    expect(STATIC_V3_MARTIAL_SKILLS_BY_ID.get('skill_gh_huyen_am_tieu_phap')?.combatSkillDef?.audioId).toBe('sfx_flute_homing_chord')
+    expect(STATIC_V3_MARTIAL_SKILLS_BY_ID.get('skill_gh_that_luat_doan_hon_tieu')?.combatSkillDef?.audioId).toBe('sfx_flute_seven_note')
+    expect(STATIC_V3_MARTIAL_SKILLS_BY_ID.get('skill_gh_bich_hai_trieu_sinh_khuc')?.combatSkillDef?.audioId).toBe('sfx_flute_tide_wave')
+    expect(STATIC_V3_MARTIAL_SKILLS_BY_ID.get('vd_huyen_hu_diem_huyet')?.combatSkillDef?.audioId).toBe('sfx_brush_ink_sweep')
+    expect(STATIC_V3_MARTIAL_SKILLS_BY_ID.get('vd_ngan_cau_thiet_hoach')?.combatSkillDef?.audioId).toBe('sfx_brush_iron_stroke')
+    expect(STATIC_V3_MARTIAL_SKILLS_BY_ID.get('vo_dang_y_thien_do_long_cong')?.combatSkillDef?.audioId).toBe('sfx_brush_glyph_drop')
     for (const climaxId of [
       'sfx_climax_buddha_palm',
+      'sfx_climax_phuc_ma_con',
       'sfx_climax_tinh_viem',
       'sfx_climax_toai_mach',
       'sfx_climax_bac_dau',
@@ -216,12 +220,13 @@ describe('WuxiaAudioBridge', () => {
       expect(validIds.has(climaxId), `Missing synthesized climax SFX ${climaxId} in audio-manifest.json`).toBe(true)
     }
     expect(STATIC_V3_MARTIAL_SKILLS_BY_ID.get('vd_chan_vo_that_tiet_kiem')?.combatSkillDef?.audioId).toBe('sfx_sword_qi_fly')
-    expect(STATIC_V3_MARTIAL_SKILLS_BY_ID.get('thieu_lam_ban_nhuoc_chuong')?.combatSkillDef?.audioId).toBe('sfx_palm_qi')
-    expect(STATIC_V3_MARTIAL_SKILLS_BY_ID.get('tl_nhat_vi_do_giang')?.combatSkillDef?.audioId).toBe('sfx_qinggong_dash')
-    expect(STATIC_V3_MARTIAL_SKILLS_BY_ID.get('skill_gh_lang_ba_vi_bo')?.combatSkillDef?.audioId).toBe('sfx_qinggong_dash')
+    expect(STATIC_V3_MARTIAL_SKILLS_BY_ID.get('thieu_lam_ban_nhuoc_chuong')?.combatSkillDef?.audioId).toBe('sfx_palm_sky_drop')
+    expect(STATIC_V3_MARTIAL_SKILLS_BY_ID.get('tl_nhat_vi_do_giang')?.combatSkillDef?.audioId).toBe('sfx_qinggong_water_step')
+    expect(STATIC_V3_MARTIAL_SKILLS_BY_ID.get('skill_gh_lang_ba_vi_bo')?.combatSkillDef?.audioId).toBe('sfx_qinggong_lang_ba')
 
-    // Subtle playbackRate variation across repeated combat one-shots + AoE crit supersedes impact + sfx compressor.
+    // Subtle playbackRate variation, explicit multi-beat pitch + bypassCooldown, and sfx_hit_impact ducking.
     const rates: number[] = []
+    const gains: number[] = []
     const playedIds: string[] = []
     let compressorCreated = false
     const richManifest = {
@@ -246,7 +251,11 @@ describe('WuxiaAudioBridge', () => {
       destination: {},
       resume: vi.fn(async () => undefined),
       close: vi.fn(async () => undefined),
-      createGain: () => ({ gain: { setValueAtTime: vi.fn() }, connect: vi.fn(), disconnect: vi.fn() }),
+      createGain: () => ({
+        gain: { setValueAtTime: vi.fn((v: number) => gains.push(v)) },
+        connect: vi.fn(),
+        disconnect: vi.fn(),
+      }),
       createDynamicsCompressor: () => {
         compressorCreated = true
         const p = () => ({ setValueAtTime: vi.fn() })
@@ -267,7 +276,7 @@ describe('WuxiaAudioBridge', () => {
       },
       decodeAudioData: vi.fn(async () => ({ duration: 0.25 }) as AudioBuffer),
     } as unknown as AudioContext
-    const bridge = new WuxiaAudioBridge({ fetchFn: fetchMock as unknown as typeof fetch, createAudioContext: () => fakeCtx, sfxCooldownMs: 0 })
+    const bridge = new WuxiaAudioBridge({ fetchFn: fetchMock as unknown as typeof fetch, createAudioContext: () => fakeCtx, sfxCooldownMs: 60 })
     expect(await bridge.loadManifest()).toBe(true)
     expect(await bridge.unlock()).toBe(true)
     expect(compressorCreated).toBe(true)
@@ -276,17 +285,22 @@ describe('WuxiaAudioBridge', () => {
       { id: 'sfx_hit_crit', category: 'combat', action: 'play_sfx', timestampMs: 100 },
     ])
     bridge.trigger({ id: 'q_hit', category: 'combat', action: 'play_sfx', timestampMs: 200 })
+    // Multi-beat pulse within 35ms (< 60ms sfxCooldownMs) plays cleanly with bypassCooldown + explicit pitch!
+    bridge.trigger({ id: 'q_hit', category: 'combat', action: 'play_sfx', pitch: 1.15, bypassCooldown: true, timestampMs: 235 })
     // Climax audio in the same batch AND across adjacent frames (<45ms) supersedes generic sfx_hit_impact cleanly.
     bridge.consumeEvents([
       { id: 'sfx_hit_impact', category: 'combat', action: 'play_sfx', timestampMs: 300 },
       { id: 'sfx_climax_buddha_palm', category: 'combat', action: 'play_sfx', timestampMs: 300 },
     ])
     bridge.trigger({ id: 'sfx_hit_impact', category: 'combat', action: 'play_sfx', timestampMs: 320 })
+    // sfx_hit_impact arriving right after a combat skill SFX (<48ms) is ducked by 0.68x so skill timbre leads.
+    const gainCountBeforeDuck = gains.length
+    bridge.trigger({ id: 'q_hit', category: 'combat', action: 'play_sfx', timestampMs: 500 })
+    bridge.trigger({ id: 'sfx_hit_impact', category: 'combat', action: 'play_sfx', volume: 0.62, timestampMs: 520 })
     await new Promise((r) => setTimeout(r, 15))
-    expect(rates).toHaveLength(3)
-    expect(rates[0]).not.toBe(rates[1])
-    expect(rates[0]!).toBeGreaterThanOrEqual(0.95)
-    expect(rates[1]!).toBeLessThanOrEqual(1.05)
+    expect(rates).toHaveLength(6)
+    expect(rates[2]!).toBeGreaterThan(1.13)
+    expect(gains.slice(gainCountBeforeDuck).some((g) => Math.abs(g - 0.62 * 0.68) < 1e-4)).toBe(true)
     bridge.dispose()
   })
 

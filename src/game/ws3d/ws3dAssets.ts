@@ -126,7 +126,29 @@ export class Ws3dAssetCache {
   private readonly ws3dSceneManifests = new Map<string, Promise<Ws3dSceneManifest | null>>()
   private readonly spriteManifests = new Map<string, Promise<Hd2dSpritePackManifest | null>>()
   private fxManifestPromise: Promise<Hd2dFxManifest | null> | null = null
+  private loadActivityListener: ((completed: number, total: number) => void) | null = null
+  private trackedTotal = 0
+  private trackedCompleted = 0
   private disposed = false
+
+  public setLoadActivityListener(fn: ((completed: number, total: number) => void) | null): void {
+    this.loadActivityListener = fn
+    this.trackedTotal = 0
+    this.trackedCompleted = 0
+  }
+
+  private beginTrackedUnit(): () => void {
+    if (!this.loadActivityListener) return () => undefined
+    this.trackedTotal += 1
+    this.loadActivityListener(this.trackedCompleted, this.trackedTotal)
+    let done = false
+    return () => {
+      if (done) return
+      done = true
+      this.trackedCompleted += 1
+      this.loadActivityListener?.(this.trackedCompleted, this.trackedTotal)
+    }
+  }
 
   constructor(options: Ws3dAssetCacheOptions = {}) {
     const envBase = typeof import.meta !== 'undefined' ? import.meta.env?.BASE_URL : '/'
@@ -210,6 +232,7 @@ export class Ws3dAssetCache {
         return res ? res.slice(0) : null
       }
     }
+    const finishTrack = this.beginTrackedUnit()
     const loadPromise = (async (): Promise<ArrayBuffer | null> => {
       try {
         const response = await this.fetchFn!(this.resolveUrl(relUrl))
@@ -221,6 +244,7 @@ export class Ws3dAssetCache {
         return null
       } finally {
         if (cacheable) this.pendingArrayBuffers.delete(relUrl)
+        finishTrack()
       }
     })()
     if (cacheable) this.pendingArrayBuffers.set(relUrl, loadPromise)
@@ -295,6 +319,7 @@ export class Ws3dAssetCache {
     const inflight = this.pendingTextures.get(semanticKey)
     if (inflight) return inflight
 
+    const finishTexTrack = this.beginTrackedUnit()
     const promise = this.loadImageFn(this.resolveUrl(relUrl))
       .then((img) => {
         if (this.disposed) return createFallbackTexture(options)
@@ -304,12 +329,14 @@ export class Ws3dAssetCache {
         this.textures.set(semanticKey, tex)
         this.pendingTextures.delete(semanticKey)
         if (options.preuploadOnLoad) this.enqueueGpuTextureUpload(tex)
+        finishTexTrack()
         return tex
       })
       .catch(() => {
         const fb = createFallbackTexture(options)
         if (!this.disposed && options.cacheFallback !== false) this.textures.set(semanticKey, fb)
         this.pendingTextures.delete(semanticKey)
+        finishTexTrack()
         return fb
       })
 

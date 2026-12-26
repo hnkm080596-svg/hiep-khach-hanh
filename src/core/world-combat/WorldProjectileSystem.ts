@@ -332,8 +332,9 @@ export class WorldProjectileSystem {
     readonly playerActor?: ProjectilePlayerTarget | null
     readonly onHitTarget: (ev: ProjectileHitEvent) => void
     readonly onHostileHitPlayer?: (proj: ActiveWorldProjectile) => 'consumed' | 'passed_through' | void
+    readonly onRadialEmitterBurst?: (ev: { readonly audioId: string; readonly position: WorldPoint; readonly ringIndex: number; readonly isFinalNova: boolean }) => void
   }): void {
-    const { dtSeconds, collisionWorld, enemies, playerActor, onHitTarget, onHostileHitPlayer } = input
+    const { dtSeconds, collisionWorld, enemies, playerActor, onHitTarget, onHostileHitPlayer, onRadialEmitterBurst } = input
     if (!Number.isFinite(dtSeconds) || dtSeconds <= 0 || this.projectiles.length === 0) return
 
     const survivors: ActiveWorldProjectile[] = []
@@ -341,7 +342,7 @@ export class WorldProjectileSystem {
     for (const proj of this.projectiles) {
       if (
         this.advanceProjectile(
-          proj, dtSeconds, collisionWorld, enemies, playerActor ?? null, onHitTarget, pendingChildren, onHostileHitPlayer,
+          proj, dtSeconds, collisionWorld, enemies, playerActor ?? null, onHitTarget, pendingChildren, onHostileHitPlayer, onRadialEmitterBurst,
         )
       ) {
         survivors.push(proj)
@@ -378,6 +379,16 @@ export class WorldProjectileSystem {
     this.projectiles.push(proj)
   }
 
+  private notifyRadialBurstIfEmitted(
+    proj: ActiveWorldProjectile, beforeCount: number, afterCount: number, isFinalNova: boolean,
+    cb?: (ev: { readonly audioId: string; readonly position: WorldPoint; readonly ringIndex: number; readonly isFinalNova: boolean }) => void,
+  ): void {
+    if (afterCount <= beforeCount || !cb || !proj.radialEmitter) return
+    const rSpec = proj.radialEmitter.spec
+    const audioId = isFinalNova ? (rSpec.finalNovaAudioId ?? rSpec.ringAudioId) : rSpec.ringAudioId
+    if (audioId) cb({ audioId, position: { x: proj.x, y: proj.y }, ringIndex: Math.max(0, proj.radialEmitter.ringIndex - 1), isFinalNova })
+  }
+
   private advanceProjectile(
     proj: ActiveWorldProjectile,
     dtSeconds: number,
@@ -387,6 +398,7 @@ export class WorldProjectileSystem {
     onHitTarget: (ev: ProjectileHitEvent) => void,
     pendingChildren: ActiveWorldProjectile[],
     onHostileHitPlayer?: (proj: ActiveWorldProjectile) => 'consumed' | 'passed_through' | void,
+    onRadialEmitterBurst?: (ev: { readonly audioId: string; readonly position: WorldPoint; readonly ringIndex: number; readonly isFinalNova: boolean }) => void,
   ): boolean {
     const zonePx = collisionWorld.getZonePxPerMeter()
     const hasHoming = Boolean(proj.stage.projectileSpec?.homingSpec)
@@ -422,17 +434,22 @@ export class WorldProjectileSystem {
       }
 
       if (proj.stopsAtObstacle && collisionWorld.isPointBlocked(proj.x, proj.y, obstaclePadPx)) {
-        proj.x = prevX
-        proj.y = prevY
+        proj.x = prevX; proj.y = prevY
+        const b0 = pendingChildren.length
         emitRadialEmitterFinalNova({ parent: proj, zonePxPerMeter: zonePx, collisionWorld, nextProjectileId: nextChildId, outChildren: pendingChildren })
+        this.notifyRadialBurstIfEmitted(proj, b0, pendingChildren.length, true, onRadialEmitterBurst)
         return false
       }
       if (proj.traveledPx >= proj.maxRangePx) {
+        const b0 = pendingChildren.length
         emitRadialEmitterFinalNova({ parent: proj, zonePxPerMeter: zonePx, collisionWorld, nextProjectileId: nextChildId, outChildren: pendingChildren })
+        this.notifyRadialBurstIfEmitted(proj, b0, pendingChildren.length, true, onRadialEmitterBurst)
         return false
       }
       if (proj.radialEmitter) {
+        const b0 = pendingChildren.length
         stepRadialEmitterSubstep({ parent: proj, zonePxPerMeter: zonePx, collisionWorld, nextProjectileId: nextChildId, outChildren: pendingChildren })
+        this.notifyRadialBurstIfEmitted(proj, b0, pendingChildren.length, false, onRadialEmitterBurst)
       }
       if (!this.resolveSubstepActorCollision(proj, enemies, playerActor, zonePx, onHitTarget, onHostileHitPlayer)) {
         return false

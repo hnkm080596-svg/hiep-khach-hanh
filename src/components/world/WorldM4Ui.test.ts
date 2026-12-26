@@ -217,7 +217,7 @@ describe('M4 Client UI: 5 Professions, Nodes & Market', () => {
     expect(m2.dispatchPanelAction({ kind: 'equip_profession', methodId: 'profession_moc_lam_nong' })).toBe(true)
     expect(hudStore.m4Snapshot?.activeProfessionElement).toBe('wood')
 
-    // Manual WASD move into range of bamboo grove and harvest + craft with strictly 0 Stamina.
+    // Move into range of bamboo grove to harvest herbs; timber now comes from world tree chopping, not herb nodes.
     const bambooNode = coordinator
       .getM4Snapshot()
       .zoneResourceNodes.find((n) => n.nodeId === 'node_starter_bamboo_unlimited')!
@@ -242,6 +242,14 @@ describe('M4 Client UI: 5 Professions, Nodes & Market', () => {
       nodeId: 'node_starter_bamboo_unlimited',
     })
     expect(harvestRes.ok).toBe(true)
+    expect(coordinator.getDetachedSlices().equipment!.materials.cam_thao).toBeGreaterThanOrEqual(3)
+    // Chopping requires no combat pressure; return to a safe island checkpoint for the timber stage.
+    const safe = coordinator.getDetachedSlices()
+    safe.world.currentZoneId = 'tieu_vien_gia_vien'
+    expect(coordinator.restoreAndSettle({ version: 3, savedAtMs: nowMs, slices: safe }, nowMs).restored).toBe(true)
+    const chopRes = coordinator.dispatchV3Action({ kind: 'six_arts_homestead_v3.chop_world_tree', treeId: 'tree_island_timber', minigameGrade: 'good' })
+    expect(chopRes, chopRes.reason).toMatchObject({ ok: true })
+    expect(coordinator.getDetachedSlices().equipment!.materials.go_tho).toBeGreaterThanOrEqual(2)
     const craftRes = m4.handleM4Action({
       kind: 'profession_manual_craft',
       recipeId: 'wood_log_bamboo_lumber',

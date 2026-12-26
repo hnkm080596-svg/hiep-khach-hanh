@@ -69,8 +69,8 @@ export class WorldTimedStatusSystem {
   private readonly casterBuffs = new WorldCasterBuffTracker()
   private readonly vortexPulls = new WorldVortexPullTracker()
 
-  reset(): void {
-    this.dots.clear(); this.debuffs.clear(); this.casterBuffs.reset(); this.vortexPulls.reset()
+  reset(preservePlayerMedicine = false): void {
+    this.dots.clear(); this.debuffs.clear(); this.casterBuffs.reset(preservePlayerMedicine); this.vortexPulls.reset()
   }
 
   clearTarget(targetId: string): void {

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 110" fill="none">
+  <defs>
+    <radialGradient id="xuanPaper" cx="50%" cy="38%" r="74%">
+      <stop offset="0%" stop-color="#fbf5e6"/>
+      <stop offset="72%" stop-color="#efe3c6"/>
+      <stop offset="100%" stop-color="#dfd0ad"/>
+    </radialGradient>
+    <linearGradient id="jadeTrim" x1="0" y1="0" x2="110" y2="110" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7c9a7e"/>
+      <stop offset="55%" stop-color="#b58d47"/>
+      <stop offset="100%" stop-color="#5d785f"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="106" height="106" rx="11" fill="url(#xuanPaper)" stroke="url(#jadeTrim)" stroke-width="2.2"/>
+  <path d="M11 19V11H19M91 11H99V19M11 91V99H19M91 99H99V91" stroke="#6f8d72" stroke-opacity="0.55" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="55" cy="55" r="34" stroke="#b58d47" stroke-opacity="0.18" stroke-width="1.2" stroke-dasharray="3 4"/>
+</svg>

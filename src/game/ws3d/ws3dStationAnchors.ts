@@ -35,6 +35,7 @@ const STATION_VISUAL_ANCHOR_BY_ID: Readonly<Record<string, StationVisualAnchor>>
   art_tuu_nghe: { spotId: 'art_tuu_nghe', wx: 17.7, wy: 3.8, wz: -11.65 },
   art_cong_tuong: { spotId: 'art_cong_tuong', wx: 10.35, wy: 2.0, wz: 6.8 },
   art_trong_duoc: { spotId: 'art_trong_duoc', wx: 21.71, wy: 2.0, wz: 6.49 },
+  art_canh_nong: { spotId: 'art_canh_nong', wx: 16.05, wy: 2.0, wz: 6.65 },
   drill_dien_vo: { spotId: 'drill_dien_vo', wx: 1.5, wy: 2.0, wz: 4.0 },
 }
 

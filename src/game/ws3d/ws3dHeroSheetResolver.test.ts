@@ -626,6 +626,7 @@ describe('ws3dHeroSheetResolver', () => {
     const layerPriv = layer as unknown as {
       heroRestRing: THREE.Mesh
       heroRestMat: THREE.MeshBasicMaterial
+      heroRestRingRamp01: number
       sheetRenderer: Ws3dRig2dSheetRenderer
       rig2dStore: Ws3dRig2dAssetStore
     }
@@ -633,32 +634,33 @@ describe('ws3dHeroSheetResolver', () => {
     layerPriv.rig2dStore.getActorKindSync = (id) => (id === 'hero_mortal_auth' ? 'sheet' : null)
     layerPriv.rig2dStore.getSheetSync = (id) => (id === 'hero_mortal_auth' ? loadedHeroSheet : null)
 
-    // Initial calm idle frame -> ring hidden (opacity 0).
+    // Initial calm idle frame -> foot circle hidden.
     layer.update(makePlayer({ isResting: false, pose: 'idle' }), [], 0.1, 0, false, 0.016)
     expect(layerPriv.heroRestRing.visible).toBe(false)
 
-    // Press [Z] to rest -> rest_enter plays and heroRestRing ramps in smoothly (not snapping to full ~0.40 on frame 0).
+    // Press [Z] to rest -> rest_enter plays, meditation ramp rises smoothly, and foot circle remains hidden.
     layer.update(makePlayer({ isResting: true, pose: 'rest' }), [], 0.2, 0, false, 0.03)
     expect(layerPriv.sheetRenderer.getSlotDiagnostic('hero')?.clipName).toBe('rest_enter')
-    expect(layerPriv.heroRestRing.visible).toBe(true)
-    const enterFrame0Opacity = layerPriv.heroRestMat.opacity
-    expect(enterFrame0Opacity).toBeGreaterThan(0)
-    expect(enterFrame0Opacity).toBeLessThan(0.15)
+    expect(layerPriv.heroRestRing.visible).toBe(false)
+    expect(layerPriv.heroRestMat.opacity).toBe(0)
+    expect(layerPriv.heroRestRingRamp01).toBeGreaterThan(0)
+    expect(layerPriv.heroRestRingRamp01).toBeLessThan(0.35)
 
-    // Settle into rest -> ring ramps up cleanly toward steady ~0.40 glow.
+    // Settle into rest -> ramp reaches steady state while foot circle remains permanently hidden.
     for (let i = 0; i < 16; i += 1) {
       layer.update(makePlayer({ isResting: true, pose: 'rest' }), [], 0.3 + i * 0.04, 0, false, 0.04)
     }
     expect(layerPriv.sheetRenderer.getSlotDiagnostic('hero')?.clipName).toBe('rest')
-    expect(layerPriv.heroRestMat.opacity).toBeGreaterThan(0.30)
+    expect(layerPriv.heroRestRing.visible).toBe(false)
+    expect(layerPriv.heroRestMat.opacity).toBe(0)
+    expect(layerPriv.heroRestRingRamp01).toBeGreaterThan(0.85)
 
-    // Release rest -> rest_exit plays and ring fades smoothly instead of snapping off on frame 0.
+    // Release rest -> rest_exit plays and ramp decays smoothly.
     layer.update(makePlayer({ isResting: false, pose: 'idle' }), [], 1.0, 0, false, 0.04)
     expect(layerPriv.sheetRenderer.getSlotDiagnostic('hero')?.clipName).toBe('rest_exit')
-    expect(layerPriv.heroRestRing.visible).toBe(true)
-    expect(layerPriv.heroRestMat.opacity).toBeGreaterThan(0.1)
+    expect(layerPriv.heroRestRing.visible).toBe(false)
 
-    // After rest_exit completes -> returns cleanly to idle and heroRestRing hides.
+    // After rest_exit completes -> returns cleanly to idle.
     for (let i = 0; i < 12; i += 1) {
       layer.update(makePlayer({ isResting: false, pose: 'idle' }), [], 1.05 + i * 0.05, 0, false, 0.05)
     }

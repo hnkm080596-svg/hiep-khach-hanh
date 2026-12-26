@@ -1,18 +1,19 @@
-// Pure Vuon Duoc Match-2 (card memory) engine for Du Tien Dao Herb Garden (Wave 2).
-// Replaces 6 timed plots with 3 selectable pools (herb/poison/crop_silk), 4x3 (12 cards, 6 pairs), 35s round, 0 loss on cancel.
+// Pure Vuon Duoc 5x4 Match-2 (card memory) engine for Du Tien Dao Herb Garden (v3.7 Ngu Dai Khai Thac).
+// 2 pure botanical pools (herb/poison), 5x4 (20 cards, 10 pairs), 50s round, un-gated 16 herbs (42:28:16:10:4 + up to +75% rare boost).
 
 import type { EquipmentRarity } from '../contracts/equipment'
 import { REAL_HERBS_CATALOG } from '../../data/professions/realHerbsCatalog'
-import { FARM_CROPS_CATALOG } from '../../data/professions/wineFishSilkCatalog'
 
-export const VUON_DUOC_PAIRS = 6
-export const VUON_DUOC_GRID_SIZE = 12
-const VUON_DUOC_BASE_REWARD_ITEMS = 8
-export const VUON_DUOC_PREVIEW_MS = 1_200
+export const VUON_DUOC_COLS = 5
+export const VUON_DUOC_ROWS = 4
+export const VUON_DUOC_PAIRS = 10
+export const VUON_DUOC_GRID_SIZE = VUON_DUOC_COLS * VUON_DUOC_ROWS
+const VUON_DUOC_BASE_REWARD_ITEMS = 10
+export const VUON_DUOC_PREVIEW_MS = 1_500
 export const VUON_DUOC_MISMATCH_MS = 550
-export const VUON_DUOC_DURATION_MS = 35_000
+export const VUON_DUOC_DURATION_MS = 50_000
 
-export type VuonDuocPoolId = 'herb' | 'poison' | 'crop_silk'
+export type VuonDuocPoolId = 'herb' | 'poison'
 export type VuonDuocGrade = 'pass' | 'good' | 'perfect'
 export type VuonDuocStatus = 'preview' | 'playing' | 'won' | 'lost' | 'cancelled'
 
@@ -99,12 +100,12 @@ interface InternalMatch2State {
   readonly matchedMaterialIds: string[]
 }
 
-const RARITY_BONUS_ORDER: Readonly<Record<EquipmentRarity, number>> = {
-  legendary: 5,
-  epic: 4,
-  rare: 3,
-  uncommon: 2,
-  common: 1,
+const VUON_DUOC_RARITY_PYRAMID: Readonly<Record<EquipmentRarity, number>> = {
+  common: 42,
+  uncommon: 28,
+  rare: 16,
+  epic: 10,
+  legendary: 4,
 }
 
 function clampUnit01(rng: () => number): number {
@@ -113,77 +114,45 @@ function clampUnit01(rng: () => number): number {
   return Math.max(0, Math.min(0.999999, raw))
 }
 
-function resolveVuonDuocMasteryTier(masteryScore: number): 1 | 2 | 3 | 4 {
-  const safe = Math.max(0, Math.floor(Number.isFinite(masteryScore) ? masteryScore : 0))
-  if (safe >= 150) return 4
-  if (safe >= 100) return 3
-  if (safe >= 50) return 2
-  return 1
-}
-
 export function resolveVuonDuocPoolCandidates(
   poolId: VuonDuocPoolId,
   masteryScore: number,
 ): readonly VuonDuocPoolCandidate[] {
-  const safeScore = Math.max(0, Math.floor(Number.isFinite(masteryScore) ? masteryScore : 0))
-  const tier = resolveVuonDuocMasteryTier(safeScore)
-
-  if (poolId === 'crop_silk') {
-    const out: VuonDuocPoolCandidate[] = FARM_CROPS_CATALOG.filter((c) => c.id !== 'la_dau_tam').map((c) => ({
-      materialId: c.id,
-      nameKey: c.nameKey,
-      iconPath: c.iconPath,
-      rarity: c.rarity,
-      weight: c.rarity === 'uncommon' ? 3 + tier : 5,
-    }))
-    out.push({
-      materialId: 'to_tam',
-      nameKey: 'materials.to_tam',
-      iconPath: '/assets/ui/wuxia-ui/icons/items/materials/to_tam.png',
-      rarity: 'uncommon',
-      weight: 4 + tier,
-    })
-    if (safeScore >= 50) {
-      out.push({
-        materialId: 'lua_tuyet',
-        nameKey: 'materials.lua_tuyet',
-        iconPath: '/assets/ui/wuxia-ui/icons/items/materials/lua_tuyet.png',
-        rarity: 'rare',
-        weight: safeScore >= 150 ? 5 : safeScore >= 100 ? 4 : 2,
-      })
-    }
-    return out
-  }
-
+  const safeScore = Math.max(0, Math.min(200, Math.floor(Number.isFinite(masteryScore) ? masteryScore : 0)))
+  const rareBoost = 1 + 0.75 * (safeScore / 200)
   const targetCategory = poolId === 'poison' ? 'toxic' : 'medicinal'
-  const filtered = REAL_HERBS_CATALOG.filter((h) => h.category === targetCategory && h.realmTier <= tier).map((h) => ({
-    materialId: h.id,
-    nameKey: h.nameKey,
-    iconPath: h.iconPath,
-    rarity: h.rarity,
-    weight: Math.max(1, 6 - h.realmTier + (h.realmTier === tier ? 2 : 0)),
-  }))
+  const herbs = REAL_HERBS_CATALOG.filter((h) => h.category === targetCategory)
 
-  if (poolId === 'poison' && filtered.length < 2) {
-    for (const fallbackId of ['tam_that', 'cam_thao']) {
-      const h = REAL_HERBS_CATALOG.find((item) => item.id === fallbackId)
-      if (h) {
-        filtered.push({
-          materialId: h.id,
-          nameKey: h.nameKey,
-          iconPath: h.iconPath,
-          rarity: h.rarity,
-          weight: 1,
-        })
-      }
-    }
+  const countByRarity: Record<EquipmentRarity, number> = {
+    common: 0,
+    uncommon: 0,
+    rare: 0,
+    epic: 0,
+    legendary: 0,
   }
-  return filtered
+  for (const h of herbs) countByRarity[h.rarity] += 1
+
+  const hasCommon = countByRarity.common > 0
+  return herbs.map((h) => {
+    let tierBudget = VUON_DUOC_RARITY_PYRAMID[h.rarity]
+    if (!hasCommon && h.rarity === 'uncommon') {
+      tierBudget += VUON_DUOC_RARITY_PYRAMID.common
+    }
+    const isBoosted = h.rarity === 'rare' || h.rarity === 'epic' || h.rarity === 'legendary'
+    const rawWeight = (tierBudget * (isBoosted ? rareBoost : 1)) / Math.max(1, countByRarity[h.rarity])
+    return {
+      materialId: h.id,
+      nameKey: h.nameKey,
+      iconPath: h.iconPath,
+      rarity: h.rarity,
+      weight: Number(rawWeight.toFixed(4)),
+    }
+  })
 }
 
 export function computeVuonDuocGrade(mistakes: number, elapsedMs: number): VuonDuocGrade {
-  if (mistakes <= 2 && elapsedMs <= 20_000) return 'perfect'
-  if (mistakes <= 5) return 'good'
+  if (mistakes <= 3 && elapsedMs <= 32_000) return 'perfect'
+  if (mistakes <= 7) return 'good'
   return 'pass'
 }
 
@@ -192,7 +161,7 @@ function pickWeightedCandidate(
   rng: () => number,
 ): VuonDuocPoolCandidate {
   const total = candidates.reduce((acc, c) => acc + c.weight, 0)
-  let pick = clampUnit01(rng) * Math.max(1, total)
+  let pick = clampUnit01(rng) * Math.max(0.01, total)
   for (const item of candidates) {
     pick -= item.weight
     if (pick < 0) return item
@@ -218,7 +187,6 @@ export function rollVuonDuocRewards(input: {
   const validSubmitted = (input.matchedMaterialIds ?? []).filter((id) => allowedIds.has(id)).slice(0, VUON_DUOC_PAIRS)
   for (const id of validSubmitted) addMaterialQty(rewards, id, 1)
 
-  // Award 6 matched items plus 2 extra weighted pool items (8 base total, matching prior 8-pair economy).
   const fillCount = Math.max(0, VUON_DUOC_BASE_REWARD_ITEMS - validSubmitted.length)
   for (let i = 0; i < fillCount; i += 1) {
     addMaterialQty(rewards, pickWeightedCandidate(candidates, input.rng).materialId, 1)
@@ -226,11 +194,11 @@ export function rollVuonDuocRewards(input: {
 
   const bonusCount = input.grade === 'perfect' ? 4 : input.grade === 'good' ? 2 : 0
   if (bonusCount > 0) {
-    const weightedRare = [...candidates].sort((a, b) => RARITY_BONUS_ORDER[b.rarity] - RARITY_BONUS_ORDER[a.rarity])
-    const rarePool = weightedRare.slice(0, Math.max(1, Math.ceil(weightedRare.length / 2)))
+    const rareUp = candidates.filter((c) => c.rarity === 'rare' || c.rarity === 'epic' || c.rarity === 'legendary')
+    const uncommonUp = candidates.filter((c) => c.rarity !== 'common')
+    const bonusPool = input.grade === 'perfect' && rareUp.length > 0 ? rareUp : uncommonUp.length > 0 ? uncommonUp : candidates
     for (let i = 0; i < bonusCount; i += 1) {
-      const idx = Math.min(rarePool.length - 1, Math.floor(clampUnit01(input.rng) * rarePool.length))
-      addMaterialQty(rewards, rarePool[idx]!.materialId, 1)
+      addMaterialQty(rewards, pickWeightedCandidate(bonusPool, input.rng).materialId, 1)
     }
   }
   return rewards
@@ -244,7 +212,11 @@ function buildMatch2Deck(
   const candidates = resolveVuonDuocPoolCandidates(poolId, masteryScore)
   const chosen: VuonDuocPoolCandidate[] = []
   for (let p = 0; p < VUON_DUOC_PAIRS; p += 1) {
-    chosen.push(p < candidates.length ? candidates[p]! : pickWeightedCandidate(candidates, rng))
+    chosen.push(pickWeightedCandidate(candidates, rng))
+  }
+  if (candidates.length >= 2 && chosen.every((c) => c.materialId === chosen[0]!.materialId)) {
+    const alt = candidates.find((c) => c.materialId !== chosen[0]!.materialId)
+    if (alt) chosen[chosen.length - 1] = alt
   }
   const pairs: Array<{ readonly pairId: number; readonly item: VuonDuocPoolCandidate }> = []
   chosen.forEach((item, pairId) => {

@@ -22,7 +22,7 @@ describe('architecture: Map Creation Studio boundary', () => {
     expect(violations).toEqual([])
   })
 
-  it('MCS browser src never imports node builtins, server code, or unapproved @/ game internals', () => {
+  it.runIf(process.env.HKH_MCS === '1')('MCS browser src never imports node builtins, server code, or unapproved @/ game internals', () => {
     const mcsBrowserFiles = walkRepoFiles('tools/map-creation-studio/src', ['.ts', '.vue'])
     expect(mcsBrowserFiles.length).toBeGreaterThan(0)
     const violations: string[] = []

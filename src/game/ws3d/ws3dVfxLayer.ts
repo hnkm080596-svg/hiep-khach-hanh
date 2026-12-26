@@ -62,7 +62,7 @@ interface Ws3dVfxUpdateOptions {
   readonly playerBodyAuraKind?: string | null; readonly playerWard?: number; readonly playerMaxHp?: number; readonly playerAlive?: boolean
   readonly playerGroundAuraKind?: string | null; readonly playerBaguaLitMask?: number
   readonly playerHeartMethodAura?: HeartMethodAuraVisualState | null; readonly playerHeartMethodAuraPixelSnap?: boolean
-  readonly playerInCombat?: boolean; readonly playerIsResting?: boolean
+  readonly playerInCombat?: boolean; readonly playerIsResting?: boolean; readonly playerIsMoving?: boolean
   readonly playerTransformBuffRemainingSec?: number; readonly playerFacingYawRad?: number
   readonly playerTransitionHidden?: boolean; readonly heroSilhouetteBounds?: HeroSilhouetteBounds
   readonly heroActiveActionClip?: string | null
@@ -406,10 +406,11 @@ export class Ws3dVfxLayer {
     const langBaFusionActive = Boolean(langBaActive && (options.playerLangBaFusionActive || options.playerHeartMethodAura?.scrollId === 'giang_ho_bac_minh_than_cong'))
     const fusionYawRad = this.elapsedClockSec * 0.24
     const pRadius = options.playerLangBaPalaceRadiusM
-    const resolvedPalaceRadiusM = typeof pRadius === 'number' && Number.isFinite(pRadius) && pRadius > 0 ? pRadius : (langBaFusionActive ? 2.4 : 1.2)
+    const resolvedPalaceRadiusM = typeof pRadius === 'number' && Number.isFinite(pRadius) && pRadius > 0 ? pRadius : (langBaFusionActive ? 1.7 : 0.85)
     this.basicAndAgileVfx.syncLangBaStance({
       dtSec: dt, active: langBaActive, palaceRadiusM: resolvedPalaceRadiusM, heroWx: this.lastHeroWx, heroY: this.lastHeroFootY, heroWz: this.lastHeroWz,
       groundHeightFn: this.groundHeightFn, fusionActive: langBaFusionActive, syncYawRad: fusionYawRad,
+      heroIsMoving: options.playerIsMoving, heroFacingYawRad: options.playerFacingYawRad, heroClipName: options.heroActiveActionClip ?? options.playerActiveAnimClip,
     })
     if (this.basicAndAgileVfx.getActiveCount() > 0) this.basicAndAgileVfx.update(dt, yawAngle, this.lastHeroWx, this.lastHeroFootY, this.lastHeroWz); else this.basicAndAgileVfx.syncCameraYaw(yawAngle)
     if (this.giangHoVfx.getActiveCount() + this.giangHoVfx.getActiveProjectileCount() > 0) this.giangHoVfx.update(dt, yawAngle); else this.giangHoVfx.syncCameraYaw(yawAngle)

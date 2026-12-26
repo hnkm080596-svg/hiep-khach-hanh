@@ -3,7 +3,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import WuxiaActionButton from '@/components/common/WuxiaActionButton.vue'
-import WuxiaPanel from '@/components/common/WuxiaPanel.vue'
+import WuxiaMinigameShell from '@/components/common/WuxiaMinigameShell.vue'
 import {
   createKyBanGomokuSession,
   KY_BAN_BOARD_SIZE,
@@ -194,173 +194,190 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div
-    class="ky-backdrop"
-    role="dialog"
-    aria-modal="true"
+  <WuxiaMinigameShell
+    :variant="isChallengeMode ? 'obsidian' : 'paper'"
+    :backdrop-mode="isChallengeMode ? 'standalone' : 'seamless'"
+    layout="split"
+    test-id="ky-ban-caro-modal"
+    title-id="ky-ban-dialog-title"
     aria-labelledby="ky-ban-dialog-title"
-    data-testid="ky-ban-caro-modal"
-    @click.self="!challengeSpec && !isPlaying && handleRequestDismiss()"
+    :help-tooltip="kyBanHelpTooltip"
+    help-test-id="ky-ban-help-btn"
+    @backdrop-click="!challengeSpec && !isPlaying && handleRequestDismiss()"
   >
-    <WuxiaPanel
-      variant="paper"
-      class="ky-card"
-      title-id="ky-ban-dialog-title"
-      :help-tooltip="kyBanHelpTooltip"
-      help-test-id="ky-ban-help-btn"
-    >
-      <template #header>
-        <div class="ky-head-copy">
-          <h2 id="ky-ban-dialog-title" class="wx-panel__title ky-title">
-            {{ challengeSpec ? tr(challengeSpec.bannerTitleKey) : tr('homestead.minigame.kyBan.title') }}
-          </h2>
-          <p class="ky-sub" data-testid="ky-ban-turn-indicator">{{ headerStatusText }}</p>
-        </div>
-      </template>
+    <template #header>
+      <div class="ky-head-copy">
+        <h2 id="ky-ban-dialog-title" class="ky-title" :class="{ 'is-obsidian': isChallengeMode }">
+          {{ challengeSpec ? tr(challengeSpec.bannerTitleKey) : tr('homestead.minigame.kyBan.title') }}
+        </h2>
+      </div>
+    </template>
 
-      <template #actions>
-        <WuxiaActionButton
-          :class="{ 'is-hidden-action': !isPlaying }"
-          :filter-art="false"
-          :gold="false"
-          :disabled="!isPlaying"
-          :tabindex="isPlaying ? 0 : -1"
-          :aria-hidden="!isPlaying"
-          data-testid="btn-ky-ban-close"
-          @click="handleRequestDismiss"
-        >
-          {{ tr('hud.m2.close') }}
-        </WuxiaActionButton>
-      </template>
+    <template #actions>
+      <WuxiaActionButton
+        :class="{ 'is-hidden-action': !isPlaying }"
+        :filter-art="false"
+        :gold="false"
+        :disabled="!isPlaying"
+        :tabindex="isPlaying ? 0 : -1"
+        :aria-hidden="!isPlaying"
+        data-testid="btn-ky-ban-close"
+        @click="handleRequestDismiss"
+      >
+        {{ tr('hud.m2.close') }}
+      </WuxiaActionButton>
+    </template>
 
-      <div class="ky-layout">
+    <div class="ky-stage-slot">
+      <KyBanGomokuStage
+        ref="stageRef"
+        :snapshot="snapshot"
+        :playing="isPlaying"
+        :instant-fx="instantFx"
+        :board-label="tr('homestead.minigame.kyBan.ariaBoardLabel')"
+        :turn-label="headerStatusText"
+        :cell-coord-label="buildCellAriaLabel"
+        @select="handleCellClick"
+        @navigate="handleCellKeydown"
+        @fx-busy-change="fxBusy = $event"
+      >
+        <template #overlay>
+          <div
+            v-if="!isPlaying && snapshot.reward && outcomeVisible"
+            class="ky-outcome-overlay"
+            :class="isPositiveOutcome ? 'is-win' : 'is-loss'"
+            data-testid="ky-ban-outcome-overlay"
+          >
+            <div class="ky-outcome-ceremony">
+              <span class="ky-outcome-halo" aria-hidden="true" />
+              <template v-if="isArtOutcome">
+                <img
+                  :key="snapshot.status"
+                  class="ky-outcome-art ky-outcome-art--wipe"
+                  :src="snapshot.status === 'player_won' ? VICTORY_TITLE_URL : DEFEAT_TITLE_URL"
+                  :alt="tr(turnStatusKey)"
+                  draggable="false"
+                />
+                <span class="ky-outcome-rule ky-outcome-rule--wipe" aria-hidden="true" />
+                <div class="ky-outcome-caption" role="status" data-testid="ky-ban-outcome-label">{{ tr(turnStatusKey) }}</div>
+              </template>
+              <template v-else>
+                <h3 class="ky-outcome-calligraphy ky-outcome-art--wipe" role="status" data-testid="ky-ban-outcome-label">
+                  {{ tr(turnStatusKey) }}
+                </h3>
+                <span class="ky-outcome-rule ky-outcome-rule--wipe" aria-hidden="true" />
+              </template>
+            </div>
+          </div>
+        </template>
+      </KyBanGomokuStage>
+    </div>
+
+    <template #sidebar>
+      <div class="ky-sidebar" :class="{ 'is-obsidian': isChallengeMode }">
         <div v-if="challengeSpec" class="ky-challenge-banner" data-testid="ky-ban-challenge-banner">
           <span class="ky-challenge-banner__tag">{{ tr('kyNgo.worldBadge') }}</span>
           <span class="ky-challenge-banner__sub">{{ tr(challengeSpec.bannerSubKey) }}</span>
         </div>
 
-        <div class="ky-players-bar">
+        <div class="ky-duel-card">
           <div class="ky-player-badge" :class="{ 'is-active': isPlaying && snapshot.turn === 'player' }">
             <span class="ky-stone-dot ky-stone-dot--black" aria-hidden="true" />
             <span>{{ tr('homestead.minigame.kyBan.blackPlayerLabel') }}</span>
           </div>
-          <span class="ky-move-counter" data-testid="ky-ban-move-count">
-            {{ tr('homestead.minigame.kyBan.movesCount', { count: snapshot.movesCount }) }}
-          </span>
+
+          <div class="ky-vs-strip">
+            <span class="ky-move-counter" data-testid="ky-ban-move-count">
+              {{ tr('homestead.minigame.kyBan.movesCount', { count: snapshot.movesCount }) }}
+            </span>
+            <span class="ky-grid-spec">15 &times; 15</span>
+          </div>
+
           <div class="ky-player-badge" :class="{ 'is-active': isPlaying && snapshot.turn === 'ai' }">
             <span class="ky-stone-dot ky-stone-dot--white" aria-hidden="true" />
             <span>{{ challengeSpec?.opponentLabelKey ? tr(challengeSpec.opponentLabelKey) : tr('homestead.minigame.kyBan.whiteAiLabel') }}</span>
           </div>
         </div>
 
-        <div class="ky-stage-slot">
-          <KyBanGomokuStage
-            ref="stageRef"
-            :snapshot="snapshot"
-            :playing="isPlaying"
-            :instant-fx="instantFx"
-            :board-label="tr('homestead.minigame.kyBan.ariaBoardLabel')"
-            :turn-label="headerStatusText"
-            :cell-coord-label="buildCellAriaLabel"
-            @select="handleCellClick"
-            @navigate="handleCellKeydown"
-            @fx-busy-change="fxBusy = $event"
-          >
-            <template #overlay>
-              <div
-                v-if="!isPlaying && snapshot.reward && outcomeVisible"
-                class="ky-outcome-overlay"
-                :class="isPositiveOutcome ? 'is-win' : 'is-loss'"
-                data-testid="ky-ban-outcome-overlay"
-              >
-                <div class="ky-outcome-ceremony">
-                  <span class="ky-outcome-halo" aria-hidden="true" />
-                  <template v-if="isArtOutcome">
-                    <img
-                      :key="snapshot.status"
-                      class="ky-outcome-art ky-outcome-art--wipe"
-                      :src="snapshot.status === 'player_won' ? VICTORY_TITLE_URL : DEFEAT_TITLE_URL"
-                      :alt="tr(turnStatusKey)"
-                      draggable="false"
-                    />
-                    <span class="ky-outcome-rule ky-outcome-rule--wipe" aria-hidden="true" />
-                    <div class="ky-outcome-caption" role="status" data-testid="ky-ban-outcome-label">{{ tr(turnStatusKey) }}</div>
-                  </template>
-                  <template v-else>
-                    <h3 class="ky-outcome-calligraphy ky-outcome-art--wipe" role="status" data-testid="ky-ban-outcome-label">
-                      {{ tr(turnStatusKey) }}
-                    </h3>
-                    <span class="ky-outcome-rule ky-outcome-rule--wipe" aria-hidden="true" />
-                  </template>
-                </div>
-              </div>
-            </template>
-          </KyBanGomokuStage>
-        </div>
-
-        <div class="ky-footer-band" data-testid="ky-ban-footer-band">
-          <div v-if="isPlaying" class="ky-playing-footer">
-            <WuxiaActionButton :filter-art="false" :gold="false" data-testid="btn-ky-ban-concede" @click="handleConcede">
-              {{ isChallengeMode ? tr('kyNgo.kyBan.concedeChallengeBtn') : tr('homestead.minigame.kyBan.concedeBtn') }}
-            </WuxiaActionButton>
-          </div>
-
-          <div v-else-if="snapshot.reward && outcomeVisible" class="ky-result-box" data-testid="ky-ban-result-summary">
-            <div class="ky-result-copy">
-              <strong class="ky-result-title">{{ footerResultTitle }}</strong>
-              <div v-if="!challengeSpec?.hideHomesteadRewards" class="ky-result-rewards" data-testid="ky-ban-homestead-rewards">
-                <span>{{ tr('homestead.minigame.kyBan.rewardExp', { exp: snapshot.reward.expGain }) }}</span>
-                <span>{{ tr('homestead.minigame.kyBan.rewardMood', { mood: snapshot.reward.moodRecovery }) }}</span>
-                <span>{{ tr('homestead.minigame.kyBan.rewardMastery') }}</span>
-                <span>{{ tr('homestead.minigame.kyBan.rewardWuXing', { bonus: snapshot.reward.wuXingBonusEstimate }) }}</span>
-              </div>
-            </div>
-            <WuxiaActionButton :filter-art="false" :gold="true" data-testid="btn-ky-ban-claim-reward" @click="handleClaimReward">
-              {{ isChallengeMode ? tr('kyNgo.kyBan.finishChallengeBtn') : tr('homestead.minigame.kyBan.claimRewardBtn') }}
-            </WuxiaActionButton>
-          </div>
-
-          <div v-else class="ky-footer-pending" aria-hidden="true" />
+        <div class="ky-turn-card">
+          <span class="ky-board-caption">{{ tr('homestead.minigame.kyBan.ariaBoardLabel') }}</span>
+          <p class="ky-sub" :class="{ 'is-obsidian': isChallengeMode }" data-testid="ky-ban-turn-indicator">{{ headerStatusText }}</p>
         </div>
       </div>
-    </WuxiaPanel>
-  </div>
+    </template>
+
+    <template #footer>
+      <div class="ky-footer-band" data-testid="ky-ban-footer-band">
+        <div v-if="isPlaying" class="ky-playing-footer">
+          <WuxiaActionButton :filter-art="false" :gold="false" data-testid="btn-ky-ban-concede" @click="handleConcede">
+            {{ isChallengeMode ? tr('kyNgo.kyBan.concedeChallengeBtn') : tr('homestead.minigame.kyBan.concedeBtn') }}
+          </WuxiaActionButton>
+        </div>
+
+        <div v-else-if="snapshot.reward && outcomeVisible" class="ky-result-box" data-testid="ky-ban-result-summary">
+          <div class="ky-result-copy">
+            <strong class="ky-result-title">{{ footerResultTitle }}</strong>
+            <div v-if="!challengeSpec?.hideHomesteadRewards" class="ky-result-rewards" data-testid="ky-ban-homestead-rewards">
+              <span>{{ tr('homestead.minigame.kyBan.rewardExp', { exp: snapshot.reward.expGain }) }}</span>
+              <span>{{ tr('homestead.minigame.kyBan.rewardMood', { mood: snapshot.reward.moodRecovery }) }}</span>
+              <span>{{ tr('homestead.minigame.kyBan.rewardMastery') }}</span>
+              <span>{{ tr('homestead.minigame.kyBan.rewardWuXing', { bonus: snapshot.reward.wuXingBonusEstimate }) }}</span>
+            </div>
+          </div>
+          <WuxiaActionButton :filter-art="false" :gold="true" data-testid="btn-ky-ban-claim-reward" @click="handleClaimReward">
+            {{ isChallengeMode ? tr('kyNgo.kyBan.finishChallengeBtn') : tr('homestead.minigame.kyBan.claimRewardBtn') }}
+          </WuxiaActionButton>
+        </div>
+
+        <div v-else class="ky-footer-pending" aria-hidden="true" />
+      </div>
+    </template>
+  </WuxiaMinigameShell>
 </template>
 
 <style scoped>
-.ky-backdrop { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(10, 8, 6, 0.82); pointer-events: auto; }
-.ky-card { width: min(1020px, 94%); height: 91%; max-height: 92%; display: flex; flex-direction: column; }
-.ky-card.wx-panel :deep(.wx-panel__head) { min-height: 40px; align-items: center; padding-bottom: 8px; margin-bottom: 6px; }
-.ky-card.wx-panel :deep(.wx-panel__line) { bottom: 0; }
-.ky-card .ky-head-copy .wx-panel__title.ky-title { margin: 0; font-size: 24px; line-height: 28px; color: #302519; }
-.ky-head-copy { display: flex; flex-direction: column; gap: 2px; }
-.ky-sub { margin: 0; font-family: var(--hk-font-ui); font-size: 12.5px; color: #5b4324; }
-.ky-layout { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 7px; font-family: var(--hk-font-ui); }
-.ky-challenge-banner { flex-shrink: 0; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 8px; padding: 5px 12px; border-radius: 6px; border: 1px solid rgba(42, 104, 83, 0.45); background: linear-gradient(90deg, rgba(24, 62, 50, 0.14), rgba(184, 139, 61, 0.14), rgba(24, 62, 50, 0.14)); text-align: center; }
-.ky-challenge-banner__tag { padding: 1px 8px; border-radius: 999px; border: 1px solid rgba(24, 74, 58, 0.44); background: rgba(24, 74, 58, 0.14); color: #195240; font-size: 11px; font-weight: 700; flex-shrink: 0; }
-.ky-challenge-banner__sub { font-size: 12.5px; color: #1f5442; font-weight: 600; }
-.ky-players-bar { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.ky-stage-slot { flex: 1 1 0; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; container-type: size; }
+.ky-title { margin: 0; font-family: var(--pc-font-title, 'UTM OngDoGia', 'PC Paper Serif', var(--hk-font-display)); font-weight: 400; font-size: 28px; line-height: 1.1; color: #302519; }
+.ky-title.is-obsidian { color: #f6df9e; }
+.ky-head-copy { display: flex; align-items: center; gap: 10px; }
+.ky-stage-slot { flex: 1 1 0; min-height: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
 .is-hidden-action { visibility: hidden; pointer-events: none; }
-.ky-player-badge { display: inline-flex; align-items: center; gap: 7px; padding: 4px 12px; border-radius: 999px; border: 1px solid rgba(139, 104, 52, 0.48); background: rgba(247, 238, 218, 0.85); color: #4e3920; font-size: 12px; font-weight: 600; transition: border-color 200ms ease, box-shadow 200ms ease; }
-.ky-player-badge.is-active { border-color: #9e6b1e; background: rgba(255, 245, 214, 0.96); box-shadow: 0 0 12px rgba(196, 146, 56, 0.42); color: #2b1a09; }
-.ky-move-counter { font-size: 12px; color: #5f482b; font-weight: 700; }
-.ky-stone-dot { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; }
+.ky-sidebar { height: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; font-family: var(--hk-font-ui); }
+.ky-challenge-banner { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 12px; border-radius: 6px; border: 1px solid rgba(126, 227, 184, 0.42); background: rgba(20, 48, 40, 0.56); }
+.ky-challenge-banner__tag { padding: 2px 9px; border-radius: 999px; border: 1px solid rgba(126, 227, 184, 0.48); background: rgba(24, 68, 54, 0.72); color: #a8f4d4; font-size: 10.5px; font-weight: 700; }
+.ky-challenge-banner__sub { font-size: 12.5px; line-height: 1.45; color: #e2f5ec; font-weight: 600; }
+.ky-duel-card, .ky-turn-card { padding: 14px; border-radius: 7px; border: 1px solid rgba(139, 104, 52, 0.46); background: rgba(242, 232, 209, 0.84); display: flex; flex-direction: column; gap: 12px; }
+.ky-sidebar.is-obsidian .ky-duel-card, .ky-sidebar.is-obsidian .ky-turn-card { border-color: rgba(207, 158, 66, 0.36); background: rgba(16, 22, 25, 0.78); }
+.ky-duel-card { flex: 1 1 auto; justify-content: center; }
+.ky-player-badge { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 7px; border: 1.5px solid rgba(139, 104, 52, 0.48); background: rgba(250, 243, 226, 0.9); color: #463218; font-size: 13px; font-weight: 700; transition: border-color 200ms ease, box-shadow 200ms ease; }
+.ky-sidebar.is-obsidian .ky-player-badge { border-color: rgba(207, 158, 66, 0.38); background: rgba(24, 32, 36, 0.92); color: #e8dab8; }
+.ky-player-badge.is-active { border-color: #c2872b; background: rgba(255, 246, 218, 0.98); box-shadow: 0 0 14px rgba(196, 146, 56, 0.42); color: #2b1a09; }
+.ky-sidebar.is-obsidian .ky-player-badge.is-active { border-color: #f6df9e; background: rgba(46, 58, 52, 0.95); color: #fff4cf; }
+.ky-vs-strip { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-radius: 5px; background: rgba(139, 104, 52, 0.12); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ky-sidebar.is-obsidian .ky-vs-strip { background: rgba(207, 158, 66, 0.12); }
+.ky-move-counter { color: #533d21; }
+.ky-sidebar.is-obsidian .ky-move-counter { color: #f1dca3; }
+.ky-grid-spec { font-size: 11.5px; color: #7a5c33; }
+.ky-sidebar.is-obsidian .ky-grid-spec { color: #b9ab8d; }
+.ky-board-caption { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #7a5c33; }
+.ky-sidebar.is-obsidian .ky-board-caption { color: #b9ab8d; }
+.ky-sub { margin: 0; font-size: 13px; font-weight: 700; line-height: 1.4; color: #2f2214; }
+.ky-sub.is-obsidian { color: #f6df9e; }
+.ky-stone-dot { width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0; }
 .ky-stone-dot--black { background: radial-gradient(circle at 32% 28%, #5e6266 0%, #1f2022 44%, #09090a 82%); border: 1px solid rgba(0, 0, 0, 0.45); }
 .ky-stone-dot--white { background: radial-gradient(circle at 32% 28%, #ffffff 0%, #f3efe4 58%, #c7bea8 94%); border: 1px solid rgba(72, 56, 34, 0.45); }
-.ky-outcome-overlay { --ky-outcome-accent: #d6b56c; --ky-outcome-glow: rgba(191, 144, 42, 0.24); position: absolute; inset: 0; z-index: 9; display: grid; place-items: center; padding: 14px; overflow: hidden; background: rgba(7, 12, 16, 0.52); pointer-events: none; }
+.ky-outcome-overlay { --ky-outcome-accent: #d6b56c; --ky-outcome-glow: rgba(191, 144, 42, 0.24); position: absolute; inset: 0; z-index: 9; display: grid; place-items: center; padding: 14px; overflow: hidden; background: rgba(7, 12, 16, 0.56); pointer-events: none; }
 .ky-outcome-overlay.is-loss { --ky-outcome-accent: #bd5a48; --ky-outcome-glow: rgba(183, 55, 38, 0.24); }
-.ky-outcome-ceremony { position: relative; max-width: min(88%, 620px); max-height: 100%; box-sizing: border-box; overflow: hidden; display: grid; place-items: center; isolation: isolate; gap: 6px; padding: 12px 22px; }
+.ky-outcome-ceremony { position: relative; max-width: min(90%, 560px); max-height: 100%; box-sizing: border-box; overflow: hidden; display: grid; place-items: center; isolation: isolate; gap: 6px; padding: 12px 20px; }
 .ky-outcome-halo { position: absolute; z-index: -1; inset: -14% -8%; pointer-events: none; background: radial-gradient(ellipse, var(--ky-outcome-glow), transparent 68%); }
-.ky-outcome-art { display: block; width: min(390px, 66%); height: auto; object-fit: contain; }
-.ky-outcome-calligraphy { margin: 0; font-family: var(--hk-font-display); font-size: clamp(20px, 2.5vw, 25px); font-weight: 400; line-height: 1.25; max-width: 100%; overflow-wrap: anywhere; color: #ffe7a8; text-shadow: 0 3px 12px rgba(0, 0, 0, 0.9); text-align: center; }
+.ky-outcome-art { display: block; width: min(360px, 74%); height: auto; object-fit: contain; }
+.ky-outcome-calligraphy { margin: 0; font-family: var(--hk-font-display); font-size: 24px; font-weight: 400; line-height: 1.25; max-width: 100%; overflow-wrap: anywhere; color: #ffe7a8; text-shadow: 0 3px 12px rgba(0, 0, 0, 0.9); text-align: center; }
 .ky-outcome-rule { width: 68%; height: 1.5px; background: linear-gradient(90deg, transparent, var(--ky-outcome-accent), transparent); transform-origin: left center; }
-.ky-outcome-caption { padding: 3px 14px; border-radius: 999px; background: rgba(12, 18, 22, 0.84); border: 1px solid rgba(214, 181, 108, 0.5); color: #f5df9e; font-size: 12.5px; font-weight: 600; }
-.ky-footer-band { flex-shrink: 0; min-height: 68px; width: 100%; display: flex; align-items: stretch; }
-.ky-playing-footer { width: 100%; min-height: 68px; box-sizing: border-box; display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
-.ky-footer-pending { width: 100%; min-height: 68px; }
-.ky-result-box { width: 100%; min-height: 68px; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 12px; border-radius: 7px; border: 1px solid rgba(139, 104, 52, 0.55); background: rgba(244, 232, 206, 0.92); }
-.ky-result-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.ky-result-title { font-size: 13.5px; line-height: 1.2; color: #3a2710; }
-.ky-result-rewards { display: flex; flex-wrap: wrap; gap: 3px 10px; font-size: 11.5px; line-height: 1.25; color: #1d5738; font-weight: 700; }
+.ky-outcome-caption { padding: 3px 14px; border-radius: 999px; background: rgba(12, 18, 22, 0.86); border: 1px solid rgba(214, 181, 108, 0.5); color: #f5df9e; font-size: 12.5px; font-weight: 600; }
+.ky-footer-band { width: 100%; display: flex; align-items: center; }
+.ky-playing-footer { width: 100%; display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.ky-footer-pending { width: 100%; height: 36px; }
+.ky-result-box { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ky-result-copy { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; min-width: 0; }
+.ky-result-title { font-size: 13.5px; line-height: 1.2; color: inherit; }
+.ky-result-rewards { display: inline-flex; flex-wrap: wrap; gap: 3px 10px; font-size: 11.5px; line-height: 1.25; color: #1d5738; font-weight: 700; }
 </style>

@@ -2,9 +2,9 @@
 // 1) Bac Minh Than Cong (giang_ho_bac_minh_than_cong) DAG parity (15 Heart Methods, 42 manuals, 205 nodes, 34 passives),
 //    RQ-LEG-06 + high-tier Bi Canh exclusive acquisition (ZERO Merchant sale), and MainOnly passive isolation.
 // 2) Hidden Synergy (Bac Minh x Lang Ba Hop Bich):
-//    - Lang Ba alone -> palaceRadiusM = 1.2, fusion = false
-//    - Bac Minh as Sub + Lang Ba ON -> palaceRadiusM = 1.2, fusion = false
-//    - Bac Minh as Main + Lang Ba ON -> palaceRadiusM = 2.4 (x2!), fusion = true, wide threat auto-dodged up to 2.4m!
+//    - Lang Ba alone -> palaceRadiusM = 0.85 (1/2 area), fusion = false
+//    - Bac Minh as Sub + Lang Ba ON -> palaceRadiusM = 0.85, fusion = false
+//    - Bac Minh as Main + Lang Ba ON -> palaceRadiusM = 1.70 (x2!, 1/2 fused area), fusion = true!
 //    - Swapping Main off Bac Minh or toggling Lang Ba OFF immediately drops fusion and restores 1.2m.
 
 import { describe, expect, it } from 'vitest'
@@ -78,6 +78,7 @@ function createFusionHarness(v3MainScrollId: string | null, xinfaAutoActivePassi
     random: () => 0.4,
   })
   let mainScroll: string | null = v3MainScrollId
+  let mainScrollRootLevel = 5
   let previewMainScroll: string | null = null
   let passives: readonly string[] = xinfaAutoActivePassiveIds
   const syncCtx = () => {
@@ -85,6 +86,7 @@ function createFusionHarness(v3MainScrollId: string | null, xinfaAutoActivePassi
       progression,
       equipment,
       v3MainScrollId: mainScroll,
+      v3MainScrollRootLevel: mainScrollRootLevel,
       previewMainHeartScrollId: previewMainScroll,
       xinfaAutoActivePassiveIds: passives,
       xinfaLoadout: { slot1: 'skill_basic_quyen_phap', slot3: 'skill_gh_lang_ba_vi_bo' },
@@ -104,9 +106,10 @@ function createFusionHarness(v3MainScrollId: string | null, xinfaAutoActivePassi
     playerSlice,
     worldSlice,
     combatSlice,
-    setMainScroll(nextMain: string | null, nextPassives: readonly string[] = []) {
+    setMainScroll(nextMain: string | null, nextPassives: readonly string[] = [], nextRootLevel = 5) {
       mainScroll = nextMain
       passives = nextPassives
+      mainScrollRootLevel = nextRootLevel
       syncCtx()
     },
     setPreviewMainScroll(nextPreview: string | null) {
@@ -218,36 +221,47 @@ describe('Wave 5C: Bac Minh Than Cong & Hidden Lang Ba x Bac Minh Fusion Synergy
     expect(res.hpDamage).toBeCloseTo(976, 3)
   })
 
-  it('activates Hidden Synergy (Bac Minh Main + Lang Ba ON -> x2 palaceRadiusM 1.2m -> 2.4m, wide threat auto-dodge, instant revert on swap/off)', () => {
-    // 1) Lang Ba alone (co_ban_noi_cong Main) -> 1.2m, fusion = undefined
+  it('activates Hidden Synergy (Bac Minh Main + Lang Ba ON -> x2 palaceRadiusM 0.85m -> 1.70m, wide threat auto-dodge, instant revert on swap/off)', () => {
+    // 1) Lang Ba alone (co_ban_noi_cong Main) -> 0.85m (1/2 area), fusion = undefined
     const h = createFusionHarness('co_ban_noi_cong')
     h.castAgile()
     const snapAlone = h.getSnap()
     expect(snapAlone.player.langBaStanceActive).toBe(true)
-    expect(snapAlone.player.langBaPalaceRadiusM).toBeCloseTo(1.2, 2)
+    expect(snapAlone.player.langBaPalaceRadiusM).toBeCloseTo(0.85, 2)
     expect(snapAlone.player.langBaBacMinhFusionActive).toBeUndefined()
 
-    // 2) Bac Minh as Sub (co_ban Main + Bac Minh sub passives) -> still 1.2m, NO fusion!
+    // 2) Bac Minh as Sub (co_ban Main + Bac Minh sub passives) -> still 0.85m, NO fusion!
     h.setMainScroll('co_ban_noi_cong', ['passive_gh_bac_minh_hap_khi', 'passive_gh_di_than_quy_hai'])
     h.tick(0.05)
     const snapSub = h.getSnap()
-    expect(snapSub.player.langBaPalaceRadiusM).toBeCloseTo(1.2, 2)
+    expect(snapSub.player.langBaPalaceRadiusM).toBeCloseTo(0.85, 2)
     expect(snapSub.player.langBaBacMinhFusionActive).toBeUndefined()
 
-    // 3) Bac Minh as MAIN + Lang Ba ON -> palaceRadiusM DOUBLES x2 to 2.4m + langBaBacMinhFusionActive === true!
-    h.setMainScroll('giang_ho_bac_minh_than_cong', [
-      'passive_gh_bac_minh_hap_khi',
-      'passive_gh_di_than_quy_hai',
-      'passive_gh_bac_minh_bach_xuyen',
-    ])
+    // 3) Bac Minh as MAIN below Dao (Lv 4) -> x2 dodge synergy works immediately, while body aura stays hidden until Dao (Lv 5)!
+    h.setMainScroll(
+      'giang_ho_bac_minh_than_cong',
+      ['passive_gh_bac_minh_hap_khi', 'passive_gh_di_than_quy_hai', 'passive_gh_bac_minh_bach_xuyen'],
+      4,
+    )
+    h.tick(0.05)
+    const snapBelowDao = h.getSnap()
+    expect(snapBelowDao.player.langBaBacMinhFusionActive).toBe(true)
+    expect(snapBelowDao.player.heartMethodAura).toBeUndefined()
+
+    // Reaching Dao mastery (Lv 5) unlocks the body Heart Method Aura alongside 2.4m fusion:
+    h.setMainScroll(
+      'giang_ho_bac_minh_than_cong',
+      ['passive_gh_bac_minh_hap_khi', 'passive_gh_di_than_quy_hai', 'passive_gh_bac_minh_bach_xuyen'],
+      5,
+    )
     h.tick(0.05)
     const snapFused = h.getSnap()
     expect(snapFused.player.langBaStanceActive).toBe(true)
-    expect(snapFused.player.langBaPalaceRadiusM).toBeCloseTo(2.4, 2)
+    expect(snapFused.player.langBaPalaceRadiusM).toBeCloseTo(1.7, 2)
     expect(snapFused.player.langBaBacMinhFusionActive).toBe(true)
     expect(snapFused.player.heartMethodAura?.scrollId).toBe('giang_ho_bac_minh_than_cong')
 
-    // 4) Verify solver dodges a wide 1.55m radius ground circle centered on player (impossible at 1.2m, cleanly dodged at 2.4m)!
+    // 4) Verify solver dodges a wide 0.95m radius ground circle centered on player (impossible at 0.85m, cleanly dodged at 1.7m)!
     const playerPos = h.runtime.getPlayerWorldPosition()!
     const hpBefore = h.runtime.getPlayerCombatEntity()!.currentHp
     h.runtime.activityBridge.registerHostileGroundZone({
@@ -255,7 +269,7 @@ describe('Wave 5C: Bac Minh Than Cong & Hidden Lang Ba x Bac Minh Fusion Synergy
       templateId: 'boss_test',
       skillId: 'boss_slam',
       origin: { x: playerPos.x, y: playerPos.y },
-      radiusPx: Math.round(1.55 * 46),
+      radiusPx: Math.round(0.95 * 46),
       tickIntervalSec: 0.25,
       tickRawDamage: 120,
       durationSec: 1.0,
@@ -266,15 +280,15 @@ describe('Wave 5C: Bac Minh Than Cong & Hidden Lang Ba x Bac Minh Fusion Synergy
     expect(h.runtime.getPlayerCombatEntity()!.currentHp).toBe(hpBefore)
     const sidestepEvt = afterDodgeSnap.vfxEvents.find((e) => e.burstKind === 'lang_ba_micro_sidestep')
     expect(sidestepEvt).toBeDefined()
-    expect(sidestepEvt?.amount).toBeGreaterThan(1.2)
-    expect(sidestepEvt?.amount).toBeLessThanOrEqual(2.41)
+    expect(sidestepEvt?.amount).toBeGreaterThan(0.85)
+    expect(sidestepEvt?.amount).toBeLessThanOrEqual(1.71)
 
-    // 5) Swap Main off Bac Minh -> immediately drops fusion & restores 1.2m!
+    // 5) Swap Main off Bac Minh -> immediately drops fusion & restores 0.85m!
     h.setMainScroll('vo_dang_thai_cuc_than_cong')
     h.tick(0.05)
     const snapUnfused = h.getSnap()
     expect(snapUnfused.player.langBaStanceActive).toBe(true)
-    expect(snapUnfused.player.langBaPalaceRadiusM).toBeCloseTo(1.2, 2)
+    expect(snapUnfused.player.langBaPalaceRadiusM).toBeCloseTo(0.85, 2)
     expect(snapUnfused.player.langBaBacMinhFusionActive).toBeUndefined()
 
     // 6) Toggle Lang Ba OFF -> stance & fusion both clear cleanly!
@@ -290,10 +304,10 @@ describe('Wave 5C: Bac Minh Than Cong & Hidden Lang Ba x Bac Minh Fusion Synergy
     // 1) F9 Live Tuner preview of Bac Minh activates x2 dodge range in live gameplay without mutating Main!
     const h = createFusionHarness('co_ban_noi_cong')
     h.castAgile()
-    expect(h.getSnap().player.langBaPalaceRadiusM).toBeCloseTo(1.2, 2)
+    expect(h.getSnap().player.langBaPalaceRadiusM).toBeCloseTo(0.85, 2)
     h.setPreviewMainScroll('giang_ho_bac_minh_than_cong')
     h.tick(0.05)
-    expect(h.getSnap().player.langBaPalaceRadiusM).toBeCloseTo(2.4, 2)
+    expect(h.getSnap().player.langBaPalaceRadiusM).toBeCloseTo(1.7, 2)
     expect(h.getSnap().player.langBaBacMinhFusionActive).toBe(true)
 
     const pPos = h.runtime.getPlayerWorldPosition()!
@@ -303,7 +317,7 @@ describe('Wave 5C: Bac Minh Than Cong & Hidden Lang Ba x Bac Minh Fusion Synergy
       templateId: 'boss_test',
       skillId: 'boss_slam',
       origin: { x: pPos.x, y: pPos.y },
-      radiusPx: Math.round(1.55 * 46),
+      radiusPx: Math.round(0.95 * 46),
       tickIntervalSec: 0.25,
       tickRawDamage: 120,
       durationSec: 1.0,
@@ -313,7 +327,7 @@ describe('Wave 5C: Bac Minh Than Cong & Hidden Lang Ba x Bac Minh Fusion Synergy
     expect(h.runtime.getPlayerCombatEntity()!.currentHp).toBe(hpBefore)
     h.setPreviewMainScroll(null)
     h.tick(0.05)
-    expect(h.getSnap().player.langBaPalaceRadiusM).toBeCloseTo(1.2, 2)
+    expect(h.getSnap().player.langBaPalaceRadiusM).toBeCloseTo(0.85, 2)
     expect(h.getSnap().player.langBaBacMinhFusionActive).toBeUndefined()
 
     // 2) Ground hazards enforce Bac Minh Bach Xuyen 0.6s MP shield ICD and heavy-hit 8% MaxHP Ward!

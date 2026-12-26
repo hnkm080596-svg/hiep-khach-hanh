@@ -11,6 +11,7 @@ import {
   resolveMeditationPalette,
   Ws3dHeroMeditationParticles,
 } from './ws3dHeroMeditationParticles'
+import { resolveHeartMethodAuraSpec } from './ws3dHeartMethodAuraSpecs'
 import { Ws3dActorLayer } from './ws3dActorLayer'
 import { Ws3dAssetCache } from './ws3dAssets'
 import { HERO_MORTAL_AUTH_PACK_ID } from './ws3dHeroSheetResolver'
@@ -90,16 +91,21 @@ describe('ws3dHeroMeditationParticles', () => {
     ]) {
       const pal = resolveMeditationPalette(scrollId)
       expect(pal).not.toEqual(defPal)
-      for (const rgb of pal) {
-        expect(rgb[0]).toBeLessThan(1.0)
-        expect(rgb[1]).toBeLessThan(1.0)
-        expect(rgb[2]).toBeLessThan(1.0)
-        expect(Math.max(rgb[0], rgb[1], rgb[2])).toBeGreaterThan(0.25)
+      const spec = resolveHeartMethodAuraSpec(scrollId)!
+      const colors = [spec.primaryHex, spec.reactiveHex, spec.accentHex]
+      for (const [index, rgb] of pal.entries()) {
+        const linear = new THREE.Color(colors[index]!)
+        const scale = Math.min([0.96, 0.86, 0.82][index]!, 0.88 / Math.max(linear.r, linear.g, linear.b, 1e-4))
+        expect(Math.max(...rgb)).toBeGreaterThan(0)
+        expect(Math.max(...rgb)).toBeLessThan(1.0)
+        expect(rgb[0]).toBeCloseTo(linear.r * scale, 6)
+        expect(rgb[1]).toBeCloseTo(linear.g * scale, 6)
+        expect(rgb[2]).toBeCloseTo(linear.b * scale, 6)
       }
     }
   })
 
-  it('activates cleanly during [Z] rest and drill_noi_cong while preserving baseline rest ring opacity when no aura is active', () => {
+  it('activates cleanly during [Z] rest and drill_noi_cong while keeping the disabled meditation foot ring hidden', () => {
     const cache = new Ws3dAssetCache()
     const layer = new Ws3dActorLayer(cache)
     const priv = layer as unknown as {
@@ -109,7 +115,7 @@ describe('ws3dHeroMeditationParticles', () => {
 
     expect(priv.meditationParticles.getDiagnostic().active).toBe(false)
 
-    // Without Heart Method aura: [Z] rest activates particles and keeps heroRestMat full strength (> 0.30).
+    // Without Heart Method aura: [Z] rest activates particles while the foot ring stays off.
     for (let i = 0; i < 16; i += 1) {
       layer.update(makePlayerState({ isResting: true, pose: 'rest', heartMethodAura: undefined }), [], 0.2 + i * 0.05, 0, false, 0.05)
     }
@@ -119,10 +125,9 @@ describe('ws3dHeroMeditationParticles', () => {
       starsWritten: MEDITATION_STAR_COUNT,
       scrollId: null,
     })
-    const baselineRingOpacity = priv.heroRestMat.opacity
-    expect(baselineRingOpacity).toBeGreaterThan(0.30)
+    expect(priv.heroRestMat.opacity).toBe(0)
 
-    // With equipped sect Heart Method aura during drill_noi_cong: ring softens to ~52% and particles tint to sect scrollId.
+    // With equipped sect Heart Method aura during drill_noi_cong, particles tint to sect scrollId.
     layer.update(
       makePlayerState({
         isResting: true,
@@ -146,7 +151,7 @@ describe('ws3dHeroMeditationParticles', () => {
       active: true,
       scrollId: 'thieu_lam_thien_tong_van_thu',
     })
-    expect(priv.heroRestMat.opacity).toBeLessThan(baselineRingOpacity * 0.65)
+    expect(priv.heroRestMat.opacity).toBe(0)
 
     // Stopping meditation disables particles smoothly.
     layer.update(makePlayerState({ isResting: false, pose: 'idle', activeAnimClip: undefined }), [], 2.0, 0, false, 0.05)

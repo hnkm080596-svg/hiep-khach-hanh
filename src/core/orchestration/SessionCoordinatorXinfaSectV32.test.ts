@@ -201,4 +201,21 @@ describe('W33 Xinfa & Sect v3.2 Orchestration Contracts', () => {
     expect(speedWithBuff).toBeGreaterThan(speedAfterExpiry)
     expect(maxHpWithBuff).toBeGreaterThan(maxHpAfterExpiry)
   })
+
+  it('never leaks legacy floating_back_swords or floatingSwordCount when enrolling into Vo Dang with Chan Vo That Tiet starter box in v3.4', () => {
+    const wallMs = 1_766_000_000_000
+    const clock = new TimeAuthority({ wallNow: () => wallMs, monotonicNow: () => wallMs })
+    const session = new SessionCoordinator({ timeAuthority: clock })
+    session.bootOrRestore()
+
+    const slices = session.getDetachedSlices()
+    slices.world.currentZoneId = 'sect_vo_dang'
+    expect(session.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices }, wallMs).restored).toBe(true)
+
+    expect(session.enrollSect('vo_dang', undefined, 'wudang_chan_vo_that_tiet').ok).toBe(true)
+    const snap = session.stepFrame(16)
+    expect(snap.player.stanceVisualMode).toBeUndefined()
+    expect(snap.player.floatingSwordCount).toBeUndefined()
+    expect(snap.player.bodyAuraKind).toBeUndefined()
+  })
 })

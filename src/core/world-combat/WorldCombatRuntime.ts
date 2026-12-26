@@ -46,6 +46,7 @@ import { applyV34TierBonusesToTrailingStages, resolveEffectiveV34CastStage, Worl
 import { WorldSkillCastTracker } from './WorldSkillCastTracker'
 import { WorldCombatConsumableTracker, type CombatConsumableUseResult } from './WorldCombatConsumableHelper'
 import { hasCoBanOutOfCombatRegenX2, XinfaPassiveRuntimeV34 } from '../combat/XinfaPassiveRuntimeV34'
+import { handleManualCommandDuringButterflyOrGrace, isActorProtectedByButterflyOrGrace, POST_REFORM_GRACE_DEFAULT_SEC, setActorSpiritButterflyState, shouldSuppressAutoCombatForButterfly, tickActorSpiritButterflyGuard } from './WorldCombatTravelButterflyGuard'
 import { buildRuntimeHeartMethodAuraState } from '../combat/HeartMethodAuraStateV34'
 import { applyXinfaCastStartedWorldEffects, applyXinfaDodgeOrParryWorldEffects, applyXinfaKillRewardWorldEffects, applyXinfaStepWorldEffects, buildXinfaLiveStatModifiersForPlayer, evaluatePlayerSkillCastEligibility, resolvePlayerSlotEffectiveMpCost, resolvePlayerSlotMpCostModifiers, tryTriggerQuyTucLethalSave } from './WorldXinfaPassiveHelper'
 import { createLangBaStanceState, deactivateLangBaStance, stepLangBaStance, tryAutoDodgeIncomingThreat, tryCastToggleStanceSkill } from './WorldLangBaStanceHelper'
@@ -119,7 +120,7 @@ export class WorldCombatRuntime {
       },
       collisionWorld: this.collisionWorld, random: deps.random,
       getEnemyTemplate: (id) => deps.catalog.getEnemyTemplate(id), nextSeq: () => ++this.eventSeq,
-      pushVfx: (ev) => this.pushVfx(ev), pushAudio: (id, cat, act, ts, pt) => this.pushAudio(id, cat, act, ts, pt),
+      pushVfx: (ev) => this.pushVfx(ev), pushAudio: (id, cat, act, ts, pt, o) => this.pushAudio(id, cat, act, ts, pt, o),
       pushTelemetry: (ev) => this.pushTelemetry(ev), getActiveZoneId: () => this.activeZone?.id ?? 'unknown', defeatTelemetry: this.defeatTelemetry,
       getV3AttackerStats: () => this.m2Bridge.getLastLiveAssembledStats() ?? this.m2Context?.getV3AssembledStats?.() ?? null,
       getFallbackAttackerStats: () => this.lastPlayerFallbackStats ?? buildFallbackPlayerAssembledStats({ realmId: 'postnatal', baseStats: DEFAULT_FIVE_BASE_STATS }),
@@ -167,22 +168,21 @@ export class WorldCombatRuntime {
 
   isPlayerInCombat(): boolean {
     const p = this.playerActor
-    if ((p?.travelDepartureImmunitySec ?? 0) > 0) return false
+    if (isActorProtectedByButterflyOrGrace(p)) return false
     if (this.hasActiveCombatEnemies() || this.satTran.controller.isActive()) return true
     if (!p || !p.combatEntity.alive || p.isResting) return false
     return p.combatStanceRemainingSec > 0.001 || p.attackPoseRemainingSec > 0.001 || Boolean(p.activeChannel) || p.hurtFlashRemainingMs > 0
   }
 
   armTravelDepartureProtection(durationSec = 2.5): void {
-    const p = this.playerActor
-    if (!p) return
-    if (durationSec <= 0) {
-      p.travelDepartureImmunitySec = 0
-      return
-    }
-    p.travelDepartureImmunitySec = Math.max(p.travelDepartureImmunitySec ?? 0, durationSec)
-    p.iFrameRemainingSec = Math.max(p.iFrameRemainingSec, durationSec)
-    p.combatStanceRemainingSec = 0
+    const p = this.playerActor; if (!p) return
+    if (durationSec <= 0) { p.travelDepartureImmunitySec = 0; return }
+    p.travelDepartureImmunitySec = Math.max(p.travelDepartureImmunitySec ?? 0, durationSec); p.iFrameRemainingSec = Math.max(p.iFrameRemainingSec, durationSec); p.combatStanceRemainingSec = 0
+  }
+  setSpiritButterflyTransitionState(active: boolean, postReformGraceSec = POST_REFORM_GRACE_DEFAULT_SEC): void {
+    const p = this.playerActor; if (!p) return
+    if (active) { this.forceCancelActiveMotion(p); if (this.selectedTargetAutoAcquired) { this.selectedTargetId = null; this.selectedTargetAutoAcquired = false } }
+    setActorSpiritButterflyState(p, active, postReformGraceSec)
   }
 
   isCurrentZoneSafeZone(): boolean { return resolvePlayerSafeRegion(this.activeZone, this.playerActor?.position) }
@@ -191,6 +191,7 @@ export class WorldCombatRuntime {
     const chainMult = this.v34Effects.peekAgileChainCombo(skillId).mpCostMultiplier
     return chainMult === 1 ? base : { ...base, talentMpMultiplier: Number((base.talentMpMultiplier * chainMult).toFixed(4)) }
   }
+  isPlayerDefeated(): boolean { return this.playerActor?.combatEntity.alive === false }
   getPlayerCombatEntity(): CombatEntity | null { return this.playerActor?.combatEntity ?? null }
   getPlayerWorldPosition(): WorldPoint | null { return this.playerActor ? { x: this.playerActor.position.x, y: this.playerActor.position.y } : null }
   isPlayerInvulnerable(): boolean { return (this.playerActor?.iFrameRemainingSec ?? 0) > 0 }
@@ -223,12 +224,13 @@ export class WorldCombatRuntime {
     return this.consumables.useConsumable({ recipe, player: this.playerActor, enemies: this.enemies, selectedTargetId: this.selectedTargetId, hitPipeline: this.hitPipeline, timedStatuses: this.timedStatuses, originHealBonusPct, pxPerMeter: this.activeZone?.pxPerMeter, nowMs })
   }
 
-  resetZoneRuntime(zone: WorldZoneDef, playerSlice: PlayerSlice, worldSlice: WorldSlice, combatSlice: CombatSlice, nowMs: number): void {
+  resetZoneRuntime(zone: WorldZoneDef, playerSlice: PlayerSlice, worldSlice: WorldSlice, combatSlice: CombatSlice, nowMs: number, sameCharacter = false): void {
+    if (!sameCharacter) this.consumables.reset()
     this.activeZone = zone; this.collisionWorld.rebuildZone(zone, worldSlice.storyFlags)
     this.lastPlayerFallbackStats = buildFallbackPlayerAssembledStats({ realmId: playerSlice.realmId, baseStats: playerSlice.baseStats })
     this.hitPipeline.resetRuntime(); this.settlement.resetAll(); this.m2Bridge.reset(); this.hitResolver.resetXinfaCombatEffects()
-    this.projectiles.reset(); this.groundZones.reset(); this.timedStatuses.reset(); this.comboSystem.reset()
-    this.vitalTracker.reset(); this.baguaTracker.reset(); this.consumables.reset(); this.v34Effects.reset(); this.castTracker.reset(); this.activityBridge.resetTransientHazards(); resetWorldCombatSatTran(this.satTran, this.projectiles); this.activeVitalSpec = null; this.defeatTelemetry.resetEncounter()
+    this.projectiles.reset(); this.groundZones.reset(); this.timedStatuses.reset(sameCharacter); this.comboSystem.reset()
+    this.vitalTracker.reset(); this.baguaTracker.reset(); this.v34Effects.reset(); this.castTracker.reset(); this.activityBridge.resetTransientHazards(); resetWorldCombatSatTran(this.satTran, this.projectiles); this.activeVitalSpec = null; this.defeatTelemetry.resetEncounter()
     this.pendingMultiHitStages = []; this.enemies = []; this.selectedTargetId = null; this.selectedTargetAutoAcquired = false
     combatSlice.autoCombatEnabled = false
     this.autoHuntWalkEnabled = false; this.autoHuntWalkExplicitToggle = false; this.lastObservedAutoCombatEnabled = false
@@ -250,7 +252,7 @@ export class WorldCombatRuntime {
 
   dispatchCommand(cmd: CombatCommand, playerSlice: PlayerSlice, worldSlice: WorldSlice, combatSlice: CombatSlice, nowMs: number): void {
     const player = this.playerActor
-    if (!player) return
+    if (!player || handleManualCommandDuringButterflyOrGrace(player, cmd) === 'blocked') return
     if (applyLocomotionOrRestCommand(player, cmd, this.isCurrentZoneSafeZone())) {
       const cancelsAction = (cmd.kind === 'move_direction' && Math.hypot(cmd.dx, cmd.dy) > 0.01) || cmd.kind === 'move_to' || (cmd.kind === 'toggle_rest' && player.isResting)
       if (cmd.kind === 'toggle_rest' && player.isResting) { cancelPlayerChannel(player, this.timedStatuses); resetPlayerAerialState(player); deactivateLangBaStance(this.langBaStance, player) }
@@ -306,11 +308,11 @@ export class WorldCombatRuntime {
     const keepActiveClipThisTick = this.pendingMultiHitStages.some((item) => !item.isPulseTick && !item.isContactStrike && !item.stage.stageId.endsWith('_sec_proj') && Boolean(item.stage.preserveActiveAnimClip) && item.stage.animClipOverride === player.activeAnimClip && item.remainingDelaySec <= dtSeconds + 1e-4)
     const inCombatNow = this.isPlayerInCombat()
     const oocHpRegenMult = !inCombatNow && hasCoBanOutOfCombatRegenX2(this.m2Context?.xinfaAutoActivePassiveIds) ? 2 : 1
-    tickPlayerTimersAndRegen(player, this.hitPipeline.vitals, dtSeconds, SLOTS_ORDER, preKit.passiveWardSpec, keepActiveClipThisTick, oocHpRegenMult, inCombatNow); this.comboSystem.tick(dtSeconds); this.consumables.tick(dtSeconds, player, this.hitPipeline)
+    tickPlayerTimersAndRegen(player, this.hitPipeline.vitals, dtSeconds, SLOTS_ORDER, preKit.passiveWardSpec, keepActiveClipThisTick, oocHpRegenMult, inCombatNow); tickActorSpiritButterflyGuard(player, dtSeconds); this.comboSystem.tick(dtSeconds); this.consumables.tick(dtSeconds, player, this.hitPipeline)
     stepPlayerAerialState(player, dtSeconds, () => ++this.eventSeq, (ev) => this.pushVfx(ev))
     stepLangBaStance({ state: this.langBaStance, player, equippedAgileSkillId: preKit.activeSkills.agile.skillId, equippedAgileSkillLevel: this.m2Context?.xinfaSkillNodeLevels?.[preKit.activeSkills.agile.skillId] ?? 1, mainHeartScrollId: this.m2Context?.v3MainScrollId, previewMainHeartScrollId: this.m2Context?.previewMainHeartScrollId, vitals: this.hitPipeline.vitals, dtSeconds })
     this.v34Effects.step({ dtSeconds, player, projectiles: this.projectiles, vitals: this.hitPipeline.vitals, nextSeq: () => ++this.eventSeq, pushVfx: (ev) => this.pushVfx(ev), zonePxPerMeter: zone.pxPerMeter })
-    applyXinfaStepWorldEffects({
+    if (!player.spiritButterflyActive) applyXinfaStepWorldEffects({
       runtime: this.xinfaRuntime, dtSeconds, inCombat: inCombatNow, player, enemies: this.enemies,
       activePassiveIds: this.m2Context?.xinfaAutoActivePassiveIds, vitals: this.hitPipeline.vitals,
       resetAgileCooldown: () => this.reduceSlotCooldown('agile', 999),
@@ -322,7 +324,7 @@ export class WorldCombatRuntime {
       },
       onEnemyDamaged: (t) => this.hitResolver.settleEnemyDefeatIfDead(player.id, t, this.enemies, playerSlice, worldSlice, nowMs, 'wood'),
     })
-    stepVoDangRuntimeMechanics({
+    if (!player.spiritButterflyActive) stepVoDangRuntimeMechanics({
       dtSeconds, tracker: this.baguaTracker, player, enemies: this.enemies, selectedTargetId: this.selectedTargetId,
       collisionWorld: this.collisionWorld, hitPipeline: this.hitPipeline, hitResolver: this.hitResolver, timedStatuses: this.timedStatuses,
       playerSlice, worldSlice, nowMs,
@@ -336,7 +338,7 @@ export class WorldCombatRuntime {
       dtSeconds, player, enemies: this.enemies, selectedTargetId: this.selectedTargetId, pendingMultiHitStages: this.pendingMultiHitStages,
       projectiles: this.projectiles, groundZones: this.groundZones, timedStatuses: this.timedStatuses, baguaTracker: this.baguaTracker,
       collisionWorld: this.collisionWorld, hitPipeline: this.hitPipeline, hitResolver: this.hitResolver, hasActiveCombatEnemies: this.hasActiveCombatEnemies(),
-      playerSlice, worldSlice, nowMs, nextSeq: () => ++this.eventSeq, pushVfx: (ev) => this.pushVfx(ev), pushAudio: (id, cat, act, ts, pt) => this.pushAudio(id, cat, act, ts, pt),
+      playerSlice, worldSlice, nowMs, nextSeq: () => ++this.eventSeq, pushVfx: (ev) => this.pushVfx(ev), pushAudio: (id, cat, act, ts, pt, o) => this.pushAudio(id, cat, act, ts, pt, o),
       executeStage: (p, sk, st, aim, cg, ps, ws, t, pushPending) => this.executeSkillStage(p, sk, st, aim, cg, ps, ws, combatSlice, t, undefined, pushPending),
       onSpecialHostileProjectileHit: (proj) => handleSatTranHostileProjectileHit({ state: this.satTran, proj, player, projectiles: this.projectiles, combatSlice, nowMs, tryAvoidIncomingThreat: (t, gh) => this.tryAvoidIncomingThreat(t, gh), triggerScriptedDefeat: (src, rk, ts, cs) => this.triggerScriptedDefeat(src, rk, ts, cs), nextSeq: () => ++this.eventSeq, pushVfx: (ev) => this.pushVfx(ev), pushAudio: (id, cat, act, ts, pt) => this.pushAudio(id, cat, act, ts, pt) }),
       hasLearnedSkill: (id) => Boolean(this.m2Context?.xinfaLearnedSkillIds?.includes(id) || (this.m2Context?.xinfaSkillNodeLevels?.[id] ?? 0) > 0), resolveSkillDef: (id) => resolveV3MartialSkill(id, this.m2Context?.sectRegistry)?.combatSkillDef ?? null,
@@ -380,12 +382,12 @@ export class WorldCombatRuntime {
     const activeEnemies = this.hasActiveCombatEnemies()
     if (!activeEnemies && !this.selectedTargetId && hasManualMoveInput && player.attackPoseRemainingSec <= 0.001 && !player.activeChannel) player.combatStanceRemainingSec = 0
     const autoCastOn = this.isAutoAttackSlotOn(combatSlice)
-    const preInCombat = activeEnemies || (this.canStartProximityAuto(player, activeSkills.auto, lockedSlots, autoCastOn) && hasProximityAutoCombatTarget(player, this.enemies, this.selectedTargetId, this.selectedTargetAutoAcquired, activeSkills.auto, resolveNextStage(activeSkills.auto), zone.pxPerMeter))
+    const preInCombat = !shouldSuppressAutoCombatForButterfly(player) && (activeEnemies || (this.canStartProximityAuto(player, activeSkills.auto, lockedSlots, autoCastOn) && hasProximityAutoCombatTarget(player, this.enemies, this.selectedTargetId, this.selectedTargetAutoAcquired, activeSkills.auto, resolveNextStage(activeSkills.auto), zone.pxPerMeter)))
     const oocMoveSpeed = this.m2Bridge.getLastLiveAssembledStats()?.outOfCombatMoveSpeed ?? this.m2Context?.getV3AssembledStats?.()?.outOfCombatMoveSpeed ?? 0
     stepPlayerManualLocomotion(player, worldSlice, this.collisionWorld, dtSeconds, oocMoveSpeed, preInCombat)
     if (player.isMoving) this.cancelInterruptibleLocomotionCombatState(player)
     const effectiveAutoHuntWalk = this.syncAutoHuntWalkFlag(combatSlice.autoCombatEnabled)
-    if (!player.isResting && player.combatEntity.alive && (combatSlice.autoCombatEnabled || autoCastOn)) {
+    if (!shouldSuppressAutoCombatForButterfly(player) && !player.isResting && player.combatEntity.alive && (combatSlice.autoCombatEnabled || autoCastOn)) {
       stepPlayerAutoCombat({
         player, enemies: this.enemies, selectedTargetId: this.selectedTargetId, selectedTargetAutoAcquired: this.selectedTargetAutoAcquired, autoSkill: activeSkills.auto,
         playerSlice, worldSlice, combatSlice, collisionWorld: this.collisionWorld, dtSeconds, pxPerMeter: zone.pxPerMeter, hasActiveCombatEnemies: activeEnemies, hasManualMoveInput, autoHuntWalkEnabled: effectiveAutoHuntWalk,
@@ -478,7 +480,8 @@ export class WorldCombatRuntime {
       barrageFloatingSwordCount: this.baguaTracker.getBarrageSwordOverride(), activeBodyAuraOverride: this.baguaTracker.getActiveBodyAuraKind(),
       passiveGroundAuraKind: this.baguaTracker.getPassiveGroundAuraKind(), baguaLitMask: this.baguaTracker.getBaguaLitMask(), islandActivityClipOverride,
       mountTier: this.m2Context?.equipment.mountState?.tier ?? 0,
-      heartMethodAura: buildRuntimeHeartMethodAuraState(this.m2Context?.v3MainScrollId, this.xinfaRuntime.getAuraSignals(), this.playerActor?.combatEntity, this.hasActiveCombatEnemies(), Boolean(this.playerActor?.isResting)),
+      mountId: this.m2Context?.equipment.mountState?.mountId ?? null,
+      heartMethodAura: buildRuntimeHeartMethodAuraState(this.m2Context?.v3MainScrollId, this.xinfaRuntime.getAuraSignals(), this.playerActor?.combatEntity, this.hasActiveCombatEnemies(), Boolean(this.playerActor?.isResting), this.m2Context?.v3MainScrollRootLevel),
       activeTransformVisual: this.timedStatuses.getActiveTransformVisual(pid), scriptedDefeatReasonKey: this.scriptedDefeatReasonKey ?? undefined,
       bacMinhSatTran: buildSatTranVisualSnapshot(this.satTran),
       agileActiveMeta: { kimNhanSpeedRem: this.timedStatuses.getCasterBuffRemainingSec(pid, 'skill_spd_skill_gh_kim_nhan_cong'), externalWardRem: this.v34Effects.getExternalWardRemainingSec(), theVanChainRem: this.v34Effects.getAgileChainRemainingSec('the_van_dap_khong') },
@@ -582,8 +585,8 @@ export class WorldCombatRuntime {
   ): boolean {
     const stRes = tryCastToggleStanceSkill({ state: this.langBaStance, player, skill, slotId, skillLevel: this.m2Context?.xinfaSkillNodeLevels?.[skill.skillId] ?? 1, mainHeartScrollId: this.m2Context?.v3MainScrollId, previewMainHeartScrollId: this.m2Context?.previewMainHeartScrollId, vitals: this.hitPipeline.vitals, nextEventSeq: () => ++this.eventSeq, pushVfxEvent: (ev) => this.pushVfx(ev) })
     if (stRes.activated) {
-      if (this.m2Context) this.m2Bridge.onSkillCast('agile', player.combatEntity.stats, this.m2Context.progression, Boolean(this.m2Context.equipmentSuppressed), {})
-      const locked = this.enemies.find((e) => e.id === this.selectedTargetId) ?? null
+      if (skill.audioId) this.pushAudio(skill.audioId, 'combat', 'play_sfx', nowMs, player.position)
+      if (this.m2Context) this.m2Bridge.onSkillCast('agile', player.combatEntity.stats, this.m2Context.progression, Boolean(this.m2Context.equipmentSuppressed), {}); const locked = this.enemies.find((e) => e.id === this.selectedTargetId) ?? null
       this.finalizeCastFollowups(player, skill, skill.stages[0]!, false, slotId, `cg_${skill.skillId}_${++this.eventSeq}`, aimPoint, locked, playerSlice, worldSlice, nowMs, combatSlice, true, this.hasActiveCombatEnemies())
     }
     return stRes.handled && !stRes.insufficientMp
@@ -662,7 +665,7 @@ export class WorldCombatRuntime {
       playerSlice, worldSlice, equippedWeaponType: resolveActiveCombatWeapon(combatSlice, this.m2Context),
       comboAnimStartOffsetSec: comboTiming?.animStartOffsetSec, comboEntryMode: comboTiming?.comboEntryMode,
       attackPoseDurationOverrideSec: comboTiming?.attackPoseDurationSec, animTimeScale: comboTiming?.animTimeScale, nowMs, nextSeq: () => ++this.eventSeq,
-      pushVfx: (ev) => this.pushVfx(ev), pushAudio: (id, cat, act, ts, pt) => this.pushAudio(id, cat, act, ts, pt), pushPendingStage,
+      pushVfx: (ev) => this.pushVfx(ev), pushAudio: (id, cat, act, ts, pt, o) => this.pushAudio(id, cat, act, ts, pt, o), pushPendingStage,
     })
   }
 
@@ -689,8 +692,8 @@ export class WorldCombatRuntime {
 
   private pushVfx(ev: SkillVfxEvent): void { this.pendingVfxEvents.push(ev); if (this.pendingVfxEvents.length > 96) this.pendingVfxEvents.shift() }
   private pushTelemetry(ev: CombatTelemetryEvent): void { this.telemetryQueue.push(ev); this.deps.onTelemetryEvent?.(ev) }
-  private pushAudio(id: string, category: AudioTriggerEvent['category'], action: AudioTriggerEvent['action'], timestampMs: number, worldPoint?: WorldPoint): void {
-    this.pendingAudioEvents.push({ id, category, action, timestampMs, ...(worldPoint ? { worldPoint: { x: worldPoint.x, y: worldPoint.y } } : {}) })
+  private pushAudio(id: string, category: AudioTriggerEvent['category'], action: AudioTriggerEvent['action'], timestampMs: number, worldPoint?: WorldPoint, opts?: { readonly volume?: number; readonly pitch?: number; readonly bypassCooldown?: boolean }): void {
+    this.pendingAudioEvents.push({ id, category, action, timestampMs, ...opts, ...(worldPoint ? { worldPoint: { x: worldPoint.x, y: worldPoint.y } } : {}) })
     if (this.pendingAudioEvents.length > 64) this.pendingAudioEvents.shift()
   }
 }

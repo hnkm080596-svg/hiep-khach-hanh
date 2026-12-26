@@ -20,7 +20,7 @@ import { useHpHitGhost } from './useHpHitGhost'
 import WorldBossBarHud from './WorldBossBarHud.vue'
 
 interface InteractPromptInfo {
-  readonly kind: 'npc' | 'relay' | 'portal' | 'boat' | 'islandSpot' | 'resourceNode' | 'encounterSpot' | 'incenseShrine'
+  readonly kind: 'npc' | 'relay' | 'portal' | 'boat' | 'islandSpot' | 'resourceNode' | 'encounterSpot' | 'incenseShrine' | 'fishingDock'
   readonly id: string
   readonly label?: string
 }

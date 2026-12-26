@@ -2,7 +2,6 @@
 // impact-point anchoring for rising vortex bursts, and final-pulse climax override patching.
 // Zero skillId/sectId branches; extracted from WorldCombatChannelHelper to stay well under 700 LOC.
 
-import type { AudioTriggerEvent } from '../contracts/audio'
 import type { CombatSkillDef, SkillStageDeliverySpec } from '../contracts/combat'
 import type { PlayerSlice, WorldSlice } from '../contracts/saveSlices'
 import type { SkillVfxEvent } from '../contracts/worldRuntime'
@@ -15,6 +14,7 @@ import type { PlayerActorState } from './WorldCombatPlayerOps'
 import type { WorldProjectileSystem } from './WorldProjectileSystem'
 import { resolveSkillStageDelivery, type ResolvedSkillDelivery } from './WorldSkillDeliverySystem'
 import { resolveV34RepeatPulseOverride } from './WorldMartialSkillEffectsV34'
+import { resolveRepeatPulseAudioCue, type PushCombatAudioFn } from './WorldCombatSkillAudioHelper'
 
 export function buildRepeatHitPulses(
   skill: CombatSkillDef,
@@ -120,11 +120,7 @@ function emitRepeatHitPulseVfx(input: {
   })
 }
 
-function resolveRepeatPulseAudioId(item: PendingMultiHitStage): string | undefined {
-  const stageAudio = item.stage.vfx.audioId
-  const nonClimaxStageAudio = stageAudio && !stageAudio.startsWith('sfx_climax_') ? stageAudio : undefined
-  return nonClimaxStageAudio ?? item.skill.audioId
-}
+
 
 function buildRepeatPulseProjectileStage(
   pulseStage: SkillStageDeliverySpec,
@@ -206,7 +202,7 @@ export function executeRepeatHitPulse(input: {
   readonly nowMs: number
   readonly nextSeq?: () => number
   readonly pushVfx?: (ev: SkillVfxEvent) => void
-  readonly pushAudio: (id: string, category: AudioTriggerEvent['category'], action: AudioTriggerEvent['action'], timestampMs: number, worldPoint?: WorldPoint) => void
+  readonly pushAudio: PushCombatAudioFn
 }): void {
   const { item, player, enemies, collisionWorld, hitResolver, playerSlice, worldSlice, nowMs } = input
   const spec = item.stage.repeatHitSpec
@@ -220,7 +216,7 @@ export function executeRepeatHitPulse(input: {
   const stripCc = !isFinalPulse && Boolean(spec.finalPulseOnlyKnockback || !spec.initialHitUseStageSpec) && Boolean(deliveryStage.knockbackPx || deliveryStage.radialKnockbackPx || deliveryStage.staggerSec)
   const pulseStage = stripCc ? { ...deliveryStage, knockbackPx: undefined, radialKnockbackPx: undefined, staggerSec: undefined } : deliveryStage
   const climaxAudio = pulseOverride.climax?.audioId ?? (isFinalPulse ? spec.finalPulseAudioId : undefined)
-  const audioId = climaxAudio ?? resolveRepeatPulseAudioId(item)
+  const audioCue = resolveRepeatPulseAudioCue({ skill: item.skill, stage: item.stage, hitArrayIdx, climaxAudioId: climaxAudio })
   const pulsePowerRatio = spec.perHitPowerRatios?.[hitArrayIdx] ?? spec.perHitPowerRatio
   const pulseBreakDmg = (spec.perHitBreakDamages?.[hitArrayIdx] ?? spec.perHitBreakDamage) + (pulseOverride.climax?.bonusBreakDamage ?? 0)
   if (deliveryStage.targetingMode === 'projectile' && deliveryStage.projectileSpec && input.projectiles) {
@@ -233,7 +229,7 @@ export function executeRepeatHitPulse(input: {
       castGroupId: item.castGroupId,
       zonePxPerMeter: collisionWorld.getZonePxPerMeter(),
     })
-    if (audioId) input.pushAudio(audioId, 'combat', 'play_sfx', nowMs, player.position)
+    if (audioCue) input.pushAudio(audioCue.id, 'combat', 'play_sfx', nowMs, player.position, audioCue.opts)
     return
   }
   const knockbackOrigin = deliveryStage.targetingMode === 'ground_target' ? delivery.impactGroundPoint : undefined
@@ -263,7 +259,7 @@ export function executeRepeatHitPulse(input: {
     })
   }
   emitRepeatHitPulseVfx({ item, player, delivery, pulseOverride, hitArrayIdx, isFinalPulse, nextSeq: input.nextSeq, pushVfx: input.pushVfx })
-  if (audioId && (delivery.hitTargets.length > 0 || Boolean(climaxAudio))) {
-    input.pushAudio(audioId, 'combat', 'play_sfx', nowMs, delivery.impactGroundPoint)
+  if (audioCue) {
+    input.pushAudio(audioCue.id, 'combat', 'play_sfx', nowMs, delivery.impactGroundPoint, audioCue.opts)
   }
 }

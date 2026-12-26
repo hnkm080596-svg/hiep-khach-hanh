@@ -207,13 +207,13 @@ describe('Item 10/17/18: SkillDamageFormulaPreview, Tied-Max Protection & 33-Ski
     expect(lbLv1.estimatedPerCastCritDamage).toBe(0)
     expect(lbLv1.mobility?.isPureMobility).toBe(true)
     expect(lbLv1.mobility?.isToggleStance).toBe(true)
-    expect(lbLv1.mobility?.palaceRadiusM).toBeCloseTo(1.2, 2)
+    expect(lbLv1.mobility?.palaceRadiusM).toBeCloseTo(0.85, 2)
     expect(lbLv1.mobility?.activationMaxMpPct).toBe(3)
     expect(lbLv1.mobility?.drainMaxMpPctPerSec).toBeCloseTo(6, 2)
     expect(lbLv1.mobility?.dodgeRefundMaxMpPct).toBeCloseTo(4, 2)
 
     const lbLv3 = previewSkillDamageFormula({ skill: langBa, attacker, skillLevel: 3 })
-    expect(lbLv3.mobility?.palaceRadiusM).toBeCloseTo(1.35, 2)
+    expect(lbLv3.mobility?.palaceRadiusM).toBeCloseTo(0.96, 2)
     expect(lbLv3.mobility?.drainMaxMpPctPerSec).toBeCloseTo(5.4, 2)
     expect(lbLv3.mobility?.dodgeRefundMaxMpPct).toBeCloseTo(4.5, 2)
 

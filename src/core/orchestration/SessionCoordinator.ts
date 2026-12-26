@@ -289,7 +289,7 @@ export class SessionCoordinator {
     const elapsedWholeDelta = Math.max(0, wholeSimSeconds - this.lastWholeSimSeconds)
     this.lastWholeSimSeconds = wholeSimSeconds
     const cadence = stepSessionCoordinator1Hz({
-      elapsedWholeDelta, slices: this.slices, kernel: this.kernel, stepKernel1Hz: () => this.kernel.step1Hz(1),
+      elapsedWholeDelta, nowMs, rng: this.random, slices: this.slices, kernel: this.kernel, stepKernel1Hz: () => this.kernel.step1Hz(1),
       sectRegistry: this.sectRegistry, uiFeedback: this.uiFeedback, getSnapshot: () => this.getSnapshot(),
       autosaveAccumSec: this.autosaveAccumSec, autosaveIntervalSec: this.autosaveIntervalSec,
       canAutosave: Boolean(this.storage && !this.isSaveQuarantined()),
@@ -471,6 +471,7 @@ export class SessionCoordinator {
     return res
   }
   upgradeMount(options?: { readonly bypassTownCheck?: boolean }) { const r = MarketMount.execUpgradeMountAtMaPhu({ slices: this.slices, kernel: this.kernel, inCombat: this.isInCombat(), bypassTownCheck: options?.bypassTownCheck }); this.syncM2Context(); return r }
+  selectMount(mountId: string) { const r = MarketMount.execSelectMountCompanion({ slices: this.slices, kernel: this.kernel, inCombat: this.isInCombat(), mountId }); if (r.ok) { this.syncM2Context(); this.saveNowIfWritable() } return r }
   forgeEquipment(input: { readonly blueprintId: string; readonly slotId?: CombatEquipmentSlotId; readonly weaponType?: WeaponQualificationKey; readonly mineralId?: string; readonly minigameGrade?: 'pass' | 'good' | 'perfect'; readonly instanceId: string }) {
     const r = GearForge.execForgeEquipmentReal({ ...input, slices: this.slices, kernel: this.kernel, inCombat: this.isInCombat(), rng: this.random })
     if (r.ok) {
@@ -502,16 +503,17 @@ export class SessionCoordinator {
     return execSessionPerformSectAction({ slices: this.slices, kernel: this.kernel, sectRegistry: this.sectRegistry, inCombat: this.isInCombat(), cmd, nowMs: this.timeAuthority.now(), random: this.random, impartHeartMethodScroll: (id) => this.impartHeartMethodScroll(id), syncSessionMetaToKernel: () => this.syncSessionMetaToKernel(), syncKernelToSlices: () => this.syncKernelToSlices(), syncM2Context: () => this.syncM2Context() })
   }
   evaluateSectMerchantPrice(itemId: string, baseSilver: number) { return M3.execEvaluateSectMerchantPrice(this.slices, this.sectRegistry, itemId, baseSilver) }
-  canTraversePortal(portalId: string): M3.PortalTravelOutcome { return M3.execCanTraverseWorldPortal(this.slices, portalId, this.sectRegistry, this.isInCombat()) }
-  canFastTravelRelay(destinationZoneId: ZoneId): M3.PortalTravelOutcome { return M3.execCanFastTravelRelay(this.slices, destinationZoneId, this.sectRegistry, this.isInCombat()) }
-  canTeleportViaBoat(destinationZoneId: ZoneId): M3.PortalTravelOutcome { return M3.execCanTeleportViaBoat(this.slices, destinationZoneId, this.sectRegistry, this.isInCombat()) }
-  canTeleportToZone(targetZoneId: ZoneId): M3.PortalTravelOutcome { return M3.execCanTeleportToZone(this.slices, targetZoneId, this.sectRegistry, this.isInCombat()) }
+  canTraversePortal(portalId: string): M3.PortalTravelOutcome { return this.combatRuntime.isPlayerDefeated() ? { ok: false, reason: 'player_not_alive' } : M3.execCanTraverseWorldPortal(this.slices, portalId, this.sectRegistry, this.isInCombat()) }
+  canFastTravelRelay(destinationZoneId: ZoneId): M3.PortalTravelOutcome { return this.combatRuntime.isPlayerDefeated() ? { ok: false, reason: 'player_not_alive' } : M3.execCanFastTravelRelay(this.slices, destinationZoneId, this.sectRegistry, this.isInCombat()) }
+  canTeleportViaBoat(destinationZoneId: ZoneId): M3.PortalTravelOutcome { return this.combatRuntime.isPlayerDefeated() ? { ok: false, reason: 'player_not_alive' } : M3.execCanTeleportViaBoat(this.slices, destinationZoneId, this.sectRegistry, this.isInCombat()) }
+  canTeleportToZone(targetZoneId: ZoneId): M3.PortalTravelOutcome { return this.combatRuntime.isPlayerDefeated() ? { ok: false, reason: 'player_not_alive' } : M3.execCanTeleportToZone(this.slices, targetZoneId, this.sectRegistry, this.isInCombat()) }
   resetSpawnToHomeIsland(nowMsOverride?: number): void { const nowMs = nowMsOverride ?? this.timeAuthority.now(); const from = this.slices.world.currentZoneId; execResetRestoredSessionToHomeIsland(this.slices, this.defaultZone, { kernel: this.kernel, combatRuntime: this.combatRuntime, nowMs, rng: this.random, syncZoneRuntime: () => this.syncZoneRuntimeAfterTravel(nowMs, from), syncKernelToSlices: () => this.syncKernelToSlices(), syncM2Context: () => this.syncM2Context() }) }
   private commitTravelOutcome(r: M3.PortalTravelOutcome, fromZoneId?: ZoneId): M3.PortalTravelOutcome {
     if (r.ok) { this.slices.player.isCultivatingChuThien = false; this.syncM2Context(); this.syncZoneRuntimeAfterTravel(this.timeAuthority.now(), fromZoneId); recordRealGameplayAction({ slices: this.slices, kernel: this.kernel, event: 'zone_transition', nowMs: this.timeAuthority.now(), rng: this.random }) }
     return r
   }
   private runZoneTravel(exec: () => M3.PortalTravelOutcome): M3.PortalTravelOutcome {
+    if (this.combatRuntime.isPlayerDefeated()) return { ok: false, reason: 'player_not_alive' }
     if (this.isInCombat()) return { ok: false, reason: 'locked_in_combat' }
     const from = this.slices.world.currentZoneId
     return this.commitTravelOutcome(exec(), from)
@@ -611,7 +613,7 @@ export class SessionCoordinator {
   private syncZoneRuntimeAfterTravel(nowMs = this.timeAuthority.now(), fromZoneId?: ZoneId): void {
     const zone = M3.getResolvedZoneDef(this.slices.world.currentZoneId) ?? this.defaultZone
     this.slices.combat.autoCombatEnabled = false
-    this.combatRuntime.resetZoneRuntime(zone, this.slices.player, this.slices.world, this.slices.combat, nowMs)
+    this.combatRuntime.resetZoneRuntime(zone, this.slices.player, this.slices.world, this.slices.combat, nowMs, true)
     this.worldActivities.syncDynamicActorsAfterZoneReset()
     if (!isDungeonInstanceZoneId(zone.id) && !(fromZoneId && isDungeonInstanceZoneId(fromZoneId)) && KyNgoHelper.resolveSessionWorldMode(this.slices) === 'solo') {
       KyNgoHelper.execRollOrFetchLocalKyNgo({ slices: this.slices, kernel: this.kernel, userId: this.slices.player.characterName || 'guest', nowMs })
@@ -677,7 +679,6 @@ export class SessionCoordinator {
     this.uiFeedback.syncRealmMilestone(this.slices.player.realmId)
     buildAndSyncM2Context({ slices: this.slices, sectRegistry: this.sectRegistry, combatRuntime: this.combatRuntime, kernel: this.kernel, nowMs: this.timeAuthority.now(), getNowMs: () => this.timeAuthority.now(), previewMainHeartScrollId: this.previewMainHeartScrollId })
   }
-
   private resetRuntimeOnly(nowMs: number): void {
     this.lastWholeSimSeconds = 0
     this.autosaveAccumSec = 0

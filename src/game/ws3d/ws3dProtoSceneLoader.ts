@@ -44,9 +44,12 @@ import {
   type BakedDepthMapResult, type WaterfallPlungeAnchor, type Ws3dWaterReflectionController,
 } from './ws3dWaterReflection'
 
-const yieldMacrotask = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
+import { extractSpatialLayoutFromProtoScene } from '@/game/audio/ws3dSceneAudioExtractor'
+import { Ws3dSpatialAmbientSystem } from '@/game/audio/Ws3dSpatialAmbientSystem'
+import { Ws3dChoppableTreeController } from './Ws3dChoppableTreeController'
 import { Ws3dWildlifeController } from './ws3dWildlife'
 import type { Ws3dZoneHandle } from './ws3dZoneBuilder'
+const yieldMacrotask = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
 
 export type { Ws3dSeasonGroundFxDiagnostics }
 
@@ -428,7 +431,7 @@ interface ProtoFrameStepContext {
   readonly pixelFxSky: Ws3dPixelFxSky
   readonly mountainClouds: Awaited<ReturnType<typeof loadMountainCloudBanks>>
   readonly northParallax: NorthParallaxRuntime | null
-  readonly wildlife: Ws3dWildlifeController
+  readonly wildlife: Ws3dWildlifeController; readonly spatialAudio: Ws3dSpatialAmbientSystem
   readonly occluderTracker: ReturnType<typeof createProtoOccluderTracker>
 }
 
@@ -462,6 +465,7 @@ function stepProtoZoneFrame(
   ctx.mountainClouds?.update(deltaSec, elapsedSec, dayNightState)
   syncNorthParallaxAtmosphere(ctx.northParallax, cameraPos.x, dayNightState, activeSeason)
   ctx.wildlife.update(deltaSec, elapsedSec, dayNightState, camAwayXZ, scheduleState)
+  ctx.spatialAudio.update({ dtSec: deltaSec, heroX: heroPos.x, heroY: heroPos.y, heroZ: heroPos.z, camYawRad, gustEnvelope01, windStrength: baseWindStrength, windAngleRad: ctx.theme.windAngleRad, nightFactor: dayNightState.nightFactor, activeSeason: ctx.enableFourSeasons ? activeSeason : 'summer', effectiveWeather: ctx.enableFourSeasons ? effectiveWeather : weatherMode })
   ctx.occluderTracker.update(cameraPos, heroPos, deltaSec)
 }
 
@@ -603,6 +607,7 @@ export async function buildWs3dProtoZone(options: Ws3dProtoZoneOptions): Promise
     zoneRoot, zoneDef, playableBoundsM: scene.anchors.playableBoundsM, boatPositions, boatMeshes,
     suppressBoats, getGroundHeight, disposables, coordMapper, resourceNodes: options.resourceNodes ?? SHARED_WORLD_RESOURCE_NODES,
   })
+  const choppableTrees = new Ws3dChoppableTreeController({ zoneRoot, zoneId: zoneDef.id, playableBoundsM: scene.anchors.playableBoundsM, heightfield, coordMapper, getGroundHeight, interactiveMeshes, disposables })
   const silhouetteMeshes = collectProtoSilhouetteMeshes(zoneRoot, scene)
   const occluderTracker = createProtoOccluderTracker(occluderGroups, occluderMeshes, silhouetteMeshes)
   const living = createProtoLivingWorldRuntime({ wsUniforms, theme, primaryHearth, hearths, scalableGrassMeshes, getGroundHeight, enableFourSeasons })
@@ -614,12 +619,12 @@ export async function buildWs3dProtoZone(options: Ws3dProtoZoneOptions): Promise
   waterReflection.addExcludedObject(seasonFxBundle.root)
   waterReflection.addExcludedObject(seasonFxBundle.snowRoot)
 
-  const snowCheckCtx: ProtoSnowStampContext = {
-    heightfield, walkableSurface, hasWaterSurface, waterSurfaceY, waterAreas, worldW, worldD, wsUniforms,
-  }
+  const spatialAudio = new Ws3dSpatialAmbientSystem(extractSpatialLayoutFromProtoScene(zoneDef.id, scene, waterfallPlunge))
+  disposables.push(spatialAudio)
+  const snowCheckCtx: ProtoSnowStampContext = { heightfield, walkableSurface, hasWaterSurface, waterSurfaceY, waterAreas, worldW, worldD, wsUniforms }
   const frameCtx: ProtoFrameStepContext = {
     enableFourSeasons, theme, living, dayNight, lightPool, atmosphere, seasonFxBundle,
-    skyDome, waterHandles, wsUniforms, pixelFxSky, mountainClouds, northParallax, wildlife, occluderTracker,
+    skyDome, waterHandles, wsUniforms, pixelFxSky, mountainClouds, northParallax, wildlife, spatialAudio, occluderTracker,
   }
 
   let spawnTimer: ReturnType<typeof setTimeout> | undefined
@@ -631,7 +636,7 @@ export async function buildWs3dProtoZone(options: Ws3dProtoZoneOptions): Promise
     zoneRoot,
     worldWidthM: worldW, worldDepthM: worldD,
     worldCenterX: (scene.boundsM.minX + scene.boundsM.maxX) * 0.5, worldCenterY: scene.anchors.spawn[1], worldCenterZ: (scene.boundsM.minZ + scene.boundsM.maxZ) * 0.5,
-    coordMapper, heightfield, cameraBoundsM: theme.cameraBoundsM,
+    coordMapper, heightfield, choppableTrees, cameraBoundsM: theme.cameraBoundsM,
     weatherDefault: theme.weatherDefault, biomeTint: theme.biomeTint,
     placedDepthCount: staticCount + instCount, hasWaterSurface, glowLightCount, terrainMeshes, interactiveMeshes, getGroundHeight,
     getWildlifeCount: () => wildlife.getCount(),
@@ -676,7 +681,7 @@ export async function buildWs3dProtoZone(options: Ws3dProtoZoneOptions): Promise
     },
     update(deltaSec, elapsedSec, cameraPos, heroPos, dayNightState, weatherMode, camAwayXZ, seasonMode, scheduleState, camera) {
       stepProtoZoneFrame(frameCtx, deltaSec, elapsedSec, cameraPos, heroPos, dayNightState, weatherMode, camAwayXZ, seasonMode, scheduleState, camera)
-      stepZoneDiegeticWorldProps(zoneRoot, elapsedSec)
+      stepZoneDiegeticWorldProps(zoneRoot, elapsedSec); choppableTrees.step(deltaSec, heroPos)
     },
     updateSightlineOccluders: occluderTracker.update,
     isPlayerOccluded: () => occluderTracker.isOccluded(),

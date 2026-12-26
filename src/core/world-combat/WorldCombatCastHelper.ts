@@ -36,6 +36,7 @@ import type { ActiveWorldProjectile, WorldProjectileSystem } from './WorldProjec
 import { buildSkillVfxEvent, resolveSkillStageDelivery, type ResolvedSkillDelivery } from './WorldSkillDeliverySystem'
 import { launchAerialCloudStep } from './WorldTheVanAerialHelper'
 import { buildSectGaugeBarragePending, executeSectGaugeBarrageDrop } from './WorldSectGaugeBarrageHelper'
+import { resolveInitialStageAudioCue, type PushCombatAudioFn } from './WorldCombatSkillAudioHelper'
 import { buildSkyConstellationBarragePending, executeSkyConstellationFullBonus, executeSkyConstellationSwordImpact, tryScheduleProjectileOnHitSkyBeam } from './WorldSkySwordBarrageHelper'
 import type { WorldTimedStatusSystem } from './WorldTimedStatusSystem'
 import { tryApplyDashBehindTarget } from './WorldVoDangMechanicsHelper'
@@ -181,7 +182,7 @@ export function stepActiveWorldCombatEffects(input: {
   readonly collisionWorld: WorldCollisionWorld; readonly hitPipeline: CombatHitPipeline; readonly hitResolver: WorldCombatHitResolver
   readonly hasActiveCombatEnemies?: boolean; readonly playerSlice: PlayerSlice; readonly worldSlice: WorldSlice; readonly nowMs: number; readonly nextSeq: () => number
   readonly pushVfx: (ev: SkillVfxEvent) => void
-  readonly pushAudio: (id: string, category: AudioTriggerEvent['category'], action: AudioTriggerEvent['action'], timestampMs: number, worldPoint?: WorldPoint) => void
+  readonly pushAudio: PushCombatAudioFn
   readonly executeStage: (
     player: PlayerActorState, skill: CombatSkillDef, stage: SkillStageDeliverySpec, aimPoint: WorldPoint | null,
     castGroupId: string, playerSlice: PlayerSlice, worldSlice: WorldSlice, nowMs: number, pushPendingStage: (item: PendingMultiHitStage) => void,
@@ -230,6 +231,12 @@ export function stepActiveWorldCombatEffects(input: {
     onHostileHitPlayer: (proj) =>
       input.onSpecialHostileProjectileHit?.(proj) ??
       hitResolver.resolveHostileProjectileHit({ proj, enemies, player, playerSlice, worldSlice, nowMs }),
+    onRadialEmitterBurst: (ev) =>
+      input.pushAudio(ev.audioId, 'combat', 'play_sfx', nowMs, ev.position, {
+        pitch: ev.isFinalNova ? 0.92 : Number((0.97 + Math.min(4, ev.ringIndex) * 0.035).toFixed(3)),
+        volume: ev.isFinalNova ? 0.94 : 0.8,
+        bypassCooldown: true,
+      }),
   })
   groundZones.tick({
     dtSeconds, collisionWorld, casterPos: player.position, casterEntity: player.combatEntity, enemies, vitals: hitPipeline.vitals, timedStatuses,
@@ -448,7 +455,7 @@ function dispatchStageContactOrDefer(input: {
   readonly projectiles: WorldProjectileSystem; readonly groundZones: WorldGroundZoneSystem; readonly hitResolver: WorldCombatHitResolver
   readonly baguaTracker?: WorldBaguaAndYinYangTracker; readonly playerSlice: PlayerSlice; readonly worldSlice: WorldSlice
   readonly nowMs: number; readonly nextSeq: () => number; readonly pushVfx: (ev: SkillVfxEvent) => void
-  readonly pushAudio?: (id: string, category: AudioTriggerEvent['category'], action: AudioTriggerEvent['action'], timestampMs: number, worldPoint?: WorldPoint) => void
+  readonly pushAudio?: PushCombatAudioFn
   readonly hasActiveCombatEnemies?: boolean; readonly animTimeScale?: number; readonly isAutoCast?: boolean
   readonly preCastMpRatio?: number
   readonly pushPendingStage?: (item: PendingMultiHitStage) => void
@@ -496,7 +503,7 @@ function emitStageWindupAndPrimaryVfx(input: {
   readonly castOriginPos: WorldPoint; readonly startOffset: number; readonly effScale: number
   readonly aerialPadHeightM: number | null; readonly nowMs: number
   readonly nextSeq: () => number; readonly pushVfx: (ev: SkillVfxEvent) => void
-  readonly pushAudio: (id: string, category: AudioTriggerEvent['category'], action: AudioTriggerEvent['action'], timestampMs: number, worldPoint?: WorldPoint) => void
+  readonly pushAudio: PushCombatAudioFn
 }): void {
   const { skill, stage, delivery, castOriginPos, startOffset, effScale, nextSeq, pushVfx, pushAudio, nowMs } = input
   if (stage.windupVfx3d) {
@@ -515,8 +522,8 @@ function emitStageWindupAndPrimaryVfx(input: {
   const vfxSeq = nextSeq()
   const baseSkillVfx = buildSkillVfxEvent({ id: `vfx_skill_${vfxSeq}`, seq: vfxSeq, skill, delivery, casterPos: castOriginPos })
   pushVfx(input.aerialPadHeightM !== null ? { ...baseSkillVfx, amount: Number(input.aerialPadHeightM.toFixed(3)) } : baseSkillVfx)
-  const audioId = stage.vfx.audioId ?? skill.audioId
-  if (audioId) pushAudio(audioId, 'combat', 'play_sfx', nowMs, delivery.impactGroundPoint)
+  const cue = resolveInitialStageAudioCue(skill, stage)
+  if (cue) pushAudio(cue.id, 'combat', 'play_sfx', nowMs, delivery.impactGroundPoint, cue.opts)
 }
 
 export function executeWorldSkillStage(input: {
@@ -529,7 +536,7 @@ export function executeWorldSkillStage(input: {
   readonly playerSlice: PlayerSlice; readonly worldSlice: WorldSlice; readonly equippedWeaponType?: WeaponQualificationKey
   readonly comboAnimStartOffsetSec?: number; readonly comboEntryMode?: 'chained' | 'from_stance'; readonly attackPoseDurationOverrideSec?: number; readonly animTimeScale?: number; readonly preCastMpRatio?: number
   readonly nowMs: number; readonly nextSeq: () => number; readonly pushVfx: (ev: SkillVfxEvent) => void
-  readonly pushAudio: (id: string, category: AudioTriggerEvent['category'], action: AudioTriggerEvent['action'], timestampMs: number, worldPoint?: WorldPoint) => void
+  readonly pushAudio: PushCombatAudioFn
   readonly pushPendingStage?: (item: PendingMultiHitStage) => void
 }): WorldEnemyActor | null {
   const { player, enemies, selectedTargetId, skill, stage, aimPoint, castGroupId, collisionWorld, hitPipeline, projectiles, timedStatuses, baguaTracker, worldSlice, nowMs, nextSeq, pushVfx, pushAudio } = input

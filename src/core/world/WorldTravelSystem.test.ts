@@ -292,7 +292,7 @@ describe('WorldTravelSystem & 14-Zone WS 3D World Catalog', () => {
     }
     expect(DU_TIEN_DAO_ZONE_DEF.width).toBe(4416)
     expect(DU_TIEN_DAO_ZONE_DEF.height).toBe(2736)
-    expect(DU_TIEN_DAO_ZONE_DEF.islandSpots).toHaveLength(15)
+    expect(DU_TIEN_DAO_ZONE_DEF.islandSpots).toHaveLength(16)
     expect(DU_TIEN_DAO_ZONE_GROUND_MANIFEST.zoneId).toBe(DU_TIEN_DAO_ZONE_ID)
 
     for (const sp of ROAD_SO_CAP_SPAWNS) {

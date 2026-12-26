@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Root shell gating WorldViewport behind Auth Entry (Scene 01) and Character Creation (Scene 01B).
-import { computed, defineAsyncComponent, onMounted, ref, shallowRef, type Component } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, shallowRef, type Component } from 'vue'
+import { installGlobalWuxiaUiAudio } from '@/game/audio/WuxiaUiAudioDirector'
 import { useI18n } from 'vue-i18n'
 import ToastContainer from '@/components/common/ToastContainer.vue'
 import Tooltip from '@/components/common/Tooltip.vue'
@@ -154,7 +155,11 @@ function reloadBrowserPage(): void {
   if (typeof window !== 'undefined') window.location.reload()
 }
 
+let uninstallGlobalUiAudio: (() => void) | null = null
+onBeforeUnmount(() => { uninstallGlobalUiAudio?.(); uninstallGlobalUiAudio = null })
+
 onMounted(async () => {
+  uninstallGlobalUiAudio = installGlobalWuxiaUiAudio()
   if (!isCloudOnlySaveMode() || activeSession.value || !hasValidStoredBackendSession()) return
   hasCompletedAuthEntryOnce.value = true
   const bootSeq = authReconcileSeq
@@ -176,7 +181,7 @@ onMounted(async () => {
   <ErrorBoundary @return-to-title="handleReturnToAuth" @retry="handleErrorBoundaryRetry">
     <Suspense>
       <template #default>
-        <LoadingScreen v-if="cloudReconciling" mode="boot" :progress="0.18" />
+        <LoadingScreen v-if="cloudReconciling" mode="boot" :progress="0.08" />
         <AuthEntryScreen
           v-else-if="!activeSession"
           :skip-curtain="hasCompletedAuthEntryOnce"
@@ -200,7 +205,7 @@ onMounted(async () => {
         />
       </template>
       <template #fallback>
-        <LoadingScreen mode="boot" :progress="0.28" />
+        <LoadingScreen mode="boot" :progress="0.14" />
       </template>
     </Suspense>
     <ToastContainer :suppressed="Boolean(activeSession && !needsCharacterCreation && !cloudReconciling)" />

@@ -21,8 +21,10 @@ import {
   buildSectGaugeBarragePreviewSchedule,
   buildSkyConstellationPreviewSchedule,
   enqueueProjectileSkyBeamArrivalPreview,
+  resolvePreviewTriggerInitialAudio,
   withPreviewLayer,
   type PendingPreviewScheduleItem,
+  type PreviewAudioCue,
   type PreviewVfxLayer,
   type SkillPreviewMode,
 } from './ws3dPreviewModeHelper'
@@ -39,6 +41,7 @@ export interface SkillPreviewStepResult {
   readonly playerForActorLayer: WorldActorVisualState
   readonly events: readonly SkillVfxEvent[]
   readonly projectiles: readonly WorldProjectileVisualState[]
+  readonly audioCues?: readonly PreviewAudioCue[]
   readonly active: boolean
 }
 
@@ -80,9 +83,9 @@ export class Ws3dSkillPreviewDriver {
   private kiteStage: SkillStageDeliverySpec | null = null
   private kiteStandClip = 'flute_play_stand_loop'
   private kiteMoveClip = 'flute_play_move_loop'
-  private nextKiteShotElapsedSec = 999
+  private nextKiteShotElapsedSec = 999; private kiteFallbackAudioId: string | null = null
   private seqCounter = 1
-  private stepResultEvents: SkillVfxEvent[] = []
+  private stepResultEvents: SkillVfxEvent[] = []; private stepAudioCues: PreviewAudioCue[] = []
 
   public clear(): void {
     this.pendingEvents.length = 0
@@ -172,7 +175,7 @@ export class Ws3dSkillPreviewDriver {
     livePlayer: WorldActorVisualState,
     facingYawRad: number,
     effectiveHeartScrollId?: string | null,
-  ): { readonly audioId: string | null } {
+  ): { readonly audioId: string | null; readonly audioPitch?: number; readonly audioVolume?: number } {
     const spec = V34_MARTIAL_SKILL_SPECS_BY_ID.get(skillId)
     const entry = STATIC_V3_MARTIAL_SKILLS_BY_ID.get(skillId)
     if (!spec || !entry || spec.stages.length === 0) return { audioId: null }
@@ -186,7 +189,7 @@ export class Ws3dSkillPreviewDriver {
     }
     if (mode === 'climax') {
       const climaxRes = this.tryEnqueueClimaxPreview(spec, stage, element, startX, startY)
-      if (climaxRes.enqueued) return { audioId: climaxRes.audioId ?? stage.vfx.audioId ?? fallbackAudio }
+      if (climaxRes.enqueued) return { audioId: climaxRes.audioId }
     }
     const previewLayer: PreviewVfxLayer = mode === 'skill_only' ? 'skill_only' : 'full'
     return this.enqueueAutoStagePreview(skillId, spec, stage, element, startX, startY, fallbackAudio, previewLayer)
@@ -232,11 +235,13 @@ export class Ws3dSkillPreviewDriver {
     this.kiteStartY = startY
     this.kiteSkillId = skillId
     this.kiteElement = element
-    this.kiteStage = ml ? stage : null
+    this.kiteStage = ml ? stage : null; this.kiteFallbackAudioId = fallbackAudioId
     this.nextKiteShotElapsedSec = ml ? 0.85 : 999
-    this.previewTotalSec = 2.6
-    this.previewRemainingSec = 2.6
-
+    this.previewTotalSec = 2.6; this.previewRemainingSec = 2.6
+    if (contCh?.tickAudioId) {
+      const iv = Math.max(0.16, contCh.tickIntervalSec)
+      for (let t = iv, k = 1; t < 2.45; t += iv, k += 1) this.pendingEvents.push({ delaySec: t, audioCue: { id: contCh.tickAudioId, pitch: Number((0.97 + (k % 3) * 0.03).toFixed(3)), volume: 0.82 } })
+    }
     const targetPt = this.projectAimPoint(startX, startY, this.resolveStageTargetDistPx(spec, stage))
     this.immediateEvents.push(this.makeStageEvent(stage, element, startX, startY, targetPt.x, targetPt.y, stage.vfx.worldScale))
     if (stage.projectileSpec) {
@@ -314,7 +319,7 @@ export class Ws3dSkillPreviewDriver {
       this.pendingEvents.push(...sched.pending)
       this.previewTotalSec = Math.max(1.2, sched.totalSec)
       this.previewRemainingSec = this.previewTotalSec
-      return { enqueued: true, audioId: bSpec.finalPalmAudioId ?? primaryStage.vfx.audioId ?? null }
+      return { enqueued: true, audioId: primaryStage.windupAudioId ?? null }
     }
     const sSpec = primaryStage.skyConstellationBarrageSpec
     if (sSpec) {
@@ -326,7 +331,7 @@ export class Ws3dSkillPreviewDriver {
       })
       this.pendingEvents.push(...sched.pending)
       this.previewTotalSec = Math.max(1.3, sched.totalSec); this.previewRemainingSec = this.previewTotalSec
-      return { enqueued: true, audioId: sSpec.maxSwordBonus?.audioId ?? sSpec.fullConstellationBonus?.audioId ?? primaryStage.vfx.audioId ?? null }
+      return { enqueued: true, audioId: primaryStage.windupAudioId ?? null }
     }
     const cl = spec.everyNthCastClimax
     if (cl) {
@@ -492,7 +497,7 @@ export class Ws3dSkillPreviewDriver {
       this.previewTotalSec = Math.max(this.previewTotalSec, sched.totalSec)
     }
     const sched = buildRepeatAndSecondaryPreviewItems({
-      skillId, spec, stage, element, startX, startY, targetDistPx, baseAimRad: this.aimAngleRad,
+      skillId, spec, stage, fallbackAudioId, element, startX, startY, targetDistPx, baseAimRad: this.aimAngleRad,
       previewLayer, nextSeq: () => this.seqCounter++,
       spawnProjectilesAtAngle: (angleRad, projSpec, vfx3d, burstKind, onHitBurstKind, onHitVfx3d, originOverride, skipSpawnOffset) => {
         spawnPreviewProjectilesIntoList({
@@ -508,7 +513,7 @@ export class Ws3dSkillPreviewDriver {
     this.pendingEvents.push(...sched.pending)
     this.previewTotalSec = Math.max(this.previewTotalSec, sched.minDurationSec)
     this.previewRemainingSec = this.previewTotalSec
-    return { audioId: stage.vfx.audioId ?? fallbackAudioId }
+    return resolvePreviewTriggerInitialAudio(stage, fallbackAudioId)
   }
 
   private spawnPreviewProjectiles(
@@ -573,13 +578,13 @@ export class Ws3dSkillPreviewDriver {
       if (p.delaySec <= 0) {
         this.pendingEvents.splice(i, 1)
         p.spawnProjectile?.()
+        if (p.audioCue) this.stepAudioCues.push(p.audioCue)
         if (p.event) this.stepResultEvents.push(p.event)
       }
     }
     stepPreviewProjectilesList({
-      list: this.activeProjectiles,
-      dt,
-      nextId: () => `preview_proj_${this.seqCounter++}`,
+      list: this.activeProjectiles, dt, nextId: () => `preview_proj_${this.seqCounter++}`,
+      onRadialAudioCue: (cue) => this.stepAudioCues.push(cue),
       onArrival: (proj) => {
         if (proj.vfx3d?.previewLayer === 'skill_only') return
         if (enqueueProjectileSkyBeamArrivalPreview({ proj, nextSeq: () => this.seqCounter++, pushStepEvent: (ev) => this.stepResultEvents.push(ev), pushPendingItem: (item) => this.pendingEvents.push(item) })) return
@@ -647,10 +652,10 @@ export class Ws3dSkillPreviewDriver {
     }
     this.lastLivePlayerX = livePlayer.x
     this.lastLivePlayerY = livePlayer.y
-    this.stepResultEvents = this.immediateEvents.splice(0)
+    this.stepResultEvents = this.immediateEvents.splice(0); this.stepAudioCues = []
     this.stepPendingAndProjectiles(dt)
 
-    if (this.previewRemainingSec <= 0 && this.stepResultEvents.length === 0 && this.activeProjectiles.length === 0 && this.pendingEvents.length === 0) {
+    if (this.previewRemainingSec <= 0 && this.stepResultEvents.length === 0 && this.stepAudioCues.length === 0 && this.activeProjectiles.length === 0 && this.pendingEvents.length === 0) {
       return this.buildIdlePreviewResult(livePlayer)
     }
 
@@ -672,14 +677,14 @@ export class Ws3dSkillPreviewDriver {
       projectileId: p.projectileId, ownerId: livePlayer.id, skillId: p.skillId, x: p.x, y: p.y, vx: p.vx, vy: p.vy,
       rotationRad: p.rotationRad, radiusPx: p.radiusPx, element: p.element, ...(p.vfx3d ? { vfx3d: p.vfx3d } : {}),
     }))
-    return { playerForActorLayer: this.buildActivePreviewPlayer(livePlayer, motion), events: this.stepResultEvents, projectiles, active: true }
+    return { playerForActorLayer: this.buildActivePreviewPlayer(livePlayer, motion), events: this.stepResultEvents, projectiles, audioCues: this.stepAudioCues, active: true }
   }
 
   private stepKiteVolley(heroX: number, heroY: number): void {
-    if (!this.kiteActive || !this.kiteStage || this.previewElapsedSec < this.nextKiteShotElapsedSec || this.nextKiteShotElapsedSec > 1.75) {
-      return
-    }
+    if (!this.kiteActive || !this.kiteStage || this.previewElapsedSec < this.nextKiteShotElapsedSec || this.nextKiteShotElapsedSec > 1.75) return
     this.nextKiteShotElapsedSec += 0.85
+    const kiteSfx = this.kiteStage.vfx.audioId ?? this.kiteFallbackAudioId
+    if (kiteSfx) this.stepAudioCues.push({ id: kiteSfx })
     const pt = this.projectAimPoint(heroX, heroY, this.kiteStage.forwardGroundOffsetPx || 120)
     this.stepResultEvents.push(this.makeStageEvent(this.kiteStage, this.kiteElement, heroX, heroY, pt.x, pt.y, this.kiteStage.vfx.worldScale))
     if (this.kiteStage.projectileSpec) {

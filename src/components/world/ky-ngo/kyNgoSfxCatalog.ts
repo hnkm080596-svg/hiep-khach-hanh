@@ -21,7 +21,7 @@ const DEFAULT_KY_NGO_AUDIO_PREFS: WuxiaAudioPreferences = {
   uiVolume: 0.75,
 }
 
-type KyNgoSfxId =
+export type KyNgoSfxId =
   | 'bmse_collectore01'
   | 'bmse_collectwood01'
   | 'bmse_collectherb01'
@@ -67,8 +67,23 @@ type KyNgoSfxId =
   | 'uise_shop_trade01'
   | 'bmse_entervillage01'
   | 'Drink01'
+  | 'Cooking01'
+  | 'Horse01'
+  | 'IsWater01'
   | 'wind01'
   | 'ST00'
+  | 'sfx_fist_strike'
+  | 'q_blade_voice'
+  | 'ui_equip_jade'
+  | 'ui_consume_elixir'
+  | 'ui_coin_pouch'
+  | 'ui_meridian_pulse'
+  | 'ui_breakthrough_gong'
+  | 'ui_error_seal'
+  | 'ui_weiqi_stone'
+  | 'ui_scroll_impart'
+  | 'ui_fishing_cast'
+  | 'ui_fishing_splash'
 
 const SFX_PATH_BY_ID: Readonly<Record<KyNgoSfxId, string>> = {
   bmse_collectore01: 'assets/audio/profession/bmse_collectore01.mp3',
@@ -116,8 +131,23 @@ const SFX_PATH_BY_ID: Readonly<Record<KyNgoSfxId, string>> = {
   uise_shop_trade01: 'assets/audio/ui/uise_shop_trade01.mp3',
   bmse_entervillage01: 'assets/audio/ui/bmse_entervillage01.mp3',
   Drink01: 'assets/audio/ambient/Drink01.mp3',
+  Cooking01: 'assets/audio/ambient/Cooking01.mp3',
+  Horse01: 'assets/audio/ambient/Horse01.mp3',
+  IsWater01: 'assets/audio/footstep/IsWater01.mp3',
   wind01: 'assets/audio/ambient/wind01.mp3',
   ST00: 'assets/audio/footstep/ST00.mp3',
+  sfx_fist_strike: 'assets/audio/combat/sfx_fist_strike.mp3',
+  q_blade_voice: 'assets/audio/combat/q_blade_voice.mp3',
+  ui_equip_jade: 'assets/audio/ui/ui_equip_jade.mp3',
+  ui_consume_elixir: 'assets/audio/ui/ui_consume_elixir.mp3',
+  ui_coin_pouch: 'assets/audio/ui/ui_coin_pouch.mp3',
+  ui_meridian_pulse: 'assets/audio/ui/ui_meridian_pulse.mp3',
+  ui_breakthrough_gong: 'assets/audio/ui/ui_breakthrough_gong.mp3',
+  ui_error_seal: 'assets/audio/ui/ui_error_seal.mp3',
+  ui_weiqi_stone: 'assets/audio/ui/ui_weiqi_stone.mp3',
+  ui_scroll_impart: 'assets/audio/ui/ui_scroll_impart.mp3',
+  ui_fishing_cast: 'assets/audio/profession/ui_fishing_cast.mp3',
+  ui_fishing_splash: 'assets/audio/profession/ui_fishing_splash.mp3',
 }
 
 function clampVol(value: unknown, fallback: number): number {

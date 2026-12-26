@@ -11,7 +11,7 @@ import type { Ws3dVfxDecalManager } from './ws3dVfxDecals'
 import type { Ws3dVfxPixelFlipbookPool } from './ws3dVfxPixelFlipbook'
 import type { Ws3dVfxPools } from './ws3dVfxPools'
 import type { ShaolinVfxDispatchContext } from './ws3dVfxShaolinBursts'
-import { Ws3dVfxThanPhapController, type LangBaMicroSidestepListener } from './ws3dVfxThanPhap'
+import { Ws3dVfxThanPhapController, type LangBaMicroSidestepListener, type LangBaStanceVisualSyncInput } from './ws3dVfxThanPhap'
 
 const NOOP_RAYCAST = (): void => undefined
 
@@ -70,17 +70,7 @@ export class Ws3dBasicAndAgileVfxController {
     return this.basicSix.filterProjectiles(projectiles)
   }
 
-  public syncLangBaStance(input: {
-    readonly dtSec: number
-    readonly active: boolean
-    readonly palaceRadiusM: number
-    readonly heroWx: number
-    readonly heroY?: number
-    readonly heroWz: number
-    readonly groundHeightFn: (wx: number, wz: number) => number
-    readonly fusionActive?: boolean
-    readonly syncYawRad?: number
-  }): void {
+  public syncLangBaStance(input: LangBaStanceVisualSyncInput): void {
     if (!this.disposed) this.thanPhap.syncLangBaStance(input)
   }
 

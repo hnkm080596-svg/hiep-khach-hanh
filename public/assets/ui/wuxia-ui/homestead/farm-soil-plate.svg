@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none">
+  <defs>
+    <radialGradient id="loamSoil" cx="45%" cy="35%" r="75%">
+      <stop offset="0%" stop-color="#533d28"/>
+      <stop offset="68%" stop-color="#3b2a1a"/>
+      <stop offset="100%" stop-color="#271b10"/>
+    </radialGradient>
+    <linearGradient id="ridgeTrim" x1="0" y1="0" x2="96" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#b6904d" stop-opacity="0.58"/>
+      <stop offset="55%" stop-color="#6e5330" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#22170d" stop-opacity="0.75"/>
+    </linearGradient>
+  </defs>
+  <rect x="1.5" y="1.5" width="93" height="93" rx="10" fill="url(#loamSoil)" stroke="url(#ridgeTrim)" stroke-width="2"/>
+  <path d="M14 31C28 27 42 33 56 29C67 26 75 30 82 28M14 52C29 48 43 54 58 50C68 47 76 51 82 49M14 72C28 68 44 74 58 70C68 67 75 71 82 69" stroke="#23170d" stroke-opacity="0.42" stroke-width="2" stroke-linecap="round"/>
+</svg>

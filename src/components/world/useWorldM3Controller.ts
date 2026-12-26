@@ -12,6 +12,7 @@ import { resolveNpcDialogueProfile } from '@/data/npcs/npcDialogueRegistry'
 import { useUiNotificationStore, type UiToastTone } from '@/stores/uiNotificationStore'
 import type { ActiveNpcDialogState, M2DrawerId, useWorldHudStore } from '@/stores/worldHudStore'
 import type { WorldTransitionDirector } from '@/composables/useWorldTransitionDirector'
+import { playKyNgoUiSfx } from '@/components/world/ky-ngo/kyNgoSfxCatalog'
 import { executeSectPanelAction, type SectPanelAction } from './dispatchM3Action'
 
 type WorldHudStore = ReturnType<typeof useWorldHudStore>
@@ -163,6 +164,7 @@ export function createWorldM3Controller(deps: {
     if (!coordinator) return
     const outcome = coordinator.teleportViaBoat(zoneId)
     if (outcome.ok) {
+      playKyNgoUiSfx('IsWater01', Boolean(deps.hudStore.audioMuted))
       deps.hudStore.setRelayModalOpen(false)
       deps.hudStore.setActiveNpcDialog(null)
       deps.hudStore.setTravelToastKey(null)
@@ -188,6 +190,7 @@ export function createWorldM3Controller(deps: {
     if (!coordinator) return
     const outcome = coordinator.teleportToZone(zoneId)
     if (outcome.ok) {
+      playKyNgoUiSfx('bmse_entervillage01', Boolean(deps.hudStore.audioMuted))
       deps.hudStore.setRelayModalOpen(false)
       deps.hudStore.setActiveNpcDialog(null)
       deps.hudStore.setTravelToastKey(null)
@@ -241,6 +244,7 @@ export function createWorldM3Controller(deps: {
     if (!coordinator) return
     const outcome = coordinator.traverseWorldPortal(portalId)
     if (outcome.ok) {
+      playKyNgoUiSfx('bmse_entervillage01', Boolean(deps.hudStore.audioMuted))
       coordinator.saveNowIfWritable()
       deps.hudStore.setActiveNpcDialog(null)
       deps.hudStore.setTravelToastKey(null)
@@ -288,6 +292,7 @@ export function createWorldM3Controller(deps: {
     if (!coordinator) return
     const outcome = coordinator.fastTravelRelay(relayId)
     if (outcome.ok) {
+      playKyNgoUiSfx('Horse01', Boolean(deps.hudStore.audioMuted))
       deps.hudStore.setRelayModalOpen(false)
       deps.hudStore.setActiveNpcDialog(null)
       deps.hudStore.setTravelToastKey(null)
@@ -465,6 +470,7 @@ export function createWorldM3Controller(deps: {
         : coordinator.getNpcAffinity(payload.npcId)
     deps.hudStore.setNpcAffinity(payload.npcId, nextAffinity)
     if (result.ok) {
+      playKyNgoUiSfx('ui_equip_jade', Boolean(deps.hudStore.audioMuted))
       coordinator.saveNowIfWritable()
       deps.onSyncM2()
       syncM3Projection()
@@ -477,6 +483,7 @@ export function createWorldM3Controller(deps: {
     if (!coordinator) return { ok: false, reason: 'coordinator_unavailable' }
     const result = coordinator.interactNpcPort({ kind: 'spar', npcId: payload.npcId })
     if (result.ok) {
+      playKyNgoUiSfx('q_blade_voice', Boolean(deps.hudStore.audioMuted))
       deps.hudStore.setActiveNpcDialog(null)
       coordinator.saveNowIfWritable()
       deps.onSyncM2()
@@ -505,6 +512,7 @@ export function createWorldM3Controller(deps: {
       coordinator.saveNowIfWritable()
       deps.onSyncM2()
       syncM3Projection()
+      playKyNgoUiSfx('ui_scroll_impart', Boolean(deps.hudStore.audioMuted))
       pushM3Toast('npc.dialogue.ports.impartSuccess', 'success')
     } else {
       pushM3Toast('npc.dialogue.ports.impartUnavailable', 'warning')
@@ -550,6 +558,7 @@ export function createWorldM3Controller(deps: {
       deps.onSyncM2()
       syncM3Projection()
       deps.hudStore.applySnapshot(coordinator.getSnapshot())
+      playKyNgoUiSfx('uise_quest_finish01', Boolean(deps.hudStore.audioMuted))
       pushM3Toast('prologue.status.claimed', 'success')
     }
     return result

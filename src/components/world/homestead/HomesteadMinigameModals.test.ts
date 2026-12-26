@@ -786,10 +786,10 @@ describe('Homestead Minigame Modals & IslandStationModal Integration', () => {
       ;(mounted.host.querySelector('[data-testid="ky-ban-cell-112"]') as HTMLButtonElement).click()
       await nextTick()
 
-      // Black stone launches 3D flight from recalibrated 1:1 bowl offset before impact settles.
+      // Black stone launches 3D flight from recalibrated 642x492 split-stage 1:1 bowl offset before impact settles.
       const flyingStones = mounted.host.querySelectorAll('[data-testid="ky-ban-flying-stone"]')
       expect(flyingStones.length).toBe(1)
-      expect((flyingStones[0] as HTMLElement).style.getPropertyValue('--fly-dx')).toBe('-1522.5%')
+      expect((flyingStones[0] as HTMLElement).style.getPropertyValue('--fly-dx')).toBe('-922.5%')
       vi.advanceTimersByTime(325)
       await nextTick()
 

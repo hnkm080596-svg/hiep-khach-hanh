@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Ma Phu (Thuong Nhan Buon Ngua) linear Mount Upgrade modal/embedded panel (Tier 1..10, v3.2 #17).
 // Available in safe towns (town_gia_hung, town_lac_duong, town_hac_thuy); blocked in combat.
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import WuxiaActionButton from '@/components/common/WuxiaActionButton.vue'
 import WuxiaButton from '@/components/common/WuxiaButton.vue'
@@ -11,10 +11,14 @@ import type { EquipmentSlice } from '@/core/contracts/equipment'
 import {
   getMountTierDef,
   getNextMountUpgradeDef,
+  isBeastMountSpecies,
   isMountMerchantTown,
   MAX_MOUNT_TIER,
+  MOUNT_BEAST_CATALOG,
   MOUNT_TIER_CATALOG,
+  resolveActiveMountCompanionDef,
   resolveMountState,
+  type MountSpeciesKind,
 } from '@/core/equipment/MountUpgradeSystem'
 import { buildStandaloneModalHelpTooltip } from '@/ui/panelHelpTooltips'
 import { resolveItemIconUrlById, resolveMountIconUrl } from '@/ui/wuxiaItemIcons'
@@ -27,6 +31,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: 'upgradeMount'): void
+  (e: 'selectMount', mountId: string): void
   (e: 'guideZone', zoneId: string): void
   (e: 'close'): void
 }>()
@@ -38,28 +43,58 @@ const mountHelpTooltip = computed(() => buildStandaloneModalHelpTooltip('mount_m
 
 const mountState = computed(() => resolveMountState(props.equipment))
 const currentDef = computed(() => getMountTierDef(mountState.value.tier))
+const activeCompanion = computed(() =>
+  resolveActiveMountCompanionDef(mountState.value.tier, mountState.value.mountId),
+)
 const nextDef = computed(() => getNextMountUpgradeDef(props.equipment))
+const nextBeastDef = computed(() =>
+  nextDef.value ? (MOUNT_BEAST_CATALOG.find((b) => b.unlockTier === nextDef.value!.tier) ?? null) : null,
+)
 const inSafeMountTown = computed(() => isMountMerchantTown(props.currentZoneId))
+const activeTab = ref<MountSpeciesKind>(
+  isBeastMountSpecies(props.equipment.mountState?.mountId) ? 'beast' : 'horse',
+)
+watch(() => props.equipment.mountState?.mountId, (id) => {
+  if (id) activeTab.value = isBeastMountSpecies(id) ? 'beast' : 'horse'
+})
+
+const ladderRows = computed(() => {
+  const tier = mountState.value.tier
+  const eqId = activeCompanion.value?.mountId ?? null
+  if (activeTab.value === 'beast') {
+    return MOUNT_BEAST_CATALOG.map((b) => ({
+      tier: b.unlockTier,
+      mountId: b.mountId,
+      nameKey: b.nameKey,
+      speedPct: Math.round((getMountTierDef(b.unlockTier)?.moveSpeedBonus ?? 0) * 100),
+      isOwned: tier >= b.unlockTier,
+      isEquipped: tier >= b.unlockTier && eqId === b.mountId,
+      isNext: tier + 1 === b.unlockTier,
+    }))
+  }
+  return MOUNT_TIER_CATALOG.map((h) => ({
+    tier: h.tier,
+    mountId: h.mountId,
+    nameKey: h.nameKey,
+    speedPct: Math.round(h.moveSpeedBonus * 100),
+    isOwned: tier >= h.tier,
+    isEquipped: tier >= h.tier && eqId === h.mountId,
+    isNext: tier + 1 === h.tier,
+  }))
+})
 
 const materialRows = computed(() => {
   const target = nextDef.value
   if (!target) return []
   return Object.entries(target.materialCosts).map(([matId, required]) => {
     const owned = props.equipment.materials[matId] ?? 0
-    return {
-      matId,
-      label: tr(`materials.${matId}`),
-      owned,
-      required,
-      enough: owned >= required,
-    }
+    return { matId, label: tr(`materials.${matId}`), owned, required, enough: owned >= required }
   })
 })
 
 const canAffordNext = computed(() => {
   const target = nextDef.value
-  if (!target || !inSafeMountTown.value) return false
-  if (props.equipment.silver < target.silverCost) return false
+  if (!target || !inSafeMountTown.value || props.equipment.silver < target.silverCost) return false
   return materialRows.value.every((row) => row.enough)
 })
 </script>
@@ -97,51 +132,85 @@ const canAffordNext = computed(() => {
 
     <div class="ma-phu-grid">
       <WuxiaCard as="section" :title="tr('equipment.mounts.ui.currentCardTitle')" class="ma-phu-card">
-        <template v-if="currentDef">
+        <template v-if="currentDef && activeCompanion">
           <div class="ma-phu-badge-row">
             <div class="ma-phu-title-lead">
               <img
-                :src="resolveMountIconUrl(currentDef.mountId, currentDef.tier)"
+                :src="resolveMountIconUrl(activeCompanion.mountId, currentDef.tier)"
                 alt=""
                 aria-hidden="true"
                 class="ma-phu-hero-thumb"
               />
               <strong class="ma-phu-name" data-testid="ma-phu-current-name">
-                {{ tr('equipment.mounts.ui.tierTitle', { tier: currentDef.tier, name: tr(currentDef.nameKey) }) }}
+                {{ tr('equipment.mounts.ui.tierTitle', { tier: currentDef.tier, name: tr(activeCompanion.nameKey) }) }}
               </strong>
             </div>
             <span class="ma-phu-speed-pill" data-testid="ma-phu-current-speed">
               +{{ Math.round(currentDef.moveSpeedBonus * 100) }}% {{ tr('v3.equipment.statLabels.mountMoveSpeedBonus') }}
             </span>
           </div>
-          <p class="ma-phu-lore">{{ tr(currentDef.flavorKey) }}</p>
+          <p class="ma-phu-lore">{{ tr(activeCompanion.flavorKey) }}</p>
         </template>
         <template v-else>
           <strong class="ma-phu-name" data-testid="ma-phu-current-name">{{ tr('equipment.mounts.ui.noMountTitle') }}</strong>
           <p class="ma-phu-lore">{{ tr('equipment.mounts.ui.noMountDesc') }}</p>
         </template>
 
+        <div class="ma-phu-species-tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            class="ma-phu-tab-btn"
+            :class="{ 'is-active': activeTab === 'horse' }"
+            :aria-selected="activeTab === 'horse'"
+            data-testid="tab-mount-horses"
+            @click="activeTab = 'horse'"
+          >
+            {{ tr('equipment.mounts.ui.tabWarhorses') }}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="ma-phu-tab-btn"
+            :class="{ 'is-active': activeTab === 'beast' }"
+            :aria-selected="activeTab === 'beast'"
+            data-testid="tab-mount-beasts"
+            @click="activeTab = 'beast'"
+          >
+            {{ tr('equipment.mounts.ui.tabBeasts') }}
+          </button>
+        </div>
+
+        <p v-if="mountState.tier >= 1" class="ma-phu-switch-hint">
+          {{ tr('equipment.mounts.ui.switchCompanionHint') }}
+        </p>
+
         <div class="ma-phu-ladder" data-testid="ma-phu-tier-ladder">
-          <div
-            v-for="tierEntry in MOUNT_TIER_CATALOG"
-            :key="tierEntry.tier"
+          <button
+            v-for="row in ladderRows"
+            :key="row.mountId"
+            type="button"
             class="ma-phu-step"
             :class="{
-              'is-owned': mountState.tier >= tierEntry.tier,
-              'is-current': mountState.tier === tierEntry.tier,
-              'is-next': mountState.tier + 1 === tierEntry.tier,
+              'is-owned': row.isOwned,
+              'is-current': row.isEquipped,
+              'is-next': row.isNext,
             }"
+            :disabled="!row.isOwned"
+            :data-testid="`btn-select-mount-${row.mountId}`"
+            @click="row.isOwned && !row.isEquipped && emit('selectMount', row.mountId)"
           >
             <img
-              :src="resolveMountIconUrl(tierEntry.mountId, tierEntry.tier)"
+              :src="resolveMountIconUrl(row.mountId, row.tier)"
               alt=""
               aria-hidden="true"
               class="ma-phu-step-thumb"
             />
-            <span class="step-num">{{ tr('equipment.mounts.ui.tierShort', { tier: tierEntry.tier }) }}</span>
-            <span class="step-name">{{ tr(tierEntry.nameKey) }}</span>
-            <strong class="step-spd">+{{ Math.round(tierEntry.moveSpeedBonus * 100) }}%</strong>
-          </div>
+            <span class="step-num">{{ tr('equipment.mounts.ui.tierShort', { tier: row.tier }) }}</span>
+            <span class="step-name">{{ tr(row.nameKey) }}</span>
+            <strong v-if="row.isEquipped" class="step-riding-tag">{{ tr('equipment.mounts.ui.equippedBadge') }}</strong>
+            <strong v-else class="step-spd">+{{ row.speedPct }}%</strong>
+          </button>
         </div>
       </WuxiaCard>
 
@@ -164,6 +233,19 @@ const canAffordNext = computed(() => {
             </span>
           </div>
           <p class="ma-phu-lore">{{ tr(nextDef.flavorKey) }}</p>
+
+          <div v-if="nextBeastDef" class="ma-phu-beast-unlock" data-testid="ma-phu-next-beast-unlock">
+            <img
+              :src="resolveMountIconUrl(nextBeastDef.mountId, nextBeastDef.unlockTier)"
+              alt=""
+              aria-hidden="true"
+              class="ma-phu-beast-unlock-thumb"
+            />
+            <div class="ma-phu-beast-unlock-copy">
+              <span class="ma-phu-beast-unlock-label">{{ tr('equipment.mounts.ui.unlocksBeastLabel') }}</span>
+              <strong>{{ tr(nextBeastDef.nameKey) }}</strong>
+            </div>
+          </div>
 
           <div class="ma-phu-costs">
             <div class="cost-row" :class="{ 'is-short': equipment.silver < nextDef.silverCost }">
@@ -249,20 +331,41 @@ const canAffordNext = computed(() => {
   background: rgba(46, 128, 103, 0.25); color: #8eead0; font-size: 11.5px; font-weight: 700;
 }
 .ma-phu-lore { margin: 0; font-size: 12px; line-height: 1.45; color: #d6c5a3; }
+.ma-phu-species-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 2px; }
+.ma-phu-tab-btn {
+  padding: 5px 10px; border-radius: 5px; border: 1px solid rgba(178, 138, 67, 0.42);
+  background: rgba(14, 19, 16, 0.72); color: #cbb996; font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.ma-phu-tab-btn.is-active { border-color: #f0c45a; background: rgba(74, 54, 22, 0.92); color: #fff2cf; }
+.ma-phu-switch-hint { margin: 0; font-size: 11px; color: #b7c8b8; }
 .ma-phu-ladder {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 4px;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 2px;
   max-height: 230px; overflow-y: auto; scrollbar-width: none;
 }
 .ma-phu-ladder::-webkit-scrollbar { display: none; }
 .ma-phu-step {
-  display: flex; align-items: center; justify-content: space-between; gap: 5px;
+  display: flex; align-items: center; justify-content: space-between; gap: 5px; width: 100%;
   padding: 4px 7px; border-radius: 4px; border: 1px solid rgba(178, 138, 67, 0.3);
-  background: rgba(14, 19, 16, 0.85); color: #a7997e; font-size: 11px;
+  background: rgba(14, 19, 16, 0.85); color: #a7997e; font-size: 11px; text-align: left;
 }
+.ma-phu-step:not(:disabled) { cursor: pointer; }
+.ma-phu-step:disabled { opacity: 0.72; cursor: default; }
 .ma-phu-step.is-owned { border-color: #46b593; color: #d5f6ea; }
+.ma-phu-step.is-owned:hover:not(.is-current) { border-color: #8eead0; background: rgba(24, 38, 32, 0.92); }
 .ma-phu-step.is-current { border-color: #f0c45a; background: rgba(65, 50, 22, 0.9); color: #fff2cf; }
 .ma-phu-step.is-next { border-style: dashed; border-color: #e8b85c; color: #f3dfb3; }
 .step-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1 1 auto; }
+.step-riding-tag {
+  padding: 1px 5px; border-radius: 999px; background: rgba(240, 196, 90, 0.22);
+  color: #f8da86; font-size: 10px; flex-shrink: 0;
+}
+.ma-phu-beast-unlock {
+  display: flex; align-items: center; gap: 8px; padding: 6px 9px; border-radius: 6px;
+  border: 1px solid rgba(218, 174, 78, 0.45); background: rgba(42, 32, 18, 0.65);
+}
+.ma-phu-beast-unlock-thumb { width: 30px; height: 30px; object-fit: contain; flex-shrink: 0; border-radius: 4px; }
+.ma-phu-beast-unlock-copy { display: flex; flex-direction: column; gap: 1px; font-size: 11.5px; color: #f6e7c4; }
+.ma-phu-beast-unlock-label { font-size: 10.5px; color: #d8c39a; }
 .ma-phu-costs {
   display: flex; flex-direction: column; gap: 5px; padding: 8px 10px; border-radius: 6px;
   border: 1px solid rgba(178, 138, 67, 0.35); background: rgba(12, 17, 14, 0.82); font-size: 12px;

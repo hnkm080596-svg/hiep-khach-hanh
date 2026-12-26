@@ -37,8 +37,8 @@ const LAZY_PREFETCH_BY_PRESET: Readonly<Record<string, readonly string[]>> = {
   tp_nhat_vi_water_step: ['combat/tp-nhat-vi-water-ripple', 'combat/tp-nhat-vi-water-splash'],
   vd_luu_van_glide: ['combat/tp-the-van-cloud-pad'],
   tp_the_van_cloud_step: ['combat/tp-the-van-cloud-pad'],
-  gh_lang_ba_mirage: ['combat/tp-lang-ba-cuu-cung', 'combat/tp-nhat-vi-water-ripple'],
-  lang_ba_cuu_cung_stance: ['combat/tp-lang-ba-cuu-cung', 'combat/tp-nhat-vi-water-ripple'],
+  gh_lang_ba_mirage: [],
+  lang_ba_cuu_cung_stance: [],
   lang_ba_micro_sidestep: ['combat/tp-nhat-vi-water-ripple'],
 }
 
@@ -48,6 +48,21 @@ export type LangBaMicroSidestepListener = (
   offsetM: number,
   durationSec: number,
 ) => void
+
+export interface LangBaStanceVisualSyncInput {
+  readonly dtSec: number
+  readonly active: boolean
+  readonly palaceRadiusM: number
+  readonly heroWx: number
+  readonly heroY?: number
+  readonly heroWz: number
+  readonly groundHeightFn: (wx: number, wz: number) => number
+  readonly fusionActive?: boolean
+  readonly syncYawRad?: number
+  readonly heroIsMoving?: boolean
+  readonly heroFacingYawRad?: number
+  readonly heroClipName?: string | null
+}
 
 interface ActiveAfterimageEntry {
   readonly handle: Ws3dAfterimageActorHandle
@@ -104,6 +119,13 @@ export class Ws3dVfxThanPhapController {
   private lastCamYawRad = 0
   private lastHeroFootY = 0
   private hasHeroFootY = false
+  private hasLastStancePos = false
+  private lastStanceWx = 0
+  private lastStanceWz = 0
+  private lastStanceFootY = 0
+  private stanceTrailCooldownSec = 0
+  private stanceTrailAccumDistM = 0
+  private stanceStepIndex = 0
   private disposed = false
 
   constructor(assetBank: Ws3dVfxAssetBank, pools: Ws3dVfxPools) {
@@ -140,23 +162,84 @@ export class Ws3dVfxThanPhapController {
     return this.pendingNhatViLandings.length
   }
 
-  public syncLangBaStance(input: {
-    readonly dtSec: number
-    readonly active: boolean
-    readonly palaceRadiusM: number
-    readonly heroWx: number
-    readonly heroY?: number
-    readonly heroWz: number
-    readonly groundHeightFn: (wx: number, wz: number) => number
-    readonly fusionActive?: boolean
-    readonly syncYawRad?: number
-  }): void {
+  public syncLangBaStance(input: LangBaStanceVisualSyncInput): void {
     if (this.disposed) return
     if (typeof input.heroY === 'number' && Number.isFinite(input.heroY)) {
       this.lastHeroFootY = input.heroY
       this.hasHeroFootY = true
     }
-    this.cuuCungFormation.update(input)
+    // Underfoot Lang Ba aura is permanently disabled; active stance emits character afterimages while moving.
+    this.cuuCungFormation.update({ ...input, active: false })
+    if (!input.active) {
+      this.hasLastStancePos = false
+      this.stanceTrailCooldownSec = 0
+      this.stanceTrailAccumDistM = 0
+      return
+    }
+    this.stepLangBaMovementAfterimages(input)
+  }
+
+  private stepLangBaMovementAfterimages(input: LangBaStanceVisualSyncInput): void {
+    const dt = Math.max(0, Math.min(0.1, input.dtSec))
+    this.stanceTrailCooldownSec = Math.max(0, this.stanceTrailCooldownSec - dt)
+    const footY = typeof input.heroY === 'number' && Number.isFinite(input.heroY)
+      ? input.heroY
+      : input.groundHeightFn(input.heroWx, input.heroWz)
+    if (!this.hasLastStancePos) {
+      this.lastStanceWx = input.heroWx
+      this.lastStanceWz = input.heroWz
+      this.lastStanceFootY = footY
+      this.hasLastStancePos = true
+      return
+    }
+    const dx = input.heroWx - this.lastStanceWx
+    const dz = input.heroWz - this.lastStanceWz
+    const stepDistM = Math.hypot(dx, dz)
+    if (stepDistM > 3.8) {
+      this.lastStanceWx = input.heroWx
+      this.lastStanceWz = input.heroWz
+      this.lastStanceFootY = footY
+      this.stanceTrailAccumDistM = 0
+      return
+    }
+    const isMoving = stepDistM > 0.012 || (Boolean(input.heroIsMoving) && stepDistM > 0.001)
+    if (!isMoving) {
+      this.stanceTrailAccumDistM = 0
+      this.lastStanceFootY = footY
+      return
+    }
+    const prevWx = this.lastStanceWx
+    const prevWz = this.lastStanceWz
+    const prevFootY = this.lastStanceFootY
+    this.lastStanceWx = input.heroWx
+    this.lastStanceWz = input.heroWz
+    this.lastStanceFootY = footY
+    this.stanceTrailAccumDistM += stepDistM
+    const readyByDist = this.stanceTrailAccumDistM >= 0.22 || (Boolean(input.heroIsMoving) && this.stanceTrailAccumDistM >= 0.04)
+    if (this.stanceTrailCooldownSec > 1e-6 || !readyByDist || this.activeAfterimages.length >= 10) return
+    const rawClip = input.heroClipName?.trim() ?? ''
+    const clipName = rawClip && rawClip !== 'idle' && rawClip !== 'rest' ? rawClip : 'run'
+    const yawRad = typeof input.heroFacingYawRad === 'number' && Number.isFinite(input.heroFacingYawRad)
+      ? input.heroFacingYawRad
+      : (stepDistM > 0.004 ? Math.atan2(dx, dz) : 0)
+    const parity = this.stanceStepIndex % 2 === 0
+    const fused = Boolean(input.fusionActive)
+    const tintHex = fused ? (parity ? 0x9ad8f8 : 0xd4eeff) : (parity ? 0xdcecf8 : 0xb8d8f0)
+    this.stanceStepIndex = (this.stanceStepIndex + 1) % 6
+    this.spawnSingleAfterimage({
+      clipName,
+      tintHex,
+      wx: prevWx,
+      wy: prevFootY,
+      wz: prevWz,
+      yawRad,
+      delaySec: 0,
+      poseOffsetSec: 0.04 + this.stanceStepIndex * 0.055,
+      baseOpacity: fused ? 0.60 : 0.54,
+      maxAgeSec: fused ? 0.38 : 0.34,
+    })
+    this.stanceTrailCooldownSec = 0.08
+    this.stanceTrailAccumDistM = 0
   }
 
   public prefetchForEvent(evt: SkillVfxEvent): void {
@@ -380,30 +463,13 @@ export class Ws3dVfxThanPhapController {
     ctx.onImpulse(0, 1.0)
   }
 
-  private spawnLangBaStanceActivation(ctx: ShaolinVfxDispatchContext): void {
-    const footY = this.hasHeroFootY ? this.lastHeroFootY : ctx.heroY
-    this.cuuCungFormation.triggerFlash(0.55)
-    this.spawnGroundStep({
-      fxId: 'combat/tp-nhat-vi-water-ripple',
-      wx: ctx.heroWx,
-      wz: ctx.heroWz,
-      footY,
-      diamM: 2.4,
-      delaySec: 0,
-      ttlSec: 0.44,
-      yawRad: 0,
-      opacity: 0.90,
-      hdr: 0.92,
-      monochrome: true,
-      groundHeightFn: ctx.groundHeightFn,
-    })
-    this.pools.spawnImpactLight(ctx.heroWx, footY, ctx.heroWz, 0xeef4f8, 2.2, 0.56, ctx.nightFactor)
+  private spawnLangBaStanceActivation(_ctx: ShaolinVfxDispatchContext): void {
+    // Aura removed: toggling Lang Ba ON emits zero underfoot aura ring; movement spawns trailing character afterimages.
   }
 
-  // Lang Ba Vi Bo Ne Nhe Sat Mep auto-micro-sidestep: monochrome silver-white Rig2D anchor afterimage + Cuu Cung pulse + foot-locked ripple.
+  // Lang Ba Vi Bo Ne Nhe Sat Mep auto-micro-sidestep: monochrome silver-white Rig2D anchor afterimage + foot-locked ripple.
   private spawnLangBaMicroSidestep(evt: SkillVfxEvent, ctx: ShaolinVfxDispatchContext): void {
     const footY = this.hasHeroFootY ? this.lastHeroFootY : ctx.heroY
-    this.cuuCungFormation.triggerFlash(0.42)
     let dirX = ctx.endWx - ctx.heroWx
     let dirZ = ctx.endWz - ctx.heroWz
     const len = Math.hypot(dirX, dirZ)

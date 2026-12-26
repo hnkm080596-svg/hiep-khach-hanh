@@ -34,6 +34,8 @@ export interface WorldViewportHotkeyDeps {
   readonly handleIslandSpotClick: (spotId: string) => void
   readonly handleEncounterSpotClick: (encounterId: string) => void
   readonly handleIncenseShrineClick?: (shrineId: string) => void
+  readonly handleFishingDockClick?: (dockId: string) => void
+  readonly tryChopNearestTree?: () => boolean
   readonly openRelayModal: () => void
   readonly openBoatMapModal?: () => void
   readonly selectGuidingTarget: (zoneId: string | null) => void
@@ -125,6 +127,7 @@ export function createWorldViewportInputHandlers(deps: WorldViewportHotkeyDeps) 
       storyFlags: coordinator.getDetachedSlices().world.storyFlags,
     })
     if (!hit) {
+      if (deps.tryChopNearestTree?.()) return
       deps.toastStore.pushToast({ key: 'world.errors.noInteractableInRange', tone: 'info' })
       return
     }
@@ -135,6 +138,7 @@ export function createWorldViewportInputHandlers(deps: WorldViewportHotkeyDeps) 
     else if (hit.kind === 'resourceNode') handleClickResourceNode(hit.id)
     else if (hit.kind === 'encounterSpot') deps.handleEncounterSpotClick(hit.id)
     else if (hit.kind === 'incenseShrine') deps.handleIncenseShrineClick?.(hit.id)
+    else if (hit.kind === 'fishingDock') deps.handleFishingDockClick?.(hit.id)
     else if (hit.kind === 'boat') (deps.openBoatMapModal ?? deps.openRelayModal)()
   }
 

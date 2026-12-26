@@ -531,10 +531,15 @@ export function execSessionRespawnPlayer(input: {
   readonly saveNow: () => SaveEnvelopeV1
 }): M3.PortalTravelOutcome {
   const originZoneId = input.slices.world.currentZoneId
+  const defeated = input.combatRuntime.isPlayerDefeated()
   const dungeonCtx = resolveDungeonRespawnContext(input.worldActivities, input.slices)
+  // A live retreat can still exit an arena or flee a Ky Ngo encounter.
+  if (!defeated && !dungeonCtx.wasInDungeon && !input.worldActivities.getActiveKyNgoCombatTrial()) {
+    return { ok: true, destinationZoneId: originZoneId }
+  }
   clearRespawnActivities(input.slices, input.kernel, input.worldActivities)
 
-  if (!dungeonCtx.wasInDungeon && input.slices.equipment) {
+  if (defeated && !dungeonCtx.wasInDungeon && input.slices.equipment) {
     const carried = Math.max(0, Math.floor(input.slices.equipment.silver))
     const penalty = carried > 15 ? Math.min(carried - 15, Math.floor(carried * 0.1)) : 0
     input.slices.equipment.silver = Math.max(0, carried - penalty)

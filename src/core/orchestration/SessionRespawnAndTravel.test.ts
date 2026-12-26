@@ -36,6 +36,26 @@ function createMemoryStorage(): {
 }
 
 describe('SessionCoordinator dry-run travel validators & respawnPlayer(targetZoneId?)', () => {
+  it('retains a pending death across fresh boots and commits the penalty only once', () => {
+    const { storage } = createMemoryStorage()
+    const first = new SessionCoordinator({ storage })
+    first.bootOrRestore(1000)
+    const slices = first.getDetachedSlices()
+    slices.equipment!.silver = 500
+    expect(first.restoreAndSettle({ version: 3, savedAtMs: 1000, slices }, 1000).restored).toBe(true)
+    expect(first.triggerScriptedDefeat('death', 'combat.defeatDock.subtitle')).toBe(true)
+    first.stepFrame(17)
+    first.saveNow()
+    const second = new SessionCoordinator({ storage })
+    expect(second.bootOrRestore().restored).toBe(true)
+    expect(second.getSnapshot().player.alive).toBe(false)
+    expect(second.respawnPlayer().ok).toBe(true)
+    const third = new SessionCoordinator({ storage })
+    expect(third.bootOrRestore().restored).toBe(true)
+    expect(third.getSnapshot().player.alive).toBe(true)
+    expect(third.getDetachedSlices().equipment!.silver).toBe(450)
+  })
+
   it('validates portals, relays (by relayId and zoneId), and boats with zero state mutation', () => {
     const coord = new SessionCoordinator()
     coord.bootOrRestore(1000)
@@ -166,6 +186,10 @@ describe('SessionCoordinator dry-run travel validators & respawnPlayer(targetZon
     expect(coord.isInCombat()).toBe(false)
     expect(coord.getLastDefeatTelemetryReport()).not.toBeNull()
 
+    // Repeating the same respawn must not charge another death.
+    expect(coord.respawnPlayer().ok).toBe(true)
+    expect(coord.getDetachedSlices().equipment?.silver).toBe(180)
+    expect(coord.triggerScriptedDefeat('second_death', 'combat.defeatDock.subtitle')).toBe(true)
     // 2. Non-home targetZoneId still resolves exclusively to Du Tien Dao (zero in-place respawn).
     const forcedHomeRes = coord.respawnPlayer(ROAD_HIEM_DIA_ZONE_ID)
     expect(forcedHomeRes).toEqual({ ok: true, destinationZoneId: DU_TIEN_DAO_ZONE_ID })
@@ -315,6 +339,7 @@ describe('SessionCoordinator dry-run travel validators & respawnPlayer(targetZon
     fSlices.equipment!.silver = 16
     fSlices.world.currentZoneId = ROAD_HIEM_DIA_ZONE_ID
     coord.restoreAndSettle(floorEnv, 41_000)
+    expect(coord.triggerScriptedDefeat('floor', 'combat.defeatDock.subtitle')).toBe(true)
     expect(coord.respawnPlayer()).toEqual({ ok: true, destinationZoneId: DU_TIEN_DAO_ZONE_ID })
     expect(coord.getDetachedSlices().equipment?.silver).toBe(15)
 
@@ -322,6 +347,7 @@ describe('SessionCoordinator dry-run travel validators & respawnPlayer(targetZon
     const lowEnv = coord.saveNow()
     ;(lowEnv.slices as unknown as SaveV1SlicesBundle).equipment!.silver = 12
     coord.restoreAndSettle(lowEnv, 42_000)
+    expect(coord.triggerScriptedDefeat('floor', 'combat.defeatDock.subtitle')).toBe(true)
     expect(coord.respawnPlayer()).toEqual({ ok: true, destinationZoneId: DU_TIEN_DAO_ZONE_ID })
     expect(coord.getDetachedSlices().equipment?.silver).toBe(12)
 

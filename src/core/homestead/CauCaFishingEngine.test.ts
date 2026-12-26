@@ -19,9 +19,11 @@ import { createDefaultSilverLedger, creditSilver } from '../economy/SilverLedger
 import { createDefaultEquipmentSlice } from '../equipment/EquipmentSystem'
 
 describe('CauCaFishingEngine', () => {
-  it('enforces 10 Hoat Luc cost, 5/7/12/22/36 Silver fish values, and 25% daily fishing Silver sub-cap', () => {
+  it('enforces 10 Hoat Luc cost, v3.7 2x fish Silver/Mood/HP values, and 25% daily fishing Silver sub-cap', () => {
     expect(ISLAND_FISHING_HOAT_LUC_COST).toBe(10)
-    expect(ISLAND_FISH_CATALOG.map((f) => f.sellSilver)).toEqual([5, 7, 12, 22, 36])
+    expect(ISLAND_FISH_CATALOG.map((f) => f.sellSilver)).toEqual([10, 14, 24, 44, 72])
+    expect(ISLAND_FISH_CATALOG.map((f) => f.moodRecovery)).toEqual([16, 20, 28, 40, 56])
+    expect(ISLAND_FISH_CATALOG.map((f) => f.hpRecovery)).toEqual([360, 440, 640, 1000, 1600])
 
     const eq = createDefaultEquipmentSlice(0)
     const ledger = createDefaultSilverLedger(0)

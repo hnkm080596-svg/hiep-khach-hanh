@@ -92,7 +92,7 @@ export type V3KernelAction =
     }
   | {
       readonly kind: 'six_arts_homestead_v3.complete_garden_match2'
-      readonly poolId: 'herb' | 'poison' | 'crop_silk'
+      readonly poolId: 'herb' | 'poison'
       readonly grade: 'pass' | 'good' | 'perfect'
       readonly matchedMaterialIds?: readonly string[]
     }
@@ -102,6 +102,13 @@ export type V3KernelAction =
       readonly clearedByTile?: Readonly<Record<string, number>>
       readonly veinBursts?: number
       readonly coreDetonations?: number
+    }
+  | {
+      readonly kind: 'six_arts_homestead_v3.complete_farm_harvest'
+      readonly poolId: 'wine_grain' | 'silk'
+      readonly grade: 'pass' | 'good' | 'perfect'
+      readonly harvestedByMaterial?: Readonly<Record<string, number>>
+      readonly hoanhTaoBursts?: number
     }
   | {
       readonly kind: 'six_arts_homestead_v3.start_island_activity'
@@ -136,6 +143,12 @@ export type V3KernelAction =
     }
   | {
       readonly kind: 'six_arts_homestead_v3.catch_island_fish'
+      readonly minigameGrade?: 'pass' | 'good' | 'perfect'
+      readonly dockId?: string
+    }
+  | {
+      readonly kind: 'six_arts_homestead_v3.chop_world_tree'
+      readonly treeId?: string
       readonly minigameGrade?: 'pass' | 'good' | 'perfect'
     }
   | {

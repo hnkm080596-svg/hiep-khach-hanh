@@ -256,7 +256,7 @@ describe('property: Save v1 roundtrip, detachment, offline settlement, and resto
     )
   })
 
-  it('SessionCoordinator restores in exact phase order and prevents dead soft-lock even at tiny lastHpRatio', () => {
+  it('SessionCoordinator restores in exact phase order, preserves pending death, and permits explicit respawn', () => {
     fc.assert(
       fc.property(
         fc.constantFrom(0, 0.0001, 0.002, 0.5, 1),
@@ -276,8 +276,13 @@ describe('property: Save v1 roundtrip, detachment, offline settlement, and resto
           expect(res.restored).toBe(true)
           expect(res.executedPhases).toEqual(SAVE_RESTORE_PHASES)
           const snap = s2.getSnapshot()
-          expect(snap.player.alive).toBe(true)
-          expect(snap.player.hp).toBeGreaterThanOrEqual(1)
+          if (hpRatio === 0) {
+            expect(snap.player.alive).toBe(false)
+            expect(snap.player.hp).toBe(0)
+            expect(s2.respawnPlayer().ok).toBe(true)
+          }
+          expect(s2.getSnapshot().player.alive).toBe(true)
+          expect(s2.getSnapshot().player.hp).toBeGreaterThanOrEqual(1)
         },
       ),
     )

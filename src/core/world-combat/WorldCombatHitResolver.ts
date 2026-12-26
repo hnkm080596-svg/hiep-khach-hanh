@@ -1,7 +1,6 @@
 // 2.5D hit resolution: delivery-aware hit modes, Backstab (+20%), Glancing (no procs),
 // Khinh Cong I-Frames, Posture Break, Damage Reflection (Phan Sat Thuong), and combat reactions.
 
-import type { AudioTriggerEvent } from '../contracts/audio'
 import type {
   CombatHitOutcome, CombatSkillDef, CombatTelemetryEvent, ElementOrPhysical,
   SkillPassiveDirectionalVitalSpec, SkillSlotId, SkillStageDeliverySpec,
@@ -48,6 +47,7 @@ import type { PlayerActorState } from './WorldCombatPlayerOps'
 import type { IncomingThreatGeometry } from './WorldLangBaCuuCungSolver'
 import { isPlayerImmuneToGroundHazard } from './WorldTheVanAerialHelper'
 import type { MartialSkillTier } from '../xinfa/XinfaContracts'
+import type { PushCombatAudioFn } from './WorldCombatSkillAudioHelper'
 
 export interface M2CombatResolverHook {
   getPreHitBonuses(slotId: SkillSlotId, skillElement?: ElementOrPhysical, skillWeaponQualification?: WeaponQualificationKey): {
@@ -83,7 +83,7 @@ export interface HitResolverPorts {
   }) => void
   readonly collisionWorld?: WorldCollisionWorld; readonly getEnemyTemplate: (templateId: string) => EnemyTemplateEntry | undefined
   readonly nextSeq: () => number; readonly pushVfx: (ev: SkillVfxEvent) => void
-  readonly pushAudio: (id: string, category: AudioTriggerEvent['category'], action: AudioTriggerEvent['action'], timestampMs: number, worldPoint?: WorldPoint) => void
+  readonly pushAudio: PushCombatAudioFn
   readonly pushTelemetry: (ev: CombatTelemetryEvent) => void; readonly getActiveZoneId?: () => ZoneId
   readonly defeatTelemetry?: CombatDefeatTelemetry; readonly m2Hook?: M2CombatResolverHook
   readonly getV3AttackerStats?: () => AssembledUnitStats | null
@@ -333,7 +333,7 @@ export class WorldCombatHitResolver {
       targetHurtClipOverride: input.targetHurtClipOverride, targetHeavyHurtClipOverride: input.targetHeavyHurtClipOverride,
       playerSlice: input.playerSlice, worldSlice: input.worldSlice, nowMs: input.nowMs,
     })
-    this.ports.pushAudio(input.outcome.critical ? 'sfx_hit_crit' : 'sfx_hit_impact', 'combat', 'play_sfx', input.nowMs, input.target.position)
+    this.ports.pushAudio(input.outcome.critical ? 'sfx_hit_crit' : 'sfx_hit_impact', 'combat', 'play_sfx', input.nowMs, input.target.position, { volume: input.outcome.critical ? 0.9 : 0.62 })
   }
 
   private applyPostHitXinfaAndReflect(input: {

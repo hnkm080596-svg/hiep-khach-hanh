@@ -5,7 +5,7 @@ import { computed, getCurrentInstance, onBeforeUnmount, onMounted, ref, shallowR
 import { useI18n } from 'vue-i18n'
 import InkNineSlice from '@/components/common/InkNineSlice.vue'
 import WuxiaActionButton from '@/components/common/WuxiaActionButton.vue'
-import WuxiaHelpButton from '@/components/common/WuxiaHelpButton.vue'
+import WuxiaMinigameShell from '@/components/common/WuxiaMinigameShell.vue'
 import type { CamDaiChallengeOutcome, CamDaiChallengeSpec } from '@/core/homestead/CamDaiChallengeCharts'
 import { getCamDaiTrackScale, midiToFreqHz } from '@/core/homestead/CamDaiNoteMelodies'
 import {
@@ -21,7 +21,7 @@ import {
 import { CamDaiTrackAudioPlayer } from '@/presentation/audio/camDaiTrackPlayer'
 import { useAuthSettingsStore } from '@/stores/authSettingsStore'
 import { buildStandaloneModalHelpTooltip } from '@/ui/panelHelpTooltips'
-import { CAM_NGHE_SEAL_URL, wuxiaControlSvgUrl, wuxiaControlUrl, wuxiaDialogUrl, wuxiaSourceUrl } from '@/ui/wuxiaChrome'
+import { CAM_NGHE_SEAL_URL, wuxiaControlSvgUrl, wuxiaSourceUrl } from '@/ui/wuxiaChrome'
 import CamDaiGuqinStage from './CamDaiGuqinStage.vue'
 import { isHomesteadWorldAudioMuted } from './homesteadAudioPrefs'
 
@@ -49,11 +49,8 @@ const tr = (key: string, params?: Record<string, string | number>) => (te(key) ?
 
 const EMBLEM_URL = CAM_NGHE_SEAL_URL
 const camDaiHelpTooltip = computed(() => buildStandaloneModalHelpTooltip('cam_dai', tr))
-const DIVIDER_URL = wuxiaDialogUrl('divider-ornate-v1')
-const CLOSE_URL = wuxiaDialogUrl('button-close-v1')
 const WATERMARK_URL = wuxiaSourceUrl('warm-landscape-header-v1')
 const PAVILION_STYLE = {
-  '--cam-frame': `url('${wuxiaControlUrl('character-card-nine-slice-v2')}')`,
   '--cam-slider-track': `url('${wuxiaControlSvgUrl('slider-track-clean')}')`,
   '--cam-slider-fill': `url('${wuxiaControlSvgUrl('slider-fill-clean')}')`,
   '--cam-seal-red': "url('/assets/ui/creation-v4/art/seal_red.png')",
@@ -425,43 +422,59 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="cam-backdrop" data-testid="cam-dai-minigame-modal" @click.self="!challengeSpec && phase !== 'playing' && handleRequestDismiss()">
-    <section class="cam-pavilion" :style="PAVILION_STYLE">
+  <WuxiaMinigameShell
+    :variant="isChallengeMode ? 'obsidian' : 'paper'"
+    :backdrop-mode="isChallengeMode ? 'standalone' : 'seamless'"
+    test-id="cam-dai-minigame-modal"
+    title-id="cam-dai-dialog-title"
+    :help-tooltip="camDaiHelpTooltip"
+    help-test-id="cam-dai-help-btn"
+    @backdrop-click="!challengeSpec && phase !== 'playing' && handleRequestDismiss()"
+  >
+    <template #header>
+      <div class="cam-head-brand">
+        <img class="cam-emblem" :src="EMBLEM_URL" alt="" aria-hidden="true" draggable="false" />
+        <div class="cam-head-copy">
+          <h2 id="cam-dai-dialog-title" class="cam-title" :class="{ 'is-obsidian': isChallengeMode }">
+            {{ challengeSpec ? tr(challengeSpec.bannerTitleKey) : tr('homestead.minigame.camDai.title') }}
+          </h2>
+          <p class="cam-sub" :class="{ 'is-obsidian': isChallengeMode }">
+            <template v-if="challengeSpec">
+              {{ tr(selectedChart.nameKey) }} &middot; {{ selectedChart.bpm }} BPM &middot; {{ Math.round(selectedChart.durationMs / 1000) }}s
+            </template>
+            <template v-else>
+              {{ tr(selectedChart.nameKey) }} &middot; {{ selectedChart.bpm }} BPM &middot; {{ tr(`homestead.minigame.camDai.difficulty.${selectedDifficulty}`) }}
+            </template>
+          </p>
+        </div>
+      </div>
+    </template>
+
+    <template #actions>
+      <button
+        type="button"
+        class="cam-mute-btn"
+        data-testid="btn-cam-dai-audio-toggle"
+        :aria-pressed="audioMuted"
+        @click="toggleAudioMute"
+      >
+        {{ audioMuted ? tr('homestead.minigame.camDai.audioMutedLabel') : tr('homestead.minigame.camDai.audioOnLabel') }}
+      </button>
+      <WuxiaActionButton
+        v-if="phase !== 'completed'"
+        :filter-art="false"
+        :gold="false"
+        data-testid="btn-cam-dai-close"
+        :aria-label="tr('hud.m2.close')"
+        @click="handleRequestDismiss"
+      >
+        {{ tr('hud.m2.close') }}
+      </WuxiaActionButton>
+    </template>
+
+    <div class="cam-pavilion" :style="PAVILION_STYLE">
       <span class="cam-pavilion-bg" aria-hidden="true" />
       <img class="cam-watermark" :src="WATERMARK_URL" alt="" aria-hidden="true" draggable="false" />
-      <span class="cam-pavilion-frame" aria-hidden="true" />
-      <header class="cam-header">
-        <div class="cam-head-brand">
-          <img class="cam-emblem" :src="EMBLEM_URL" alt="" aria-hidden="true" draggable="false" />
-          <div class="cam-head-copy">
-            <h2 class="cam-title">{{ challengeSpec ? tr(challengeSpec.bannerTitleKey) : tr('homestead.minigame.camDai.title') }}</h2>
-            <p class="cam-sub">
-              <template v-if="challengeSpec">
-                {{ tr(selectedChart.nameKey) }} &middot; {{ selectedChart.bpm }} BPM &middot; {{ Math.round(selectedChart.durationMs / 1000) }}s
-              </template>
-              <template v-else>
-                {{ tr(selectedChart.nameKey) }} &middot; {{ selectedChart.bpm }} BPM &middot; {{ tr(`homestead.minigame.camDai.difficulty.${selectedDifficulty}`) }}
-              </template>
-            </p>
-          </div>
-        </div>
-        <div class="cam-head-actions">
-          <button
-            type="button"
-            class="cam-mute-btn"
-            data-testid="btn-cam-dai-audio-toggle"
-            :aria-pressed="audioMuted"
-            @click="toggleAudioMute"
-          >
-            {{ audioMuted ? tr('homestead.minigame.camDai.audioMutedLabel') : tr('homestead.minigame.camDai.audioOnLabel') }}
-          </button>
-          <WuxiaHelpButton :tooltip="camDaiHelpTooltip" variant="dark" test-id="cam-dai-help-btn" />
-          <button v-if="phase !== 'completed'" type="button" class="cam-close-btn" data-testid="btn-cam-dai-close" :aria-label="tr('hud.m2.close')" @click="handleRequestDismiss">
-            <img :src="CLOSE_URL" alt="" aria-hidden="true" draggable="false" />
-          </button>
-        </div>
-      </header>
-      <div class="cam-divider-row" aria-hidden="true"><img class="cam-divider-art" :src="DIVIDER_URL" alt="" draggable="false" /></div>
 
       <div v-if="phase !== 'completed'" class="cam-workspace">
         <div v-if="phase === 'ready' && challengeSpec" class="cam-challenge-banner" data-testid="cam-dai-challenge-banner">
@@ -565,35 +578,27 @@ onBeforeUnmount(() => {
           <WuxiaActionButton :filter-art="false" :gold="true" data-testid="btn-cam-dai-claim-reward" @click="emit('complete', sessionRef.toOutcome())">{{ tr('homestead.minigame.camDai.claimRewardBtn') }}</WuxiaActionButton>
         </div>
       </div>
-    </section>
-  </div>
+    </div>
+  </WuxiaMinigameShell>
 </template>
 
 <style scoped>
-.cam-backdrop { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(10, 8, 6, 0.82); pointer-events: auto; }
-.cam-pavilion { position: relative; isolation: isolate; width: min(940px, 94%); height: 91%; max-height: 92%; padding: 14px 22px 14px; display: flex; flex-direction: column; gap: 7px; overflow: hidden; box-shadow: 0 20px 44px rgba(0, 0, 0, 0.78); }
-.cam-pavilion-bg { position: absolute; inset: 6px 4px 7px; z-index: 0; pointer-events: none; background: radial-gradient(ellipse at 22% 0%, rgba(232, 195, 90, 0.1), transparent 54%), linear-gradient(165deg, #14100d 0%, #1c1510 54%, #120d0a 100%); box-shadow: inset 0 0 38px rgba(0, 0, 0, 0.68); clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px); }
-.cam-watermark { position: absolute; top: 8px; right: 8px; z-index: 1; height: 190px; width: auto; aspect-ratio: 2159 / 728; object-fit: contain; object-position: right top; mix-blend-mode: soft-light; opacity: 0.22; mask-image: linear-gradient(270deg, #000 0%, transparent 72%); -webkit-mask-image: linear-gradient(270deg, #000 0%, transparent 72%); pointer-events: none; }
-.cam-pavilion-frame { position: absolute; inset: 0; z-index: 4; pointer-events: none; box-sizing: border-box; border: 15px solid transparent; border-image-source: var(--cam-frame); border-image-slice: 160; border-image-width: 15px; border-image-repeat: stretch; }
-.cam-header, .cam-divider-row, .cam-workspace, .cam-result { position: relative; z-index: 3; }
-.cam-header { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.cam-head-actions { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }
-.cam-mute-btn { padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(212, 175, 94, 0.55); background: rgba(28, 22, 16, 0.88); color: #f4dca2; font-family: var(--hk-font-ui); font-size: 11px; font-weight: 600; cursor: pointer; transition: border-color 120ms ease, background-color 120ms ease; }
-.cam-mute-btn:hover { border-color: #f6d57f; background: rgba(48, 36, 22, 0.94); }
+.cam-pavilion { position: relative; isolation: isolate; flex: 1 1 0; min-height: 0; padding: 12px 16px; border-radius: 6px; border: 1.5px solid rgba(178, 138, 67, 0.62); display: flex; flex-direction: column; gap: 8px; overflow: hidden; box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.72); }
+.cam-pavilion-bg { position: absolute; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(ellipse at 22% 0%, rgba(232, 195, 90, 0.12), transparent 54%), linear-gradient(165deg, #14100d 0%, #1c1510 54%, #120d0a 100%); }
+.cam-watermark { position: absolute; top: 4px; right: 6px; z-index: 1; height: 150px; width: auto; aspect-ratio: 2159 / 728; object-fit: contain; object-position: right top; mix-blend-mode: soft-light; opacity: 0.22; mask-image: linear-gradient(270deg, #000 0%, transparent 72%); -webkit-mask-image: linear-gradient(270deg, #000 0%, transparent 72%); pointer-events: none; }
+.cam-workspace, .cam-result { position: relative; z-index: 3; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.cam-result { justify-content: center; align-items: center; }
+.cam-mute-btn { padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(154, 114, 48, 0.6); background: rgba(34, 25, 17, 0.9); color: #f4dca2; font-family: var(--hk-font-ui); font-size: 11px; font-weight: 600; cursor: pointer; }
+.cam-mute-btn:hover { border-color: #f6d57f; background: rgba(52, 38, 24, 0.96); }
 .cam-mute-btn[aria-pressed='true'] { color: #b7a47d; border-color: rgba(164, 144, 108, 0.42); }
-.cam-head-brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
-.cam-emblem { width: 40px; height: 40px; object-fit: contain; flex-shrink: 0; }
-.cam-head-copy, .cam-result-stats { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.cam-title { margin: 0; font-family: var(--hk-font-display); font-size: 23px; font-weight: 400; line-height: 1.1; color: #f6dc9c; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.72); }
-.cam-sub { margin: 0; font-size: 12px; color: #c7b084; font-variant-numeric: tabular-nums; }
-.cam-close-btn { width: 34px; aspect-ratio: 103 / 105; padding: 0; border: 0; background: none; cursor: pointer; flex-shrink: 0; transition: transform 120ms ease, filter 120ms ease; }
-.cam-close-btn img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.cam-close-btn:hover { transform: scale(1.07); filter: brightness(1.12); }
-.cam-divider-row { flex-shrink: 0; display: flex; align-items: center; justify-content: center; gap: 8px; }
-.cam-divider-row::before, .cam-divider-row::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(212, 175, 94, 0.45), transparent); }
-.cam-divider-art { display: block; width: min(440px, 84%); height: auto; aspect-ratio: 737 / 42; object-fit: contain; flex-shrink: 0; }
-.cam-workspace, .cam-result { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 7px; }
-.cam-stage-wrap { position: relative; flex: 1 1 0; min-height: 260px; display: flex; flex-direction: column; }
+.cam-head-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.cam-emblem { width: 34px; height: 34px; object-fit: contain; flex-shrink: 0; }
+.cam-head-copy, .cam-result-stats { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.cam-title { margin: 0; font-family: var(--pc-font-title, 'UTM OngDoGia', 'PC Paper Serif', var(--hk-font-display)); font-size: 28px; font-weight: 400; line-height: 1.1; color: #2f2214; }
+.cam-title.is-obsidian { color: #f6df9e; }
+.cam-sub { margin: 0; font-size: 11.5px; color: #6b5330; font-variant-numeric: tabular-nums; }
+.cam-sub.is-obsidian { color: #c7b084; }
+.cam-stage-wrap { position: relative; flex: 1 1 0; min-height: 220px; display: flex; flex-direction: column; }
 .cam-countdown-overlay { position: absolute; inset: 0; z-index: 10; pointer-events: none; display: grid; place-items: center; background: radial-gradient(circle at 50% 48%, rgba(18, 13, 9, 0.56), rgba(10, 7, 5, 0.18) 54%, transparent 76%); }
 .cam-countdown-ring { position: absolute; width: 126px; height: 126px; border-radius: 50%; border: 2px solid rgba(246, 213, 127, 0.58); box-shadow: 0 0 24px rgba(232, 195, 90, 0.42), inset 0 0 18px rgba(125, 196, 174, 0.25); }
 .cam-countdown-num { position: relative; font-family: var(--hk-font-display); font-size: 74px; line-height: 1; color: #ffe69c; text-shadow: 0 0 22px rgba(232, 195, 90, 0.85), 0 4px 12px rgba(0, 0, 0, 0.92); animation: camCountPop 380ms cubic-bezier(0.22, 1, 0.36, 1); }

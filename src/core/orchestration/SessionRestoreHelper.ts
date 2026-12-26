@@ -464,6 +464,11 @@ function reconcileSingleSilverAndRealmProgress(slices: Required<SaveV1SlicesBund
   slices.bodyChaptersV3.quanTheRate = 0
 
   if (isDungeonInstanceZoneId(slices.world.currentZoneId)) {
+    // Discarded dungeon instances cannot be resumed; settle their penalty-free defeat here.
+    if (slices.combat.lastHpRatio === 0) {
+      slices.combat.lastHpRatio = 0.3
+      slices.combat.lastMpRatio = 0.3
+    }
     slices.world.currentZoneId = DU_TIEN_DAO_ZONE_ID
     slices.world.position = {
       x: DU_TIEN_DAO_ZONE_DEF.safeSpawn.x,

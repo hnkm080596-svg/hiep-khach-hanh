@@ -1,6 +1,6 @@
 // Zero-GC 1.5x True 3D Imperial Seal Slam Pool for Vo Dang Y Thien Do Long Cong (Hit 5)
-// Locked to the exact same 4.68m unified seal footprint (±1.179m outer square edge) as
-// Ws3dVfxVoDangGroundCharPool (Hits 1..4 at ±0.538m quadrant centers), so when the 3D Seal slams down
+// Locked to the exact same 4.68m unified seal footprint (+/-1.179m outer square edge) as
+// Ws3dVfxVoDangGroundCharPool (Hits 1..4 at +/-0.538m quadrant centers), so when the 3D Seal slams down
 // it fits 1:1 right over the 4 black-ink characters, stamps the red outer frame & '+' divider around them,
 // turns all 4 characters Vermilion-Red, and releases cleanly to reveal the unified 4-character Red Seal!
 
@@ -28,7 +28,7 @@ const SEAL_3D_POOL_SIZE = 6
 const IMPRINT_FX_ID = 'combat/vd-ytdl-seal-ground-imprint'
 const SHOCKWAVE_FX_ID = 'combat/vd-ytdl-seal-air-shockwave'
 
-// Exact 1:1 physical footprint match: ground seal border = ±(0.72 * 0.35 * 4.68) = ±1.1794m;
+// Exact 1:1 physical footprint match: ground seal border = +/-(0.72 * 0.35 * 4.68) = +/-1.1794m;
 // 3D Seal geometry stamp lip halfExt = 0.730 -> baseScale = 1.1794 / 0.730 = 1.6156!
 const UNIFIED_SEAL_3D_BASE_SCALE = (0.72 * 0.35 * YTDL_UNIFIED_SEAL_DIAM_M) / 0.73
 

@@ -1,7 +1,17 @@
-// Per-tier Song-Ming Wuxia coat color palette for MOUNT_TIER_CATALOG (Tiers 1..10).
-// Preserves saturated crimson-gold tack and dark ink outlines via luminance/chroma shader masking.
+// Per-tier Song-Ming Wuxia coat color palette for Warhorses (Tiers 1..10)
+// and active species resolver for redrawn Jianghu Beast mounts (mount_beasts_wuxia).
+
+import { resolveActiveMountCompanionDef } from '@/data/equipment/mountCatalog'
+
+export const BEAST_MOUNT_SHEET_PACK_ID = 'mount_beasts_wuxia' as const
 
 export interface MountCoatVisualSpec {
+  readonly coatHex: number
+  readonly coatStrength: number
+}
+
+export interface HeroMountVisualConfig {
+  readonly beastSpeciesId: string | null
   readonly coatHex: number
   readonly coatStrength: number
 }
@@ -27,4 +37,28 @@ export function resolveMountTierCoatVisual(mountTier: number | undefined | null)
   }
   const tier = Math.max(1, Math.min(10, Math.floor(mountTier)))
   return MOUNT_TIER_COATS[tier] ?? UNMOUNTED_COAT
+}
+
+export function resolveHeroMountVisualConfig(
+  mountTier: number | undefined | null,
+  mountId?: string | null,
+): HeroMountVisualConfig {
+  if (typeof mountTier !== 'number' || !Number.isFinite(mountTier) || mountTier < 1) {
+    return { beastSpeciesId: null, coatHex: 0xffffff, coatStrength: 0 }
+  }
+  const active = resolveActiveMountCompanionDef(mountTier, mountId)
+  if (active?.speciesKind === 'beast') {
+    return {
+      beastSpeciesId: active.mountId,
+      coatHex: 0xffffff,
+      coatStrength: 0,
+    }
+  }
+  const coatTier = active ? active.unlockTier : mountTier
+  const coat = resolveMountTierCoatVisual(coatTier)
+  return {
+    beastSpeciesId: null,
+    coatHex: coat.coatHex,
+    coatStrength: coat.coatStrength,
+  }
 }

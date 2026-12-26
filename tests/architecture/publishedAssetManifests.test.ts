@@ -190,48 +190,7 @@ describe('architecture: published asset manifests in public/assets/**', () => {
     }
   })
 
-  it('validates any published VFX flipbook manifests under public/assets/vfx/**', () => {
-    const checkBinaries = hasSyncedBinaryAssets()
-    const vfxDir = path.join(PROJECT_ROOT, 'public/assets/vfx')
-    if (!fs.existsSync(vfxDir)) return
-
-    const vfxJsonFiles = fs
-      .readdirSync(vfxDir, { recursive: true, withFileTypes: true })
-      .filter((entry) => entry.isFile() && entry.name.endsWith('.vfx.json'))
-
-    for (const entry of vfxJsonFiles) {
-      const fullPath = path.join(entry.parentPath, entry.name)
-      const raw = JSON.parse(fs.readFileSync(fullPath, 'utf8')) as {
-        schemaVersion?: string
-        vfxId?: string
-        sheet?: string
-        frameWidth?: number
-        frameHeight?: number
-        frameCount?: number
-        fps?: number
-      }
-      expect(raw.schemaVersion).toBe('1.0.0-wuxia-vfx')
-      expect(typeof raw.vfxId).toBe('string')
-      expect(typeof raw.sheet).toBe('string')
-      expect(raw.fps).toBeGreaterThan(0)
-      expect(raw.frameCount).toBeGreaterThan(0)
-      expect(raw.frameWidth).toBeGreaterThan(0)
-      expect(raw.frameHeight).toBeGreaterThan(0)
-
-      const sheetPath = assertSafeRelativePathString(
-        path.dirname(fullPath),
-        raw.sheet!,
-        `vfx.${raw.vfxId ?? entry.name}.sheet`,
-      )
-      if (!checkBinaries) continue
-      expect(fs.existsSync(sheetPath), `Missing VFX sheet ${sheetPath}`).toBe(true)
-      const dims = readPngDimensions(sheetPath)
-      expect(dims.height).toBe(raw.frameHeight)
-      expect(dims.width).toBe(raw.frameWidth! * raw.frameCount!)
-    }
-  })
-
-  it('validates clean 16-zone WS 3D catalog, compiled bundles, and zero legacy 2D world folders', () => {
+  it('validates clean 17-zone WS 3D catalog, compiled bundles, and zero legacy 2D world/VFX folders', () => {
     const catalogPath = path.join(PROJECT_ROOT, 'public/assets/asset-catalog.json')
     expect(fs.existsSync(catalogPath), 'Missing public/assets/asset-catalog.json').toBe(true)
     const catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8')) as {
@@ -245,15 +204,11 @@ describe('architecture: published asset manifests in public/assets/**', () => {
     expect(fs.existsSync(path.join(PROJECT_ROOT, 'public/assets/sprites/mob_moc_nhan_za001/manifest.json'))).toBe(true)
     expect(fs.existsSync(path.join(PROJECT_ROOT, 'public/assets/sprites/mob_dong_nhan_za001'))).toBe(false)
 
-    // Legacy public/assets/maps/** must contain ONLY arena_breakthrough_dais (zero legacy Co Long world scenes).
-    const legacyMapsDir = path.join(PROJECT_ROOT, 'public/assets/maps')
-    const legacyMapEntries = fs
-      .readdirSync(legacyMapsDir, { withFileTypes: true })
-      .filter((e) => e.isDirectory())
-      .map((e) => e.name)
-    expect(legacyMapEntries).toEqual(['arena_breakthrough_dais'])
+    // Zero legacy 2D world maps or 2D flipbook VFX directories remain in public/assets/**.
+    expect(fs.existsSync(path.join(PROJECT_ROOT, 'public/assets/maps'))).toBe(false)
+    expect(fs.existsSync(path.join(PROJECT_ROOT, 'public/assets/vfx'))).toBe(false)
 
-    const expectedCatalogMaps = [...CORE_WS3D_WORLD_MAPS.map((m) => m.slug), 'arena_breakthrough_dais']
+    const expectedCatalogMaps = CORE_WS3D_WORLD_MAPS.map((m) => m.slug)
     expect(catalog.maps).toEqual(expectedCatalogMaps)
 
     const liveZones = listAllTravelZones()
@@ -284,44 +239,6 @@ describe('architecture: published asset manifests in public/assets/**', () => {
       expect(adapted.zoneWidth).toBe(spec.width)
       expect(adapted.zoneHeight).toBe(spec.height)
       expect(adapted.groundManifestParts.walkableSurfaces.length).toBeGreaterThan(0)
-    }
-  })
-
-  it('validates published arena_breakthrough_dais manifest, 1000x800 ground.png, and catalog entry', () => {
-    const catalog = JSON.parse(
-      fs.readFileSync(path.join(PROJECT_ROOT, 'public/assets/asset-catalog.json'), 'utf8'),
-    ) as { maps?: string[] }
-    expect(catalog.maps).toContain('arena_breakthrough_dais')
-
-    const arenaDir = path.join(PROJECT_ROOT, 'public/assets/maps/arena_breakthrough_dais')
-    const manifestPath = path.join(arenaDir, 'manifest.json')
-    expect(fs.existsSync(manifestPath)).toBe(true)
-
-    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as {
-      schemaVersion?: string
-      zoneId?: string
-      slug?: string
-      width?: number
-      height?: number
-      groundUrl?: string
-      occluders?: unknown
-    }
-    expect(manifest.schemaVersion).toBe('1.0.0-wuxia-map')
-    expect(manifest.zoneId).toBe('arena_breakthrough_dais')
-    expect(manifest.slug).toBe('arena_breakthrough_dais')
-    expect(manifest.width).toBe(1000)
-    expect(manifest.height).toBe(800)
-    expect(manifest.groundUrl).toBe('maps/arena_breakthrough_dais/ground.png')
-    expect(Array.isArray(manifest.occluders)).toBe(true)
-
-    const groundPath = assertSafeRelativePathString(
-      path.join(PROJECT_ROOT, 'public/assets'),
-      manifest.groundUrl!,
-      'arena_breakthrough_dais.groundUrl',
-    )
-    if (hasSyncedBinaryAssets()) {
-      expect(fs.existsSync(groundPath)).toBe(true)
-      expect(readPngDimensions(groundPath)).toEqual({ width: 1000, height: 800 })
     }
   })
 

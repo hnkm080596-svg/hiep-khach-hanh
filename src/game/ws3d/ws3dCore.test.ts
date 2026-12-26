@@ -612,7 +612,7 @@ describe('game/ws3d: v2 multi-tier schema, elevation field, Skin Slots, shaders,
       langBaPalaceRadiusM: undefined,
     })
     expect(fallbackRadius.playerLangBaFusionActive).toBe(true)
-    expect(fallbackRadius.playerLangBaPalaceRadiusM).toBeCloseTo(2.4, 4)
+    expect(fallbackRadius.playerLangBaPalaceRadiusM).toBeCloseTo(1.7, 4)
   })
 
   it('bakes O(1) walkable bridge/dock grids with zero runtime raycasts and excludes wall corner piers', () => {

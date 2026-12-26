@@ -55,6 +55,8 @@ export interface BootWorldSessionInput {
   readonly onClickResourceNode?: (nodeId: string) => void
   readonly onClickEncounterSpot?: (encounterId: string) => void
   readonly onClickIncenseShrine?: (shrineId: string) => void
+  readonly onClickFishingDock?: (dockId: string) => void
+  readonly onClickChoppableTree?: (treeId: string) => void
   readonly onContextInteract?: () => void
   readonly onGuidingWindPulse?: () => void
   readonly onToggleAutoCombat?: () => void
@@ -531,6 +533,7 @@ export async function bootWorldViewportSession(
       weather: input.authPrefs.weatherMode,
     },
     initialControlScheme: input.authPrefs.controlScheme,
+    initialWorldMode: input.hudStore.v3Contracts?.hudHeaderAndPools.worldMode ?? 'solo',
     translate: input.translate,
     onClickPortal: input.controllers.m3.handlePortalTrigger,
     onClickRelay: input.controllers.m3.handleRelayClick,
@@ -540,6 +543,8 @@ export async function bootWorldViewportSession(
     onClickResourceNode: input.onClickResourceNode,
     onClickEncounterSpot: resolveEncounterSpotClickHandler(input, () => mounted),
     onClickIncenseShrine: input.onClickIncenseShrine,
+    onClickFishingDock: input.onClickFishingDock ?? input.controllers.homestead.handleFishingDockClick,
+    onClickChoppableTree: input.onClickChoppableTree,
     onContextInteract: input.onContextInteract,
     onGuidingWindPulse: input.onGuidingWindPulse,
     onToggleAutoCombat: input.onToggleAutoCombat,

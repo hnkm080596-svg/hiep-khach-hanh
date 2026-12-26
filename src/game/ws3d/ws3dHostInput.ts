@@ -296,7 +296,7 @@ export interface Ws3dInputOptions {
   readonly onCommand: (cmd: CombatCommand) => void; readonly onGroundMovePulse?: (target: { readonly x: number; readonly y: number }) => void
   readonly onClickPortal?: (portalId: string) => void; readonly onClickRelay?: (relayId: string) => void
   readonly onClickNpc?: (npcId: string) => void; readonly onClickBoat?: (boatId: string) => void
-  readonly onClickIslandSpot?: (spotId: string) => void; readonly onClickResourceNode?: (nodeId: string) => void; readonly onClickEncounterSpot?: (encounterId: string) => void; readonly onClickIncenseShrine?: (shrineId: string) => void
+  readonly onClickIslandSpot?: (spotId: string) => void; readonly onClickResourceNode?: (nodeId: string) => void; readonly onClickEncounterSpot?: (encounterId: string) => void; readonly onClickIncenseShrine?: (shrineId: string) => void; readonly onClickFishingDock?: (dockId: string) => void; readonly onClickChoppableTree?: (treeId: string) => void
   readonly onContextInteract?: () => void; readonly onGuidingWindPulse?: () => void
   readonly onToggleAutoCombat?: () => void; readonly onToggleMount?: () => void; readonly onCycleTarget?: () => void; readonly onToggleRest?: () => void
 }
@@ -567,7 +567,9 @@ export class Ws3dHostInputController {
     if (kind === 'islandSpot') { this.opts.onClickIslandSpot?.(targetId); return }
     if (kind === 'resourceNode') { this.opts.onClickResourceNode?.(targetId); return }
     if (kind === 'encounterSpot') { this.opts.onClickEncounterSpot?.(targetId); return }
-    if (kind === 'incenseShrine') { this.opts.onClickIncenseShrine?.(targetId) }
+    if (kind === 'incenseShrine') { this.opts.onClickIncenseShrine?.(targetId); return }
+    if (kind === 'fishingDock') { this.opts.onClickFishingDock?.(targetId); return }
+    if (kind === 'choppableTree') { this.opts.onClickChoppableTree?.(targetId) }
   }
 
   private resolveKeyboardOnlyCastAim(): { readonly x: number; readonly y: number } | null {

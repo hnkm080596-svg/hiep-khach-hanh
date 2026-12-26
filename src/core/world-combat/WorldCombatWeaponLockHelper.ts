@@ -37,6 +37,10 @@ export function resolveEquippedWeaponKey(combatSlice: CombatSlice, m2Context: Wo
 }
 
 export function resolveActiveKitStanceVisualMode(combatSlice: CombatSlice, m2Context: WorldCombatM2Context | null): HeroStanceVisualMode {
+  const loadout = m2Context?.xinfaLoadout
+  if (loadout && ('slot1' in loadout || 'slot2' in loadout || 'slot3' in loadout || 'slot4' in loadout)) {
+    return 'standard'
+  }
   const kit = getCombatHeartMethodById(combatSlice.equippedCombatKitId) ?? m2Context?.sectRegistry?.findCombatBox(combatSlice.equippedCombatKitId) ?? COMBAT_HEART_METHODS[0]
   return kit?.stanceVisualMode ?? 'standard'
 }

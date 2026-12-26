@@ -16,11 +16,12 @@ const SKIP_DIRS = new Set([
   '.firebase',
   '__pycache__',
   '_audit_bundles',
-  '_hkh_drive_readable',
+  'Microsoft',
 ])
 
 const SKIP_REL_PREFIXES = [
-  'tools/map-creation-studio/dist/',
+  'tools/map-creation-studio/',
+  'legacy/supabase-online/',
   'tools/wuxia-sprite-pipeline/work/',
   'dist-bundle-check-',
 ]

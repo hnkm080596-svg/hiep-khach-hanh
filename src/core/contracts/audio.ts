@@ -134,6 +134,8 @@ export const audioTriggerEventSchema = z
     category: audioCategorySchema,
     action: z.enum(AUDIO_TRIGGER_ACTIONS),
     volume: z.number().finite().min(0).max(1).optional(),
+    pitch: z.number().finite().min(0.5).max(2.0).optional(),
+    bypassCooldown: z.boolean().optional(),
     loop: z.boolean().optional(),
     worldPoint: z
       .object({

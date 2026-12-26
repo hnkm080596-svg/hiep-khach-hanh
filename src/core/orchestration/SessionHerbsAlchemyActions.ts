@@ -27,6 +27,8 @@ import type { WorldCombatRuntime } from '../world-combat/WorldCombatRuntime'
 import {
   execBrewIslandWine,
   execCatchIslandFish,
+  execChopWorldTree,
+  execCompleteFarmHarvest,
   execCompleteGardenMatch2,
   execCompleteMiningMatch3,
   execSellIslandFish,
@@ -199,6 +201,7 @@ export function tryInterceptHerbsAlchemyCommand(
     return res
   }
   if (command.action === 'complete_mining_match3') return execCompleteMiningMatch3(ctx, command.payload)
+  if (command.action === 'complete_farm_harvest') return execCompleteFarmHarvest(ctx, command.payload)
   if (command.action === 'craft_alchemy_poison') return execCraftAlchemyOrPoisonRecipe(ctx, command.payload)
   if (command.action === 'brew_island_wine') {
     const res = execBrewIslandWine(ctx, command.payload)
@@ -212,6 +215,7 @@ export function tryInterceptHerbsAlchemyCommand(
     return res
   }
   if (command.action === 'catch_island_fish') return execCatchIslandFish(ctx, command.payload)
+  if (command.action === 'chop_world_tree') return execChopWorldTree(ctx, command.payload)
   if (command.action === 'sell_island_fish') return execSellIslandFish(ctx, command.payload)
   if (command.action === 'consume_food_wine') {
     return tryExecAlchemyOrPoisonConsumable(ctx, command) ?? tryExecIslandFishConsumable(ctx, command)

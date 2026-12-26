@@ -69,6 +69,7 @@ const SUCCESS_KEY_BY_ACTION: Readonly<Partial<Record<M2PanelAction['kind'], stri
   unlock_storage_page: 'equipment.storage.toasts.unlocked',
   unlock_storage_slot: 'equipment.storage.toasts.unlocked',
   upgrade_mount: 'equipment.mounts.toasts.upgraded',
+  select_mount: 'equipment.mounts.toasts.selected',
   forge_equipment: 'v3.forge.toasts.forgeSuccess',
   enhance_slot: 'v3.forge.toasts.enhanceSuccess',
   wash_item: 'v3.forge.toasts.washPreviewReady',

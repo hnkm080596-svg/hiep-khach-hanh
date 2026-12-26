@@ -22,7 +22,36 @@ import {
   type OnlineConsignmentServicePort,
   type OnlinePurchaseListingResult,
 } from '@/services/market/ConsignmentServiceFactory'
+import { playKyNgoUiSfx, type KyNgoSfxId } from '@/components/world/ky-ngo/kyNgoSfxCatalog'
 import { useUiNotificationStore } from '@/stores/uiNotificationStore'
+
+function resolveHarvestNodeSfx(nodeId: string): KyNgoSfxId {
+  const n = nodeId.toLowerCase()
+  if (/ore|mine|rock|iron|copper|jade|crystal|stone|khoang|quang/.test(n)) return 'bmse_collectore01'
+  if (/wood|tree|bamboo|pine|timber|log|go|truc/.test(n)) return 'bmse_collectwood01'
+  if (/poison|venom|scorpion|spider|snake|toad|centipede|doc|trung/.test(n)) return 'bmse_collectpoison01'
+  if (/silk|cloth|cotton|hemp|flax|cocoon|lua|vai|to/.test(n)) return 'bmse_collectcloth01'
+  if (/chest|treasure|relic|box|ruong|bao/.test(n)) return 'bmse_treasurecollect01'
+  return 'bmse_collectherb01'
+}
+
+function resolveM4SuccessSfx(cmd: M4ActionCommand): KyNgoSfxId | null {
+  if (cmd.kind === 'world_harvest_node') return resolveHarvestNodeSfx(cmd.nodeId)
+  if (cmd.kind === 'profession_consume') return 'ui_consume_elixir'
+  if (cmd.kind === 'profession_learn_method') return 'ui_scroll_impart'
+  if (cmd.kind === 'natal_advance_stage' || cmd.kind === 'natal_upgrade_grade') return 'ui_breakthrough_gong'
+  if (cmd.kind === 'natal_select' || cmd.kind === 'natal_crystallize_mingji') return 'ui_meridian_pulse'
+  if (cmd.kind === 'profession_manual_craft' || cmd.kind === 'profession_start_job') {
+    const r = cmd.recipeId.toLowerCase()
+    if (/forge|ren|weapon|armor|blade|sword/.test(r)) return 'uise_party_craftforge01'
+    if (/cook|food|dish|meal|mon|an/.test(r)) return 'Cooking01'
+    if (/wine|brew|tuu|tea|tra/.test(r)) return 'Drink01'
+    if (/cloth|silk|tailor|robe|may|lua/.test(r)) return 'bmse_collectcloth01'
+    return 'uise_party_craftpotion01'
+  }
+  if (cmd.kind === 'profession_claim_job') return 'uise_common_reward01'
+  return null
+}
 import type { useWorldHudStore } from '@/stores/worldHudStore'
 
 type WorldHudStore = ReturnType<typeof useWorldHudStore>
@@ -42,7 +71,7 @@ function isMarketCommand(cmd: M4ActionCommand): boolean {
     cmd.kind === 'market_create_listing' ||
     cmd.kind === 'market_buy_listing' ||
     cmd.kind === 'market_cancel_listing' ||
-    cmd.kind === 'market_claim_mail'
+    (cmd.kind === 'market_claim_mail' && !cmd.mailId.startsWith('mail_ovf_'))
   )
 }
 
@@ -364,6 +393,7 @@ export function createWorldM4Controller(deps: {
     coordinator.saveNowIfWritable()
     deps.onAfterMutation()
     await refreshOnlineMarket({ skipWalletSync: true })
+    playKyNgoUiSfx('ui_coin_pouch', Boolean(deps.hudStore.audioMuted))
     pushMarketToast(toastKey, 'success')
     return { ok: true }
   }
@@ -596,11 +626,14 @@ export function createWorldM4Controller(deps: {
     const result = coordinator.performM4Action(cmd)
     if (!result.ok) {
       deps.hudStore.setM4StatusKey(resolveM4ErrorKey(result.reason))
+      if (cmd.kind === 'market_claim_mail') pushMarketToast(resolveM4ErrorKey(result.reason), 'warning')
       syncM4Projection()
       return result
     }
 
     deps.hudStore.setM4StatusKey(null)
+    const sfxId = resolveM4SuccessSfx(cmd)
+    if (sfxId) playKyNgoUiSfx(sfxId, Boolean(deps.hudStore.audioMuted))
     coordinator.saveNowIfWritable()
     syncM4Projection()
     deps.onAfterMutation()

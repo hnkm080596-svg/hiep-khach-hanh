@@ -291,11 +291,11 @@ function makeFish(
 }
 
 export const ISLAND_FISH_CATALOG: readonly IslandFishDef[] = [
-  makeFish('ca_chep_thanh_giang', 'common', 5, 8, 180, 42, 0),
-  makeFish('ca_tram_co', 'common', 7, 10, 220, 32, 0),
-  makeFish('ca_loc_hac_thuy', 'uncommon', 12, 14, 320, 16, 6),
-  makeFish('ngan_ngu_thai_ho', 'rare', 22, 20, 500, 7, 10),
-  makeFish('ca_que_kim_tuyen', 'epic', 36, 28, 800, 3, 12),
+  makeFish('ca_chep_thanh_giang', 'common', 10, 16, 360, 42, 0),
+  makeFish('ca_tram_co', 'common', 14, 20, 440, 32, 0),
+  makeFish('ca_loc_hac_thuy', 'uncommon', 24, 28, 640, 16, 6),
+  makeFish('ngan_ngu_thai_ho', 'rare', 44, 40, 1000, 7, 10),
+  makeFish('ca_que_kim_tuyen', 'epic', 72, 56, 1600, 3, 12),
 ]
 
 export const ISLAND_FISH_BY_ID: ReadonlyMap<string, IslandFishDef> = new Map(
@@ -309,37 +309,55 @@ function clampUnit01(rng: () => number): number {
 }
 
 export type IslandFishingMinigameGrade = 'pass' | 'good' | 'perfect'
+export type FishingDockTierInput = 'standard' | 'spirit_shoal'
+export type FishingPerfectBonusMaterialId = 'han_thiet' | 'thanh_ngoc_tuy'
 
 function computeGradeFishWeight(
   fish: IslandFishDef,
   luckFactor: number,
   grade: IslandFishingMinigameGrade,
+  dockTier: FishingDockTierInput,
+  speciesMult: number,
 ): number {
-  const base = fish.baseWeight + fish.luckWeightBonus * luckFactor
+  let weight = (fish.baseWeight + fish.luckWeightBonus * luckFactor) * Math.max(0.1, speciesMult)
   if (grade === 'perfect') {
-    if (fish.rarity === 'epic') return base * 1.65
-    if (fish.rarity === 'rare') return base * 1.35
-    if (fish.rarity === 'uncommon') return base * 1.15
+    if (fish.rarity === 'epic') weight *= 1.65
+    else if (fish.rarity === 'rare') weight *= 1.35
+    else if (fish.rarity === 'uncommon') weight *= 1.15
   } else if (grade === 'good') {
-    if (fish.rarity === 'epic') return base * 1.25
-    if (fish.rarity === 'rare') return base * 1.18
+    if (fish.rarity === 'epic') weight *= 1.25
+    else if (fish.rarity === 'rare') weight *= 1.18
   }
-  return base
+  if (dockTier === 'spirit_shoal') {
+    if (fish.rarity === 'epic') weight *= 3.1
+    else if (fish.rarity === 'rare') weight *= 2.35
+    else if (fish.rarity === 'uncommon') weight *= 1.45
+  }
+  return weight
 }
 
 export function rollIslandFishCatch(input: {
   readonly homesteadLevel?: number
   readonly fuYuan: number
   readonly minigameGrade?: IslandFishingMinigameGrade
+  readonly dockTier?: FishingDockTierInput
+  readonly speciesWeightMultipliers?: Readonly<Record<string, number>>
   readonly rng: () => number
-}): { readonly fish: IslandFishDef; readonly qty: 1 | 2 } {
-  // Zero island-level scaling: fishing luck scales from Fu Yuan (0..100) + manual catch grade.
+}): {
+  readonly fish: IslandFishDef
+  readonly qty: 1 | 2
+  readonly bonusMaterialId: FishingPerfectBonusMaterialId | null
+} {
+  // Zero island-level scaling: fishing luck scales from Fu Yuan (0..100), manual catch grade, and regional/shoal weights.
   const grade = input.minigameGrade ?? 'pass'
+  const dockTier = input.dockTier ?? 'standard'
   const rawFuYuan = Math.max(0, Math.min(100, Number.isFinite(input.fuYuan) ? input.fuYuan : 0))
   const effectiveFuYuan = grade === 'perfect' ? Math.min(165, rawFuYuan + 65) : grade === 'good' ? Math.min(130, rawFuYuan + 30) : rawFuYuan
   const luckFactor = effectiveFuYuan / 100
 
-  const weights = ISLAND_FISH_CATALOG.map((fish) => computeGradeFishWeight(fish, luckFactor, grade))
+  const weights = ISLAND_FISH_CATALOG.map((fish) =>
+    computeGradeFishWeight(fish, luckFactor, grade, dockTier, input.speciesWeightMultipliers?.[fish.id] ?? 1),
+  )
   const totalWeight = weights.reduce((acc, w) => acc + w, 0)
   let pick = clampUnit01(input.rng) * totalWeight
   let selected = ISLAND_FISH_CATALOG[0]!
@@ -353,10 +371,18 @@ export function rollIslandFishCatch(input: {
   const doubleChance = Math.min(0.85, 0.35 + 0.3 * Math.min(1, rawFuYuan / 100))
   const baseQty: 1 | 2 = clampUnit01(input.rng) < doubleChance ? 2 : 1
   if (grade === 'perfect') {
-    return { fish: selected, qty: 2 }
+    const artifactChance = dockTier === 'spirit_shoal' ? 0.28 : 0.12
+    const rollArtifact = clampUnit01(input.rng)
+    const bonusMaterialId: FishingPerfectBonusMaterialId | null =
+      rollArtifact < artifactChance
+        ? clampUnit01(input.rng) < 0.55
+          ? 'han_thiet'
+          : 'thanh_ngoc_tuy'
+        : null
+    return { fish: selected, qty: 2, bonusMaterialId }
   }
   if (grade === 'good' && clampUnit01(input.rng) < 0.3) {
-    return { fish: selected, qty: 2 }
+    return { fish: selected, qty: 2, bonusMaterialId: null }
   }
-  return { fish: selected, qty: baseQty }
+  return { fish: selected, qty: baseQty, bonusMaterialId: null }
 }

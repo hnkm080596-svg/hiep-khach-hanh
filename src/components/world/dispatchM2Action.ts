@@ -57,6 +57,7 @@ export type M2PanelAction =
   | { readonly kind: 'unlock_bag_slot' }
   | { readonly kind: 'unlock_storage_slot' }
   | { readonly kind: 'upgrade_mount' }
+  | { readonly kind: 'select_mount'; readonly mountId: string }
   | {
       readonly kind: 'forge_equipment'
       readonly blueprintId: string
@@ -307,6 +308,10 @@ function dispatchPageAndMountAction(
     const res = coordinator.upgradeMount()
     const tier = resolveMountUpgradeTier(res)
     return { ok: res.ok, reason: res.reason, params: tier !== null ? { tier } : undefined }
+  }
+  if (action.kind === 'select_mount') {
+    const res = coordinator.selectMount(action.mountId)
+    return { ok: res.ok, reason: res.reason }
   }
   return null
 }

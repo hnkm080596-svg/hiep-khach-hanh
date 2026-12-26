@@ -5,6 +5,7 @@ import { getProfessionHeartMethodById } from '../../data/heart-methods/heartMeth
 import type { EquipmentSlice } from '../contracts/equipment'
 import {
   computeDailySilverCapFromLucCanSum,
+  isLocalMaterialOverflow,
   type ConsignmentListing,
   type ProfessionEconomySlice,
   type ProfessionElement,
@@ -314,7 +315,10 @@ function execMarketAction(
   nowMs: number,
   kernel?: GameKernel,
 ): M4ActionResult {
-  if (FIRST_SERVER_CONSIGNMENT_LOCKED) {
+  const pending = cmd.kind === 'market_claim_mail'
+    ? professionEconomy.marketMail.find((mail) => mail.mailId === cmd.mailId && !mail.claimed)
+    : undefined
+  if (FIRST_SERVER_CONSIGNMENT_LOCKED && !(pending && isLocalMaterialOverflow(pending))) {
     return { ok: false, reason: 'feature_not_open_yet' }
   }
   const sect = ensureSectSlicePresent(slices)

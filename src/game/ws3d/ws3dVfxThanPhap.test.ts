@@ -134,14 +134,14 @@ describe('Slice D: Than Phap HD-2D Flipbooks, Leap Sync & Dormant Parry Purge', 
     expect(requestedImages.some((u) => u.includes('tp_the_van_'))).toBe(false)
     expect(requestedImages.some((u) => u.includes('tp_lang_ba_'))).toBe(false)
 
-    vfx.update(0.05, 500, 500, 0, { playerLangBaStanceActive: false, playerLangBaPalaceRadiusM: 1.2 })
+    vfx.update(0.05, 500, 500, 0, { playerLangBaStanceActive: false, playerLangBaPalaceRadiusM: 0.85 })
     await new Promise((r) => setTimeout(r, 25))
     expect(requestedImages.some((u) => u.includes('tp_lang_ba_cuu_cung_flow.webp'))).toBe(false)
 
     vfx.enqueueEvents([makeAgileEvt('lazy_lb_stance', 'lang_ba_cuu_cung_stance')])
-    vfx.update(0.05, 500, 500, 0, { playerLangBaStanceActive: true, playerLangBaPalaceRadiusM: 1.2 })
+    vfx.update(0.05, 500, 500, 0, { playerLangBaStanceActive: true, playerLangBaPalaceRadiusM: 0.85 })
     await new Promise((r) => setTimeout(r, 25))
-    expect(requestedImages.some((u) => u.includes('tp_lang_ba_cuu_cung_flow.webp'))).toBe(true)
+    expect(requestedImages.some((u) => u.includes('tp_lang_ba_cuu_cung_flow.webp'))).toBe(false)
 
     vfx.dispose()
     cache.disposeAll()
@@ -218,50 +218,52 @@ describe('Slice D: Than Phap HD-2D Flipbooks, Leap Sync & Dormant Parry Purge', 
     expect(spawnedGhosts.filter((g) => g.clip === 'khinh_cong_leap')).toHaveLength(1)
     for (let i = 0; i < 12; i += 1) vfx.update(0.1, 660, 500, 0, { nightFactor: 0.9 })
 
-    // 4) Lang Ba Vi Bo: persistent underfoot Cuu Cung Do (1.2m radius -> 2.4m diam), expands to 2.4m radius (4.8m diam) on Bac Minh fusion, and tracks airborne foot Y!
+    // 4) Lang Ba Vi Bo: ZERO underfoot aura; standing still spawns 0 ghosts, moving spawns trailing character afterimages!
     spawnedGhosts.length = 0
     vfx.enqueueEvents([makeAgileEvt('tp_lbvb_stance', 'lang_ba_cuu_cung_stance', 'water')])
-    for (let f = 0; f < 16; f += 1) {
-      vfx.update(0.10, 600, 500, 0, { nightFactor: 0.9, playerLangBaStanceActive: true, playerLangBaPalaceRadiusM: 1.2 })
+    for (let f = 0; f < 6; f += 1) {
+      vfx.update(0.08, 600, 500, 0, { nightFactor: 0.9, playerLangBaStanceActive: true, playerLangBaPalaceRadiusM: 0.85, playerIsMoving: false })
     }
     const cuuCung = tpCtrl.getCuuCungController()
-    expect(cuuCung.isActive()).toBe(true)
-    expect(cuuCung.getMesh().visible).toBe(true)
-    expect(cuuCung.getLastRadiusM()).toBeCloseTo(1.2, 2)
-    expect(cuuCung.getLastDiameterM()).toBeCloseTo(2.4, 2)
-    const ccMat = cuuCung.getShaderMaterial()
-    expect(ccMat.toneMapped).toBe(false)
-    expect(ccMat.uniforms.uTime).toBeDefined()
-    expect(ccMat.uniforms.uFusion01!.value).toBe(0)
-    expect(ccMat.fragmentShader).toContain('vec3(0.004, 0.006, 0.009)')
-    expect(ccMat.fragmentShader).not.toContain('tonemapping_fragment')
-    expect(ccMat.fragmentShader).not.toContain('colorspace_fragment')
+    expect(cuuCung.isActive()).toBe(false)
+    expect(cuuCung.getMesh().visible).toBe(false)
+    expect(spawnedGhosts).toHaveLength(0)
 
-    // Fused with Bac Minh while jumping midair -> expands to 2.4m radius (4.8m diam) and rises with playerFootY!
-    const baseSlopeY = slopeGround(600 / 46, 500 / 28.52)
-    vfx.enqueueEvents([makeAgileEvt('tp_lbvb_dodge', 'lang_ba_micro_sidestep', 'water', { amount: 0.78 })])
-    vfx.update(0.10, 600, 500, 0, {
+    // Moving while Lang Ba is ON spawns trailing character Rig2D afterimages!
+    for (let step = 1; step <= 4; step += 1) {
+      vfx.update(0.09, 600 + step * 16, 500, 0, {
+        nightFactor: 0.9,
+        playerLangBaStanceActive: true,
+        playerLangBaPalaceRadiusM: 0.85,
+        playerIsMoving: true,
+        heroActiveActionClip: 'run',
+      })
+    }
+    const moveGhostCount = spawnedGhosts.length
+    expect(moveGhostCount).toBeGreaterThanOrEqual(2)
+    expect(spawnedGhosts.every((g) => g.clip === 'run')).toBe(true)
+
+    // Micro-sidestep auto-dodge still spawns crisp anchor afterimage with ZERO underfoot aura!
+    const baseSlopeY = slopeGround(664 / 46, 500 / 28.52)
+    vfx.enqueueEvents([makeAgileEvt('tp_lbvb_dodge', 'lang_ba_micro_sidestep', 'water', { amount: 0.58 })])
+    vfx.update(0.10, 664, 500, 0, {
       nightFactor: 0.9,
       playerLangBaStanceActive: true,
-      playerLangBaPalaceRadiusM: 2.4,
+      playerLangBaPalaceRadiusM: 1.7,
       playerLangBaFusionActive: true,
+      playerIsMoving: false,
       heroGroundY: baseSlopeY,
       playerFootY: baseSlopeY + 1.15,
     })
-    expect(cuuCung.isActive()).toBe(true)
-    expect(cuuCung.getMesh().visible).toBe(true)
-    expect(cuuCung.getLastRadiusM()).toBeCloseTo(2.4, 2)
-    expect(cuuCung.getLastDiameterM()).toBeCloseTo(4.8, 2)
-    expect(cuuCung.getMesh().position.y).toBeCloseTo(baseSlopeY + 1.15, 2)
-    expect(ccMat.uniforms.uFusion01!.value).toBe(1)
+    expect(cuuCung.isActive()).toBe(false)
+    expect(cuuCung.getMesh().visible).toBe(false)
     const lbSlots = tpPool.getActiveSlots()
     expect(lbSlots.some((s) => s.fxId === 'combat/tp-nhat-vi-water-ripple' && s.monochrome && s.mat.uniforms.uMono!.value === 1)).toBe(true)
-    expect(spawnedGhosts).toHaveLength(1)
-    expect(spawnedGhosts[0]!.clip).toBe('skill_vd_luu_van_dash')
+    expect(spawnedGhosts.some((g) => g.clip === 'skill_vd_luu_van_dash')).toBe(true)
     expect(internal.decals.burstPool.filter((d) => d.active && d.textureSlot === 'tex_vd_bagua_8trigram')).toHaveLength(0)
 
-    // Toggle OFF immediately hides Cuu Cung Do!
-    vfx.update(0.05, 600, 500, 0, { nightFactor: 0.9, playerLangBaStanceActive: false })
+    // Toggle OFF immediately resets movement trail state!
+    vfx.update(0.05, 664, 500, 0, { nightFactor: 0.9, playerLangBaStanceActive: false })
     expect(tpCtrl.getCuuCungController().isActive()).toBe(false)
     expect(tpCtrl.getCuuCungController().getMesh().visible).toBe(false)
 
@@ -613,7 +615,7 @@ describe('Slice D: Than Phap HD-2D Flipbooks, Leap Sync & Dormant Parry Purge', 
     expect(afterDescend.x).toBeCloseTo(25, 2)
 
     const lbToggle = runLiveThanPhap('skill_gh_lang_ba_vi_bo', { casts: 2, castGapSec: 0.30 })
-    expect(lbToggle.groundConformedSeen).toBe(true)
+    expect(lbToggle.groundConformedSeen).toBe(false)
     expect(lbToggle.remainingAfterSettle).toBe(0)
     expect(lbToggle.remainingAfterimages).toBe(0)
 

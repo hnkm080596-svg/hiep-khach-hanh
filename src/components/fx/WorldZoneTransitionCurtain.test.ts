@@ -20,23 +20,23 @@ import { STARTER_ZONE_DEF } from '@/data/maps/starterZoneManifest'
 import { THIEU_LAM_ZONE_DEF } from '@/data/maps/thieuLamZoneManifest'
 import { VO_DANG_ZONE_DEF } from '@/data/maps/voDangZoneManifest'
 import WorldPlayerDefeatDock from '@/components/world/WorldPlayerDefeatDock.vue'
-import {
-  DEPARTURE_SEAL_PRE_CURTAIN_MS,
-  DISINTEGRATE_PRE_CURTAIN_MS,
-  useWorldTransitionDirector,
-} from '@/composables/useWorldTransitionDirector'
+import { useWorldTransitionDirector } from '@/composables/useWorldTransitionDirector'
 import {
   BURN_CANVAS_H,
   BURN_CANVAS_W,
   BURN_CLOSE_MS,
-  BURN_MIN_HOLD_MS,
-  BURN_OPEN_MS,
   renderBurnAwayFrame,
 } from '@/ui/transitions/burnAwayCurtain'
 import {
-  CLOUD_BLOSSOM_CLOSE_MS,
-  CLOUD_BLOSSOM_MIN_HOLD_MS,
-  CLOUD_BLOSSOM_OPEN_MS,
+  BUTTERFLY_DREAM_CLOSE_MS,
+  BUTTERFLY_DREAM_COVERED_COMMIT_DELAY_MS,
+  BUTTERFLY_DREAM_HERO_DISSOLVE_DELAY_MS,
+  BUTTERFLY_DREAM_MIN_HOLD_MS,
+  BUTTERFLY_DREAM_OPEN_MS,
+  BUTTERFLY_DREAM_POST_LOAD_GLIDE_MS,
+  BUTTERFLY_DREAM_REFORM_PROGRESS,
+} from '@/ui/transitions/butterflyDreamTransition'
+import {
   createPetals,
   petalCountFor,
   stormPetalFrames,
@@ -68,9 +68,16 @@ function createMockAnimatedHost(screenY: number | null = 0.48): MountedPhaserHos
     setWorldInputEnabled: vi.fn(),
     setGuidingWindTarget: vi.fn(),
     playHeroDisintegrate: vi.fn(),
+    playPeacefulHeroDisintegrate: vi.fn(),
     playHeroDepartureSeal: vi.fn(),
     playHeroArrivalReform: vi.fn(),
     setHeroTransitionHidden: vi.fn(),
+    setTransitionFrozen: vi.fn(),
+    setTransitionSweep: vi.fn(),
+    setTransitionAudioOpenness: vi.fn(),
+    prefetchZoneAssets: vi.fn(),
+    notifyWorldZoneMutated: vi.fn(),
+    getHeroChestNormalized: vi.fn(() => ({ nx: 0.5, ny: 0.54 })),
     getHeroScreenYNormalized: vi.fn(() => screenY),
     destroy: vi.fn(),
   }
@@ -156,35 +163,40 @@ describe('burnAwayCurtain & peachBlossomStorm pure transition renderers', () => 
 })
 
 describe('WorldZoneTransitionCurtain, WorldPlayerDefeatDock & single btn-respawn guardrail', () => {
-  it('completely unmounts world-zone-transition-curtain when active=false and renders burn vs cloud-blossom when active', async () => {
+  it('completely unmounts world-zone-transition-curtain when active=false and renders butterfly-dream, burn, and cloud-blossom when active', async () => {
     const comp = mountReactiveComp(WorldZoneTransitionCurtain, {
       active: false,
-      mode: 'burn',
+      mode: 'butterfly-dream',
       phase: 'idle',
       phaseStartedAtMs: 0,
-      phaseDurationMs: BURN_CLOSE_MS,
+      phaseDurationMs: BUTTERFLY_DREAM_CLOSE_MS,
       transitionKey: 1,
-      zoneName: 'Thạch Khê Thôn',
-      subtitle: 'Đang tụ khí hồi phục điều tức...',
+      zoneName: 'Thach Khe Thon',
+      subtitle: 'Dang chuyen canh...',
     })
     expect(comp.host.querySelectorAll('[data-testid="world-zone-transition-curtain"]').length).toBe(0)
 
     comp.state.active = true
     comp.state.phase = 'covered'
     await nextTick()
-    const burnEl = comp.host.querySelector('[data-testid="world-zone-transition-curtain"]')
-    expect(burnEl).not.toBeNull()
-    expect(burnEl?.getAttribute('data-mode')).toBe('burn')
+    const butterflyEl = comp.host.querySelector('[data-testid="world-zone-transition-curtain"]')
+    expect(butterflyEl).not.toBeNull()
+    expect(butterflyEl?.getAttribute('data-mode')).toBe('butterfly-dream')
+    expect(comp.host.querySelector('.curtain-butterfly-canvas')).not.toBeNull()
+
+    comp.state.mode = 'burn'
+    comp.state.phaseDurationMs = BURN_CLOSE_MS
+    await nextTick()
     expect(comp.host.querySelector('.curtain-burn-canvas')).not.toBeNull()
-    expect(comp.host.textContent).toContain('Thạch Khê Thôn')
+    expect(comp.host.textContent).toContain('Thach Khe Thon')
 
     comp.state.mode = 'cloud-blossom'
-    comp.state.zoneName = 'Vân Tê Đảo'
-    comp.state.subtitle = 'Về Vân Tê Đảo'
+    comp.state.zoneName = 'Van Te Dao'
+    comp.state.subtitle = 'Ve Van Te Dao'
     await nextTick()
     expect(comp.host.querySelector('.curtain-storm-canvas')).not.toBeNull()
     expect(comp.host.querySelector('.curtain-crane')).not.toBeNull()
-    expect(comp.host.textContent).toContain('Vân Tê Đảo')
+    expect(comp.host.textContent).toContain('Van Te Dao')
 
     comp.state.active = false
     await nextTick()
@@ -194,7 +206,7 @@ describe('WorldZoneTransitionCurtain, WorldPlayerDefeatDock & single btn-respawn
 
   it('keeps data-testid="btn-respawn" exclusively on WorldPlayerDefeatDock (zero duplicate in CombatVitalsHud)', async () => {
     const vitals = mountReactiveComp(CombatVitalsHud, {
-      playerDisplayName: 'Hiệp Khách',
+      playerDisplayName: 'Hiep Khach',
       hp: 0,
       maxHp: 100,
       mp: 0,
@@ -227,7 +239,6 @@ describe('WorldZoneTransitionCurtain, WorldPlayerDefeatDock & single btn-respawn
     expect(onToggleRest).toHaveBeenCalledTimes(1)
     tray.unmount()
 
-    // [E] Incense Shrine interactable resolution at all 3 canonical sanctuaries
     const starterHit = resolveNearestWorldInteractable({
       playerPos: { x: 2055, y: 1055 },
       zone: STARTER_ZONE_DEF,
@@ -260,7 +271,6 @@ describe('WorldZoneTransitionCurtain, WorldPlayerDefeatDock & single btn-respawn
     })
     const respawnBtns = dock.host.querySelectorAll('[data-testid="btn-respawn"]')
     expect(respawnBtns.length).toBe(1)
-    expect(respawnBtns[0]?.textContent).toContain('Về Vân Tê Đảo')
     expect(dock.host.querySelector('[data-testid="btn-respawn-home"]')).toBeNull()
 
     ;(respawnBtns[0] as HTMLButtonElement).click()
@@ -270,17 +280,11 @@ describe('WorldZoneTransitionCurtain, WorldPlayerDefeatDock & single btn-respawn
     dock.state.currentZoneId = DU_TIEN_DAO_ZONE_ID
     await nextTick()
     expect(dock.host.querySelector('.world-player-defeat-backdrop--top')).not.toBeNull()
-    expect(dock.host.querySelector('[data-testid="btn-respawn-home"]')).toBeNull()
-
-    dock.state.currentZoneId = 'zone_starter_courtyard'
-    dock.state.convoyLocked = true
-    await nextTick()
-    expect(dock.host.querySelectorAll('[data-testid="btn-respawn"]').length).toBe(1)
     dock.unmount()
   })
 })
 
-describe('useWorldTransitionDirector deferred onCoveredSwap choreography & fast paths', () => {
+describe('useWorldTransitionDirector unified butterfly-dream choreography & fast paths', () => {
   it('executes synchronously with zero timers when headless (host=null) or prefers-reduced-motion', () => {
     setActivePinia(createPinia())
     const hudStore = useWorldHudStore()
@@ -314,7 +318,7 @@ describe('useWorldTransitionDirector deferred onCoveredSwap choreography & fast 
     reducedDirector.dispose()
   })
 
-  it('runs defeat disintegrate -> burn closing -> deferred respawnPlayer -> covered hold -> arrival reform -> unmount', () => {
+  it('freezes world immediately on defeat respawn, closes butterfly-dream without limb-flailing pre-curtain, holds until ready, and reforms hero', () => {
     vi.useFakeTimers()
     setActivePinia(createPinia())
     const hudStore = useWorldHudStore()
@@ -336,35 +340,43 @@ describe('useWorldTransitionDirector deferred onCoveredSwap choreography & fast 
     director.triggerDefeatRespawn()
     expect(director.isDefeatDockVisible.value).toBe(false)
     expect(director.isRespawningTransition.value).toBe(true)
-    expect(host.playHeroDisintegrate).toHaveBeenCalledTimes(1)
-    expect(director.curtainActive.value).toBe(false)
-    expect(respawnSpy).not.toHaveBeenCalled()
-
-    vi.advanceTimersByTime(DISINTEGRATE_PRE_CURTAIN_MS)
+    expect(BUTTERFLY_DREAM_HERO_DISSOLVE_DELAY_MS).toBe(0)
+    expect(host.playPeacefulHeroDisintegrate).toHaveBeenCalledTimes(1)
+    expect(host.prefetchZoneAssets).not.toHaveBeenCalled()
+    expect(host.setTransitionFrozen).toHaveBeenCalledWith(true)
+    expect(host.setTransitionSweep).toHaveBeenCalledWith({ centerNx: 0.5, centerNy: 0.54, irisNorm01: 1, blackFade01: 0, timeSec: 0 })
     expect(director.curtainActive.value).toBe(true)
-    expect(director.curtainMode.value).toBe('burn')
+    expect(director.curtainMode.value).toBe('butterfly-dream')
     expect(director.curtainPhase.value).toBe('closing')
     expect(respawnSpy).not.toHaveBeenCalled()
 
-    vi.advanceTimersByTime(BURN_CLOSE_MS)
+    vi.advanceTimersByTime(BUTTERFLY_DREAM_CLOSE_MS - BUTTERFLY_DREAM_HERO_DISSOLVE_DELAY_MS)
     expect(director.curtainPhase.value).toBe('covered')
+    expect(respawnSpy).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(BUTTERFLY_DREAM_COVERED_COMMIT_DELAY_MS)
     expect(respawnSpy).toHaveBeenCalledTimes(1)
-    expect(host.setHeroTransitionHidden).toHaveBeenCalledWith(true)
+    expect(host.notifyWorldZoneMutated).toHaveBeenCalledTimes(1)
+    expect(host.setTransitionAudioOpenness).toHaveBeenCalledWith(0)
     expect(host.playHeroArrivalReform).not.toHaveBeenCalled()
 
-    vi.advanceTimersByTime(BURN_MIN_HOLD_MS)
+    vi.advanceTimersByTime(BUTTERFLY_DREAM_MIN_HOLD_MS - BUTTERFLY_DREAM_COVERED_COMMIT_DELAY_MS + BUTTERFLY_DREAM_POST_LOAD_GLIDE_MS)
     expect(director.curtainPhase.value).toBe('opening')
-    expect(host.setHeroTransitionHidden).toHaveBeenCalledWith(false)
-    expect(host.playHeroArrivalReform).toHaveBeenCalledWith('home')
+    expect(host.playHeroArrivalReform).not.toHaveBeenCalled()
 
-    vi.advanceTimersByTime(BURN_OPEN_MS)
+    const step6Ms = Math.round(BUTTERFLY_DREAM_OPEN_MS * BUTTERFLY_DREAM_REFORM_PROGRESS)
+    vi.advanceTimersByTime(step6Ms)
+    expect(host.playHeroArrivalReform).toHaveBeenCalledWith('home')
+    expect(host.playHeroArrivalReform).toHaveBeenCalledTimes(1)
+
+    vi.advanceTimersByTime(BUTTERFLY_DREAM_OPEN_MS)
     expect(director.curtainActive.value).toBe(false)
     expect(director.curtainPhase.value).toBe('idle')
     expect(director.isRespawningTransition.value).toBe(false)
+    expect(host.setTransitionAudioOpenness).toHaveBeenLastCalledWith(1)
     director.dispose()
   })
 
-  it('validates boat/relay dry-run, defers commit until covered + zoneReady, skips seal on pathway portals, and fires boot reform once', () => {
+  it('unifies boat, relay, direct travel, and portal onto butterfly-dream and keeps butterfly wandering across long map loads (> 8s)', () => {
     vi.useFakeTimers()
     setActivePinia(createPinia())
     const hudStore = useWorldHudStore()
@@ -379,111 +391,68 @@ describe('useWorldTransitionDirector deferred onCoveredSwap choreography & fast 
       dispatchWorldCommand: dispatchSpy,
     })
 
-    // Boot arrival reform triggers once when phaserReady becomes true.
     hudStore.setPhaserReady(true)
     vi.advanceTimersByTime(200)
     expect(host.playHeroArrivalReform).toHaveBeenCalledWith('home')
     expect(host.playHeroArrivalReform).toHaveBeenCalledTimes(1)
 
-    // Dry-run failure aborts cleanly without closing modal or starting seal/curtain.
+    // Dry-run failure aborts cleanly without closing modal or freezing world
     hudStore.setRelayModalOpen(true, 'boat')
     const boatCheckSpy = vi.spyOn(coord, 'canTeleportViaBoat').mockReturnValue({ ok: false, reason: 'locked_in_combat' })
     const boatCommit = vi.fn()
     director.requestBoatTravel('town_gia_hung', boatCommit)
     expect(hudStore.travelToastKey).toBe('relay.errors.locked_in_combat')
     expect(hudStore.relayModalOpen).toBe(true)
-    expect(host.playHeroDepartureSeal).not.toHaveBeenCalled()
-    expect(boatCommit).not.toHaveBeenCalled()
+    expect(director.curtainActive.value).toBe(false)
 
-    // Approved cross-zone boat travel (0 Silver): seal -> cloud-blossom closing -> covered swap -> wait zoneReady -> opening reform -> unmount.
-    const fundedEnv = coord.saveNow()
-    ;(fundedEnv.slices as unknown as { equipment?: { silver: number } }).equipment!.silver = 50
-    coord.restoreAndSettle(fundedEnv, 1_760_000_000_000)
+    // Approved cross-zone boat travel holds butterfly wandering even when heavy map takes 9500ms (> old 6000ms timeout)
     boatCheckSpy.mockReturnValue({ ok: true, destinationZoneId: 'town_gia_hung' })
     director.requestBoatTravel('town_gia_hung', () => {
       boatCommit()
       coord.teleportViaBoat('town_gia_hung')
       hudStore.applySnapshot(coord.getSnapshot())
+      hudStore.setZoneTransition(true, 'town_gia_hung')
     })
     expect(hudStore.relayModalOpen).toBe(false)
     expect(dispatchSpy).toHaveBeenCalledWith({ kind: 'stop_move' })
-    expect(host.playHeroDepartureSeal).toHaveBeenCalledTimes(1)
-    expect(boatCommit).not.toHaveBeenCalled()
-
-    vi.advanceTimersByTime(DEPARTURE_SEAL_PRE_CURTAIN_MS)
+    expect(host.playHeroDepartureSeal).not.toHaveBeenCalled()
     expect(director.curtainActive.value).toBe(true)
-    expect(director.curtainMode.value).toBe('cloud-blossom')
+    expect(director.curtainMode.value).toBe('butterfly-dream')
     expect(director.curtainPhase.value).toBe('closing')
     expect(boatCommit).not.toHaveBeenCalled()
 
-    vi.advanceTimersByTime(CLOUD_BLOSSOM_CLOSE_MS)
+    vi.advanceTimersByTime(BUTTERFLY_DREAM_CLOSE_MS)
     expect(director.curtainPhase.value).toBe('covered')
+    vi.advanceTimersByTime(BUTTERFLY_DREAM_COVERED_COMMIT_DELAY_MS)
     expect(boatCommit).toHaveBeenCalledTimes(1)
 
-    // Simulate Ws3dWorldHost cross-zone load handshake outlasting minHold.
-    hudStore.setZoneTransition(true, 'town_gia_hung')
-    vi.advanceTimersByTime(CLOUD_BLOSSOM_MIN_HOLD_MS)
+    // Even after 9.5 seconds of map loading, butterfly continues wandering in 'covered' without premature cut!
+    vi.advanceTimersByTime(9500)
     expect(director.curtainPhase.value).toBe('covered')
 
+    // Map finishes loading -> crystallizes into 'opening' -> reforms hero -> closes cleanly
     hudStore.setZoneTransition(false, null)
+    expect(director.curtainPhase.value).toBe('covered')
+    vi.advanceTimersByTime(BUTTERFLY_DREAM_POST_LOAD_GLIDE_MS)
     expect(director.curtainPhase.value).toBe('opening')
-    expect(host.playHeroArrivalReform).toHaveBeenCalledWith('relay')
-
-    vi.advanceTimersByTime(CLOUD_BLOSSOM_OPEN_MS)
+    vi.advanceTimersByTime(BUTTERFLY_DREAM_OPEN_MS)
     expect(director.curtainActive.value).toBe(false)
+    expect(host.playHeroArrivalReform).toHaveBeenLastCalledWith('relay')
 
-    // Natural pathway portal skips departure seal (0 magic array per SSOT) and opens cloud-blossom immediately.
+    // Portal travel also uses unified butterfly-dream immediately
     vi.spyOn(coord, 'canTraversePortal').mockReturnValue({ ok: true, destinationZoneId: 'zone_starter_courtyard' })
     const portalCommit = vi.fn()
     director.requestPortalTravel('portal_demo', portalCommit)
-    expect(host.playHeroDepartureSeal).toHaveBeenCalledTimes(1)
-    expect(director.curtainActive.value).toBe(true)
-    expect(director.curtainMode.value).toBe('cloud-blossom')
-    expect(portalCommit).not.toHaveBeenCalled()
-
-    vi.advanceTimersByTime(CLOUD_BLOSSOM_CLOSE_MS)
+    expect(director.curtainMode.value).toBe('butterfly-dream')
+    expect(director.curtainPhase.value).toBe('closing')
+    vi.advanceTimersByTime(BUTTERFLY_DREAM_CLOSE_MS + BUTTERFLY_DREAM_COVERED_COMMIT_DELAY_MS)
     expect(portalCommit).toHaveBeenCalledTimes(1)
-    vi.advanceTimersByTime(CLOUD_BLOSSOM_MIN_HOLD_MS + CLOUD_BLOSSOM_OPEN_MS)
-    expect(director.curtainActive.value).toBe(false)
-
-    // Same-zone relay travel uses departure seal + cloud-blossom and opens after minHold without cross-zone stall.
-    vi.spyOn(coord, 'canFastTravelRelay').mockReturnValue({ ok: true, destinationZoneId: coord.getSnapshot().zoneId })
-    const sameZoneRelayCommit = vi.fn()
-    director.requestRelayTravel('relay_same_zone_demo', sameZoneRelayCommit)
-    expect(host.playHeroDepartureSeal).toHaveBeenCalledTimes(2)
-    expect(sameZoneRelayCommit).not.toHaveBeenCalled()
-    vi.advanceTimersByTime(DEPARTURE_SEAL_PRE_CURTAIN_MS + CLOUD_BLOSSOM_CLOSE_MS)
-    expect(sameZoneRelayCommit).toHaveBeenCalledTimes(1)
-    expect(director.curtainPhase.value).toBe('covered')
-    vi.advanceTimersByTime(CLOUD_BLOSSOM_MIN_HOLD_MS)
-    expect(director.curtainPhase.value).toBe('opening')
-    expect(host.playHeroArrivalReform).toHaveBeenLastCalledWith('relay')
-    vi.advanceTimersByTime(CLOUD_BLOSSOM_OPEN_MS)
-    expect(director.curtainActive.value).toBe(false)
-
-    // Defeat Return-Home triggers cross-zone burn curtain + respawnPlayer('tieu_vien_gia_vien') + arrival 'home'.
-    hudStore.playerAlive = false
-    const homeRespawnSpy = vi.spyOn(coord, 'respawnPlayer').mockImplementation((zoneId) => {
-      if (zoneId === DU_TIEN_DAO_ZONE_ID) coord.teleportViaBoat(DU_TIEN_DAO_ZONE_ID)
-      return { ok: true, destinationZoneId: DU_TIEN_DAO_ZONE_ID }
-    })
-    director.triggerDefeatRespawn(DU_TIEN_DAO_ZONE_ID)
-    vi.advanceTimersByTime(DISINTEGRATE_PRE_CURTAIN_MS + BURN_CLOSE_MS)
-    expect(homeRespawnSpy).toHaveBeenCalledWith(DU_TIEN_DAO_ZONE_ID)
-    expect(director.curtainMode.value).toBe('burn')
-    expect(director.curtainPhase.value).toBe('covered')
-    hudStore.setZoneTransition(true, DU_TIEN_DAO_ZONE_ID)
-    vi.advanceTimersByTime(BURN_MIN_HOLD_MS)
-    expect(director.curtainPhase.value).toBe('covered')
-    hudStore.setZoneTransition(false, null)
-    expect(director.curtainPhase.value).toBe('opening')
-    expect(host.playHeroArrivalReform).toHaveBeenLastCalledWith('home')
-    vi.advanceTimersByTime(BURN_OPEN_MS)
+    vi.advanceTimersByTime(BUTTERFLY_DREAM_MIN_HOLD_MS + BUTTERFLY_DREAM_POST_LOAD_GLIDE_MS + BUTTERFLY_DREAM_OPEN_MS)
     expect(director.curtainActive.value).toBe(false)
     director.dispose()
   })
 
-  it('re-enables world input at opening, flushes pending respawn idempotently on save/unload, and accepts explicit travel during opening', () => {
+  it('flushes pending commit idempotently on save/unload and settles active opening curtain when new travel starts', () => {
     vi.useFakeTimers()
     setActivePinia(createPinia())
     const hudStore = useWorldHudStore()
@@ -499,41 +468,34 @@ describe('useWorldTransitionDirector deferred onCoveredSwap choreography & fast 
       dispatchWorldCommand: vi.fn(),
     })
 
-    // 1. Trigger defeat respawn, then save/unload mid-peel -> commits once immediately and never double-fires at covered.
     director.triggerDefeatRespawn()
     expect(respawnSpy).not.toHaveBeenCalled()
     director.flushPendingCommitOnSaveOrUnload()
     director.flushPendingCommitOnSaveOrUnload()
     expect(respawnSpy).toHaveBeenCalledTimes(1)
 
-    vi.advanceTimersByTime(DISINTEGRATE_PRE_CURTAIN_MS + BURN_CLOSE_MS)
+    vi.advanceTimersByTime(BUTTERFLY_DREAM_CLOSE_MS)
     expect(director.curtainPhase.value).toBe('covered')
     expect(respawnSpy).toHaveBeenCalledTimes(1)
 
-    // 2. Entering opening immediately re-enables world input before openMs elapses.
-    const inputSpy = host.setWorldInputEnabled as ReturnType<typeof vi.fn>
-    inputSpy.mockClear()
-    vi.advanceTimersByTime(BURN_MIN_HOLD_MS)
+    vi.advanceTimersByTime(BUTTERFLY_DREAM_MIN_HOLD_MS + BUTTERFLY_DREAM_POST_LOAD_GLIDE_MS)
     expect(director.curtainPhase.value).toBe('opening')
-    expect(inputSpy).toHaveBeenCalledWith(true)
 
-    // 3. Explicit boat travel during opening settles the opening curtain and starts the new travel cleanly.
-    vi.spyOn(coord, 'canTeleportViaBoat').mockReturnValue({ ok: true, destinationZoneId: 'town_gia_hung' })
-    const boatCommit = vi.fn()
-    director.requestBoatTravel('town_gia_hung', boatCommit)
-    expect(host.playHeroDepartureSeal).toHaveBeenCalledTimes(1)
-    expect(director.curtainActive.value).toBe(false)
-    expect(boatCommit).not.toHaveBeenCalled()
+    // Explicit relay travel during opening settles the opening curtain and starts the new closing cycle cleanly
+    vi.spyOn(coord, 'canFastTravelRelay').mockReturnValue({ ok: true, destinationZoneId: coord.getSnapshot().zoneId })
+    const relayCommit = vi.fn()
+    director.requestRelayTravel('relay_1', relayCommit)
+    expect(director.curtainActive.value).toBe(true)
+    expect(director.curtainPhase.value).toBe('closing')
 
-    // While in pre-curtain / closing / covered, another explicit travel request remains blocked.
-    const blockedRelay = vi.fn()
-    vi.spyOn(coord, 'canFastTravelRelay').mockReturnValue({ ok: true, destinationZoneId: 'town_gia_hung' })
-    director.requestRelayTravel('relay_blocked_during_seal', blockedRelay)
-    expect(blockedRelay).not.toHaveBeenCalled()
+    // Concurrent explicit travel while closing remains locked
+    const blockedPortal = vi.fn()
+    vi.spyOn(coord, 'canTraversePortal').mockReturnValue({ ok: true, destinationZoneId: 'town_gia_hung' })
+    director.requestPortalTravel('portal_blocked', blockedPortal)
+    expect(blockedPortal).not.toHaveBeenCalled()
 
-    vi.advanceTimersByTime(DEPARTURE_SEAL_PRE_CURTAIN_MS + CLOUD_BLOSSOM_CLOSE_MS)
-    expect(boatCommit).toHaveBeenCalledTimes(1)
-    vi.advanceTimersByTime(CLOUD_BLOSSOM_MIN_HOLD_MS + CLOUD_BLOSSOM_OPEN_MS)
+    vi.advanceTimersByTime(BUTTERFLY_DREAM_CLOSE_MS + BUTTERFLY_DREAM_MIN_HOLD_MS + BUTTERFLY_DREAM_POST_LOAD_GLIDE_MS + BUTTERFLY_DREAM_OPEN_MS)
+    expect(relayCommit).toHaveBeenCalledTimes(1)
     expect(director.curtainActive.value).toBe(false)
     director.dispose()
   })

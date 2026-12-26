@@ -18,5 +18,10 @@ export async function enterWorldFromAuth(page: Page): Promise<void> {
   if ((await confirmCreationBtn.count()) > 0 && (await confirmCreationBtn.isVisible())) {
     await expect(confirmCreationBtn).toBeEnabled({ timeout: 10_000 })
     await confirmCreationBtn.click()
+    const boundary = page.getByTestId('error-boundary-message')
+    const dock = page.getByTestId('home-dock-master-toggle')
+    await expect(boundary.or(dock).first()).toBeVisible({ timeout: 90_000 })
+    await expect(boundary).toBeHidden()
+    await expect(dock).toBeVisible()
   }
 }

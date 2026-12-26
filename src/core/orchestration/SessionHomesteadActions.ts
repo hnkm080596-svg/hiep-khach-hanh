@@ -606,8 +606,8 @@ function syncKernelInsightDelta(
 }
 
 const ISLAND_ACTIVITY_STANDUP_ACTIONS = new Set([
-  'start_island_activity', 'complete_garden_match2', 'complete_mining_match3', 'craft_alchemy_poison',
-  'brew_island_wine', 'play_cam_dai', 'play_ky_ban', 'play_music_chess', 'catch_island_fish', 'complete_six_art_craft',
+  'start_island_activity', 'complete_garden_match2', 'complete_mining_match3', 'complete_farm_harvest', 'craft_alchemy_poison',
+  'brew_island_wine', 'play_cam_dai', 'play_ky_ban', 'play_music_chess', 'catch_island_fish', 'chop_world_tree', 'complete_six_art_craft',
 ])
 
 const PROLOGUE_HOMESTEAD_COMPLETION_ACTIONS = new Set([

@@ -10,6 +10,7 @@ import {
   activeCoopSessionSchema,
   type ActiveCoopSession,
   type MultiplayerSlice,
+  type PeerTransitionPhase,
 } from '../contracts/multiplayer'
 import { createPendingRewardOffer } from '../reward/ClaimResourcePool'
 import { computeDungeonBossHpMultiplier } from '../dungeon/DungeonPolicyV3'
@@ -79,6 +80,7 @@ export function beginCoopStarting(input: {
   })
   const lockedHp = Math.max(1, Math.round(safeBase * partyScale))
   session.status = 'starting'
+  session.memberTransitionPhases = Object.fromEntries(session.memberIds.map((id) => [id, 'butterfly_arriving' as const]))
   session.lockedBossMaxHp = lockedHp
   session.currentBossHp = lockedHp
   return { ok: true, data: session }
@@ -154,4 +156,16 @@ export function completeCoopSession(input: {
     nowMs: input.nowMs,
   })
   return { ok: true, session, rewardOffer: offer }
+}
+
+export function setCoopMemberTransitionPhase(input: {
+  readonly multiplayer: MultiplayerSlice
+  readonly memberId: string
+  readonly phase: PeerTransitionPhase
+}): MultiplayerActionResult<ActiveCoopSession> {
+  const session = input.multiplayer.activeCoop
+  if (!session) return { ok: false, reason: 'no_active_coop' }
+  if (!session.memberIds.includes(input.memberId)) return { ok: false, reason: 'member_not_in_coop' }
+  session.memberTransitionPhases = { ...(session.memberTransitionPhases ?? {}), [input.memberId]: input.phase }
+  return { ok: true, data: session }
 }

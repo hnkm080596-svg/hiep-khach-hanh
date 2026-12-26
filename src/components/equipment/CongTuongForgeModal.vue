@@ -3,7 +3,8 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import WuxiaActionButton from '@/components/common/WuxiaActionButton.vue'
-import WuxiaPanel from '@/components/common/WuxiaPanel.vue'
+import WuxiaMinigameShell from '@/components/common/WuxiaMinigameShell.vue'
+import { mountMinigameCanvasFx, type MinigameCanvasFxHandle } from '@/components/common/wuxiaMinigameCanvasFx'
 import CraftPrepOverlay from '@/components/world/homestead/CraftPrepOverlay.vue'
 import {
   createCongTuongForgeSession,
@@ -43,6 +44,8 @@ const phase = ref<'ready' | 'countdown' | 'playing'>('ready')
 const countdownRemainingMs = ref(0)
 let rafId: number | null = null
 let lastFrameMs: number | null = null
+const fxCanvasRef = ref<HTMLCanvasElement | null>(null)
+let fxHandle: MinigameCanvasFxHandle | null = null
 let openerEl: HTMLElement | null = null
 
 const isSessionActive = computed(() => snap.value.status === 'playing')
@@ -94,6 +97,7 @@ function handleAction(): void {
   if (snap.value.phase === 'hammering') session.strike()
   else session.quench()
   snap.value = session.getSnapshot()
+  fxHandle?.burst(snap.value.indicator01, 0.54, 1.35)
 }
 
 function handleCancel(): void {
@@ -142,129 +146,106 @@ function handleWindowKeydown(event: KeyboardEvent): void {
 onMounted(() => {
   if (typeof document !== 'undefined') openerEl = document.activeElement as HTMLElement | null
   if (typeof window !== 'undefined') window.addEventListener('keydown', handleWindowKeydown, { capture: true })
+  if (fxCanvasRef.value) fxHandle = mountMinigameCanvasFx(fxCanvasRef.value, 'forge-sparks')
   if (props.autoStart) startCraft()
 })
 
 onBeforeUnmount(() => {
   stopLoop()
+  fxHandle?.dispose()
+  fxHandle = null
   if (typeof window !== 'undefined') window.removeEventListener('keydown', handleWindowKeydown, { capture: true })
   if (openerEl && typeof openerEl.focus === 'function' && openerEl.isConnected) openerEl.focus()
 })
 </script>
 
 <template>
-  <div
-    class="cfm-backdrop"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="cfm-title"
-    data-testid="forge-minigame-modal"
-    @click.self="isSessionActive && handleCancel()"
-  >
-    <WuxiaPanel variant="paper" class="cfm-panel" title-id="cfm-title">
-      <template #header>
-        <div class="cfm-head">
-          <h2 id="cfm-title" class="wx-panel__title cfm-title">{{ tr('homestead.craftMinigames.forge.modalTitle') }}</h2>
-          <span class="cfm-chip">{{ slotLabel }} - {{ realmLabel }}</span>
-        </div>
-      </template>
-
-      <template #actions>
-        <WuxiaActionButton :filter-art="false" :gold="false" data-testid="btn-forge-minigame-cancel" @click="handleDismissOrClaim">
-          {{ isSessionActive ? tr('homestead.craftMinigames.cancelBtn') : tr('common.close') }}
-        </WuxiaActionButton>
-      </template>
-
-      <div class="cfm-body">
-        <div class="cfm-metrics">
-          <span data-testid="forge-minigame-phase">
-            {{ snap.phase === 'hammering' ? tr('homestead.craftMinigames.forge.phaseHammer', { current: Math.min(snap.totalStrikes, snap.strikeIndex + 1), total: snap.totalStrikes }) : tr('homestead.craftMinigames.forge.phaseQuench') }}
-          </span>
-          <span>{{ tr('homestead.craftMinigames.scoreStat', { score: snap.score }) }}</span>
-          <span class="cfm-chip">{{ tr(`homestead.minigame.grades.${snap.estimatedGrade}`) }}</span>
-        </div>
-
+  <WuxiaMinigameShell variant="paper" backdrop-mode="standalone" test-id="forge-minigame-modal" title-id="cfm-title" aria-labelledby="cfm-title" @backdrop-click="isSessionActive && handleCancel()">
+    <template #header>
+      <div class="cfm-head">
+        <h2 id="cfm-title" class="cfm-title">{{ tr('homestead.craftMinigames.forge.modalTitle') }}</h2>
+        <span class="cfm-chip">{{ slotLabel }} - {{ realmLabel }}</span>
+      </div>
+    </template>
+    <template #actions>
+      <WuxiaActionButton :filter-art="false" :gold="false" data-testid="btn-forge-minigame-cancel" @click="handleDismissOrClaim">
+        {{ isSessionActive ? tr('homestead.craftMinigames.cancelBtn') : tr('common.close') }}
+      </WuxiaActionButton>
+    </template>
+    <div class="cfm-body">
+      <div class="cfm-metrics">
+        <span class="cfm-pill" data-testid="forge-minigame-phase">
+          {{ snap.phase === 'hammering' ? tr('homestead.craftMinigames.forge.phaseHammer', { current: Math.min(snap.totalStrikes, snap.strikeIndex + 1), total: snap.totalStrikes }) : tr('homestead.craftMinigames.forge.phaseQuench') }}
+        </span>
+        <span class="cfm-pill">{{ tr('homestead.craftMinigames.scoreStat', { score: snap.score }) }}</span>
+        <span class="cfm-chip is-grade">{{ tr(`homestead.minigame.grades.${snap.estimatedGrade}`) }}</span>
+      </div>
+      <div class="cfm-chamber">
+        <canvas ref="fxCanvasRef" class="cfm-canvas" aria-hidden="true" />
         <p class="cfm-hint">{{ tr('homestead.craftMinigames.forge.instructions') }}</p>
-
+        <svg class="cfm-anvil-svg" viewBox="0 0 440 144" aria-hidden="true">
+          <ellipse cx="220" cy="134" rx="134" ry="8" fill="rgba(0,0,0,0.62)" />
+          <path d="M142 96 L298 96 L316 132 L124 132 Z" fill="#2c241d" stroke="#9e7b43" stroke-width="2" />
+          <path d="M98 70 L338 70 L306 96 L134 96 Z" fill="#463a2e" stroke="#cfa556" stroke-width="2" />
+          <rect x="132" y="58" width="176" height="10" rx="4" :fill="snap.phase === 'hammering' ? '#ff7d3b' : '#7ee3b8'" stroke="#fff1bd" stroke-width="1.4" />
+        </svg>
         <div class="cfm-track">
           <div class="cfm-zone-red" />
           <div class="cfm-zone-gold" />
           <div class="cfm-cursor-track" :style="{ transform: indicatorTransform }">
-            <div
-              class="cfm-cursor"
-              data-testid="forge-minigame-indicator"
-              :data-indicator="snap.indicator01.toFixed(3)"
-            />
+            <div class="cfm-cursor" data-testid="forge-minigame-indicator" :data-indicator="snap.indicator01.toFixed(3)" />
           </div>
         </div>
-
         <div class="cfm-strikes">
-          <span v-for="(rating, idx) in snap.strikeRatings" :key="idx" class="cfm-badge" :class="`is-${rating}`">
-            {{ idx + 1 }}: {{ rating.toUpperCase() }}
-          </span>
-          <span v-if="snap.quenchRating" class="cfm-badge" :class="`is-${snap.quenchRating}`">
-            Q: {{ snap.quenchRating.toUpperCase() }}
-          </span>
+          <span v-for="(rating, idx) in snap.strikeRatings" :key="idx" class="cfm-badge" :class="`is-${rating}`">{{ idx + 1 }}: {{ rating.toUpperCase() }}</span>
+          <span v-if="snap.quenchRating" class="cfm-badge" :class="`is-${snap.quenchRating}`">Q: {{ snap.quenchRating.toUpperCase() }}</span>
         </div>
-
-        <div v-if="isPlayingPhase" class="cfm-cta-row">
-          <WuxiaActionButton :filter-art="false" :gold="true" data-testid="btn-forge-minigame-action" @click="handleAction">
-            {{ snap.phase === 'hammering' ? tr('homestead.craftMinigames.forge.strikeBtn') : tr('homestead.craftMinigames.forge.quenchBtn') }}
-          </WuxiaActionButton>
-        </div>
-
-        <div v-else-if="isFinished" class="cfm-result" data-testid="forge-minigame-result">
-          <div class="cfm-result-copy">
-            <strong>{{ snap.status === 'won' ? tr('homestead.craftMinigames.wonTitle') : tr('homestead.craftMinigames.lostTitle') }}</strong>
-            <span>
-              {{ snap.status === 'won' ? tr('homestead.craftMinigames.wonDesc', { grade: tr(`homestead.minigame.grades.${snap.estimatedGrade}`) }) : tr('homestead.craftMinigames.zeroLossNote') }}
-            </span>
-          </div>
-          <WuxiaActionButton v-if="snap.status === 'won'" :filter-art="false" :gold="true" data-testid="btn-forge-minigame-claim" @click="handleClaim">
-            {{ tr('homestead.craftMinigames.forge.claimBtn') }}
-          </WuxiaActionButton>
-          <WuxiaActionButton v-else :filter-art="false" :gold="false" data-testid="btn-forge-minigame-close" @click="handleCancel">
-            {{ tr('common.close') }}
-          </WuxiaActionButton>
-        </div>
-
-        <CraftPrepOverlay
-          v-if="isSessionActive && phase !== 'playing'"
-          :phase="phase"
-          :title="`${tr('homestead.craftMinigames.forge.modalTitle')} (${slotLabel} - ${realmLabel})`"
-          :instructions="tr('homestead.craftMinigames.forge.instructions')"
-          :start-btn-label="tr('homestead.craftMinigames.prep.startBtn')"
-          :ready-badge="tr('homestead.craftMinigames.prep.readyBadge')"
-          :ready-hint="tr('homestead.craftMinigames.prep.readyHint')"
-          :countdown-number="countdownNumber"
-          @start="startCraft"
-        />
       </div>
-    </WuxiaPanel>
-  </div>
+      <CraftPrepOverlay v-if="isSessionActive && phase !== 'playing'" :phase="phase" :title="`${tr('homestead.craftMinigames.forge.modalTitle')} (${slotLabel} - ${realmLabel})`" :instructions="tr('homestead.craftMinigames.forge.instructions')" :start-btn-label="tr('homestead.craftMinigames.prep.startBtn')" :ready-badge="tr('homestead.craftMinigames.prep.readyBadge')" :ready-hint="tr('homestead.craftMinigames.prep.readyHint')" :countdown-number="countdownNumber" @start="startCraft" />
+    </div>
+
+    <template #footer>
+      <div v-if="isPlayingPhase" class="cfm-foot-live">
+        <span class="cfm-foot-hint">{{ tr('homestead.craftMinigames.forge.instructions') }}</span>
+        <WuxiaActionButton :filter-art="false" :gold="true" data-testid="btn-forge-minigame-action" @click="handleAction">
+          {{ snap.phase === 'hammering' ? tr('homestead.craftMinigames.forge.strikeBtn') : tr('homestead.craftMinigames.forge.quenchBtn') }}
+        </WuxiaActionButton>
+      </div>
+      <div v-else-if="isFinished" class="cfm-result" data-testid="forge-minigame-result">
+        <div class="cfm-result-copy">
+          <strong>{{ snap.status === 'won' ? tr('homestead.craftMinigames.wonTitle') : tr('homestead.craftMinigames.lostTitle') }}</strong>
+          <span>{{ snap.status === 'won' ? tr('homestead.craftMinigames.wonDesc', { grade: tr(`homestead.minigame.grades.${snap.estimatedGrade}`) }) : tr('homestead.craftMinigames.zeroLossNote') }}</span>
+        </div>
+        <WuxiaActionButton v-if="snap.status === 'won'" :filter-art="false" :gold="true" data-testid="btn-forge-minigame-claim" @click="handleClaim">{{ tr('homestead.craftMinigames.forge.claimBtn') }}</WuxiaActionButton>
+        <WuxiaActionButton v-else :filter-art="false" :gold="false" data-testid="btn-forge-minigame-close" @click="handleCancel">{{ tr('common.close') }}</WuxiaActionButton>
+      </div>
+      <span v-else class="cfm-foot-hint">{{ tr('homestead.craftMinigames.prep.readyHint') }}</span>
+    </template>
+  </WuxiaMinigameShell>
 </template>
 
 <style scoped>
-.cfm-backdrop { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; background: rgba(10, 8, 6, 0.82); pointer-events: auto; }
-.cfm-panel { width: min(760px, 92%); max-height: 86%; display: flex; flex-direction: column; }
-.cfm-panel.wx-panel :deep(.wx-panel__head) { min-height: 40px; align-items: center; padding-bottom: 8px; margin-bottom: 6px; }
-.cfm-panel.wx-panel :deep(.wx-panel__line) { bottom: 0; }
-.cfm-panel .cfm-head .wx-panel__title.cfm-title { margin: 0; font-size: 23px; line-height: 28px; }
+.cfm-title { margin: 0; font-family: var(--pc-font-title, 'UTM OngDoGia', 'PC Paper Serif', var(--hk-font-display)); font-weight: 400; font-size: 28px; line-height: 1.1; color: #302519; }
 .cfm-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.cfm-chip { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(139, 104, 52, 0.52); background: rgba(235, 222, 192, 0.85); color: #463218; }
-.cfm-body { position: relative; flex: 1 1 auto; min-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
-.cfm-metrics { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 12px; font-weight: 700; color: #463218; padding: 6px 10px; border-radius: 6px; background: rgba(235, 224, 199, 0.75); }
-.cfm-hint { margin: 0; font-size: 11.5px; color: #5b4324; }
-.cfm-track { position: relative; height: 28px; border-radius: 999px; background: linear-gradient(90deg, #3c2a1d, #4f3523); border: 1.5px solid #8b6834; overflow: hidden; }
-.cfm-zone-red { position: absolute; left: 28%; width: 44%; top: 0; bottom: 0; background: rgba(212, 86, 46, 0.45); }
-.cfm-zone-gold { position: absolute; left: 40%; width: 20%; top: 0; bottom: 0; background: rgba(238, 196, 78, 0.72); border-inline: 1px solid #fff3b8; }
+.cfm-chip { font-size: 11.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px; border: 1px solid rgba(139, 104, 52, 0.55); background: rgba(235, 222, 192, 0.9); color: #463218; }
+.cfm-chip.is-grade { background: linear-gradient(180deg, #f3dc97, #d6a84a); color: #362208; border-color: #9c7224; }
+.cfm-body { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 8px; }
+.cfm-metrics { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 12.5px; font-weight: 700; color: #3d2c17; padding: 6px 12px; border-radius: 6px; background: rgba(232, 220, 194, 0.82); border: 1px solid rgba(139, 104, 52, 0.38); font-variant-numeric: tabular-nums; }
+.cfm-pill { padding: 3px 10px; border-radius: 5px; background: rgba(255, 250, 236, 0.78); border: 1px solid rgba(139, 104, 52, 0.28); }
+.cfm-chamber { position: relative; flex: 1 1 0; min-height: 0; border-radius: 8px; overflow: hidden; background: radial-gradient(circle at 50% 56%, #332015 0%, #1a120e 65%, #0d0a09 100%); border: 2px solid #96743c; box-shadow: inset 0 0 0 1px rgba(242, 212, 138, 0.28), inset 0 0 38px rgba(0, 0, 0, 0.68); display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 16px 28px 18px; box-sizing: border-box; }
+.cfm-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
+.cfm-hint { position: relative; z-index: 4; margin: 0; padding: 5px 16px; border-radius: 999px; background: rgba(24, 18, 13, 0.9); border: 1px solid rgba(206, 168, 92, 0.48); font-size: 12.5px; color: #efe0bd; text-align: center; }
+.cfm-anvil-svg { position: relative; z-index: 2; width: min(650px, 88%); height: auto; max-height: 232px; pointer-events: none; }
+.cfm-track { position: relative; z-index: 4; width: min(768px, 92%); height: 38px; border-radius: 999px; background: linear-gradient(90deg, #2b1d14, #3f2a1b); border: 2px solid #b58d46; overflow: hidden; box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.55); }
+.cfm-zone-red { position: absolute; left: 28%; width: 44%; top: 0; bottom: 0; background: rgba(212, 86, 46, 0.48); }
+.cfm-zone-gold { position: absolute; left: 40%; width: 20%; top: 0; bottom: 0; background: rgba(238, 196, 78, 0.8); border-inline: 1.5px solid #fff3b8; }
 .cfm-cursor-track { position: absolute; inset: 0; pointer-events: none; will-change: transform; }
-.cfm-cursor { position: absolute; top: 2px; bottom: 2px; left: -3px; width: 6px; border-radius: 3px; background: #fffaf0; box-shadow: 0 0 8px #ffffff; }
-.cfm-strikes { display: flex; flex-wrap: wrap; gap: 6px; min-height: 24px; }
-.cfm-badge { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: rgba(226, 212, 180, 0.75); color: #3d2e1b; }
-.cfm-badge.is-gold { background: rgba(236, 188, 66, 0.3); color: #6c4608; }
-.cfm-badge.is-red { background: rgba(206, 92, 46, 0.22); color: #7a2d12; }
-.cfm-cta-row { display: flex; justify-content: center; }
-.cfm-result { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 6px; border: 1px solid rgba(139, 104, 52, 0.5); background: rgba(242, 233, 211, 0.9); }
-.cfm-result-copy { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: #3d2c19; }
+.cfm-cursor { position: absolute; top: 2px; bottom: 2px; left: -4px; width: 8px; border-radius: 4px; background: #fffaf0; box-shadow: 0 0 10px #ffffff; }
+.cfm-strikes { position: relative; z-index: 4; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; min-height: 26px; }
+.cfm-badge { font-size: 11.5px; font-weight: 700; padding: 3px 11px; border-radius: 5px; background: rgba(236, 224, 196, 0.9); color: #3d2e1b; }
+.cfm-badge.is-gold { background: rgba(248, 212, 112, 0.96); color: #4d2e04; }
+.cfm-badge.is-red { background: rgba(232, 152, 124, 0.94); color: #5c1908; }
+.cfm-foot-live, .cfm-result { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cfm-foot-hint { font-size: 12px; font-weight: 600; color: #4e3920; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cfm-result-copy { display: flex; align-items: baseline; gap: 10px; min-width: 0; font-size: 12.5px; color: #3d2c19; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>

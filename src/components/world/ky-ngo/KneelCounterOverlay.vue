@@ -7,7 +7,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import WuxiaActionButton from '@/components/common/WuxiaActionButton.vue'
-import WuxiaButton from '@/components/common/WuxiaButton.vue'
+import InkNineSlice from '@/components/common/InkNineSlice.vue'
 
 const DEFAULT_KNEEL_TARGET_COUNT = 100
 const DEFAULT_KNEEL_CADENCE_MS = 350
@@ -134,6 +134,7 @@ onBeforeUnmount(() => {
     data-testid="kneel-counter-overlay"
   >
     <div class="kneel-ritual-bar" :class="{ 'is-pulsing': pulseActive }">
+      <InkNineSlice chrome-id="frame-m-modal" layer="frame" :thickness="16" />
       <div class="kneel-ritual-top">
         <div class="kneel-ritual-heading">
           <span class="kneel-ritual-badge">{{ tr('kyNgo.worldBadge') }}</span>
@@ -161,15 +162,7 @@ onBeforeUnmount(() => {
         >
           {{ tr('kyNgo.kneel100.bowBtn') }}
         </WuxiaActionButton>
-        <WuxiaButton
-          variant="secondary"
-          size="sm"
-          :disabled="clampedCount >= targetCount"
-          data-testid="btn-kneel-abort"
-          @click="triggerAbort"
-        >
-          {{ tr('kyNgo.kneel100.abortBtn') }}
-        </WuxiaButton>
+        <WuxiaActionButton :filter-art="false" :gold="false" :disabled="clampedCount >= targetCount" data-testid="btn-kneel-abort" @click="triggerAbort">{{ tr('kyNgo.kneel100.abortBtn') }}</WuxiaActionButton>
       </div>
     </div>
   </aside>
@@ -185,17 +178,17 @@ onBeforeUnmount(() => {
   pointer-events: none;
   display: flex;
   justify-content: center;
-  padding: 0 18px;
+  padding: 0 24px;
 }
 
 .kneel-ritual-bar {
   pointer-events: auto;
-  width: min(560px, calc(100vw - 32px));
+  position: relative; isolation: isolate; overflow: hidden; width: min(588px, calc(100% - 32px));
   padding: 13px 18px 14px;
-  border-radius: 12px;
-  background: linear-gradient(175deg, rgba(16, 30, 27, 0.94) 0%, rgba(11, 20, 18, 0.96) 100%);
-  border: 2px solid #c29b50;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.68), inset 0 0 0 1px rgba(126, 224, 196, 0.22);
+  border-radius: 5px;
+  background: radial-gradient(ellipse 68% 40% at 50% 0%, rgba(164, 118, 42, 0.18), transparent 72%), linear-gradient(180deg, rgba(18, 23, 27, 0.96) 0%, rgba(9, 12, 15, 0.98) 100%);
+  border: 1.5px solid #cf9e42;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.72), inset 0 0 0 1px rgba(215, 158, 52, 0.36);
   color: #eee5d0;
   font-family: var(--hk-font-ui);
   display: flex;
@@ -206,7 +199,7 @@ onBeforeUnmount(() => {
 
 .kneel-ritual-bar.is-pulsing {
   border-color: #f4d27c;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.7), 0 0 22px rgba(126, 228, 198, 0.32);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.74), 0 0 22px rgba(126, 228, 198, 0.34);
 }
 
 .kneel-ritual-top {
@@ -219,11 +212,11 @@ onBeforeUnmount(() => {
 .kneel-ritual-heading {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
 .kneel-ritual-badge {
-  padding: 2px 8px;
+  padding: 2px 9px;
   border-radius: 999px;
   background: rgba(74, 152, 130, 0.22);
   border: 1px solid rgba(126, 224, 196, 0.45);
@@ -233,9 +226,11 @@ onBeforeUnmount(() => {
 }
 
 .kneel-ritual-title {
-  font-size: 15.5px;
-  font-weight: 800;
-  color: #f6e1ad;
+  font-family: var(--pc-font-title, 'UTM OngDoGia', 'PC Paper Serif', var(--hk-font-display));
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1.1;
+  color: #f6df9e;
 }
 
 .kneel-ritual-counter {

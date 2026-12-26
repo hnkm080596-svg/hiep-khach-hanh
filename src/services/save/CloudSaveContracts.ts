@@ -3,6 +3,7 @@
 import type { SaveEnvelopeV1 } from '@/core/foundation/saveContracts'
 
 export interface CloudSaveCheckpointInput {
+  readonly ownerUid?: string
   readonly envelope: SaveEnvelopeV1
   readonly expectedRevision?: number
   readonly idempotencyKey?: string

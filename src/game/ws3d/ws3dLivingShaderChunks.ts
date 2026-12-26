@@ -307,12 +307,16 @@ if (uEnableFourSeasons > 0.5) {
 export function buildLivingSurfaceMapChunk(options: {
   readonly isFoliage: boolean
   readonly hasFade: boolean
+  readonly hasTreeHide?: boolean
   readonly includePuddleRipples?: boolean
   readonly hasSnowResistance?: boolean
 }): string {
   const includeRipples = options.includePuddleRipples ?? true
   const fadeLine = options.hasFade
     ? 'if (uFadeAlpha < 0.995) { float wsThreshold = (wsBayer4x4(gl_FragCoord.xy) + 0.5) / 16.0; if (uFadeAlpha <= wsThreshold) discard; }'
+    : ''
+  const treeHideLine = options.hasTreeHide
+    ? 'if (vWsTreeFade < 0.995) { float wsTreeThr = (wsBayer4x4(gl_FragCoord.xy) + 0.5) / 16.0; if (vWsTreeFade <= wsTreeThr) discard; }'
     : ''
   const foliageTintLine = options.isFoliage ? FOLIAGE_FOUR_SEASON_GLSL : 'float wsLeafMask = 0.0;'
   const resistanceDecl = options.hasSnowResistance ? '' : 'float wsSnowResistance = 0.0;'
@@ -393,6 +397,7 @@ export function buildLivingSurfaceMapChunk(options: {
 }`
   return /* glsl */ `
 ${fadeLine}
+${treeHideLine}
 ${foliageTintLine}
 ${resistanceDecl}
   if (uAlbedoLift > 1.005) {

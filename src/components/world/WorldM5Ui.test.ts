@@ -154,7 +154,7 @@ describe('M5 JiangHu Chronicle UI, Titles, Gacha Swap, Wave 2 HUD & M4 UI Polish
     expect(mounted.host.querySelector('[data-testid="badge-consignment-slot-bonus"]')).toBeNull()
     expect(mounted.host.querySelector('[data-testid="achievements-summary-line"]')).toBeNull()
     expect(mounted.host.querySelectorAll('[data-testid^="achievement-card-"]')).toHaveLength(9)
-    expect(mounted.host.querySelector('[data-testid="ach-page-label"]')?.textContent?.trim()).toBe('1/2')
+    expect(mounted.host.querySelector('[data-testid="ach-page-label"]')?.textContent?.trim()).toBe('1/3')
     const insightBeforeAch = liveCoord.getDetachedSlices().player.insightCurrent
     ;(mounted.host.querySelector('[data-testid="btn-achievement-claim-ach_relay_pioneer"]') as HTMLButtonElement).click()
     await nextTick()

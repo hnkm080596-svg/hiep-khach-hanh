@@ -282,7 +282,7 @@ void main() {
 }
 `
 
-export function createVoDangSeal3dMaterial(side: THREE.Side, passSideVal: number, isGhost: boolean): THREE.ShaderMaterial {
+function createVoDangSeal3dMaterial(side: THREE.Side, passSideVal: number, isGhost: boolean): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
       uTime: { value: 0 },

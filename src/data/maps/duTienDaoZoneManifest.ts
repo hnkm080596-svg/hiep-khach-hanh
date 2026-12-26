@@ -52,6 +52,7 @@ export const DU_TIEN_DAO_ZONE_DEF: WorldZoneDef = {
     { spotId: 'art_tuu_nghe', kind: 'luc_nghe', position: { x: 2871, y: 960 }, interactRadiusPx: 100 },
     { spotId: 'drill_nhan_nhi_cong', kind: 'duong_thanh', position: { x: 3105, y: 960 }, interactRadiusPx: 100 },
     { spotId: 'art_cong_tuong', kind: 'luc_nghe', position: { x: 2555, y: 1443 }, interactRadiusPx: 100 },
+    { spotId: 'art_canh_nong', kind: 'luc_nghe', position: { x: 2825, y: 1439 }, interactRadiusPx: 100 },
   ],
 }
 

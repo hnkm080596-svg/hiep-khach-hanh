@@ -2,6 +2,7 @@
 // telemetry to compact WorldActorVisualState heartMethodAura visuals.
 
 import type { HeartMethodAuraVisualState } from '../contracts/worldRuntime'
+import { XINFA_DAO_MASTERY_LEVEL } from '../xinfa/XinfaContracts'
 import {
   MAX_BAN_NHUOC_STACKS,
   MAX_HUYEN_AM_STACKS,
@@ -9,6 +10,9 @@ import {
   MAX_THIEN_DINH_STACKS,
   MAX_VAN_DOC_STACKS,
 } from './XinfaPassiveRuntimeTypesV34'
+
+/** Heart Method body aura unlocks exclusively when the equipped Main Heart Method reaches Dao (Root Lv 5). */
+export const HEART_METHOD_AURA_MIN_ROOT_LEVEL = XINFA_DAO_MASTERY_LEVEL
 
 export interface XinfaAuraTelemetrySignals {
   readonly reactivePulseSeq: number
@@ -31,6 +35,7 @@ export interface XinfaAuraTelemetrySignals {
 
 export interface HeartMethodRuntimeAuraInput extends XinfaAuraTelemetrySignals {
   readonly mainScrollId: string | null | undefined
+  readonly mainScrollRootLevel?: number | null | undefined
   readonly playerHpRatio: number
   readonly playerMpRatio: number
   readonly playerWardRatio: number
@@ -168,10 +173,22 @@ export function resolveCanonicalHeartMethodScrollId(scrollId: string | null | un
   return HEART_METHOD_TIERS_V34[canonical] ? canonical : null
 }
 
-/** Evaluates decoupled visual aura state for the currently equipped Main Heart Method. */
+/** Returns true only when the equipped Main Heart Method has reached pinnacle Dao mastery (Root Lv 5). */
+export function isHeartMethodAuraDaoUnlocked(
+  mainScrollRootLevel: number | null | undefined,
+): boolean {
+  return (
+    typeof mainScrollRootLevel === 'number' &&
+    Number.isFinite(mainScrollRootLevel) &&
+    Math.trunc(mainScrollRootLevel) >= HEART_METHOD_AURA_MIN_ROOT_LEVEL
+  )
+}
+
+/** Evaluates decoupled visual aura state for the currently equipped Main Heart Method (Dao mastery Lv 5+ only). */
 export function evaluateHeartMethodAuraVisualState(
   input: HeartMethodRuntimeAuraInput,
 ): HeartMethodAuraVisualState | null {
+  if (!isHeartMethodAuraDaoUnlocked(input.mainScrollRootLevel)) return null
   const scrollId = resolveCanonicalHeartMethodScrollId(input.mainScrollId)
   if (!scrollId) return null
   const tier = HEART_METHOD_TIERS_V34[scrollId]
@@ -203,12 +220,14 @@ export function buildRuntimeHeartMethodAuraState(
   vitals: HeartMethodEntityVitalsLike | null | undefined,
   inCombat: boolean,
   isResting: boolean,
+  mainScrollRootLevel?: number | null | undefined,
 ): HeartMethodAuraVisualState | null {
   const maxHp = Math.max(1, vitals?.maxHp ?? 1)
   const wardTotal = vitals ? vitals.currentWard + (vitals.externalWard?.amount ?? 0) : 0
   return evaluateHeartMethodAuraVisualState({
     ...signals,
     mainScrollId,
+    mainScrollRootLevel,
     playerHpRatio: vitals ? vitals.currentHp / maxHp : 1,
     playerMpRatio: vitals && vitals.maxMp > 0 ? vitals.currentMp / vitals.maxMp : 1,
     playerWardRatio: vitals ? wardTotal / maxHp : 0,

@@ -26,6 +26,7 @@ type IslandStationHelpGroup =
   | 'brewing'
   | 'fishing'
   | 'mining'
+  | 'farming'
   | 'cam_dai'
   | 'ky_ban'
   | 'drill'
@@ -40,6 +41,7 @@ const STATION_SPOT_GROUP_MAP: Readonly<Record<string, IslandStationHelpGroup>> =
   art_tuu_nghe: 'brewing',
   art_cau_ca: 'fishing',
   art_khai_khoang: 'mining',
+  art_canh_nong: 'farming',
   art_cam_nghe: 'cam_dai',
   art_cam_ky_tra: 'cam_dai',
   art_ky_nghe: 'ky_ban',

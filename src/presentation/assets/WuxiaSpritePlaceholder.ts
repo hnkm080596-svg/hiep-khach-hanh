@@ -67,7 +67,7 @@ export function applyTextureFilter(
   tex?.setFilter?.(filterMode === 'LINEAR' ? PHASER_LINEAR_FILTER : PHASER_NEAREST_FILTER)
 }
 
-export function applyNearestFilter(tex: SpriteTextureLike | null | undefined): void {
+function applyNearestFilter(tex: SpriteTextureLike | null | undefined): void {
   applyTextureFilter(tex, 'NEAREST')
 }
 

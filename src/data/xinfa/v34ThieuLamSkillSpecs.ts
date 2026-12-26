@@ -12,12 +12,13 @@ const GOLD_STAFF_VFX = (presetId: string, hex = '#e2a84b') =>
 export const V34_THIEU_LAM_SKILL_SPECS: readonly V34MartialSkillSpec[] = [
   {
     skillId: 'tl_phuc_ma_dao',
+    audioId: 'sfx_saber_qi_wave',
     elementOverride: 'physical', combatDamageType: 'physical', damageComponents: [{ kind: 'physical', ratio: 1 }],
     engageRangePx: 210,
     stages: [
       makeStage({
         stageId: 'tl_pmd_1', animClipOverride: 'attack_nm_tu_bi_1', targetingMode: 'projectile', stageCadenceSec: 0.86,
-        defaultAoeRadiusPx: 72, armorPierceFraction: 0.1, worldScale: 0.96,
+        defaultAoeRadiusPx: 72, armorPierceFraction: 0.1, worldScale: 0.96, audioPitch: 0.96,
         projectileSpec: { speedPxPerSec: 540, radiusPx: 20, maxRangePx: 240, pierceCount: 1, spreadCount: 1, spreadAngleDeg: 0, stopsAtObstacle: false },
         onHitBurstKind: 'nm_bat_phuong_wave_hit',
         onHitVfx3d: makeVfx3d({ presetId: 'nm_bat_phuong_wave_hit', meshKind: 'shockwave_ring', textureSlot: 'tex_hoa_fire_burst', elementPalette: 'metal', lightColorHex: '#f6c34d', hdrIntensity: 1.02, lightRadiusM: 3.2, hitstopMs: 14, cameraShakePx: 1.8 }),
@@ -25,7 +26,7 @@ export const V34_THIEU_LAM_SKILL_SPECS: readonly V34MartialSkillSpec[] = [
       }),
       makeStage({
         stageId: 'tl_pmd_2', animClipOverride: 'attack_nm_tu_bi_2', targetingMode: 'projectile', stageCadenceSec: 0.86,
-        defaultAoeRadiusPx: 72, armorPierceFraction: 0.1, worldScale: 0.96,
+        defaultAoeRadiusPx: 72, armorPierceFraction: 0.1, worldScale: 0.96, audioPitch: 1.01,
         projectileSpec: { speedPxPerSec: 540, radiusPx: 20, maxRangePx: 240, pierceCount: 1, spreadCount: 1, spreadAngleDeg: 0, stopsAtObstacle: false },
         onHitBurstKind: 'nm_bat_phuong_wave_hit',
         onHitVfx3d: makeVfx3d({ presetId: 'nm_bat_phuong_wave_hit', meshKind: 'shockwave_ring', textureSlot: 'tex_hoa_fire_burst', elementPalette: 'metal', lightColorHex: '#f6c34d', hdrIntensity: 1.02, lightRadiusM: 3.2, hitstopMs: 14, cameraShakePx: 1.8 }),
@@ -33,7 +34,7 @@ export const V34_THIEU_LAM_SKILL_SPECS: readonly V34MartialSkillSpec[] = [
       }),
       makeStage({
         stageId: 'tl_pmd_3', animClipOverride: 'attack_nm_tu_bi_3', targetingMode: 'projectile', stageCadenceSec: 0.86,
-        defaultAoeRadiusPx: 72, armorPierceFraction: 0.1, worldScale: 1.0,
+        defaultAoeRadiusPx: 72, armorPierceFraction: 0.1, worldScale: 1.0, audioPitch: 1.07,
         projectileSpec: { speedPxPerSec: 560, radiusPx: 22, maxRangePx: 250, pierceCount: 1, spreadCount: 1, spreadAngleDeg: 0, stopsAtObstacle: false },
         onHitBurstKind: 'nm_bat_phuong_wave_hit',
         onHitVfx3d: makeVfx3d({ presetId: 'nm_bat_phuong_wave_hit', meshKind: 'shockwave_ring', textureSlot: 'tex_hoa_fire_burst', elementPalette: 'metal', lightColorHex: '#ffcf5c', hdrIntensity: 1.05, lightRadiusM: 3.4, hitstopMs: 16, cameraShakePx: 2.0 }),
@@ -44,6 +45,7 @@ export const V34_THIEU_LAM_SKILL_SPECS: readonly V34MartialSkillSpec[] = [
   },
   {
     skillId: 'tl_thien_truc_tuyet_dao',
+    audioId: 'sfx_saber_fire_wave',
     elementOverride: 'fire', combatDamageType: 'physical',
     damageComponents: [{ kind: 'physical', ratio: 0.65 }, { kind: 'element', element: 'fire', ratio: 0.35 }],
     engageRangePx: 230,
@@ -58,6 +60,7 @@ export const V34_THIEU_LAM_SKILL_SPECS: readonly V34MartialSkillSpec[] = [
         repeatHitSpec: {
           hitCount: 3, suppressInitialStageHit: false, firstPulseDelaySec: 0.16, intervalSec: 0.16, initialHitUseStageSpec: true,
           perHitPowerRatio: 0.33, perHitPowerRatios: [0.34, 0.33, 0.33], perHitBreakDamage: 6, applySealOnExtraHits: false,
+          perHitAudioId: 'sfx_saber_fire_wave', perHitAudioPitches: [0.95, 1.02, 1.09],
           perHitBurstKind: 'nm_bat_phuong_wave',
           perHitVfx3d: makeVfx3d({ presetId: 'nm_bat_phuong_wave', meshKind: 'projectile_bolt', customMeshId: 'saber_wave_crescent', textureSlot: 'tex_nm_fire_blade_aura', elementPalette: 'fire', lightColorHex: '#ffba42', hdrIntensity: 1.05 }),
         },
@@ -67,6 +70,7 @@ export const V34_THIEU_LAM_SKILL_SPECS: readonly V34MartialSkillSpec[] = [
   },
   {
     skillId: 'tl_tam_gioi_quy_thien',
+    audioId: 'sfx_saber_fire_slam',
     elementOverride: 'fire', combatDamageType: 'physical',
     damageComponents: [{ kind: 'physical', ratio: 0.55 }, { kind: 'element', element: 'fire', ratio: 0.45 }],
     engageRangePx: 230,
@@ -74,9 +78,11 @@ export const V34_THIEU_LAM_SKILL_SPECS: readonly V34MartialSkillSpec[] = [
       makeStage({
         stageId: 'tl_tgqt_1', animClipOverride: 'skill_nm_khai_thien', targetingMode: 'ground_target',
         stageCadenceSec: 1.04, defaultAoeRadiusPx: 108, forwardGroundOffsetPx: 112, stagePowerRatio: 1.0, armorPierceFraction: 0.18, breakDamage: 24, worldScale: 1.0,
+        windupAudioId: 'sfx_windup_fire_blade',
         repeatHitSpec: {
           hitCount: 1, suppressInitialStageHit: true, firstPulseDelaySec: 0.32, intervalSec: 0.1,
           perHitPowerRatio: 1.0, perHitBreakDamage: 24, applySealOnExtraHits: true, lockImpactPoint: true,
+          perHitAudioId: 'sfx_saber_fire_slam',
           perHitBurstKind: 'tl_tam_gioi_luc_dao_burst',
           perHitVfx3d: makeVfx3d({ presetId: 'tl_tam_gioi_luc_dao_burst', meshKind: 'shockwave_ring', textureSlot: 'tex_hoa_fire_burst', secondaryTextureSlot: 'tex_nm_buddha_script_ring', elementPalette: 'fire', lightColorHex: '#ff7d24', accentColorHex: '#ffd15c', hdrIntensity: 1.12, lightRadiusM: 4.4, hitstopMs: 24, cameraShakePx: 3.5, groundConform: true }),
         },
@@ -92,6 +98,7 @@ export const V34_THIEU_LAM_SKILL_SPECS: readonly V34MartialSkillSpec[] = [
   },
   {
     skillId: 'la_han_phuc_ho_quyen',
+    audioId: 'sfx_fist_arhat_punch',
     elementOverride: 'physical', combatDamageType: 'physical', damageComponents: [{ kind: 'physical', ratio: 1 }],
     engageRangePx: 108, meleeContactStandoffM: 2.08,
     stages: [
@@ -110,6 +117,7 @@ export const V34_THIEU_LAM_SKILL_SPECS: readonly V34MartialSkillSpec[] = [
   },
   {
     skillId: 'dai_luc_kim_cang_chuong',
+    audioId: 'sfx_palm_vajra_blast',
     elementOverride: 'physical', combatDamageType: 'physical', damageComponents: [{ kind: 'physical', ratio: 1 }],
     engageRangePx: 145, meleeContactStandoffM: 2.08,
     stages: [
@@ -127,6 +135,7 @@ export const V34_THIEU_LAM_SKILL_SPECS: readonly V34MartialSkillSpec[] = [
   },
   {
     skillId: 'thieu_lam_ban_nhuoc_chuong',
+    audioId: 'sfx_palm_sky_drop',
     elementOverride: 'fire', combatDamageType: 'elemental', damageComponents: [{ kind: 'element', element: 'fire', ratio: 1 }],
     engageRangePx: 184,
     stages: [
@@ -134,6 +143,7 @@ export const V34_THIEU_LAM_SKILL_SPECS: readonly V34MartialSkillSpec[] = [
         stageId: 'tl_bnc_sky_palm', animClipOverride: 'skill_tl_nhu_lai_palm_1to1', targetingMode: 'ground_target',
         stageCadenceSec: 1.08, defaultAoeRadiusPx: 76, forwardGroundOffsetPx: 112, armorPierceFraction: 0.2, breakDamage: 24,
         singleTargetBonusDamageFraction: 0.2, animFrames: 24, contactFrame: 8, worldScale: 0.98,
+        windupAudioId: 'sfx_windup_buddha_seal',
         sectGaugeBarrageSpec: {
           requiredGaugeNameKey: 'sects.thieu_lam.gauge_phat_phap',
           baseCount: 2, pointsPerExtra: 18, maxCount: 7, totalDurationSec: 0.9, firstDropDelaySec: 0.14,
@@ -146,6 +156,7 @@ export const V34_THIEU_LAM_SKILL_SPECS: readonly V34MartialSkillSpec[] = [
           overlapDamageCurve: [1.0, 0.65, 0.45, 0.35, 0.28, 0.22, 0.18],
           palmBurstKind: 'tl_ban_nhuoc_sky_palm_drop',
           palmVfx3d: makeVfx3d({ presetId: 'tl_ban_nhuoc_sky_palm_drop', meshKind: 'shockwave_ring', customMeshId: 'buddha_palm_sky', textureSlot: 'tex_kim_decal_seal', elementPalette: 'fire', lightColorHex: '#ffd76a', hdrIntensity: 1.08, lightRadiusM: 4.2, groundConform: true }),
+          palmAudioId: 'sfx_palm_sky_drop',
           finalPalmBurstKind: 'tl_ban_nhuoc_3rd_sky_palm',
           finalPalmVfx3d: makeVfx3d({ presetId: 'tl_ban_nhuoc_3rd_sky_palm', meshKind: 'shockwave_ring', customMeshId: 'buddha_palm_sky', textureSlot: 'tex_kim_decal_seal', secondaryTextureSlot: 'tex_tho_ground_crater', elementPalette: 'fire', lightColorHex: '#ffd76a', accentColorHex: '#f5b041', hdrIntensity: 1.15, lightRadiusM: 4.8, hitstopMs: 36, cameraShakePx: 5.0, groundConform: true }),
           finalPalmAudioId: 'sfx_climax_buddha_palm',
@@ -156,6 +167,7 @@ export const V34_THIEU_LAM_SKILL_SPECS: readonly V34MartialSkillSpec[] = [
   },
   {
     skillId: 'vi_da_tao_duong',
+    audioId: 'sfx_staff_ground_smash',
     elementOverride: 'physical', combatDamageType: 'physical', damageComponents: [{ kind: 'physical', ratio: 1 }],
     engageRangePx: 145, meleeContactStandoffM: 2.08,
     stages: [
@@ -169,15 +181,19 @@ export const V34_THIEU_LAM_SKILL_SPECS: readonly V34MartialSkillSpec[] = [
   },
   {
     skillId: 'phong_ma_toan_truong',
+    audioId: 'sfx_staff_rapid_slam',
     elementOverride: 'physical', combatDamageType: 'physical', damageComponents: [{ kind: 'physical', ratio: 1 }],
     engageRangePx: 145, meleeContactStandoffM: 2.08,
     stages: [
       makeStage({
         stageId: 'tl_pmtt_1', animClipOverride: 'skill_vd_hoanh_tao', targetingMode: 'ground_target',
         stageCadenceSec: 0.96, defaultAoeRadiusPx: 94, forwardGroundOffsetPx: 92, armorPierceFraction: 0.14, breakDamage: 18, worldScale: 0.96,
+        windupAudioId: 'sfx_staff_spin_tick',
         repeatHitSpec: {
           hitCount: 3, suppressInitialStageHit: true, firstPulseDelaySec: 0.28, intervalSec: 0.1,
           perHitPowerRatio: 0.34, perHitBreakDamage: 8, applySealOnExtraHits: false, lockImpactPoint: true,
+          perHitAudioIds: ['sfx_staff_rapid_slam', 'sfx_staff_rapid_slam', 'sfx_staff_ground_smash'],
+          perHitAudioPitches: [0.98, 1.04, 0.94],
           perHitBurstKind: 'tl_phong_ma_staff_slam_hit',
           perHitVfx3d: makeVfx3d({ presetId: 'tl_phong_ma_staff_slam_hit', meshKind: 'shockwave_ring', textureSlot: 'tex_vd_cyclone_flow', elementPalette: 'metal', lightColorHex: '#f0bd5e', hdrIntensity: 1.0, lightRadiusM: 3.6, groundConform: true }),
         },
@@ -188,6 +204,7 @@ export const V34_THIEU_LAM_SKILL_SPECS: readonly V34MartialSkillSpec[] = [
   },
   {
     skillId: 'thieu_lam_phuc_ma_thap_bat_con',
+    audioId: 'sfx_climax_phuc_ma_con',
     elementOverride: 'physical', combatDamageType: 'physical', damageComponents: [{ kind: 'physical', ratio: 1 }],
     engageRangePx: 108, meleeContactStandoffM: 2.08,
     stages: [
@@ -202,6 +219,7 @@ export const V34_THIEU_LAM_SKILL_SPECS: readonly V34MartialSkillSpec[] = [
           spinVfxPresetId: 'tl_phuc_ma_18_spin',
           continuousUntilStopped: true, mpDrainMaxMpFractionPerSec: 0.04, stopWhenOutOfCombat: true,
           minChannelSec: 0.5, deflectProjectiles: true, deflectRadiusPx: 112, scaleTickRateByAttackSpeed: true,
+          tickAudioId: 'sfx_staff_spin_tick',
         },
         vfx3d: makeVfx3d({ presetId: 'tl_phuc_ma_18_spin', meshKind: 'shockwave_ring', customMeshId: 'staff_spin_twist', textureSlot: 'tex_nm_buddha_script_ring', secondaryTextureSlot: 'tex_vd_spin_ribbon', elementPalette: 'metal', lightColorHex: '#ffcf5a', accentColorHex: '#f59e0b', hdrIntensity: 0.96, lightRadiusM: 4.0, hitstopMs: 20, cameraShakePx: 2.4, groundConform: false }),
       }),
@@ -209,6 +227,7 @@ export const V34_THIEU_LAM_SKILL_SPECS: readonly V34MartialSkillSpec[] = [
   },
   {
     skillId: 'tl_nhat_vi_do_giang',
+    audioId: 'sfx_qinggong_water_step',
     elementOverride: 'physical', combatDamageType: 'physical', damageComponents: [{ kind: 'physical', ratio: 1 }],
     engageRangePx: 168, cooldownSecOverride: 6.0, maxCharges: 1,
     stages: [

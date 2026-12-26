@@ -50,6 +50,7 @@ function makeNganCauTierStage(opts: {
     contactFrame: opts.contactFrame,
     vfxPeakFrame: opts.contactFrame,
     worldScale: Number((0.92 + opts.tierIndex * 0.05).toFixed(2)),
+    audioPitch: Number((1.1 - opts.tierIndex * 0.045).toFixed(3)),
     onHitBurstKind: 'vd_but_ngan_cau_hit',
     onHitVfx3d: NGAN_CAU_INK_HIT_VFX,
     vfx3d: makeVfx3d({
@@ -110,6 +111,7 @@ const YTDL_SEAL_SLAM_VFX = makeVfx3d({
 export const V34_VO_DANG_CALLIGRAPHY_SKILL_SPECS: readonly V34MartialSkillSpec[] = [
   {
     skillId: 'vd_huyen_hu_diem_huyet',
+    audioId: 'sfx_brush_ink_sweep',
     elementOverride: 'water',
     combatDamageType: 'elemental',
     damageComponents: [{ kind: 'element', element: 'water', ratio: 1 }],
@@ -129,6 +131,7 @@ export const V34_VO_DANG_CALLIGRAPHY_SKILL_SPECS: readonly V34MartialSkillSpec[]
         contactFrame: 5,
         vfxPeakFrame: 5,
         worldScale: 1.0,
+        audioPitch: 0.98,
         vfx3d: makeVfx3d({
           presetId: 'vd_but_huyen_hu_slash',
           meshKind: 'shockwave_ring',
@@ -156,6 +159,7 @@ export const V34_VO_DANG_CALLIGRAPHY_SKILL_SPECS: readonly V34MartialSkillSpec[]
         contactFrame: 5,
         vfxPeakFrame: 5,
         worldScale: 1.0,
+        audioPitch: 1.04,
         vfx3d: makeVfx3d({
           presetId: 'vd_but_huyen_hu_slash',
           meshKind: 'shockwave_ring',
@@ -179,6 +183,7 @@ export const V34_VO_DANG_CALLIGRAPHY_SKILL_SPECS: readonly V34MartialSkillSpec[]
   },
   {
     skillId: 'vd_ngan_cau_thiet_hoach',
+    audioId: 'sfx_brush_iron_stroke',
     elementOverride: 'fire',
     combatDamageType: 'elemental',
     damageComponents: [{ kind: 'element', element: 'fire', ratio: 1 }],
@@ -186,32 +191,32 @@ export const V34_VO_DANG_CALLIGRAPHY_SKILL_SPECS: readonly V34MartialSkillSpec[]
     // 6 deterministic calligraphy stages ordered by stroke count (2 -> 4 -> 8 -> 11 -> 15 -> 16 strokes).
     // Attack Speed unlocks higher-stroke characters; each character has a FIXED cast duration & scaling damage!
     stages: [
-      // Tier 0: Dao (2 strokes) — unlocked from base (AS >= 0.60), fixed 0.52s cast, 0.82x damage
+      // Tier 0: Dao (2 strokes) - unlocked from base (AS >= 0.60), fixed 0.52s cast, 0.82x damage
       makeNganCauTierStage({
         tierIndex: 0, stageId: 'vd_ncth_c0_dao', minAttackSpeed: 0.60, fixedCastSec: 0.52,
         animFrames: 13, contactFrame: 6, stagePowerRatio: 0.82, breakDamage: 8, aoeRadiusPx: 68, hitstopMs: 13, shakePx: 1.5,
       }),
-      // Tier 1: Thien (4 strokes) — unlocked at default AS >= 1.00, fixed 0.62s cast, 1.00x damage
+      // Tier 1: Thien (4 strokes) - unlocked at default AS >= 1.00, fixed 0.62s cast, 1.00x damage
       makeNganCauTierStage({
         tierIndex: 1, stageId: 'vd_ncth_c1_thien', minAttackSpeed: 1.00, fixedCastSec: 0.62,
         animFrames: 15, contactFrame: 8, stagePowerRatio: 1.00, breakDamage: 10, aoeRadiusPx: 72, hitstopMs: 15, shakePx: 1.8,
       }),
-      // Tier 2: Vo (8 strokes) — unlocked at AS >= 1.18, fixed 0.76s cast, 1.26x damage
+      // Tier 2: Vo (8 strokes) - unlocked at AS >= 1.18, fixed 0.76s cast, 1.26x damage
       makeNganCauTierStage({
         tierIndex: 2, stageId: 'vd_ncth_c2_vo', minAttackSpeed: 1.18, fixedCastSec: 0.76,
         animFrames: 18, contactFrame: 11, stagePowerRatio: 1.26, breakDamage: 13, aoeRadiusPx: 78, hitstopMs: 18, shakePx: 2.2,
       }),
-      // Tier 3: Do (11 strokes) — unlocked at AS >= 1.38, fixed 0.88s cast, 1.54x damage
+      // Tier 3: Do (11 strokes) - unlocked at AS >= 1.38, fixed 0.88s cast, 1.54x damage
       makeNganCauTierStage({
         tierIndex: 3, stageId: 'vd_ncth_c3_do', minAttackSpeed: 1.38, fixedCastSec: 0.88,
         animFrames: 21, contactFrame: 14, stagePowerRatio: 1.54, breakDamage: 17, aoeRadiusPx: 84, hitstopMs: 21, shakePx: 2.7,
       }),
-      // Tier 4: Phong (15 strokes) — unlocked at AS >= 1.62, fixed 1.00s cast, 1.78x damage
+      // Tier 4: Phong (15 strokes) - unlocked at AS >= 1.62, fixed 1.00s cast, 1.78x damage
       makeNganCauTierStage({
         tierIndex: 4, stageId: 'vd_ncth_c4_phong', minAttackSpeed: 1.62, fixedCastSec: 1.00,
         animFrames: 24, contactFrame: 17, stagePowerRatio: 1.78, breakDamage: 21, aoeRadiusPx: 90, hitstopMs: 24, shakePx: 3.2,
       }),
-      // Tier 5: Long (16 strokes) — unlocked at AS >= 1.85, fixed 1.12s cast, 2.00x damage
+      // Tier 5: Long (16 strokes) - unlocked at AS >= 1.85, fixed 1.12s cast, 2.00x damage
       makeNganCauTierStage({
         tierIndex: 5, stageId: 'vd_ncth_c5_long', minAttackSpeed: 1.85, fixedCastSec: 1.12,
         animFrames: 26, contactFrame: 19, stagePowerRatio: 2.00, breakDamage: 25, aoeRadiusPx: 98, hitstopMs: 27, shakePx: 3.8,
@@ -249,6 +254,7 @@ export const V34_VO_DANG_CALLIGRAPHY_SKILL_SPECS: readonly V34MartialSkillSpec[]
   },
   {
     skillId: 'vo_dang_y_thien_do_long_cong',
+    audioId: 'sfx_brush_glyph_drop',
     elementOverride: 'earth',
     combatDamageType: 'elemental',
     damageComponents: [{ kind: 'element', element: 'earth', ratio: 1 }],
@@ -280,6 +286,14 @@ export const V34_VO_DANG_CALLIGRAPHY_SKILL_SPECS: readonly V34MartialSkillSpec[]
           perHitPowerRatios: [0.15, 0.15, 0.15, 0.15, 0.40],
           perHitBreakDamage: 3,
           perHitBreakDamages: [3, 3, 3, 3, 10],
+          perHitAudioIds: [
+            'sfx_brush_glyph_drop',
+            'sfx_brush_glyph_drop',
+            'sfx_brush_glyph_drop',
+            'sfx_brush_glyph_drop',
+            'sfx_seal_vermilion_slam',
+          ],
+          perHitAudioPitches: [0.94, 0.99, 1.05, 1.11, 1.0],
           perHitBurstKind: 'vd_ytdl_char_drop_2',
           perHitBurstKinds: [
             'vd_ytdl_char_drop_1',

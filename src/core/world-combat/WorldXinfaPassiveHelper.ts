@@ -559,8 +559,8 @@ function computePlayerSlotMpDiscountAndTalentMult(input: {
         })
       : 0
   const baseReduction =
-    input.m2Context?.getV3AssembledStats?.()?.mpCostReductionRate ??
     input.m2Bridge.getLastLiveAssembledStats()?.mpCostReductionRate ??
+    input.m2Context?.getV3AssembledStats?.()?.mpCostReductionRate ??
     0
   return {
     extraAutoDiscount,

@@ -3,7 +3,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import WuxiaActionButton from '@/components/common/WuxiaActionButton.vue'
-import WuxiaPanel from '@/components/common/WuxiaPanel.vue'
+import WuxiaMinigameShell from '@/components/common/WuxiaMinigameShell.vue'
 import type { CraftBatchSize, CraftMinigameGrade } from '@/core/homestead/CraftMinigameGradePolicy'
 import {
   createDocThatDistillSession,
@@ -295,18 +295,10 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div
-    class="dtm-backdrop"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="dtm-title"
-    data-testid="poison-minigame-modal"
-    @click.self="isSessionActive && handleCancel()"
-  >
-    <WuxiaPanel variant="paper" class="dtm-panel" title-id="dtm-title">
+  <WuxiaMinigameShell variant="paper" backdrop-mode="seamless" test-id="poison-minigame-modal" title-id="dtm-title" aria-labelledby="dtm-title" @backdrop-click="isSessionActive && handleCancel()">
       <template #header>
         <div class="dtm-head">
-          <h2 id="dtm-title" class="wx-panel__title dtm-title">{{ tr('homestead.craftMinigames.poison.modalTitle') }}</h2>
+          <h2 id="dtm-title" class="dtm-title">{{ tr('homestead.craftMinigames.poison.modalTitle') }}</h2>
           <span class="dtm-chip">
             <img v-if="recipeIconPath" :src="recipeIconPath" alt="" class="dtm-chip-icon" draggable="false" />
             <span>{{ recipeName }} x{{ batchCount }}</span>
@@ -469,7 +461,21 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
-        <div class="dtm-purify-bar">
+        <CraftPrepOverlay
+          v-if="isSessionActive && phase !== 'playing'"
+          :phase="phase"
+          :title="`${tr('homestead.craftMinigames.poison.modalTitle')} (${recipeName} x${batchCount})`"
+          :instructions="tr('homestead.craftMinigames.poison.instructions')"
+          :start-btn-label="tr('homestead.craftMinigames.prep.startBtn')"
+          :ready-badge="tr('homestead.craftMinigames.prep.readyBadge')"
+          :ready-hint="tr('homestead.craftMinigames.prep.readyHint')"
+          :countdown-number="countdownNumber"
+          @start="startCraft"
+        />
+      </div>
+
+      <template #footer>
+        <div v-if="!isFinished" class="dtm-purify-bar">
           <div class="dtm-purify-gauge-col">
             <div class="dtm-purify-head">
               <span>{{ tr('homestead.craftMinigames.poison.purifyGaugeLabel', { charge: snap.purifyCharge, max: snap.maxPurifyCharge }) }}</span>
@@ -493,12 +499,10 @@ onBeforeUnmount(() => {
           </WuxiaActionButton>
         </div>
 
-        <div v-if="isFinished" class="dtm-result" data-testid="poison-minigame-result">
+        <div v-else class="dtm-result" data-testid="poison-minigame-result">
           <div class="dtm-result-copy">
             <strong>{{ snap.status === 'won' ? tr('homestead.craftMinigames.wonTitle') : tr('homestead.craftMinigames.lostTitle') }}</strong>
-            <span>
-              {{ snap.status === 'won' ? tr('homestead.craftMinigames.wonDesc', { grade: tr(`homestead.minigame.grades.${snap.estimatedGrade}`) }) : tr('homestead.craftMinigames.zeroLossNote') }}
-            </span>
+            <span>{{ snap.status === 'won' ? tr('homestead.craftMinigames.wonDesc', { grade: tr(`homestead.minigame.grades.${snap.estimatedGrade}`) }) : tr('homestead.craftMinigames.zeroLossNote') }}</span>
           </div>
           <WuxiaActionButton v-if="snap.status === 'won'" :filter-art="false" :gold="true" data-testid="btn-poison-claim" @click="handleClaim">
             {{ tr('homestead.craftMinigames.poison.claimBtn') }}
@@ -507,90 +511,73 @@ onBeforeUnmount(() => {
             {{ tr('common.close') }}
           </WuxiaActionButton>
         </div>
-
-        <CraftPrepOverlay
-          v-if="isSessionActive && phase !== 'playing'"
-          :phase="phase"
-          :title="`${tr('homestead.craftMinigames.poison.modalTitle')} (${recipeName} x${batchCount})`"
-          :instructions="tr('homestead.craftMinigames.poison.instructions')"
-          :start-btn-label="tr('homestead.craftMinigames.prep.startBtn')"
-          :ready-badge="tr('homestead.craftMinigames.prep.readyBadge')"
-          :ready-hint="tr('homestead.craftMinigames.prep.readyHint')"
-          :countdown-number="countdownNumber"
-          @start="startCraft"
-        />
-      </div>
-    </WuxiaPanel>
-  </div>
+      </template>
+    </WuxiaMinigameShell>
 </template>
 
 <style scoped>
-.dtm-backdrop { position: fixed; inset: 0; z-index: 66; display: flex; align-items: center; justify-content: center; background: rgba(10, 8, 6, 0.84); pointer-events: auto; }
-.dtm-panel { width: min(840px, 95vw); max-height: 92vh; display: flex; flex-direction: column; }
-.dtm-panel.wx-panel :deep(.wx-panel__head) { min-height: 40px; align-items: center; padding-bottom: 8px; margin-bottom: 6px; }
-.dtm-panel.wx-panel :deep(.wx-panel__line) { bottom: 0; }
-.dtm-panel .dtm-head .wx-panel__title.dtm-title { margin: 0; font-size: 22px; line-height: 28px; }
+.dtm-title { margin: 0; font-family: var(--pc-font-title, 'UTM OngDoGia', 'PC Paper Serif', var(--hk-font-display)); font-weight: 400; font-size: 28px; line-height: 1.1; color: #302519; }
 .dtm-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.dtm-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 999px; border: 1px solid rgba(139, 104, 52, 0.55); background: rgba(235, 222, 192, 0.9); color: #463218; }
+.dtm-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px; border: 1px solid rgba(139, 104, 52, 0.55); background: rgba(235, 222, 192, 0.9); color: #463218; }
 .dtm-chip-icon { width: 16px; height: 16px; border-radius: 50%; object-fit: cover; }
 .dtm-chip.is-grade { background: linear-gradient(180deg, #f3dc97, #d6a84a); color: #362208; border-color: #9c7224; }
-.dtm-body { position: relative; flex: 1 1 auto; min-height: 360px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
-.dtm-metrics { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 12px; font-weight: 700; color: #3d2c17; padding: 5px 10px; border-radius: 6px; background: rgba(232, 220, 194, 0.78); border: 1px solid rgba(139, 104, 52, 0.35); }
-.dtm-pill { padding: 2px 8px; border-radius: 5px; background: rgba(255, 250, 236, 0.74); border: 1px solid rgba(139, 104, 52, 0.25); }
-.dtm-pill.is-purity { color: #16593a; border-color: rgba(48, 152, 98, 0.45); }
-.dtm-pill.is-backlash { color: #8c2419; border-color: rgba(185, 58, 44, 0.42); }
-.dtm-pill.is-combo.is-hot { background: rgba(248, 218, 130, 0.78); border-color: #c28b22; color: #523204; }
+.dtm-body { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 8px; }
+.dtm-metrics { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 12.5px; font-weight: 700; color: #3d2c17; padding: 6px 12px; border-radius: 6px; background: rgba(232, 220, 194, 0.82); border: 1px solid rgba(139, 104, 52, 0.38); font-variant-numeric: tabular-nums; }
+.dtm-pill { padding: 3px 10px; border-radius: 5px; background: rgba(255, 250, 236, 0.78); border: 1px solid rgba(139, 104, 52, 0.28); }
+.dtm-pill.is-purity { color: #16593a; border-color: rgba(48, 152, 98, 0.48); }
+.dtm-pill.is-backlash { color: #8c2419; border-color: rgba(185, 58, 44, 0.45); }
+.dtm-pill.is-combo.is-hot { background: rgba(248, 218, 130, 0.82); border-color: #c28b22; color: #523204; }
 .dtm-timer { font-family: var(--hk-font-mono); }
-.dtm-chamber { position: relative; min-height: 296px; border-radius: 8px; overflow: hidden; background: radial-gradient(circle at 34% 48%, #162620 0%, #0d1613 68%, #080e0c 100%); border: 2px solid #96743c; box-shadow: inset 0 0 0 1px rgba(242, 212, 138, 0.25), inset 0 0 36px rgba(0, 0, 0, 0.65); display: grid; grid-template-columns: minmax(0, 7fr) 2px minmax(0, 3fr); align-items: stretch; padding: 12px 12px 8px; box-sizing: border-box; }
+.dtm-chamber { position: relative; flex: 1 1 0; min-height: 0; border-radius: 8px; overflow: hidden; background: radial-gradient(circle at 34% 48%, #182b24 0%, #0d1613 68%, #080e0c 100%); border: 2px solid #96743c; box-shadow: inset 0 0 0 1px rgba(242, 212, 138, 0.28), inset 0 0 38px rgba(0, 0, 0, 0.68); display: grid; grid-template-columns: minmax(0, 6.4fr) 2px minmax(0, 3.6fr); align-items: stretch; padding: 14px 20px 12px; box-sizing: border-box; }
 .dtm-chamber.is-backlash-shake { animation: dtmShake 0.32s ease-out; }
 .dtm-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
 .dtm-bridge-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
-.dtm-corner { position: absolute; width: 14px; height: 14px; border-color: #d6ae5a; border-style: solid; pointer-events: none; z-index: 3; opacity: 0.75; }
-.dtm-corner-tl { top: 5px; left: 5px; border-width: 2px 0 0 2px; }
-.dtm-corner-tr { top: 5px; right: 5px; border-width: 2px 2px 0 0; }
-.dtm-corner-bl { bottom: 5px; left: 5px; border-width: 0 0 2px 2px; }
-.dtm-corner-br { bottom: 5px; right: 5px; border-width: 0 2px 2px 0; }
-.dtm-cauldron-zone { position: relative; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding-right: 10px; }
-.dtm-orb-grid { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 10px; padding: 4px 10px; box-sizing: border-box; }
-.dtm-orb-btn { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 2px; border: 0; background: transparent; color: #e8f2ec; cursor: pointer; transition: transform 0.14s ease, opacity 0.16s ease; }
+.dtm-corner { position: absolute; width: 16px; height: 16px; border-color: #d6ae5a; border-style: solid; pointer-events: none; z-index: 3; opacity: 0.78; }
+.dtm-corner-tl { top: 6px; left: 6px; border-width: 2px 0 0 2px; }
+.dtm-corner-tr { top: 6px; right: 6px; border-width: 2px 2px 0 0; }
+.dtm-corner-bl { bottom: 6px; left: 6px; border-width: 0 0 2px 2px; }
+.dtm-corner-br { bottom: 6px; right: 6px; border-width: 0 2px 2px 0; }
+.dtm-cauldron-zone { position: relative; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding-right: 14px; }
+.dtm-orb-grid { width: 100%; max-width: 496px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 18px; padding: 4px 8px; box-sizing: border-box; }
+.dtm-orb-btn { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 2px; border: 0; background: transparent; color: #e8f2ec; cursor: pointer; transition: transform 0.14s ease, opacity 0.16s ease; }
 .dtm-orb-btn:not(:disabled):hover { transform: scale(1.06); }
 .dtm-orb-btn.is-empty { opacity: 0.52; cursor: default; }
-.dtm-hotkey { position: absolute; top: -2px; left: -4px; z-index: 3; font-family: var(--hk-font-mono); font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px; background: rgba(18, 26, 22, 0.94); border: 1px solid #96743c; color: #f2d994; }
-.dtm-orb-ring-box { position: relative; width: 72px; height: 72px; display: flex; align-items: center; justify-content: center; }
+.dtm-hotkey { position: absolute; top: -2px; left: -4px; z-index: 3; font-family: var(--hk-font-mono); font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 4px; background: rgba(18, 26, 22, 0.94); border: 1px solid #96743c; color: #f2d994; }
+.dtm-orb-ring-box { position: relative; width: 92px; height: 92px; display: flex; align-items: center; justify-content: center; }
 .dtm-orb-ring-svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); pointer-events: none; }
-.dtm-ring-track { fill: none; stroke: rgba(154, 134, 92, 0.25); stroke-width: 3.5; }
+.dtm-ring-track { fill: none; stroke: rgba(154, 134, 92, 0.28); stroke-width: 3.5; }
 .dtm-ring-progress { fill: none; stroke-width: 4; stroke-linecap: round; transition: stroke-dashoffset 0.08s linear; }
 .dtm-ring-progress.is-essence { stroke: #76f7b2; }
 .dtm-ring-progress.is-catalyst { stroke: #e8b5ff; }
 .dtm-ring-progress.is-miasma { stroke: #ff7a6b; }
-.dtm-orb-core { width: 54px; height: 54px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1.5px solid rgba(255, 255, 255, 0.22); }
-.dtm-orb-core.is-essence { background: radial-gradient(circle at 32% 30%, #6cf0a8 0%, #24784c 65%, #113b25 100%); border-color: #88f7b8; box-shadow: 0 0 14px rgba(82, 232, 150, 0.42); }
-.dtm-orb-core.is-catalyst { background: radial-gradient(circle at 32% 30%, #c886ff 0%, #622d9e 68%, #2e134d 100%); border-color: #f2ca66; box-shadow: 0 0 14px rgba(188, 124, 255, 0.48); }
-.dtm-orb-core.is-miasma { background: radial-gradient(circle at 35% 32%, #a6342a 0%, #4d1412 72%, #240808 100%); border-color: #ff7062; box-shadow: 0 0 12px rgba(255, 92, 74, 0.4); }
-.dtm-orb-core.is-empty { background: rgba(34, 42, 37, 0.65); border-color: rgba(138, 118, 78, 0.4); }
-.dtm-sigil-svg { width: 34px; height: 34px; pointer-events: none; }
-.dtm-orb-lbl { min-height: 15px; font-size: 11px; font-weight: 700; color: #ece3cc; text-shadow: 0 1px 2px #000; }
-.dtm-cauldron-base { position: relative; width: 226px; display: flex; flex-direction: column; align-items: center; margin-top: 2px; pointer-events: none; }
+.dtm-orb-core { width: 68px; height: 68px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1.5px solid rgba(255, 255, 255, 0.24); }
+.dtm-orb-core.is-essence { background: radial-gradient(circle at 32% 30%, #6cf0a8 0%, #24784c 65%, #113b25 100%); border-color: #88f7b8; box-shadow: 0 0 16px rgba(82, 232, 150, 0.45); }
+.dtm-orb-core.is-catalyst { background: radial-gradient(circle at 32% 30%, #c886ff 0%, #622d9e 68%, #2e134d 100%); border-color: #f2ca66; box-shadow: 0 0 16px rgba(188, 124, 255, 0.5); }
+.dtm-orb-core.is-miasma { background: radial-gradient(circle at 35% 32%, #a6342a 0%, #4d1412 72%, #240808 100%); border-color: #ff7062; box-shadow: 0 0 14px rgba(255, 92, 74, 0.44); }
+.dtm-orb-core.is-empty { background: rgba(34, 42, 37, 0.68); border-color: rgba(138, 118, 78, 0.42); }
+.dtm-sigil-svg { width: 42px; height: 42px; pointer-events: none; }
+.dtm-orb-lbl { min-height: 16px; font-size: 12px; font-weight: 700; color: #ece3cc; text-shadow: 0 1px 2px #000; }
+.dtm-cauldron-base { position: relative; width: 292px; display: flex; flex-direction: column; align-items: center; margin-top: 2px; pointer-events: none; }
 .dtm-cauldron-svg { width: 100%; height: auto; display: block; }
-.dtm-plaque { margin-top: -12px; padding: 1px 12px; border-radius: 4px; background: rgba(24, 20, 14, 0.92); border: 1px solid #b8914a; color: #f6df9d; font-size: 11px; font-weight: 700; }
-.dtm-divider { width: 2px; background: linear-gradient(180deg, transparent 0%, #8b6a36 18%, #cfa65a 50%, #8b6a36 82%, transparent 100%); opacity: 0.72; }
-.dtm-vial-zone { position: relative; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-left: 8px; }
-.dtm-vial-svg { width: min(168px, 100%); height: auto; display: block; overflow: visible; }
+.dtm-plaque { margin-top: -12px; padding: 2px 14px; border-radius: 4px; background: rgba(24, 20, 14, 0.94); border: 1px solid #b8914a; color: #f6df9d; font-size: 11.5px; font-weight: 700; }
+.dtm-divider { width: 2px; background: linear-gradient(180deg, transparent 0%, #8b6a36 18%, #cfa65a 50%, #8b6a36 82%, transparent 100%); opacity: 0.76; }
+.dtm-vial-zone { position: relative; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-left: 14px; }
+.dtm-vial-svg { width: min(216px, 100%); height: auto; max-height: 356px; display: block; overflow: visible; }
 .dtm-liquid-rise { transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
 .dtm-liquid-wave { animation: dtmWave 2.4s ease-in-out infinite alternate; }
-.dtm-vial-tier-txt { font-size: 10px; font-weight: 700; fill: #8c8570; }
+.dtm-vial-tier-txt { font-size: 10.5px; font-weight: 700; fill: #8c8570; }
 .dtm-vial-tier-txt.is-reached { fill: #96f7bc; }
-.dtm-vial-plaque { margin-top: -4px; }
-.dtm-purify-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 6px 10px; border-radius: 6px; background: rgba(232, 220, 194, 0.78); border: 1px solid rgba(139, 104, 52, 0.38); }
-.dtm-purify-gauge-col { flex: 1 1 240px; display: flex; flex-direction: column; gap: 4px; }
-.dtm-purify-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; font-weight: 700; color: #3d2c17; }
-.dtm-purify-head small { font-size: 10.5px; color: #664e2e; }
-.dtm-purify-track { position: relative; height: 10px; border-radius: 999px; background: #1e2923; border: 1px solid #8b6834; overflow: hidden; }
+.dtm-vial-plaque { margin-top: -2px; }
+.dtm-purify-bar { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.dtm-purify-gauge-col { flex: 1 1 280px; display: flex; flex-direction: column; gap: 4px; }
+.dtm-purify-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 700; color: #3d2c17; }
+.dtm-purify-head small { font-size: 11px; color: #664e2e; }
+.dtm-purify-track { position: relative; height: 11px; border-radius: 999px; background: #1e2923; border: 1px solid #8b6834; overflow: hidden; }
 .dtm-purify-fill { width: 100%; height: 100%; transform-origin: left center; background: linear-gradient(90deg, #35a86b, #82ebb0); transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
 .dtm-purify-fill.is-ready { background: linear-gradient(90deg, #52e08e, #ffe278); }
-.dtm-purify-tick { position: absolute; top: 0; bottom: 0; width: 1.5px; background: rgba(255, 244, 214, 0.45); }
-.dtm-result { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 6px; border: 1px solid rgba(139, 104, 52, 0.5); background: rgba(242, 233, 211, 0.9); }
-.dtm-result-copy { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: #3d2c19; }
+.dtm-purify-tick { position: absolute; top: 0; bottom: 0; width: 1.5px; background: rgba(255, 244, 214, 0.48); }
+.dtm-result { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dtm-result-copy { display: flex; align-items: baseline; gap: 10px; min-width: 0; font-size: 12.5px; color: #3d2c19; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @keyframes dtmWave { 0% { transform: translateX(-14px); } 100% { transform: translateX(14px); } }
 @keyframes dtmShake { 0%, 100% { transform: translate3d(0, 0, 0); } 25% { transform: translate3d(-4px, 2px, 0); } 55% { transform: translate3d(4px, -2px, 0); } 80% { transform: translate3d(-2px, 1px, 0); } }
 @media (prefers-reduced-motion: reduce) { .dtm-liquid-wave, .dtm-chamber.is-backlash-shake { animation: none; } .dtm-orb-btn, .dtm-liquid-rise, .dtm-purify-fill, .dtm-ring-progress { transition: none; } }

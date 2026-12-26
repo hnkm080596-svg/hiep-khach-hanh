@@ -53,8 +53,11 @@ export interface ActiveTransformVisualState {
 export class WorldCasterBuffTracker {
   private readonly buffs = new Map<string, CasterTempBuffEntry>()
 
-  reset(): void {
-    this.buffs.clear()
+  reset(preservePlayerMedicine = false): void {
+    for (const [key, buff] of this.buffs) {
+      if (preservePlayerMedicine && buff.casterId === 'player' && buff.buffId.startsWith('consumable_')) continue
+      this.buffs.delete(key)
+    }
   }
 
   apply(input: CasterTempBuffInput): void {

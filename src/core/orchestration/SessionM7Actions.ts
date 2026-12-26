@@ -7,6 +7,7 @@ import {
   type ActiveDuelSession,
   type ActiveManualConvoy,
   type MultiplayerSlice,
+  type PeerTransitionPhase,
   type RemotePlayerInspectCard,
   type RemotePlayerStance,
   type ShardInfo,
@@ -68,6 +69,12 @@ export type M7ActionCommand =
       readonly robberyFraction?: number
     }
   | { readonly kind: 'wanted_capture_level_a'; readonly fineSilver?: number }
+  | {
+      readonly kind: 'sync_peer_transition'
+      readonly peerId?: string
+      readonly phase: PeerTransitionPhase
+      readonly arrivalOffsetMeters?: { readonly dx: number; readonly dz: number }
+    }
 
 export interface M7UiSnapshot {
   readonly currentZoneId: ZoneId
@@ -447,6 +454,12 @@ export function execPerformM7Action(input: {
     const shard = hub.joinZoneShard({ zoneId: zone.id, regionCategory: category, preferredShardId: cmd.shardId ?? null, nowMs })
     multiplayer.preferredShardId = shard.shardId
     return { ok: true, details: { shardId: shard.shardId, maxPlayers: shard.maxPlayers } }
+  }
+  if (cmd.kind === 'sync_peer_transition') {
+    const pid = cmd.peerId ?? 'local'
+    hub.syncPeerTransitionPhase?.({ multiplayer, shardId: multiplayer.preferredShardId, peerId: pid, phase: cmd.phase, arrivalOffsetMeters: cmd.arrivalOffsetMeters, nowMs })
+    if (pid === 'local') hub.syncPeerTransitionPhase?.({ multiplayer, shardId: multiplayer.preferredShardId, peerId: 'local_player', phase: cmd.phase, arrivalOffsetMeters: cmd.arrivalOffsetMeters, nowMs })
+    return { ok: true, details: { peerId: pid, phase: cmd.phase } }
   }
   if (cmd.kind === 'post_chat') {
     multiplayer.worldChatHistory = hub.postChatMessage({

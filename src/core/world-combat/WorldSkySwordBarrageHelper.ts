@@ -26,6 +26,7 @@ import {
 import type { PendingMultiHitStage } from './WorldCombatActionRules'
 import type { WorldEnemyActor } from './WorldCombatEnemyAi'
 import type { WorldCombatHitResolver } from './WorldCombatHitResolver'
+import { resolveSkySwordBarrageImpactAudioCue, type PushCombatAudioFn } from './WorldCombatSkillAudioHelper'
 import type { PlayerActorState } from './WorldCombatPlayerOps'
 
 export function resolveSkySwordCount(
@@ -245,13 +246,7 @@ export function executeSkyConstellationSwordImpact(input: {
   readonly nowMs: number
   readonly nextSeq: () => number
   readonly pushVfx: (ev: SkillVfxEvent) => void
-  readonly pushAudio: (
-    id: string,
-    category: AudioTriggerEvent['category'],
-    action: AudioTriggerEvent['action'],
-    timestampMs: number,
-    worldPoint?: WorldPoint,
-  ) => void
+  readonly pushAudio: PushCombatAudioFn
 }): void {
   const { item, player, enemies, collisionWorld, hitResolver, playerSlice, worldSlice, nowMs } = input
   const spec = item.stage.skyConstellationBarrageSpec
@@ -312,11 +307,14 @@ export function executeSkyConstellationSwordImpact(input: {
     ttlMs: 420,
     vfx3d: impactVfx3d,
   })
-  const baseAudioId = item.barrageAudioId ?? item.stage.vfx.audioId ?? item.skill.audioId
-  const finalAudioId = item.barrageIsFinal && spec?.maxSwordBonus?.audioId ? spec.maxSwordBonus.audioId : baseAudioId
-  if (finalAudioId && (item.barrageIsFinal || item.skyStarIndex === 0 || targets.length > 0)) {
-    input.pushAudio(finalAudioId, 'combat', 'play_sfx', nowMs, dropPt)
-  }
+  const cue = resolveSkySwordBarrageImpactAudioCue({
+    skill: item.skill,
+    stage: item.stage,
+    barrageAudioId: item.barrageAudioId,
+    isFinal: Boolean(item.barrageIsFinal),
+    starIndex: item.skyStarIndex ?? 0,
+  })
+  if (cue) input.pushAudio(cue.id, 'combat', 'play_sfx', nowMs, dropPt, cue.opts)
 }
 
 const MAX_ON_HIT_SKY_BEAMS_PER_CAST = 3

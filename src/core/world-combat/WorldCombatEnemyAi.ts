@@ -19,6 +19,7 @@ import {
 } from './EnemySkillAndPhaseAi'
 import { COMBAT_BREAK_TUNING_CONFIG } from './CombatBreakTuningConfig'
 import { resolveEnemyAnimSyncPlan } from './WorldBossAnimSync'
+import { isActorProtectedByButterflyOrGrace } from './WorldTravelProtection'
 import { angleToWorldDirection, stepActorMoveToward, velocityToCompassDirection } from './WorldNavSteering'
 
 const SEPARATION_RADIUS_PX = 64; const SEPARATION_WEIGHT = 1.15; const PATROL_SEPARATION_WEIGHT = 1.45
@@ -128,7 +129,7 @@ function stepChaseSeparation(
 function stepIdleOrPatrol(
   actor: WorldEnemyActor, ctx: EnemyAiStepContext, aliveEnemies: readonly WorldEnemyActor[], distToPlayer: number,
 ): void {
-  const travelProtected = ((ctx.playerActor as { readonly travelDepartureImmunitySec?: number }).travelDepartureImmunitySec ?? 0) > 0
+  const travelProtected = isActorProtectedByButterflyOrGrace(ctx.playerActor as { readonly spiritButterflyActive?: boolean; readonly postReformGraceSec?: number; readonly travelDepartureImmunitySec?: number })
   const actorPad = Math.max(12, Math.min(28, (actor.bodyRadiusPx ?? 14) - 2))
   const canDetect = !travelProtected && !(ctx.isPlayerInSafeRegion?.(actor) ?? false) && actor.spawnSpec.behaviorType !== 'passive' && actor.spawnSpec.aggroRadiusPx > 0 && distToPlayer <= actor.spawnSpec.aggroRadiusPx
   if (canDetect) {
@@ -243,7 +244,7 @@ function stepChase(
   const zonePx = ctx.collisionWorld.getZonePxPerMeter()
   const distFromHome = worldGroundDistancePx46(actor.position, actor.homePosition, zonePx)
   const playerFromHome = worldGroundDistancePx46(ctx.playerActor.position, actor.homePosition, zonePx)
-  if ((ctx.isPlayerInSafeRegion?.(actor) ?? false) || distFromHome > actor.spawnSpec.leashRadiusPx || playerFromHome > actor.spawnSpec.leashRadiusPx * 1.4) {
+  if (isActorProtectedByButterflyOrGrace(ctx.playerActor as { readonly spiritButterflyActive?: boolean; readonly postReformGraceSec?: number; readonly travelDepartureImmunitySec?: number }) || (ctx.isPlayerInSafeRegion?.(actor) ?? false) || distFromHome > actor.spawnSpec.leashRadiusPx || playerFromHome > actor.spawnSpec.leashRadiusPx * 1.4) {
     clearActiveTelegraphAndLock(actor, state, true)
     actor.actorState = 'leash'
     return
@@ -306,6 +307,7 @@ function dispatchCompletedWindup(
 }
 
 function stepWindup(actor: WorldEnemyActor, state: EnemyCombatAiState, ctx: EnemyAiStepContext, distToPlayer: number, auraDmgMult: number): void {
+  if (isActorProtectedByButterflyOrGrace(ctx.playerActor as { readonly spiritButterflyActive?: boolean; readonly postReformGraceSec?: number; readonly travelDepartureImmunitySec?: number })) { clearActiveTelegraphAndLock(actor, state, true); actor.actorState = 'leash'; return }
   const liveAim = Math.atan2(ctx.playerActor.position.y - actor.position.y, ctx.playerActor.position.x - actor.position.x)
   const aim = state.activeSkill && state.aimLocked && state.lockedAimAngleRad !== null ? state.lockedAimAngleRad : liveAim
   actor.aimAngleRad = aim

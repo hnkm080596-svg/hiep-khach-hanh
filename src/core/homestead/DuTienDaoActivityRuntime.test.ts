@@ -141,9 +141,9 @@ describe('Du Tien Dao 2.B Activity Runtime & Efficiency Upgrades', () => {
     // Execute Garden Match-2 & Cliff Mining Match-3 (10 HL each, 0 Six Arts EXP, real materials credited).
     const gardenRes = coordinator.dispatchV3Action({
       kind: 'six_arts_homestead_v3.complete_garden_match2',
-      poolId: 'crop_silk',
+      poolId: 'herb',
       grade: 'perfect',
-      matchedMaterialIds: ['cao_luong', 'to_tam'],
+      matchedMaterialIds: ['cam_thao', 'duong_quy'],
     })
     expect(gardenRes.ok).toBe(true)
     expect(gardenRes.data?.sixArtExpGained).toBe(0)
@@ -158,6 +158,20 @@ describe('Du Tien Dao 2.B Activity Runtime & Efficiency Upgrades', () => {
     expect(miningRes.data?.sixArtExpGained).toBe(0)
     expect(coordinator.getDetachedSlices().equipment!.materials.quang_sat).toBeGreaterThanOrEqual(1)
     expect(coordinator.kernel.getDetachedSlice<SixArtsHomesteadState>(SIX_ARTS_HOMESTEAD_MODULE_ID)!.sixArts.ky_nghe.exp).toBe(0)
+
+    const farmRes = coordinator.dispatchV3Action({
+      kind: 'six_arts_homestead_v3.complete_farm_harvest',
+      poolId: 'silk',
+      grade: 'perfect',
+      harvestedByMaterial: { to_tam: 9, lua_tuyet: 6 },
+      hoanhTaoBursts: 2,
+    })
+    expect(farmRes.ok).toBe(true)
+    expect(farmRes.data?.sixArtExpGained).toBe(0)
+    expect(farmRes.data?.hoatLucSpent).toBe(10)
+    expect(coordinator.getDetachedSlices().equipment!.materials.to_tam).toBeGreaterThanOrEqual(1)
+    expect(coordinator.getDetachedSlices().equipment!.materials.lua_tuyet).toBeGreaterThanOrEqual(1)
+    expect(coordinator.kernel.getDetachedSlice<SixArtsHomesteadState>(SIX_ARTS_HOMESTEAD_MODULE_ID)!.dailyFarmRunCount).toBe(1)
 
     // Execute real Tuu Phuong brewing -> grants tuu_nghe EXP.
     const brewRes = coordinator.dispatchV3Action({

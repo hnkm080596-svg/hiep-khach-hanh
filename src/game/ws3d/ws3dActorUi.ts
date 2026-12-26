@@ -274,7 +274,7 @@ export function applyFallbackSpriteVisuals(
   }
   binding.spriteMesh.visible = visible && hasMap
   binding.shadowMesh.visible = visible
-  binding.labelMesh.visible = visible
+  if (!isHero) binding.labelMesh.visible = visible
   const flash = hasMap && hitFlashMs > 0
   binding.spriteMat.emissive.setHex(flash ? (isHero ? 0xffe0a3 : 0xffe4aa) : 0x000000)
   binding.spriteMat.emissiveIntensity = flash ? 0.65 : 0

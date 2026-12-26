@@ -12,7 +12,23 @@ import type { SessionCoordinator, SessionUiFeedbackEvent } from '@/core/orchestr
 import { resolveSkillDisplayNameKey } from '@/core/xinfa/XinfaContracts'
 import { ISLAND_FISH_BY_ID } from '@/data/professions/wineFishSilkCatalog'
 import { XINFA_SCROLLS_BY_ID } from '@/data/xinfa/xinfaCatalogV3'
-import { playKyNgoUiSfx } from '@/components/world/ky-ngo/kyNgoSfxCatalog'
+import { playKyNgoUiSfx, type KyNgoSfxId } from '@/components/world/ky-ngo/kyNgoSfxCatalog'
+
+function resolveHomesteadDrillSfx(spotId: string): KyNgoSfxId {
+  const s = spotId.toLowerCase()
+  if (s.includes('forge') || s.includes('ren') || s.includes('smith')) return 'q_blacksmith_01'
+  if (s.includes('meditat') || s.includes('toa_thien') || s.includes('study') || s.includes('thu')) return 'ui_meridian_pulse'
+  if (s.includes('martial') || s.includes('vo') || s.includes('wooden') || s.includes('coc')) return 'sfx_fist_strike'
+  return 'uise_common_reward01'
+}
+
+function resolveCraftProfessionSfx(actionKind: string, prof: string): KyNgoSfxId {
+  if (actionKind === 'brew_island_wine' || prof === 'tuu_nghe') return 'Drink01'
+  if (prof === 'doc_thuat') return 'bmse_collectpoison01'
+  if (prof === 'nau_an' || prof === 'tra_dao') return 'Cooking01'
+  if (prof === 'det_lua' || prof === 'may_va') return 'bmse_collectcloth01'
+  return 'uise_party_craftpotion01'
+}
 import { useUiNotificationStore } from '@/stores/uiNotificationStore'
 import type { OverworldFishingCatchInfo } from './homestead/OverworldFishingHud.vue'
 import type { HomesteadPanelAction, HomesteadStationAction } from './useWorldHomesteadController'
@@ -129,7 +145,7 @@ export function emitIslandActivityOutcomeFeedback(input: {
     const suffix = costs.length > 0 ? ` (${costs.join(' · ')})` : ''
     emitLootLog(`${spotLabel}: ${summary}${suffix}`)
     emitCallouts(coordinator, gains.length > 0 ? gains : [spotLabel])
-    playKyNgoUiSfx('uise_common_reward01', audioMuted)
+    playKyNgoUiSfx(resolveHomesteadDrillSfx(outcome.spotId), audioMuted)
     return
   }
   if (outcome.status === 'cancelled') {
@@ -160,7 +176,7 @@ function emitMusicFeedback(data: Readonly<Record<string, unknown>> | undefined, 
   if (parts.length === 0) return
   emitLootLog(`${tr(translate, 'homestead.spots.art_cam_nghe', 'Cầm Đài')}: ${parts.join(', ')}`)
   emitCallouts(coordinator, exp > 0 ? [`+${exp} EXP ${artName}`] : parts)
-  playKyNgoUiSfx('uise_common_reward01', audioMuted)
+  playKyNgoUiSfx('sfx_guqin_wave', audioMuted)
 }
 
 function emitChessFeedback(data: Readonly<Record<string, unknown>> | undefined, coordinator: SessionCoordinator, audioMuted: boolean, translate?: HomesteadTranslateFn): void {
@@ -176,7 +192,7 @@ function emitChessFeedback(data: Readonly<Record<string, unknown>> | undefined, 
   ].filter(Boolean)
   emitLootLog(`${tr(translate, 'homestead.spots.art_ky_nghe', 'Kỳ Bàn')}: ${parts.join(', ')}`)
   emitCallouts(coordinator, [exp > 0 ? `+${exp} EXP ${artName}` : '', wx > 0 ? `+${formatStatNumber(wx)} ${wxName}` : ''].filter(Boolean))
-  playKyNgoUiSfx('uise_common_reward01', audioMuted)
+  playKyNgoUiSfx('ui_weiqi_stone', audioMuted)
 }
 
 function emitCraftBrewFeedback(actionKind: string, data: Readonly<Record<string, unknown>> | undefined, coordinator: SessionCoordinator, audioMuted: boolean, translate?: HomesteadTranslateFn): void {
@@ -190,7 +206,7 @@ function emitCraftBrewFeedback(actionKind: string, data: Readonly<Record<string,
   if (parts.length === 0) return
   emitLootLog(`${profLabel}: ${parts.join(', ')}`)
   emitCallouts(coordinator, parts)
-  playKyNgoUiSfx('uise_common_reward01', audioMuted)
+  playKyNgoUiSfx(resolveCraftProfessionSfx(actionKind, prof), audioMuted)
 }
 
 function emitFishOrConsumeFeedback(action: HomesteadPanelAction, data: Readonly<Record<string, unknown>> | undefined, coordinator: SessionCoordinator, audioMuted: boolean, translate?: HomesteadTranslateFn): void {
@@ -198,10 +214,11 @@ function emitFishOrConsumeFeedback(action: HomesteadPanelAction, data: Readonly<
     const fishId = typeof data?.fishId === 'string' ? data.fishId : ''
     const qty = typeof data?.qty === 'number' ? data.qty : 1
     if (!fishId) return
-    const text = `+${qty} ${resolveMaterialName(translate, fishId)}`
-    emitLootLog(`${tr(translate, 'homestead.spots.art_cau_ca', 'Câu Cá')}: ${text}`)
-    emitCallouts(coordinator, [text])
-    playKyNgoUiSfx('uise_common_reward01', audioMuted)
+    const bonusId = typeof data?.bonusMaterialId === 'string' && data.bonusMaterialId ? data.bonusMaterialId : null
+    const parts = [`+${qty} ${resolveMaterialName(translate, fishId)}`, bonusId ? `+1 ${resolveMaterialName(translate, bonusId)}` : ''].filter(Boolean)
+    emitLootLog(`${tr(translate, 'homestead.spots.art_cau_ca', 'Câu Cá')}: ${parts.join(', ')}`)
+    emitCallouts(coordinator, parts)
+    playKyNgoUiSfx('ui_fishing_splash', audioMuted)
     return
   }
   if (action.kind === 'sell_island_fish') {
@@ -210,10 +227,21 @@ function emitFishOrConsumeFeedback(action: HomesteadPanelAction, data: Readonly<
     const text = `+${silver} ${tr(translate, 'hud.silverLabel', 'Bạc')}`
     emitLootLog(`${tr(translate, 'homestead.spots.art_cau_ca', 'Câu Cá')}: ${text}`)
     emitCallouts(coordinator, [text])
-    playKyNgoUiSfx('uise_common_reward01', audioMuted)
+    playKyNgoUiSfx('ui_coin_pouch', audioMuted)
     return
   }
-  if (action.kind !== 'consume_food_wine') return
+  if (action.kind === 'consume_food_wine') {
+    emitConsumeFoodWineFeedback(action.itemId, data, coordinator, audioMuted, translate)
+  }
+}
+
+function emitConsumeFoodWineFeedback(
+  itemId: string,
+  data: Readonly<Record<string, unknown>> | undefined,
+  coordinator: SessionCoordinator,
+  audioMuted: boolean,
+  translate?: HomesteadTranslateFn,
+): void {
   const applied = typeof data?.permanentApplied === 'number' ? data.permanentApplied : 0
   const statKey = typeof data?.statKey === 'string' ? data.statKey : ''
   const mood = typeof data?.moodDelta === 'number' ? data.moodDelta : 0
@@ -225,10 +253,11 @@ function emitFishOrConsumeFeedback(action: HomesteadPanelAction, data: Readonly<
     hp > 0 ? `+${hp} HP` : '',
     mp > 0 ? `+${mp} ${tr(translate, 'hud.mpShort', 'Nội Lực')}` : '',
   ].filter(Boolean)
-  const itemLabel = resolveMaterialName(translate, action.itemId)
+  const itemLabel = resolveMaterialName(translate, itemId)
   emitLootLog(parts.length > 0 ? `${itemLabel}: ${parts.join(', ')}` : itemLabel)
   emitCallouts(coordinator, parts.length > 0 ? parts : [itemLabel])
-  playKyNgoUiSfx('uise_common_reward01', audioMuted)
+  const isDrink = /wine|tuu|tra|tea|ruou/i.test(itemId)
+  playKyNgoUiSfx(isDrink ? 'Drink01' : 'ui_consume_elixir', audioMuted)
 }
 
 export function emitHomesteadActionSuccessFeedback(input: {
@@ -245,14 +274,15 @@ export function emitHomesteadActionSuccessFeedback(input: {
     emitChessFeedback(data, coordinator, audioMuted, translate)
   } else if (action.kind === 'craft_alchemy_poison' || action.kind === 'brew_island_wine') {
     emitCraftBrewFeedback(action.kind, data, coordinator, audioMuted, translate)
-  } else if (action.kind === 'complete_garden_match2' || action.kind === 'complete_mining_match3') {
-    const isGarden = action.kind === 'complete_garden_match2'
-    const spotLabel = tr(translate, isGarden ? 'homestead.spots.art_trong_duoc' : 'homestead.spots.art_khai_khoang', isGarden ? 'Vườn Dược' : 'Khai Khoáng')
+  } else if (action.kind === 'complete_garden_match2' || action.kind === 'complete_mining_match3' || action.kind === 'complete_farm_harvest') {
+    const spotKey = action.kind === 'complete_garden_match2' ? 'art_trong_duoc' : action.kind === 'complete_farm_harvest' ? 'art_canh_nong' : 'art_khai_khoang'
+    const fallback = action.kind === 'complete_garden_match2' ? 'Vườn Dược' : action.kind === 'complete_farm_harvest' ? 'Điền Trang' : 'Khai Khoáng'
+    const spotLabel = tr(translate, `homestead.spots.${spotKey}`, fallback)
     const parts = formatRewardMap(data?.rewards as Readonly<Record<string, number>> | undefined, translate)
     if (parts.length > 0) {
       emitLootLog(`${spotLabel}: ${parts.join(', ')}`)
       emitCallouts(coordinator, parts.slice(0, 2))
-      playKyNgoUiSfx('uise_common_reward01', audioMuted)
+      playKyNgoUiSfx(action.kind === 'complete_mining_match3' ? 'bmse_collectore01' : 'bmse_collectherb01', audioMuted)
     }
   } else {
     emitFishOrConsumeFeedback(action, data, coordinator, audioMuted, translate)
@@ -276,7 +306,7 @@ function handleSingleUiFeedbackEvent(
     const msg = `${skillName} (Lv.${evt.newLevel}/5)`
     emitLootLog(tr(translate, 'hud.chat.basicSkillLeveledLog', `Chiêu thức ${skillName} tăng lên Bậc ${evt.newLevel}/5`, { skill: skillName, level: evt.newLevel }))
     emitCallouts(coordinator, [msg])
-    playKyNgoUiSfx('uise_common_reward01', audioMuted)
+    playKyNgoUiSfx('ui_meridian_pulse', audioMuted)
     return
   }
   if (evt.kind === 'xinfa_node_unlocked') {
@@ -286,7 +316,7 @@ function handleSingleUiFeedbackEvent(
     const nodeName = node ? tr(translate, node.nameKey, evt.nodeId) : evt.nodeId
     emitLootLog(tr(translate, 'hud.chat.xinfaStudyCompletedLog', `Hoàn tất lĩnh ngộ ${scrollName} - ${nodeName} (Bậc ${evt.newLevel})`, { scroll: scrollName, node: nodeName, level: evt.newLevel }))
     emitCallouts(coordinator, [`${scrollName} (Lv.${evt.newLevel})`])
-    playKyNgoUiSfx('uise_common_reward01', audioMuted)
+    playKyNgoUiSfx('ui_scroll_impart', audioMuted)
     return
   }
   if (evt.kind === 'realm_milestone_advanced') {
@@ -314,9 +344,10 @@ export function extractCaughtFishOutcome(data: Readonly<Record<string, unknown>>
   const fishId = typeof data?.fishId === 'string' ? data.fishId : ''
   if (!fishId) return null
   const qty = typeof data?.qty === 'number' ? data.qty : 1
+  const bonusMaterialId = typeof data?.bonusMaterialId === 'string' && data.bonusMaterialId ? data.bonusMaterialId : null
   const grade: CauCaFishingGrade =
     data?.minigameGrade === 'perfect' || data?.minigameGrade === 'good' ? data.minigameGrade : 'pass'
-  return { fishId, qty, rarity: ISLAND_FISH_BY_ID.get(fishId)?.rarity ?? 'common', minigameGrade: grade }
+  return { fishId, qty, rarity: ISLAND_FISH_BY_ID.get(fishId)?.rarity ?? 'common', minigameGrade: grade, bonusMaterialId }
 }
 
 function dispatchCraftBatchAction(coordinator: SessionCoordinator, action: HomesteadStationAction): KernelCommandResult | null {
@@ -342,6 +373,12 @@ function dispatchCraftBatchAction(coordinator: SessionCoordinator, action: Homes
     return coordinator.dispatchV3Action({
       kind: 'six_arts_homestead_v3.complete_mining_match3',
       grade: action.grade, clearedByTile: action.clearedByTile, veinBursts: action.veinBursts, coreDetonations: action.coreDetonations,
+    })
+  }
+  if (action.kind === 'complete_farm_harvest') {
+    return coordinator.dispatchV3Action({
+      kind: 'six_arts_homestead_v3.complete_farm_harvest',
+      poolId: action.poolId, grade: action.grade, harvestedByMaterial: action.harvestedByMaterial, hoanhTaoBursts: action.hoanhTaoBursts,
     })
   }
   return null
@@ -380,6 +417,7 @@ export function dispatchHomesteadCoordinatorAction(coordinator: SessionCoordinat
       return coordinator.dispatchV3Action({
         kind: 'six_arts_homestead_v3.catch_island_fish',
         ...(action.minigameGrade ? { minigameGrade: action.minigameGrade } : {}),
+        ...(action.dockId ? { dockId: action.dockId } : {}),
       })
     case 'sell_island_fish':
       return coordinator.dispatchV3Action({ kind: 'six_arts_homestead_v3.sell_island_fish', fishId: action.fishId, qty: action.qty })

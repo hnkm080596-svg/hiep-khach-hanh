@@ -8,6 +8,7 @@ import type {
   ActiveDuelSession,
   ActiveManualConvoy,
   MultiplayerSlice,
+  PeerTransitionPhase,
   RemotePlayerInspectCard,
   RemotePlayerStance,
   ShardInfo,
@@ -186,4 +187,12 @@ export interface MultiplayerShardPort {
     readonly zone: WorldZoneDef
     readonly dtSeconds: number
   }): number
+  syncPeerTransitionPhase?(input: {
+    readonly multiplayer?: MultiplayerSlice | null
+    readonly shardId?: string | null
+    readonly peerId: string
+    readonly phase: PeerTransitionPhase
+    readonly arrivalOffsetMeters?: { readonly dx: number; readonly dz: number }
+    readonly nowMs?: number
+  }): void
 }

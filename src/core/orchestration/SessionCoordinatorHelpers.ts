@@ -13,6 +13,7 @@ import type { CastableSkillDescriptor } from '../combat/WeaponCastValidator'
 import { buildV3OwnerUiContracts, type V3OwnerUiContractsBundle } from '../contracts/v3UiContracts'
 import { collectSessionLiveBuffContributions } from './SessionLiveBuffAssembler'
 import { buildCombinedSharedPassivesMap, buildSkillNodeLevelMap, resolveV3MartialSkill } from '../xinfa/V3SkillAndPassiveRegistry'
+import { resolveMainScrollRootLevel } from '../xinfa/TalentGraph'
 import {
   type SkillSlotKey,
   type XinfaPersistedState,
@@ -317,6 +318,7 @@ export function buildAndSyncM2Context(input: {
             return cachedAssembledStats
           },
           v3MainScrollId: mainScrollId,
+          v3MainScrollRootLevel: resolveMainScrollRootLevel(xinfaState),
           previewMainHeartScrollId: input.previewMainHeartScrollId ?? null,
           xinfaAutoActivePassiveIds,
           xinfaLoadout: xinfaState?.equippedSkillLoadout,

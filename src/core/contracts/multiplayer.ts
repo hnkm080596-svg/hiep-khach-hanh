@@ -17,6 +17,8 @@ const WORLD_REGION_CATEGORIES: readonly [WorldRegionCategory, ...WorldRegionCate
 
 export const REMOTE_PLAYER_STANCES = ['walk', 'mount', 'peaceful', 'combat'] as const
 export type RemotePlayerStance = (typeof REMOTE_PLAYER_STANCES)[number]
+export const PEER_TRANSITION_PHASES = ['active', 'butterfly_arriving', 'reforming'] as const
+export type PeerTransitionPhase = (typeof PEER_TRANSITION_PHASES)[number]
 
 export const TOWN_SHARD_MIN_CAPACITY = 40
 export const TOWN_SHARD_MAX_CAPACITY = 50
@@ -57,6 +59,8 @@ export const remotePlayerInspectCardSchema = z
     stance: z.enum(REMOTE_PLAYER_STANCES),
     satKhi: z.number().finite().nonnegative(),
     zoneId: z.string().min(1),
+    transitionPhase: z.enum(PEER_TRANSITION_PHASES).default('active'),
+    arrivalOffsetMeters: z.object({ dx: z.number().finite(), dz: z.number().finite() }).optional(),
   })
   .strict()
 
@@ -145,6 +149,7 @@ export const activeCoopSessionSchema = z
     currentBossHp: z.number().int().nonnegative(),
     reconnectDeadlinesByMember: z.record(z.string().min(1), z.number().finite().nonnegative()),
     rewardOfferEmitted: z.boolean(),
+    memberTransitionPhases: z.record(z.string().min(1), z.enum(PEER_TRANSITION_PHASES)).default({}),
   })
   .strict()
 

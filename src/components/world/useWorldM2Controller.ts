@@ -13,7 +13,22 @@ import {
 } from './dispatchM2Action'
 import { resolveM2ActionToast } from './dispatchM2Toast'
 
+import {
+  playWuxiaUiCue,
+  resolveSemanticM2ActionUiCue,
+} from '@/game/audio/WuxiaUiAudioDirector'
+
 type WorldHudStore = ReturnType<typeof useWorldHudStore>
+
+function resolveActionSlotHint(coordinator: SessionCoordinator, action: M2PanelAction): string | null {
+  if ('slotId' in action && typeof action.slotId === 'string') return action.slotId
+  if (action.kind === 'equip_item') {
+    const bag = coordinator.getDetachedSlices().equipment?.bag
+    const found = bag?.find((it) => it && it.instanceId === action.instanceId)
+    return found?.slotId ?? null
+  }
+  return null
+}
 
 export function createWorldM2Controller(deps: {
   readonly hudStore: WorldHudStore
@@ -53,6 +68,7 @@ export function createWorldM2Controller(deps: {
   function dispatchPanelAction(action: M2PanelAction): boolean {
     const coordinator = deps.getCoordinator()
     if (!coordinator) return false
+    const slotHint = resolveActionSlotHint(coordinator, action)
     m2ItemSeq += 1
     const outcome = executeM2PanelActionDetailed(coordinator, action, m2ItemSeq)
     const toast = resolveM2ActionToast(action, outcome)
@@ -66,7 +82,13 @@ export function createWorldM2Controller(deps: {
     ) {
       deps.onBlockedInCombat?.()
     }
-    if (outcome.ok) coordinator.saveNowIfWritable()
+    if (outcome.ok) {
+      const cue = resolveSemanticM2ActionUiCue(action.kind, slotHint)
+      if (cue) playWuxiaUiCue(cue)
+      coordinator.saveNowIfWritable()
+    } else {
+      playWuxiaUiCue({ id: 'ui_error_seal', volume: 0.52 })
+    }
     syncM2Projection()
     deps.onSyncM4?.()
     return outcome.ok

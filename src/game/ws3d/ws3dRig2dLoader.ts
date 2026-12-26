@@ -145,6 +145,11 @@ export const rig2dActorPartSchema = z.object({
   parts: z.record(z.string(), partEntrySchema),
 }).passthrough()
 
+const mountSpeciesOverlayEntrySchema = z.object({
+  overlayByFrameDir: z.custom<Record<string, SheetOverlayDirTuple>>(isValidOverlayRecord),
+  riderOffsetByFrameDir: z.record(z.string(), z.tuple([z.number(), z.number()])).optional(),
+}).passthrough()
+
 export const rig2dSheetPartSchema = z.object({
   schemaVersion: z.literal(RIG2D_SCHEMA_VERSION), id: z.string().min(1), kind: z.literal('sheet'),
   heightM: z.number().positive(), resPx: z.number().int().positive(), spanM: z.number().positive(),
@@ -155,6 +160,7 @@ export const rig2dSheetPartSchema = z.object({
   frames3d: z.custom<SheetFrame3dTuple[]>(isValidFrames3dArray),
   framesDir: z.custom<SheetFrameDirTuple[]>(isValidFramesDirArray),
   overlayByFrameDir: z.custom<Record<string, SheetOverlayDirTuple>>(isValidOverlayRecord).optional(),
+  mountSpeciesOverlays: z.record(z.string(), mountSpeciesOverlayEntrySchema).optional(),
 }).passthrough()
 
 export const rig2dModularPartSchema = z.object({

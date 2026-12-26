@@ -124,6 +124,12 @@ export const marketMailItemSchema = z
 
 export type MarketMailItem = z.infer<typeof marketMailItemSchema>
 
+export function isLocalMaterialOverflow(mail: MarketMailItem): boolean {
+  return mail.mailId.startsWith('mail_ovf_') && mail.recipientId === 'local_player' &&
+    mail.kind === 'expired_return' && !!mail.materialId && mail.quantity > 0 &&
+    !mail.equipmentItem && mail.silverAmount === 0 && mail.refundDepositSilver === 0
+}
+
 export const professionEconomySliceSchema = z
   .object({
     professionLevels: z
