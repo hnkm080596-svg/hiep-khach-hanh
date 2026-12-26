@@ -208,9 +208,9 @@ describe('M5 Achievements, Titles, Outfit Gacha, Vo Dang Offline & Save v1', () 
 
     const saved = coord.saveNow()
     const coordReload = new SessionCoordinator({
-      timeAuthority: new TimeAuthority({ wallNow: () => startMs + 8 * 3_600_000, monotonicNow: () => startMs + 8 * 3_600_000 }),
+      timeAuthority: new TimeAuthority({ wallNow: () => startMs + 24 * 3_600_000, monotonicNow: () => startMs + 24 * 3_600_000 }),
     })
-    const res = coordReload.restoreAndSettle(saved, startMs + 8 * 3_600_000)
+    const res = coordReload.restoreAndSettle(saved, startMs + 24 * 3_600_000)
     expect(res.restored).toBe(true)
     const wdState = coordReload.getDetachedSlices().sect?.sectStateById.vo_dang as VoDangPersistedState
     expect(wdState.cleanPerfectChuThienCount).toBe(1)

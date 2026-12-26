@@ -281,7 +281,7 @@ describe('Du Tien Dao Quick-Walk Bar, Separated Station Modals, Stat-At-Cap & Se
     })
     ;(pop.host.querySelector('[data-testid="btn-tra-dao-convert-10"]') as HTMLButtonElement).click()
     await nextTick()
-    expect(coordinator.exportV3UiContracts('solo').hudHeaderAndPools.pools?.activityEnergy).toBe(216)
+    expect(coordinator.exportV3UiContracts('solo').hudHeaderAndPools.pools?.activityEnergy).toBe(324)
     pop.unmount()
 
     // Option 4A: When Main Heart Method slot is empty, IslandStationModal displays inline reminder & jumps to Heart Methods.

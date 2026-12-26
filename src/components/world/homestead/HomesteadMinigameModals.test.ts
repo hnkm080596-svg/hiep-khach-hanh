@@ -926,7 +926,7 @@ describe('Homestead Minigame Modals & IslandStationModal Integration', () => {
     cancelRafSpy.mockRestore()
   })
 
-  it('wires Cam Dai and Ky Ban minigames inside IslandStationModal without quick-play bypasses and with 8h CD + >=15 HL gating', async () => {
+  it('wires Cam Dai and Ky Ban minigames inside IslandStationModal without quick-play bypasses and with >=15 HL gating without cooldown', async () => {
     const actions: Array<Record<string, unknown>> = []
     const nowMs = 1_760_000_000_000
     let fakeNow = 0
@@ -1035,7 +1035,7 @@ describe('Homestead Minigame Modals & IslandStationModal Integration', () => {
     expect(lowEnergyStation.host.querySelector('[data-testid="cam-dai-low-energy"]')).not.toBeNull()
     lowEnergyStation.unmount()
 
-    // 4. Active 8h cooldown blocks opening Ky Ban minigame.
+    // 4. Legacy cooldown timestamps must not block opening Ky Ban with sufficient energy.
     const cdStation = mountComp(IslandStationModal, {
       spotId: 'art_ky_nghe',
       v3Contracts: makeMockV3Contracts({ activityEnergy: 100, kyBanNextAvailableAtMs: nowMs + 60_000 }),
@@ -1048,8 +1048,8 @@ describe('Homestead Minigame Modals & IslandStationModal Integration', () => {
     const chessBtn = cdStation.host.querySelector(
       '[data-testid="btn-solve-chess-tran-lung"]',
     ) as HTMLButtonElement
-    expect(chessBtn.disabled).toBe(true)
-    expect(cdStation.host.querySelector('[data-testid="ky-ban-cooldown"]')).not.toBeNull()
+    expect(chessBtn.disabled).toBe(false)
+    expect(cdStation.host.querySelector('[data-testid="ky-ban-cooldown"]')).toBeNull()
     cdStation.unmount()
   })
 })
