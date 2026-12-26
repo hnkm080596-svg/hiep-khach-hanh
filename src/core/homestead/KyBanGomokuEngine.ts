@@ -1,3 +1,4 @@
+import { createResultBook } from './MinigameReceipt'
 // Pure 15x15 Gomoku (Ngu Tu Ky / Caro) engine for the Du Tien Dao Ky Ban pavilion.
 // Cleanly ported with zero Vue, DOM, wall-clock, or legacy dependencies.
 
@@ -351,6 +352,7 @@ export function createKyBanGomokuSession(options?: {
   const baseRoll01 = options?.baseRoll01 ?? 0.5
   const suppressWuXingGain = Boolean(options?.suppressWuXingGain)
   let board: KyBanStone[] = Array<KyBanStone>(KY_BAN_CELL_COUNT).fill(0)
+  let round = {}
   let status: KyBanMatchStatus = 'playing'
   let turn: KyBanTurn = 'player'
   let lastMove: number | null = null
@@ -359,7 +361,7 @@ export function createKyBanGomokuSession(options?: {
   let aiMoves = 0
 
   function getSnapshot(): KyBanGomokuSnapshot {
-    const reward = status === 'playing' ? null : computeKyBanReward(status, baseRoll01, suppressWuXingGain)
+    const reward = status === 'playing' || (playerMoves === 0 && !suppressWuXingGain) ? null : computeKyBanReward(status, baseRoll01, suppressWuXingGain)
     return {
       size: KY_BAN_BOARD_SIZE,
       board: [...board],
@@ -434,6 +436,7 @@ export function createKyBanGomokuSession(options?: {
     },
 
     reset(): KyBanGomokuSnapshot {
+      round = {}
       board = Array<KyBanStone>(KY_BAN_CELL_COUNT).fill(0)
       status = 'playing'
       turn = 'player'
@@ -447,12 +450,15 @@ export function createKyBanGomokuSession(options?: {
     getSnapshot,
 
     toOutcome(): KyBanMinigameOutcome | null {
-      if (status === 'playing') return null
-      return {
+      if (status === 'playing' || playerMoves === 0) return null
+      return results.finish(round, {
         outcome: status,
         movesCount: playerMoves + aiMoves,
         reward: computeKyBanReward(status, baseRoll01, suppressWuXingGain),
-      }
+      })
     },
   }
 }
+
+const results = createResultBook<KyBanMinigameOutcome>()
+export const consumeKyBanGomokuResult = results.consume

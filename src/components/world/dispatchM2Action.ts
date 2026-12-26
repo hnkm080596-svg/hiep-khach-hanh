@@ -79,6 +79,9 @@ export type M2PanelAction =
   | { readonly kind: 'buy_merchant_entry'; readonly entryId: string }
 
 export interface M2PanelActionOutcome {
+  readonly silverGained?: number
+  readonly silverEscrowed?: number
+  readonly escrowReleased?: number
   readonly ok: boolean
   readonly reason?: string
   readonly params?: Readonly<Record<string, string | number>>

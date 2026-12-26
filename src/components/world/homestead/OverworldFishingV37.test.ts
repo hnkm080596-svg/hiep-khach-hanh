@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { createCauCaFishingSession } from '@/core/homestead/CauCaFishingEngine'
 import { createPinia } from 'pinia'
 import { createApp, h, nextTick, reactive, type Component } from 'vue'
 import { createI18n } from 'vue-i18n'
@@ -76,16 +77,58 @@ describe('Overworld Fishing v3.7 (Docks, Dam Linh Ngu 90-120s, 2x Fish, Close-Up
       return pools.activityEnergy
     }
 
+    function win() {
+    const session = createCauCaFishingSession({ difficultyTier: 0, random: () => 0.42 })
+
+    // Advance until bite, strike once, then track fish to victory.
+    let struck = false
+    for (let i = 0; i < 1200; i += 1) {
+      const snap = session.getSnapshot()
+      if (snap.status === 'won' || snap.status === 'lost' || snap.status === 'cancelled') break
+      if (snap.status === 'bite' && !struck) {
+        session.input({ type: 'strike' })
+        struck = true
+      } else if (snap.status === 'playing') {
+        if (snap.fishPosition > snap.zoneCenter + 0.015) {
+          session.input({ type: 'reel', held: true, direction: 1 })
+        } else if (snap.fishPosition < snap.zoneCenter - 0.015) {
+          session.input({ type: 'reel', held: true, direction: -1 })
+        } else {
+          session.input({ type: 'reel', held: false, direction: 0 })
+        }
+      }
+      session.step(16)
+    }
+
+
+      return session.toOutcome()!
+    }
+    function move(dockId:string) {
+      const dock = getFishingDockById(dockId)!
+      const slices = coord.getDetachedSlices()
+      slices.world.currentZoneId = dock.zoneId
+      slices.world.position = {...dock.position}
+      expect(coord.restoreAndSettle({version:3,savedAtMs:nowMs,slices},nowMs).restored).toBe(true)
+    }
+    const fish = (dockId:string, receipt:object) => coord.dispatchV3Action({kind:'six_arts_homestead_v3.catch_island_fish',dockId,receipt})
+    const standard = 'dock_starter_thanh_phong'
+    const rare = 'dock_gia_hung_nam_ho'
+    const first = win()
+    expect(fish(rare,first).ok).toBe(false)
+    move(standard)
+    expect(fish(standard, {...first}).ok).toBe(false)
     // Standard dock can be cast back-to-back without cooldown
-    const std1 = coord.dispatchV3Action({ kind: 'six_arts_homestead_v3.catch_island_fish', dockId: 'dock_starter_thanh_phong', minigameGrade: 'good' })
-    const std2 = coord.dispatchV3Action({ kind: 'six_arts_homestead_v3.catch_island_fish', dockId: 'dock_starter_thanh_phong', minigameGrade: 'good' })
+    const std1 = fish(standard, first)
+    expect(fish(standard,first).ok).toBe(false)
+    const std2 = fish(standard, win())
     expect(std1.ok).toBe(true)
     expect(std2.ok).toBe(true)
 
     // Rare dock consumes twice the Activity Energy, but can be used immediately.
     const before = activityEnergy()
-    const shoal1 = coord.dispatchV3Action({ kind: 'six_arts_homestead_v3.catch_island_fish', dockId: 'dock_gia_hung_nam_ho', minigameGrade: 'perfect' })
-    const shoal2 = coord.dispatchV3Action({ kind: 'six_arts_homestead_v3.catch_island_fish', dockId: 'dock_gia_hung_nam_ho', minigameGrade: 'good' })
+    move(rare)
+    const shoal1 = fish(rare,win())
+    const shoal2 = fish(rare,win())
     expect(shoal1.ok).toBe(true)
     expect(shoal2.ok).toBe(true)
     expect(shoal1.data?.hoatLucSpent).toBe(20)
@@ -109,6 +152,7 @@ describe('Overworld Fishing v3.7 (Docks, Dam Linh Ngu 90-120s, 2x Fish, Close-Up
       lastCatch: null,
       onVisualUpdate: (st: Ws3dOverworldFishingVisualState | null) => { visual.latest = st },
     })
+    expect(hud.host.querySelector('.fish-dock-chip')?.textContent).toContain('20')
     expect(hud.host.querySelector('[data-testid="fishing-right-hud"]')).not.toBeNull()
     expect(hud.host.querySelector('[data-testid="fishing-possible-drops"]')).not.toBeNull()
     expect(hud.host.querySelector('[data-testid="fishing-possible-ngan_ngu_thai_ho"]')?.classList.contains('is-specialty')).toBe(true)

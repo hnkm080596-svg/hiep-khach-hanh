@@ -1,3 +1,4 @@
+import { createResultBook } from './MinigameReceipt'
 // Pure Vuon Duoc 5x4 Match-2 (card memory) engine for Du Tien Dao Herb Garden (v3.7 Ngu Dai Khai Thac).
 // 2 pure botanical pools (herb/poison), 5x4 (20 cards, 10 pairs), 50s round, un-gated 16 herbs (42:28:16:10:4 + up to +75% rare boost).
 
@@ -139,6 +140,8 @@ export function resolveVuonDuocPoolCandidates(
       tierBudget += VUON_DUOC_RARITY_PYRAMID.common
     }
     const isBoosted = h.rarity === 'rare' || h.rarity === 'epic' || h.rarity === 'legendary'
+    if (h.rarity === 'legendary') tierBudget *= 0.4 + 0.6 * safeScore / 200
+    if (h.rarity === 'epic') tierBudget *= 0.7 + 0.3 * safeScore / 200
     const rawWeight = (tierBudget * (isBoosted ? rareBoost : 1)) / Math.max(1, countByRarity[h.rarity])
     return {
       materialId: h.id,
@@ -374,6 +377,9 @@ export function createVuonDuocMatch2Session(opts: {
       return buildMatch2Outcome(s)!
     },
     getSnapshot: () => buildMatch2Snapshot(s),
-    toOutcome: () => buildMatch2Outcome(s),
+    toOutcome: () => results.finish(s, buildMatch2Outcome(s)),
   }
 }
+
+const results = createResultBook<VuonDuocOutcome>()
+export const consumeVuonDuocMatch2Result = results.consume

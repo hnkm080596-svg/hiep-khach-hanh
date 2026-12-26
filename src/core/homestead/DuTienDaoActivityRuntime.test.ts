@@ -1,6 +1,7 @@
 // Unit & integration tests for Du Tien Dao 2.B timed 2-3s activities (all 14 open Lv 1),
 // island & Six Arts efficiency scaling, and Lv 1..12 save roundtrip.
 
+import { afterMinigame } from '../../../tests/fixtures/settlement'
 import { describe, expect, it } from 'vitest'
 import { DUONG_THANH_MODULE_ID } from '../duong-thanh/DuongThanhModule'
 import type { DuongThanhState } from '../duong-thanh/DuongThanhSystem'
@@ -129,7 +130,7 @@ describe('Du Tien Dao 2.B Activity Runtime & Efficiency Upgrades', () => {
     seeded.equipment!.silver = 500
     coordinator.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices: seeded }, wallMs)
 
-    const fishRes = coordinator.dispatchV3Action({ kind: 'six_arts_homestead_v3.catch_island_fish' })
+    const fishRes = afterMinigame(() => coordinator.dispatchV3Action({ kind: 'six_arts_homestead_v3.catch_island_fish' }))
     expect(fishRes.ok).toBe(true)
     expect(fishRes.data?.sixArtExpGained).toBe(0)
     const poolsAfterFish = coordinator.kernel.getDetachedSlice<ResourcePoolsV3State>(RESOURCE_POOLS_MODULE_ID)!
@@ -139,33 +140,33 @@ describe('Du Tien Dao 2.B Activity Runtime & Efficiency Upgrades', () => {
     expect(hsAfterFish.sixArts.ky_nghe.exp).toBe(0)
 
     // Execute Garden Match-2 & Cliff Mining Match-3 (10 HL each, 0 Six Arts EXP, real materials credited).
-    const gardenRes = coordinator.dispatchV3Action({
+    const gardenRes = afterMinigame(() => coordinator.dispatchV3Action({
       kind: 'six_arts_homestead_v3.complete_garden_match2',
       poolId: 'herb',
       grade: 'perfect',
       matchedMaterialIds: ['cam_thao', 'duong_quy'],
-    })
+    }))
     expect(gardenRes.ok).toBe(true)
     expect(gardenRes.data?.sixArtExpGained).toBe(0)
-    const miningRes = coordinator.dispatchV3Action({
+    const miningRes = afterMinigame(() => coordinator.dispatchV3Action({
       kind: 'six_arts_homestead_v3.complete_mining_match3',
       grade: 'good',
       clearedByTile: { iron: 6, coal: 6 },
       veinBursts: 1,
       coreDetonations: 0,
-    })
+    }))
     expect(miningRes.ok).toBe(true)
     expect(miningRes.data?.sixArtExpGained).toBe(0)
     expect(coordinator.getDetachedSlices().equipment!.materials.quang_sat).toBeGreaterThanOrEqual(1)
     expect(coordinator.kernel.getDetachedSlice<SixArtsHomesteadState>(SIX_ARTS_HOMESTEAD_MODULE_ID)!.sixArts.ky_nghe.exp).toBe(0)
 
-    const farmRes = coordinator.dispatchV3Action({
+    const farmRes = afterMinigame(() => coordinator.dispatchV3Action({
       kind: 'six_arts_homestead_v3.complete_farm_harvest',
       poolId: 'silk',
       grade: 'perfect',
       harvestedByMaterial: { to_tam: 9, lua_tuyet: 6 },
       hoanhTaoBursts: 2,
-    })
+    }))
     expect(farmRes.ok).toBe(true)
     expect(farmRes.data?.sixArtExpGained).toBe(0)
     expect(farmRes.data?.hoatLucSpent).toBe(10)
@@ -174,10 +175,10 @@ describe('Du Tien Dao 2.B Activity Runtime & Efficiency Upgrades', () => {
     expect(coordinator.kernel.getDetachedSlice<SixArtsHomesteadState>(SIX_ARTS_HOMESTEAD_MODULE_ID)!.dailyFarmRunCount).toBe(1)
 
     // Execute real Tuu Phuong brewing -> grants tuu_nghe EXP.
-    const brewRes = coordinator.dispatchV3Action({
+    const brewRes = afterMinigame(() => coordinator.dispatchV3Action({
       kind: 'six_arts_homestead_v3.brew_island_wine',
       recipeId: 'recipe_ruou_thieu_dao_tu',
-    })
+    }))
     expect(brewRes.ok).toBe(true)
     expect(coordinator.getDetachedSlices().equipment!.materials.ruou_thieu_dao_tu).toBe(1)
     expect(coordinator.kernel.getDetachedSlice<SixArtsHomesteadState>(SIX_ARTS_HOMESTEAD_MODULE_ID)!.sixArts.tuu_nghe.exp).toBe(55)
@@ -213,7 +214,7 @@ describe('Du Tien Dao 2.B Activity Runtime & Efficiency Upgrades', () => {
     // Six Arts activity gains score cleanly without injecting ghost 'an_si_*' hermit scrolls.
     expect(computeSixArtEfficiencyMultiplier(200)).toBe(1.6)
     expect(
-      session.dispatchKernelCommand({
+      session.kernel.dispatchCommand({
         moduleId: SIX_ARTS_HOMESTEAD_MODULE_ID,
         action: 'complete_six_art_craft',
         payload: { artKey: 'cam_nghe', status: 'awarded', activityEnergyCost: 15, baseExpGain: 3_000 },
@@ -258,8 +259,8 @@ describe('Du Tien Dao 2.B Activity Runtime & Efficiency Upgrades', () => {
     brewSeed.equipment!.silver = 500
     brewSeed.equipment!.materials.cao_luong = 6
     session.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices: brewSeed }, wallMs)
-    expect(session.dispatchV3Action({ kind: 'six_arts_homestead_v3.brew_island_wine', recipeId: 'recipe_ruou_thieu_dao_tu' }).ok).toBe(true)
-    expect(session.dispatchV3Action({ kind: 'six_arts_homestead_v3.brew_island_wine', recipeId: 'recipe_ruou_thieu_dao_tu' }).ok).toBe(true)
+    expect(afterMinigame(() => session.dispatchV3Action({ kind: 'six_arts_homestead_v3.brew_island_wine', recipeId: 'recipe_ruou_thieu_dao_tu' })).ok).toBe(true)
+    expect(afterMinigame(() => session.dispatchV3Action({ kind: 'six_arts_homestead_v3.brew_island_wine', recipeId: 'recipe_ruou_thieu_dao_tu' })).ok).toBe(true)
     const hsAfter = session.kernel.getDetachedSlice<SixArtsHomesteadState>(SIX_ARTS_HOMESTEAD_MODULE_ID)!
     expect(hsAfter.sixArts.tuu_nghe.score).toBeGreaterThanOrEqual(1)
 
@@ -354,7 +355,7 @@ describe('Du Tien Dao 2.B Activity Runtime & Efficiency Upgrades', () => {
     // 5) Real V3 homestead action (play_cam_dai) cleanly clears Chu Thien & stands hero up.
     expect(session.toggleChuThienCultivation().ok).toBe(true)
     expect(session.getSnapshot().isResting).toBe(true)
-    const camRes = session.dispatchV3Action({ kind: 'six_arts_homestead_v3.play_cam_dai', trackId: 'guzheng_calm' })
+    const camRes = afterMinigame(() => session.dispatchV3Action({ kind: 'six_arts_homestead_v3.play_cam_dai', trackId: 'guzheng_calm' }))
     expect(camRes.ok).toBe(true)
     expect(session.getSnapshot().isResting).toBe(false)
     expect(session.getDetachedSlices().player.isCultivatingChuThien).toBe(false)

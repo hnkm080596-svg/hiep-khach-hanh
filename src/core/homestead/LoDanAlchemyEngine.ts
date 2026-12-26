@@ -1,3 +1,4 @@
+import { createResultBook } from './MinigameReceipt'
 // Pure Lo Dan (Y Thuat) 3-phase flame & herb-timing alchemy engine (~14s, supports x1/x3/x5 batch).
 // Guides heat across Van Hoa [35..60] -> Vo Hoa [55..80] -> Thu Hoa [40..62] while dropping 2 timed herbs.
 
@@ -316,6 +317,9 @@ export function createLoDanAlchemySession(): LoDanAlchemySession {
       return buildOutcome(s)!
     },
     getSnapshot: () => buildSnapshot(s),
-    toOutcome: () => buildOutcome(s),
+    toOutcome: () => results.finish(s, buildOutcome(s)),
   }
 }
+
+const results = createResultBook<LoDanOutcome>()
+export const consumeLoDanAlchemyResult = results.consume

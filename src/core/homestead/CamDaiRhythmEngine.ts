@@ -1,3 +1,4 @@
+import { createResultBook } from './MinigameReceipt'
 // Deterministic Where-Winds-Meet-style 6-lane Guqin rhythm engine for Du Tien Dao Cam Dai.
 // Pure core module with zero Vue, DOM, or wall-clock dependencies.
 
@@ -636,7 +637,7 @@ export function createCamDaiRhythmSession(
     getSnapshot: () => buildSessionSnapshot(state),
     toOutcome(): CamDaiMinigameOutcome {
       const snap = buildSessionSnapshot(state)
-      return {
+      const outcome = {
         trackId: snap.trackId,
         score: snap.score,
         accuracyPct: snap.accuracyPct,
@@ -647,6 +648,10 @@ export function createCamDaiRhythmSession(
         missCount: snap.missCount,
         reward: snap.reward,
       }
+      return snap.status === 'completed' ? results.finish(state, outcome)! : outcome
     },
   }
 }
+
+const results = createResultBook<CamDaiMinigameOutcome>()
+export const consumeCamDaiRhythmResult = results.consume

@@ -1,3 +1,4 @@
+import { worldEnemyKills, type WorldSlice } from '@/core/contracts/saveSlices'
 // Thin Pinia projection store for M1+M2 world HUD display state (zero gameplay formulas).
 
 import { markRaw } from 'vue'
@@ -163,6 +164,7 @@ export interface WorldHudState {
   activeSectExitTrial: SectExitTrialSnapshot | null
   unlockedZoneIds: string[]
   defeatedSpawns: Record<string, number>
+  enemyKillsTotal: number
   spawnKillCounts: Record<string, number>
   liveEnemyHpByTemplateId: Record<string, { hp: number; maxHp: number; alive: boolean }>
   npcAffinityById: Record<string, number>
@@ -281,6 +283,7 @@ export const useWorldHudStore = defineStore('worldHud', {
     activeSectExitTrial: null,
     unlockedZoneIds: [],
     defeatedSpawns: {},
+    enemyKillsTotal: 0,
     spawnKillCounts: {},
     liveEnemyHpByTemplateId: {},
     npcAffinityById: {},
@@ -417,6 +420,7 @@ export const useWorldHudStore = defineStore('worldHud', {
       this.unlockedZoneIds = [...payload.slices.world.unlockedZoneIds]
       this.storyFlags = { ...payload.slices.world.storyFlags }
       this.defeatedSpawns = { ...payload.slices.world.defeatedSpawns }
+      this.enemyKillsTotal = worldEnemyKills(payload.slices.world)
       this.spawnKillCounts = { ...payload.slices.world.spawnKillCounts }
       this.kyNgoActiveSpawn = payload.slices.wuxiaContent?.kyNgoV1?.activeSpawn
         ? markRaw(structuredClone(payload.slices.wuxiaContent.kyNgoV1.activeSpawn))
@@ -593,14 +597,14 @@ export const useWorldHudStore = defineStore('worldHud', {
     setActiveSectExitTrial(trial: SectExitTrialSnapshot | null): void {
       if (!areSectExitTrialSnapshotsEqual(this.activeSectExitTrial, trial)) this.activeSectExitTrial = trial ? markRaw(structuredClone(trial)) : null
     },
-    syncWorldTelemetry(world: {
+    syncWorldTelemetry(world: Pick<WorldSlice, 'enemyKillsTotal' | 'spawnKillCounts'> & {
       readonly unlockedZoneIds: readonly string[]
       readonly defeatedSpawns: Readonly<Record<string, number>>
-      readonly spawnKillCounts: Readonly<Record<string, number>>
       readonly storyFlags?: Readonly<Record<string, boolean>>
     }): void {
       this.unlockedZoneIds = [...world.unlockedZoneIds]
       this.defeatedSpawns = { ...world.defeatedSpawns }
+      this.enemyKillsTotal = worldEnemyKills(world)
       this.spawnKillCounts = { ...world.spawnKillCounts }
       if (world.storyFlags) {
         this.storyFlags = { ...world.storyFlags }

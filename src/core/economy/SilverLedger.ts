@@ -5,7 +5,6 @@
 import type { EquipmentSlice } from '../contracts/equipment'
 import {
   computeDailySilverCapFromLucCanSum,
-  ISLAND_FISHING_DAILY_SILVER_SUBCAP_RATIO,
   type SilverCreditSource,
   type SilverLedgerState,
 } from '../contracts/professionEconomy'
@@ -109,7 +108,7 @@ export interface SilverEscrowReleaseOutcome {
   readonly batches: { amount: number; createdAtMs: number }[]
 }
 
-export function settlePendingSilverEscrow(
+function settlePendingSilverEscrow(
   equipmentSlice: EquipmentSlice,
   ledger: SilverLedgerState,
   selfLucCanSum: number,
@@ -136,6 +135,14 @@ export function settlePendingSilverEscrow(
     utcDayBucket,
     batches,
   }
+}
+
+// Quote with exactly the same expiry and FIFO rules without releasing old escrow on a failed operation.
+export function previewSilverCredit(
+  equipment: EquipmentSlice, ledger: SilverLedgerState, amount: number,
+  source: SilverCreditSource, lucCanSum: number, nowMs: number,
+): SilverCreditOutcome {
+  return creditSilver({ ...equipment }, structuredClone(ledger), amount, source, lucCanSum, nowMs)
 }
 
 export function creditSilver(
@@ -180,30 +187,6 @@ export function creditSilver(
     safeNow,
   )
 
-  if (options?.fishingSale) {
-    const fishingDailyCap = Math.floor(dailyCap * ISLAND_FISHING_DAILY_SILVER_SUBCAP_RATIO)
-    const currentFishing = Math.max(0, ledger.dailyFishingEarned ?? 0)
-    const fishingRemaining = Math.max(0, fishingDailyCap - currentFishing)
-    const generalRemaining = Math.max(0, dailyCap - ledger.dailyGeneralEarned)
-    const allowed = Math.min(safeAmount, fishingRemaining, generalRemaining)
-    const cappedRemainder = Math.max(0, safeAmount - allowed)
-    equipmentSlice.silver += allowed
-    ledger.dailyFishingEarned = currentFishing + allowed
-    ledger.dailyGeneralEarned += allowed
-    ledger.lifetimeGeneralEarned += allowed
-    return {
-      credited: allowed + escrowReleased,
-      cappedRemainder,
-      escrowedAmount: 0,
-      escrowReleased,
-      escrowExpired: expiredAmount,
-      dailyUsed: ledger.dailyGeneralEarned,
-      dailyCap,
-      utcDayBucket,
-      bypassedDailyCap: false,
-    }
-  }
-
   const remainingHeadroom = Math.max(0, dailyCap - ledger.dailyGeneralEarned)
   const credited = Math.min(safeAmount, remainingHeadroom)
   const overflow = Math.max(0, safeAmount - credited)
@@ -219,6 +202,7 @@ export function creditSilver(
   ledger.escrowBatches = batches
   ledger.pendingEscrowSilver = currentEscrowTotal + escrowedAmount
   equipmentSlice.silver += credited
+  if (options?.fishingSale) ledger.dailyFishingEarned = (ledger.dailyFishingEarned ?? 0) + credited
   ledger.dailyGeneralEarned += credited
   ledger.lifetimeGeneralEarned += credited
 

@@ -1,3 +1,4 @@
+import { createResultBook } from './MinigameReceipt'
 // Pure Stardew-style vertical tension fishing engine for Du Tien Dao 3D overworld fishing.
 // Zero Vue, DOM, Three.js, or wall-clock imports; deterministic step(deltaMs) physics.
 
@@ -282,6 +283,9 @@ export function createCauCaFishingSession(opts?: {
       return buildFishingOutcome(s)!
     },
     getSnapshot: () => buildFishingSnapshot(s),
-    toOutcome: () => buildFishingOutcome(s),
+    toOutcome: () => results.finish(s, buildFishingOutcome(s)),
   }
 }
+
+const results = createResultBook<CauCaFishingOutcome>()
+export const consumeCauCaFishingResult = results.consume

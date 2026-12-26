@@ -1,3 +1,4 @@
+import { registerStandingTree } from '@/core/orchestration/SessionMinigameValidation'
 // World 3D Woodcutting presentation controller (v3.7 Pillar #5).
 // Coordinates walk-to-tree, [E] nearest-tree chop, WASD 0-loss cancel, 10 HL -> 8..10 go_tho commit, and Bayer tree fade-out.
 
@@ -118,10 +119,16 @@ export function createWorldWoodcutController(deps: {
     }
   }
 
-  function completeTreeChop(payload: { readonly treeId: string; readonly grade?: 'pass' | 'good' | 'perfect' }): void {
+  function completeTreeChop(payload: { readonly receipt?: object; readonly treeId: string; readonly grade?: 'pass' | 'good' | 'perfect' }): void {
     const coordinator = deps.getCoordinator()
     if (!coordinator) { closeWoodcutHud(); return }
-    const res = coordinator.dispatchV3Action({ kind: 'six_arts_homestead_v3.chop_world_tree', treeId: payload.treeId, minigameGrade: payload.grade })
+    const live = deps.getPhaserHost()?.getChoppableTreeById?.(payload.treeId)
+    if (!isChoppingLive.value || activeTree.value?.treeId !== payload.treeId || !live || live.state !== 'standing') {
+      closeWoodcutHud()
+      return
+    }
+    registerStandingTree(coordinator.kernel, coordinator.getSnapshot().zoneId, live)
+    const res = coordinator.dispatchV3Action({ kind: 'six_arts_homestead_v3.chop_world_tree', receipt: payload.receipt, treeId: payload.treeId, minigameGrade: payload.grade })
     if (!res.ok) {
       deps.pushToast(`homestead.errors.${res.reason ?? 'blocked'}`, 'warning')
       closeWoodcutHud()

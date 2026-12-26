@@ -5313,11 +5313,11 @@
   "dungeons": {
     "dungeon_tang_kinh_cac": {
       "name": "Scripture Pavilion Vault",
-      "desc": "Infiltrate secret archives for Ancient Jade Slips and Scripture Parchment."
+      "desc": "Earn experience, Refined Iron and Poria, with a chance of Cold Iron and blueprints."
     },
     "dungeon_huyet_tri_luyen_cot": {
       "name": "Blood Pond Temper Forge",
-      "desc": "Temper sinew and bone to gather Black Iron Essence and rare Valley Herbs."
+      "desc": "Collect forging gems and Poria, with a chance of Flame Copper and blueprints."
     },
     "dungeon_co_lo_ren": {
       "name": "Central Plains Ancient Forge",
@@ -5517,6 +5517,8 @@
     "shortTabLabel": "Reward Chests",
     "xTierShort": "x{tier} ({cost})",
     "dismissShortBtn": "Drop (0 ST)",
+    "silverReceipt": "Silver +{credited} · Held {pending} · Previously held +{released}",
+    "staminaRule": "World kills cost Stamina for rewards. Dungeon entry is free. Opening a chest costs Stamina.",
     "holdingShort": "Holding: {count} / {max}",
     "queueFullHint": "Queue full. Claim or dismiss rewards before starting another dungeon; earned rewards are not deleted.",
     "rareRollHint": "Rare materials roll on claim, with one independent chance per paid reward."
@@ -5526,6 +5528,7 @@
       "unknown_dungeon": "Dungeon could not be found.",
       "reward_queue_full": "Reward queue full. Claim or dismiss a reward before entering a dungeon or accepting an Assassin Contract.",
       "realm_too_low": "Dungeon entry requirement not met.",
+      "silver_escrow_full": "Silver escrow is full. Collect pending silver before trying again.",
       "offer_not_found": "Reward offer not found or already resolved.",
       "offer_expired": "This reward offer exceeded its 72-hour TTL and expired.",
       "invalid_claim_tier": "Reward claim multiplier must be 1x, 2x, or 3x.",
@@ -6609,7 +6612,7 @@
       "masterworkBadge": "Masterwork"
     },
     "professions": {
-      "sixArtsV3Summary": "6 Six Arts (Tier 1–10) on Activity Energy 240 & Tra Dao"
+      "sixArtsV3Summary": "6 Six Arts (Tier 1–10) on Activity Energy 360 & Tra Dao"
     },
     "dungeon": {
       "chestMultiplierPill": "Dungeon / Boss Chests: 1x / 2x / 3x Stamina"
@@ -7330,10 +7333,10 @@
       "insufficient_herb_seeds": "Not enough herb seeds in bag.",
       "craft_only_profession": "Forging, Alchemy, Poisoncraft, and Brewing gain EXP only by crafting real items.",
       "use_herb_garden_minigame": "Open the Match-2 Herb Garden board to harvest herbs and textiles.",
-      "use_cam_dai_cooldown_action": "Use the 8-hour Play Zither action at the Zither Pavilion.",
-      "use_ky_ban_cooldown_action": "Use the 8-hour Play Go action at the Go Table.",
-      "cam_dai_on_cooldown": "Zither Pavilion is on its 8-hour cooldown.",
-      "ky_ban_on_cooldown": "Go Table is on its 8-hour cooldown.",
+      "use_cam_dai_cooldown_action": "Spend Activity Energy to perform at the Zither Pavilion.",
+      "use_ky_ban_cooldown_action": "Spend Activity Energy to play at the board.",
+      "cam_dai_on_cooldown": "Spend Activity Energy to perform at the Zither Pavilion.",
+      "ky_ban_on_cooldown": "Spend Activity Energy to play at the board.",
       "bgm_track_locked": "Play at the Zither Pavilion once to unlock Zither tracks.",
       "insufficient_profession_level": "Profession level too low for this recipe.",
       "insufficient_materials": "Not enough herb materials in bag.",
@@ -7348,6 +7351,8 @@
       "daily_garden_cap_reached": "Daily Herb Garden limit reached (limited by Activity Energy).",
       "daily_mining_cap_reached": "Daily Cliff Mining limit reached (limited by Activity Energy).",
       "daily_farm_cap_reached": "Daily Terrace Fields limit reached (limited by Activity Energy).",
+      "silver_escrow_full": "Silver escrow is full. Collect pending silver before trying again.",
+      "invalid_activity_result": "Complete a new round at the correct location.",
       "invalid_garden_pool": "Invalid Herb Garden pool selection.",
       "invalid_farm_pool": "Invalid Terrace Fields pool selection.",
       "insufficient_fishing_bait": "Fishing now uses Activity Energy only and no longer requires Fishing Bait.",
@@ -7484,7 +7489,7 @@
         "progressLabel": "Catch progress",
         "hookedBadge": "Hooked",
         "chasingBadge": "Chasing",
-        "costChip": "10 Activity Energy / cast",
+        "costChip": "{cost} Activity Energy / cast",
         "readyBadge": "Ready to cast",
         "readyHint": "Inspect the water or eat/sell fish in your bag, then press Start to cast (10 Energy).",
         "startBtn": "Start"
@@ -7783,7 +7788,7 @@
         "resultBreakdown": "Perfect: {perfect} · Good: {good} · Miss: {miss}",
         "rewardExp": "+{exp} Zither EXP",
         "rewardMood": "+{mood} Mood",
-        "rewardMastery": "+1 Zither Mastery",
+        "rewardMastery": "Scaled music mastery",
         "rewardBgmUnlock": "BGM Track Unlock",
         "claimRewardBtn": "Claim Zither Reward"
       },
@@ -7801,11 +7806,11 @@
         "blackPlayerLabel": "Black · You",
         "whiteAiLabel": "White · Chess Phantom",
         "movesCount": "Moves: {count}",
-        "rewardPreviewNote": "Connect 5 in a row to earn +{winExp} Chess EXP, +{winMood} Mood, and a boosted Comprehension roll. Draws and losses still grant the +{baseExp} EXP, +{baseMood} Mood, and +1 Hidden Weapon base floor.",
-        "concedeBtn": "Concede & Claim Base Reward",
+        "rewardPreviewNote": "Win for +{winExp} EXP and +{winMood} Mood. Draw or lose after playing for +{baseExp} EXP and +{baseMood} Mood. Leaving before the first move cancels the game.",
+        "concedeBtn": "Concede",
         "rewardExp": "+{exp} Chess EXP",
         "rewardMood": "+{mood} Mood",
-        "rewardMastery": "+1 Hidden Weapon",
+        "rewardMastery": "Scaled Hidden Weapon mastery",
         "rewardWuXing": "Comprehension roll: +{bonus}",
         "claimRewardBtn": "Claim Chess Reward",
         "ariaBoardLabel": "15x15 Gomoku Board",
@@ -9191,7 +9196,7 @@
       "equipment": {
         "title": "Inventory & Wardrobe Codex",
         "badge": "Equipment",
-        "body": "• Six Combat Slots & Mount: Equips Weapon (enforces Weapon Lock), Helmet, Armor, Boots, Ring, and Necklace; Mount socket links to Ma Phu.\n• Self-Cultivated Stat Gates: Tier 1 / 2 / 3 gear requires 30 / 75 / 135 self-cultivated Strength / Agility / Inner Qi / Constitution (+15% for Masterwork Blueprints: 35 / 86 / 155), never counting gear bonuses.\n• War Folio & Bags: Folio Page 2 unlocks with 10,000 Silver and 35 self Constitution or Strength; Page 3 requires 30,000 Silver and 85 self Constitution.\n• Combat Lock: Cannot swap gear during active combat."
+        "body": "• Six Combat Slots & Mount: Equips Weapon (enforces Weapon Lock), Helmet, Armor, Boots, Ring, and Necklace; Mount socket links to Ma Phu.\n• Self-Cultivated Stat Gates: Tier 1 / 2 / 3 gear requires 30 / 60 / 90 self-cultivated Strength / Agility / Inner Qi / Constitution (Masterwork Blueprints: 35 / 70 / 105), never counting gear bonuses.\n• War Folio & Bags: Folio Page 2 unlocks with 10,000 Silver and 35 self Constitution or Strength; Page 3 requires 30,000 Silver and 85 self Constitution.\n• Combat Lock: Cannot swap gear during active combat."
       },
       "cong_tuong_forge": {
         "title": "Artisan Forge & Tempering",
@@ -9258,12 +9263,12 @@
       "cam_dai": {
         "title": "Guqin Pavilion",
         "badge": "Six Arts",
-        "body": "• Guqin Rhythm Performance: Play the 6-string Guqin (with a cooldown between reward sessions) to gain Zither EXP and restore Mood.\n• Special Rewards: Completing a session grants permanent +1 Flute Arms mastery and unlocks Jianghu music tracks."
+        "body": "Spend Activity Energy to gain Zither EXP and restore Mood. Mastery gains diminish as you improve."
       },
       "ky_ban": {
         "title": "Caro Board",
         "badge": "Six Arts",
-        "body": "• 15×15 Strategy Match: Spend Activity Energy to play a tactical board match (with a cooldown between reward sessions).\n• Cultivation Synergy: Finishing a match grants Board Arts EXP and boosts Mood for daily Training."
+        "body": "Spend Activity Energy to gain Board Arts EXP and Mood. Only a win solves the puzzle."
       },
       "drill": {
         "title": "Martial Drill Ground",

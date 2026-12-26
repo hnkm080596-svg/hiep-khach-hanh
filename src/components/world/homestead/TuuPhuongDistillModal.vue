@@ -31,7 +31,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   (e: 'close'): void
-  (e: 'complete', payload: { readonly grade: CraftMinigameGrade; readonly score: number }): void
+  (e: 'complete', payload: { readonly receipt: object; readonly grade: CraftMinigameGrade; readonly score: number }): void
 }>()
 
 const { t, te } = useI18n()
@@ -118,7 +118,7 @@ function handleCancel(): void {
 function handleClaim(): void {
   const outcome = session.toOutcome()
   if (!outcome || outcome.status !== 'won' || !outcome.grade) return
-  emit('complete', { grade: outcome.grade, score: outcome.score })
+  emit('complete', { receipt: outcome, grade: outcome.grade, score: outcome.score })
 }
 
 function handleDismissOrClaim(): void {

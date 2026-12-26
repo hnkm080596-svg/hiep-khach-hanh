@@ -103,7 +103,7 @@ function isObjectiveSatisfied(
     case 'visit_gia_hung':
       return hasVisitedZone(signals, 'town_gia_hung')
     case 'first_combat_victory':
-      return signals.combatExpTotal > 0 || (signals.enemiesDefeatedCount ?? 0) > 0
+      return (signals.enemiesDefeatedCount ?? 0) > 0
     case 'unlock_xinfa_node':
       return signals.newlyLearnedXinfaNodeCount >= 1
     case 'choose_jianghu_path': {

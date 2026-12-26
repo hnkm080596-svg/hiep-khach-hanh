@@ -135,13 +135,7 @@ const resolvedVisitedZoneIds = computed<readonly string[]>(() => {
   }
   return [...visited]
 })
-const resolvedEnemiesDefeatedCount = computed(() => {
-  let total = 0
-  for (const count of Object.values(hudStore?.spawnKillCounts ?? {})) {
-    if (Number.isFinite(count) && count > 0) total += Math.trunc(count)
-  }
-  return total
-})
+const resolvedEnemiesDefeatedCount = computed(() => hudStore?.enemyKillsTotal ?? 0)
 const resolvedWorldBossStatuses = computed<readonly WorldBossLiveStatus[]>(() => {
   const bosses = resolvedM6Snap.value?.goldenWorldBosses ?? []
   const defeatedSpawns = hudStore?.defeatedSpawns ?? {}

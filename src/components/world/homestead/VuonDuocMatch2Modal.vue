@@ -44,7 +44,7 @@ const lastRewardEntries = computed(() => Object.entries(props.lastRewards ?? {})
 const emit = defineEmits<{
   (e: 'close'): void
   (e: 'selectPool', poolId: VuonDuocPoolId): void
-  (e: 'complete', payload: { readonly poolId: VuonDuocPoolId; readonly grade: VuonDuocGrade; readonly matchedMaterialIds: readonly string[] }): void
+  (e: 'complete', payload: { readonly receipt: object; readonly poolId: VuonDuocPoolId; readonly grade: VuonDuocGrade; readonly matchedMaterialIds: readonly string[] }): void
 }>()
 
 const { t, te } = useI18n()
@@ -256,6 +256,7 @@ function handleClaim(): void {
   const outcome = session.toOutcome()
   if (!outcome || outcome.status !== 'won' || !outcome.grade) return
   emit('complete', {
+    receipt: outcome,
     poolId: outcome.poolId,
     grade: outcome.grade,
     matchedMaterialIds: outcome.matchedMaterialIds,

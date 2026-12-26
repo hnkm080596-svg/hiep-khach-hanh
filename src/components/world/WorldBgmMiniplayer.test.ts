@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { afterMinigame } from '../../../tests/fixtures/settlement'
 import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import { createApp, h, nextTick, reactive, type Component } from 'vue'
 import { createI18n } from 'vue-i18n'
@@ -280,7 +281,7 @@ describe('WorldBgmMiniplayer, WorldTopLeftDock BGM Controls, and authSettingsSto
       wuXing: 5,
       fuYuan: 5,
     })
-    expect(coord.dispatchV3Action({ kind: 'six_arts_homestead_v3.play_cam_dai', trackId: 'bgm002' }).ok).toBe(true)
+    expect(afterMinigame(() => coord.dispatchV3Action({ kind: 'six_arts_homestead_v3.play_cam_dai', trackId: 'bgm002' })).ok).toBe(true)
     const satSlices = coord.getDetachedSlices()
     satSlices.world.currentZoneId = 'dong_phu_vo_luong_son'
     if (!satSlices.world.unlockedZoneIds.includes('dong_phu_vo_luong_son')) {

@@ -1,3 +1,4 @@
+import { validateActivityCommand } from './SessionMinigameValidation'
 // Thin orchestration helper bridging Du Tien Dao homestead upgrades, Main Heart Method Chu Thien gating,
 // offline Chu Thien resolution, combatExp kernel wallet delta sync, and storage food/wine consumption.
 
@@ -11,7 +12,7 @@ import type { ProfessionEconomySlice } from '../contracts/professionEconomy'
 import { resolveWineDrinkCooldownRemainingMs } from '../profession/WuXingProfessionSystem'
 import type { SaveV1SlicesBundle } from '../contracts/saveSlices'
 import type { WorldCombatStateSnapshot } from '../contracts/worldRuntime'
-import { decrementMaterialClean, getConsumableMetaById } from '../equipment/InventoryBagCatalog'
+import { getConsumableMetaById } from '../equipment/InventoryBagCatalog'
 import { CHU_THIEN_MEDITATION_CYCLE_SECONDS, DEFAULT_MAX_OFFLINE_SECONDS } from '../foundation/clock'
 import { utcDayBucket } from '../idle/GameClock'
 import { DU_TIEN_DAO_ZONE_ID } from '../homestead/DuTienDaoIslandCatalog'
@@ -525,27 +526,6 @@ function execConsumeFoodWineCommand(input: {
   return res
 }
 
-/** Gifts an owned bag material/consumable item to a standing world NPC at 0 Cultivation Spirit cost. */
-function execGiftNpcCommand(input: {
-  readonly kernel: GameKernel
-  readonly slices: SaveV1SlicesBundle
-  readonly command: KernelCommand
-}): KernelCommandResult {
-  const giftKey = resolveConsumablePayload(input.command.payload ?? {})
-  if (!giftKey) {
-    return input.kernel.dispatchCommand(input.command)
-  }
-  const { equipment } = ensureM2SlicesPresent(input.slices)
-  if ((equipment.materials[giftKey] ?? 0) < 1) {
-    return { ok: false, reason: 'insufficient_gift_item' }
-  }
-  const res = input.kernel.dispatchCommand(input.command)
-  if (res.ok) {
-    decrementMaterialClean(equipment.materials, giftKey, 1)
-  }
-  return res
-}
-
 /** Routes homestead food/wine consumption, NPC item gifting, and combatExp kernel delta sync. */
 export function execInterceptedKernelCommand(input: {
   readonly kernel: GameKernel
@@ -561,8 +541,9 @@ export function execInterceptedKernelCommand(input: {
   let res: KernelCommandResult
   if (command.moduleId === SIX_ARTS_HOMESTEAD_MODULE_ID && command.action === 'consume_food_wine') {
     res = execConsumeFoodWineCommand(input)
-  } else if (command.moduleId === 'duong_thanh_v3' && command.action === 'gift_npc') {
-    res = execGiftNpcCommand(input)
+  } else if (command.moduleId === 'duong_thanh_v3' && (command.action === 'gift_npc' || command.action === 'complete_npc_quest')) {
+    // Dormant until NPC-specific gift catalogs and objective receipts are available.
+    return { ok: false, reason: 'feature_not_open_yet' }
   } else {
     res = input.kernel.dispatchCommand(command)
   }
@@ -620,7 +601,9 @@ export function execSessionKernelCommand(input: {
   readonly combatRuntime: WorldCombatRuntime; readonly command: KernelCommand
   readonly nowMs: number; readonly inCombat: boolean; readonly rng: () => number
 }): { readonly res: KernelCommandResult; readonly needContextSync: boolean; readonly syncPassives: boolean } {
-  const { kernel, slices, sectRegistry, combatRuntime, command, nowMs, inCombat, rng } = input
+  const { kernel, slices, sectRegistry, combatRuntime, nowMs, inCombat, rng } = input
+  const command = validateActivityCommand(kernel, combatRuntime, slices.world.currentZoneId, input.command)
+  if (!command) return { res: { ok: false, reason: 'invalid_activity_result' }, needContextSync: false, syncPassives: false }
   const beforeStats = kernel.getDetachedSlice<UnitStatsLayer0State>(UNIT_STATS_MODULE_ID)
   const effectiveCommand: KernelCommand =
     command.moduleId === SIX_ARTS_HOMESTEAD_MODULE_ID && command.action === 'complete_pve_convoy'

@@ -37,7 +37,6 @@ import {
   abandonDungeonRun,
   acceptAssassinContract,
   completeAssassinContract,
-  completeDungeonRun,
   createDefaultDungeonRewardSlice,
   enterDungeon,
   recordGoldenBossContribution,
@@ -172,13 +171,6 @@ export function execGetM6Snapshot(
   })
 }
 
-function resolveDefaultDungeonDamage(kernel?: GameKernel): number | undefined {
-  if (!kernel) return undefined
-  const s = assembleKernelUnitStats(kernel)
-  const basePower = s.tiLi * 12 + s.neiLi * 12 + s.weaponWeiLi + s.externalDamageFlat
-  return Math.max(1_000, Math.round(basePower * (1 + s.allDamageBonusPct)))
-}
-
 function execDungeonAction(input: {
   readonly cmd: Extract<M6ActionCommand, { readonly kind: 'dungeon_enter' | 'dungeon_abandon' | 'dungeon_complete' }>
   readonly slices: SaveV1SlicesBundle
@@ -187,7 +179,7 @@ function execDungeonAction(input: {
   readonly kernel?: GameKernel
   readonly rng?: () => number
 }): M6ActionResult {
-  const { cmd, slices, dungeonSlice, nowMs, kernel, rng } = input
+  const { cmd, slices, dungeonSlice, nowMs } = input
   if (cmd.kind === 'dungeon_enter') {
     return enterDungeon({ dungeonId: cmd.dungeonId, playerSlice: slices.player, dungeonSlice, nowMs })
   }
@@ -199,13 +191,8 @@ function execDungeonAction(input: {
       details: res.abandonedDungeonId ? { abandonedDungeonId: res.abandonedDungeonId } : undefined,
     }
   }
-  const damageDealt = typeof cmd.damageDealt === 'number' ? cmd.damageDealt : resolveDefaultDungeonDamage(kernel)
-  const res = completeDungeonRun({ dungeonId: cmd.dungeonId, damageDealt, dungeonSlice, nowMs, ...(rng ? { rng } : {}) })
-  return {
-    ok: res.ok,
-    reason: res.reason,
-    details: res.offer ? { offerId: res.offer.offerId } : undefined,
-  }
+  // Only DungeonArenaRuntime may complete a run after its final wave.
+  return { ok: false, reason: 'engine_settlement_required' }
 }
 
 function execPoolRefillAction(slices: SaveV1SlicesBundle, nowMs: number, kernel?: GameKernel): M6ActionResult {
@@ -296,6 +283,8 @@ function execRewardClaimAction(input: {
       ? {
           staminaSpent: res.staminaSpent,
           silverCredited: res.silverCredited,
+          silverEscrowed: res.silverEscrowed,
+          escrowReleased: res.escrowReleased,
           ...(bonusTanTuScrollIds.length ? { bonusTanTuScrollId: bonusTanTuScrollIds[0], bonusTanTuScrollIds } : {}),
         }
       : undefined,
@@ -343,6 +332,13 @@ export function execPerformM6Action(input: {
       details: res.abandonedContractId ? { abandonedContractId: res.abandonedContractId } : undefined,
     }
   }
+  return { ok: false, reason: 'engine_settlement_required' }
+}
+
+export function settleWorldDefeat(
+  cmd: Extract<M6ActionCommand, { kind: 'assassin_complete' | 'golden_boss_contribute' }>,
+  dungeonSlice: DungeonRewardSlice, nowMs: number, rng?: () => number,
+): M6ActionResult {
   if (cmd.kind === 'assassin_complete') {
     const res = completeAssassinContract({ dungeonSlice, nowMs })
     return {

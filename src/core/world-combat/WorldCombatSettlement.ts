@@ -2,7 +2,7 @@
 // Delegates defeat vitals to EntityVitalsSystem and enforces bounded combatExp.
 
 import type { WorldEnemyTier } from '../contracts/worldRuntime'
-import type { WorldSlice } from '../contracts/saveSlices'
+import { worldEnemyKills, type WorldSlice } from '../contracts/saveSlices'
 import type { EntityVitalsSystem } from '../combat/EntityVitalsSystem'
 import type { WorldEnemyActor } from './WorldCombatEnemyAi'
 import { getRealmTierIndex, type RealmId } from '../foundation/realm'
@@ -85,6 +85,7 @@ export class WorldCombatSettlement {
     const realmYield = gap >= 3 ? 0.25 : gap === 2 ? 0.5 : 1
     const combatExpGained = rewarded ? Math.round(safeBaseExp * realmYield) : 0
 
+    worldSlice.enemyKillsTotal = worldEnemyKills(worldSlice) + 1
     let packCleared = false
     const spawnId = enemy.spawnSpec.spawnId
     if (remainingAliveInSpawn <= 0 && !this.settledSpawnIds.has(spawnId)) {

@@ -4,6 +4,7 @@
 // - Origin starter weapon preservation & Merchant scroll manual impartation
 // - 3D Dungeon Arena, Rule A13 Sect Exit Trials, PvE Escort Convoy, Prologue milestones & 5-Port NPC facade.
 
+import { afterMinigame } from '../../../tests/fixtures/settlement'
 import { describe, expect, it } from 'vitest'
 import { STARTER_MERCHANT_BY_ID } from '../../data/shops/starterMerchantCatalog'
 import { WUXIA_DUNGEONS_CATALOG } from '../../data/dungeons/wuxiaDungeonsCatalog'
@@ -54,25 +55,25 @@ describe('Wuxia v3.3 SessionWorldActivityActions & backend wiring seams', () => 
   it('clamps Cam Dai & Ky Ban minigame payloads ([14..24] mood, [60..90] exp, [0..1] wuXingRoll01) while keeping baseline defaults', () => {
     const { session } = createCreatedSession()
 
-    const camRes = session.dispatchV3Action({
+    const camRes = afterMinigame(() => session.dispatchV3Action({
       kind: 'six_arts_homestead_v3.play_cam_dai',
       songBuffId: 'thanh_tam_pho',
       trackId: 'bgm007',
       moodRecovery: 99,
       expGain: 250,
-    })
+    }))
     expect(camRes.ok).toBe(true)
     expect(camRes.data?.moodDelta).toBe(24)
     expect(camRes.data?.sixArtExpGained).toBe(90)
     expect((camRes.data?.musicChessPavilion as { selectedBgmTrackId?: string } | undefined)?.selectedBgmTrackId).toBe('bgm007')
 
-    const kyRes = session.dispatchV3Action({
+    const kyRes = afterMinigame(() => session.dispatchV3Action({
       kind: 'six_arts_homestead_v3.play_ky_ban',
       steleId: 'tran_lung_ky_cuc',
       moodRecovery: 2,
       expGain: 10,
       wuXingRoll01: -5,
-    })
+    }))
     expect(kyRes.ok).toBe(true)
     expect(kyRes.data?.moodDelta).toBe(14)
     expect(kyRes.data?.sixArtExpGained).toBe(60)
@@ -408,6 +409,7 @@ describe('Wuxia v3.3 SessionWorldActivityActions & backend wiring seams', () => 
     // PendingBattleRewardOffer emits ONLY on boss kill with zero double-counting!
     const cb = session.combatRuntime.activityBridge.getCallbacks()!
     const mockBoss = {
+      combatEntity: { alive: false },
       id: 'spawn_world_boss_gold_metal__0',
       spawnSpec: { spawnId: 'spawn_world_boss_gold_metal', zoneId: 'sect_tung_son_thieu_lam', templateId: 'boss_gold_metal', tier: 'boss' },
     } as never
@@ -418,6 +420,7 @@ describe('Wuxia v3.3 SessionWorldActivityActions & backend wiring seams', () => 
     expect(m6MidFight.dungeonReward.pendingOffers.filter((o) => o.sourceKind === 'golden_world_boss')).toHaveLength(0)
 
     cb.onWorldEnemyDefeated?.({ target: mockBoss, killerId: 'player', nowMs: nowMs() + 900 })
+    cb.onWorldEnemyDefeated?.({ target: mockBoss, killerId: 'player', nowMs: nowMs() + 950 })
     const m6AfterBoss = session.getM6Snapshot()
     expect(m6AfterBoss.dungeonReward.weeklyWorldBossDamage).toBe(1_000)
     expect(m6AfterBoss.dungeonReward.pendingOffers.filter((o) => o.sourceKind === 'golden_world_boss')).toHaveLength(1)
@@ -425,6 +428,7 @@ describe('Wuxia v3.3 SessionWorldActivityActions & backend wiring seams', () => 
     // 2) Active Assassin Contract completes automatically when matching live target is defeated
     expect(session.performM6Action({ kind: 'assassin_accept', zoneTierIndex: 3 }).ok).toBe(true)
     const mockTier3Target = {
+      combatEntity: { alive: false },
       id: 'boss_road_hiem_dia__0',
       spawnSpec: { spawnId: 'boss_road_hiem_dia', zoneId: 'road_hiem_dia_tay_nam', templateId: 'boss_tam_ma_tong_su', tier: 'boss' },
     } as never

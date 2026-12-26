@@ -2,6 +2,7 @@
 // Nhan Du NPC interaction bypass, Ghost AI duel isolation, DungeonPolicyV3 wiring,
 // Smart Assist AI 1.0x boss HP, and SessionCoordinator M6 stamina/telemetry syncing.
 
+import { seedDungeonOffer } from '../../../tests/fixtures/settlement'
 import { describe, expect, it } from 'vitest'
 import { GOLDEN_WORLD_BOSSES_BY_ID, WUXIA_DUNGEONS_BY_ID } from '../../data/dungeons/wuxiaDungeonsCatalog'
 import { STARTER_ZONE_DEF } from '../../data/maps/starterZoneManifest'
@@ -165,7 +166,7 @@ describe('Phase B3 Backend Wiring: Travel, Homestead, NPC Nhan Du, Ghost Duel & 
   it('syncs M6 reward_claim stamina debit into ResourcePoolsV3 and forwards combat telemetry into MingJiModule', () => {
     const session = new SessionCoordinator()
     const beforePools = session.kernel.getDetachedSlice<{ combatStamina: number }>(RESOURCE_POOLS_MODULE_ID)!
-    const done = session.performM6Action({ kind: 'dungeon_complete', dungeonId: 'dungeon_tang_kinh_cac' })
+    const done = seedDungeonOffer(session, 'dungeon_tang_kinh_cac')
     expect(done.ok).toBe(true)
     const offerId = String(done.details?.offerId ?? '')
     const claim = session.performM6Action({ kind: 'reward_claim', offerId, tier: 1 })

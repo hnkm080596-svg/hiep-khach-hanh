@@ -23,7 +23,7 @@ import {
   WUXIA_DUNGEONS_BY_ID,
 } from '../../data/dungeons/wuxiaDungeonsCatalog'
 type DungeonRareDropSpec = NonNullable<DungeonDef['rareDrops']>[number]
-import { creditSilver } from '../economy/SilverLedger'
+import { creditSilver, previewSilverCredit } from '../economy/SilverLedger'
 import { computeCombatStaminaMaxFromSelfGenGu } from '../economy/ResourcePoolsV3'
 import { creditMaterialWithStorageGuard } from '../equipment/InventoryBagCatalog'
 import { CLAIM_POOL_FULL_REFILL_SECONDS } from '../foundation/clock'
@@ -108,10 +108,13 @@ export interface ClaimOfferResult {
   readonly reason?:
     | 'offer_not_found'
     | 'offer_expired'
+    | 'silver_escrow_full'
     | 'invalid_claim_tier'
     | 'insufficient_stamina'
   readonly staminaSpent?: number
   readonly silverCredited?: number
+  readonly silverEscrowed?: number
+  readonly escrowReleased?: number
 }
 
 export interface CombatStaminaPoolPort {
@@ -179,7 +182,7 @@ function rollIndependentRareDropsForClaim(
   return out
 }
 
-export function claimPendingRewardOffer(input: {
+interface ClaimInput {
   readonly offerId: string
   readonly tier: RewardClaimTier
   readonly nowMs: number
@@ -192,8 +195,16 @@ export function claimPendingRewardOffer(input: {
   readonly fortuneYieldBonusRate?: number
   readonly selfLucCanSum?: number
   readonly rng?: () => number
-}): ClaimOfferResult {
-  if (input.tier !== 1 && input.tier !== 2 && input.tier !== 3) {
+}
+
+function hasSilverRoom(input: ClaimInput, amount: number, now: number): boolean {
+  if (amount <= 0) return true
+  return previewSilverCredit(input.equipmentSlice, input.economySlice.silverLedger, amount,
+    'combat', input.selfLucCanSum ?? 0, now).cappedRemainder === 0
+}
+
+export function claimPendingRewardOffer(input: ClaimInput): ClaimOfferResult {
+  if (![1, 2, 3].includes(input.tier)) {
     return { ok: false, reason: 'invalid_claim_tier' }
   }
   const safeNow = Number.isFinite(input.nowMs) && input.nowMs >= 0 ? Math.trunc(input.nowMs) : 0
@@ -213,24 +224,23 @@ export function claimPendingRewardOffer(input: {
     return { ok: false, reason: 'offer_expired' }
   }
 
+  const fortuneMult = resolveFortuneMultiplier(input.fortuneYieldBonusRate)
+  const silver = Math.round(offer.rewards.silver * input.tier * fortuneMult)
+  const ledger = input.economySlice.silverLedger
+  if (!hasSilverRoom(input, silver, safeNow)) {
+    return { ok: false, reason: 'silver_escrow_full' }
+  }
   const staminaCost = offer.baseStaminaCost * input.tier
   if (!syncAndDebitClaimStamina(input.playerSlice, staminaCost, input.poolPort)) {
     return { ok: false, reason: 'insufficient_stamina' }
   }
   input.dungeonSlice.pendingOffers.splice(idx, 1)
 
-  const fortuneMult = resolveFortuneMultiplier(input.fortuneYieldBonusRate)
-  let silverCredited = 0
-  if (offer.rewards.silver > 0) {
-    silverCredited = creditSilver(
-      input.equipmentSlice,
-      input.economySlice.silverLedger,
-      Math.round(offer.rewards.silver * input.tier * fortuneMult),
-      'combat',
-      input.selfLucCanSum ?? 0,
-      safeNow,
-    ).credited
-  }
+  const receipt = silver > 0
+    ? creditSilver(input.equipmentSlice, ledger, silver, 'combat', input.selfLucCanSum ?? 0, safeNow)
+    : null
+  const escrowReleased = receipt?.escrowReleased ?? 0
+  const silverCredited = (receipt?.credited ?? 0) - escrowReleased
   if (offer.rewards.combatExp > 0) {
     input.playerSlice.combatExp += offer.rewards.combatExp * input.tier
   }
@@ -264,7 +274,7 @@ export function claimPendingRewardOffer(input: {
     input.wuxiaSlice.cosmeticGacha.outfitTokens += offer.rewards.outfitTokens * input.tier
   }
 
-  return { ok: true, staminaSpent: staminaCost, silverCredited }
+  return { ok: true, staminaSpent: staminaCost, silverCredited, escrowReleased, silverEscrowed: receipt?.escrowedAmount ?? 0 }
 }
 
 export function dismissPendingRewardOffer(

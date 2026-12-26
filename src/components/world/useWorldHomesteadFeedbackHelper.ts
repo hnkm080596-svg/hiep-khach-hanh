@@ -223,8 +223,9 @@ function emitFishOrConsumeFeedback(action: HomesteadPanelAction, data: Readonly<
   }
   if (action.kind === 'sell_island_fish') {
     const silver = typeof data?.silverGained === 'number' ? data.silverGained : 0
-    if (silver <= 0) return
-    const text = `+${silver} ${tr(translate, 'hud.silverLabel', 'Bạc')}`
+    const pending = Number(data?.silverEscrowed ?? 0)
+    const released = Number(data?.escrowReleased ?? 0)
+    const text = tr(translate, 'offers.silverReceipt', '+{credited} / {pending} / +{released}', { credited: silver, pending, released })
     emitLootLog(`${tr(translate, 'homestead.spots.art_cau_ca', 'Câu Cá')}: ${text}`)
     emitCallouts(coordinator, [text])
     playKyNgoUiSfx('ui_coin_pouch', audioMuted)
@@ -353,31 +354,31 @@ export function extractCaughtFishOutcome(data: Readonly<Record<string, unknown>>
 function dispatchCraftBatchAction(coordinator: SessionCoordinator, action: HomesteadStationAction): KernelCommandResult | null {
   if (action.kind === 'craft_alchemy_poison') {
     return coordinator.dispatchV3Action({
-      kind: 'six_arts_homestead_v3.craft_alchemy_poison',
+      kind: 'six_arts_homestead_v3.craft_alchemy_poison', receipt: action.receipt,
       recipeId: action.recipeId, batchCount: action.batchCount, minigameGrade: action.minigameGrade,
     })
   }
   if (action.kind === 'brew_island_wine') {
     return coordinator.dispatchV3Action({
-      kind: 'six_arts_homestead_v3.brew_island_wine',
+      kind: 'six_arts_homestead_v3.brew_island_wine', receipt: action.receipt,
       recipeId: action.recipeId, batchCount: action.batchCount, minigameGrade: action.minigameGrade,
     })
   }
   if (action.kind === 'complete_garden_match2') {
     return coordinator.dispatchV3Action({
-      kind: 'six_arts_homestead_v3.complete_garden_match2',
+      kind: 'six_arts_homestead_v3.complete_garden_match2', receipt: action.receipt,
       poolId: action.poolId, grade: action.grade, matchedMaterialIds: action.matchedMaterialIds,
     })
   }
   if (action.kind === 'complete_mining_match3') {
     return coordinator.dispatchV3Action({
-      kind: 'six_arts_homestead_v3.complete_mining_match3',
+      kind: 'six_arts_homestead_v3.complete_mining_match3', receipt: action.receipt,
       grade: action.grade, clearedByTile: action.clearedByTile, veinBursts: action.veinBursts, coreDetonations: action.coreDetonations,
     })
   }
   if (action.kind === 'complete_farm_harvest') {
     return coordinator.dispatchV3Action({
-      kind: 'six_arts_homestead_v3.complete_farm_harvest',
+      kind: 'six_arts_homestead_v3.complete_farm_harvest', receipt: action.receipt,
       poolId: action.poolId, grade: action.grade, harvestedByMaterial: action.harvestedByMaterial, hoanhTaoBursts: action.hoanhTaoBursts,
     })
   }
@@ -389,13 +390,13 @@ function dispatchMinigameOrCraftAction(coordinator: SessionCoordinator, action: 
   if (craftRes !== null) return craftRes
   if (action.kind === 'play_music') {
     return coordinator.dispatchV3Action({
-      kind: 'six_arts_homestead_v3.play_cam_dai',
+      kind: 'six_arts_homestead_v3.play_cam_dai', receipt: action.receipt,
       songBuffId: action.songBuffId, trackId: action.trackId || undefined, moodRecovery: action.moodRecovery, expGain: action.expGain,
     })
   }
   if (action.kind === 'solve_chess') {
     return coordinator.dispatchV3Action({
-      kind: 'six_arts_homestead_v3.play_ky_ban',
+      kind: 'six_arts_homestead_v3.play_ky_ban', receipt: action.receipt,
       steleId: action.steleId, moodRecovery: action.moodRecovery, expGain: action.expGain, wuXingRoll01: action.wuXingRoll01,
     })
   }
@@ -415,7 +416,7 @@ export function dispatchHomesteadCoordinatorAction(coordinator: SessionCoordinat
       return coordinator.dispatchKernelCommand({ moduleId: SIX_ARTS_HOMESTEAD_MODULE_ID, action: 'cancel_island_activity' })
     case 'catch_island_fish':
       return coordinator.dispatchV3Action({
-        kind: 'six_arts_homestead_v3.catch_island_fish',
+        kind: 'six_arts_homestead_v3.catch_island_fish', receipt: action.receipt,
         ...(action.minigameGrade ? { minigameGrade: action.minigameGrade } : {}),
         ...(action.dockId ? { dockId: action.dockId } : {}),
       })

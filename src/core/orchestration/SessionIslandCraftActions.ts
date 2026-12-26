@@ -18,14 +18,10 @@ import {
   getFishingDockHoatLucCost,
 } from '../../data/world/fishingDockCatalog'
 import { IN_COMBAT_LOCK_REASON } from '../combat/CombatActionGuard'
-import {
-  computeDailySilverCapFromLucCanSum,
-  ISLAND_FISHING_DAILY_SILVER_SUBCAP_RATIO,
-} from '../contracts/professionEconomy'
 import type { SaveV1SlicesBundle } from '../contracts/saveSlices'
 import { RESOURCE_POOLS_MODULE_ID } from '../economy/ResourcePoolsModule'
 import type { ResourcePoolsV3State } from '../economy/ResourcePoolsV3'
-import { creditSilver, settlePendingSilverEscrow } from '../economy/SilverLedger'
+import { creditSilver, previewSilverCredit } from '../economy/SilverLedger'
 import {
   computeCraftGradeExpMultiplier,
   normalizeCraftBatchSize,
@@ -267,7 +263,7 @@ export function execChopWorldTree(
   }
 }
 
-/** Sells caught island fish directly for Silver subject to a 25% daily fishing Silver sub-cap. */
+/** Sells caught island fish directly for Silver using the shared general cap and FIFO escrow. */
 export function execSellIslandFish(
   ctx: IslandCraftActionContext,
   payload: Readonly<Record<string, unknown>> | undefined,
@@ -281,31 +277,9 @@ export function execSellIslandFish(
 
   const { professionEconomy } = ensureM4SlicesPresent(ctx.slices, ctx.nowMs)
   const lucCanSum = resolveSessionSelfCultivatedStats(ctx.slices, ctx.kernel).lucCanSum
-  // Flush mature FIFO escrow first so post-escrow headroom determines exact sellQty (zero unpaid fish loss).
-  const preEscrow = settlePendingSilverEscrow(equipment, professionEconomy.silverLedger, lucCanSum, ctx.nowMs)
-  if (preEscrow.escrowReleased > 0) {
-    syncEquipmentSilverToKernel(ctx.kernel, ctx.slices)
-  }
-  const dailyCap = computeDailySilverCapFromLucCanSum(lucCanSum)
-  const fishingDailyCap = Math.floor(dailyCap * ISLAND_FISHING_DAILY_SILVER_SUBCAP_RATIO)
-  const fishingUsed = Math.max(0, professionEconomy.silverLedger.dailyFishingEarned ?? 0)
-  if (fishingDailyCap - fishingUsed <= 0) {
-    return { ok: false, reason: 'daily_fishing_silver_cap_reached' }
-  }
-  const remainingHeadroom = Math.max(0, dailyCap - professionEconomy.silverLedger.dailyGeneralEarned)
-  if (remainingHeadroom <= 0) {
-    return { ok: false, reason: 'daily_silver_cap_reached' }
-  }
-  const maxByCap = Math.floor(
-    Math.min(fishingDailyCap - fishingUsed, remainingHeadroom) / Math.max(1, fish.sellSilver),
-  )
-  const sellQty = Math.min(qty, maxByCap)
-  if (sellQty <= 0) {
-    return {
-      ok: false,
-      reason: remainingHeadroom < fish.sellSilver ? 'daily_silver_cap_reached' : 'daily_fishing_silver_cap_reached',
-    }
-  }
+  const quote = previewSilverCredit(equipment, professionEconomy.silverLedger, fish.sellSilver * qty, 'general', lucCanSum, ctx.nowMs)
+  if (quote.cappedRemainder > 0) return { ok: false, reason: 'silver_escrow_full' }
+  const sellQty = qty
   const outcome = creditSilver(
     equipment,
     professionEconomy.silverLedger,
@@ -316,10 +290,6 @@ export function execSellIslandFish(
     { fishingSale: true },
   )
   const fishSilverEarned = Math.max(0, outcome.credited - outcome.escrowReleased)
-  if (fishSilverEarned <= 0) {
-    return { ok: false, reason: 'daily_fishing_silver_cap_reached' }
-  }
-
   decrementMaterialClean(equipment.materials, fish.id, sellQty)
   syncEquipmentSilverToKernel(ctx.kernel, ctx.slices)
   return {
@@ -329,7 +299,7 @@ export function execSellIslandFish(
       qty: sellQty,
       silverGained: fishSilverEarned,
       silverEscrowed: outcome.escrowedAmount,
-      escrowReleased: preEscrow.escrowReleased + outcome.escrowReleased,
+      escrowReleased: outcome.escrowReleased,
     },
   }
 }

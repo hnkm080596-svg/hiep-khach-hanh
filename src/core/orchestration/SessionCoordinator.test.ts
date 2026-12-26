@@ -1,6 +1,7 @@
 // Integration tests for SessionCoordinator: restore_slices -> reset_runtime -> settle_offline order,
 // idempotent double-restore, 60Hz combat + 1Hz autosave without online passive insight, and detachment.
 
+import { afterMinigame, seedDungeonOffer } from '../../../tests/fixtures/settlement'
 import { describe, expect, it, vi } from 'vitest'
 import type { EquipmentSlice } from '../contracts/equipment'
 import type { SaveV1SlicesBundle } from '../contracts/saveSlices'
@@ -167,7 +168,7 @@ describe('SessionCoordinator lifecycle, restore order, and 60Hz/1Hz orchestratio
         }).ok,
       ).toBe(true)
     }
-    expect(session.performM6Action({ kind: 'dungeon_complete', dungeonId: 'dungeon_tang_kinh_cac' }).ok).toBe(true)
+    expect(seedDungeonOffer(session, 'dungeon_tang_kinh_cac').ok).toBe(true)
     expect(
       session.dispatchKernelCommand({
         moduleId: 'unit_stats_v3',
@@ -1493,11 +1494,11 @@ describe('SessionCoordinator lifecycle, restore order, and 60Hz/1Hz orchestratio
     expect(session.exportV3UiContracts().hudHeaderAndPools.moodScore).toBeGreaterThan(moodBefore)
 
     // Brew vegetarian Com Chay Tinh Tam while xuat_gia and consume it -> restores Mood + HP/MP without violating precepts.
-    const brewVeg = session.dispatchKernelCommand({
+    const brewVeg = afterMinigame(() => session.dispatchKernelCommand({
       moduleId: SIX_ARTS_HOMESTEAD_MODULE_ID,
       action: 'brew_island_wine',
       payload: { recipeId: 'recipe_com_chay_tinh_tam', batchCount: 1, minigameGrade: 'good' },
-    })
+    }))
     expect(brewVeg.ok).toBe(true)
     expect(session.getDetachedSlices().equipment?.materials.com_chay_tinh_tam).toBe(1)
 

@@ -168,13 +168,16 @@ export function executePlayKyBan(
   payload: HomesteadPayload,
   ctx: KernelModuleContext,
 ): KernelCommandResult {
+  if (typeof payload?.movesCount !== 'number' || !Number.isInteger(payload.movesCount) || payload.movesCount < 1) {
+    return { ok: false, reason: 'no_moves' }
+  }
   const nowMs = ctx.nowMs()
   const spendRes = spendMusicChessActivityEnergy(payload, ctx)
   if (!spendRes.ok) return spendRes
   const steleId =
     typeof payload?.steleId === 'string' && payload.steleId.length > 0 ? payload.steleId : 'tran_lung_ky_cuc'
   state.musicChessPavilion.kyBanNextAvailableAtMs = nowMs + MUSIC_CHESS_COOLDOWN_MS
-  if (!state.musicChessPavilion.solvedSteleIds.includes(steleId)) {
+  if (payload.outcome === 'player_won' && !state.musicChessPavilion.solvedSteleIds.includes(steleId)) {
     state.musicChessPavilion.solvedSteleIds.push(steleId)
   }
   if (typeof payload?.suppressWuXingGain === 'boolean') {

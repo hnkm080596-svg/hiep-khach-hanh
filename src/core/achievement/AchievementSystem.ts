@@ -1,3 +1,4 @@
+import { worldEnemyKills } from '../contracts/saveSlices'
 // Authoritative Cao Vo Achievement Evaluator, Receipt-Guarded Claims, and Title Equiper.
 // Evaluates realms, professions, gear/combat milestones, sects (0 sectId hardcoding), relays, market, and quests.
 
@@ -78,13 +79,7 @@ function countTotalQuestChronicleClaims(wuxiaSlice: WuxiaContentSlice): number {
 }
 
 function countTotalEnemyKills(c: AchievementEvalContext): number {
-  let worldKills = 0
-  for (const val of Object.values(c.worldSlice.spawnKillCounts ?? {})) {
-    if (typeof val === 'number' && Number.isFinite(val) && val > 0) {
-      worldKills += Math.trunc(val)
-    }
-  }
-  return Math.max(worldKills, c.natalWeaponSlice?.telemetry?.killsTotal ?? 0)
+  return worldEnemyKills(c.worldSlice)
 }
 
 export interface WuxiaAchievementDef {

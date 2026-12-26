@@ -106,12 +106,19 @@ export const worldSliceSchema = z
     unlockedRelayStationIds: z.array(z.string().min(1)),
     storyFlags: z.record(z.string().min(1), z.boolean()),
     defeatedSpawns: z.record(z.string().min(1), z.number().finite().nonnegative()),
+    enemyKillsTotal: z.number().int().nonnegative().optional(),
     spawnKillCounts: z.record(z.string().min(1), z.number().int().nonnegative()),
     savedOverworldAnchor: overworldAnchorSchema.optional(),
   })
   .strict()
 
 export type WorldSlice = z.infer<typeof worldSliceSchema>
+
+// Old saves recorded pack clears and a second, overlapping natal counter.
+export function worldEnemyKills(world: Pick<WorldSlice, 'spawnKillCounts' | 'enemyKillsTotal'>): number {
+  const clears = Object.values(world.spawnKillCounts).reduce((sum, n) => sum + n, 0)
+  return Math.max(clears, world.enemyKillsTotal ?? 0)
+}
 
 export const combatSliceSchema = z
   .object({

@@ -152,23 +152,26 @@ describe('M6 ClaimResourcePool (24h), 7 Dungeons, JX1 Bestiary & Golden Bosses',
     expect(session.getM6Snapshot().canAccessBeggarIntel).toBe(true)
 
     // Assassin contracts capped at 3 per UTC day; Golden World Boss contribution awards offer.
+    const state = session.getDetachedSlices()
+    const dungeonSlice = state.dungeonReward!
     for (let i = 0; i < 3; i += 1) {
-      expect(session.performM6Action({ kind: 'assassin_accept', zoneTierIndex: 1 }).ok).toBe(true)
-      expect(session.performM6Action({ kind: 'assassin_complete' }).ok).toBe(true)
+      expect(acceptAssassinContract({ dungeonSlice, nowMs: wallMs, zoneTierIndex: 1 }).ok).toBe(true)
+      expect(completeAssassinContract({ dungeonSlice, nowMs: wallMs }).ok).toBe(true)
     }
-    expect(session.performM6Action({ kind: 'assassin_accept', zoneTierIndex: 1 })).toEqual({
+    expect(acceptAssassinContract({ dungeonSlice, nowMs: wallMs, zoneTierIndex: 1 })).toEqual({
       ok: false,
       reason: 'daily_assassin_cap_reached',
     })
 
     expect(
-      session.performM6Action({
-        kind: 'golden_boss_contribute',
+      recordGoldenBossContribution({
+        dungeonSlice, nowMs: wallMs,
         bossId: 'boss_gold_metal',
         damageDealt: 12_500,
       }).ok,
     ).toBe(true)
 
+    expect(session.restoreAndSettle({version: 3, savedAtMs: wallMs, slices: state}, wallMs).restored).toBe(true)
     const m6Snap = session.getM6Snapshot()
     expect(m6Snap.dungeonReward.weeklyWorldBossDamage).toBe(12_500)
     expect(m6Snap.dungeonReward.pendingOffers).toHaveLength(4)

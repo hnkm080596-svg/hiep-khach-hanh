@@ -131,7 +131,11 @@ export class SessionCoordinator {
       walkabilityPort: deps.walkabilityPort, combatRandom: deps.random, random: this.random, timeAuthority: this.timeAuthority,
       getSlices: () => this.slices, kernel: this.kernel, exportV3UiContracts: () => this.exportV3UiContracts('solo'),
       impartHeartMethodScroll: (scrollId) => this.impartHeartMethodScroll(scrollId),
-      performSectClearLawfulExit: () => this.applySectExitTrialVictoryClear(), performM6Action: (cmd) => this.performM6Action(cmd),
+      performSectClearLawfulExit: () => this.applySectExitTrialVictoryClear(), performM6Action: (cmd) => {
+        if (cmd.kind !== 'assassin_complete' && cmd.kind !== 'golden_boss_contribute') return { ok: false }
+        const now = this.timeAuthority.now()
+        return M6.settleWorldDefeat(cmd, M6.ensureM6SlicePresent(this.slices, now), now, this.random)
+      },
       onKyNgoCombatTrialSettled: (settlement) => this.handleKyNgoCombatTrialSettled(settlement),
       syncKernelToSlices: () => this.syncKernelToSlices(), syncM2Context: () => this.syncM2Context(),
     })
@@ -340,6 +344,7 @@ export class SessionCoordinator {
   saveNowIfWritable(): SaveEnvelopeV1 | null { return this.isSaveQuarantined() ? null : this.saveNow() }
 
   dispatchKernelCommand(command: KernelCommand): KernelCommandResult {
+    if (command.action === 'complete_six_art_craft') return { ok: false, reason: 'engine_settlement_required' }
     if (this.isInCombat() && isKernelCommandBlockedInCombat(command)) {
       return { ok: false, reason: IN_COMBAT_LOCK_REASON }
     }
@@ -568,12 +573,7 @@ export class SessionCoordinator {
     this.syncSessionMetaToKernel()
     const nowMs = this.timeAuthority.now()
     const r = M6.execPerformM6Action({ slices: this.slices, cmd, sectRegistry: this.sectRegistry, nowMs, kernel: this.kernel, rng: this.random })
-    if (r.ok) {
-      if (cmd.kind === 'dungeon_complete') {
-        recordRealGameplayAction({ slices: this.slices, kernel: this.kernel, event: 'dungeon_cleared', nowMs, rng: this.random })
-      }
-      this.syncM2Context()
-    }
+    if (r.ok) this.syncM2Context()
     return r
   }
   getM7Snapshot() { return M7.execGetM7Snapshot(this.slices, this.shardHub, this.defaultZone, this.timeAuthority.now()) }

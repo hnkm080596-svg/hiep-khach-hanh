@@ -15,6 +15,7 @@ interface Props {
   rankId: string | null
   contribution: number
   nextRankInfo: SectRankDuty | null
+  meetsRealm: boolean
   titleText: string
   rejoinCooldownDays?: number
   isLawfulExitCleared?: boolean
@@ -37,7 +38,7 @@ const isOrnatePlaque = computed(() => props.theme.sanctumPlaqueStyle === 'ornate
 const canPromote = computed(
   () =>
     !props.inCombat &&
-    Boolean(props.nextRankInfo) &&
+    props.meetsRealm && Boolean(props.nextRankInfo) &&
     props.contribution >= (props.nextRankInfo?.requiredContribution ?? Number.POSITIVE_INFINITY),
 )
 const canLeaveLawfully = computed(() => !props.inCombat && Boolean(props.isLawfulExitCleared))
@@ -137,7 +138,7 @@ onBeforeUnmount(hideTooltip)
             data-testid="btn-sect-promote"
             @click="emit('action', { kind: 'promote_rank' })"
           >
-            {{ promoteShortLabel }}
+            {{ meetsRealm ? promoteShortLabel : t('sects.errors.insufficient_sect_realm') }}
           </button>
 
           <div class="exit-pair">
@@ -207,7 +208,7 @@ onBeforeUnmount(hideTooltip)
                 data-testid="btn-sect-promote"
                 @click="emit('action', { kind: 'promote_rank' })"
               >
-                {{ promoteShortLabel }}
+                {{ meetsRealm ? promoteShortLabel : t('sects.errors.insufficient_sect_realm') }}
               </button>
               <button
                 type="button"

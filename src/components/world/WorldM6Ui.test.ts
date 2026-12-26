@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { afterMinigame, seedDungeonOffer } from '../../../tests/fixtures/settlement'
 import { createPinia, setActivePinia } from 'pinia'
 import { createApp, h, nextTick, reactive, type Component } from 'vue'
 import { createI18n } from 'vue-i18n'
@@ -141,8 +142,8 @@ describe('M6 3D Bi Canh Arena, Guiding Wind [F], EscortAgencyModal, Dash & Vo Ho
     expect(hudStore.m6Snapshot?.staminaCurrent).toBe(staminaStart)
 
     // Seed two real pending reward offers via authoritative settlement to verify 2x claim & 0-Stamina dismiss.
-    expect(coordinator.performM6Action({ kind: 'dungeon_complete', dungeonId: 'dungeon_tang_kinh_cac' }).ok).toBe(true)
-    expect(coordinator.performM6Action({ kind: 'dungeon_complete', dungeonId: 'dungeon_huyet_tri_luyen_cot' }).ok).toBe(true)
+    expect(seedDungeonOffer(coordinator, 'dungeon_tang_kinh_cac').ok).toBe(true)
+    expect(seedDungeonOffer(coordinator, 'dungeon_huyet_tri_luyen_cot').ok).toBe(true)
     m6Controller.syncM6Projection()
     panel.state.m6Snapshot = hudStore.m6Snapshot
     panel.state.arenaSnapshot = hudStore.activeDungeonArena
@@ -558,11 +559,11 @@ describe('M6 3D Bi Canh Arena, Guiding Wind [F], EscortAgencyModal, Dash & Vo Ho
       onAfterMutation: () => {},
       onGuideZone: () => {},
     })
-    const camRes = homesteadCtrl.handleHomesteadAction({
+    const camRes = afterMinigame(() => homesteadCtrl.handleHomesteadAction({
       kind: 'play_music',
       songBuffId: 'song_tinh_tam',
       trackId: 'bgm004',
-    })
+    }))
     expect(camRes.ok).toBe(true)
     const pav = hudStore.v3Contracts?.sixArtsHomestead?.musicChessPavilion as
       | { selectedBgmTrackId?: string | null; unlockedBgmTrackIds?: readonly string[] }

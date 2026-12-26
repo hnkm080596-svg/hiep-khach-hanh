@@ -54,7 +54,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   (e: 'cancel'): void
-  (e: 'complete', payload: { readonly treeId: string; readonly grade: WorldWoodcutGrade }): void
+  (e: 'complete', payload: { readonly receipt?: object; readonly treeId: string; readonly grade: WorldWoodcutGrade }): void
   (e: 'chopNext'): void
   (e: 'close'): void
   (e: 'visualUpdate', state: Ws3dOverworldWoodcutVisualState | null): void
@@ -270,7 +270,7 @@ function finishSlash(event: PointerEvent): void {
     startLoop()
     if (res.newlyCompleted && !completionEmitted) {
       completionEmitted = true
-      emit('complete', { treeId: snap.value.treeId, grade: snap.value.estimatedGrade })
+      emit('complete', { receipt: res.receipt, treeId: snap.value.treeId, grade: snap.value.estimatedGrade })
     }
     return
   }

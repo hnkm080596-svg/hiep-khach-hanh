@@ -56,6 +56,7 @@ const emit = defineEmits<{
   (
     e: 'complete',
     payload: {
+      readonly receipt: object
       readonly grade: KhaiKhoangGrade
       readonly clearedByTile: Readonly<Record<string, number>>
       readonly veinBursts: number
@@ -368,6 +369,7 @@ function handleClaim(): void {
   const outcome = session.toOutcome()
   if (!outcome || outcome.status !== 'completed' || !outcome.grade) return
   emit('complete', {
+    receipt: outcome,
     grade: outcome.grade,
     clearedByTile: outcome.clearedByTile,
     veinBursts: outcome.veinBursts,

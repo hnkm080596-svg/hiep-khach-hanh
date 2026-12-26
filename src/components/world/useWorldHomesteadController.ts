@@ -64,12 +64,14 @@ export type HomesteadPanelAction =
   | { readonly kind: 'cancel_spot' }
   | {
       readonly kind: 'complete_garden_match2'
+      readonly receipt?: object
       readonly poolId: VuonDuocPoolId
       readonly grade: VuonDuocGrade
       readonly matchedMaterialIds?: readonly string[]
     }
   | {
       readonly kind: 'complete_mining_match3'
+      readonly receipt?: object
       readonly grade: KhaiKhoangGrade
       readonly clearedByTile?: Readonly<Record<string, number>>
       readonly veinBursts?: number
@@ -77,6 +79,7 @@ export type HomesteadPanelAction =
     }
   | {
       readonly kind: 'complete_farm_harvest'
+      readonly receipt?: object
       readonly poolId: CanhNongPoolId
       readonly grade: CanhNongGrade
       readonly harvestedByMaterial?: Readonly<Record<string, number>>
@@ -84,22 +87,26 @@ export type HomesteadPanelAction =
     }
   | {
       readonly kind: 'craft_alchemy_poison'
+      readonly receipt?: object
       readonly recipeId: string
       readonly batchCount?: CraftBatchSize
       readonly minigameGrade?: CraftMinigameGrade
     }
   | {
       readonly kind: 'brew_island_wine'
+      readonly receipt?: object
       readonly recipeId: string
       readonly batchCount?: CraftBatchSize
       readonly minigameGrade?: CraftMinigameGrade
     }
   | { readonly kind: 'start_fishing_minigame' }
-  | { readonly kind: 'catch_island_fish'; readonly minigameGrade?: CauCaFishingGrade; readonly dockId?: string }
+  | { readonly kind: 'catch_island_fish'
+      readonly receipt?: object; readonly minigameGrade?: CauCaFishingGrade; readonly dockId?: string }
   | { readonly kind: 'sell_island_fish'; readonly fishId: string; readonly qty?: number }
   | { readonly kind: 'consume_food_wine'; readonly itemId: string }
   | {
       readonly kind: 'play_music'
+      readonly receipt?: object
       readonly songBuffId: string
       readonly moodRecovery?: number
       readonly expGain?: number
@@ -111,6 +118,7 @@ export type HomesteadPanelAction =
   | { readonly kind: 'select_bgm_track'; readonly trackId: string | null }
   | {
       readonly kind: 'solve_chess'
+      readonly receipt?: object
       readonly steleId: string
       readonly moodRecovery?: number
       readonly expGain?: number

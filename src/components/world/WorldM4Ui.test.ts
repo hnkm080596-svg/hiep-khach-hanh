@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { afterMinigame } from '../../../tests/fixtures/settlement'
 import { createPinia, setActivePinia } from 'pinia'
 import { createApp, h, nextTick, type Component, type VNode } from 'vue'
 import { createI18n } from 'vue-i18n'
@@ -247,7 +248,7 @@ describe('M4 Client UI: 5 Professions, Nodes & Market', () => {
     const safe = coordinator.getDetachedSlices()
     safe.world.currentZoneId = 'tieu_vien_gia_vien'
     expect(coordinator.restoreAndSettle({ version: 3, savedAtMs: nowMs, slices: safe }, nowMs).restored).toBe(true)
-    const chopRes = coordinator.dispatchV3Action({ kind: 'six_arts_homestead_v3.chop_world_tree', treeId: 'tree_island_timber', minigameGrade: 'good' })
+    const chopRes = afterMinigame(() => coordinator.dispatchV3Action({ kind: 'six_arts_homestead_v3.chop_world_tree', treeId: 'tree_island_timber', minigameGrade: 'good' }))
     expect(chopRes, chopRes.reason).toMatchObject({ ok: true })
     expect(coordinator.getDetachedSlices().equipment!.materials.go_tho).toBeGreaterThanOrEqual(2)
     const craftRes = m4.handleM4Action({

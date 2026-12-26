@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { meetsSectRankRealm } from '@/core/sect/MartialSectSystem'
 // Tab 2 (Tong Mon) Bespoke Enrolled Sect Sanctum orchestrating Banner, RankCard, GaugeCard, and CodexCard (Rule A13 pure).
 import { getActivePinia } from 'pinia'
 import { computed } from 'vue'
@@ -121,6 +122,7 @@ const codexBookIcon = computed(() => wuxiaXinfaBookUrl(theme.value.nature))
         :rank-id="sectSnapshot.sect.rankId"
         :contribution="sectSnapshot.sect.contribution"
         :next-rank-info="nextRankInfo"
+        :meets-realm="meetsSectRankRealm(v3Contracts?.hudHeaderAndPools.realmId ?? 'postnatal', currentRankIndex + 1)"
         :title-text="sectText('rankCardTitle', 'sects.sanctum.rankCardTitle')"
         :rejoin-cooldown-days="rejoinCooldownDays"
         :is-lawful-exit-cleared="isLawfulExitCleared"

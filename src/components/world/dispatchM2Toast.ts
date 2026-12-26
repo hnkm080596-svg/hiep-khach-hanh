@@ -25,6 +25,7 @@ const FORGE_ERROR_REASON_KEYS: Readonly<Record<string, string>> = {
   cong_tuong_score_too_low: 'v3.forge.toasts.errScoreTooLow',
   bag_full: 'v3.forge.toasts.errBagFull',
   item_locked: 'v3.forge.toasts.errItemLocked',
+  silver_escrow_full: 'm6.errors.silver_escrow_full',
   locked_item: 'v3.forge.toasts.errItemLocked',
   mount_cannot_dissolve: 'v3.forge.toasts.errMountCannotDissolve',
   mount_cannot_enhance: 'v3.forge.toasts.errMountCannotEnhance',
@@ -119,6 +120,13 @@ export function resolveM2ActionToast(
 ): MappedM2Toast | null {
   if (!outcome.ok) return resolveM2ErrorToast(action, outcome)
 
+  if (action.kind === 'dissolve_item' && outcome.silverGained !== undefined) {
+    return {
+      key: 'offers.silverReceipt',
+      tone: 'success',
+      params: { credited: outcome.silverGained, pending: outcome.silverEscrowed ?? 0, released: outcome.escrowReleased ?? 0 },
+    }
+  }
   const successKey = SUCCESS_KEY_BY_ACTION[action.kind]
   if (!successKey) return null
 

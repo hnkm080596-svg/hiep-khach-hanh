@@ -29,8 +29,6 @@ export function computeDailySilverCapFromLucCanSum(lucCanSum: number): number {
   return Math.round(MIN_DAILY_SILVER_CAP + (MAX_DAILY_SILVER_CAP - MIN_DAILY_SILVER_CAP) * Math.pow(normalized, 1.35))
 }
 
-export const ISLAND_FISHING_DAILY_SILVER_SUBCAP_RATIO = 0.25
-
 export const CONSIGNMENT_TAX_RATE = 0.1
 export const CONSIGNMENT_DEPOSIT_RATE = 0.02
 export const CONSIGNMENT_LISTING_TTL_MS = 48 * 3_600_000

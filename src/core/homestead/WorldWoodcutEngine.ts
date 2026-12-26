@@ -1,3 +1,4 @@
+import { createResultBook } from './MinigameReceipt'
 // Pure deterministic World 3D Woodcutting engine (v3.8 "Chem Trung 3 Van Mo An Hien").
 // 3 un-numbered randomly angled & staggered breathing wood-grain lines over the 642x492 3D trunk cutout.
 // 10 Hoat Luc debited ONLY when all 3 grains are cleaved before 18s timer expires (0 HL on cancel/timeout).
@@ -77,6 +78,7 @@ export interface WorldWoodcutSlashInput {
 export interface WorldWoodcutSlashResult {
   readonly hit: boolean
   readonly grainIndex: number | null
+  readonly receipt?: WorldWoodcutSnapshot
   readonly newlyCompleted: boolean
 }
 
@@ -208,7 +210,8 @@ export function createWorldWoodcutSession(
       grains[bestIdx] = { ...grains[bestIdx]!, cleaved: true }
       strikesCompleted += 1
       if (strikesCompleted >= WORLD_WOODCUT_STRIKE_COUNT) status = 'completed'
-      return { hit: true, grainIndex: bestIdx, newlyCompleted: status === 'completed' }
+      return { hit: true, grainIndex: bestIdx, newlyCompleted: status === 'completed',
+        ...(status === 'completed' ? { receipt: results.finish(grains, buildSnapshot())! } : {}) }
     },
     cancel() {
       if (status === 'ready' || status === 'chopping') status = 'cancelled'
@@ -216,3 +219,6 @@ export function createWorldWoodcutSession(
     },
   }
 }
+
+const results = createResultBook<WorldWoodcutSnapshot>()
+export const consumeWorldWoodcutResult = results.consume

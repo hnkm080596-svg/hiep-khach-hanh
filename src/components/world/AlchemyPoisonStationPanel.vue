@@ -35,6 +35,7 @@ const emit = defineEmits<{
     payload: {
       readonly recipeId: string
       readonly batchCount: CraftBatchSize
+      readonly receipt: object
       readonly minigameGrade: CraftMinigameGrade
     },
   ): void
@@ -92,13 +93,14 @@ function openCraftMinigame(recipe: AlchemyPoisonRecipeDef): void {
   activeRecipe.value = recipe
 }
 
-function handleMinigameComplete(payload: { readonly grade: CraftMinigameGrade }): void {
+function handleMinigameComplete(payload: { readonly receipt: object; readonly grade: CraftMinigameGrade }): void {
   const recipe = activeRecipe.value
   activeRecipe.value = null
   if (!recipe) return
   emit('craftRecipe', {
     recipeId: recipe.id,
     batchCount: selectedBatch.value,
+    receipt: payload.receipt,
     minigameGrade: payload.grade,
   })
 }

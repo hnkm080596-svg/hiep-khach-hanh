@@ -52,6 +52,7 @@ const emit = defineEmits<{
   (
     e: 'complete',
     payload: {
+      readonly receipt: object
       readonly poolId: CanhNongPoolId
       readonly grade: CanhNongGrade
       readonly harvestedByMaterial: Readonly<Record<string, number>>
@@ -223,6 +224,7 @@ function handleClaim(): void {
   const outcome = session.toOutcome()
   if (!outcome || outcome.status !== 'completed' || !outcome.grade) return
   emit('complete', {
+    receipt: outcome,
     poolId: outcome.poolId,
     grade: outcome.grade,
     harvestedByMaterial: outcome.harvestedByMaterial,

@@ -1,3 +1,4 @@
+import { createResultBook } from './MinigameReceipt'
 // Pure Khai Khoang 8x6 Match-3 engine for Du Tien Dao Cliff Mining (v3.7 Ngu Dai Khai Thac).
 // 48 tiles (8x6), 10 moves/run, Match-4 vein burst, Match-5/L-T 3x3 core detonation, pure un-gated mineral pool.
 
@@ -397,7 +398,9 @@ export function rollKhaiKhoangRewards(input: {
       const rarePick = pickWeightedMineral(rareCandidates, input.rng)
       out[rarePick.materialId] = (out[rarePick.materialId] ?? 0) + 1
     }
-    const preciousChance = input.grade === 'perfect' && detonations >= 1 ? 0.30 : 0.16
+    // Preserve the previous upper bound at full mastery.
+    const mastery = Math.min(1, Math.max(0, input.congTuongScore / 200))
+    const preciousChance = (input.grade === 'perfect' && detonations >= 1 ? 0.30 : 0.16) * (0.4 + mastery * 0.6)
     if (clampUnit01(input.rng) < preciousChance) {
       const idx = Math.floor(clampUnit01(input.rng) * KHAI_KHOANG_PRECIOUS_MINERAL_IDS.length)
       const preciousId = KHAI_KHOANG_PRECIOUS_MINERAL_IDS[idx]!
@@ -555,6 +558,9 @@ export function createKhaiKhoangMatch3Session(opts?: { readonly random?: () => n
       return buildMatch3Outcome(s)!
     },
     getSnapshot: () => buildMatch3Snapshot(s),
-    toOutcome: () => buildMatch3Outcome(s),
+    toOutcome: () => results.finish(s, buildMatch3Outcome(s)),
   }
 }
+
+const results = createResultBook<KhaiKhoangOutcome>()
+export const consumeKhaiKhoangMatch3Result = results.consume

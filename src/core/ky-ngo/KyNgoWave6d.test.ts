@@ -404,6 +404,7 @@ describe('Wave 6D: Ky Ngo #6 Bich Hai Trieu Sinh Khuc (kn_06a -> kn_06b)', () =>
     // Verify KyBanGomokuEngine suppresses wuXingBonusEstimate when suppressWuXingGain is true.
     expect(computeKyBanReward('player_won', 0.95, true).wuXingBonusEstimate).toBe(0)
     const suppressedSession = createKyBanGomokuSession({ baseRoll01: 0.95, suppressWuXingGain: true })
+    suppressedSession.placePlayerStone(112)
     suppressedSession.concede()
     expect(suppressedSession.toOutcome()?.reward.wuXingBonusEstimate).toBe(0)
 

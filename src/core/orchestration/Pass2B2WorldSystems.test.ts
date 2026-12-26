@@ -2,6 +2,7 @@
 // #3+A4 Real Herbs/Garden/Alchemy/Poison, #15+#16 8h Cam Dai/Ky Ban, #13+A7 Thieu Lam & Vo Dang Sects,
 // #6+A5 4-Category Quests & 100 Nhan Du & 12/12 Achievements, #7 Parked NPCs, #8 Outfit Sync.
 
+import { afterMinigame } from '../../../tests/fixtures/settlement'
 import { createPinia, setActivePinia } from 'pinia'
 import { describe, expect, it } from 'vitest'
 import { useUiNotificationStore } from '../../stores/uiNotificationStore'
@@ -119,12 +120,12 @@ describe('Pass 2B-2 Wuxia v3.2 World Systems', () => {
 
     // Vuon Duoc Match-2: debits 10 Hoat Luc only on completion and credits real herbs into StorageBag (0 Six Arts EXP).
     const energyBeforeGarden = Number(session.exportV3UiContracts().hudHeaderAndPools.pools?.activityEnergy ?? 0)
-    const gardenRes = session.dispatchV3Action({
+    const gardenRes = afterMinigame(() => session.dispatchV3Action({
       kind: 'six_arts_homestead_v3.complete_garden_match2',
       poolId: 'herb',
       grade: 'perfect',
       matchedMaterialIds: ['cam_thao', 'cam_thao', 'cam_thao', 'duong_quy'],
-    })
+    }))
     expect(gardenRes.ok).toBe(true)
     expect(Number(session.exportV3UiContracts().hudHeaderAndPools.pools?.activityEnergy ?? 0)).toBe(energyBeforeGarden - 10)
     expect(session.getDetachedSlices().equipment!.materials.cam_thao).toBeGreaterThanOrEqual(3)
@@ -154,10 +155,10 @@ describe('Pass 2B-2 Wuxia v3.2 World Systems', () => {
     matSeed.player.realmId = 'great_grandmaster'
     expect(session.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices: matSeed }, wallMs).restored).toBe(true)
 
-    const craftHeal = session.dispatchV3Action({
+    const craftHeal = afterMinigame(() => session.dispatchV3Action({
       kind: 'six_arts_homestead_v3.craft_alchemy_poison',
       recipeId: 'recipe_kim_sang_duoc',
-    })
+    }))
     expect(craftHeal.ok).toBe(true)
     expect(session.getDetachedSlices().equipment!.materials.kim_sang_duoc).toBe(2)
 
@@ -165,15 +166,15 @@ describe('Pass 2B-2 Wuxia v3.2 World Systems', () => {
     const hsAfterY1 = session.kernel.getDetachedSlice<SixArtsHomesteadState>(SIX_ARTS_HOMESTEAD_MODULE_ID)!
     expect(hsAfterY1.sixArts.y_thuat.exp).toBe(55)
     expect(
-      session.dispatchV3Action({ kind: 'six_arts_homestead_v3.craft_alchemy_poison', recipeId: 'recipe_kim_sang_duoc' }).ok,
+      afterMinigame(() => session.dispatchV3Action({ kind: 'six_arts_homestead_v3.craft_alchemy_poison', recipeId: 'recipe_kim_sang_duoc' })).ok,
     ).toBe(true)
     const hsAfterY2 = session.kernel.getDetachedSlice<SixArtsHomesteadState>(SIX_ARTS_HOMESTEAD_MODULE_ID)!
     expect(hsAfterY2.sixArts.y_thuat.score).toBeGreaterThanOrEqual(1)
 
-    const craftPoison = session.dispatchV3Action({
+    const craftPoison = afterMinigame(() => session.dispatchV3Action({
       kind: 'six_arts_homestead_v3.craft_alchemy_poison',
       recipeId: 'recipe_o_dau_thoi_cot_cao',
-    })
+    }))
     expect(craftPoison.ok).toBe(true)
     expect(session.getDetachedSlices().equipment!.materials.o_dau_thoi_cot_cao).toBe(2)
 
@@ -260,8 +261,8 @@ describe('Pass 2B-2 Wuxia v3.2 World Systems', () => {
     const beforeAm = beforeStats.layer0WeaponMasteries.amkhi
     const beforeWuXing = beforeStats.layer0BaseStats.wuXing
 
-    expect(session.dispatchV3Action({ kind: 'six_arts_homestead_v3.play_cam_dai', trackId: 'bgm002' }).ok).toBe(true)
-    expect(session.dispatchV3Action({ kind: 'six_arts_homestead_v3.play_cam_dai' }).ok).toBe(true)
+    expect(afterMinigame(() => session.dispatchV3Action({ kind: 'six_arts_homestead_v3.play_cam_dai', trackId: 'bgm002' })).ok).toBe(true)
+    expect(afterMinigame(() => session.dispatchV3Action({ kind: 'six_arts_homestead_v3.play_cam_dai' })).ok).toBe(true)
     expect(
       session.dispatchV3Action({ kind: 'six_arts_homestead_v3.select_bgm_track', trackId: 'bgm004' }),
     ).toEqual({ ok: false, reason: 'bgm_track_locked' })
@@ -281,9 +282,9 @@ describe('Pass 2B-2 Wuxia v3.2 World Systems', () => {
     expect(afterCamHs.musicChessPavilion.unlockedBgmTrackIds.length).toBeLessThan(5)
     expect(afterCamHs.musicChessPavilion.camDaiNextAvailableAtMs).toBe(wallMs + MUSIC_CHESS_COOLDOWN_MS)
 
-    const kyRes = session.dispatchV3Action({ kind: 'six_arts_homestead_v3.play_ky_ban' })
+    const kyRes = afterMinigame(() => session.dispatchV3Action({ kind: 'six_arts_homestead_v3.play_ky_ban' }))
     expect(kyRes.ok).toBe(true)
-    expect(session.dispatchV3Action({ kind: 'six_arts_homestead_v3.play_ky_ban' }).ok).toBe(true)
+    expect(afterMinigame(() => session.dispatchV3Action({ kind: 'six_arts_homestead_v3.play_ky_ban' })).ok).toBe(true)
     const afterKyStats = session.kernel.getDetachedSlice<UnitStatsLayer0State>(UNIT_STATS_MODULE_ID)!
     expect(afterKyStats.layer0WeaponMasteries.amkhi).toBeCloseTo(beforeAm + 1.2, 2)
     expect(afterKyStats.layer0BaseStats.wuXing).toBeGreaterThan(beforeWuXing)
@@ -297,10 +298,10 @@ describe('Pass 2B-2 Wuxia v3.2 World Systems', () => {
     wallMs += MUSIC_CHESS_COOLDOWN_MS
     const reloaded = new SessionCoordinator({ timeAuthority: clock, storage, random: () => 0.99 })
     expect(reloaded.restoreAndSettle(saved, wallMs).restored).toBe(true)
-    expect(reloaded.dispatchV3Action({ kind: 'six_arts_homestead_v3.play_cam_dai' }).ok).toBe(true)
+    expect(afterMinigame(() => reloaded.dispatchV3Action({ kind: 'six_arts_homestead_v3.play_cam_dai' })).ok).toBe(true)
     const afterSecondCamHs = reloaded.kernel.getDetachedSlice<SixArtsHomesteadState>(SIX_ARTS_HOMESTEAD_MODULE_ID)!
     expect(afterSecondCamHs.musicChessPavilion.unlockedBgmTrackIds).toHaveLength(3)
-    expect(reloaded.dispatchV3Action({ kind: 'six_arts_homestead_v3.play_ky_ban' }).ok).toBe(true)
+    expect(afterMinigame(() => reloaded.dispatchV3Action({ kind: 'six_arts_homestead_v3.play_ky_ban' })).ok).toBe(true)
   })
 
   it('locks 3 sects, enforces physical Mountain Gate join, auto-progresses Cong Khoa, unlocks V3 Heart Methods via Linh Hoi, and fixes Vo Dang/Thieu Lam offline hooks', () => {
@@ -511,12 +512,12 @@ describe('Pass 2B-2 Wuxia v3.2 World Systems', () => {
 
     // Run Vuon Duoc Match-2 (pure herb pool) in Du Tien Dao (10 Hoat Luc on completion, 0 Six Arts EXP).
     expect(
-      session.dispatchV3Action({
+      afterMinigame(() => session.dispatchV3Action({
         kind: 'six_arts_homestead_v3.complete_garden_match2',
         poolId: 'herb',
         grade: 'perfect',
         matchedMaterialIds: ['cam_thao', 'duong_quy'],
-      }).ok,
+      })).ok,
     ).toBe(true)
 
     const afterHarvest = session.getDetachedSlices()
@@ -530,10 +531,10 @@ describe('Pass 2B-2 Wuxia v3.2 World Systems', () => {
     }
 
     // Brew Thieu Dao Tu at Tuu Phuong -> awards +55 tuu_nghe EXP, outputs ruou_thieu_dao_tu.
-    const brewRes = session.dispatchV3Action({
+    const brewRes = afterMinigame(() => session.dispatchV3Action({
       kind: 'six_arts_homestead_v3.brew_island_wine',
       recipeId: 'recipe_ruou_thieu_dao_tu',
-    })
+    }))
     expect(brewRes.ok).toBe(true)
     expect(session.getDetachedSlices().equipment!.materials.ruou_thieu_dao_tu).toBe(1)
     expect(session.kernel.getDetachedSlice<SixArtsHomesteadState>(SIX_ARTS_HOMESTEAD_MODULE_ID)!.sixArts.tuu_nghe.exp).toBe(55)
@@ -567,7 +568,7 @@ describe('Pass 2B-2 Wuxia v3.2 World Systems', () => {
     ).toEqual({ ok: false, reason: 'sect_precept_blocks_meat' })
 
     // Fishing at Cau Ca: 0 Six Arts EXP, catches 1..2 real fish; fish can be eaten out-of-combat (Mood + HP) & sold for Silver.
-    const catchRes = session.dispatchV3Action({ kind: 'six_arts_homestead_v3.catch_island_fish' })
+    const catchRes = afterMinigame(() => session.dispatchV3Action({ kind: 'six_arts_homestead_v3.catch_island_fish' }))
     expect(catchRes.ok).toBe(true)
     const caughtFishId = String(catchRes.data?.fishId ?? '')
     expect(ISLAND_FISH_CATALOG.some((f) => f.id === caughtFishId)).toBe(true)
@@ -591,7 +592,7 @@ describe('Pass 2B-2 Wuxia v3.2 World Systems', () => {
     expect(sellFishRes.ok).toBe(true)
     expect(session.getDetachedSlices().equipment!.silver).toBeGreaterThan(silverBeforeSell)
 
-    // P0-1 regression: when daily PvE Silver cap (550 postnatal) OR 25% fishing sub-cap (137) is full, sell_island_fish rejects WITHOUT inflating pendingEscrowSilver or losing the fish!
+    // Fish uses the same FIFO as other general income, without a separate 25% ceiling.
     const cappedSlices = session.getDetachedSlices()
     cappedSlices.professionEconomy!.silverLedger.dailyGeneralEarned = 550
     cappedSlices.professionEconomy!.silverLedger.pendingEscrowSilver = 0
@@ -600,11 +601,11 @@ describe('Pass 2B-2 Wuxia v3.2 World Systems', () => {
     expect(session.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices: cappedSlices }, wallMs).restored).toBe(true)
     expect(
       session.dispatchV3Action({ kind: 'six_arts_homestead_v3.sell_island_fish', fishId: caughtFishId, qty: 1 }),
-    ).toEqual({ ok: false, reason: 'daily_silver_cap_reached' })
+    ).toMatchObject({ ok: true, data: {silverGained: 0} })
     const afterCappedSell = session.getDetachedSlices()
-    expect(afterCappedSell.equipment!.materials[caughtFishId]).toBe(2)
-    expect(afterCappedSell.professionEconomy!.silverLedger.pendingEscrowSilver).toBe(0)
-    expect(afterCappedSell.professionEconomy!.silverLedger.escrowBatches).toHaveLength(0)
+    expect(afterCappedSell.equipment!.materials[caughtFishId]).toBe(1)
+    expect(afterCappedSell.professionEconomy!.silverLedger.pendingEscrowSilver).toBeGreaterThan(0)
+    expect(afterCappedSell.professionEconomy!.silverLedger.escrowBatches).toHaveLength(1)
 
     const fishSubCapped = session.getDetachedSlices()
     fishSubCapped.professionEconomy!.silverLedger.dailyGeneralEarned = 137
@@ -613,11 +614,10 @@ describe('Pass 2B-2 Wuxia v3.2 World Systems', () => {
     expect(session.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices: fishSubCapped }, wallMs).restored).toBe(true)
     expect(
       session.dispatchV3Action({ kind: 'six_arts_homestead_v3.sell_island_fish', fishId: caughtFishId, qty: 1 }),
-    ).toEqual({ ok: false, reason: 'daily_fishing_silver_cap_reached' })
-    expect(session.getDetachedSlices().equipment!.materials[caughtFishId]).toBe(2)
+    ).toMatchObject({ok:true})
+    expect(session.getDetachedSlices().equipment!.materials[caughtFishId]).toBe(1)
 
-    // Escrow rollover regression: when prior-day 470 escrowed Silver releases on the new UTC day (leaving 80 headroom on 550 cap),
-    // selling 5x ca_que_kim_tuyen (72 Silver each) sells ONLY 1 fish (72 <= 80), leaves 4 fish intact, and pays exact fish revenue!
+    // Prior escrow pays first. New silver beyond headroom remains in FIFO.
     const nextUtcDayMs = wallMs + 86_400_000
     const escrowRolloverSlices = session.getDetachedSlices()
     escrowRolloverSlices.professionEconomy!.silverLedger.dailyGeneralEarned = 550
@@ -636,30 +636,24 @@ describe('Pass 2B-2 Wuxia v3.2 World Systems', () => {
       fishId: 'ca_que_kim_tuyen',
       qty: 5,
     })
-    expect(escrowFishRes).toEqual({
-      ok: true,
-      data: {
-        fishId: 'ca_que_kim_tuyen',
-        qty: 1,
-        silverGained: 72,
-        silverEscrowed: 0,
-        escrowReleased: 470,
-      },
-    })
+    expect(escrowFishRes).toMatchObject({ok:true,data:{fishId:'ca_que_kim_tuyen', qty:5,escrowReleased:470}})
     const afterEscrowFish = session.getDetachedSlices()
-    expect(afterEscrowFish.equipment!.materials.ca_que_kim_tuyen).toBe(4)
-    expect(afterEscrowFish.equipment!.silver).toBe(100 + 470 + 72)
-    expect(afterEscrowFish.professionEconomy!.silverLedger.pendingEscrowSilver).toBe(0)
+    expect(afterEscrowFish.equipment!.materials.ca_que_kim_tuyen ?? 0).toBe(0)
+    const held = afterEscrowFish.professionEconomy!.silverLedger.pendingEscrowSilver ?? 0
+    expect(held).toBeGreaterThan(0)
+    expect(escrowFishRes.data?.silverEscrowed).toBe(held)
+    expect(escrowFishRes.data?.silverGained).toBe(360 - held)
+    expect(afterEscrowFish.equipment!.silver).toBe(100 + 470 + 360 - held)
 
     // Cliff Mining Match-3: 0 Six Arts EXP, yields Tier 0 ores/coal -> feeds Cong Tuong armor forge!
     rngVal = 0.05
-    const miningRes = session.dispatchV3Action({
+    const miningRes = afterMinigame(() => session.dispatchV3Action({
       kind: 'six_arts_homestead_v3.complete_mining_match3',
       grade: 'good',
       clearedByTile: { iron: 9, coal: 6 },
       veinBursts: 1,
       coreDetonations: 0,
-    })
+    }))
     expect(miningRes.ok).toBe(true)
     expect(miningRes.data?.sixArtExpGained).toBe(0)
     expect(session.getDetachedSlices().equipment!.materials.quang_sat).toBeGreaterThanOrEqual(11)
@@ -816,39 +810,39 @@ describe('Pass 2B-2 Wuxia v3.2 World Systems', () => {
     expect(session.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices }, wallMs).restored).toBe(true)
 
     // 1. Alchemy/Poison craft clamped at score 200 returns actual awarded EXP (15), not uncapped base EXP!
-    const poisonRes = session.dispatchV3Action({
+    const poisonRes = afterMinigame(() => session.dispatchV3Action({
       kind: 'six_arts_homestead_v3.craft_alchemy_poison',
       recipeId: poisonRecipe.id,
       batchCount: 1,
       minigameGrade: 'pass',
-    })
+    }))
     expect(poisonRes.ok, String(poisonRes.reason ?? '')).toBe(true)
     expect(poisonRes.data?.newScore).toBe(200)
     expect(Number(poisonRes.data?.expGained)).toBeCloseTo(0.1, 3)
 
     // Crafting again at 200 cap returns 0 awarded EXP.
-    const capRes = session.dispatchV3Action({
+    const capRes = afterMinigame(() => session.dispatchV3Action({
       kind: 'six_arts_homestead_v3.craft_alchemy_poison',
       recipeId: poisonRecipe.id,
       batchCount: 1,
       minigameGrade: 'pass',
-    })
+    }))
     expect(capRes.ok).toBe(true)
     expect(capRes.data?.expGained).toBe(0)
 
     // 2. Island wine brewing reflects real Six Arts EXP award (clamped cleanly if near 200).
-    const wineRes = session.dispatchV3Action({
+    const wineRes = afterMinigame(() => session.dispatchV3Action({
       kind: 'six_arts_homestead_v3.brew_island_wine',
       recipeId: wineRecipe.id,
       batchCount: 1,
       minigameGrade: 'pass',
-    })
+    }))
     expect(wineRes.ok).toBe(true)
     expect(Number(wineRes.data?.expGained)).toBeGreaterThan(0)
     expect(Number(wineRes.data?.expGained)).toBeLessThan(wineRecipe.profExpGain)
 
     // 3. Direct Six Arts completion with hasDaTaiTalent applies 1.2x synergy scale and 200-cap clamping in gainedExp.
-    const daTaiCraft = session.dispatchKernelCommand({
+    const daTaiCraft = session.kernel.dispatchCommand({
       moduleId: SIX_ARTS_HOMESTEAD_MODULE_ID,
       action: 'complete_six_art_craft',
       payload: { artKey: 'cam_nghe', activityEnergyCost: 0, status: 'awarded', baseExpGain: 50, hasDaTaiTalent: true },

@@ -1,3 +1,4 @@
+import { createResultBook } from './MinigameReceipt'
 // Pure Canh Nong 6x5 One-Stroke Hamiltonian Path puzzle engine ("Nhat But Dien Canh", v3.8).
 // 30 plots (6x5): 23..25 crop plots + 5..7 impassable stone obstacles + 1 marked starting plot.
 // Player traces 1 unbroken orthogonal sickle path harvesting 100% of crops; dead-end with 0 resets or 40s timeout = real loss.
@@ -357,7 +358,7 @@ export function createCanhNongSickleSession(opts: {
   }
   return {
     getSnapshot: () => buildSessionSnapshot(s),
-    toOutcome: () => buildSessionOutcome(s),
+    toOutcome: () => results.finish(s, buildSessionOutcome(s)),
     stepTo: (idx) => applySessionStepTo(s, idx),
     resetPath() {
       if (s.status !== 'playing' || s.resetsRemaining <= 0 || s.path.length <= 1) return false
@@ -379,3 +380,6 @@ export function createCanhNongSickleSession(opts: {
     },
   }
 }
+
+const results = createResultBook<CanhNongOutcome>()
+export const consumeCanhNongSickleResult = results.consume

@@ -154,6 +154,10 @@ export function addSectContribution(sectSlice: SectSlice, delta: number): SectAc
   return { ok: true, sectId: sectSlice.activeSectId, contribution: sectSlice.contribution }
 }
 
+export function meetsSectRankRealm(realmId: RealmId, nextIndex: number): boolean {
+  return getRealmTierIndex(realmId) >= Math.min(3, nextIndex)
+}
+
 export function promoteSectRank(sectSlice: SectSlice, registry: MartialSectRegistry, realmId: RealmId = 'postnatal'): SectActionOutcome {
   const sectId = sectSlice.activeSectId
   if (!sectId) return { ok: false, reason: 'not_in_sect' }
@@ -166,7 +170,7 @@ export function promoteSectRank(sectSlice: SectSlice, registry: MartialSectRegis
   if (sectSlice.contribution < next.requiredContribution) {
     return { ok: false, reason: 'insufficient_contribution' }
   }
-  if (getRealmTierIndex(realmId) < Math.min(3, idx + 1)) return { ok: false, reason: 'insufficient_sect_realm' }
+  if (!meetsSectRankRealm(realmId, idx + 1)) return { ok: false, reason: 'insufficient_sect_realm' }
   sectSlice.rankId = next.rankId
   return { ok: true, sectId, rankId: sectSlice.rankId, contribution: sectSlice.contribution }
 }

@@ -1005,6 +1005,14 @@ describe('Homestead Minigame Modals & IslandStationModal Integration', () => {
 
     ;(kyStation.host.querySelector('[data-testid="btn-ky-ban-concede"]') as HTMLButtonElement).click()
     await nextTick()
+    expect(kyStation.host.querySelector('[data-testid="btn-ky-ban-claim-reward"]')).toBeNull()
+    expect(actions).toHaveLength(1)
+    ;(kyStation.host.querySelector('[data-testid="btn-solve-chess-tran-lung"]') as HTMLButtonElement).click()
+    await nextTick()
+    ;(kyStation.host.querySelector('[data-testid="ky-ban-cell-112"]') as HTMLButtonElement).click()
+    await nextTick()
+    ;(kyStation.host.querySelector('[data-testid="btn-ky-ban-concede"]') as HTMLButtonElement).click()
+    await nextTick()
     ;(kyStation.host.querySelector('[data-testid="btn-ky-ban-claim-reward"]') as HTMLButtonElement).click()
     await nextTick()
 

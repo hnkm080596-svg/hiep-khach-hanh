@@ -1,3 +1,4 @@
+import { createResultBook } from './MinigameReceipt'
 // Pure Doc That (Doc Thuat) poison distillation minigame engine (~13s, supports x1/x3/x5 batch).
 // Tap glowing essence (+18) & catalyst (+30) bubbles across 6 cauldron slots with combo streaks & Tran Doc purify.
 
@@ -280,6 +281,9 @@ export function createDocThatDistillSession(opts?: { readonly random?: () => num
       return buildOutcome(s)!
     },
     getSnapshot: () => buildSnapshot(s),
-    toOutcome: () => buildOutcome(s),
+    toOutcome: () => results.finish(s, buildOutcome(s)),
   }
 }
+
+const results = createResultBook<DocThatOutcome>()
+export const consumeDocThatDistillResult = results.consume

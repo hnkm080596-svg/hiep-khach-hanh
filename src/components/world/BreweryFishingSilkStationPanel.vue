@@ -41,6 +41,7 @@ const emit = defineEmits<{
     payload: {
       readonly recipeId: string
       readonly batchCount: CraftBatchSize
+      readonly receipt?: object
       readonly minigameGrade: CraftMinigameGrade
     },
   ): void
@@ -97,13 +98,14 @@ function prepareVegetarianDish(dish: WuxiaVegetarianDishRecipeDef): void {
   })
 }
 
-function handleBrewComplete(payload: { readonly grade: CraftMinigameGrade }): void {
+function handleBrewComplete(payload: { readonly receipt: object; readonly grade: CraftMinigameGrade }): void {
   const recipe = activeWineRecipe.value
   activeWineRecipe.value = null
   if (!recipe) return
   emit('brewWine', {
     recipeId: recipe.id,
     batchCount: selectedBatch.value,
+    receipt: payload.receipt,
     minigameGrade: payload.grade,
   })
 }

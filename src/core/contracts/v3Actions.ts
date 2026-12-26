@@ -92,12 +92,14 @@ export type V3KernelAction =
     }
   | {
       readonly kind: 'six_arts_homestead_v3.complete_garden_match2'
+      readonly receipt?: object
       readonly poolId: 'herb' | 'poison'
       readonly grade: 'pass' | 'good' | 'perfect'
       readonly matchedMaterialIds?: readonly string[]
     }
   | {
       readonly kind: 'six_arts_homestead_v3.complete_mining_match3'
+      readonly receipt?: object
       readonly grade: 'pass' | 'good' | 'perfect'
       readonly clearedByTile?: Readonly<Record<string, number>>
       readonly veinBursts?: number
@@ -105,6 +107,7 @@ export type V3KernelAction =
     }
   | {
       readonly kind: 'six_arts_homestead_v3.complete_farm_harvest'
+      readonly receipt?: object
       readonly poolId: 'wine_grain' | 'silk'
       readonly grade: 'pass' | 'good' | 'perfect'
       readonly harvestedByMaterial?: Readonly<Record<string, number>>
@@ -131,23 +134,27 @@ export type V3KernelAction =
     }
   | {
       readonly kind: 'six_arts_homestead_v3.craft_alchemy_poison'
+      readonly receipt?: object
       readonly recipeId: string
       readonly batchCount?: 1 | 3 | 5
       readonly minigameGrade?: 'pass' | 'good' | 'perfect'
     }
   | {
       readonly kind: 'six_arts_homestead_v3.brew_island_wine'
+      readonly receipt?: object
       readonly recipeId: string
       readonly batchCount?: 1 | 3 | 5
       readonly minigameGrade?: 'pass' | 'good' | 'perfect'
     }
   | {
       readonly kind: 'six_arts_homestead_v3.catch_island_fish'
+      readonly receipt?: object
       readonly minigameGrade?: 'pass' | 'good' | 'perfect'
       readonly dockId?: string
     }
   | {
       readonly kind: 'six_arts_homestead_v3.chop_world_tree'
+      readonly receipt?: object
       readonly treeId?: string
       readonly minigameGrade?: 'pass' | 'good' | 'perfect'
     }
@@ -158,6 +165,7 @@ export type V3KernelAction =
     }
   | {
       readonly kind: 'six_arts_homestead_v3.play_cam_dai'
+      readonly receipt?: object
       readonly songBuffId?: string
       readonly trackId?: string
       readonly moodRecovery?: number
@@ -165,6 +173,7 @@ export type V3KernelAction =
     }
   | {
       readonly kind: 'six_arts_homestead_v3.play_ky_ban'
+      readonly receipt?: object
       readonly steleId?: string
       readonly moodRecovery?: number
       readonly expGain?: number

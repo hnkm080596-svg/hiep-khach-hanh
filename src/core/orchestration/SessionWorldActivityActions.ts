@@ -1,3 +1,4 @@
+import { worldEnemyKills } from '../contracts/saveSlices'
 // Session-level facade orchestrating 3D Dungeon Arena, Rule A13 Sect Exit Trials,
 // PvE Escort Convoy, Chapter 0 Prologue milestone claims, 5-Port NPC interactions,
 // and live 3D WorldCombatActivityBridge callbacks (Golden World Bosses & Assassin contracts).
@@ -480,7 +481,7 @@ export class SessionWorldActivityManager {
       activeSectId: slices.sect?.activeSectId ?? slices.player.sectId ?? null,
       v3Contracts: this.deps.exportV3UiContracts(), questReceipts: wuxiaSlice.questReceipts,
       dungeonsEnteredCount: countDungeonsEntered(slices, this.dungeonsEnteredCount),
-      enemiesDefeatedCount: sumPositiveRecordValues(slices.world.spawnKillCounts),
+      enemiesDefeatedCount: worldEnemyKills(slices.world),
     })
     const outcome = claimPrologueMilestoneRule({
       stepId: milestoneId, signals, nowMs, receipts: wuxiaSlice.questReceipts,
@@ -581,7 +582,10 @@ export class SessionWorldActivityManager {
     dungeonSlice.weeklyWorldBossDamage = Math.max(dungeonSlice.weeklyWorldBossDamage, nextAccum)
   }
 
+  private readonly settledDefeats = new WeakSet<WorldEnemyActor>()
   private handleWorldEnemyDefeated(target: WorldEnemyActor): void {
+    if (target.combatEntity.alive || this.settledDefeats.has(target)) return
+    this.settledDefeats.add(target)
     if (target.dynamicTag) {
       const kyNgoSettled = this.kyNgoCombatTrial.recordEnemyDefeated(target.id, target.dynamicTag, this.deps.nowMs())
       if (kyNgoSettled) this.handleKyNgoCombatSettled(kyNgoSettled)
@@ -590,7 +594,7 @@ export class SessionWorldActivityManager {
     const bossId = target.spawnSpec.templateId
     const accumulatedDamage = this.goldenBossDamageByActorId.get(target.id) ?? 0
     this.goldenBossDamageByActorId.delete(target.id)
-    if (Object.prototype.hasOwnProperty.call(GOLDEN_WORLD_BOSS_LOCATORS, bossId)) {
+    if (accumulatedDamage > 0 && Object.prototype.hasOwnProperty.call(GOLDEN_WORLD_BOSS_LOCATORS, bossId)) {
       this.deps.performM6Action?.({
         kind: 'golden_boss_contribute',
         bossId,

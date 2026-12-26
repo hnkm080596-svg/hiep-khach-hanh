@@ -274,7 +274,7 @@ function handleCamDaiComplete(outcome: CamDaiMinigameOutcome): void {
     readonly moodRecovery: number
     readonly expGain: number
   } = {
-    kind: 'play_music',
+    kind: 'play_music', receipt: outcome,
     songBuffId: 'thanh_tam_pho_thien_khuc',
     minigameScore: outcome.score,
     grade: outcome.grade,
@@ -300,7 +300,7 @@ function handleKyBanComplete(outcome: KyBanMinigameOutcome): void {
     readonly moodRecovery: number
     readonly expGain: number
   } = {
-    kind: 'solve_chess',
+    kind: 'solve_chess', receipt: outcome,
     steleId: 'tran_lung_ky_cuc',
     outcome: outcome.outcome,
     movesCount: outcome.movesCount,
@@ -319,9 +319,9 @@ watchSystemNotification(
 </script>
 
 <template>
-  <HerbGardenStationSection v-if="spotId === 'art_trong_duoc'" :six-arts="sixArtsRecord" :activity-energy="activityEnergy" :last-rewards="lastGardenRewards ?? null" @close="emit('close')" @complete-match2="(p) => emit('action', { kind: 'complete_garden_match2', poolId: p.poolId, grade: p.grade, matchedMaterialIds: p.matchedMaterialIds })" />
-  <KhaiKhoangStationPanel v-else-if="spotId === 'art_khai_khoang'" :cong-tuong-score="sixArtsRecord.cong_tuong?.score ?? 0" :activity-energy="activityEnergy" :equipment="equipment" :last-rewards="lastMiningRewards ?? null" @close="emit('close')" @complete-mining="(p) => emit('action', { kind: 'complete_mining_match3', grade: p.grade, clearedByTile: p.clearedByTile, veinBursts: p.veinBursts, coreDetonations: p.coreDetonations })" />
-  <CanhNongStationPanel v-else-if="spotId === 'art_canh_nong'" :six-arts="sixArtsRecord" :activity-energy="activityEnergy" :equipment="equipment" :last-rewards="lastFarmRewards ?? null" @close="emit('close')" @complete-farm="(p) => emit('action', { kind: 'complete_farm_harvest', poolId: p.poolId, grade: p.grade, harvestedByMaterial: p.harvestedByMaterial, hoanhTaoBursts: p.hoanhTaoBursts })" />
+  <HerbGardenStationSection v-if="spotId === 'art_trong_duoc'" :six-arts="sixArtsRecord" :activity-energy="activityEnergy" :last-rewards="lastGardenRewards ?? null" @close="emit('close')" @complete-match2="(p) => emit('action', { kind: 'complete_garden_match2', ...p, poolId: p.poolId, grade: p.grade, matchedMaterialIds: p.matchedMaterialIds })" />
+  <KhaiKhoangStationPanel v-else-if="spotId === 'art_khai_khoang'" :cong-tuong-score="sixArtsRecord.cong_tuong?.score ?? 0" :activity-energy="activityEnergy" :equipment="equipment" :last-rewards="lastMiningRewards ?? null" @close="emit('close')" @complete-mining="(p) => emit('action', { kind: 'complete_mining_match3', ...p, grade: p.grade, clearedByTile: p.clearedByTile, veinBursts: p.veinBursts, coreDetonations: p.coreDetonations })" />
+  <CanhNongStationPanel v-else-if="spotId === 'art_canh_nong'" :six-arts="sixArtsRecord" :activity-energy="activityEnergy" :equipment="equipment" :last-rewards="lastFarmRewards ?? null" @close="emit('close')" @complete-farm="(p) => emit('action', { kind: 'complete_farm_harvest', ...p, poolId: p.poolId, grade: p.grade, harvestedByMaterial: p.harvestedByMaterial, hoanhTaoBursts: p.hoanhTaoBursts })" />
   <div v-else class="station-backdrop" data-testid="island-station-backdrop" @click.self="emit('close')">
     <WuxiaPanel
       variant="paper"
@@ -379,7 +379,7 @@ watchSystemNotification(
           :profession-score="currentSixArtEntry?.entry.score ?? 0"
           :activity-energy="activityEnergy"
           :equipment="equipment"
-          @craft-recipe="(p) => emit('action', { kind: 'craft_alchemy_poison', recipeId: p.recipeId, batchCount: p.batchCount, minigameGrade: p.minigameGrade })"
+          @craft-recipe="(p) => emit('action', { kind: 'craft_alchemy_poison', ...p })"
         />
 
         <div v-else-if="spotId === 'art_cam_nghe'" class="station-section" data-testid="station-cam-dai">
@@ -467,7 +467,7 @@ watchSystemNotification(
           :blocks-alcohol-consumables="v3Contracts?.equipmentSectMarket?.sectPrecepts?.blocksAlcoholConsumables ?? false"
           :blocks-meat-consumables="v3Contracts?.equipmentSectMarket?.sectPrecepts?.blocksMeatConsumables ?? false"
           :active-fishing-dock-id="activeFishingDockId"
-          @brew-wine="(p) => emit('action', { kind: 'brew_island_wine', recipeId: p.recipeId, batchCount: p.batchCount, minigameGrade: p.minigameGrade })"
+          @brew-wine="(p) => emit('action', { kind: 'brew_island_wine', ...p })"
           @catch-fish="emit('action', { kind: 'start_fishing_minigame' })"
           @sell-fish="(fishId) => emit('action', { kind: 'sell_island_fish', fishId })"
           @consume-food-wine="(itemId) => emit('action', { kind: 'consume_food_wine', itemId })"

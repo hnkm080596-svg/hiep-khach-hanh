@@ -37,7 +37,7 @@ describe('Backend B1: Unified GameKernel Persistence & Atomic Cross-Module Trans
 
     // 2. Six Arts progression awards skill score without injecting removed ghost Hermit scroll IDs into XinfaModule.
     expect(
-      sessionA.dispatchKernelCommand({
+      sessionA.kernel.dispatchCommand({
         moduleId: SIX_ARTS_HOMESTEAD_MODULE_ID,
         action: 'complete_six_art_craft',
         payload: { artKey: 'cam_nghe', status: 'awarded', activityEnergyCost: 15, baseExpGain: 3_000 },

@@ -319,7 +319,7 @@ describe('Wave 6C: Ky Ngo #4 Quy Tuc - Than Chieu Kinh (kn_04a -> kn_04b)', () =
     const cb = session.combatRuntime.activityBridge.getCallbacks()
     for (const enemy of liveAssassins) {
       cb?.onWorldEnemyDefeated?.({
-        target: { id: enemy.id, dynamicTag: KY_NGO_4B_AMBUSH_TAG, spawnSpec: { templateId: 'ky_ngo_4b_hac_y_sat_thu' } } as never,
+        target: { id: enemy.id, combatEntity: { alive: false }, dynamicTag: KY_NGO_4B_AMBUSH_TAG, spawnSpec: { templateId: 'ky_ngo_4b_hac_y_sat_thu' } } as never,
         killerId: 'player',
         nowMs: NOW_MS + 2000,
       })
@@ -360,7 +360,7 @@ describe('Wave 6C: Ky Ngo #4 Quy Tuc - Than Chieu Kinh (kn_04a -> kn_04b)', () =
     const cb = highWx.session.combatRuntime.activityBridge.getCallbacks()
     for (const enemy of assassins) {
       cb?.onWorldEnemyDefeated?.({
-        target: { id: enemy.id, dynamicTag: KY_NGO_4B_AMBUSH_TAG, spawnSpec: { templateId: 'ky_ngo_4b_hac_y_sat_thu' } } as never,
+        target: { id: enemy.id, combatEntity: { alive: false }, dynamicTag: KY_NGO_4B_AMBUSH_TAG, spawnSpec: { templateId: 'ky_ngo_4b_hac_y_sat_thu' } } as never,
         killerId: 'player',
         nowMs: NOW_MS + 2000,
       })

@@ -1,3 +1,4 @@
+import { createResultBook } from './MinigameReceipt'
 // Pure Tuu Phuong (Tuu Nghe) distillation & wax-seal minigame engine (~13s, supports x1/x3/x5 batch).
 // Catch the amber heart stream while dodging head/tail distillate, then seal jar cleanly -> pass/good/perfect.
 
@@ -208,6 +209,9 @@ export function createTuuPhuongDistillSession(): TuuPhuongDistillSession {
       return buildOutcome(s)!
     },
     getSnapshot: () => buildSnapshot(s),
-    toOutcome: () => buildOutcome(s),
+    toOutcome: () => results.finish(s, buildOutcome(s)),
   }
 }
+
+const results = createResultBook<TuuPhuongOutcome>()
+export const consumeTuuPhuongDistillResult = results.consume

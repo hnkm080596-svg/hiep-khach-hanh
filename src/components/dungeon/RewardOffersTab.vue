@@ -45,6 +45,7 @@ function resolveOfferSlots(offer: PendingBattleRewardOffer): readonly RewardSlot
 <template>
   <div class="offers-tab">
     <WuxiaCard :title="t('offers.queueTitle')">
+      <p class="meta">{{ t('offers.staminaRule') }}</p>
       <div class="row-between">
         <span class="holding-badge">
           {{ t('offers.holdingShort', { count: offers.length, max: MAX_PENDING_REWARD_OFFERS }) }}

@@ -570,6 +570,7 @@ describe('Slice A Review Edge Cases & Deep Runtime Verification', () => {
     cb.onWorldEnemyHit?.({ target: bossActor, hpDamage: 220, nowMs: wallMs })
     expect(session.getDetachedSlices().dungeonReward?.pendingOffers.length ?? 0).toBe(0)
     cb.onWorldEnemyHit?.({ target: bossActor, hpDamage: 280, nowMs: wallMs })
+    bossActor.combatEntity.alive = false
     cb.onWorldEnemyDefeated?.({ target: bossActor, killerId: 'player', nowMs: wallMs })
 
     const afterKill = session.getDetachedSlices().dungeonReward!

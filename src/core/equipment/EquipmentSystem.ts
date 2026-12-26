@@ -19,7 +19,7 @@ import { inferWeaponQualificationFromTemplateId } from '../stats/QualificationSy
 import { isPlayerBareHanded } from './UnarmedMastery'
 import type { StatModifier } from '../contracts/stats'
 import type { ProfessionEconomySlice, SilverLedgerState } from '../contracts/professionEconomy'
-import { creditSilver } from '../economy/SilverLedger'
+import { creditSilver, previewSilverCredit } from '../economy/SilverLedger'
 import { getRealmTierIndex, type RealmId } from '../foundation/realm'
 import {
   evaluateEquipmentStatRequirement,
@@ -386,7 +386,9 @@ export function dissolveBagEquipment(
   congTuongScoreArg?: number,
 ): {
   readonly ok: boolean
-  readonly reason?: 'not_found' | 'locked_item' | 'mount_cannot_dissolve'
+  readonly reason?: 'not_found' | 'locked_item' | 'mount_cannot_dissolve' | 'silver_escrow_full'
+  readonly escrowReleased?: number
+  readonly silverEscrowed?: number
   readonly silverGained?: number
 } {
   const idx = slice.bag.findIndex((i) => i.instanceId === instanceId)
@@ -396,7 +398,6 @@ export function dissolveBagEquipment(
   if (item.locked || slice.pendingForgePreview?.instanceId === item.instanceId) {
     return { ok: false, reason: 'locked_item' }
   }
-  slice.bag.splice(idx, 1)
   const rarityIdx = Math.max(0, EQUIPMENT_RARITIES.indexOf(item.rarity))
   const baseSalvage = 25 * (rarityIdx + 1) * (item.tierIndex + 1)
   const score = congTuongScoreArg ?? ledgerContext?.congTuongScore ?? 0
@@ -405,21 +406,29 @@ export function dissolveBagEquipment(
   const scaledSalvage = Math.max(1, Math.round(baseSalvage * yieldMult))
   const rawSilver = item.origin === 'merchant' ? capDissolveSilverByMerchantCatalog(item, scaledSalvage) : scaledSalvage
   let silverGained = rawSilver
+  let silverEscrowed = 0
+  let escrowReleased = 0
   if (ledgerContext) {
-    silverGained = creditSilver(
+    const quote = previewSilverCredit(slice, ledgerContext.ledger, rawSilver, 'general', ledgerContext.selfLucCanSum ?? 0, ledgerContext.nowMs)
+    if (quote.cappedRemainder > 0) return { ok: false, reason: 'silver_escrow_full' }
+    const result = creditSilver(
       slice,
       ledgerContext.ledger,
       rawSilver,
       'general',
       ledgerContext.selfLucCanSum ?? 0,
       ledgerContext.nowMs,
-    ).credited
+    )
+    escrowReleased = result.escrowReleased
+    silverGained = result.credited - escrowReleased
+    silverEscrowed = result.escrowedAmount
   } else {
     slice.silver += rawSilver
   }
+  slice.bag.splice(idx, 1)
   creditMaterialWithStorageGuard(slice, 'iron_scrap', rarityIdx + 1, { economySlice: ledgerContext?.economySlice, nowMs: ledgerContext?.nowMs })
   claimOverflowToBag(slice)
-  return { ok: true, silverGained }
+  return { ok: true, silverGained, silverEscrowed, escrowReleased }
 }
 
 function collectSingleSlotStatModifiers(

@@ -6,6 +6,7 @@
 // - Shaolin Xuat Gia fish meat precept (blocks eat before HP/Mood heal, allows selling fish) & combat pill lock
 // - Purged legacy Wu Xing/orphaned drops in dungeons, world nodes, quests & pure silent 13 Ming Ji telemetry
 
+import { afterMinigame } from '../../../tests/fixtures/settlement'
 import { describe, expect, it } from 'vitest'
 import { GOLDEN_WORLD_BOSSES, WUXIA_DUNGEONS_CATALOG } from '../../data/dungeons/wuxiaDungeonsCatalog'
 import { MOUNT_TIER_CATALOG } from '../../data/equipment/mountCatalog'
@@ -177,13 +178,13 @@ describe('Wuxia v3.2 Homestead, Wine/Fish, Chu Thien, Drops & Silent Ming Ji (#C
     const poolsBefore = session.kernel.getDetachedSlice<ResourcePoolsV3State>(RESOURCE_POOLS_MODULE_ID)!
     expect(poolsBefore.activityEnergy).toBe(360)
 
-    const camRes = session.dispatchV3Action({ kind: 'six_arts_homestead_v3.play_cam_dai' })
+    const camRes = afterMinigame(() => session.dispatchV3Action({ kind: 'six_arts_homestead_v3.play_cam_dai' }))
     expect(camRes.ok).toBe(true)
     expect(camRes.data?.hoatLucSpent).toBe(MUSIC_CHESS_ACTIVITY_ENERGY_COST)
     expect(camRes.data?.sixArtKey).toBe('cam_nghe')
     expect(camRes.data?.sixArtExpGained).toBe(MUSIC_CHESS_SIX_ART_EXP_GAIN)
 
-    const kyRes = session.dispatchV3Action({ kind: 'six_arts_homestead_v3.play_ky_ban' })
+    const kyRes = afterMinigame(() => session.dispatchV3Action({ kind: 'six_arts_homestead_v3.play_ky_ban' }))
     expect(kyRes.ok).toBe(true)
     expect(kyRes.data?.hoatLucSpent).toBe(MUSIC_CHESS_ACTIVITY_ENERGY_COST)
     expect(kyRes.data?.sixArtKey).toBe('ky_nghe')
@@ -202,11 +203,11 @@ describe('Wuxia v3.2 Homestead, Wine/Fish, Chu Thien, Drops & Silent Ming Ji (#C
     const drained = lowEnergySession.getDetachedSlices()
     drained.resourcePools!.activityEnergy = 10
     expect(lowEnergySession.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices: drained }, wallMs).restored).toBe(true)
-    expect(lowEnergySession.dispatchV3Action({ kind: 'six_arts_homestead_v3.play_cam_dai' })).toEqual({
+    expect(afterMinigame(() => lowEnergySession.dispatchV3Action({ kind: 'six_arts_homestead_v3.play_cam_dai' }))).toEqual({
       ok: false,
       reason: 'insufficient_activity_energy',
     })
-    expect(lowEnergySession.dispatchV3Action({ kind: 'six_arts_homestead_v3.play_ky_ban' })).toEqual({
+    expect(afterMinigame(() => lowEnergySession.dispatchV3Action({ kind: 'six_arts_homestead_v3.play_ky_ban' }))).toEqual({
       ok: false,
       reason: 'insufficient_activity_energy',
     })
@@ -437,7 +438,7 @@ describe('Wuxia v3.2 Homestead, Wine/Fish, Chu Thien, Drops & Silent Ming Ji (#C
     const session = new SessionCoordinator({ timeAuthority: clock, random: () => 0.5 })
     session.bootOrRestore()
 
-    const camRes = session.dispatchV3Action({ kind: 'six_arts_homestead_v3.play_cam_dai' })
+    const camRes = afterMinigame(() => session.dispatchV3Action({ kind: 'six_arts_homestead_v3.play_cam_dai' }))
     expect(camRes.ok).toBe(true)
     const hsMid = session.kernel.getDetachedSlice<SixArtsHomesteadState>(SIX_ARTS_HOMESTEAD_MODULE_ID)!
     expect(hsMid.musicChessPavilion.activeSongBuffId).toBeTruthy()

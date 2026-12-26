@@ -5313,11 +5313,11 @@
   "dungeons": {
     "dungeon_tang_kinh_cac": {
       "name": "Bí Cảnh Tàng Kinh Các",
-      "desc": "Đột nhập mật các đoạt Ngọc Giản võ học và giấy cổ chép tâm pháp."
+      "desc": "Tích lũy kinh nghiệm, thu Tinh Luyện Thiết và Phục Linh. Có cơ hội nhận Hàn Thiết và đồ phổ."
     },
     "dungeon_huyet_tri_luyen_cot": {
       "name": "Huyết Trì Luyện Cốt",
-      "desc": "Tôi luyện cân cốt giữa ao khoáng thảo, thu thập Huyền Thiết Tinh và thảo dược quý."
+      "desc": "Thu Đoạn Bảo Thạch và Phục Linh để rèn luyện. Có cơ hội nhận Xích Viêm Đồng và đồ phổ."
     },
     "dungeon_co_lo_ren": {
       "name": "Cổ Lò Rèn Trung Nguyên",
@@ -5517,6 +5517,8 @@
     "shortTabLabel": "Hòm Thưởng",
     "xTierShort": "x{tier} ({cost})",
     "dismissShortBtn": "Bỏ (0 TL)",
+    "silverReceipt": "Bạc mới +{credited} · Gửi chờ {pending} · Rút từ trước +{released}",
+    "staminaRule": "Đánh quái ngoài bản tốn Thể Lực khi nhận thưởng. Vào Bí Cảnh miễn phí, mở hòm mới tốn Thể Lực.",
     "holdingShort": "Đang giữ: {count} / {max}",
     "queueFullHint": "Hàng chờ đã đầy. Nhận hoặc bỏ phần thưởng để bắt đầu Bí Cảnh mới; thưởng đã kiếm không bị tự xóa.",
     "rareRollHint": "Vật liệu quý được quay khi nhận thưởng, mỗi lượt Thể Lực có một cơ hội độc lập."
@@ -5526,6 +5528,7 @@
       "unknown_dungeon": "Không tìm thấy Bí Cảnh này.",
       "reward_queue_full": "Túi thưởng đã đầy. Hãy nhận hoặc bỏ phần thưởng trước khi vào Bí Cảnh hoặc nhận Sát Thủ Lệnh mới.",
       "realm_too_low": "Chưa đáp ứng điều kiện bước vào Bí Cảnh.",
+      "silver_escrow_full": "Kho bạc chờ đã đầy. Hãy nhận bạc chờ trước khi thử lại.",
       "offer_not_found": "Không tìm thấy gói thưởng hoặc đã xử lý xong.",
       "offer_expired": "Gói thưởng đã quá hạn 72 giờ và bị thu hồi.",
       "invalid_claim_tier": "Mức nhận thưởng phải là x1, x2 hoặc x3.",
@@ -6609,7 +6612,7 @@
       "masterworkBadge": "Danh Phẩm"
     },
     "professions": {
-      "sixArtsV3Summary": "Lục Nghệ (Bậc 1–10) dùng Hoạt Lực 240 & Trà Đạo"
+      "sixArtsV3Summary": "Lục Nghệ (Bậc 1–10) dùng Hoạt Lực 360 & Trà Đạo"
     },
     "dungeon": {
       "chestMultiplierPill": "Rương Boss/Bí Cảnh: 1x / 2x / 3x Thể Lực"
@@ -7277,10 +7280,10 @@
       "insufficient_herb_seeds": "Không đủ hạt giống thảo dược trong túi.",
       "craft_only_profession": "Nghề Công Tượng, Y Thuật, Độc Thuật và Tửu Nghệ chỉ tăng kinh nghiệm thông qua chế tạo vật phẩm thật.",
       "use_herb_garden_minigame": "Hãy mở bàn Ghép Đôi Lật Bài tại Vườn Dược để thu hoạch thảo dược và tơ lụa.",
-      "use_cam_dai_cooldown_action": "Hãy sử dụng nút Tấu Khúc (hồi chiêu 8 giờ) tại Cầm Đài.",
-      "use_ky_ban_cooldown_action": "Hãy sử dụng nút Đánh Cờ (hồi chiêu 8 giờ) tại Kỳ Bàn.",
-      "cam_dai_on_cooldown": "Cầm Đài đang trong thời gian hồi chiêu 8 giờ.",
-      "ky_ban_on_cooldown": "Kỳ Bàn đang trong thời gian hồi chiêu 8 giờ.",
+      "use_cam_dai_cooldown_action": "Dùng Hoạt Lực để tấu khúc tại Cầm Đài.",
+      "use_ky_ban_cooldown_action": "Dùng Hoạt Lực để chơi cờ tại Kỳ Bàn.",
+      "cam_dai_on_cooldown": "Dùng Hoạt Lực để tấu khúc tại Cầm Đài.",
+      "ky_ban_on_cooldown": "Dùng Hoạt Lực để chơi cờ tại Kỳ Bàn.",
       "bgm_track_locked": "Hãy tấu khúc tại Cầm Đài ít nhất một lần để mở khóa Cầm Khúc.",
       "insufficient_profession_level": "Cấp độ nghề chưa đủ để chế tạo công thức này.",
       "insufficient_materials": "Không đủ thảo dược nguyên liệu trong túi.",
@@ -7295,6 +7298,8 @@
       "daily_garden_cap_reached": "Đã dùng hết Hoạt Lực cho Vườn Dược.",
       "daily_mining_cap_reached": "Đã dùng hết Hoạt Lực khai khoáng.",
       "daily_farm_cap_reached": "Đã dùng hết Hoạt Lực cho Điền Trang.",
+      "silver_escrow_full": "Kho bạc chờ đã đầy. Hãy nhận bạc chờ trước khi thử lại.",
+      "invalid_activity_result": "Hãy hoàn thành một lượt hợp lệ tại đúng địa điểm.",
       "invalid_garden_pool": "Nhóm nguyên liệu Vườn Dược không hợp lệ.",
       "invalid_farm_pool": "Nhóm nguyên liệu Điền Trang không hợp lệ.",
       "insufficient_fishing_bait": "Câu cá hiện chỉ dùng Hoạt Lực, không còn yêu cầu Mồi Câu.",
@@ -7484,7 +7489,7 @@
         "progressLabel": "Tiến độ kéo cá",
         "hookedBadge": "Đang Giữ Cá",
         "chasingBadge": "Đuổi Bóng Cá",
-        "costChip": "10 Hoạt Lực / lượt",
+        "costChip": "{cost} Hoạt Lực / lượt",
         "readyBadge": "Chuẩn bị thả cần",
         "readyHint": "Ngắm mặt nước hoặc ăn/bán cá trong giỏ, bấm Bắt Đầu để thả cần (10 Hoạt Lực).",
         "startBtn": "Bắt Đầu"
@@ -7783,7 +7788,7 @@
         "resultBreakdown": "Hoàn Mỹ: {perfect} · Chuẩn Nhịp: {good} · Lệch Phách: {miss}",
         "rewardExp": "+{exp} KN Cầm Nghệ",
         "rewardMood": "+{mood} Tâm Trạng",
-        "rewardMastery": "+1 Cầm Binh",
+        "rewardMastery": "Tăng Âm Luật theo trình độ",
         "rewardBgmUnlock": "Mở Khóa Cầm Khúc",
         "claimRewardBtn": "Nhận Thưởng Cầm Đài"
       },
@@ -7801,11 +7806,11 @@
         "blackPlayerLabel": "Hắc Tử · Bạn",
         "whiteAiLabel": "Bạch Tử · Kỳ Thánh Huyễn Ảnh",
         "movesCount": "Nước đi: {count}",
-        "rewardPreviewNote": "Thắng 5 quân liên tiếp nhận +{winExp} KN Kỳ Nghệ, +{winMood} Tâm Trạng và tăng tỷ lệ Ngộ Tính. Hòa hoặc nhận thua vẫn đảm bảo nền +{baseExp} KN, +{baseMood} Tâm Trạng và +1 Ám Khí.",
-        "concedeBtn": "Nhận Thua & Nhận Thưởng Nền",
+        "rewardPreviewNote": "Thắng nhận +{winExp} KN và +{winMood} Tâm Trạng. Hòa hoặc thua sau khi đi quân nhận +{baseExp} KN và +{baseMood} Tâm Trạng. Rời trước nước đầu không tính lượt.",
+        "concedeBtn": "Nhận thua",
         "rewardExp": "+{exp} KN Kỳ Nghệ",
         "rewardMood": "+{mood} Tâm Trạng",
-        "rewardMastery": "+1 Ám Khí",
+        "rewardMastery": "Tăng Ám Khí theo trình độ",
         "rewardWuXing": "Ngộ Tính dự kiến: +{bonus}",
         "claimRewardBtn": "Nhận Thưởng Kỳ Bàn",
         "ariaBoardLabel": "Bàn cờ Ngũ Tử Kỳ 15x15",
@@ -9191,7 +9196,7 @@
       "equipment": {
         "title": "Hành Trang & Chiến Bào Phổ",
         "badge": "Trang Bị",
-        "body": "• Lục Trang Chiến Đấu & Tọa Kỵ: Trang bị gồm Binh Khí (quyết định Khóa Binh Khí), Quan Mạo, Y Phục, Giày Hài, Nhẫn và Ngọc Bội; ô Tọa Kỵ ở trung tâm mở thẳng tới Mã Phu.\n• Điều Kiện Mặc Theo Lục Căn Tự Tu: Trang bị Bậc 1 / 2 / 3 yêu cầu Tý Lực / Thân Pháp / Nội Lực / Căn Cốt tự tu đạt 30 / 75 / 135 (Danh Phẩm Đồ Phổ yêu cầu cao hơn +15%: 35 / 86 / 155), không tính chỉ số từ chính trang bị.\n• Chiến Bào Phổ & Hành Trang: Chiến Bào Phổ Trang 2 mở bằng 10.000 Bạc và Căn Cốt hoặc Tý Lực tự tu 35; Trang 3 mở bằng 30.000 Bạc và Căn Cốt tự tu 85.\n• Quy Tắc Giao Chiến: Không thể đổi trang bị khi đang trong chiến đấu."
+        "body": "• Lục Trang Chiến Đấu & Tọa Kỵ: Trang bị gồm Binh Khí (quyết định Khóa Binh Khí), Quan Mạo, Y Phục, Giày Hài, Nhẫn và Ngọc Bội; ô Tọa Kỵ ở trung tâm mở thẳng tới Mã Phu.\n• Điều Kiện Mặc Theo Lục Căn Tự Tu: Trang bị Bậc 1 / 2 / 3 yêu cầu Tý Lực / Thân Pháp / Nội Lực / Căn Cốt tự tu đạt 30 / 60 / 90 (Danh Phẩm Đồ Phổ: 35 / 70 / 105), không tính chỉ số từ chính trang bị.\n• Chiến Bào Phổ & Hành Trang: Chiến Bào Phổ Trang 2 mở bằng 10.000 Bạc và Căn Cốt hoặc Tý Lực tự tu 35; Trang 3 mở bằng 30.000 Bạc và Căn Cốt tự tu 85.\n• Quy Tắc Giao Chiến: Không thể đổi trang bị khi đang trong chiến đấu."
       },
       "cong_tuong_forge": {
         "title": "Công Tượng Rèn Đúc & Tôi Luyện",
@@ -9258,12 +9263,12 @@
       "cam_dai": {
         "title": "Cầm Đài · Cầm Nghệ",
         "badge": "Lục Nghệ",
-        "body": "• Tấu Cổ Cầm Thư Tâm: Mở đài tấu khúc nhịp phách 6 dây (có hồi chiêu giữa các lượt nhận thưởng) để nhận kinh nghiệm Cầm Nghệ và hồi phục Tâm Trạng.\n• Thưởng Đặc Biệt: Hoàn thành lượt tấu khúc vĩnh viễn bồi đắp +1 Âm Luật và mở khóa thêm các bản Cầm Khúc giang hồ."
+        "body": "Dùng Hoạt Lực tấu khúc để hồi Tâm Trạng và nhận kinh nghiệm Cầm Nghệ. Mức tăng Âm Luật giảm dần theo trình độ."
       },
       "ky_ban": {
         "title": "Kỳ Bàn · Kỳ Nghệ",
         "badge": "Lục Nghệ",
-        "body": "• Đối Dịch Cờ Bàn 15×15: Tiêu hao Hoạt Lực tham gia ván cờ chiến thuật (có hồi chiêu giữa các lượt nhận thưởng).\n• Bồi Dưỡng Tâm Cảnh: Hoàn thành ván cờ mang lại kinh nghiệm Kỳ Nghệ và gia tăng Tâm Trạng hỗ trợ Dưỡng Thành."
+        "body": "Dùng Hoạt Lực chơi cờ để bồi dưỡng Tâm Trạng và Kỳ Nghệ. Chỉ thắng mới giải kỳ cục."
       },
       "drill": {
         "title": "Bãi Diễn Võ",

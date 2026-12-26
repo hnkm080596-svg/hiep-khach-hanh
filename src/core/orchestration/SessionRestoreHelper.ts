@@ -1,3 +1,4 @@
+import { worldEnemyKills } from '../contracts/saveSlices'
 // Pure initial-slice creation and Save v1 M1/M2/M3/M4 restore parsing for SessionCoordinator.
 
 import type { z } from 'zod'
@@ -403,7 +404,10 @@ function parseAllSaveSlices(
     slices: {
       clock: cRes.data,
       player: pRes.data,
-      world: wRes.data,
+      world: {
+        ...wRes.data,
+        enemyKillsTotal: Math.max(worldEnemyKills(wRes.data), natalWeapon?.telemetry.killsTotal ?? 0),
+      },
       combat: combatData,
       progression,
       equipment,

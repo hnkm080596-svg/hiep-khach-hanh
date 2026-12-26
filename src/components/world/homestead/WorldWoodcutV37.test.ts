@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { registerStandingTree } from '@/core/orchestration/SessionMinigameValidation'
 import * as THREE from 'three'
 import { createPinia } from 'pinia'
 import { createApp, h, nextTick, reactive, type Component } from 'vue'
@@ -45,6 +46,7 @@ describe('World 3D Woodcutting v3.8 (Chem Trung 3 Van Mo An Hien in 960x620 3D C
     expect(resolveWoodcutYieldByGrade('perfect')).toBe(10)
 
     const s = createWorldWoodcutSession('tree_starter_10_20', { random: () => 0.42 })
+    let receipt: object | undefined
     expect(s.start().grains).toHaveLength(3)
     for (let t = 0; t < 2500; t += 220) {
       s.step(220)
@@ -52,7 +54,9 @@ describe('World 3D Woodcutting v3.8 (Chem Trung 3 Van Mo An Hien in 960x620 3D C
         if (!g.cleaved && computeGrainVisibilityAlpha(g, s.getSnapshot().elapsedMs) >= 0.3) {
           const dx = Math.cos(g.angleRad) * g.lengthPx * 0.48
           const dy = Math.sin(g.angleRad) * g.lengthPx * 0.48
-          expect(s.slash({ startX: g.centerX - dx, startY: g.centerY - dy, endX: g.centerX + dx, endY: g.centerY + dy }).hit).toBe(true)
+          const strike = s.slash({ startX: g.centerX - dx, startY: g.centerY - dy, endX: g.centerX + dx, endY: g.centerY + dy })
+          expect(strike.hit).toBe(true)
+          if (strike.receipt) receipt = strike.receipt
         }
       }
     }
@@ -74,10 +78,17 @@ describe('World 3D Woodcutting v3.8 (Chem Trung 3 Van Mo An Hien in 960x620 3D C
     const hlStart = activityEnergy()
     const blockedStory = coord.dispatchV3Action({ kind: 'six_arts_homestead_v3.chop_world_tree', treeId: 'story_sacred_peach_tree' })
     expect(blockedStory.ok).toBe(false)
-    expect(blockedStory.reason).toBe('protected_story_tree')
+    expect(blockedStory.reason).toBe('invalid_activity_result')
     expect(activityEnergy()).toBe(hlStart)
 
-    const res = coord.dispatchV3Action({ kind: 'six_arts_homestead_v3.chop_world_tree', treeId: 'tree_starter_10_20' })
+    const pos = coord.combatRuntime.getPlayerWorldPosition()!
+    const treeId = 'tree_starter_10_20'
+    const register = () => registerStandingTree(coord.kernel, coord.getSnapshot().zoneId, {treeId, coreX: pos.x, coreY: pos.y})
+    const claim = () => coord.dispatchV3Action({ kind: 'six_arts_homestead_v3.chop_world_tree', treeId, receipt })
+    register()
+    const res = claim()
+    register()
+    expect(claim().ok).toBe(false)
     expect(res.ok).toBe(true)
     expect(res.data?.materialId).toBe('go_tho')
     expect(res.data?.qty).toBe(10)

@@ -318,6 +318,7 @@ export function createWorldM6Controller(deps: {
       return result
     }
 
+    showSilverReceipt(cmd, result)
     deps.hudStore.setM6StatusKey(resolveM6SuccessKey(cmd))
     coordinator.saveNowIfWritable()
     syncM6Projection()
@@ -340,4 +341,14 @@ export function createWorldM6Controller(deps: {
     abandonEscortConvoy,
     handleM6Action,
   }
+}
+
+function showSilverReceipt(cmd: M6ActionCommand, result: M6ActionResult): void {
+    if (cmd.kind === 'reward_claim' && result.details) {
+      pushUiToast('offers.silverReceipt', 'success', {
+        credited: Number(result.details.silverCredited ?? 0),
+        pending: Number(result.details.silverEscrowed ?? 0),
+        released: Number(result.details.escrowReleased ?? 0),
+      })
+    }
 }

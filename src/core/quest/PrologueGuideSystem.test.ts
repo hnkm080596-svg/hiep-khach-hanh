@@ -64,6 +64,7 @@ describe('PrologueGuideSystem ("So Nhap Giang Ho", 6 Non-Blocking Milestones)', 
         visitedZoneIds: ['tieu_vien_gia_vien', 'sect_vo_dang'],
         hasMainHeartMethodEquipped: false,
         combatExpTotal: 75,
+        enemiesDefeatedCount: 1,
       }),
     )
 

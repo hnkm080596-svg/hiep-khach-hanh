@@ -1,4 +1,5 @@
 // Deterministic unit & integration tests for Wave 3 craft minigame engines, grade policy, and x1/x3/x5 batching.
+import { afterMinigame } from '../../../tests/fixtures/settlement'
 import { describe, expect, it } from 'vitest'
 import { TimeAuthority } from '../idle/TimeAuthority'
 import { SessionCoordinator } from '../orchestration/SessionCoordinator'
@@ -368,23 +369,23 @@ describe('Wave 3 Craft Minigame Engines, Batching & Grade Policy', () => {
     slices.equipment!.materials.bp_basic_weapon_postnatal = 1
     expect(session.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices }, wallMs).restored).toBe(true)
 
-    const alcRes = session.dispatchV3Action({
+    const alcRes = afterMinigame(() => session.dispatchV3Action({
       kind: 'six_arts_homestead_v3.craft_alchemy_poison',
       recipeId: 'recipe_kim_sang_duoc',
       batchCount: 3,
       minigameGrade: 'perfect',
-    })
+    }))
     expect(alcRes.ok).toBe(true)
     expect(alcRes.data?.batchCount).toBe(3)
     expect(alcRes.data?.minigameGrade).toBe('perfect')
     expect(Number(alcRes.data?.outputQty ?? 0)).toBeGreaterThanOrEqual(6)
 
-    const brewRes = session.dispatchV3Action({
+    const brewRes = afterMinigame(() => session.dispatchV3Action({
       kind: 'six_arts_homestead_v3.brew_island_wine',
       recipeId: 'recipe_ruou_thieu_dao_tu',
       batchCount: 3,
       minigameGrade: 'perfect',
-    })
+    }))
     expect(brewRes.ok).toBe(true)
     expect(brewRes.data?.batchCount).toBe(3)
     expect(Number(brewRes.data?.outputQty ?? 0)).toBeGreaterThanOrEqual(6)

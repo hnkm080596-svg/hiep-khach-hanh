@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { afterMinigame } from '../../../tests/fixtures/settlement'
 import { createPinia, setActivePinia } from 'pinia'
 import { createApp, h, nextTick, reactive, type Component } from 'vue'
 import { createI18n } from 'vue-i18n'
@@ -123,13 +124,13 @@ describe('Du Tien Dao Quick-Walk Bar, Separated Station Modals, Stat-At-Cap & Se
     expect(stationModal.host.querySelector('[data-testid="btn-open-cam-dai-minigame"]')).not.toBeNull()
     expect(stationModal.host.querySelector('[data-testid="btn-solve-chess-tran-lung"]')).toBeNull()
     expect(stationModal.host.querySelector('[data-testid="btn-station-start-activity"]')).toBeNull()
-    controllers.homestead.handleHomesteadAction({
+    afterMinigame(() => controllers.homestead.handleHomesteadAction({
       kind: 'play_music',
       songBuffId: 'thanh_tam_pho_thien_khuc',
       moodRecovery: 18,
       expGain: 75,
       trackId: 'bgm001',
-    })
+    }))
     stationModal.state.v3Contracts = hudStore.v3Contracts
     await nextTick()
     expect(stationModal.host.querySelector('[data-testid="cam-khuc-selector"]')).not.toBeNull()
@@ -363,6 +364,7 @@ describe('Du Tien Dao Quick-Walk Bar, Separated Station Modals, Stat-At-Cap & Se
     coordinator.bootOrRestore()
     const seeded = coordinator.getDetachedSlices()
     seeded.world.currentZoneId = DU_TIEN_DAO_ZONE_ID
+    seeded.world.position = {x: 2871, y: 960}
     seeded.equipment!.silver = 1_000
     seeded.equipment!.materials.cao_luong = 5
     coordinator.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices: seeded }, wallMs)
@@ -453,10 +455,10 @@ describe('Du Tien Dao Quick-Walk Bar, Separated Station Modals, Stat-At-Cap & Se
     ;(fishModal.host.querySelector('[data-testid="btn-cast-fishing-line"]') as HTMLButtonElement).click()
     await nextTick()
     expect(controllers.homestead.overworldFishingOpen.value).toBe(true)
-    const catchRes = controllers.homestead.handleHomesteadAction({
+    const catchRes = afterMinigame(() => controllers.homestead.handleHomesteadAction({
       kind: 'catch_island_fish',
       minigameGrade: 'perfect',
-    })
+    }))
     expect(catchRes.ok).toBe(true)
     expect(controllers.homestead.lastFishingCatch.value?.minigameGrade).toBe('perfect')
     expect(controllers.homestead.lastFishingCatch.value?.qty ?? 0).toBeGreaterThanOrEqual(2)
@@ -467,13 +469,13 @@ describe('Du Tien Dao Quick-Walk Bar, Separated Station Modals, Stat-At-Cap & Se
     const miningModal = openStation('art_khai_khoang')
     expect(miningModal.host.querySelector('[data-testid="island-station-modal"]')).toBeNull()
     expect(miningModal.host.querySelector('[data-testid="mining-match3-modal"]')).not.toBeNull()
-    const mineRes = controllers.homestead.handleHomesteadAction({
+    const mineRes = afterMinigame(() => controllers.homestead.handleHomesteadAction({
       kind: 'complete_mining_match3',
       grade: 'good',
       clearedByTile: { iron: 6, coal: 6 },
       veinBursts: 1,
       coreDetonations: 0,
-    })
+    }))
     expect(mineRes.ok).toBe(true)
     expect(coordinator.getDetachedSlices().equipment!.materials.quang_sat).toBeGreaterThanOrEqual(1)
     expect(controllers.homestead.lastMiningRewards.value?.quang_sat).toBeGreaterThanOrEqual(1)

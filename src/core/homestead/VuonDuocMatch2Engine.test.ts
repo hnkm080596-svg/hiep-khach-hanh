@@ -16,7 +16,7 @@ import {
 } from './VuonDuocMatch2Engine'
 
 describe('VuonDuocMatch2Engine (5x4 & Un-Gated 16 Herbs Pyramid)', () => {
-  it('unlocks 100% of all 16 real herbs from Lv 0 with exact 42:28:16:10:4 pyramid (~4% Legendary) and +75% rare boost at 200 mastery', () => {
+  it('unlocks 100% of all 16 real herbs from Lv 0 with scaled rare weights and the original ceiling at 200 mastery', () => {
     const herbLv0 = resolveVuonDuocPoolCandidates('herb', 0)
     const poisonLv0 = resolveVuonDuocPoolCandidates('poison', 0)
     expect(herbLv0.length + poisonLv0.length).toBe(REAL_HERBS_CATALOG.length)
@@ -26,17 +26,17 @@ describe('VuonDuocMatch2Engine (5x4 & Un-Gated 16 Herbs Pyramid)', () => {
 
     const herbTotalLv0 = herbLv0.reduce((acc, c) => acc + c.weight, 0)
     const herbLegLv0 = herbLv0.filter((c) => c.rarity === 'legendary').reduce((acc, c) => acc + c.weight, 0)
-    expect(herbTotalLv0).toBeCloseTo(100, 2)
-    expect(herbLegLv0 / herbTotalLv0).toBeCloseTo(0.04, 3)
+    expect(herbTotalLv0).toBeCloseTo(94.6, 2)
+    expect(herbLegLv0 / herbTotalLv0).toBeCloseTo(1.6 / 94.6, 3)
 
     const poisonTotalLv0 = poisonLv0.reduce((acc, c) => acc + c.weight, 0)
     const poisonLegLv0 = poisonLv0.filter((c) => c.rarity === 'legendary').reduce((acc, c) => acc + c.weight, 0)
-    expect(poisonTotalLv0).toBeCloseTo(100, 2)
-    expect(poisonLegLv0 / poisonTotalLv0).toBeCloseTo(0.04, 3)
+    expect(poisonTotalLv0).toBeCloseTo(94.6, 2)
+    expect(poisonLegLv0 / poisonTotalLv0).toBeCloseTo(1.6 / 94.6, 3)
 
     const herbLv200 = resolveVuonDuocPoolCandidates('herb', 200)
     const herbLegLv200 = herbLv200.filter((c) => c.rarity === 'legendary').reduce((acc, c) => acc + c.weight, 0)
-    expect(herbLegLv200).toBeCloseTo(herbLegLv0 * 1.75, 2)
+    expect(herbLegLv200).toBeCloseTo(4 * 1.75, 2)
   })
 
   it('transitions from preview to playing on 5x4 (20 cards = 10 pairs), resolves matches/mismatches, and wins at 10/10 pairs', () => {

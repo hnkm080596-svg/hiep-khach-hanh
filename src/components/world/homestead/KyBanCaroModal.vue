@@ -149,6 +149,7 @@ function handleRequestDismiss(): void {
 }
 function handleConcede(): void {
   clearAiTimer()
+  if (!props.challengeSpec && snapshot.value.playerMoves === 0) { emit('close'); return }
   snapshot.value = session.concede()
 }
 function handleClaimReward(): void {

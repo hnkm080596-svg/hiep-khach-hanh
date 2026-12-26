@@ -180,13 +180,12 @@ describe('Wave 1 Overhaul & Audit Regressions', () => {
     expect(coord.performSectAction({ kind: 'duty', dutyId: 'patrol_mountain' }).ok).toBe(true)
     expect(coord.performSectAction({ kind: 'duty', dutyId: 'patrol_mountain' }).ok).toBe(false)
 
-    // Fish sale partial clamp preserves unsold qty
-    const saleRes = coord.dispatchV3Action({ kind: 'six_arts_homestead_v3.sell_island_fish', fishId: fish.id, qty: 500 })
-    expect(saleRes.ok).toBe(true)
-    const soldQty = Number(saleRes.data?.qty ?? 0)
-    expect(soldQty).toBeGreaterThan(0)
-    expect(soldQty).toBeLessThan(500)
-    expect(coord.getDetachedSlices().equipment?.materials[fish.id]).toBe(500 - soldQty)
+    // Over-cap sales are atomic. Retry a smaller quantity without losing fish.
+    const sell = (qty: number) => coord.dispatchV3Action({ kind: 'six_arts_homestead_v3.sell_island_fish', fishId: fish.id, qty })
+    expect(sell(500)).toMatchObject({ok: false, reason: 'silver_escrow_full'})
+    expect(coord.getDetachedSlices().equipment?.materials[fish.id]).toBe(500)
+    expect(sell(1).ok).toBe(true)
+    expect(coord.getDetachedSlices().equipment?.materials[fish.id]).toBe(499)
 
     // Dummy kernel usage guard check
     const k = new GameKernel({ nowMs: () => wallMs })

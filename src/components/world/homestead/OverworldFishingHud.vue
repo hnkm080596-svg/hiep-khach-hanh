@@ -7,7 +7,7 @@ import WuxiaActionButton from '@/components/common/WuxiaActionButton.vue'
 import WuxiaMinigameShell from '@/components/common/WuxiaMinigameShell.vue'
 import type { EquipmentSlice } from '@/core/contracts/equipment'
 import { ISLAND_FISH_CATALOG } from '@/data/professions/wineFishSilkCatalog'
-import { FISHING_PERFECT_RARE_ARTIFACTS, getFishingDockById } from '@/data/world/fishingDockCatalog'
+import { FISHING_PERFECT_RARE_ARTIFACTS, getFishingDockById, getFishingDockHoatLucCost } from '@/data/world/fishingDockCatalog'
 import { resolveItemIconUrlById } from '@/ui/wuxiaItemIcons'
 import {
   createCauCaFishingSession,
@@ -53,7 +53,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   (e: 'close'): void
-  (e: 'complete', payload: { readonly grade: CauCaFishingGrade }): void
+  (e: 'complete', payload: { readonly grade: CauCaFishingGrade; readonly receipt: object }): void
   (e: 'visualUpdate', state: Ws3dOverworldFishingVisualState | null): void
   (e: 'eatFish', fishId: string): void
   (e: 'sellFish', fishId: string): void
@@ -195,7 +195,8 @@ function stepFrame(timestamp: number): void {
   if (next.status === 'won' && !completionEmitted) {
     completionEmitted = true
     stopLoop()
-    emit('complete', { grade: session.toOutcome()?.grade ?? 'pass' })
+    const receipt = session.toOutcome()
+    if (receipt?.grade) emit('complete', { grade: receipt.grade, receipt })
     return
   }
   if (next.status === 'lost') { stopLoop(); return }
@@ -339,7 +340,7 @@ onBeforeUnmount(() => {
     <template #header>
       <div class="fish-head">
         <h2 id="fish-modal-title" class="fish-title">{{ tr('homestead.fishing.hud.title') }}</h2>
-        <span class="fish-dock-chip">{{ activeDock ? tr(activeDock.nameKey) : tr('homestead.fishing.hud.costChip') }}</span>
+        <span class="fish-dock-chip">{{ activeDock ? tr(activeDock.nameKey) + ' / ' : '' }}{{ tr('homestead.fishing.hud.costChip', { cost: getFishingDockHoatLucCost(props.dockId) }) }}</span>
       </div>
     </template>
 
