@@ -185,7 +185,7 @@ describe('Deep QA P1 & P2 UI & Controller Audit Fixes (v3.2)', () => {
     })
   })
 
-  it('[P1-9] renders HerbGardenStationSection direct-launch two-pool Match-2 controls cleanly and enforces daily quota / HL', async () => {
+  it('[P1-9] renders HerbGardenStationSection direct-launch two-pool Match-2 controls cleanly and enforces HL only, not the old daily quota', async () => {
     const mounted = mountReactive(HerbGardenStationSection, {
       sixArts: {
         y_thuat: { score: 60, exp: 0 },
@@ -210,8 +210,11 @@ describe('Deep QA P1 & P2 UI & Controller Audit Fixes (v3.2)', () => {
     await nextTick()
     expect(mounted.host.querySelector('[data-testid="btn-garden-pool-poison"]')?.classList.contains('is-active')).toBe(true)
 
-    // Exhausted daily quota disables Match-2 open button cleanly.
+    // A stale daily counter does not restrict play; only actual remaining Activity Energy matters.
     mounted.state.dailyRunCount = 6
+    await nextTick()
+    expect(btn().disabled).toBe(false)
+    mounted.state.activityEnergy = 9
     await nextTick()
     expect(btn().disabled).toBe(true)
     mounted.unmount()
