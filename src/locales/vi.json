@@ -4093,7 +4093,9 @@
       "daily_sutra_chant_mood_cap_reached": "Hôm nay đã hoàn thành đủ 3 lượt Tĩnh Tâm.",
       "insufficient_activity_energy": "Hoạt Lực không đủ để thực hiện.",
       "player_not_alive": "Nhân vật đang trọng thương, không thể khiêu chiến xuất sư.",
-      "unknown_formation": "Không tìm thấy trận pháp khảo nghiệm xuất sư này."
+      "unknown_formation": "Không tìm thấy trận pháp khảo nghiệm xuất sư này.",
+      "entry_quest_required": "Trước khi nhập môn, hãy hoàn thành thử thách trong Nhật Ký Giang Hồ > Nhiệm Vụ Môn Phái.",
+      "quest_world_action_required": "Hãy hoàn thành nghi thức hoặc khảo thí thực tế trong Nhiệm Vụ Môn Phái."
     },
     "vo_dang": {
       "name": "Võ Đang Phái",
@@ -5434,7 +5436,15 @@
       "insufficient_cosmetic_silk": "Không đủ Tơ Gấm để đổi y phục.",
       "outfit_not_owned": "Bạn chưa sở hữu bộ y phục này.",
       "coordinator_unavailable": "Phiên trò chơi chưa sẵn sàng.",
-      "blocked": "Thao tác chưa hợp lệ lúc này."
+      "blocked": "Thao tác chưa hợp lệ lúc này.",
+      "quest_world_action_required": "Phải hoàn thành mục tiêu bằng hành động thực tế.",
+      "quest_target_out_of_range": "Hãy đến gần mục tiêu nhiệm vụ.",
+      "quest_step_changed": "Mục tiêu nhiệm vụ đã đổi; hãy xem lại nhật ký.",
+      "quest_already_complete": "Nhiệm vụ đã hoàn thành.",
+      "quest_context_required": "Không thể xác nhận điều kiện nhiệm vụ.",
+      "wrong_quest_zone": "Hãy trở về môn phái báo công.",
+      "invalid_quest_progress": "Tiến độ không hợp lệ.",
+      "step_choice_required": "Hãy chọn câu trả lời trước."
     }
   },
   "dungeons": {
@@ -10853,5 +10863,19 @@
         }
       }
     }
+  },
+  "sectQuestJournal": {
+    "title": "Nhiệm Vụ Môn Phái",
+    "empty": "Chưa có nhiệm vụ khả dụng. Hãy khám phá giang hồ và đạt điều kiện thăng phẩm.",
+    "accept": "Nhận nhiệm vụ",
+    "claim": "Báo công",
+    "interact": "Tương tác",
+    "combat": "Mục tiêu chiến đấu",
+    "combatHint": "Tự mình đánh bại đúng đối thủ chỉ định. Tiến độ được ghi khi chiến đấu thành công.",
+    "visitNpc": "Hãy gặp đúng NPC để nhận nhiệm vụ hoặc báo công.",
+    "location": "Địa điểm",
+    "moveCloser": "Hãy đến gần mục tiêu trước khi tương tác.",
+    "guide": "Dẫn Lộ [F]",
+    "entryRequired": "Trước khi nhập môn, hãy hoàn thành thử thách trong Nhật Ký Giang Hồ > Nhiệm Vụ Môn Phái."
   }
 }

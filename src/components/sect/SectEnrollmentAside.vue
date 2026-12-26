@@ -53,7 +53,7 @@ const isCooldownActive = computed(() => {
 })
 const isAtMountainGate = computed(() => props.currentZoneId === props.sect.hubZoneId)
 const canEnrollNow = computed(
-  () => !isLockedComingSoon.value && !props.activeSectId && !isCooldownActive.value && isAtMountainGate.value,
+  () => !isLockedComingSoon.value && !props.activeSectId && !isCooldownActive.value && (isAtMountainGate.value || props.sect.entryQuestRequired),
 )
 
 const starterKitLabel = computed(() =>
@@ -204,7 +204,7 @@ onBeforeUnmount(hideTooltip)
         <footer class="enroll-footer">
           <template v-if="!activeSectId">
             <span
-              v-if="!isAtMountainGate"
+              v-if="!isAtMountainGate && !sect.entryQuestRequired"
               class="warn-pill"
               data-testid="sect-mountain-gate-required"
               @mouseenter="showGateTooltip($event)"
@@ -212,7 +212,7 @@ onBeforeUnmount(hideTooltip)
             >
               {{ gateWarningShort }}
             </span>
-            <span v-else class="enroll-hint">{{ t('sects.enrollReplaceHint') }}</span>
+            <span v-else class="enroll-hint">{{ t(sect.entryQuestRequired ? 'sectQuestJournal.entryRequired' : 'sects.enrollReplaceHint') }}</span>
 
             <button
               type="button"
@@ -222,14 +222,14 @@ onBeforeUnmount(hideTooltip)
               :data-testid="`btn-enroll-${sect.sectId}`"
               @click="
                 emit('action', {
-                  kind: 'enroll_sect',
+                  kind: sect.entryQuestRequired ? 'open_entry_quests' : 'enroll_sect',
                   sectId: sect.sectId,
                   branch: selectedBranch,
                   starterCombatKitId: selectedStarterBox,
                 })
               "
             >
-              {{ t('sects.enrollSpecificBtn', { sect: t(`sects.${sect.sectId}.name`) }) }}
+              {{ sect.entryQuestRequired ? t('sectQuestJournal.title') : t('sects.enrollSpecificBtn', { sect: t(`sects.${sect.sectId}.name`) }) }}
             </button>
           </template>
           <p v-else class="joined-note">

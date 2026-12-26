@@ -314,7 +314,7 @@ export class WorldCombatRuntime {
     this.v34Effects.step({ dtSeconds, player, projectiles: this.projectiles, vitals: this.hitPipeline.vitals, nextSeq: () => ++this.eventSeq, pushVfx: (ev) => this.pushVfx(ev), zonePxPerMeter: zone.pxPerMeter })
     if (!player.spiritButterflyActive) applyXinfaStepWorldEffects({
       runtime: this.xinfaRuntime, dtSeconds, inCombat: inCombatNow, player, enemies: this.enemies,
-      activePassiveIds: this.m2Context?.xinfaAutoActivePassiveIds, vitals: this.hitPipeline.vitals,
+      activePassiveIds: this.m2Context?.xinfaAutoActivePassiveIds, vitals: this.hitPipeline.vitals, timedStatuses: this.timedStatuses,
       resetAgileCooldown: () => this.reduceSlotCooldown('agile', 999),
       applyDamageToEnemy: (t, dmg, floorHp) => {
         this.hitResolver.applyRoutedAuxDamageToEnemy({

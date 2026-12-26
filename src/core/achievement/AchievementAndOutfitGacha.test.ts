@@ -1,3 +1,4 @@
+import { enrollReturningSectMemberForTest } from '../orchestration/sectEnrollmentTestFixture'
 // Unit and integration tests for M5 Cao Vo Achievements, Player Titles,
 // Server-Safe Outfit Gacha (70/20/7.5/2.2/0.3%, 30/90/180 pity, 0 P2W stats),
 // Vo Dang offline settlement wiring, and Save v1 roundtrip parity.
@@ -199,7 +200,7 @@ describe('M5 Achievements, Titles, Outfit Gacha, Vo Dang Offline & Save v1', () 
     const atVoDang = coord.getDetachedSlices()
     atVoDang.world.currentZoneId = 'sect_vo_dang'
     coord.restoreAndSettle({ version: 3, savedAtMs: startMs, slices: atVoDang }, startMs)
-    expect(coord.enrollSect('vo_dang').ok).toBe(true)
+    expect(enrollReturningSectMemberForTest(coord, 'vo_dang').ok).toBe(true)
     expect(
       coord.performSectAction({ kind: 'duty', dutyId: 'unlock_sect_item', params: { itemId: 'wudang_thuan_duong_vo_cuc' } })
         .ok,

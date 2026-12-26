@@ -4093,7 +4093,9 @@
       "daily_sutra_chant_mood_cap_reached": "Daily 3/3 Sutra Meditation limit reached.",
       "insufficient_activity_energy": "Not enough Activity Energy.",
       "player_not_alive": "Cannot start the sect exit trial while severely injured.",
-      "unknown_formation": "Sect exit trial formation not found."
+      "unknown_formation": "Sect exit trial formation not found.",
+      "entry_quest_required": "Complete the trials under Chronicle > Sect Quests before joining.",
+      "quest_world_action_required": "Complete the actual sect quest or trial first."
     },
     "vo_dang": {
       "name": "Wudang Sect",
@@ -5434,7 +5436,15 @@
       "insufficient_cosmetic_silk": "Not enough Cosmetic Silk to exchange.",
       "outfit_not_owned": "You do not own this outfit yet.",
       "coordinator_unavailable": "Session coordinator is not ready.",
-      "blocked": "Action cannot be completed right now."
+      "blocked": "Action cannot be completed right now.",
+      "quest_world_action_required": "Complete the objective through real gameplay.",
+      "quest_target_out_of_range": "Move closer to the quest target.",
+      "quest_step_changed": "The quest step has changed; check the journal.",
+      "quest_already_complete": "The quest is already complete.",
+      "quest_context_required": "Quest conditions could not be verified.",
+      "wrong_quest_zone": "Return to the sect to report completion.",
+      "invalid_quest_progress": "Invalid quest progress.",
+      "step_choice_required": "Choose an answer first."
     }
   },
   "dungeons": {
@@ -10853,5 +10863,19 @@
         }
       }
     }
+  },
+  "sectQuestJournal": {
+    "title": "Sect Quests",
+    "empty": "No available sect quests. Explore and meet the rank requirements.",
+    "accept": "Accept quest",
+    "claim": "Report completion",
+    "interact": "Interact",
+    "combat": "Combat objective",
+    "combatHint": "Defeat the specified opponents in real combat. Progress is registered on victory.",
+    "visitNpc": "Meet the specified NPC to accept or report the quest.",
+    "location": "Location",
+    "moveCloser": "Move closer to the target before interacting.",
+    "guide": "Guiding Wind [F]",
+    "entryRequired": "Complete the trials under Chronicle > Sect Quests before joining."
   }
 }

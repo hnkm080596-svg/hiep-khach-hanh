@@ -366,6 +366,7 @@ describe('Rule A13 6-Pillar Sect Quest Framework (Batch B)', () => {
 
   it('enforces atomic material consumption, grants rank clearance on rank_trial claim, and repeats conditional_state penance', () => {
     const h = createTestHarness()
+    h.wuxiaSlice.questReceipts['SQ-MOCK-ENTRY'] = { claimedAtMs: h.nowMs }
     expect(execEnrollSect(h.slices, h.registry, 'mock_zen_sect', h.nowMs, 'inner').ok).toBe(true)
     h.sectSlice.contribution = 150
 
@@ -417,36 +418,18 @@ describe('Rule A13 6-Pillar Sect Quest Framework (Batch B)', () => {
     // Trigger penance state twice and verify conditional_state quest can be completed multiple times
     for (let round = 0; round < 2; round += 1) {
       ;(h.sectSlice.sectStateById.mock_zen_sect as unknown as MockSectPersistedState).penanceRemainingSeconds = 180
-      expect(
-        execPerformM5Action({
-          slices: h.slices,
-          cmd: { kind: 'quest_accept', questId: 'SQ-MOCK-PENANCE' },
-          nowMs: h.nowMs,
-          sectRegistry: h.registry,
-        }).ok,
-      ).toBe(true)
-      expect(
-        execPerformM5Action({
-          slices: h.slices,
-          cmd: { kind: 'quest_advance', questId: 'SQ-MOCK-PENANCE', delta: 2 },
-          nowMs: h.nowMs,
-          sectRegistry: h.registry,
-        }).details?.readyToClaim,
-      ).toBe(true)
-      expect(
-        execPerformM5Action({
-          slices: h.slices,
-          cmd: { kind: 'quest_claim', questId: 'SQ-MOCK-PENANCE' },
-          nowMs: h.nowMs,
-          sectRegistry: h.registry,
-        }).ok,
-      ).toBe(true)
+      expect(acceptWuxiaQuest({ questId: 'SQ-MOCK-PENANCE', nowMs: h.nowMs, rewardCtx: h.buildCtx(), activeSectId: 'mock_zen_sect' }).ok).toBe(true)
+      // Raw dispatch cannot fabricate the real shrine interaction; use the pure evaluator here.
+      expect(execPerformM5Action({ slices: h.slices, cmd: { kind: 'quest_advance', questId: 'SQ-MOCK-PENANCE', delta: 2 }, nowMs: h.nowMs, sectRegistry: h.registry }).ok).toBe(false)
+      expect(advanceWuxiaQuestProgress({ wuxiaSlice: h.wuxiaSlice, questId: 'SQ-MOCK-PENANCE', delta: 2, rewardCtx: h.buildCtx() }).readyToClaim).toBe(true)
+      expect(claimWuxiaQuest({ questId: 'SQ-MOCK-PENANCE', currentZoneId: 'zone_mock_hq', rewardCtx: h.buildCtx() }).ok).toBe(true)
       expect((h.sectSlice.sectStateById.mock_zen_sect as unknown as MockSectPersistedState).penanceRemainingSeconds).toBe(0)
     }
   })
 
   it('applies duplicateScrollFallbackReward when scroll is pre-owned and purges active sect quests on exit with 0 scroll lock', () => {
     const h = createTestHarness()
+    h.wuxiaSlice.questReceipts['SQ-MOCK-ENTRY'] = { claimedAtMs: h.nowMs }
     expect(execEnrollSect(h.slices, h.registry, 'mock_zen_sect', h.nowMs, 'inner').ok).toBe(true)
     h.sectSlice.rankId = 'mock_r1'
     ;(h.sectSlice.sectStateById.mock_zen_sect as unknown as MockSectPersistedState).zenScore = 60

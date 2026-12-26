@@ -109,6 +109,7 @@ export interface WorldHudState {
   activeM2Drawer: M2DrawerId | null
   dungeonDrawerRequestedTab: 'dungeons' | 'bestiary' | 'offers' | null
   dungeonDrawerTabSeq: number
+  sectQuestDrawerRequested: boolean
   equippedCombatKitId: string
   projectedProfessionExp: number
   baseStats: FiveBaseStats
@@ -229,6 +230,7 @@ export const useWorldHudStore = defineStore('worldHud', {
     activeM2Drawer: null,
     dungeonDrawerRequestedTab: null,
     dungeonDrawerTabSeq: 0,
+    sectQuestDrawerRequested: false,
     equippedCombatKitId: 'vo_mon_basic_kit',
     projectedProfessionExp: 0,
     baseStats: { strength: 10, dexterity: 10, intelligence: 10, attunement: 10, vitality: 10 },
@@ -426,9 +428,7 @@ export const useWorldHudStore = defineStore('worldHud', {
         ? markRaw(structuredClone(payload.slices.wuxiaContent.kyNgoV1.activeSpawn))
         : null
     },
-    setActiveM2Drawer(drawer: M2DrawerId | null): void {
-      this.activeM2Drawer = this.activeM2Drawer === drawer ? null : drawer
-    },
+    setActiveM2Drawer(drawer: M2DrawerId | null): void { this.activeM2Drawer = this.activeM2Drawer === drawer ? null : drawer; if (this.activeM2Drawer !== 'jianghu_chronicle') this.sectQuestDrawerRequested = false },
     openM2Drawer(drawer: M2DrawerId): void {
       this.activeM2Drawer = drawer
     },

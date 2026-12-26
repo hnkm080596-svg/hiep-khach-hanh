@@ -17,7 +17,7 @@ import type {
 } from '../sect/SectQuestContracts'
 import { hasQuestReceipt, recordQuestReceipt } from './ProgressReceiptLedger'
 import { isRecurringQuestClaimed, markRecurringQuestClaimed } from './RecurringSchedule'
-import { applyWuxiaRewards, type RewardApplicationContext } from './WuxiaRewardApplier'
+import { applyQuestEnrollment, applyWuxiaRewards, type RewardApplicationContext } from './WuxiaRewardApplier'
 function readOwnedScrollSet(ctx: RewardApplicationContext): ReadonlySet<string> {
   const out = new Set<string>()
   for (const id of ctx.ownedScrollIds ?? []) if (id) out.add(id)
@@ -195,7 +195,8 @@ function tryConsumeStepMaterials(
   materials: Readonly<Record<string, number>> | undefined,
   ctx: RewardApplicationContext | undefined,
 ): string | null {
-  if (!materials || !ctx) return null
+  if (!materials) return null
+  if (!ctx) return 'quest_context_required'
   const bag = ctx.equipmentSlice.materials
   for (const [matId, qty] of Object.entries(materials)) {
     if (qty > 0 && (bag[matId] ?? 0) < qty) return 'insufficient_quest_materials'
@@ -215,6 +216,17 @@ export interface AdvanceSectQuestStepOutcome {
   readonly readyToClaim?: boolean
 }
 
+function validateSectStepContext(input: { readonly def: SectQuestDef; readonly delta?: number; readonly rewardCtx?: RewardApplicationContext }, step: SectQuestStepDef): string | null {
+  if (!Number.isFinite(input.delta ?? 1) || (input.delta ?? 1) <= 0) return 'invalid_quest_progress'
+  if (!input.rewardCtx && (step.stateGoal || step.consumeSubmittedMaterials || step.choices?.some((c) => c.requiresOwnedScrollId || c.requiresWeaponMastery))) {
+    return 'quest_context_required'
+  }
+  if (input.rewardCtx && (input.def.unlockPredicate.requireNoActiveSect
+    ? input.rewardCtx.sectSlice?.activeSectId != null
+    : input.rewardCtx.sectSlice?.activeSectId !== input.def.sectId)) return 'sect_requirement_unmet'
+  return null
+}
+
 export function advanceSectQuestStep(input: {
   readonly wuxiaSlice: WuxiaContentSlice
   readonly def: SectQuestDef
@@ -231,7 +243,9 @@ export function advanceSectQuestStep(input: {
   const step = input.def.steps[stepIdx]
   if (!step) return { ok: false, reason: 'invalid_quest_step' }
 
-  const choiceCheck = validateStepChoice(step, input.choiceId, input.rewardCtx)
+  const contextError = validateSectStepContext(input, step)
+  if (contextError) return { ok: false, reason: contextError }
+  const choiceCheck = validateStepChoice(step, input.choiceId ?? active.stepChoicesByStepId?.[step.stepId], input.rewardCtx)
   if (!choiceCheck.ok) return { ok: false, reason: choiceCheck.reason }
   if (choiceCheck.choice?.wrongDoctrineRetryNodeId) {
     return { ok: true, retryNodeId: choiceCheck.choice.wrongDoctrineRetryNodeId, stepAdvanced: false, currentStepIndex: stepIdx, readyToClaim: false }
@@ -289,21 +303,32 @@ function buildChoiceRewardBundle(ch: SectQuestStepChoiceDef): SectQuestRewardExt
 function collectChosenStepChoices(
   def: SectQuestDef,
   stepChoicesByStepId: Readonly<Record<string, string>> | undefined,
-  explicitChoiceId?: string,
 ): readonly SectQuestStepChoiceDef[] {
   const out: SectQuestStepChoiceDef[] = []
   for (const step of def.steps) {
     if (!step.choices?.length) continue
-    const cid = stepChoicesByStepId?.[step.stepId] ?? explicitChoiceId
+    const cid = stepChoicesByStepId?.[step.stepId]
     const matched = cid ? step.choices.find((c) => c.choiceId === cid && !c.wrongDoctrineRetryNodeId) : undefined
     if (matched) out.push(matched)
   }
   return out
 }
 
+function validateSectClaimContext(def: SectQuestDef, active: WuxiaContentSlice['activeQuests'][number], currentZoneId: string, rewardCtx: RewardApplicationContext): string | null {
+  const hub = rewardCtx.sectRegistry?.get(def.sectId)?.identity.hubZoneId
+  if (!hub || currentZoneId !== hub) return 'wrong_quest_zone'
+  const activeSect = rewardCtx.sectSlice?.activeSectId ?? null
+  if (def.unlockPredicate.requireNoActiveSect ? activeSect !== null : activeSect !== def.sectId) return 'sect_requirement_unmet'
+  if (def.steps.some((step) => step.choices?.length && !step.choices.some((choice) =>
+    choice.choiceId === active.stepChoicesByStepId?.[step.stepId] && !choice.wrongDoctrineRetryNodeId))) {
+    return 'step_choice_required'
+  }
+  return null
+}
+
 export function claimSectQuest(input: {
   readonly def: SectQuestDef
-  readonly branchId?: string
+  readonly currentZoneId: string
   readonly rewardCtx: RewardApplicationContext
 }): {
   readonly ok: boolean
@@ -311,15 +336,24 @@ export function claimSectQuest(input: {
   readonly silverCredited?: number
   readonly duplicateScrollFallbackApplied?: boolean
 } {
-  const { def, branchId, rewardCtx } = input
+  const { def, currentZoneId, rewardCtx } = input
   const { wuxiaSlice, nowMs } = rewardCtx
   const idx = wuxiaSlice.activeQuests.findIndex((q) => q.questId === def.questId)
   if (idx < 0) return { ok: false, reason: 'quest_not_active' }
   const active = wuxiaSlice.activeQuests[idx]!
   if (!active.readyToClaim) return { ok: false, reason: 'quest_not_ready' }
 
-  const chosenChoices = collectChosenStepChoices(def, active.stepChoicesByStepId, branchId ?? active.selectedBranchId)
-  const recordedChoiceId = branchId ?? active.selectedBranchId ?? chosenChoices[chosenChoices.length - 1]?.choiceId
+  const claimError = validateSectClaimContext(def, active, currentZoneId, rewardCtx)
+  if (claimError) return { ok: false, reason: claimError }
+  const chosenChoices = collectChosenStepChoices(def, active.stepChoicesByStepId)
+  const recordedChoiceId = chosenChoices[chosenChoices.length - 1]?.choiceId
+  // Enrollment is the only irreversible entry effect. Check receipt first, and apply it before crediting any reward.
+  const enrollment = chosenChoices.map((c) => c.bonusRewards?.sectDutyTrigger).find((d) => d?.dutyId === 'enroll_into_sect')
+  if (enrollment) {
+    if (hasQuestReceipt(wuxiaSlice.questReceipts, def.questId)) return { ok: false, reason: 'quest_already_claimed' }
+    const result = applyQuestEnrollment(enrollment.params, rewardCtx, currentZoneId)
+    if (!result.ok) return result
+  }
   if (def.repeatPolicy === 'recurring_daily' || def.repeatPolicy === 'recurring_weekly') {
     if (isRecurringQuestClaimed(wuxiaSlice.recurringSchedule, def.questId, def.repeatPolicy, nowMs)) {
       return { ok: false, reason: 'quest_already_claimed' }
@@ -335,7 +369,9 @@ export function claimSectQuest(input: {
   let duplicateScrollFallbackApplied = false
   let choiceSilver = 0
   for (const ch of chosenChoices) {
-    const chRes = applyWuxiaRewards(buildChoiceRewardBundle(ch), rewardCtx, bypassOpts)
+    const bundle = buildChoiceRewardBundle(ch)
+    const chRes = applyWuxiaRewards(bundle.sectDutyTrigger?.dutyId === 'enroll_into_sect'
+      ? { ...bundle, sectDutyTrigger: undefined } : bundle, rewardCtx, bypassOpts)
     choiceSilver += chRes.silverCredited
     if (chRes.duplicateScrollFallbackApplied) duplicateScrollFallbackApplied = true
   }

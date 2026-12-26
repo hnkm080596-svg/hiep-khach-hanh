@@ -1,3 +1,4 @@
+import { enrollReturningSectMemberForTest } from '../../core/orchestration/sectEnrollmentTestFixture'
 // @vitest-environment jsdom
 // End-to-end verification suite for the 3-column Huyen Kim Vo Hoc panel (A1-A4 + Wave 36):
 // A1 3-col layout & zero raw ID leakage across basic cast skills + Xinfa skills,
@@ -754,7 +755,7 @@ describe('Vo Hoc 3-Column Huyen Kim Panel & Runtime Split-Brain Elimination (A1-
     postEnroll.player.totalInsightGained = 12_000
     postEnroll.player.combatExp = 12_000
     session.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices: postEnroll }, wallMs)
-    expect(session.enrollSect('thieu_lam', 'xuat_gia').ok).toBe(true)
+    expect(enrollReturningSectMemberForTest(session, 'thieu_lam', 'xuat_gia').ok).toBe(true)
     expect(acquireScroll(session, 'bk_vd_the_van_tung').ok).toBe(true)
     learnTimed('bk_vd_the_van_tung', 'bkvdvt_root')
     learnTimed('bk_vd_the_van_tung', 'bkvdvt_skill')
@@ -921,7 +922,7 @@ describe('Vo Hoc 3-Column Huyen Kim Panel & Runtime Split-Brain Elimination (A1-
     const preJoin = session.getDetachedSlices()
     preJoin.world.currentZoneId = 'sect_tung_son_thieu_lam'
     session.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices: preJoin }, wallMs)
-    expect(session.enrollSect('thieu_lam', 'xuat_gia').ok).toBe(true)
+    expect(enrollReturningSectMemberForTest(session, 'thieu_lam', 'xuat_gia').ok).toBe(true)
 
     const postJoinSnap = session.getSnapshot()
     const purgedIds = ['vo_mon_liem_hoa_chuong', 'vo_mon_lac_bo_than_phap', 'vo_mon_cuu_cung_chan_dia']

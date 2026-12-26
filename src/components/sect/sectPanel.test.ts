@@ -1,3 +1,4 @@
+import { enrollReturningSectMemberForTest } from '../../core/orchestration/sectEnrollmentTestFixture'
 // @vitest-environment jsdom
 import { createPinia, setActivePinia } from 'pinia'
 import { createApp, nextTick, type Component } from 'vue'
@@ -110,11 +111,12 @@ describe('M3 & 2-Tab Bespoke 5-Sect SectPanel UI + Guiding Wind', () => {
     expect(mountedSectless.host.querySelector('[data-testid="btn-branch-thieu_lam-xuat_gia"]')).not.toBeNull()
     expect(mountedSectless.host.querySelector('[data-testid="btn-branch-thieu_lam-tuc_gia"]')).not.toBeNull()
 
-    // v3.2 #13: fake instant trial buttons are deleted; physical Mountain Gate required to enroll.
+    // Fresh recruitment opens the real quest journal; it cannot directly enroll from afar.
     expect(mountedSectless.host.querySelector('[data-testid="btn-trial-thieu_lam"]')).toBeNull()
-    expect(
-      mountedSectless.host.querySelector<HTMLButtonElement>('[data-testid="btn-enroll-thieu_lam"]')?.disabled,
-    ).toBe(true)
+    const questEntry = mountedSectless.host.querySelector<HTMLButtonElement>('[data-testid="btn-enroll-thieu_lam"]')!
+    expect(questEntry.disabled).toBe(false)
+    questEntry.click()
+    expect(onAction).toHaveBeenCalledWith(expect.objectContaining({ kind: 'open_entry_quests', sectId: 'thieu_lam' }))
     mountedSectless.unmount()
 
     // Visit Shaolin Mountain Gate -> enroll into Shaolin -> Tab 2 unlocks automatically and renders bespoke Sanctum.
@@ -122,7 +124,7 @@ describe('M3 & 2-Tab Bespoke 5-Sect SectPanel UI + Guiding Wind', () => {
     atShaolin.world.currentZoneId = 'sect_tung_son_thieu_lam'
     const atShaolinNow = coordinator.timeAuthority.now()
     coordinator.restoreAndSettle({ version: 3, savedAtMs: atShaolinNow, slices: atShaolin }, atShaolinNow)
-    const enrolled = coordinator.enrollSect('thieu_lam', 'tuc_gia', 'shaolin_nhien_moc_tu_bi')
+    const enrolled = enrollReturningSectMemberForTest(coordinator, 'thieu_lam', 'tuc_gia', 'shaolin_nhien_moc_tu_bi')
     expect(enrolled.ok).toBe(true)
 
     const onActiveAction = vi.fn()
@@ -264,7 +266,7 @@ describe('M3 & 2-Tab Bespoke 5-Sect SectPanel UI + Guiding Wind', () => {
         expect(coord.enrollSect(expected.sectId)).toEqual({ ok: false, reason: 'sect_not_open_yet' })
         continue
       }
-      expect(coord.enrollSect(expected.sectId).ok).toBe(true)
+      expect(enrollReturningSectMemberForTest(coord, expected.sectId).ok).toBe(true)
       const sanctum = mountPanel(SectPanel, {
         sectSnapshot: coord.getSectStateSnapshot(),
         progression: coord.getDetachedSlices().progression,
@@ -388,7 +390,7 @@ describe('M3 & 2-Tab Bespoke 5-Sect SectPanel UI + Guiding Wind', () => {
     const slices = coordinator.getDetachedSlices()
     slices.world.currentZoneId = 'sect_tung_son_thieu_lam'
     coordinator.restoreAndSettle({ version: 3, savedAtMs: 10_000, slices }, 10_000)
-    expect(coordinator.enrollSect('thieu_lam', 'xuat_gia', 'shaolin_la_han_ban_nhuoc').ok).toBe(true)
+    expect(enrollReturningSectMemberForTest(coordinator, 'thieu_lam', 'xuat_gia', 'shaolin_la_han_ban_nhuoc').ok).toBe(true)
 
     const lowContracts = coordinator.exportV3UiContracts()
     const lowPools = lowContracts.hudHeaderAndPools.pools as Record<string, unknown>
@@ -425,7 +427,7 @@ describe('M3 & 2-Tab Bespoke 5-Sect SectPanel UI + Guiding Wind', () => {
     const slices = coordinator.getDetachedSlices()
     slices.world.currentZoneId = 'sect_vo_dang'
     coordinator.restoreAndSettle({ version: 3, savedAtMs: 10_000, slices }, 10_000)
-    expect(coordinator.enrollSect('vo_dang', undefined, 'wudang_thai_cuc_vo_chieu').ok).toBe(true)
+    expect(enrollReturningSectMemberForTest(coordinator, 'vo_dang', undefined, 'wudang_thai_cuc_vo_chieu').ok).toBe(true)
 
     const onSectAction = vi.fn()
     const onClose = vi.fn()
@@ -495,7 +497,7 @@ describe('M3 & 2-Tab Bespoke 5-Sect SectPanel UI + Guiding Wind', () => {
     atShaolin.world.currentZoneId = 'sect_tung_son_thieu_lam'
     const now = coordinator.timeAuthority.now()
     coordinator.restoreAndSettle({ version: 3, savedAtMs: now, slices: atShaolin }, now)
-    expect(coordinator.enrollSect('thieu_lam', 'tuc_gia', 'shaolin_nhien_moc_tu_bi').ok).toBe(true)
+    expect(enrollReturningSectMemberForTest(coordinator, 'thieu_lam', 'tuc_gia', 'shaolin_nhien_moc_tu_bi').ok).toBe(true)
     const enSanctum = mountPanel(
       SectPanel,
       {
@@ -546,7 +548,7 @@ describe('M3 & 2-Tab Bespoke 5-Sect SectPanel UI + Guiding Wind', () => {
     atVoDang.world.currentZoneId = 'sect_vo_dang'
     const now = coordinator.timeAuthority.now()
     coordinator.restoreAndSettle({ version: 3, savedAtMs: now, slices: atVoDang }, now)
-    expect(coordinator.enrollSect('vo_dang', undefined, 'wudang_thai_cuc_vo_chieu').ok).toBe(true)
+    expect(enrollReturningSectMemberForTest(coordinator, 'vo_dang', undefined, 'wudang_thai_cuc_vo_chieu').ok).toBe(true)
 
     const voDangSanctum = mountPanel(SectPanel, {
       sectSnapshot: coordinator.getSectStateSnapshot(),

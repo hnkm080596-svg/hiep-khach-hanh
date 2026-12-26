@@ -6,7 +6,6 @@ import { worldEnemyKills } from '../contracts/saveSlices'
 
 import { getOriginPassiveModifiers } from '../../data/character/originsCatalog'
 import { GOLDEN_WORLD_BOSS_LOCATORS } from '../../data/enemies/wave6WildernessSpawns'
-import { PROLOGUE_MILESTONES_BY_ID } from '../../data/quests/wuxiaStoryQuests'
 import type { EntityVitalsSystem } from '../combat/EntityVitalsSystem'
 import type { CombatEntity } from '../contracts/combat'
 import type { SaveV1SlicesBundle } from '../contracts/saveSlices'
@@ -47,7 +46,6 @@ import { isDungeonInstanceZoneId } from '../world/dungeonInstanceZones'
 import type { WorldEnemyActor } from '../world-combat/WorldCombatEnemyAi'
 import type { WorldCombatRuntime } from '../world-combat/WorldCombatRuntime'
 import {
-  buildActivityNpcDialogueContext,
   buildConvoyAmbushDynamicSpecs,
   buildSectExitDynamicSpecs,
   executeDynamicActorDamaged,
@@ -59,7 +57,6 @@ import {
 import {
   executeEnterDungeonArenaHelper,
   executeRetreatDungeonArenaHelper,
-  readOwnedScrollIds,
   resolveLivePlayer,
   resolveReturnZoneAndPosition,
   syncArenaActorsAfterZoneResetHelper,
@@ -70,7 +67,9 @@ import { ensureM2SlicesPresent, resolveSessionSelfCultivatedStats } from './Sess
 import { syncEquipmentSilverToKernel } from './SessionSilverSync'
 import { ensureSectSlicePresent } from './SessionM3Actions'
 import { ensureM4SlicesPresent } from './SessionM4Actions'
-import { ensureM5SlicePresent } from './SessionM5Actions'
+import { ensureM5SlicePresent, recordSectQuestWorldEvent } from './SessionM5Actions'
+import { SectQuestSparTracker } from './SessionSectQuestWorld'
+import { resolveSessionNpcDialogueContext } from './SessionNpcDialogueContext'
 import { ensureM6SlicePresent, type M6ActionCommand, type M6ActionResult } from './SessionM6Actions'
 
 export type DungeonArenaState = DungeonArenaSnapshot
@@ -142,12 +141,6 @@ function countDungeonsEntered(slices: SaveV1SlicesBundle, sessionCount: number):
   return Math.max(sessionCount, clears + activeFlag, storyFlag)
 }
 
-function listClaimedPrologueStepIds(slices: SaveV1SlicesBundle): readonly string[] {
-  const receipts = slices.wuxiaContent?.questReceipts
-  if (!receipts) return []
-  return [...PROLOGUE_MILESTONES_BY_ID.keys()].filter((stepId) => Boolean(receipts[stepId]))
-}
-
 function persistNpcAffinity(
   kernel: GameKernel, slices: SaveV1SlicesBundle, npcId: string, affinity: number, fallbackMap: Record<string, number>,
 ): void {
@@ -191,6 +184,7 @@ export class SessionWorldActivityManager {
   private dungeonsEnteredCount = 0
   private readonly npcAffinityFallback: Record<string, number> = {}
   private readonly grantedDialogueFallback = new Set<string>()
+  private readonly questSpar = new SectQuestSparTracker()
   private readonly goldenBossDamageByActorId = new Map<string, number>()
 
   constructor(private readonly deps: SessionWorldActivityDeps) {
@@ -200,9 +194,9 @@ export class SessionWorldActivityManager {
     this.deps.combatRuntime?.setActivityCallbacks({
       onDynamicActorDamaged: (ev) => this.handleDynamicActorDamaged(ev.tag, ev.target, ev.rawDamage, ev.killerId, ev.nowMs),
       onWorldEnemyHit: (ev) => this.handleWorldEnemyHit(ev.target, ev.hpDamage, ev.nowMs),
-      onWorldEnemyDefeated: (ev) => this.handleWorldEnemyDefeated(ev.target),
+      onWorldEnemyDefeated: (ev) => this.handleWorldEnemyDefeated(ev.target, ev.killerId),
       onPlayerDefeatedInActivity: (ev) => this.handlePlayerDefeatedInActivity(ev.nowMs),
-      onNonLethalSparFloorReached: (ev) => this.handleNonLethalSparFinished(ev.winner),
+      onNonLethalSparFloorReached: (ev) => this.handleNonLethalSparFinished(ev.winner, ev.sparActor),
     })
   }
 
@@ -232,6 +226,7 @@ export class SessionWorldActivityManager {
     this.sectExitTrial.retreat(nowMs)
     this.convoyEscort.abandonEscort(nowMs)
     this.kyNgoCombatTrial.reset()
+    this.questSpar.reset()
     this.deps.combatRuntime?.clearDynamicEncounterActors()
     if (slices.dungeonReward) slices.dungeonReward.activeDungeonId = null
     if (isDungeonInstanceZoneId(slices.world.currentZoneId)) {
@@ -248,6 +243,7 @@ export class SessionWorldActivityManager {
   }
 
   syncDynamicActorsAfterZoneReset(): void {
+    this.questSpar.reset()
     const nowMs = this.deps.nowMs()
     const slices = this.deps.getSlices()
     const zoneId = slices.world.currentZoneId
@@ -537,7 +533,7 @@ export class SessionWorldActivityManager {
 
   interactNpcPort(action: NpcPortRequest): NpcPortResult {
     if (action.kind === 'gift') return this.handleNpcGift(action.npcId, action.itemId)
-    if (action.kind === 'spar') return this.handleNpcSpar(action.npcId)
+    if (action.kind === 'spar') return this.questSpar.active ? { ok: false, npcId: action.npcId, reason: 'locked_in_combat' } : this.handleNpcSpar(action.npcId)
     return this.handleNpcImpart(action.npcId, action.scrollId, action.offerId)
   }
 
@@ -565,7 +561,11 @@ export class SessionWorldActivityManager {
       pushCallout: (text) => cr?.pushActivityCallout(text), isPlayerInvulnerable: () => cr?.isPlayerInvulnerable() ?? false,
       getPlayerMinHp: () => cr?.getPlayerSelfNonLethalFloorHp() ?? 0, tryTriggerLethalGuard: () => cr?.tryTriggerPlayerLethalGuard() ?? false,
       onDungeonVictory: (_bonus) => { this.deps.recordDungeonCleared?.(); this.deps.syncAll() },
-      onSectVictory: () => { this.deps.performSectClearLawfulExit?.(); this.deps.syncAll() },
+      onSectVictory: () => {
+        const formation = this.sectExitTrial.getSnapshot().formationId
+        if (formation) this.recordSectQuestEvent('clear_exit_formation', formation)
+        this.deps.performSectClearLawfulExit?.(); this.deps.syncAll()
+      },
       resetConvoyPressure: () => { this.convoyCartPressureAccumSec = 0 },
     })
   }
@@ -583,7 +583,7 @@ export class SessionWorldActivityManager {
   }
 
   private readonly settledDefeats = new WeakSet<WorldEnemyActor>()
-  private handleWorldEnemyDefeated(target: WorldEnemyActor): void {
+  private handleWorldEnemyDefeated(target: WorldEnemyActor, killerId: string): void {
     if (target.combatEntity.alive || this.settledDefeats.has(target)) return
     this.settledDefeats.add(target)
     if (target.dynamicTag) {
@@ -591,6 +591,7 @@ export class SessionWorldActivityManager {
       if (kyNgoSettled) this.handleKyNgoCombatSettled(kyNgoSettled)
       return
     }
+    if (killerId === 'player') this.recordSectQuestEvent('defeat_spawn', target.spawnSpec.spawnId)
     const bossId = target.spawnSpec.templateId
     const accumulatedDamage = this.goldenBossDamageByActorId.get(target.id) ?? 0
     this.goldenBossDamageByActorId.delete(target.id)
@@ -636,22 +637,19 @@ export class SessionWorldActivityManager {
     }
   }
 
-  private handleNonLethalSparFinished(winner: 'player' | 'npc'): void {
+  private recordSectQuestEvent(kind: 'defeat_spawn' | 'spar_npc' | 'clear_exit_formation', targetId: string): void {
+    const advanced = recordSectQuestWorldEvent({ slices: this.deps.getSlices(), kernel: this.deps.kernel, nowMs: this.deps.nowMs(), kind, targetId })
+    if (advanced > 0) this.deps.syncAll()
+  }
+
+  private handleNonLethalSparFinished(winner: 'player' | 'npc', actor: WorldEnemyActor): void {
+    const npcId = this.questSpar.settle(winner, actor.id, this.deps.getSlices().world.currentZoneId)
+    if (npcId) this.recordSectQuestEvent('spar_npc', npcId)
     this.deps.combatRuntime?.clearDynamicEncounterActors('npc_spar')
     this.deps.combatRuntime?.pushActivityCallout(winner === 'player' ? 'Tỷ Thí Đắc Thắng!' : 'Tỷ Thí Điểm Chỉ!', 'water')
   }
 
-  private buildNpcDialogueContext(npcId: string): NpcDialogueContext {
-    const slices = this.deps.getSlices()
-    return buildActivityNpcDialogueContext({
-      slices,
-      npcId,
-      affinity: this.getNpcAffinity(npcId),
-      completedPrologueStepIds: listClaimedPrologueStepIds(slices),
-      ownedScrollIds: readOwnedScrollIds(this.deps.kernel, slices),
-      kernel: this.deps.kernel,
-    })
-  }
+  private buildNpcDialogueContext(npcId: string): NpcDialogueContext { return resolveSessionNpcDialogueContext(this.deps.getSlices(), this.deps.kernel, npcId, this.getNpcAffinity(npcId)) }
 
   private handleNpcGift(npcId: string, itemId: string): NpcPortResult {
     const slices = this.deps.getSlices()
@@ -663,6 +661,13 @@ export class SessionWorldActivityManager {
       persistAffinity: (id, aff) => persistNpcAffinity(this.deps.kernel, slices, id, aff, this.npcAffinityFallback),
       syncAll: () => this.deps.syncAll(),
     })
+  }
+
+  startSectQuestSpar(npcId: string): NpcPortResult {
+    if (this.questSpar.active || !this.deps.combatRuntime || !this.deps.getPlayerCombatEntity()?.alive || this.deps.combatRuntime.isPlayerInCombat()) return { ok: false, npcId, reason: 'locked_in_combat' }
+    const res = this.handleNpcSpar(npcId)
+    if (res.ok && res.sparRequest) this.questSpar.start(npcId, res.sparRequest.opponentId, this.deps.getSlices().world.currentZoneId)
+    return res
   }
 
   private handleNpcSpar(npcId: string): NpcPortResult {

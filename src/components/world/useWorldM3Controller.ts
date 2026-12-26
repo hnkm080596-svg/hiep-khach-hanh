@@ -225,6 +225,12 @@ export function createWorldM3Controller(deps: {
   function dispatchSectAction(action: SectPanelAction): SectActionOutcome {
     const coordinator = deps.getCoordinator()
     if (!coordinator) return { ok: false, reason: 'coordinator_unavailable' }
+    if (action.kind === 'open_entry_quests') {
+      deps.hudStore.syncM5State(coordinator.getM5Snapshot(), coordinator.timeAuthority.now())
+      deps.hudStore.sectQuestDrawerRequested = true
+      deps.hudStore.openM2Drawer('jianghu_chronicle')
+      return { ok: true }
+    }
     const beforeContribution = coordinator.getDetachedSlices().sect?.contribution ?? 0
     const outcome = executeSectPanelAction(coordinator, action)
     if (outcome.ok) {

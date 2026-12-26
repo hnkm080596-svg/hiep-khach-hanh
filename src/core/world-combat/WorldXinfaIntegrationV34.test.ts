@@ -631,3 +631,26 @@ describe('Wuxia v3.4 WorldCombatRuntime Integration & Regression Suite', () => {
     expect(absorbedReport.totalDamageTaken).toBeGreaterThan(0)
   })
 })
+
+describe('Carbon T5 cleanse in actual world ticks', () => {
+  for (const passive of ['passive_tl_tay_tuy_phat_mao', 'passive_vd_vo_cuc_hoa_sinh']) {
+    it(`cleanses one real timed debuff per cooldown: ${passive}`, () => {
+      const h = createRuntimeHarness({ slot1SkillId: 'vo_dang_thai_cuc_quyen', activePassiveIds: [passive] })
+      const rt = h.runtime
+      rt.timedStatuses.applySlow('player', 0.15, 30)
+      rt.timedStatuses.applyHealCut('player', 0.15, 30)
+      const remaining = () => Number(rt.timedStatuses.getSlowFraction('player') > 0) + Number(rt.timedStatuses.getHealCutFraction('player') > 0)
+      expect(remaining()).toBe(2)
+      const fight = () => {
+        rt.dispatchCommand({ kind: 'cast_skill', slotId: 'auto' }, h.playerSlice, h.worldSlice, h.combatSlice, h.getNowMs())
+        h.stepSec(1.01)
+      }
+      fight(); fight(); fight()
+      expect(remaining()).toBe(1)
+      fight(); fight(); fight()
+      expect(remaining()).toBe(1)
+      for (let i = 0; i < 7 && remaining() > 0; i++) fight()
+      expect(remaining()).toBe(0)
+    })
+  }
+})

@@ -1,3 +1,4 @@
+import { enrollReturningSectMemberForTest } from './sectEnrollmentTestFixture'
 // Integration tests for SessionCoordinator: restore_slices -> reset_runtime -> settle_offline order,
 // idempotent double-restore, 60Hz combat + 1Hz autosave without online passive insight, and detachment.
 
@@ -334,7 +335,7 @@ describe('SessionCoordinator lifecycle, restore order, and 60Hz/1Hz orchestratio
       kind: 'open_sect_recruitment',
       sectId: 'thieu_lam',
     })
-    expect(session.enrollSect('thieu_lam', 'tuc_gia').ok).toBe(true)
+    expect(enrollReturningSectMemberForTest(session, 'thieu_lam', 'tuc_gia').ok).toBe(true)
     const sBackGiaHung = session.getDetachedSlices()
     sBackGiaHung.world.currentZoneId = 'town_gia_hung'
     expect(session.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices: sBackGiaHung }, wallMs).restored).toBe(true)
@@ -850,7 +851,7 @@ describe('SessionCoordinator lifecycle, restore order, and 60Hz/1Hz orchestratio
     const sGate = session.getDetachedSlices()
     sGate.world.currentZoneId = 'sect_tung_son_thieu_lam'
     expect(session.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices: sGate }, wallMs).restored).toBe(true)
-    expect(session.enrollSect('thieu_lam', 'xuat_gia').ok).toBe(true)
+    expect(enrollReturningSectMemberForTest(session, 'thieu_lam', 'xuat_gia').ok).toBe(true)
 
     const env = session.saveNow()
     const eq = env.slices.equipment as EquipmentSlice
@@ -1474,7 +1475,7 @@ describe('SessionCoordinator lifecycle, restore order, and 60Hz/1Hz orchestratio
     prep.equipment!.materials.duong_quy = 5
     session.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices: prep }, wallMs)
 
-    expect(session.enrollSect('thieu_lam', 'xuat_gia', 'shaolin_la_han_ban_nhuoc').ok).toBe(true)
+    expect(enrollReturningSectMemberForTest(session, 'thieu_lam', 'xuat_gia', 'shaolin_la_han_ban_nhuoc').ok).toBe(true)
     // Generic Rank-0 free V3 scroll auto-imparted on enrollment!
     expect(session.getDetachedSlices().xinfaV3?.ownedScrollIds).toContain('thieu_lam_thien_tong_van_thu')
 
@@ -1519,7 +1520,7 @@ describe('SessionCoordinator lifecycle, restore order, and 60Hz/1Hz orchestratio
     const ws = wudangCoord.getDetachedSlices()
     ws.world.currentZoneId = 'sect_vo_dang'
     wudangCoord.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices: ws }, wallMs)
-    expect(wudangCoord.enrollSect('vo_dang').ok).toBe(true)
+    expect(enrollReturningSectMemberForTest(wudangCoord, 'vo_dang').ok).toBe(true)
     expect(wudangCoord.getDetachedSlices().xinfaV3?.ownedScrollIds).toContain('vo_dang_noi_dan_tam_phap')
   })
 

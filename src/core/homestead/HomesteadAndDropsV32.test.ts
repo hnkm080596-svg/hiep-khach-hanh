@@ -1,3 +1,4 @@
+import { enrollReturningSectMemberForTest } from '../orchestration/sectEnrollmentTestFixture'
 // Comprehensive v3.2 unit & integration tests covering #C2, #C3, #C4, #C5.3, #C10.1-C10.2, #C12, and #C14:
 // - Chu Thien 8h offline anywhere + Ngo Tinh (+0.5%/pt) + timed wine % buff + safe-zone online meditation
 // - 6 fixed farm plots (plot_1..plot_6) with legacy 2-plot expansion, zero island level, zero ghost hermit scrolls
@@ -301,7 +302,7 @@ describe('Wuxia v3.2 Homestead, Wine/Fish, Chu Thien, Drops & Silent Ming Ji (#C
     monkSlices.combat.lastHpRatio = 0.5
     monkSlices.equipment!.materials.ca_chep_thanh_giang = 3
     expect(monkSession.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices: monkSlices }, wallMs).restored).toBe(true)
-    expect(monkSession.enrollSect('thieu_lam', 'xuat_gia').ok).toBe(true)
+    expect(enrollReturningSectMemberForTest(monkSession, 'thieu_lam', 'xuat_gia').ok).toBe(true)
 
     const monkHpBefore = monkSession.getSnapshot().player.hp
     const monkMoodBefore = monkSession.kernel.getDetachedSlice<DuongThanhState>(DUONG_THANH_MODULE_ID)!.moodScore

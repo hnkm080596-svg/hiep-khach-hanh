@@ -1,3 +1,4 @@
+import { enrollReturningSectMemberForTest } from '../../core/orchestration/sectEnrollmentTestFixture'
 // @vitest-environment jsdom
 // Wave 3 UI test suite verifying Paper/Huyen Kim framing and V3 contracts across all 6 domain clusters + Host + Relay Map.
 import { describe, expect, it, vi } from 'vitest'
@@ -376,7 +377,7 @@ describe('Wave 3 Domain Drawer Panels & V3 Contracts', () => {
     expect(
       coordinator.restoreAndSettle({ version: 3, savedAtMs: 1_700_000_000_000, slices }, 1_700_000_000_000).restored,
     ).toBe(true)
-    expect(coordinator.enrollSect('thieu_lam', 'xuat_gia').ok).toBe(true)
+    expect(enrollReturningSectMemberForTest(coordinator, 'thieu_lam', 'xuat_gia').ok).toBe(true)
     const liveSlices = coordinator.getDetachedSlices()
     const emitted: string[] = []
 

@@ -1,3 +1,4 @@
+import { enrollReturningSectMemberForTest } from '../orchestration/sectEnrollmentTestFixture'
 // Unit and integration tests for M4 5 Wu Xing Professions (0 Stamina strictly), finite batch jobs,
 // Gem Forge Assist, Alcohol/Xuat Gia sect block, SharedResourceWorld, SilverLedger UTC+0,
 // LocalConsignmentMarket (10% tax / 2% deposit / 48h TTL / 10-15 slots), and Save v1 roundtrip.
@@ -191,7 +192,7 @@ describe('M4 5-Element Wu Xing Professions, Shared Nodes & Consignment Market', 
     const atShaolin = coord.getDetachedSlices()
     atShaolin.world.currentZoneId = 'sect_tung_son_thieu_lam'
     coord.restoreAndSettle({ version: 3, savedAtMs: nowMs, slices: atShaolin }, nowMs)
-    expect(coord.enrollSect('thieu_lam', 'xuat_gia').ok).toBe(true)
+    expect(enrollReturningSectMemberForTest(coord, 'thieu_lam', 'xuat_gia').ok).toBe(true)
 
     const registry = createDefaultMartialSectRegistry()
     const slices = createDefaultM2SaveV1Slices(nowMs)

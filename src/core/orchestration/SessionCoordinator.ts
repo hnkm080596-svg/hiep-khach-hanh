@@ -48,6 +48,7 @@ import * as M2 from './SessionM2Actions'
 import * as M3 from './SessionM3Actions'
 import * as M4 from './SessionM4Actions'
 import * as M5 from './SessionM5Actions'
+import { routeSectQuestTrialCommand } from './SessionSectQuestWorld'
 import * as M6 from './SessionM6Actions'
 import type { KyNgoCombatTrialSettlement } from '../ky-ngo/KyNgoCombatTrialHelper'
 import type { KyNgoActiveSpawn, KyNgoResolutionOutcome, KyNgoStepId } from '../ky-ngo/KyNgoContracts'
@@ -556,14 +557,13 @@ export class SessionCoordinator {
     }
     return r
   }
-  getM5Snapshot() { return M5.execGetM5Snapshot(this.slices, this.timeAuthority.now(), this.kernel) }
-  performM5Action(cmd: M5.M5ActionCommand) {
+  getM5Snapshot() { return M5.execGetM5Snapshot(this.slices, this.timeAuthority.now(), this.kernel, this.sectRegistry) }
+  performM5Action(cmd: M5.M5ActionCommand): M5.M5ActionResult {
+    const trial = 'questId' in cmd ? routeSectQuestTrialCommand({ cmd, world: this.slices.world, wuxia: this.slices.wuxiaContent, registry: this.sectRegistry, activeSectId: this.slices.sect?.activeSectId ?? null, combatLocked: this.isInCombat() || this.combatRuntime.isPlayerDefeated(), startSpar: (id) => this.worldActivities.startSectQuestSpar(id), startFormation: (id) => this.worldActivities.startSectExitTrial(id) }) : null
+    if (trial) return trial
     this.syncSessionMetaToKernel()
-    const r = M5.execPerformM5Action({ slices: this.slices, cmd, nowMs: this.timeAuthority.now(), roll01: this.random, kernel: this.kernel })
-    if (r.ok) {
-      this.syncSessionMetaToKernel()
-      this.syncM2Context()
-    }
+    const r = M5.execPerformM5Action({ slices: this.slices, cmd, nowMs: this.timeAuthority.now(), roll01: this.random, kernel: this.kernel, sectRegistry: this.sectRegistry })
+    if (r.ok) this.syncM2Context()
     return r
   }
   getM6Snapshot() { this.syncKernelToSlices(); return M6.execGetM6Snapshot(this.slices, this.sectRegistry, this.timeAuthority.now(), this.kernel) }

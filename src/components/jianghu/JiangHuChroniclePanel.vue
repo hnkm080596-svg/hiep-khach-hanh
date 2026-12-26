@@ -22,10 +22,12 @@ import { buildQuestRewardSlots, type RewardSlotEntry } from '@/ui/wuxiaRewardSlo
 import AchievementTab from './AchievementTab.vue'
 import OutfitWardrobeTab from './OutfitWardrobeTab.vue'
 import QuestJournalTab from './QuestJournalTab.vue'
+import SectQuestJournalTab from './SectQuestJournalTab.vue'
 import TitleTab from './TitleTab.vue'
 
 interface Props {
   m5Snapshot: M5UiSnapshot
+  startInSectQuests?: boolean
   currentZoneId: string
   playerRealmId: RealmId
   playerSectId: string | null
@@ -42,12 +44,13 @@ interface Props {
 const props = defineProps<Props>()
 const emit = defineEmits<{
   (e: 'action', cmd: M5ActionCommand): void
+  (e: 'guideToWorldTarget', zoneId: string, point: { x: number; y: number }): void
   (e: 'openPanel', panelId: 'heart_methods' | 'dungeon_bestiary' | 'sect'): void
   (e: 'claimPrologueStep', payload: { stepId: PrologueMilestoneId; rewards: WuxiaRewardBundle }): void
 }>()
 const { t, te } = useI18n()
 
-const activeTab = ref<'quests' | 'prologue' | 'achievements' | 'titles' | 'wardrobe'>('quests')
+const activeTab = ref<'quests' | 'sect_quests' | 'prologue' | 'achievements' | 'titles' | 'wardrobe'>(props.startInSectQuests ? 'sect_quests' : 'quests')
 const localClaimedPrologueIds = ref<string[]>([])
 
 function tr(key: string, fallback: string, params?: Record<string, string | number>): string {
@@ -129,6 +132,9 @@ function handleClaimPrologue(stepId: PrologueMilestoneId): void {
         >
           {{ t('jianghu.tabs.quests') }}
         </WuxiaTabButton>
+        <WuxiaTabButton :selected="activeTab === 'sect_quests'" data-testid="m5-tab-sect-quests" @click="activeTab = 'sect_quests'">
+          {{ t('sectQuestJournal.title') }}
+        </WuxiaTabButton>
         <WuxiaTabButton
           :selected="activeTab === 'prologue'"
           data-testid="m5-tab-prologue"
@@ -203,6 +209,8 @@ function handleClaimPrologue(stepId: PrologueMilestoneId): void {
         @action="(cmd) => emit('action', cmd)"
       />
     </template>
+
+    <SectQuestJournalTab v-else-if="activeTab === 'sect_quests'" :snapshot="m5Snapshot" @action="cmd => emit('action', cmd)" @guide="(zoneId, point) => emit('guideToWorldTarget', zoneId, point)" />
 
     <section
       v-else-if="activeTab === 'prologue'"

@@ -79,6 +79,7 @@ interface SectSummaryMeta {
   readonly ranksAndDuties: readonly SectRankDuty[]
   readonly v3CodexScrolls: readonly SectV3ScrollCodexEntry[]
   readonly sectQuests?: readonly SectQuestDef[]
+  readonly entryQuestRequired?: boolean
   readonly content?: SectModuleContentCatalog
 }
 
@@ -365,6 +366,8 @@ export function execGetSectStateSnapshot(
       ranksAndDuties: [...mod.ranksAndDuties],
       v3CodexScrolls: [...(mod.heartMethods.v3CodexScrolls ?? [])],
       ...(mod.sectQuests ? { sectQuests: [...mod.sectQuests] } : {}),
+      entryQuestRequired: Boolean(mod.sectQuests?.some((q) => q.pillar === 'entry' && !slices.wuxiaContent?.questReceipts[q.questId]) &&
+        !sect.sectStateById[mod.identity.sectId]?.lawfulExitCleared),
       ...(mod.content ? { content: mod.content } : {}),
     }))
 
@@ -398,6 +401,17 @@ export function execEnrollSect(
 ): SectActionOutcome {
   const { progression } = ensureM2SlicesPresent(slices)
   const sect = ensureSectSlicePresent(slices)
+  const mod = sectRegistry.get(sectId)
+  const entryQuests = mod?.sectQuests?.filter((q) => q.pillar === 'entry') ?? []
+  // A lawful returning member (including legacy saves) keeps their old right to rejoin.
+  // Fresh recruitment must pass the registered entry chain, not the old direct button.
+  if (entryQuests.length && mod?.identity.availability !== 'locked_coming_soon' && !sect.activeSectId &&
+      slices.world.currentZoneId === mod?.identity.hubZoneId &&
+      !new Set(sect.betrayalRecords.map((b) => b.sectId)).has(sectId) &&
+      !sect.sectStateById[sectId]?.lawfulExitCleared &&
+      !entryQuests.every((q) => slices.wuxiaContent?.questReceipts[q.questId])) {
+    return { ok: false, reason: 'entry_quest_required' }
+  }
   const outcome = enrollIntoSect({
     playerSlice: slices.player,
     progressionSlice: progression,

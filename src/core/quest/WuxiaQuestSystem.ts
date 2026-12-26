@@ -223,6 +223,7 @@ export function selectWuxiaQuestBranch(input: {
   const active = input.wuxiaSlice.activeQuests.find((q) => q.questId === input.questId)
   const sectDef = input.sectRegistry?.findSectQuest(input.questId)
   if (active && sectDef) {
+    if (active.readyToClaim) return { ok: false, reason: 'quest_already_complete' }
     const step = sectDef.steps[Math.min(sectDef.steps.length - 1, Math.max(0, active.currentStepIndex ?? 0))]
     if (!step?.choices?.some((c) => c.choiceId === input.branchId)) {
       return { ok: false, reason: 'invalid_quest_branch' }
@@ -291,7 +292,7 @@ export function claimWuxiaQuest(input: {
   const { questId, branchId, currentZoneId, rewardCtx } = input
   const sectDef = rewardCtx.sectRegistry?.findSectQuest(questId)
   if (sectDef) {
-    return claimSectQuest({ def: sectDef, branchId, rewardCtx })
+    return claimSectQuest({ def: sectDef, currentZoneId, rewardCtx })
   }
 
   const { wuxiaSlice, nowMs } = rewardCtx

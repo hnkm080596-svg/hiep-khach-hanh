@@ -358,6 +358,9 @@ export function execSessionPerformSectAction(input: {
   readonly syncM2Context: () => void
 }) {
   if (input.inCombat) return { ok: false, reason: 'locked_in_combat' }
+  // These module duties are reward/formation settlement ports, not user commands.
+  if (input.cmd.kind === 'duty' && ['grant_rank_clearance', 'adjust_signature_gauge', 'complete_wooden_dummy_trial', 'grant_clean_chu_thien', 'clear_lawful_exit', 'clear_that_tiet_lawful_exit', 'convert_to_xuat_gia'].includes(input.cmd.dutyId)) return { ok: false, reason: 'quest_world_action_required' }
+
   const ownedV3ScrollIds = input.kernel.hasModule(XINFA_MODULE_ID)
     ? (input.kernel.getDetachedSlice<XinfaPersistedState>(XINFA_MODULE_ID)?.ownedScrollIds ?? [])
     : (input.slices.xinfaV3?.ownedScrollIds ?? [])

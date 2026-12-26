@@ -1,3 +1,4 @@
+import { enrollReturningSectMemberForTest } from './sectEnrollmentTestFixture'
 // Wave 1 regression coverage for Tam Dac rebalance (4h cap, monotonic rates, +15%/lv),
 // Ky Ngo insight sync, Can Khon 4pc proc, fish cap clamping, Cong Tuong allowedSlots, and Vo Dang patrol limits.
 
@@ -162,7 +163,7 @@ describe('Wave 1 Overhaul & Audit Regressions', () => {
     const fish = ISLAND_FISH_CATALOG[0]!
     s.equipment!.materials[fish.id] = 500
     expect(coord.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices: s }, wallMs).restored).toBe(true)
-    expect(coord.enrollSect(VO_DANG_SECT_ID).ok).toBe(true)
+    expect(enrollReturningSectMemberForTest(coord, VO_DANG_SECT_ID).ok).toBe(true)
     const registry = createDefaultMartialSectRegistry()
     const cur = coord.getDetachedSlices()
     expect(

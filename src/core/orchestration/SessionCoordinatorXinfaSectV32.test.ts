@@ -1,3 +1,4 @@
+import { enrollReturningSectMemberForTest } from './sectEnrollmentTestFixture'
 import { describe, expect, it } from 'vitest'
 import { TimeAuthority } from '../idle/TimeAuthority'
 import { createDefaultMartialSectRegistry } from '../sect/defaultSectRegistry'
@@ -19,7 +20,7 @@ describe('W33 Xinfa & Sect v3.2 Orchestration Contracts', () => {
     expect(session.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices: atShaolin }, wallMs).restored).toBe(true)
 
     const beforeScrolls = [...session.kernel.getDetachedSlice<XinfaPersistedState>(XINFA_MODULE_ID)!.ownedScrollIds]
-    expect(session.enrollSect('thieu_lam', 'xuat_gia').ok).toBe(true)
+    expect(enrollReturningSectMemberForTest(session, 'thieu_lam', 'xuat_gia').ok).toBe(true)
     const afterEnrollScrolls = session.kernel.getDetachedSlice<XinfaPersistedState>(XINFA_MODULE_ID)!.ownedScrollIds
     expect(afterEnrollScrolls).toContain('thieu_lam_thien_tong_van_thu')
     expect(afterEnrollScrolls).toEqual([...beforeScrolls, 'thieu_lam_thien_tong_van_thu'])
@@ -137,7 +138,7 @@ describe('W33 Xinfa & Sect v3.2 Orchestration Contracts', () => {
     prep.progression!.ownedCultivationHeartMethodIds.push('wudang_thuan_duong_vo_cuc')
     prep.progression!.equippedHeartMethods.cultivationId = 'wudang_thuan_duong_vo_cuc'
     expect(session.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices: prep }, wallMs).restored).toBe(true)
-    expect(session.enrollSect('vo_dang').ok).toBe(true)
+    expect(enrollReturningSectMemberForTest(session, 'vo_dang').ok).toBe(true)
     expect(session.dispatchV3Action({ kind: 'xinfa_v3.equip_main_scroll', scrollId: null }).ok).toBe(true)
     const saved = session.saveNow()
 
@@ -212,7 +213,7 @@ describe('W33 Xinfa & Sect v3.2 Orchestration Contracts', () => {
     slices.world.currentZoneId = 'sect_vo_dang'
     expect(session.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices }, wallMs).restored).toBe(true)
 
-    expect(session.enrollSect('vo_dang', undefined, 'wudang_chan_vo_that_tiet').ok).toBe(true)
+    expect(enrollReturningSectMemberForTest(session, 'vo_dang', undefined, 'wudang_chan_vo_that_tiet').ok).toBe(true)
     const snap = session.stepFrame(16)
     expect(snap.player.stanceVisualMode).toBeUndefined()
     expect(snap.player.floatingSwordCount).toBeUndefined()

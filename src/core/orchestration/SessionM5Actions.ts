@@ -55,6 +55,7 @@ import { UNIT_STATS_MODULE_ID, type UnitStatsLayer0State } from '../stats/UnitSt
 import { XINFA_MODULE_ID } from '../xinfa/XinfaModule'
 import { ensureM2SlicesPresent } from './SessionM2Actions'
 import { ensureSectSlicePresent } from './SessionM3Actions'
+import { currentSectQuestStep, handleSectQuestWorldCommand, listSectQuestWorldEntries, type SectQuestWorldEntry } from './SessionSectQuestWorld'
 import { ensureM4SlicesPresent } from './SessionM4Actions'
 
 export const NHAN_DU_CHEST_THRESHOLDS = [25, 50, 75, 100] as const
@@ -73,6 +74,7 @@ export const NHAN_DU_CHEST_REWARDS: Readonly<Record<NhanDuChestThreshold, {
 
 export type M5ActionCommand =
   | { readonly kind: 'quest_accept'; readonly questId: string }
+  | { readonly kind: 'quest_interact'; readonly questId: string; readonly stepId: string; readonly choiceId?: string }
   | { readonly kind: 'quest_advance'; readonly questId: string; readonly delta?: number; readonly choiceId?: string }
   | { readonly kind: 'quest_select_branch'; readonly questId: string; readonly branchId: string }
   | { readonly kind: 'quest_claim'; readonly questId: string; readonly branchId?: string }
@@ -99,6 +101,7 @@ export interface M5UiSnapshot {
   readonly wuxiaContent: WuxiaContentSlice
   readonly achievements: readonly AchievementStatusEntry[]
   readonly availableQuests: readonly WuxiaQuestDef[]
+  readonly sectQuests?: readonly SectQuestWorldEntry[]
   readonly outfitCatalog: readonly OutfitCatalogEntry[]
   readonly serverWideEncounter: ServerWideEncounterSnapshot
 }
@@ -158,6 +161,7 @@ function buildEvalContext(
     sixArts,
     xinfaState,
     ownedScrollIds: xinfaState?.ownedScrollIds,
+    activePassiveIds: (kernel?.exportModuleUiContract(XINFA_MODULE_ID)?.autoActivePassiveIds as readonly string[] | undefined) ?? [],
     weaponMasteries: unitStatsState?.layer0WeaponMasteries ?? slices.unitStatsV3?.layer0WeaponMasteries ?? createInitialWeaponMasteries(),
     npcAffinityById: slices.duongThanh?.npcAffinityById ?? (duongThanh ? { ...duongThanh.npcAffinityById } : undefined),
     onAdjustNpcAffinity: kernel?.hasModule(DUONG_THANH_MODULE_ID)
@@ -234,8 +238,9 @@ export function execGetM5Snapshot(
   slices: SaveV1SlicesBundle,
   nowMs: number,
   kernel?: GameKernel,
+  sectRegistry?: MartialSectRegistry,
 ): M5UiSnapshot {
-  const ctx = buildEvalContext(slices, nowMs, kernel)
+  const ctx = buildEvalContext(slices, nowMs, kernel, sectRegistry)
   syncRecurringSchedule(ctx.wuxiaSlice.recurringSchedule, nowMs)
   ensureActiveRecurringQuests(ctx.wuxiaSlice, nowMs)
   syncRandomEncounterWindow(ctx.wuxiaSlice, nowMs)
@@ -245,6 +250,7 @@ export function execGetM5Snapshot(
     wuxiaContent: ctx.wuxiaSlice,
     achievements: evaluateAchievementStatuses(ctx),
     availableQuests: WUXIA_LIVE_QUEST_CATALOG,
+    sectQuests: listSectQuestWorldEntries(ctx, slices.world),
     outfitCatalog: OUTFIT_GACHA_CATALOG,
     serverWideEncounter,
   })
@@ -316,13 +322,16 @@ function handleOnlineEncounterTrigger(
 }
 
 function handleQuestSubCmd(
-  cmd: Extract<M5ActionCommand, { readonly kind: 'quest_accept' | 'quest_advance' | 'quest_select_branch' | 'quest_claim' }>,
+  cmd: Extract<M5ActionCommand, { readonly kind: 'quest_accept' | 'quest_interact' | 'quest_advance' | 'quest_select_branch' | 'quest_claim' }>,
   slices: SaveV1SlicesBundle,
   ctx: AchievementEvalContext & RewardApplicationContext,
   nowMs: number,
   reputationBonus: number,
   kernel?: GameKernel,
 ): M5ActionResult {
+  const worldOutcome = handleSectQuestWorldCommand(cmd, slices.world, ctx)
+  if (worldOutcome) return worldOutcome
+  if (cmd.kind === 'quest_interact') return { ok: false, reason: 'unknown_quest' }
   if (cmd.kind === 'quest_accept') {
     const res = acceptWuxiaQuest({
       questId: cmd.questId,
@@ -390,6 +399,7 @@ function handleQuestOrEncounterCmd(
     {
       readonly kind:
         | 'quest_accept'
+        | 'quest_interact'
         | 'quest_advance'
         | 'quest_select_branch'
         | 'quest_claim'
@@ -408,6 +418,7 @@ function handleQuestOrEncounterCmd(
   const mingJiUtil = resolveKernelMingJiUtil(slices, kernel)
   if (
     cmd.kind === 'quest_accept' ||
+    cmd.kind === 'quest_interact' ||
     cmd.kind === 'quest_advance' ||
     cmd.kind === 'quest_select_branch' ||
     cmd.kind === 'quest_claim'
@@ -511,6 +522,7 @@ export function execPerformM5Action(input: {
     result = claimNhanDuDailyChest(cmd, ctx, input.nowMs)
   } else if (
     cmd.kind === 'quest_accept' ||
+    cmd.kind === 'quest_interact' ||
     cmd.kind === 'quest_advance' ||
     cmd.kind === 'quest_select_branch' ||
     cmd.kind === 'quest_claim' ||
@@ -527,4 +539,25 @@ export function execPerformM5Action(input: {
     syncEquipmentSilverToKernel(input.kernel, input.slices)
   }
   return result
+}
+
+// Called only by authoritative gameplay settlement, with the concrete source ID and zone.
+export function recordSectQuestWorldEvent(input: {
+  readonly slices: SaveV1SlicesBundle
+  readonly kernel?: GameKernel
+  readonly nowMs: number
+  readonly kind: 'defeat_spawn' | 'spar_npc' | 'clear_exit_formation'
+  readonly targetId: string
+}): number {
+  const ctx = buildEvalContext(input.slices, input.nowMs, input.kernel)
+  let advanced = 0
+  for (const active of [...ctx.wuxiaSlice.activeQuests]) {
+    const def = ctx.sectRegistry?.findSectQuest(active.questId)
+    if (!def) continue
+    const step = currentSectQuestStep(def, active)
+    if (step?.objectiveKind !== input.kind || step.targetId !== input.targetId || step.guidance.zoneId !== input.slices.world.currentZoneId) continue
+    const result = advanceWuxiaQuestProgress({ wuxiaSlice: ctx.wuxiaSlice, questId: def.questId, delta: 1, rewardCtx: ctx })
+    if (result.ok && !result.retryNodeId) advanced++
+  }
+  return advanced
 }

@@ -1,3 +1,4 @@
+import { enrollReturningSectMemberForTest } from './sectEnrollmentTestFixture'
 // Core regression tests covering Deep QA P1-4, P1-5, P1-6, P1-7, P1-8, P2-2, P2-5 (core), P2-7, and P2-8.
 
 import { describe, expect, it } from 'vitest'
@@ -414,7 +415,7 @@ describe('Deep QA P1 & P2 Core Audit Fixes (v3.2)', () => {
     const tlPrep = tlSession.getDetachedSlices()
     tlPrep.world.currentZoneId = 'sect_tung_son_thieu_lam'
     expect(tlSession.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices: tlPrep }, wallMs).restored).toBe(true)
-    expect(tlSession.enrollSect('thieu_lam', 'xuat_gia').ok).toBe(true)
+    expect(enrollReturningSectMemberForTest(tlSession, 'thieu_lam', 'xuat_gia').ok).toBe(true)
     expect(
       tlSession.kernel.getDetachedSlice<XinfaPersistedState>(XINFA_MODULE_ID)!.ownedScrollIds,
     ).toContain('thieu_lam_thien_tong_van_thu')
@@ -460,7 +461,7 @@ describe('Deep QA P1 & P2 Core Audit Fixes (v3.2)', () => {
     const vdPrep = vdSession.getDetachedSlices()
     vdPrep.world.currentZoneId = 'sect_vo_dang'
     expect(vdSession.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices: vdPrep }, wallMs).restored).toBe(true)
-    expect(vdSession.enrollSect('vo_dang').ok).toBe(true)
+    expect(enrollReturningSectMemberForTest(vdSession, 'vo_dang').ok).toBe(true)
     expect(
       vdSession.kernel.getDetachedSlice<XinfaPersistedState>(XINFA_MODULE_ID)!.ownedScrollIds,
     ).toContain('vo_dang_noi_dan_tam_phap')

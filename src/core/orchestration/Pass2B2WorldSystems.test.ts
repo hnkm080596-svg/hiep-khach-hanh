@@ -1,3 +1,4 @@
+import { enrollReturningSectMemberForTest } from './sectEnrollmentTestFixture'
 // Comprehensive Pass 2B-2 verification suite covering all 7 Wuxia v3.2 pillars:
 // #3+A4 Real Herbs/Garden/Alchemy/Poison, #15+#16 8h Cam Dai/Ky Ban, #13+A7 Thieu Lam & Vo Dang Sects,
 // #6+A5 4-Category Quests & 100 Nhan Du & 12/12 Achievements, #7 Parked NPCs, #8 Outfit Sync.
@@ -321,7 +322,7 @@ describe('Pass 2B-2 Wuxia v3.2 World Systems', () => {
     const atVoDang = session.getDetachedSlices()
     atVoDang.world.currentZoneId = 'sect_vo_dang'
     expect(session.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices: atVoDang }, wallMs).restored).toBe(true)
-    expect(session.enrollSect('vo_dang').ok).toBe(true)
+    expect(enrollReturningSectMemberForTest(session, 'vo_dang').ok).toBe(true)
 
     const xinfaAfterEnroll = session.kernel.getDetachedSlice<XinfaPersistedState>(XINFA_MODULE_ID)!
     // Enrolling automatically imparts rank-0 0-cost codex scrolls cleanly into XINFA_MODULE_ID.
@@ -401,7 +402,7 @@ describe('Pass 2B-2 Wuxia v3.2 World Systems', () => {
     const atTl = tlSession.getDetachedSlices()
     atTl.world.currentZoneId = 'sect_tung_son_thieu_lam'
     tlSession.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices: atTl }, wallMs)
-    expect(tlSession.enrollSect('thieu_lam', 'xuat_gia').ok).toBe(true)
+    expect(enrollReturningSectMemberForTest(tlSession, 'thieu_lam', 'xuat_gia').ok).toBe(true)
     const tlRich = tlSession.getDetachedSlices()
     tlRich.sect!.contribution = 2_000
     tlRich.player.realmId = tlRich.unitStatsV3!.realmId = 'grandmaster'
@@ -561,7 +562,7 @@ describe('Pass 2B-2 Wuxia v3.2 World Systems', () => {
     monkSlices.equipment!.materials.ruou_thieu_dao_tu = 2
     monkSlices.equipment!.materials.ca_chep_thanh_giang = 2
     monkSession.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices: monkSlices }, wallMs)
-    expect(monkSession.enrollSect('thieu_lam', 'xuat_gia').ok).toBe(true)
+    expect(enrollReturningSectMemberForTest(monkSession, 'thieu_lam', 'xuat_gia').ok).toBe(true)
     expect(
       monkSession.dispatchV3Action({ kind: 'six_arts_homestead_v3.consume_food_wine', itemId: 'ruou_thieu_dao_tu' }),
     ).toEqual({ ok: false, reason: 'sect_precept_blocks_alcohol' })
@@ -903,7 +904,7 @@ describe('Pass 2B-2 Wuxia v3.2 World Systems', () => {
     const atVoDang = session.getDetachedSlices()
     atVoDang.world.currentZoneId = 'sect_vo_dang'
     expect(session.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices: atVoDang }, wallMs).restored).toBe(true)
-    expect(session.enrollSect('vo_dang').ok).toBe(true)
+    expect(enrollReturningSectMemberForTest(session, 'vo_dang').ok).toBe(true)
     const enrolledSlices = session.getDetachedSlices()
     if (enrolledSlices.sect) {
       enrolledSlices.sect.contribution = 500

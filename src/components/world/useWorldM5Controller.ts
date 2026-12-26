@@ -190,6 +190,7 @@ export function createWorldM5Controller(deps: {
     }
 
     deps.hudStore.setM5StatusKey(null)
+    if (result.details?.trialStarted) deps.hudStore.setActiveM2Drawer(null)
     coordinator.saveNowIfWritable()
     syncM5Projection()
     deps.onAfterMutation()

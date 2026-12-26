@@ -1,3 +1,4 @@
+import { enrollReturningSectMemberForTest } from '../orchestration/sectEnrollmentTestFixture'
 // Unit and integration tests for M5 5-Tier Wuxia Quests, ProgressReceiptLedger,
 // UTC+0 Recurring Schedule, and Random Encounter Director (RQ-COM / RQ-LEG).
 
@@ -69,7 +70,7 @@ describe('M5 Sandbox Wuxia Quests, Receipts, UTC+0 Recurring & Encounters', () =
     const atVoDang = coord.getDetachedSlices()
     atVoDang.world.currentZoneId = 'sect_vo_dang'
     coord.restoreAndSettle({ version: 3, savedAtMs: nowMs, slices: atVoDang }, nowMs)
-    expect(coord.enrollSect('vo_dang').ok).toBe(true)
+    expect(enrollReturningSectMemberForTest(coord, 'vo_dang').ok).toBe(true)
     expect(coord.performM5Action({ kind: 'quest_accept', questId: 'SQ-SECT-VO_DANG' }).ok).toBe(true)
     const beforeSectQuest = coord.getDetachedSlices()
     advanceWuxiaQuestProgress({ wuxiaSlice: beforeSectQuest.wuxiaContent!, questId: 'SQ-SECT-VO_DANG', delta: 1 })

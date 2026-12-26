@@ -10,6 +10,7 @@ import type { SessionCoordinator } from '@/core/orchestration/SessionCoordinator
 import type { SectUiSnapshot } from '@/core/orchestration/SessionM3Actions'
 
 export type SectPanelAction =
+  | { readonly kind: 'open_entry_quests'; readonly sectId: string; readonly branch?: string; readonly starterCombatKitId?: string }
   | {
       readonly kind: 'advance_trial'
       readonly sectId: string
@@ -39,6 +40,8 @@ export function executeSectPanelAction(
   action: SectPanelAction,
 ): SectActionOutcome {
   switch (action.kind) {
+    case 'open_entry_quests':
+      return { ok: true }
     case 'advance_trial':
       return coordinator.advanceSectTrial(action.sectId, action.steps ?? 1, action.branch)
     case 'enroll_sect':

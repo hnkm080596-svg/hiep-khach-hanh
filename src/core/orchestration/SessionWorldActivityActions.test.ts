@@ -1,3 +1,4 @@
+import { enrollReturningSectMemberForTest } from './sectEnrollmentTestFixture'
 // Integration tests for Wuxia v3.3 backend seams:
 // - Cam Dai & Ky Ban minigame payload clamping ([14..24] mood, [60..90] exp, [0..1] roll)
 // - Mixed-map safe region checks for [Z] Rest & Online Chu Thien
@@ -201,7 +202,7 @@ describe('Wuxia v3.3 SessionWorldActivityActions & backend wiring seams', () => 
     const voDangSlices = session.getDetachedSlices()
     voDangSlices.world.currentZoneId = 'sect_vo_dang'
     session.restoreAndSettle({ version: 3, savedAtMs: nowMs() + 3_500, slices: voDangSlices }, nowMs() + 3_500)
-    expect(session.enrollSect('vo_dang', undefined, 'wudang_thai_cuc_vo_chieu').ok).toBe(true)
+    expect(enrollReturningSectMemberForTest(session, 'vo_dang', undefined, 'wudang_thai_cuc_vo_chieu').ok).toBe(true)
     expect(session.getActiveSectExitTrial()).toBeNull()
     const wudangTrial = session.startSectExitTrial('chan_vo_that_tiet')
     expect(wudangTrial.ok).toBe(true)
@@ -371,7 +372,7 @@ describe('Wuxia v3.3 SessionWorldActivityActions & backend wiring seams', () => 
     joinShaolinSlices.world.currentZoneId = 'sect_tung_son_thieu_lam'
     joinShaolinSlices.equipment!.materials.lua_tuyet = 3
     session.restoreAndSettle({ version: 3, savedAtMs: nowMs() + 500, slices: joinShaolinSlices }, nowMs() + 500)
-    expect(session.enrollSect('thieu_lam', 'tuc_gia').ok).toBe(true)
+    expect(enrollReturningSectMemberForTest(session, 'thieu_lam', 'tuc_gia').ok).toBe(true)
     const deniedVoDangImpart = session.interactNpcPort({
       kind: 'impart',
       npcId: 'npc_gia_hung_thieu_lam_envoy',
@@ -624,7 +625,7 @@ describe('Wuxia v3.3 SessionWorldActivityActions & backend wiring seams', () => 
     const tlSlices = session.getDetachedSlices()
     tlSlices.world.currentZoneId = 'sect_tung_son_thieu_lam'
     session.restoreAndSettle({ version: 3, savedAtMs: nowMs(), slices: tlSlices }, nowMs())
-    expect(session.enrollSect('thieu_lam').ok).toBe(true)
+    expect(enrollReturningSectMemberForTest(session, 'thieu_lam').ok).toBe(true)
     expect(session.startSectExitTrial('thap_bat_dong_nhan').ok).toBe(true)
     const hitCb = session.combatRuntime.activityBridge.getCallbacks()!
     const monk = session.worldActivities.sectExitTrial.getActiveWaveUnits()[0]!

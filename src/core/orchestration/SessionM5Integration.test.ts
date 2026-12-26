@@ -1,3 +1,4 @@
+import { enrollReturningSectMemberForTest } from './sectEnrollmentTestFixture'
 // End-to-end M5 orchestration integration tests:
 // - Full Wave 2 chain travel (Thanh Phong -> Gia Hung -> Road So Cap -> Lac Duong -> Vo Dang)
 // - Vo Dang enrollment, Thuan Duong Vo Cuc 8h offline Chu Thien purity hook, and satKhi shatter
@@ -91,7 +92,7 @@ describe('SessionCoordinator M5 integration (Wave 2 travel, Vo Dang offline, Que
     })
 
     session.advanceSectTrial('vo_dang', 3)
-    expect(session.enrollSect('vo_dang').ok).toBe(true)
+    expect(enrollReturningSectMemberForTest(session, 'vo_dang').ok).toBe(true)
     expect(session.performSectAction({ kind: 'duty', dutyId: 'weekly_chore' }).ok).toBe(true)
     expect(
       session.performSectAction({

@@ -107,8 +107,31 @@ function executeSectDutyTrigger(
     return
   }
   if (!ctx.sectSlice || !ctx.sectRegistry) return
+  if (dutyId === 'enroll_into_sect') {
+    // Quest claims call applyQuestEnrollment with a verified location before rewards.
+    return
+  }
+  performActiveSectDuty({
+    dutyId,
+    params,
+    playerSlice: ctx.playerSlice,
+    progressionSlice: ctx.progressionSlice,
+    sectSlice: ctx.sectSlice,
+    registry: ctx.sectRegistry,
+    wallNowMs: ctx.nowMs,
+    ownedV3ScrollIds: [...resolveOwnedScrollSet(ctx)],
+    activePassiveIds: ctx.activePassiveIds,
+  })
+}
+
+export function applyQuestEnrollment(
+  rawParams: Readonly<Record<string, unknown>> | undefined,
+  ctx: RewardApplicationContext,
+  currentZoneId: string,
+): { readonly ok: boolean; readonly reason?: string } {
+  const params = rawParams ?? {}
   const targetSect = params.sectId
-  if (dutyId === 'enroll_into_sect' && typeof targetSect === 'string') {
+  if (ctx.sectSlice && ctx.sectRegistry && typeof targetSect === 'string') {
     const fallbackCombat: CombatSlice = ctx.combatSlice ?? {
       equippedCombatKitId: 'vo_mon_tan_tu_kit',
       skillLevels: {},
@@ -117,7 +140,7 @@ function executeSectDutyTrigger(
       lastHpRatio: 1,
       lastMpRatio: 1,
     }
-    enrollIntoSect({
+    const enrolled = enrollIntoSect({
       playerSlice: ctx.playerSlice,
       progressionSlice: ctx.progressionSlice,
       combatSlice: fallbackCombat,
@@ -125,11 +148,13 @@ function executeSectDutyTrigger(
       registry: ctx.sectRegistry,
       sectId: targetSect,
       nowMs: ctx.nowMs,
+      currentZoneId,
       ...(typeof params.branch === 'string' ? { branch: params.branch } : {}),
       ...(typeof params.initialPhatPhap === 'number'
         ? { initialStateParams: { initialPhatPhap: params.initialPhatPhap } }
         : {}),
     })
+    if (!enrolled.ok) return enrolled
     const totalSigDelta =
       (typeof params.initialSignatureDelta === 'number' ? params.initialSignatureDelta : 0) +
       resolvePriorChoiceSignatureBonus(params, ctx.wuxiaSlice)
@@ -146,19 +171,9 @@ function executeSectDutyTrigger(
         activePassiveIds: ctx.activePassiveIds,
       })
     }
-    return
+    return enrolled
   }
-  performActiveSectDuty({
-    dutyId,
-    params,
-    playerSlice: ctx.playerSlice,
-    progressionSlice: ctx.progressionSlice,
-    sectSlice: ctx.sectSlice,
-    registry: ctx.sectRegistry,
-    wallNowMs: ctx.nowMs,
-    ownedV3ScrollIds: [...resolveOwnedScrollSet(ctx)],
-    activePassiveIds: ctx.activePassiveIds,
-  })
+  return { ok: false, reason: 'sect_requirement_unmet' }
 }
 
 function applyScrollOrDuplicateFallback(

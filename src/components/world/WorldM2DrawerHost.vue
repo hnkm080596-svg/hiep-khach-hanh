@@ -392,11 +392,13 @@ function handleV3Action(cmd: V3KernelAction): void {
         <component
           :is="drawerEntry.component" v-else-if="activeDrawer === 'jianghu_chronicle' && resolvedM5Snap"
           :m5-snapshot="resolvedM5Snap" :current-zone-id="resolvedZoneId" :player-realm-id="resolvedRealmId"
+          :start-in-sect-quests="hudStore?.sectQuestDrawerRequested ?? false"
           :player-sect-id="resolvedSectId" :market-slot-bonus="resolvedM4Snap?.professionEconomy.bonusConsignmentSlots ?? 0"
           :now-ms="resolvedNowMs" :status-key="resolvedM5StatusKey" :v3-contracts="resolvedV3Contracts"
           :visited-zone-ids="resolvedVisitedZoneIds" :dungeons-entered-count="resolvedDungeonsEnteredCount"
           :enemies-defeated-count="resolvedEnemiesDefeatedCount"
           @action="(cmd: M5ActionCommand) => emit('m5Action', cmd)"
+          @guide-to-world-target="(zoneId: string, point: { x: number; y: number }) => emit('guideToWorldTarget', zoneId, point)"
           @claim-prologue-step="(payload: { stepId: PrologueMilestoneId; rewards: WuxiaRewardBundle }) => emit('claimPrologueMilestone', payload.stepId)"
         />
         <component

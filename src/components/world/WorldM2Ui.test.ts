@@ -312,6 +312,11 @@ describe('M2+M3 World toolbar, drawer host, overlays, and controllers', () => {
     atShaolin.world.currentZoneId = 'sect_tung_son_thieu_lam'
     const shNow = coordinator.timeAuthority.now()
     coordinator.restoreAndSettle({ version: 3, savedAtMs: shNow, slices: atShaolin }, shNow)
+    expect(m3.dispatchSectAction({ kind: 'enroll_sect', sectId: 'thieu_lam' }).reason).toBe('entry_quest_required')
+    const returning = coordinator.getDetachedSlices()
+    returning.wuxiaContent!.questReceipts['SQ-TL-01'] = { claimedAtMs: shNow }
+    returning.wuxiaContent!.questReceipts['SQ-TL-02'] = { claimedAtMs: shNow }
+    coordinator.restoreAndSettle({ version: 3, savedAtMs: shNow, slices: returning }, shNow)
     const enrolled = m3.dispatchSectAction({
       kind: 'enroll_sect',
       sectId: 'thieu_lam',

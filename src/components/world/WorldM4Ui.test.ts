@@ -1,3 +1,4 @@
+import { enrollReturningSectMemberForTest } from '../../core/orchestration/sectEnrollmentTestFixture'
 // @vitest-environment jsdom
 import { afterMinigame } from '../../../tests/fixtures/settlement'
 import { createPinia, setActivePinia } from 'pinia'
@@ -72,7 +73,7 @@ describe('M4 Client UI: 5 Professions, Nodes & Market', () => {
     atShaolin.world.currentZoneId = 'sect_tung_son_thieu_lam'
     const m4Now = coordinator.timeAuthority.now()
     coordinator.restoreAndSettle({ version: 3, savedAtMs: m4Now, slices: atShaolin }, m4Now)
-    expect(coordinator.enrollSect('thieu_lam', 'xuat_gia').ok).toBe(true)
+    expect(enrollReturningSectMemberForTest(coordinator, 'thieu_lam', 'xuat_gia').ok).toBe(true)
     const backStarter = coordinator.getDetachedSlices()
     backStarter.world.currentZoneId = 'zone_starter_courtyard'
     coordinator.restoreAndSettle({ version: 3, savedAtMs: m4Now, slices: backStarter }, m4Now)

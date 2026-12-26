@@ -292,7 +292,7 @@ onBeforeUnmount(hideTooltip)
           type="button"
           class="s-btn s-btn--gold is-full is-compact"
           data-testid="btn-duty-convert-xuat-gia"
-          @click="emit('action', { kind: 'duty', dutyId: 'convert_to_xuat_gia' })"
+          @click="emit('action', { kind: 'open_entry_quests', sectId })"
         >
           {{ t('sects.dutyConvertXuatGia') }}
         </button>

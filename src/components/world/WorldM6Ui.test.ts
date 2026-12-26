@@ -1,3 +1,4 @@
+import { enrollReturningSectMemberForTest } from '../../core/orchestration/sectEnrollmentTestFixture'
 // @vitest-environment jsdom
 import { afterMinigame, seedDungeonOffer } from '../../../tests/fixtures/settlement'
 import { createPinia, setActivePinia } from 'pinia'
@@ -406,7 +407,7 @@ describe('M6 3D Bi Canh Arena, Guiding Wind [F], EscortAgencyModal, Dash & Vo Ho
       atHub.world.currentZoneId = hubZone
       const hubNow = coord.timeAuthority.now()
       coord.restoreAndSettle({ version: 3, savedAtMs: hubNow, slices: atHub }, hubNow)
-      expect(coord.enrollSect(sectId).ok).toBe(true)
+      expect(enrollReturningSectMemberForTest(coord, sectId).ok).toBe(true)
       const activePanel = mountReactiveComp(SectPanel, {
         sectSnapshot: coord.getSectStateSnapshot(),
         progression: coord.getDetachedSlices().progression,
@@ -439,7 +440,7 @@ describe('M6 3D Bi Canh Arena, Guiding Wind [F], EscortAgencyModal, Dash & Vo Ho
     const atShaolin = coordinator.getDetachedSlices()
     atShaolin.world.currentZoneId = 'sect_tung_son_thieu_lam'
     coordinator.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices: atShaolin }, wallMs)
-    expect(coordinator.enrollSect('thieu_lam', 'tuc_gia').ok).toBe(true)
+    expect(enrollReturningSectMemberForTest(coordinator, 'thieu_lam', 'tuc_gia').ok).toBe(true)
 
     const sectActions: unknown[] = []
     const exitFormations: SectExitFormationId[] = []
