@@ -29,6 +29,7 @@ import WorldHudHeader from './WorldHudHeader.vue'
 import WorldLShapeDock, { type ToolbarBadgeMap } from './WorldLShapeDock.vue'
 import WorldPlayerDefeatDock from './WorldPlayerDefeatDock.vue'
 import WorldTopLeftDock from './WorldTopLeftDock.vue'
+import { isCloudOnlySaveMode } from '@/services/firebase/FirebaseConfig'
 import { getFishingDockHoatLucCost } from '@/data/world/fishingDockCatalog'
 import DuTienDaoIslandHudHost from './DuTienDaoIslandHudHost.vue'
 import IslandStationModal from './IslandStationModal.vue'
@@ -136,7 +137,7 @@ const isSoftNpcModalOnly = computed(() =>
 )
 
 const isOverlayBlockingWorld = computed(
-  () => isDrawerDimVisible.value || poolPopoverOpen.value || isModalLayerActive.value || confirmReturnTitleOpen.value,
+  () => (isCloudOnlySaveMode() && hudStore.saveQuarantined) || isDrawerDimVisible.value || poolPopoverOpen.value || isModalLayerActive.value || confirmReturnTitleOpen.value,
 )
 const canContinueFishing = computed(() =>
   Number(hudStore.v3Contracts?.hudHeaderAndPools.pools?.activityEnergy ?? 0) >= getFishingDockHoatLucCost(controllers.homestead.activeFishingDockId.value),
@@ -281,7 +282,7 @@ function dispatchWorldCommand(cmd: CombatCommand): void {
     controllers.homestead.syncV3Projection()
   }
 }
-function handleWorldKeydown(e: KeyboardEvent): void { if (e.code === 'Escape' && controllers.homestead.cancelIntroShowcase?.()) { e.preventDefault(); return } handleGlobalKeydown(e) }
+function handleWorldKeydown(e: KeyboardEvent): void { if (isCloudOnlySaveMode() && hudStore.saveQuarantined) return; if (e.code === 'Escape' && controllers.homestead.cancelIntroShowcase?.()) { e.preventDefault(); return } handleGlobalKeydown(e) }
 function handleCastSkill(slotId: SkillSlotId): void { dispatchWorldCommand({ kind: 'cast_skill', slotId }) }
 function handleToggleRest(): void { dispatchWorldCommand({ kind: 'toggle_rest' }) }
 function handleHomesteadOrChuThienAction(action: Parameters<typeof controllers.homestead.handleHomesteadAction>[0]): void {
@@ -352,6 +353,7 @@ const cloudLifecycle = createWorldCloudLifecycle({
   getCoordinator: () => coordinator, getUserId: () => props.userId, getAuthMode: () => props.authMode,
   flushBeforeSave: () => transitionDirector.flushPendingCommitOnSaveOrUnload(), isDisposed: () => disposed,
   markSaved: () => hudStore.markSaved(), setHudSaveQuarantined: (q) => hudStore.setSaveQuarantined(q),
+  setCloudSaveFailed: (failed) => hudStore.setCloudSaveFailed(failed),
   pushToast: (key, tone) => toastStore.pushToast({ key, tone }),
 })
 function flushCloudCheckpoint(keepalive = false, skipIfUnchanged = false) { return cloudLifecycle.flushCloudCheckpoint(keepalive, skipIfUnchanged) }
@@ -360,11 +362,18 @@ function handleSelectBgmTrack(trackId: string | null): void { controllers.homest
 function requestReturnToTitle(): void { confirmReturnTitleOpen.value = true }
 async function confirmReturnToTitle(): Promise<void> {
   if (returningToTitle) return
-  returningToTitle = true; confirmReturnTitleOpen.value = false; hudStore.setSettingsDrawerOpen(false)
-  if (cloudAutosaveTimer !== null && typeof window !== 'undefined') { window.clearInterval(cloudAutosaveTimer); cloudAutosaveTimer = null }
+  returningToTitle = true; confirmReturnTitleOpen.value = false
   try {
-    await cloudLifecycle.flushBeforeReturnToTitle()
-    hudStore.setActiveM2Drawer(null); hudStore.setRelayModalOpen(false); hudStore.setEscortModalOpen(false); controllers.homestead.closeOverworldFishing(); phaserHost?.setOverworldFishingState?.(null); hudStore.setActiveNpcDialog(null); hudStore.resetKyNgoUiState(); emit('returnToTitle')
+    if (!await cloudLifecycle.flushBeforeReturnToTitle()) {
+      hudStore.setSettingsDrawerOpen(true)
+      toastStore.pushToast({ key: 'settings.cloudSaveExitBlocked', tone: 'warning' })
+      return
+    }
+    if (cloudAutosaveTimer !== null && typeof window !== 'undefined') { window.clearInterval(cloudAutosaveTimer); cloudAutosaveTimer = null }
+    hudStore.setSettingsDrawerOpen(false); hudStore.setActiveM2Drawer(null); hudStore.setRelayModalOpen(false); hudStore.setEscortModalOpen(false); controllers.homestead.closeOverworldFishing(); phaserHost?.setOverworldFishingState?.(null); hudStore.setActiveNpcDialog(null); hudStore.resetKyNgoUiState(); emit('returnToTitle')
+  } catch {
+    hudStore.setSettingsDrawerOpen(true)
+    toastStore.pushToast({ key: 'settings.cloudSaveExitBlocked', tone: 'warning' })
   } finally { returningToTitle = false }
 }
 function handleToggleMute(): void { authSettings.setEnabled(!authSettings.enabled) }
@@ -423,6 +432,8 @@ onMounted(async () => {
     () => transitionDirector.flushPendingCommitOnSaveOrUnload(),
     (env) => { void cloudLifecycle.flushCloudCheckpoint(false, true, env) },
     (env) => { void cloudLifecycle.flushCloudCheckpoint(true, true, env) },
+    undefined,
+    cloudLifecycle.hasUnconfirmedCloudSave,
   )
   if (typeof window !== 'undefined' && props.userId && props.authMode && props.authMode !== 'guest') cloudAutosaveTimer = window.setInterval(() => { void flushCloudCheckpoint(false, true) }, 45_000)
 })

@@ -76,6 +76,7 @@ export function installUnloadSaveFlush(
   onVisibilityHide?: (envelope: SaveEnvelopeV1) => void,
   onPageUnload?: (envelope: SaveEnvelopeV1) => void,
   onVisibilityResume?: (report: ReturnType<SessionCoordinator['resumeFromBackground']>) => void,
+  hasUnconfirmedCloudSave?: (envelope: SaveEnvelopeV1 | null) => boolean,
 ): () => void {
   if (typeof window === 'undefined') return () => {}
   let lastUnloadFlushMs = -1
@@ -103,8 +104,12 @@ export function installUnloadSaveFlush(
       return null
     }
   }
-  const handlePageUnload = (): void => {
+  const handlePageUnload = (event: Event): void => {
     const env = flushWritable()
+    if (event.type === 'beforeunload' && hasUnconfirmedCloudSave?.(env)) {
+      event.preventDefault()
+      ;(event as BeforeUnloadEvent).returnValue = ''
+    }
     if (!env) return
     const nowMs = getCoordinator()?.timeAuthority.now() ?? 0
     const nextHash = computeFirebaseContentHash(env)
@@ -204,7 +209,6 @@ async function createInitialCoordinatorRestore(input: BootWorldSessionInput, coo
     if (
       isCloudOnlySaveMode() &&
       !cloudRes.ok &&
-      !cloudRes.skipped &&
       cloudRes.reason !== 'cas_revision_mismatch' &&
       !coordinator.isSaveQuarantined()
     ) {
@@ -269,7 +273,7 @@ async function flushWorldCloudCheckpoint(input: {
   readonly prebuiltEnvelope?: SaveEnvelopeV1 | null
   readonly onCasQuarantine: () => void
   readonly onSyncFailure?: (reason: string | undefined) => void
-  readonly onSyncSucceeded?: () => void
+  readonly onSyncSucceeded?: (envelope: SaveEnvelopeV1) => void
 }): Promise<CloudCheckpointResult | null> {
   const { coordinator, userId, authMode, keepalive, skipIfUnchanged } = input
   if (!coordinator || coordinator.isSaveQuarantined() || !userId || !authMode || authMode === 'guest') return null
@@ -283,7 +287,7 @@ async function flushWorldCloudCheckpoint(input: {
     skipIfUnchanged,
     onCasConflictQuarantine: input.onCasQuarantine,
   })
-  if (res.ok) input.onSyncSucceeded?.()
+  if (res.ok && (!isCloudOnlySaveMode() || (res.revision ?? 0) > 0)) input.onSyncSucceeded?.(env)
   else if (!res.skipped && res.reason !== 'cas_revision_mismatch' && res.reason !== 'revision_conflict' && res.reason !== 'superseded_by_another_tab') {
     input.onSyncFailure?.(res.reason)
   }
@@ -317,7 +321,7 @@ async function executeManualWorldSave(input: {
   }
   const cloudRes = await input.flushCloud(env)
   if (input.isDisposed?.() || coordinator.isSaveQuarantined()) return
-  if (!cloudRes || (!cloudRes.ok && !cloudRes.skipped)) {
+  if (!cloudRes?.ok || (cloudRes.revision ?? 0) < 1) {
     input.pushToast('settings.cloudSaveUnavailableBanner', 'warning'); return
   }
   input.markSaved(); input.pushToast('settings.savedToast', 'success')
@@ -331,9 +335,11 @@ export function createWorldCloudLifecycle(deps: {
   readonly isDisposed: () => boolean
   readonly markSaved: () => void
   readonly setHudSaveQuarantined: (q: boolean) => void
+  readonly setCloudSaveFailed?: (failed: boolean) => void
   readonly pushToast: (key: string, tone: 'success' | 'warning') => void
 }) {
   let manualSaveBusy = false
+  let confirmedCloudHash: string | null = null
   let syncFailStreak = 0
   let lastSyncWarnAtMs = -60_000
 
@@ -358,13 +364,16 @@ export function createWorldCloudLifecycle(deps: {
       skipIfUnchanged,
       prebuiltEnvelope,
       onCasQuarantine: triggerCasQuarantine,
-      onSyncSucceeded: () => {
+      onSyncSucceeded: (envelope) => {
+        confirmedCloudHash = computeFirebaseContentHash(envelope)
         syncFailStreak = 0
+        deps.setCloudSaveFailed?.(false)
       },
       onSyncFailure: (reason) => {
         if (deps.isDisposed() || keepalive) return
+        if (isCloudOnlySaveMode()) deps.setCloudSaveFailed?.(true)
         const fatal =
-          reason === 'unauthenticated_or_offline' || reason === 'permission_denied' || reason === 'payload_too_large'
+          reason === 'unauthenticated_or_offline' || reason === 'permission_denied' || reason === 'payload_too_large' || reason === 'cloud_configuration_invalid'
         syncFailStreak += 1
         const nowMs = deps.getCoordinator()?.timeAuthority.now() ?? 0
         if ((fatal || syncFailStreak >= 2) && (lastSyncWarnAtMs < 0 || nowMs - lastSyncWarnAtMs >= 60_000)) {
@@ -393,22 +402,36 @@ export function createWorldCloudLifecycle(deps: {
       })
   }
 
-  async function flushBeforeReturnToTitle(): Promise<void> {
-    const coord = deps.getCoordinator()
-    if (!coord || coord.isSaveQuarantined()) return
-    deps.flushBeforeSave()
-    const env = coord.saveNowIfWritable()
-    if (!env) return
-    await Promise.race([
-      flushCloudCheckpoint(false, false, env),
-      new Promise<void>((resolve) => {
-        if (typeof window !== 'undefined') window.setTimeout(resolve, 4_000)
-        else resolve()
-      }),
-    ])
+  function hasUnconfirmedCloudSave(envelope: SaveEnvelopeV1 | null): boolean {
+    if (!isCloudOnlySaveMode() || !deps.getUserId()) return false
+    return !envelope || confirmedCloudHash !== computeFirebaseContentHash(envelope)
   }
 
-  return { triggerCasQuarantine, flushCloudCheckpoint, handleSaveNow, flushBeforeReturnToTitle }
+  async function flushBeforeReturnToTitle(): Promise<boolean> {
+    const coord = deps.getCoordinator()
+    const cloudOnly = isCloudOnlySaveMode()
+    if (!coord || coord.isSaveQuarantined()) return !cloudOnly
+    deps.flushBeforeSave()
+    const env = coord.saveNowIfWritable()
+    if (!env) return !cloudOnly
+    if (!cloudOnly) {
+      void flushCloudCheckpoint(false, true, env)
+      return true
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined
+    try {
+      const result = await Promise.race([
+        flushCloudCheckpoint(false, true, env),
+        new Promise<null>((resolve) => { timer = globalThis.setTimeout(() => resolve(null), 12_000) }),
+      ])
+      return result?.ok === true && (result.revision ?? 0) > 0 &&
+        !coord.isSaveQuarantined() && !deps.isDisposed()
+    } finally {
+      if (timer !== undefined) globalThis.clearTimeout(timer)
+    }
+  }
+
+  return { triggerCasQuarantine, flushCloudCheckpoint, handleSaveNow, flushBeforeReturnToTitle, hasUnconfirmedCloudSave }
 }
 
 export function performIncenseShrineInteraction(input: {

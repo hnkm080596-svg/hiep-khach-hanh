@@ -177,6 +177,10 @@ async function performTokenRefresh(
     }
     const nextRefreshToken = data?.refresh_token ?? data?.refreshToken ?? session.refreshToken
     const nextUid = data?.user_id ?? data?.localId ?? session.uid
+    if (nextUid !== session.uid) {
+      clearFirebaseSession()
+      return null
+    }
     const expiresInSec = parseExpiresInSeconds(data?.expires_in ?? data?.expiresIn)
     writeFirebaseSession({
       uid: nextUid,
@@ -252,6 +256,7 @@ export async function ensureFreshFirebaseIdToken(
 
 export class FirebaseAuthService implements AuthService {
   private readonly fetchFn: typeof fetch
+  private authAttempt = 0
 
   constructor(
     private readonly config: FirebaseConfig,
@@ -271,6 +276,8 @@ export class FirebaseAuthService implements AuthService {
       return authError('weak_password')
     }
 
+    const attempt = ++this.authAttempt
+    const authEpoch = getFirebaseSessionEpoch()
     const normalizedLoginId = credentials.loginId.toLowerCase()
     const endpoint = mode === 'register' ? 'accounts:signUp' : 'accounts:signInWithPassword'
     const url = `${IDENTITY_TOOLKIT_BASE}/${endpoint}?key=${encodeURIComponent(this.config.apiKey)}`
@@ -289,6 +296,9 @@ export class FirebaseAuthService implements AuthService {
         ...(timeout.signal ? { signal: timeout.signal } : {}),
       })
       const payload = await safeReadJson<IdentityToolkitAuthResponse & FirebaseErrorPayload>(response)
+      if (attempt !== this.authAttempt || authEpoch !== getFirebaseSessionEpoch()) {
+        return authError('invalid_credentials')
+      }
       if (!response.ok) {
         return authError(extractFirebaseErrorCode(payload, response.status))
       }
@@ -326,6 +336,8 @@ export class FirebaseAuthService implements AuthService {
   }
 
   async resumeStoredSession(): Promise<AuthResult> {
+    const attempt = ++this.authAttempt
+    const authEpoch = getFirebaseSessionEpoch()
     const stored = readFirebaseSession()
     if (!stored) {
       return authError('no_stored_session')
@@ -336,7 +348,10 @@ export class FirebaseAuthService implements AuthService {
       return readFirebaseSession() ? authError('server_unavailable') : authError('invalid_credentials')
     }
 
-    const current = readFirebaseSession() ?? stored
+    const current = readFirebaseSession()
+    if (!current || current.uid !== stored.uid || attempt !== this.authAttempt || authEpoch !== getFirebaseSessionEpoch()) {
+      return authError('invalid_credentials')
+    }
     claimFirebaseTabSession(current.uid)
     return {
       ok: true,
@@ -358,6 +373,7 @@ export class FirebaseAuthService implements AuthService {
   }
 
   async logout(): Promise<AuthLogoutOutcome> {
+    this.authAttempt += 1
     inflightRefresh = null
     clearFirebaseSession()
     clearSharedCloudMemoryStorage()

@@ -8026,6 +8026,8 @@
       "skillWeapon_any": "Any Weapon",
       "skillMetaLine": "{tier} · {weapon} · {mp}"
     },
+    "cloudSavePendingBanner": "Cloud sync is unavailable. Progress has not been confirmed; stay in the game until the connection returns.",
+    "cloudSaveExitBlocked": "Progress has not been saved to the server. You are still in game; check your connection and try again.",
     "cloudSaveUnavailableBanner": "Unable to reach the cloud save server. Please check your connection and sign in again.",
     "cloudSaveConflictBanner": "Account is active on another tab or device. Reload the page to sync the latest cloud save."
   },

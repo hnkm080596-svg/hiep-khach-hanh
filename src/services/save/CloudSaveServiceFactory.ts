@@ -3,6 +3,7 @@
 import { resolveBackendMode } from '@/services/backend/BackendMode'
 import {
   getFirebaseConfig,
+  isCloudOnlySaveMode,
   readDefaultFirebaseEnv,
   type FirebaseEnv,
 } from '@/services/firebase/FirebaseConfig'
@@ -35,14 +36,18 @@ export class NoopLocalCloudSaveAdapter implements CloudSaveServiceLike {
 
 export const defaultNoopLocalCloudSaveService = new NoopLocalCloudSaveAdapter()
 
+const unavailableCloudSaveService: CloudSaveServiceLike = {
+  async loadCharacterSaveV3() { return { ok: false, found: false, revision: 0, reason: 'cloud_configuration_invalid' } },
+  async checkpointCharacterSaveV3() { return { ok: false, reason: 'cloud_configuration_invalid' } },
+  setCachedRevision() {},
+}
+
 export function createCloudSaveService(env?: FirebaseEnv): CloudSaveServiceLike {
   const resolvedEnv = env ?? readDefaultFirebaseEnv()
   if (resolveBackendMode(resolvedEnv) === 'firebase') {
-    if (env === undefined) {
-      return defaultFirebaseCloudSaveService
-    }
     const config = getFirebaseConfig(resolvedEnv)
-    return config ? new FirebaseCloudSaveService(config) : defaultFirebaseCloudSaveService
+    if (!config) return unavailableCloudSaveService
+    return env === undefined ? defaultFirebaseCloudSaveService : new FirebaseCloudSaveService(config)
   }
-  return defaultNoopLocalCloudSaveService
+  return isCloudOnlySaveMode(resolvedEnv) ? unavailableCloudSaveService : defaultNoopLocalCloudSaveService
 }

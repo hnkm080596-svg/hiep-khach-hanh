@@ -12,8 +12,6 @@ import type { ProgressionSlice } from '@/core/contracts/progression'
 import type { OfflineSettlementReport, SaveV1SlicesBundle } from '@/core/contracts/saveSlices'
 import type { V3OwnerUiContractsBundle } from '@/core/contracts/v3UiContracts'
 import type { FiveBaseStats } from '@/core/contracts/stats'
-import type { WuxiaCloudPortV3 } from '@/core/cloud/WuxiaCloudPortV3'
-import { createWuxiaCloudPort } from '@/services/cloud/WuxiaCloudPortFactory'
 import type {
   WorldActorVisualState,
   WorldCombatStateSnapshot,
@@ -151,6 +149,7 @@ export interface WorldHudState {
   homesteadStatusKey: string | null
   activeIslandStationSpotId: string | null
   saveQuarantined: boolean
+  cloudSaveFailed: boolean
   sectStatusKey: string | null
   statusSeqByChannel: Record<'m4' | 'm5' | 'm6' | 'm7' | 'homestead' | 'sect' | 'pool', number>
   settingsDrawerOpen: boolean
@@ -270,6 +269,7 @@ export const useWorldHudStore = defineStore('worldHud', {
     homesteadStatusKey: null,
     activeIslandStationSpotId: null,
     saveQuarantined: false,
+    cloudSaveFailed: false,
     sectStatusKey: null,
     statusSeqByChannel: { m4: 0, m5: 0, m6: 0, m7: 0, homestead: 0, sect: 0, pool: 0 },
     settingsDrawerOpen: false,
@@ -574,6 +574,7 @@ export const useWorldHudStore = defineStore('worldHud', {
     },
     setActiveIslandStationSpotId(spotId: string | null): void { this.activeIslandStationSpotId = spotId },
     setSaveQuarantined(quarantined: boolean): void { this.saveQuarantined = quarantined },
+    setCloudSaveFailed(failed: boolean): void { this.cloudSaveFailed = failed },
     setSectStatusKey(key: string | null): void {
       this.sectStatusKey = key
       if (key !== null) this.statusSeqByChannel.sect += 1
@@ -694,5 +695,3 @@ export const useWorldHudStore = defineStore('worldHud', {
     },
   },
 })
-
-export const defaultWuxiaCloudPortV3: WuxiaCloudPortV3 = createWuxiaCloudPort()

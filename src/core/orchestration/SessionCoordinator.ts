@@ -39,7 +39,7 @@ import {
 import {
   createSessionCombatAndActivityRuntimes, execEnsureValidRestoredSessionSpawn, execResetRestoredSessionToHomeIsland, execResumeSessionFromBackground,
   execSessionBuyFromMerchant, execSessionEnrollSect, execSessionPerformSectAction, execSessionRespawnPlayer,
-  execSessionSaveNow, prepareNewCharacterSlices, syncCharacterCreationToKernel,
+  execSessionSaveNow, prepareNewCharacterSlices, syncCharacterCreationToKernel, resetRestoredWorldCombatRuntime,
 } from './SessionCoordinatorBootstrap'
 import { LocalAuthoritativeShardHub } from '../multiplayer/LocalAuthoritativeShardHub'
 import type { CombatEquipmentSlotId } from '../contracts/equipment'
@@ -57,7 +57,7 @@ import * as GearForge from './SessionGearForgeActions'
 import * as MarketMount from './SessionMarketMountActions'
 import { DU_TIEN_DAO_ZONE_ID } from '../homestead/DuTienDaoIslandCatalog'
 import { execUnifiedChuThienToggle, execUnifiedRestCommand, type UnifiedRestCommandResult } from './SessionRestHelper'
-import { execSessionKernelCommand, execUpgradeDuTienDaoHomestead, isPositionAllowedForSafeRest } from './SessionHomesteadActions'
+import { execSessionKernelCommand, execUpgradeDuTienDaoHomestead } from './SessionHomesteadActions'
 import { assignEquipmentQuickbarSlot } from './SessionM2EquipmentActions'
 import { isDungeonInstanceZoneId } from '../world/dungeonInstanceZones'
 import { processDuongThanhDrillCompletedEvents, recordRealGameplayAction } from './SessionSectQuestActions'
@@ -244,6 +244,7 @@ export class SessionCoordinator {
   }
 
   dispatchCommand(cmd: CombatCommand): UnifiedRestCommandResult {
+    if (this.getSaveQuarantineReason() === 'cloud_cas_conflict') return { ok: false, reason: 'cloud_cas_conflict' }
     if (cmd.kind === 'respawn_player') {
       const r = this.respawnPlayer(DU_TIEN_DAO_ZONE_ID)
       return r.ok ? { ok: true } : { ok: false, reason: r.reason }
@@ -266,6 +267,7 @@ export class SessionCoordinator {
   }
 
   stepFrame(rawDeltaMs?: number): WorldCombatStateSnapshot {
+    if (this.getSaveQuarantineReason() === 'cloud_cas_conflict') return this.getSnapshot()
     const tickSnap = this.ticker.step(rawDeltaMs); const nowMs = tickSnap.lastWallMs
     const epochBeforeKernelTick = this.kernel.getStateEpoch()
     this.kernel.step60Hz(tickSnap.lastStepSeconds)
@@ -690,10 +692,6 @@ export class SessionCoordinator {
     M2.ensureM2SlicesPresent(this.slices)
     this.syncM2Context()
     this.uiFeedback.resetBaseline(this.kernel, this.slices.player.realmId)
-    const zone = M3.getResolvedZoneDef(this.slices.world.currentZoneId) ?? this.defaultZone
-    if (!isPositionAllowedForSafeRest(this.slices.world.currentZoneId, this.slices.world.position)) {
-      this.slices.player.isCultivatingChuThien = false
-    }
-    this.combatRuntime.resetZoneRuntime(zone, this.slices.player, this.slices.world, this.slices.combat, nowMs)
+    resetRestoredWorldCombatRuntime({ slices: this.slices, defaultZone: this.defaultZone, combatRuntime: this.combatRuntime, nowMs })
   }
 }

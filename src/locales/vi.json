@@ -8026,6 +8026,8 @@
       "skillWeapon_any": "Tùy Binh Khí",
       "skillMetaLine": "{tier} · {weapon} · {mp}"
     },
+    "cloudSavePendingBanner": "Chưa đồng bộ lên máy chủ. Tiến độ đang chờ lưu; đừng đóng trò chơi trước khi kết nối lại.",
+    "cloudSaveExitBlocked": "Chưa lưu được tiến độ lên máy chủ. Bạn vẫn ở trong game; hãy kiểm tra mạng và thử lại.",
     "cloudSaveUnavailableBanner": "Không thể kết nối máy chủ lưu trữ. Vui lòng kiểm tra mạng và thử đăng nhập lại.",
     "cloudSaveConflictBanner": "Tài khoản đang mở ở thiết bị hoặc thẻ trình duyệt khác. Vui lòng tải lại trang để đồng bộ bản lưu mới nhất."
   },

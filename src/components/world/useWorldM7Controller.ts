@@ -5,7 +5,8 @@ import type { TransportConnectionMode } from '@/core/multiplayer/MultiplayerShar
 import type { SessionCoordinator } from '@/core/orchestration/SessionCoordinator'
 import type { M7ActionCommand, M7ActionResult } from '@/core/orchestration/SessionM7Actions'
 import { WorldMultiplayerClientService } from '@/services/multiplayer/WorldMultiplayerClientService'
-import { defaultWuxiaCloudPortV3, type useWorldHudStore } from '@/stores/worldHudStore'
+import type { useWorldHudStore } from '@/stores/worldHudStore'
+import { defaultWuxiaCloudPortV3 } from '@/services/cloud/WuxiaCloudPortFactory'
 
 type WorldHudStore = ReturnType<typeof useWorldHudStore>
 

@@ -195,6 +195,7 @@ onMounted(async () => {
         />
         <WorldViewport
           v-else
+          :inert="cloudOnlyMode && hudStore.saveQuarantined"
           :initial-creation="pendingCreation"
           :user-id="activeSession?.userId ?? null"
           :auth-mode="activeSession?.mode ?? 'guest'"
@@ -241,6 +242,14 @@ onMounted(async () => {
       >
         {{ te('errorBoundary.retry') ? t('errorBoundary.retry') : 'Tải lại' }}
       </button>
+    </div>
+    <div
+      v-else-if="cloudOnlyMode && hudStore.cloudSaveFailed"
+      class="save-quarantine-banner"
+      data-testid="cloud-save-failed-banner"
+      role="status"
+    >
+      {{ t('settings.cloudSavePendingBanner') }}
     </div>
   </ErrorBoundary>
 </template>

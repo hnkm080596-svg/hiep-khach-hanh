@@ -933,6 +933,8 @@ describe('Firebase Cloud-Only Auth, Firestore Save v3 & Storage Isolation', () =
 
   it('returns singleton Firebase save service when env omitted, ignores clock tickers in hash, and recovers ambiguous timeouts', async () => {
     vi.stubEnv('VITE_BACKEND_MODE', 'firebase')
+    vi.stubEnv('VITE_FIREBASE_API_KEY', TEST_CONFIG.apiKey)
+    vi.stubEnv('VITE_FIREBASE_PROJECT_ID', TEST_CONFIG.projectId)
     expect(createCloudSaveService()).toBe(defaultFirebaseCloudSaveService)
 
     const envA = makeEnvelope(1000, 'IdleHero')

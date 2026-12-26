@@ -5,7 +5,7 @@ import { TOWN_SHARD_MAX_CAPACITY, TOWN_SHARD_MIN_CAPACITY } from '@/core/contrac
 import { WorldMultiplayerClientService } from './WorldMultiplayerClientService'
 
 describe('WorldMultiplayerClientService', () => {
-  it('connects in local_authoritative and remote_ws_supabase modes and forwards shard queries', async () => {
+  it('stays local until a real remote transport exists and forwards shard queries', async () => {
     const service = new WorldMultiplayerClientService()
     expect(service.getTransportMode()).toBe('local_authoritative')
     expect(service.isConnected()).toBe(true)
@@ -14,8 +14,8 @@ describe('WorldMultiplayerClientService', () => {
       'remote_ws_supabase',
       'https://example.supabase.co/realtime/v1',
     )
-    expect(modeRemote).toBe('remote_ws_supabase')
-    expect(service.getRemoteEndpointUrl()).toBe('https://example.supabase.co/realtime/v1')
+    expect(modeRemote).toBe('local_authoritative')
+    expect(service.getRemoteEndpointUrl()).toBeNull()
 
     const modeLocal = await service.connectLocalOrRemote('local_authoritative')
     expect(modeLocal).toBe('local_authoritative')

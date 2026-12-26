@@ -14,15 +14,10 @@ export class WorldMultiplayerClientService implements MultiplayerShardPort {
   private connected = true
 
   async connectLocalOrRemote(
-    mode: TransportConnectionMode,
-    endpointUrl?: string,
+    _mode: TransportConnectionMode,
+    _endpointUrl?: string,
   ): Promise<TransportConnectionMode> {
-    if (mode === 'remote_ws_supabase' && endpointUrl && endpointUrl.trim().length > 0) {
-      this.transportMode = 'remote_ws_supabase'
-      this.remoteEndpointUrl = endpointUrl.trim()
-      this.connected = true
-      return this.transportMode
-    }
+    // Remote presence is not implemented yet; never advertise an unverified connection.
     this.transportMode = 'local_authoritative'
     this.remoteEndpointUrl = null
     this.connected = true

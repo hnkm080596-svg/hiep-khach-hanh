@@ -39,7 +39,7 @@ import {
   syncPassivePoolsAcrossSlicesAndKernel,
   syncSessionMetaToKernel,
 } from './SessionCoordinatorHelpers'
-import { handleSessionSkillCastTelemetry } from './SessionHomesteadActions'
+import { handleSessionSkillCastTelemetry, isPositionAllowedForSafeRest } from './SessionHomesteadActions'
 import * as M2 from './SessionM2Actions'
 import * as M3 from './SessionM3Actions'
 import { applySectActionSideEffects, resolveSectActivityEnergy } from './SessionSectActionHandlers'
@@ -586,4 +586,18 @@ export function execSessionRespawnPlayer(input: {
   input.commitTravelOutcome(r)
   if (!input.isSaveQuarantined) input.saveNow()
   return r
+}
+
+export function resetRestoredWorldCombatRuntime(input: {
+  readonly slices: SaveV1SlicesBundle
+  readonly defaultZone: WorldZoneDef
+  readonly combatRuntime: WorldCombatRuntime
+  readonly nowMs: number
+}): void {
+  const { slices, defaultZone, combatRuntime, nowMs } = input
+  const zone = M3.getResolvedZoneDef(slices.world.currentZoneId) ?? defaultZone
+  if (!isPositionAllowedForSafeRest(slices.world.currentZoneId, slices.world.position)) {
+    slices.player.isCultivatingChuThien = false
+  }
+  combatRuntime.resetZoneRuntime(zone, slices.player, slices.world, slices.combat, nowMs)
 }

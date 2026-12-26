@@ -11,3 +11,5 @@ export function createWuxiaCloudPort(): WuxiaCloudPortV3 {
 export function createOutfitGachaPort(): OutfitGachaPort {
   return new LocalOutfitGachaRpc()
 }
+
+export const defaultWuxiaCloudPortV3: WuxiaCloudPortV3 = createWuxiaCloudPort()

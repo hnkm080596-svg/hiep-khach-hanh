@@ -4,11 +4,22 @@ import { resolveBackendMode } from '@/services/backend/BackendMode'
 import { FirebaseAuthService } from '@/services/firebase/FirebaseAuthService'
 import {
   getFirebaseConfig,
+  isCloudOnlySaveMode,
   readDefaultFirebaseEnv,
   type FirebaseEnv,
 } from '@/services/firebase/FirebaseConfig'
-import type { AuthService } from './AuthService'
+import type { AuthResult, AuthService } from './AuthService'
 import { MockAuthService } from './MockAuthService'
+
+const unavailableAuth = (): AuthResult => ({
+  ok: false, code: 'server_unavailable', message: 'onboarding.auth.errors.server_unavailable',
+})
+const unavailableCloudAuth: AuthService = {
+  async authenticate() { return unavailableAuth() },
+  async resumeStoredSession() { return unavailableAuth() },
+  async upgradeGuest() { return { ok: false, code: 'server_unavailable', message: 'onboarding.auth.errors.server_unavailable' } },
+  async logout() { return { serverRevoke: 'skipped', signout: 'local-only' } },
+}
 
 export function createAuthService(env?: FirebaseEnv): AuthService {
   const resolvedEnv = env ?? readDefaultFirebaseEnv()
@@ -19,7 +30,7 @@ export function createAuthService(env?: FirebaseEnv): AuthService {
       return new FirebaseAuthService(config)
     }
   }
-  return new MockAuthService()
+  return isCloudOnlySaveMode(resolvedEnv) ? unavailableCloudAuth : new MockAuthService()
 }
 
 export const authService: AuthService = createAuthService()
