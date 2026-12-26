@@ -1,13 +1,14 @@
 // Authoritative Cultivation realm sub-tier progression (1..12 + hidden extreme 13..18)
 // based strictly on monotonic totalInsightGained and long-grind offline durations (3d/7d/30d/365d).
 
-import { DEFAULT_MAX_OFFLINE_SECONDS } from '../foundation/clock'
+import { DEFAULT_MAX_OFFLINE_SECONDS, OFFLINE_CHU_THIEN_RATE } from '../foundation/clock'
 import { LIVE_REALM_IDS, type RealmId } from '../foundation/realm'
 
 const STANDARD_MAX_SUB_TIER = 12
 const EXTREME_MAX_SUB_TIER = 18
 
-// Intentional long-grind durations per Live Realm at 8h/day (28,800s/day @ 1 insight/sec).
+// Use effective cultivation time, not elapsed offline time, to preserve the intended spans.
+const DAILY_EFFECTIVE_CHU_THIEN_SECONDS = DEFAULT_MAX_OFFLINE_SECONDS * OFFLINE_CHU_THIEN_RATE
 const REALM_OFFLINE_DAYS: Readonly<Record<(typeof LIVE_REALM_IDS)[number], number>> = {
   postnatal: 3,
   innate: 7,
@@ -16,12 +17,12 @@ const REALM_OFFLINE_DAYS: Readonly<Record<(typeof LIVE_REALM_IDS)[number], numbe
 }
 
 export const REALM_INSIGHT_SPAN: Readonly<Record<RealmId, number>> = {
-  postnatal: REALM_OFFLINE_DAYS.postnatal * DEFAULT_MAX_OFFLINE_SECONDS,
-  innate: REALM_OFFLINE_DAYS.innate * DEFAULT_MAX_OFFLINE_SECONDS,
-  grandmaster: REALM_OFFLINE_DAYS.grandmaster * DEFAULT_MAX_OFFLINE_SECONDS,
-  great_grandmaster: REALM_OFFLINE_DAYS.great_grandmaster * DEFAULT_MAX_OFFLINE_SECONDS,
-  martial_sovereign: 1_000 * DEFAULT_MAX_OFFLINE_SECONDS,
-  martial_monarch: 3_000 * DEFAULT_MAX_OFFLINE_SECONDS,
+  postnatal: REALM_OFFLINE_DAYS.postnatal * DAILY_EFFECTIVE_CHU_THIEN_SECONDS,
+  innate: REALM_OFFLINE_DAYS.innate * DAILY_EFFECTIVE_CHU_THIEN_SECONDS,
+  grandmaster: REALM_OFFLINE_DAYS.grandmaster * DAILY_EFFECTIVE_CHU_THIEN_SECONDS,
+  great_grandmaster: REALM_OFFLINE_DAYS.great_grandmaster * DAILY_EFFECTIVE_CHU_THIEN_SECONDS,
+  martial_sovereign: 1_000 * DAILY_EFFECTIVE_CHU_THIEN_SECONDS,
+  martial_monarch: 3_000 * DAILY_EFFECTIVE_CHU_THIEN_SECONDS,
 }
 
 const REALM_START_TOTAL_INSIGHT: Readonly<Record<RealmId, number>> = (() => {

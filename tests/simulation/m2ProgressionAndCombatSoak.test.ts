@@ -150,7 +150,7 @@ describe('simulation: 120s @ 60Hz deterministic M2 progression, equipment overha
       statRequirement: {
         met: false,
         statKey: 'genGu',
-        requiredValue: 75,
+        requiredValue: 60,
       },
     })
     expect(
