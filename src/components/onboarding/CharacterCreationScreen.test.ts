@@ -95,6 +95,8 @@ describe('CharacterCreationScreen', () => {
 
     // 6 Xuat Than Origins rendered with seal-only fixed Luc Can chips and starter kit details.
     expect(mounted.host.querySelectorAll('[data-testid^="btn-origin-"]').length).toBe(6)
+    expect(mounted.host.textContent).toContain(viLocale.onboarding.creation.poolKey)
+    expect(mounted.host.textContent).toContain(viLocale.onboarding.creation.fixedLucCanLabel)
     const initialSealChips = mounted.host.querySelectorAll('[data-testid^="origin-luccan-"]')
     expect(initialSealChips.length).toBe(3)
     for (const chip of initialSealChips) {

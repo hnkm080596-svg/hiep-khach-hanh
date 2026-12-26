@@ -475,6 +475,7 @@ watchSystemNotification(
 
         <div v-else-if="spotId === 'drill_dien_vo'" class="station-section">
           <h3 class="station-sec-title">{{ t('homestead.station.weaponDrillTitle') }}</h3>
+          <p class="drill-tip">{{ t('hud.lesson.practice') }}</p>
           <div class="station-list">
             <div v-for="w in weaponMasteryStates" :key="w.key" class="station-row station-row--weapon">
               <span class="station-weapon-label" :data-testid="`station-weapon-progress-${w.key}`">

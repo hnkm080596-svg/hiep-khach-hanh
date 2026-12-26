@@ -662,7 +662,7 @@ describe('WorldCombatRuntime 2.5D simulation', () => {
     }
     const paid = settlement.settleEnemyDefeat({ enemy: paidActor, killerId: 'player', baseExpReward: 90, playerRealmId: 'grandmaster', remainingAliveInSpawn: 0, worldSlice, nowMs: 2000, spendStamina })
     expect(stamina).toBe(0)
-    expect(paid).toMatchObject({ rewarded: true, combatExpGained: 45, silverReward: 24 })
+    expect(paid).toMatchObject({ rewarded: true, staminaSpent: 15, combatExpGained: 45, silverReward: 24 })
     expect(settlement.settleEnemyDefeat({ enemy: paidActor, killerId: 'player', baseExpReward: 90, remainingAliveInSpawn: 0, worldSlice, nowMs: 2000, spendStamina }).settled).toBe(false)
     const exhaustedActor = {
       ...paidActor,
@@ -673,7 +673,7 @@ describe('WorldCombatRuntime 2.5D simulation', () => {
       }),
       spawnSpec: { ...paidActor.spawnSpec, spawnId: 'exhausted_spawn' },
     } as WorldEnemyActor
-    expect(settlement.settleEnemyDefeat({ enemy: exhaustedActor, killerId: 'player', baseExpReward: 90, remainingAliveInSpawn: 0, worldSlice, nowMs: 2000, spendStamina })).toMatchObject({ settled: true, rewarded: false, combatExpGained: 0, silverReward: 0 })
+    expect(settlement.settleEnemyDefeat({ enemy: exhaustedActor, killerId: 'player', baseExpReward: 90, remainingAliveInSpawn: 0, worldSlice, nowMs: 2000, spendStamina })).toMatchObject({ settled: true, rewarded: false, staminaSpent: 0, combatExpGained: 0, silverReward: 0 })
   })
 
   it('reuses cached ResolvedCombatStats and lastLiveAssembledStats across 60Hz ticks when liveV3Mods signatures match', () => {

@@ -672,6 +672,9 @@ export class WorldCombatHitResolver {
     this.ports.activityBridge?.getCallbacks()?.onWorldEnemyDefeated?.({ target, killerId, nowMs })
     this.ports.pushTelemetry({
       type: 'actor_defeated', timestampMs: nowMs, actorId: target.id, killerId, templateId: target.spawnSpec.templateId,
+      ...(worldSlice.enemyKillsTotal === 1 ? { firstVictory: {
+        nameKey: target.spawnSpec.nameKey, staminaSpent: res.staminaSpent ?? 0, exhausted: res.rewardReason === 'insufficient_stamina',
+      } } : {}),
       isBoss: target.spawnSpec.tier === 'boss', isElite: target.spawnSpec.tier === 'elite', combatExpGained: res.combatExpGained,
     })
     this.emitEnemyDefeatSfxAndVfx(target, nowMs)

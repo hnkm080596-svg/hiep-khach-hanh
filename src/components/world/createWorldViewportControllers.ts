@@ -1,6 +1,7 @@
 // Composes M2, M3, M4, and M5 presentation controllers for WorldViewport.vue
 // while keeping viewport shell size and cognitive complexity well below limits.
 
+import { useUiNotificationStore } from '@/stores/uiNotificationStore'
 import { IN_COMBAT_LOCK_REASON } from '@/core/combat/CombatActionGuard'
 import type { CombatCommand } from '@/core/contracts/combat'
 import type { V3KernelAction } from '@/core/contracts/v3Actions'
@@ -404,6 +405,19 @@ export function createWorldViewportControllers(deps: {
     }
   }
 
+  function reportFirstVictory(coord: SessionCoordinator): void {
+    for (const ev of coord.consumeTelemetryEvents?.() ?? []) {
+      if (ev.type !== 'actor_defeated' || !ev.firstVictory || ev.killerId !== 'player') continue
+      deps.hudStore.syncWorldTelemetry(coord.getDetachedSlices().world)
+      const { nameKey, staminaSpent, exhausted } = ev.firstVictory
+      useUiNotificationStore().pushToast({
+        key: exhausted ? 'hud.lesson.exhausted' : 'hud.lesson.victory',
+        params: { name: deps.translate?.(nameKey) ?? nameKey, cost: staminaSpent, exp: ev.combatExpGained },
+        tone: exhausted ? 'warning' : 'success', durationMs: 8500,
+      })
+    }
+  }
+
   function syncDrawersOnTick(
     realmChanged: boolean,
     zoneChanged: boolean,
@@ -415,6 +429,7 @@ export function createWorldViewportControllers(deps: {
     if (restChanged) homestead.syncV3Projection()
     kyNgo.syncCombatTrialSettlement()
     const coord = deps.getCoordinator()
+    if (coord) reportFirstVictory(coord)
     if (
       coord &&
       (deps.hudStore.activeEscortConvoy?.status === 'in_progress' ||

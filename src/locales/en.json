@@ -868,7 +868,7 @@
     "sealsLabel": "Five-Nature Seals",
     "restToggle": "Rest [Z]",
     "chuThienToggleBtn": "Toggle Chu Thien Meditation (Safe Zone)",
-    "autoCombat": "Auto",
+    "autoCombat": "Auto-hunt",
     "mountToggle": "Mount Toggle [H]",
     "saveNow": "Save",
     "quickbar": {
@@ -1107,6 +1107,19 @@
         "giang_son_huu_mong": "Giang Son Huu Mong"
       },
       "perituneCredit": "Orchestral BGM: PeriTune (Sei Mutsuki) · CC BY 4.0"
+    },
+    "lesson": {
+      "auto": "Auto-strike in range. [1] to stop.",
+      "manual": "Hold left click on a foe to attack. [1] for auto-strike.",
+      "keys": "Hold [U] to attack. [1] for auto-strike.",
+      "huntOn": "[G] stops pursuit.",
+      "huntOff": "[G] seeks enemies.",
+      "range": "Keep your distance. Watch cooldown and MP.",
+      "move": "Move out of the marked area!",
+      "agile": "No movement art? Use movement keys, then learn and equip a manual under Martial Arts.",
+      "practice": "Drills train weapons with Focus. Try the wooden dummy in Thach Khe. Watch cooldowns, keep your distance and step out of marked attacks.",
+      "victory": "Defeated {name} · Martial XP +{exp} · Reward cost {cost} Stamina. Check your first victory in J.",
+      "exhausted": "Defeated {name} · Not enough Stamina for loot. The win still counts in J."
     }
   },
   "offline": {
@@ -3866,7 +3879,31 @@
         "npc_vo_dang_truong_mon": "Two blades drawn. Where could you stand so both can still retreat?",
         "npc_vo_dang_truong_tam_phong": "See the bamboo straighten when the wind drops? Let your wrist soften.",
         "npc_vo_dang_du_lien_chau": "The feet move before the sword. Look lower.",
-        "npc_vo_dang_truong_tung_khe": "There are two paths up. Hear both sides before you choose."
+        "npc_vo_dang_truong_tung_khe": "There are two paths up. Hear both sides before you choose.",
+        "npc_vo_su": "You grip that sword like a hoe. Find your footing and look ahead before you strike.",
+        "npc_duoc_su": "Wash your hands before touching the herbs. Let dew dry off the leaves before they go in the cauldron.",
+        "npc_thien_co": "The southern gate leads down to the landing. Watch the road, not your sword.",
+        "npc_tieu_nhi": "Sit wherever you like, traveller. Let me pour you some tea.",
+        "npc_gia_hung_breakthrough_gate": "Many enter the ring; few stay standing to the end. Do you feel steady enough?",
+        "npc_lac_duong_magistrate": "Do not draw steel over trifles in the streets. If you have news of the bandits, speak.",
+        "npc_lac_duong_master_wood": "Fine grain on this piece. A heavy chisel will split it. Tell me what you need before I set it on the bench.",
+        "npc_lac_duong_master_water": "Bitter medicine must suit the ailment. Here to learn brewing or look for herbs?",
+        "npc_lac_duong_master_fire": "The jars are rinsed. If you want to brew wine, start with the ingredients.",
+        "npc_hac_thuy_magistrate": "The pass is lonely. Carry provisions for the road. I do not want anyone else going missing.",
+        "npc_hac_thuy_apothecary": "Dry wind leaves dust even on herbs. Let me see what you have brought.",
+        "npc_hac_thuy_tavern": "Step inside, out of the wind. There is a batch brewing in the back.",
+        "npc_hac_thuy_innkeeper": "Where have you come from? The pass is hard going; rest your feet."
+      },
+      "rumorsVoices": {
+        "npc_truong_thon": "Bandits lurk outside the village. Still new to your sword? Practise on the wooden dummy first.",
+        "npc_vo_su": "A wooden dummy never tires, but people do. Train within your limits before leaving the village.",
+        "npc_duoc_su": "Boats sail from Van Te Island to Thuy Van. If you want to try a trade, check the water route.",
+        "npc_thien_co": "There are relay stations along the roads. Visit them yourself once and the route is easier next time.",
+        "npc_tieu_nhi": "Merchants from Thuy Van often ask about the Truong Dinh road. Be careful of bandits.",
+        "npc_gia_hung_breakthrough_gate": "From Thuy Van the roads lead to Thach Khe and the highway. Choose ground suited to your training.",
+        "npc_lac_duong_magistrate": "The road back to Thuy Van passes Truong Dinh. Travel with company in the mountains.",
+        "npc_hac_thuy_magistrate": "That winding That Ban road is treacherous. Check the world map before taking an unfamiliar path.",
+        "npc_hac_thuy_innkeeper": "Travellers from That Ban stop here often. Check your pack if you have a long road ahead."
       },
       "marketRoad": "The pass has guards. Which way my goods come is my business.",
       "stall": "Local · Welcome!",
@@ -3874,6 +3911,7 @@
       "dusk": "Nearly dark. Time to go.",
       "rain": "Rain! Cover the goods!",
       "notes": {
+        "npc_duoc_su_fallback_root": "Herb gathering and brewing use Activity; Stamina is for combat rewards.",
         "merchant_routes": "Goods cost silver. Check the counter for prices.",
         "escort_rules_lore": "A deposit is required. Escort consumes Activity on completion and disables relay travel en route.",
         "relay_network_lore": "Visiting a relay unlocks it permanently. The island ferry connects to Thuy Van.",
@@ -7211,9 +7249,9 @@
     "creation": {
       "eyebrow": "FORGE YOUR LEGEND",
       "backBtn": "‹ Back",
-      "title": "Character Creation",
+      "title": "Create Character",
       "subtitle": "Choose your origin and martial name to enter the Jianghu",
-      "nameLabel": "Wanderer Name",
+      "nameLabel": "Name",
       "namePlaceholder": "Enter name (1-24 characters)",
       "editNameHint": "Inscribe",
       "sealGlyph": "Seal",
@@ -7273,9 +7311,10 @@
       "starterHeartMethodLabel": "Heart Method",
       "starterBasicSkillLabel": "Basic Art",
       "starterWeaponLabel": "Weapon",
-      "fixedLucCanLabel": "Starting Six Roots",
+      "fixedLucCanLabel": "Six base attributes",
       "originPassiveLabel": "Origin Passive",
-      "wuXingTradeoffWarning": "Irreversible Mind Path: Once raised, Comprehension cannot be lowered. High Comprehension (>= 80) unlocks dual-comprehension insights, while keeping low Comprehension (< 50) resonates with ancient instinctual scripts."
+      "wuXingTradeoffWarning": "Irreversible Mind Path: Once raised, Comprehension cannot be lowered. High Comprehension (>= 80) unlocks dual-comprehension insights, while keeping low Comprehension (< 50) resonates with ancient instinctual scripts.",
+      "poolKey": "Activity for trades and gathering · Focus for training · Stamina for combat rewards"
     }
   },
   "authOpening": {
@@ -9345,7 +9384,7 @@
       "PROLOGUE_02": {
         "name": "First Hand at the Homestead",
         "desc": "Try an island activity. Sword practice counts too.",
-        "hint": "Complete a drill, plant herbs or try the zither or chessboard.",
+        "hint": "Start a drill, plant herbs or try the zither or chessboard.",
         "guideLabel": "Cloudrest Homestead"
       },
       "PROLOGUE_03": {

@@ -136,6 +136,7 @@ function handleConfirm(): void {
           <span class="trial-eyebrow">{{ t('onboarding.creation.eyebrow') }}</span>
           <h1 class="trial-main-title">{{ t('onboarding.creation.title') }}</h1>
         </div>
+        <p class="pool-key">{{ t('onboarding.creation.poolKey') }}</p>
         <img class="trial-heading-cloud" :src="cloudUrl" alt="" aria-hidden="true" />
       </header>
 
@@ -224,7 +225,8 @@ function handleConfirm(): void {
 .trial-heading::after { content: '\25C7'; position: absolute; bottom: -9px; left: 50%; color: #a98135; font-size: 16px; line-height: 16px; background: #f5e8cd; padding: 0 7px; }
 .trial-heading-copy { display: flex; flex-direction: column; justify-content: center; gap: 1px; z-index: 1; }
 .trial-eyebrow { font-size: 10px; font-weight: 700; letter-spacing: 0.22em; color: #8c6427; text-transform: uppercase; }
-.trial-main-title { margin: 0; font: 400 44px/1.32 var(--pc-font-title); padding-block: 2px; color: #2b2012; letter-spacing: -0.02em; }
+.trial-main-title { margin: 0; font: 400 39px/1.25 var(--pc-font-title); padding-block: 2px; color: #2b2012; letter-spacing: -0.02em; }
+.pool-key { margin:0 0 0 58px; color:#4d3823; font-size:17px; max-width:680px; line-height:1.45; z-index:1 }
 .trial-heading-cloud { position: absolute; right: 12px; top: -6px; width: 255px; height: 86px; object-fit: contain; opacity: 0.44; pointer-events: none; }
 .original-panel-board { position: absolute; top: 109px; right: 42px; width: 704px; height: 640px; padding: 34px 44px 46px; color: #f3e4c3; background: var(--trial-panel) center / contain no-repeat; display: flex; flex-direction: column; gap: 10px; z-index: 6; }
 .creation-help-btn { position: absolute; top: 14px; right: 16px; z-index: 12; }

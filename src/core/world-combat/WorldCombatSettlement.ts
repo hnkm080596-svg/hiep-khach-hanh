@@ -29,6 +29,7 @@ export interface WorldKillSettlementOutcome {
   readonly packCleared: boolean
   readonly combatExpGained: number
   readonly silverReward: number
+  readonly staminaSpent?: number
   readonly rewarded?: boolean
   readonly rewardReason?: 'insufficient_stamina' | 'claim_offer'
 }
@@ -104,6 +105,7 @@ export class WorldCombatSettlement {
       packCleared,
       combatExpGained,
       silverReward,
+      staminaSpent: input.spendStamina && rewarded ? cost : 0,
       rewarded,
       ...(!rewarded ? { rewardReason: cost === 0 ? 'claim_offer' : 'insufficient_stamina' } : {}),
     }

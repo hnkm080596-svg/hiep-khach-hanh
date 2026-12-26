@@ -670,6 +670,8 @@ describe('SessionCoordinator lifecycle, restore order, and 60Hz/1Hz orchestratio
 
     killOneSonTac()
     const afterFirst = session.getDetachedSlices()
+    const wins = () => session.consumeTelemetryEvents().filter(e => e.type === 'actor_defeated' && e.firstVictory)
+    expect(wins()).toMatchObject([{ firstVictory: { nameKey: 'enemies.son_tac_bc003.name', staminaSpent: 6, exhausted: false } }])
     // Base Son Tac reward (18) scaled by starting Fu Yuan (10 => +5% fortuneYieldBonusRate => 19 silver).
     expect(afterFirst.equipment!.silver).toBe(19)
     expect(afterFirst.professionEconomy!.silverLedger.dailyGeneralEarned).toBe(19)
@@ -682,6 +684,7 @@ describe('SessionCoordinator lifecycle, restore order, and 60Hz/1Hz orchestratio
     session.restoreAndSettle({ version: 3, savedAtMs: wallMs + 1000, slices: nearCap }, wallMs + 1000)
 
     killOneSonTac()
+    expect(wins()).toHaveLength(0)
     const afterCap = session.getDetachedSlices()
     expect(afterCap.equipment!.silver).toBe(550)
     expect(afterCap.professionEconomy!.silverLedger.dailyGeneralEarned).toBe(550)

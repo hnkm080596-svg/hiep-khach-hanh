@@ -490,6 +490,9 @@ describe('Wave 3 Domain Drawer Panels & V3 Contracts', () => {
       v3Contracts,
     })
     expect(jh.host.querySelector('.wx-tab-btn')).not.toBeNull()
+    expect(jh.host.querySelector('[data-testid="prologue-guide-panel"]')).not.toBeNull()
+    jh.host.querySelector<HTMLButtonElement>('[data-testid="m5-tab-quests"]')!.click()
+    await nextTick()
     expect(jh.host.querySelector('[data-testid="quest-reward-slots"]')).not.toBeNull()
     expect(jh.host.textContent ?? '').not.toContain('|')
     expect(jh.host.querySelector('[data-testid="btn-server-encounter-guide"]')).toBeNull()

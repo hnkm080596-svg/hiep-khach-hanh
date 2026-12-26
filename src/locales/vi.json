@@ -868,7 +868,7 @@
     "sealsLabel": "Ngũ Tính Ấn",
     "restToggle": "Điều Tức [Z]",
     "chuThienToggleBtn": "Tọa Thiền Chu Thiên (An Toàn)",
-    "autoCombat": "Tự Chiến",
+    "autoCombat": "Tự đi săn",
     "mountToggle": "Lên Xuống Ngựa [H]",
     "saveNow": "Lưu Tiến Độ",
     "quickbar": {
@@ -1107,6 +1107,19 @@
         "giang_son_huu_mong": "Giang Sơn Hữu Mộng"
       },
       "perituneCredit": "Nhạc cổ phong: PeriTune (Sei Mutsuki) · CC BY 4.0"
+    },
+    "lesson": {
+      "auto": "Tự đánh khi có địch trong tầm. [1] tắt.",
+      "manual": "Giữ chuột trái trên địch để đánh. [1] bật tự đánh.",
+      "keys": "Giữ [U] để đánh. [1] bật tự đánh.",
+      "huntOn": "[G] dừng tự đi săn.",
+      "huntOff": "[G] tự đi tìm địch.",
+      "range": "Giữ cự ly, đợi hồi chiêu và để ý nội lực.",
+      "move": "Tránh vùng báo chiêu bằng phím di chuyển!",
+      "agile": "Chưa có Thân Pháp? Dùng phím di chuyển, rồi học và trang bị bí kíp ở Võ Học.",
+      "practice": "Diễn Võ luyện binh khí bằng Tinh Lực. Muốn thử đòn, tìm Mộc Nhân ở Thạch Khê. Chờ hồi chiêu, giữ cự ly và bước ra khỏi vùng báo đòn.",
+      "victory": "Hạ {name} · Võ Học +{exp} · Tốn {cost} Thể Lực nhận thưởng. Mở J xem Sơ Chiến Lục Lâm.",
+      "exhausted": "Hạ {name} · Thiếu Thể Lực nên không nhận chiến lợi phẩm. Chiến thắng vẫn được tính trong J."
     }
   },
   "offline": {
@@ -3866,7 +3879,31 @@
         "npc_vo_dang_truong_mon": "Hai người cùng rút kiếm. Con đứng đâu để cả hai còn đường lui?",
         "npc_vo_dang_truong_tam_phong": "Nhìn ngọn trúc kia. Gió thôi rồi nó mới thẳng. Thử buông sức ở cổ tay xem.",
         "npc_vo_dang_du_lien_chau": "Đối thủ đổi chân trước khi đổi kiếm. Nhìn xuống một chút.",
-        "npc_vo_dang_truong_tung_khe": "Đường núi có hai ngả. Nghe cả hai bên kể rồi quyết cũng chưa muộn."
+        "npc_vo_dang_truong_tung_khe": "Đường núi có hai ngả. Nghe cả hai bên kể rồi quyết cũng chưa muộn.",
+        "npc_vo_su": "Ngươi cầm kiếm như cầm cuốc vậy. Thử đứng vững, nhìn thẳng, rồi hẵng ra tay.",
+        "npc_duoc_su": "Rửa tay trước khi đụng vào thuốc. Lá còn đẫm sương thì phơi ra, chớ bỏ cả vào lò.",
+        "npc_thien_co": "Từ cửa nam xuống bến không xa. Cứ nhìn đường, đừng mải nhìn kiếm.",
+        "npc_tieu_nhi": "Khách quan ngồi đâu cũng được, để ta rót chén trà.",
+        "npc_gia_hung_breakthrough_gate": "Người lên đài nhiều, người đứng vững tới cuối chẳng bao nhiêu. Đã thấy mình đủ vững chưa?",
+        "npc_lac_duong_magistrate": "Chớ vì chuyện nhỏ mà rút kiếm giữa phố. Có tin về sơn tặc thì nói ta nghe.",
+        "npc_lac_duong_master_wood": "Thớ gỗ này mảnh, đục mạnh là vỡ. Muốn làm gì thì nói trước khi ta đặt lên bàn.",
+        "npc_lac_duong_master_water": "Thuốc đắng nhưng phải đúng bệnh. Đến nghe cách luyện đan hay tìm dược liệu?",
+        "npc_lac_duong_master_fire": "Bình mới tráng xong. Muốn học nấu rượu thì bắt đầu từ nguyên liệu.",
+        "npc_hac_thuy_magistrate": "Đường ải vắng, đi xa phải lo lương thực. Ta chẳng muốn thấy thêm người mất tích.",
+        "npc_hac_thuy_apothecary": "Gió ở đây khô, bụi bám vào cả lá thuốc. Đưa dược liệu cho ta xem.",
+        "npc_hac_thuy_tavern": "Vào cửa tránh gió rồi hãy nói chuyện. Có bình rượu đang nấu bên trong.",
+        "npc_hac_thuy_innkeeper": "Khách quan từ đâu tới? Đường ải khó đi, cứ nghỉ chân trước đã."
+      },
+      "rumorsVoices": {
+        "npc_truong_thon": "Sơn tặc hay quanh quẩn ngoài thôn. Nếu mới vận kiếm chưa quen, tập với Mộc Nhân trước.",
+        "npc_vo_su": "Mộc Nhân không biết mệt, nhưng người thì có. Tập vừa sức rồi mới ra ngoài thôn.",
+        "npc_duoc_su": "Thủy Vân Trấn có thuyền từ Vân Tê Đảo tới. Khi muốn làm thử nghề, qua bến xem đường thủy.",
+        "npc_thien_co": "Dọc quan đạo có dịch trạm. Tìm tới nơi một lần, đường về sau sẽ dễ nhớ.",
+        "npc_tieu_nhi": "Người buôn đi từ Thủy Vân Trấn thường hỏi đường qua Trường Đình Quan Đạo. Coi chừng sơn tặc.",
+        "npc_gia_hung_breakthrough_gate": "Từ Thủy Vân Trấn đi đường bộ sẽ đến Thạch Khê và quan đạo. Chọn nơi hợp căn cơ mình.",
+        "npc_lac_duong_magistrate": "Đường về Thủy Vân Trấn đi qua Trường Đình. Ai qua sơn lộ nhớ đi cùng bạn đường.",
+        "npc_hac_thuy_magistrate": "Thất Bàn Sơn Đạo quanh co. Ra ải nhớ xem Sơn Hà Đồ, chớ vội rẽ lối lạ.",
+        "npc_hac_thuy_innkeeper": "Khách qua Thất Bàn Sơn Đạo hay ghé nghỉ. Nếu còn đường xa thì kiểm tra đồ mang theo."
       },
       "marketRoad": "Đường qua ải có người canh. Còn hàng của ta đi lối nào, khách khỏi cần biết.",
       "stall": "Dân trấn · Chào khách!",
@@ -3874,6 +3911,7 @@
       "dusk": "Sắp tối rồi, về thôi.",
       "rain": "Mưa rồi, che hàng lại!",
       "notes": {
+        "npc_duoc_su_fallback_root": "Nghề hái thuốc và luyện đan dùng Hoạt Lực; Thể Lực dành cho thưởng chiến đấu.",
         "merchant_routes": "Mua bán bằng Bạc. Xem giá tại quầy trước khi mua.",
         "escort_rules_lore": "Áp tiêu cần đặt cọc, tốn Hoạt Lực khi hoàn thành. Không dùng được trạm dịch khi đang hộ tống.",
         "relay_network_lore": "Ghé trạm một lần để mở tuyến vĩnh viễn. Đò nối Vân Tê Đảo với Thủy Vân Trấn.",
@@ -7211,9 +7249,9 @@
     "creation": {
       "eyebrow": "NHẬP THẾ GIANG HỒ",
       "backBtn": "‹ Quay Lại",
-      "title": "Sáng Tạo Hiệp Khách",
+      "title": "Tạo Nhân Vật",
       "subtitle": "Chọn xuất thân và nhập hiệp danh để bước vào giang hồ",
-      "nameLabel": "Hiệp Danh",
+      "nameLabel": "Tên",
       "namePlaceholder": "Nhập danh hiệu (1-24 ký tự)",
       "editNameHint": "Khắc danh",
       "sealGlyph": "Ấn",
@@ -7273,9 +7311,10 @@
       "starterHeartMethodLabel": "Tâm Pháp",
       "starterBasicSkillLabel": "Chiêu Thức",
       "starterWeaponLabel": "Binh Khí",
-      "fixedLucCanLabel": "Lục Căn Khởi Đầu",
+      "fixedLucCanLabel": "Lục Căn · Sáu chỉ số gốc",
       "originPassiveLabel": "Thiên Phú Xuất Thân",
-      "wuXingTradeoffWarning": "Cảnh Giới Tâm Trí (Không Thể Hoàn Tác): Ngộ Tính tăng lên sẽ không thể hạ lại. Ngộ Tính cao (>= 80) mở khóa Lưỡng Ngộ khi lĩnh hội bí điển; giữ Ngộ Tính thấp (< 50) lại cảm ứng được cổ kinh bản năng thượng cổ."
+      "wuXingTradeoffWarning": "Cảnh Giới Tâm Trí (Không Thể Hoàn Tác): Ngộ Tính tăng lên sẽ không thể hạ lại. Ngộ Tính cao (>= 80) mở khóa Lưỡng Ngộ khi lĩnh hội bí điển; giữ Ngộ Tính thấp (< 50) lại cảm ứng được cổ kinh bản năng thượng cổ.",
+      "poolKey": "Hoạt Lực dùng làm nghề và khai thác · Tinh Lực để rèn luyện · Thể Lực để nhận thưởng chiến đấu"
     }
   },
   "authOpening": {
@@ -9345,7 +9384,7 @@
       "PROLOGUE_02": {
         "name": "Thử Tay Gia Viên",
         "desc": "Thử một việc trên đảo. Một buổi Diễn Võ cũng được tính.",
-        "hint": "Hoàn thành Diễn Võ, trồng dược thảo hoặc thử Cầm Đài, Kỳ Bàn.",
+        "hint": "Bắt đầu Diễn Võ, trồng dược thảo hoặc thử Cầm Đài, Kỳ Bàn.",
         "guideLabel": "Gia Viên Vân Tê Đảo"
       },
       "PROLOGUE_03": {

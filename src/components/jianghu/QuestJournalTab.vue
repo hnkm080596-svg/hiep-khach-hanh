@@ -52,7 +52,10 @@ function tr(key: string, fallback: string, params?: Record<string, string | numb
 const activeTierFilter = ref<QuestFilterTab>(initialFilter())
 function initialFilter(): QuestFilterTab {
   const rows = props.m5Snapshot.availableQuests.filter(isVisibleInJournal)
-  const active = rows.find(q => findActiveQuest(q.questId))
+  const active = rows.find(q => {
+    const progress = findActiveQuest(q.questId)
+    return progress && (progress.readyToClaim || progress.progressCount > 0)
+  })
   if (active?.tier === 'recurring_weekly') return 'recurring_weekly'
   if (active?.tier === 'recurring_daily') return 'recurring_daily'
   return rows.some(isRandomEncounterTier) ? 'random' : 'recurring_daily'
@@ -135,7 +138,11 @@ watch(
       return
     }
     if (!selectedQuestId.value || !list.some((q) => q.questId === selectedQuestId.value)) {
-      selectedQuestId.value = list[0]!.questId
+      const ongoing = list.find(q => {
+        const progress = findActiveQuest(q.questId)
+        return progress && (progress.readyToClaim || progress.progressCount > 0)
+      })
+      selectedQuestId.value = (ongoing ?? list[0]!).questId
     }
   },
   { immediate: true },

@@ -4,6 +4,7 @@
 // and a cleanly locked Tu Y Phuc + Gacha tab (v3.2 #6 + A5 + #8).
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { STARTER_ZONE_SPAWNS } from '@/data/enemies/wave1Mobs'
 import { DU_TIEN_DAO_BOAT_DOCK_POSITION, DU_TIEN_DAO_ZONE_DEF, DU_TIEN_DAO_ZONE_ID } from '@/data/maps/duTienDaoZoneManifest'
 import SlotView from '@/components/common/SlotView.vue'
 import WuxiaCard from '@/components/common/WuxiaCard.vue'
@@ -120,6 +121,10 @@ function followStep(): void {
   }
   if (step.stepId === 'PROLOGUE_03' && props.currentZoneId === DU_TIEN_DAO_ZONE_ID) {
     return emit('guideToWorldTarget', DU_TIEN_DAO_ZONE_ID, DU_TIEN_DAO_BOAT_DOCK_POSITION)
+  }
+  if (step.stepId === 'PROLOGUE_04') {
+    const foe = STARTER_ZONE_SPAWNS.find(s => s.spawnId === 'spawn_thanh_phong_son_tac_west')
+    if (foe) return emit('guideToWorldTarget', foe.zoneId, foe.position)
   }
   if (step.guideZoneId) emit('guideZone', step.guideZoneId)
 }

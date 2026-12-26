@@ -221,6 +221,16 @@ describe('PrologueGuideSystem ("So Nhap Giang Ho", 6 Non-Blocking Milestones)', 
     expect(legacyThreeStarterNodes.newlyLearnedXinfaNodeCount).toBe(0)
   })
 
+  it('counts an active sword drill before it finishes, but never the unopened station alone', () => {
+    for (const started of [false, true]) {
+      const signals = extractPrologueSignalsFromUiState({
+        currentZoneId: 'tieu_vien_gia_vien', activeSectId: null,
+        v3Contracts: { hudHeaderAndPools: { combatExp: 0 }, sixArtsHomestead: { activeIslandActivity: started ? { spotId: 'drill_dien_vo' } : null } } as unknown as Parameters<typeof extractPrologueSignalsFromUiState>[0]['v3Contracts'],
+      })
+      expect(evaluatePrologueMilestones(signals).steps[1]?.status).toBe(started ? 'ready' : 'active')
+    }
+  })
+
   it('recognizes all Du Tien Dao island crafts and activities (fishing, mining, brewing, alchemy, forging) for PROLOGUE_02', () => {
     const withFishingOrDone = extractPrologueSignalsFromUiState({
       currentZoneId: 'tieu_vien_gia_vien',

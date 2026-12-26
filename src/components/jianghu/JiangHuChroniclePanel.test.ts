@@ -34,6 +34,27 @@ function mountChronicle(component: Component, propsObj: Record<string, unknown>)
 }
 
 describe('JiangHuChroniclePanel ("So Nhap Giang Ho" 6-Step Non-Blocking Prologue UI)', () => {
+  it('guides a returning character to the real bandit and leaves the chapter after all six receipts', async () => {
+    const coord = new SessionCoordinator({ storage: { loadRaw: () => null, saveRaw: () => {} } })
+    coord.bootOrRestore()
+    const m5Snapshot = coord.getM5Snapshot()
+    const receipts = m5Snapshot.wuxiaContent.questReceipts
+    for (let i = 1; i <= 3; i++) receipts['PROLOGUE_0' + i] = { claimedAtMs: 10 }
+    const guide = vi.fn()
+    const props = { m5Snapshot, currentZoneId: 'town_gia_hung', playerRealmId: 'postnatal',
+      playerSectId: null, nowMs: 20, onGuideToWorldTarget: guide }
+    const first = mountChronicle(JiangHuChroniclePanel, props)
+    first.host.querySelector<HTMLButtonElement>('[data-testid="prologue-next"]')!.click()
+    expect(guide).toHaveBeenCalledWith('zone_starter_courtyard', { x: 3294, y: 1275 })
+    first.unmount()
+    for (let i = 4; i <= 6; i++) receipts['PROLOGUE_0' + i] = { claimedAtMs: 15 }
+    const done = mountChronicle(JiangHuChroniclePanel, props)
+    await nextTick()
+    expect(done.host.querySelector('[data-testid="prologue-guide-panel"]')).toBeNull()
+    expect(done.host.querySelector('[data-testid="daily-nhan-du-board"]')).not.toBeNull()
+    done.unmount()
+  })
+
   it('renders summary card on quests tab, all 6 prologue milestones, Guiding Wind [F] buttons, and starter reward claims with zero intlify warnings', async () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const wallMs = 1_750_000_000_000

@@ -93,5 +93,5 @@ onBeforeUnmount(() => {
 .plaque-bg { width: 100%; height: 100%; object-fit: cover; display: block; }
 .plaque-svg-frame { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
 .hero-aura-glow { position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%); width: 290px; height: 360px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 224, 146, 0.58) 0%, rgba(232, 178, 76, 0.16) 56%, transparent 74%); pointer-events: none; z-index: 2; }
-.hero-popout { position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%); width: 384px; height: 384px; pointer-events: none; z-index: 7; image-rendering: pixelated; }
+.hero-popout { position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%); width: 288px; height: 288px; pointer-events: none; z-index: 7; image-rendering: pixelated; }
 </style>

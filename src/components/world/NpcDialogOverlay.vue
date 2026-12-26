@@ -199,6 +199,8 @@ const fullDialogText = computed(() => {
   if (overrideText.value !== null) return overrideText.value
   const key = 'npc.dialogue.voices.' + props.dialog.npcId
   if (activeNodeId.value === profile.value.entryNodeId && te(key)) return t(key)
+  const rumorKey = 'npc.dialogue.rumorsVoices.' + props.dialog.npcId
+  if ((activeNodeId.value === 'fallback_rumors' || activeNodeId.value === 'truong_thon_lore') && te(rumorKey)) return t(rumorKey)
   if (props.dialog.npcId === 'npc_hac_thuy_black_market_merchant' && activeNodeId.value === 'merchant_routes') return t('npc.dialogue.marketRoad')
   const nodeKey = resolvedNode.value.node.textKey
   return tr(nodeKey, tr(props.dialog.dialogKey, nodeKey))
@@ -247,8 +249,11 @@ function formatUnmetReason(reason: NpcConditionUnmetReason): string {
 }
 
 const serviceNote = computed(() => {
+  if (props.dialog.blockedReason || overrideText.value) return ''
+  const localKey = 'npc.dialogue.notes.' + props.dialog.npcId + '_' + activeNodeId.value
+  if (te(localKey)) return t(localKey)
   const key = 'npc.dialogue.notes.' + activeNodeId.value
-  return !props.dialog.blockedReason && !overrideText.value && te(key) ? t(key) : ''
+  return te(key) ? t(key) : ''
 })
 
 function choiceHint(choice: NpcDialogueChoice): string {

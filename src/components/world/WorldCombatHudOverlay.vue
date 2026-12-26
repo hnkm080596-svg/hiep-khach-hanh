@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Integrated Huyen Kim V3 HUD overlay:
 // Top-Left 3-line Player Status + Buffs, Top-Center Boss/Target frame, Bottom-Center symmetrical dock ([Utility] [Diamonds] [QuickRack]).
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { getActivePinia } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { useStageDensity } from '@/composables/gameUiFrame'
@@ -202,11 +202,24 @@ const interactPromptText = computed(() => {
   return `[E] ${targetName}`
 })
 
+const lessonDismissed = ref(false)
+const learning = computed(() => hudStore?.currentZoneId === 'zone_starter_courtyard'
+  && hudStore.enemyKillsTotal === 0 && !lessonDismissed.value && props.alive && !hudStore.activeM2Drawer)
+const agileReady = computed(() => props.skillSlots.some(slot => slot.slotId === 'agile' &&
+  !slot.locked && slot.skillId && !slot.skillId.startsWith('empty_slot_')))
+
 const targetHit = useHpHitGhost(() => targetHpPct.value, () => props.selectedTarget?.id ?? null)
 </script>
 
 <template>
   <div class="world-combat-hud-overlay" :data-stage-density="stageDensity" data-testid="world-combat-hud-overlay">
+    <aside v-if="learning" class="field-lesson" data-testid="field-lesson">
+      <button type="button" :aria-label="t('prologue.letter.skip')" @click="lessonDismissed = true">&#215;</button>
+      <strong>{{ t(autoAttackEnabled ? 'hud.lesson.auto' : controlScheme === 'keyboard_only' ? 'hud.lesson.keys' : 'hud.lesson.manual') }}</strong>
+      {{ t(autoCombatEnabled ? 'hud.lesson.huntOn' : 'hud.lesson.huntOff') }}
+      <br>{{ t(targetIsWindingUp ? 'hud.lesson.move' : 'hud.lesson.range') }}
+      <span v-if="!agileReady">{{ t('hud.lesson.agile') }}</span>
+    </aside>
     <!-- Top-Left Simple 3-Line Player Status + Buff Medallions (zero avatar) -->
     <CombatVitalsHud
       :player-display-name="playerDisplayName"
@@ -488,4 +501,8 @@ const targetHit = useHpHitGhost(() => targetHpPct.value, () => props.selectedTar
 }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+.field-lesson { position:absolute; left:50%; transform:translateX(-50%); bottom:155px; width:min(530px,48%); color:#f5e9cb; padding:9px 16px; line-height:1.4; font-size:16px; background:#141d1def; border:1px solid #ad905c; text-align:center }
+.world-combat-hud-overlay:has(:deep(.skill-hover-tooltip)) .field-lesson { visibility:hidden }
+.field-lesson strong { color:#ffd583 }
+.field-lesson button { pointer-events:auto; float:right; color:#ffdfa9; background:transparent; border:0; font-size:22px; cursor:pointer }
 </style>

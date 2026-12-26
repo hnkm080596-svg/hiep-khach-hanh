@@ -107,6 +107,7 @@ export type CombatTelemetryEvent =
     }
   | {
       readonly type: 'actor_defeated'
+      readonly firstVictory?: { readonly nameKey: string; readonly staminaSpent: number; readonly exhausted: boolean }
       readonly timestampMs: number
       readonly actorId: string
       readonly killerId: string

@@ -46,6 +46,26 @@ describe('NpcDialogOverlay (Wandering Sword 5-Port Modular UI Stage)', () => {
     } finally { mounted.unmount() }
   })
 
+  it('gives the village herbalist personal rumors and separates the resource rule from speech', async () => {
+    const mounted = mountOverlay(NpcDialogOverlay, {
+      dialog: { npcId: 'npc_duoc_su', nameKey: 'npc.thanh_phong_duoc_su.name',
+        dialogKey: 'npc.thanh_phong_duoc_su.dialog', kind: 'open_profession_master', professionElement: 'water' },
+    })
+    const click = async (id: string) => {
+      mounted.host.querySelector<HTMLButtonElement>('[data-testid="' + id + '"]')!.click()
+      await nextTick()
+    }
+    try {
+      await click('npc-dialog-body-box')
+      expect(mounted.host.textContent).toContain(viLocale.npc.dialogue.voices.npc_duoc_su)
+      expect(mounted.host.querySelector('[data-testid="npc-service-note"]')?.textContent).toContain('Hoạt Lực')
+      await click('btn-npc-choice-fallback_ask_rumors')
+      await click('npc-dialog-body-box')
+      expect(mounted.host.textContent).toContain(viLocale.npc.dialogue.rumorsVoices.npc_duoc_su)
+      expect(mounted.host.textContent).not.toContain(viLocale.npc.dialogue.fallback.rumorsText)
+    } finally { mounted.unmount() }
+  })
+
   it('renders lower-screen stage with NPC identity, realm badge, 0..100 affinity bar, and all 5 ports with zero intlify warnings', async () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const giftsGiven: Array<{ npcId: string; materialId: string; newAffinity: number }> = []
