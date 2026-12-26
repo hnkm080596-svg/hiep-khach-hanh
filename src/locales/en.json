@@ -1122,7 +1122,8 @@
     "durationSeconds": "{sec}s",
     "durationMinutes": "{min}m {sec}s",
     "durationHours": "{hours}h {min}m",
-    "claimButton": "Acknowledge"
+    "claimButton": "Acknowledge",
+    "brief": "Away {seconds}s · Insight +{insight} · Stamina +{stamina}"
   },
   "heartMethods": {
     "panelTitle": "Three Heart Methods",
@@ -5233,7 +5234,7 @@
   },
   "jianghu": {
     "tabs": {
-      "quests": "Quests & Encounters",
+      "quests": "Routine & encounters",
       "achievements": "Achievements & Titles",
       "achievementsOnly": "Achievements",
       "titles": "Titles",
@@ -9295,40 +9296,55 @@
     "steps": {
       "PROLOGUE_01": {
         "name": "Departing Cloudrest Isle",
-        "desc": "Check your Origin starter gear and equip a Main Heart Method to begin Chu Thien circulation.",
-        "hint": "Tip: Open Heart Methods and ensure a scroll is slotted into your Main Heart Method slot.",
+        "desc": "Check the inner art in your main slot.",
+        "hint": "If a book is already equipped there, claim the reward now.",
         "guideLabel": "Cloudrest Isle"
       },
       "PROLOGUE_02": {
         "name": "First Hand at the Homestead",
-        "desc": "Gather herbs at the Herb Garden or try the Zither Terrace / Go Board on the island.",
-        "hint": "Tip: Match herb pairs at the Herb Garden or visit the Zither Terrace / Go Board on Cloudrest Isle.",
+        "desc": "Try an island activity. Sword practice counts too.",
+        "hint": "Complete a drill, plant herbs or try the zither or chessboard.",
         "guideLabel": "Cloudrest Homestead"
       },
       "PROLOGUE_03": {
         "name": "Set Sail for the Jianghu",
-        "desc": "Head to Cloudrest Isle Dock and take the ferry across to Watercloud Town.",
-        "hint": "Tip: Interact with the Boat Dock on Cloudrest Isle and sail to Watercloud Town.",
+        "desc": "Take the ferry to Thuy Van Town.",
+        "hint": "Arrival is enough. Ask the relay keeper about the road if you like.",
         "guideLabel": "Watercloud Town"
       },
       "PROLOGUE_04": {
         "name": "First Forest Skirmish",
-        "desc": "Defeat bandits on the outskirts of Stonebrook Village to earn your first Martial Combat EXP.",
-        "hint": "Tip: Travel to Stonebrook Village outskirts and defeat a bandit to earn Combat EXP.",
+        "desc": "Win your first fight against any foe.",
+        "hint": "Try the bandits outside Thach Khe. Travel experience does not count as a win.",
         "guideLabel": "Stonebrook Village"
       },
       "PROLOGUE_05": {
         "name": "Awaken a Meridian Node",
-        "desc": "Unlock or upgrade 1 new node on your Heart Method tree using Insight and Combat EXP.",
-        "hint": "Tip: Open Heart Methods and start cultivating a new node on your scroll graph.",
+        "desc": "Learn a new node in your inner art.",
+        "hint": "Check the Insight and Martial XP needed for an adjoining node.",
         "guideLabel": "Heart Methods"
       },
       "PROLOGUE_06": {
         "name": "Choose Your Jianghu Path",
-        "desc": "Freely chart your path: visit Shaolin or Wudang sect gates, or walk unaligned into your first Dungeon.",
-        "hint": "Tip: Joining a sect is optional — visiting Shaolin Temple, Wudang Mountain, or entering any Dungeon completes this milestone.",
+        "desc": "Visit Shaolin or Wudang, or enter a dungeon.",
+        "hint": "Joining is optional. Sect members already qualify.",
         "guideLabel": "Shaolin Temple"
       }
+    },
+    "letter": {
+      "title": "The ferryman’s note",
+      "text": "Practice here on the island at your own pace. When you want to see what a sword is good for beyond these shores, meet me at the dock. One seat left for Thuy Van Town.",
+      "dock": "Dock",
+      "book": "Journal [J]",
+      "skip": "Skip"
+    },
+    "next": {
+      "PROLOGUE_01": "Check inner art",
+      "PROLOGUE_02": "Guide to training yard",
+      "PROLOGUE_03": "Find the way to Thuy Van",
+      "PROLOGUE_04": "Guide to Thach Khe",
+      "PROLOGUE_05": "Open inner art chart",
+      "PROLOGUE_06": "Explore dungeons"
     }
   },
   "panelHelp": {

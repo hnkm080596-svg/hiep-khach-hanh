@@ -1122,7 +1122,8 @@
     "durationSeconds": "{sec} giây",
     "durationMinutes": "{min} phút {sec} giây",
     "durationHours": "{hours} giờ {min} phút",
-    "claimButton": "Lĩnh Hội"
+    "claimButton": "Lĩnh Hội",
+    "brief": "Vắng {seconds} giây · Tâm Đắc +{insight} · Thể Lực +{stamina}"
   },
   "heartMethods": {
     "panelTitle": "Tâm Pháp Võ Học",
@@ -5233,7 +5234,7 @@
   },
   "jianghu": {
     "tabs": {
-      "quests": "Nhiệm Vụ & Kỳ Ngộ",
+      "quests": "Việc thường ngày",
       "achievements": "Thành Tựu & Danh Hiệu",
       "achievementsOnly": "Thành Tựu",
       "titles": "Danh Hiệu",
@@ -9295,40 +9296,55 @@
     "steps": {
       "PROLOGUE_01": {
         "name": "Khởi Hành Từ Vân Tê Đảo",
-        "desc": "Kiểm tra hành trang Xuất Thân và lắp Tâm Pháp Chủ để khởi động vận công Chu Thiên.",
-        "hint": "Gợi ý: Mở bảng Tâm Pháp, bảo đảm đã trang bị 1 quyển vào Ô Chủ.",
+        "desc": "Xem Tâm Pháp đang vận hành. Có một quyển ở ô Chủ là đủ.",
+        "hint": "Nếu ô Chủ đã có sách, có thể nhận thưởng ngay.",
         "guideLabel": "Vân Tê Đảo"
       },
       "PROLOGUE_02": {
         "name": "Thử Tay Gia Viên",
-        "desc": "Gặt dược thảo tại Vườn Dược hoặc thử sức bên Cầm Đài, Kỳ Bàn trên đảo.",
-        "hint": "Gợi ý: Ghép cặp dược thảo tại Vườn Dược hoặc ghé Cầm Đài / Kỳ Bàn trên Vân Tê Đảo.",
+        "desc": "Thử một việc trên đảo. Một buổi Diễn Võ cũng được tính.",
+        "hint": "Hoàn thành Diễn Võ, trồng dược thảo hoặc thử Cầm Đài, Kỳ Bàn.",
         "guideLabel": "Gia Viên Vân Tê Đảo"
       },
       "PROLOGUE_03": {
         "name": "Xuất Đảo Ra Giang Hồ",
-        "desc": "Ra Bến Thuyền Vân Tê Đảo đi thuyền sang Thủy Vân Trấn bắt đầu hành trình đất liền.",
-        "hint": "Gợi ý: Đến Bến Thuyền ở Vân Tê Đảo và chọn chuyến sang Thủy Vân Trấn.",
+        "desc": "Xuống bến, đi đò sang Thủy Vân Trấn.",
+        "hint": "Đặt chân đến trấn là đủ. Muốn dò tin đường bộ, ghé hỏi người trạm dịch.",
         "guideLabel": "Thủy Vân Trấn"
       },
       "PROLOGUE_04": {
         "name": "Sơ Chiến Lục Lâm",
-        "desc": "Đánh bại Sơn Tặc ngoại vi Thạch Khê Thôn để kiếm điểm Võ Học đầu tiên.",
-        "hint": "Gợi ý: Ra ngoại vi Thạch Khê Thôn giao đấu với Sơn Tặc và thu nhận kinh nghiệm Võ Học.",
+        "desc": "Thắng trận đầu tiên. Gặp đối thủ nào cũng được.",
+        "hint": "Có thể tìm sơn tặc ngoài Thạch Khê Thôn. Kinh nghiệm đi đường không tính là thắng trận.",
         "guideLabel": "Thạch Khê Thôn"
       },
       "PROLOGUE_05": {
         "name": "Lĩnh Ngộ Huyệt Đạo",
-        "desc": "Lĩnh ngộ 1 huyệt mới trên cây Tâm Pháp bằng Tâm Đắc và Võ Học.",
-        "hint": "Gợi ý: Mở bảng Tâm Pháp và bắt đầu lĩnh ngộ một huyệt kế tiếp trên đồ hình.",
+        "desc": "Lĩnh ngộ một huyệt mới trên đồ hình Tâm Pháp.",
+        "hint": "Chọn huyệt kề đường đã mở và xem số Tâm Đắc, Võ Học cần dùng.",
         "guideLabel": "Tâm Pháp"
       },
       "PROLOGUE_06": {
         "name": "Chí Hướng Giang Hồ",
-        "desc": "Tự do chọn con đường: ghé Sơn Môn Thiếu Lâm hoặc Võ Đang tìm hiểu, hay hành tẩu Tán Tu vào Bí Cảnh đầu tiên.",
-        "hint": "Gợi ý: Không bắt buộc nhập phái — ghé Thiếu Lâm Tự, Võ Đang Sơn hoặc bước vào một Bí Cảnh đều hoàn thành mốc này.",
+        "desc": "Đến sơn môn Thiếu Lâm, Võ Đang hoặc vào một Bí Cảnh.",
+        "hint": "Chưa cần bái sư. Nếu đã nhập phái, có thể nhận thưởng ngay.",
         "guideLabel": "Thiếu Lâm Tự"
       }
+    },
+    "letter": {
+      "title": "Lời nhắn của người lái đò",
+      "text": "Trên đảo, cứ tự tập kiếm theo ý mình. Khi muốn biết ngoài kia người ta dùng kiếm vào việc gì, xuống bến tìm tôi. Đò sang Thủy Vân Trấn còn một chỗ.",
+      "dock": "Ra bến",
+      "book": "Mở sổ [J]",
+      "skip": "Bỏ qua"
+    },
+    "next": {
+      "PROLOGUE_01": "Xem Tâm Pháp",
+      "PROLOGUE_02": "Dẫn tới sân Diễn Võ",
+      "PROLOGUE_03": "Tìm đường sang Thủy Vân Trấn",
+      "PROLOGUE_04": "Dẫn tới Thạch Khê Thôn",
+      "PROLOGUE_05": "Mở đồ hình Tâm Pháp",
+      "PROLOGUE_06": "Xem đường vào Bí Cảnh"
     }
   },
   "panelHelp": {

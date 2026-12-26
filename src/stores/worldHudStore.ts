@@ -1,3 +1,4 @@
+import { useUiNotificationStore } from './uiNotificationStore'
 import { worldEnemyKills, type WorldSlice } from '@/core/contracts/saveSlices'
 // Thin Pinia projection store for M1+M2 world HUD display state (zero gameplay formulas).
 
@@ -442,18 +443,15 @@ export const useWorldHudStore = defineStore('worldHud', {
       this.dungeonDrawerTabSeq += 1
     },
     setOfflineReport(report: OfflineSettlementReport | null): void {
-      if (
-        !report ||
-        report.idempotentDuplicate ||
-        report.clampedElapsedSeconds < MIN_OFFLINE_MODAL_SECONDS
-      ) {
-        this.offlineReport = null
+      this.offlineReport = null
+      if (!report || report.idempotentDuplicate || report.clampedElapsedSeconds < MIN_OFFLINE_MODAL_SECONDS) return
+      const seconds = report.clampedElapsedSeconds
+      if (seconds <= 300 && !report.wasCapped && !report.chuThienMinorGained && !report.chuThienMajorGained && !report.chuThienPerfectGained) {
+        useUiNotificationStore().pushToast({ key: 'offline.brief', durationMs: 6000,
+          params: { seconds, insight: report.insightGained.toFixed(1), stamina: Math.floor(report.staminaRecovered) } })
         return
       }
-      this.offlineReport = {
-        ...report,
-        nguCanDelta: { ...report.nguCanDelta },
-      }
+      this.offlineReport = { ...report, nguCanDelta: { ...report.nguCanDelta } }
     },
     dismissOfflineReport(): void {
       this.offlineReport = null

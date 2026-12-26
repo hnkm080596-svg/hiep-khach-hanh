@@ -1,3 +1,4 @@
+import { useUiNotificationStore } from './uiNotificationStore'
 import { createPinia, setActivePinia } from 'pinia'
 import { describe, expect, it } from 'vitest'
 import type { DungeonArenaSnapshot } from '@/core/dungeon/DungeonArenaRuntime'
@@ -149,6 +150,13 @@ describe('useWorldHudStore thin projection', () => {
       nguCanDelta: { strength: 0, dexterity: 0, intelligence: 0, attunement: 0, vitality: 0 },
     })
     expect(store.offlineReport?.insightGained).toBe(120)
+    const small = { ...store.offlineReport!, chuThienMinorGained: 0 }
+    store.setOfflineReport(small)
+    expect(store.offlineReport).toBeNull()
+    store.setOfflineReport({ ...small, idempotentDuplicate: true })
+    expect(useUiNotificationStore().toasts.map(t => t.params)).toEqual([{ seconds: 120, insight: '120.0', stamina: 20 }])
+    store.setOfflineReport({ ...small, clampedElapsedSeconds: 301 })
+    expect(store.offlineReport?.clampedElapsedSeconds).toBe(301)
     store.dismissOfflineReport()
     expect(store.offlineReport).toBeNull()
   })

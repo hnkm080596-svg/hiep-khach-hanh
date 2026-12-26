@@ -61,7 +61,11 @@ describe('JiangHuChroniclePanel ("So Nhap Giang Ho" 6-Step Non-Blocking Prologue
         claimedEvents.push(e),
     })
 
-    // Quests tab remains default without redundant prologue strip; ready badge stays visible on dedicated tab
+    expect(mounted.host.querySelector('[data-testid="prologue-next"]')).not.toBeNull()
+    expect(mounted.host.querySelector('[data-testid="daily-nhan-du-board"]')).toBeNull()
+    mounted.host.querySelector<HTMLButtonElement>('[data-testid="m5-tab-quests"]')?.click()
+    await nextTick()
+
     expect(mounted.host.querySelector('[data-testid="daily-nhan-du-board"]')).not.toBeNull()
     expect(mounted.host.querySelector('[data-testid="prologue-summary-card"]')).toBeNull()
     expect(mounted.host.querySelector('[data-testid="prologue-ready-badge"]')?.textContent?.trim()).toBe('1')
@@ -193,6 +197,10 @@ describe('JiangHuChroniclePanel ("So Nhap Giang Ho" 6-Step Non-Blocking Prologue
       },
     })
 
+    expect(mounted.host.querySelector('[data-testid="prologue-next"]')).not.toBeNull()
+    expect(mounted.host.querySelector('[data-testid="daily-nhan-du-board"]')).toBeNull()
+    mounted.host.querySelector<HTMLButtonElement>('[data-testid="m5-tab-quests"]')?.click()
+    await nextTick()
     // Quest row 3-state transition: active ("Dang Thuc Hien") on DQ-02, ready clickable ("Nhan Thuong") -> claimed ("Hoan Thanh") on DQ-01.
     expect(mounted.host.querySelector('[data-testid="quest-card-DQ-02"] .state-pill.is-active')?.textContent?.trim()).toBe('Đang Thực Hiện')
     expect(mounted.host.querySelector('[data-testid="btn-quest-row-claim-DQ-02"]')).toBeNull()

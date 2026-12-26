@@ -22,6 +22,8 @@ import { useAuthSettingsStore } from '@/stores/authSettingsStore'
 import { useUiNotificationStore } from '@/stores/uiNotificationStore'
 import { useWorldHudStore } from '@/stores/worldHudStore'
 import CombatDefeatReportCard from './CombatDefeatReportCard.vue'
+import IslandFarewell from './IslandFarewell.vue'
+import { DU_TIEN_DAO_BOAT_DOCK_POSITION } from '@/data/maps/duTienDaoZoneManifest'
 import OfflineReportModal from './OfflineReportModal.vue'
 import WorldChatLogCard from './WorldChatLogCard.vue'
 import WorldCombatHudOverlay from './WorldCombatHudOverlay.vue'
@@ -81,6 +83,7 @@ const toastStore = useUiNotificationStore()
 
 const canvasContainer = ref<HTMLElement | null>(null)
 const confirmReturnTitleOpen = ref(false)
+const showFarewell = ref(Boolean(props.initialCreation))
 const poolPopoverOpen = ref(false)
 const dockCollapsed = ref(true); const mountRideEnabled = ref(true)
 const poolFeedbackKey = ref<string | null>(null)
@@ -387,6 +390,7 @@ function evaluateMerchantPrice(entryId: string, baseSilver: number): number { re
 watch([() => hudStore.activeIslandStationSpotId, () => hudStore.activeM2Drawer], () => controllers.homestead.syncStationOverlayClosed?.())
 watch(() => hudStore.currentZoneId, (zoneId, prevZoneId) => {
   if (zoneId !== DU_TIEN_DAO_ZONE_ID) controllers.homestead.cancelStationShowcase?.()
+  if (prevZoneId === DU_TIEN_DAO_ZONE_ID && zoneId !== prevZoneId) showFarewell.value = false
   if (prevZoneId && zoneId !== prevZoneId) {
     if (hudStore.activeIslandStationSpotId) hudStore.setActiveIslandStationSpotId(null); woodcutController.closeWoodcutHud()
     if (controllers.homestead.overworldFishingOpen.value) { controllers.homestead.closeOverworldFishing(); phaserHost?.setOverworldFishingState?.(null) }
@@ -574,6 +578,11 @@ onBeforeUnmount(() => {
         />
       </SceneDesignCanvas>
 
+      <IslandFarewell
+        v-if="showFarewell && hudStore.currentZoneId === DU_TIEN_DAO_ZONE_ID && !isModalLayerActive && !isDrawerDimVisible && !transitionDirector.curtainActive.value"
+        @dismiss="showFarewell = false" @journal="showFarewell = false; handleToggleDrawer('jianghu_chronicle')"
+        @dock="showFarewell = false; m6Controller.guideToWorldTarget(DU_TIEN_DAO_ZONE_ID, DU_TIEN_DAO_BOAT_DOCK_POSITION)"
+      />
       <!-- Full-viewport letterbox dim between Layer 1 HUD and Layer 1.5 Drawers -->
       <div
         v-if="isDrawerDimVisible && !transitionDirector.curtainActive.value"

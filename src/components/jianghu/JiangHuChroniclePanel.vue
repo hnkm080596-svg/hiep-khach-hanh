@@ -4,6 +4,7 @@
 // and a cleanly locked Tu Y Phuc + Gacha tab (v3.2 #6 + A5 + #8).
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { DU_TIEN_DAO_BOAT_DOCK_POSITION, DU_TIEN_DAO_ZONE_DEF, DU_TIEN_DAO_ZONE_ID } from '@/data/maps/duTienDaoZoneManifest'
 import SlotView from '@/components/common/SlotView.vue'
 import WuxiaCard from '@/components/common/WuxiaCard.vue'
 import WuxiaTabButton from '@/components/common/WuxiaTabButton.vue'
@@ -45,12 +46,12 @@ const props = defineProps<Props>()
 const emit = defineEmits<{
   (e: 'action', cmd: M5ActionCommand): void
   (e: 'guideToWorldTarget', zoneId: string, point: { x: number; y: number }): void
+  (e: 'guideZone', zoneId: string): void
   (e: 'openPanel', panelId: 'heart_methods' | 'dungeon_bestiary' | 'sect'): void
   (e: 'claimPrologueStep', payload: { stepId: PrologueMilestoneId; rewards: WuxiaRewardBundle }): void
 }>()
 const { t, te } = useI18n()
 
-const activeTab = ref<'quests' | 'sect_quests' | 'prologue' | 'achievements' | 'titles' | 'wardrobe'>(props.startInSectQuests ? 'sect_quests' : 'quests')
 const localClaimedPrologueIds = ref<string[]>([])
 
 function tr(key: string, fallback: string, params?: Record<string, string | number>): string {
@@ -102,6 +103,26 @@ const prologueSignals = computed(() =>
 )
 
 const prologueEval = computed(() => evaluatePrologueMilestones(prologueSignals.value))
+
+const activeTab = ref<'quests' | 'sect_quests' | 'prologue' | 'achievements' | 'titles' | 'wardrobe'>(
+  props.startInSectQuests ? 'sect_quests'
+    : prologueEval.value.completedCount < prologueEval.value.totalCount ? 'prologue'
+      : props.m5Snapshot.sectQuests?.some(row => props.m5Snapshot.wuxiaContent.activeQuests.some(q => q.questId === row.def.questId)) ? 'sect_quests' : 'quests',
+)
+const nextStep = computed(() => prologueEval.value.steps.find(step => step.status === 'active')?.def)
+function followStep(): void {
+  const step = nextStep.value
+  if (!step) return
+  if (step.guidePanelId) return emit('openPanel', step.guidePanelId)
+  if (step.stepId === 'PROLOGUE_02') {
+    const drill = DU_TIEN_DAO_ZONE_DEF.islandSpots?.find(s => s.spotId === 'drill_dien_vo')
+    if (drill) return emit('guideToWorldTarget', DU_TIEN_DAO_ZONE_ID, drill.position)
+  }
+  if (step.stepId === 'PROLOGUE_03' && props.currentZoneId === DU_TIEN_DAO_ZONE_ID) {
+    return emit('guideToWorldTarget', DU_TIEN_DAO_ZONE_ID, DU_TIEN_DAO_BOAT_DOCK_POSITION)
+  }
+  if (step.guideZoneId) emit('guideZone', step.guideZoneId)
+}
 
 function resolvePrologueRewards(rewards: WuxiaRewardBundle): readonly RewardSlotEntry[] {
   return buildQuestRewardSlots(rewards, (k, p) => (te(k) ? t(k, p ?? {}) : k), te)
@@ -188,7 +209,7 @@ function handleClaimPrologue(stepId: PrologueMilestoneId): void {
         <span v-if="equippedTitleLabel" class="meta-pill meta-pill--gold">
           {{ t('jianghu.headerTitleBadge', { title: equippedTitleLabel }) }}
         </span>
-        <span class="meta-pill meta-pill--jade">
+        <span v-if="activeTab === 'quests'" class="meta-pill meta-pill--jade">
           {{
             t('jianghu.headerEncounterCounter', {
               used: dailyEncounterUsed,
@@ -219,7 +240,8 @@ function handleClaimPrologue(stepId: PrologueMilestoneId): void {
     >
       <WuxiaCard class="prologue-hero-card">
         <div class="prologue-hero-row">
-          <h3 class="prologue-hero-title">{{ prologueChapterTitleLabel }}</h3>
+          <button v-if="nextStep" class="journey-guide" data-testid="prologue-next" @click="followStep">{{ t('prologue.next.' + nextStep.stepId) }}</button>
+          <h3 v-else class="prologue-hero-title">{{ prologueChapterTitleLabel }}</h3>
           <div class="prologue-bar-row">
             <div class="prologue-bar-track" data-testid="prologue-progress-bar">
               <span class="prologue-bar-fill" :style="{ width: `${prologueEval.progressPct}%` }" />
@@ -357,4 +379,6 @@ function handleClaimPrologue(stepId: PrologueMilestoneId): void {
 .locked-pill { padding: 4px 14px; border-radius: 999px; border: 1px solid #d4a853; background: rgba(212, 168, 83, 0.16); color: #ffe39c; font-size: 12px; font-weight: 700; }
 .locked-title { font-size: 16px; color: #ffe8b0; }
 .locked-desc { margin: 0; font-size: 12.5px; color: #cbbba0; line-height: 1.5; }
+.journey-guide { background:#294640; border:1px solid #d3ac63; padding:6px 12px; color:#ffe4a3; font:inherit; cursor:pointer }
+.journey-guide:hover { background:#426352 }
 </style>

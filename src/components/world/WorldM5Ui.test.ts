@@ -84,6 +84,9 @@ describe('M5 JiangHu Chronicle UI, Titles, Gacha Swap, Wave 2 HUD & M4 UI Polish
       },
     })
 
+    expect(mounted.host.querySelector('[data-testid="prologue-guide-panel"]')).not.toBeNull()
+    mounted.host.querySelector<HTMLButtonElement>('[data-testid="m5-tab-quests"]')?.click()
+    await nextTick()
     // Quest tab checks: Daily Nhan Du board, 4 canonical categories, ZERO rumor echo boxes or "Nhan Ky Ngo" claim UI (#6 + B2).
     expect(mounted.host.querySelector('[data-testid="daily-nhan-du-board"]')).not.toBeNull()
     expect(mounted.host.querySelector('[data-testid="badge-zero-equipment-rolls"]')).toBeNull()
@@ -142,6 +145,8 @@ describe('M5 JiangHu Chronicle UI, Titles, Gacha Swap, Wave 2 HUD & M4 UI Polish
       wardrobeUnlocked: false,
       onAction: () => {},
     })
+    legMounted.host.querySelector<HTMLButtonElement>('[data-testid="m5-tab-quests"]')?.click()
+    await nextTick()
     ;(legMounted.host.querySelector('[data-testid="quest-filter-random"]') as HTMLButtonElement).click()
     await nextTick()
     expect(legMounted.host.querySelector('[data-testid="quest-card-RQ-LEG-01"]')).not.toBeNull()

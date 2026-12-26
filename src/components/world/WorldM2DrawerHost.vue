@@ -399,6 +399,8 @@ function handleV3Action(cmd: V3KernelAction): void {
           :enemies-defeated-count="resolvedEnemiesDefeatedCount"
           @action="(cmd: M5ActionCommand) => emit('m5Action', cmd)"
           @guide-to-world-target="(zoneId: string, point: { x: number; y: number }) => emit('guideToWorldTarget', zoneId, point)"
+          @open-panel="(panel: 'heart_methods' | 'dungeon_bestiary' | 'sect') => hudStore?.setActiveM2Drawer(panel)"
+          @guide-zone="(zone: string) => { hudStore?.setActiveM2Drawer(null); emit('guideZone', zone) }"
           @claim-prologue-step="(payload: { stepId: PrologueMilestoneId; rewards: WuxiaRewardBundle }) => emit('claimPrologueMilestone', payload.stepId)"
         />
         <component

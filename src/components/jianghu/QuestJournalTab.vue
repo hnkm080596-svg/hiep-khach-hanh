@@ -49,7 +49,14 @@ function tr(key: string, fallback: string, params?: Record<string, string | numb
   )
 }
 
-const activeTierFilter = ref<QuestFilterTab>('recurring_daily')
+const activeTierFilter = ref<QuestFilterTab>(initialFilter())
+function initialFilter(): QuestFilterTab {
+  const rows = props.m5Snapshot.availableQuests.filter(isVisibleInJournal)
+  const active = rows.find(q => findActiveQuest(q.questId))
+  if (active?.tier === 'recurring_weekly') return 'recurring_weekly'
+  if (active?.tier === 'recurring_daily') return 'recurring_daily'
+  return rows.some(isRandomEncounterTier) ? 'random' : 'recurring_daily'
+}
 const selectedQuestId = ref<string | null>(null)
 const selectedBranches = reactive<Record<string, string>>({})
 const encounters = computed(() => props.m5Snapshot.wuxiaContent.randomEncounters)
