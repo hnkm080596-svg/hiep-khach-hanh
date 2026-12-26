@@ -39,7 +39,7 @@ describe('property: TimeAuthority and Chu Thien invariants', () => {
     )
   })
 
-  it('calculateOfflineSeconds always clamps into [0, 8h] regardless of negative or huge deltas', () => {
+  it('calculateOfflineSeconds always clamps into [0, 24h] regardless of negative or huge deltas', () => {
     fc.assert(
       fc.property(
         fc.integer({ min: 0, max: 2_000_000_000 }),

@@ -34,7 +34,7 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  activityEnergyMax: 240,
+  activityEnergyMax: 360,
   currentZoneId: 'town_gia_hung',
   routes: () => CONVOY_ESCORT_ROUTES,
   activeEscort: null,

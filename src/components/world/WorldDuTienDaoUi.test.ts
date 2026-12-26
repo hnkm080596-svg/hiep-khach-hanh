@@ -244,8 +244,8 @@ describe('Du Tien Dao Quick-Walk Bar, Separated Station Modals, Stat-At-Cap & Se
     const toPoolList = (raw: Record<string, unknown> | null | undefined) => [
       {
         key: 'activityEnergy' as const,
-        current: Number(raw?.activityEnergy ?? 240),
-        max: 240,
+        current: Number(raw?.activityEnergy ?? 360),
+        max: 360,
         dailyOutPct: Number((raw?.dailyOutPct as Record<string, number> | undefined)?.activityEnergy ?? 0),
         dailyInPct: Number((raw?.dailyInPct as Record<string, number> | undefined)?.activityEnergy ?? 0),
       },

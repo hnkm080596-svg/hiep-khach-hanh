@@ -133,10 +133,10 @@ const resolvedSelfGenGu = computed<number>(() => {
   return typeof v === 'number' ? v : 0
 })
 const resolvedActivityEnergy = computed(() =>
-  Number(resolvedV3Contracts.value?.hudHeaderAndPools.pools?.activityEnergy ?? 240),
+  Number(resolvedV3Contracts.value?.hudHeaderAndPools.pools?.activityEnergy ?? 360),
 )
 const resolvedActivityEnergyMax = computed(() =>
-  Number(resolvedV3Contracts.value?.hudHeaderAndPools.pools?.activityEnergyMax ?? 240),
+  Number(resolvedV3Contracts.value?.hudHeaderAndPools.pools?.activityEnergyMax ?? 360),
 )
 const resolvedSilverDailyUsed = computed(() => Number(hudStore?.m4Snapshot?.silverDailyUsed ?? 0))
 const resolvedSilverDailyCap = computed(() => Number(hudStore?.m4Snapshot?.silverDailyCap ?? 0))

@@ -231,7 +231,7 @@ describe('Wave 2 Du Tien Dao 5x4 Match-2 & 8x6 Mining Match-3 UI Modals', () => 
 
       const gated = mountComp(IslandStationModal, {
         spotId: 'art_trong_duoc',
-        v3Contracts: makeContracts({ dailyGardenRunCount: 6, activityEnergy: 240 }),
+        v3Contracts: makeContracts({ dailyGardenRunCount: 6, activityEnergy: 9 }),
         equipment: null,
         nowMs,
         statusKey: null,

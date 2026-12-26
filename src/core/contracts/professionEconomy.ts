@@ -31,7 +31,6 @@ export function computeDailySilverCapFromLucCanSum(lucCanSum: number): number {
 
 export const ISLAND_FISHING_DAILY_SILVER_SUBCAP_RATIO = 0.25
 
-export const DAILY_CONVOY_ORDER_CAP = 5
 export const CONSIGNMENT_TAX_RATE = 0.1
 export const CONSIGNMENT_DEPOSIT_RATE = 0.02
 export const CONSIGNMENT_LISTING_TTL_MS = 48 * 3_600_000
@@ -169,6 +168,13 @@ export interface SharedResourceRareDropDef {
   readonly chance: number
   readonly minQty: number
   readonly maxQty: number
+}
+
+const WORLD_RESOURCE_COMMON_HOAT_LUC_COST = 10
+const WORLD_RESOURCE_RARE_HOAT_LUC_COST = 20
+
+export function getWorldResourceHoatLucCost(node: Pick<SharedResourceNodeDef, 'availability'>): number {
+  return node.availability === 'contested' ? WORLD_RESOURCE_RARE_HOAT_LUC_COST : WORLD_RESOURCE_COMMON_HOAT_LUC_COST
 }
 
 export interface SharedResourceNodeDef {

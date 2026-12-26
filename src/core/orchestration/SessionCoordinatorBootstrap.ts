@@ -18,6 +18,7 @@ import { SIX_ARTS_HOMESTEAD_MODULE_ID } from '../homestead/SixArtsHomesteadModul
 import type { OfflineProgressSystem } from '../idle/OfflineProgressSystem'
 import type { TimeAuthority } from '../idle/TimeAuthority'
 import type { GameKernel } from '../kernel/GameKernel'
+import { RESOURCE_POOLS_MODULE_ID } from '../economy/ResourcePoolsModule'
 import type { KernelCommandResult } from '../kernel/GameModule'
 import type { KyNgoCombatTrialSettlement } from '../ky-ngo'
 import type { MartialSectRegistry } from '../sect/MartialSectRegistry'
@@ -55,12 +56,14 @@ function createSessionCombatRuntime(input: {
   readonly random?: () => number
   readonly clockSeconds: () => number
   readonly onTelemetryEvent?: (ev: CombatTelemetryEvent) => void
+  readonly spendWorldKillStamina?: (amount: number) => boolean
 }): WorldCombatRuntime {
   return new WorldCombatRuntime({
     walkabilityPort: input.walkabilityPort ?? new WorldMovementSystem(M3.getResolvedZoneDef),
     random: input.random,
     clockSeconds: input.clockSeconds,
     onTelemetryEvent: input.onTelemetryEvent,
+    spendWorldKillStamina: input.spendWorldKillStamina,
     catalog: {
       skillsBySlot: NEUTRAL_EMPTY_SLOTS_DEFAULT,
       getSpawnsForZone: (zoneId) => getWorldSpawnsForZone(zoneId),
@@ -122,6 +125,7 @@ export function createSessionCombatAndActivityRuntimes(input: {
     walkabilityPort: input.walkabilityPort,
     random: input.combatRandom,
     clockSeconds: () => input.timeAuthority.nowSeconds(),
+    spendWorldKillStamina: (amount) => input.kernel.dispatchCommand({ moduleId: RESOURCE_POOLS_MODULE_ID, action: 'spend_pool', payload: { poolKey: 'combatStamina', amount } }).ok,
     onTelemetryEvent: (ev) => {
       const slices = input.getSlices()
       if (ev.type === 'skill_cast') {

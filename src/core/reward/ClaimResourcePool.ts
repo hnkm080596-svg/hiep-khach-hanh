@@ -65,6 +65,10 @@ export function pruneExpiredOffers(slice: DungeonRewardSlice, nowMs: number): nu
   return before - slice.pendingOffers.length
 }
 
+export function isRewardQueueFull(slice: DungeonRewardSlice, nowMs: number): boolean {
+  return slice.pendingOffers.filter((offer) => nowMs < offer.expiresAtMs).length >= MAX_PENDING_REWARD_OFFERS
+}
+
 export function createPendingRewardOffer(input: {
   readonly slice: DungeonRewardSlice
   readonly sourceKind: OfferSourceKind
@@ -73,6 +77,7 @@ export function createPendingRewardOffer(input: {
   readonly baseStaminaCost: number
   readonly zoneTierIndex: number
   readonly rewards: PendingOfferRewards
+  readonly rareRollPending?: boolean
   readonly nowMs: number
 }): PendingBattleRewardOffer {
   const { slice } = input
@@ -90,12 +95,10 @@ export function createPendingRewardOffer(input: {
     baseStaminaCost: input.baseStaminaCost,
     zoneTierIndex: input.zoneTierIndex,
     rewards: structuredClone(input.rewards),
+    ...(input.rareRollPending ? { rareRollPending: true } : {}),
   })
 
-  while (slice.pendingOffers.length >= MAX_PENDING_REWARD_OFFERS) {
-    const nonBossIdx = slice.pendingOffers.findIndex((o) => o.sourceKind === 'dungeon')
-    slice.pendingOffers.splice(nonBossIdx >= 0 ? nonBossIdx : 0, 1)
-  }
+  // Preserve earned offers, including a boss cleared while the queue is full.
   slice.pendingOffers.push(offer)
   return offer
 }
@@ -246,7 +249,7 @@ export function claimPendingRewardOffer(input: {
   }
   const rolledRare = rollIndependentRareDropsForClaim(
     rareDrops,
-    Math.max(0, input.tier - 1),
+    Math.max(0, input.tier - (offer.rareRollPending ? 0 : 1)),
     input.rng ?? Math.random,
   )
   for (const [matId, qty] of Object.entries(rolledRare)) {

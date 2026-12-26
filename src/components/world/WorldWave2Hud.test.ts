@@ -217,7 +217,7 @@ describe('Wave 2 HUD, Minimap, Resource Pools, and A* Guiding Wind', () => {
       },
     })
 
-    expect(header.host.querySelector('[data-testid="hud-pool-activity"]')?.textContent).toContain('240/240')
+    expect(header.host.querySelector('[data-testid="hud-pool-activity"]')?.textContent).toContain('360/360')
     expect(header.host.querySelector('[data-testid="hud-pool-spirit"]')?.textContent).toContain('240/240')
     expect(header.host.querySelector('[data-testid="hud-pool-stamina"]')?.textContent).toContain('480/480')
     expect(header.host.querySelector('[data-testid="hud-mood-pill"]')).toBeNull()
@@ -236,7 +236,7 @@ describe('Wave 2 HUD, Minimap, Resource Pools, and A* Guiding Wind', () => {
     await nextTick()
     ;(header.host.querySelector('[data-testid="btn-tra-dao-convert-10"]') as HTMLButtonElement).click()
     await nextTick()
-    expect(header.host.querySelector('[data-testid="hud-pool-activity"]')?.textContent).toContain('216/240')
+    expect(header.host.querySelector('[data-testid="hud-pool-activity"]')?.textContent).toContain('324/360')
     header.unmount()
 
     const toolbar = mountReactive(WorldLShapeDock, {

@@ -25,8 +25,8 @@ describe('architecture: time authority and clock constants', () => {
     expect(violations).toEqual([])
   })
 
-  it('enforces canonical 8h offline cap separate from background-tab clamp, 24h stamina refill, and integer Chu Thien', () => {
-    expect(DEFAULT_MAX_OFFLINE_SECONDS).toBe(28_800)
+  it('enforces canonical 24h offline cap separate from background-tab clamp, 24h stamina refill, and integer Chu Thien', () => {
+    expect(DEFAULT_MAX_OFFLINE_SECONDS).toBe(86_400)
     expect(MAX_BACKGROUND_TAB_STEP_SECONDS).not.toBe(DEFAULT_MAX_OFFLINE_SECONDS)
     expect(MAX_BACKGROUND_TAB_STEP_SECONDS).toBeGreaterThan(0)
     expect(MAX_BACKGROUND_TAB_STEP_SECONDS).toBeLessThanOrEqual(60)

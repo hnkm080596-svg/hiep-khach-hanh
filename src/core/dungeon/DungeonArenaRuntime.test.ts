@@ -28,7 +28,7 @@ import {
   DUNGEON_ARENA_BLUEPRINTS,
   DungeonArenaRuntime,
   listAllDungeonArenaBlueprints,
-  rollUnalignedTanTuScrollForClaim,
+  rollUnalignedTanTuScrollsForClaim,
   UNALIGNED_TAN_TU_SCROLL_POOL,
 } from './DungeonArenaRuntime'
 import { createDefaultDungeonRewardSlice } from './DungeonSystem'
@@ -138,15 +138,16 @@ describe('DungeonArenaRuntime (3D Bi Canh 3-stage state machine)', () => {
     expect(killHit.chestClaimUnlocked).toBe(true)
     expect(killHit.rewardOffer?.sourceId).toBe('dungeon_co_lo_ren')
     expect(killHit.bonusTanTuScrollId).toBeNull()
-    const claimedScroll = rollUnalignedTanTuScrollForClaim({
+    const claimedScroll = rollUnalignedTanTuScrollsForClaim({
       dungeonId: 'dungeon_co_lo_ren',
       tier: 3,
       ownedScrollIds: [UNALIGNED_TAN_TU_SCROLL_POOL[0]!],
       rng: () => 0.1,
     })
-    expect(claimedScroll).not.toBeNull()
-    expect(claimedScroll).not.toBe(UNALIGNED_TAN_TU_SCROLL_POOL[0])
-    expect(UNALIGNED_TAN_TU_SCROLL_POOL).toContain(claimedScroll!)
+    expect(claimedScroll).toHaveLength(Math.min(3, UNALIGNED_TAN_TU_SCROLL_POOL.length - 1))
+    expect(new Set(claimedScroll).size).toBe(claimedScroll.length)
+    expect(claimedScroll).not.toContain(UNALIGNED_TAN_TU_SCROLL_POOL[0])
+    for (const id of claimedScroll) expect(UNALIGNED_TAN_TU_SCROLL_POOL).toContain(id)
     expect(slice.pendingOffers.length).toBe(1)
     expect(slice.activeDungeonId).toBeNull()
   })

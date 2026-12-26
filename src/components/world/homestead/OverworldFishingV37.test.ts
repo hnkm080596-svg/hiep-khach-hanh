@@ -8,10 +8,6 @@ import { SessionCoordinator } from '@/core/orchestration/SessionCoordinator'
 import { ISLAND_FISH_CATALOG, rollIslandFishCatch } from '@/data/professions/wineFishSilkCatalog'
 import {
   getFishingDockById,
-  getFishingDockRemainingCooldownSec,
-  rollSpiritShoalRespawnMs,
-  SPIRIT_SHOAL_RESPAWN_MAX_MS,
-  SPIRIT_SHOAL_RESPAWN_MIN_MS,
   WORLD_FISHING_DOCKS,
 } from '@/data/world/fishingDockCatalog'
 import { resolveActiveFishingCameraOrbit, stepFishingCameraBlend } from '@/game/ws3d/ws3dOverworldFishingRig'
@@ -32,7 +28,7 @@ function mountComp(component: Component, propsObj: Record<string, unknown>) {
 }
 
 describe('Overworld Fishing v3.7 (Docks, Dam Linh Ngu 90-120s, 2x Fish, Close-Up Camera & 272px Right HUD)', () => {
-  it('defines 7 verified Overworld docks (standard + spirit_shoal) and rolls 90-120s cooldowns + Perfect rare artifacts', () => {
+  it('defines 7 verified Overworld docks (standard + spirit_shoal) and includes rare shoals and Perfect rare artifacts', () => {
     expect(WORLD_FISHING_DOCKS.length).toBe(7)
     expect(WORLD_FISHING_DOCKS.filter((d) => d.tier === 'spirit_shoal').length).toBe(4)
     expect(ISLAND_FISH_CATALOG.map((f) => [f.sellSilver, f.moodRecovery, f.hpRecovery])).toEqual([
@@ -42,8 +38,6 @@ describe('Overworld Fishing v3.7 (Docks, Dam Linh Ngu 90-120s, 2x Fish, Close-Up
       [44, 40, 1000],
       [72, 56, 1600],
     ])
-    expect(rollSpiritShoalRespawnMs({ next: () => 0 })).toBe(SPIRIT_SHOAL_RESPAWN_MIN_MS)
-    expect(rollSpiritShoalRespawnMs({ next: () => 0.999999 })).toBe(SPIRIT_SHOAL_RESPAWN_MAX_MS)
 
     const seq = (vals: readonly number[]) => {
       let idx = 0
@@ -69,8 +63,8 @@ describe('Overworld Fishing v3.7 (Docks, Dam Linh Ngu 90-120s, 2x Fish, Close-Up
     expect(perfThanhNgoc.bonusMaterialId).toBe('thanh_ngoc_tuy')
   })
 
-  it('enforces 90-120s cooldown on spirit_shoal docks with 0 HL loss while allowing unlimited casts on standard docks', () => {
-    let nowMs = 1_770_000_000_000
+  it('charges 20 Activity Energy at spirit shoals without a cooldown', () => {
+    const nowMs = 1_770_000_000_000
     const coord = new SessionCoordinator({
       timeAuthority: new TimeAuthority({ wallNow: () => nowMs, monotonicNow: () => nowMs }),
       random: () => 0.2,
@@ -88,23 +82,14 @@ describe('Overworld Fishing v3.7 (Docks, Dam Linh Ngu 90-120s, 2x Fish, Close-Up
     expect(std1.ok).toBe(true)
     expect(std2.ok).toBe(true)
 
-    // Spirit shoal succeeds once, enters 90-120s cooldown, blocks immediate re-cast with 0 HL spent, then unlocks after 121s
+    // Rare dock consumes twice the Activity Energy, but can be used immediately.
+    const before = activityEnergy()
     const shoal1 = coord.dispatchV3Action({ kind: 'six_arts_homestead_v3.catch_island_fish', dockId: 'dock_gia_hung_nam_ho', minigameGrade: 'perfect' })
-    expect(shoal1.ok).toBe(true)
-    const readyAt = Number(shoal1.data?.spiritShoalReadyAtMs ?? 0)
-    expect(readyAt - nowMs).toBeGreaterThanOrEqual(90_000)
-    expect(readyAt - nowMs).toBeLessThanOrEqual(120_000)
-
-    const hlBeforeReject = activityEnergy()
-    const shoalBlocked = coord.dispatchV3Action({ kind: 'six_arts_homestead_v3.catch_island_fish', dockId: 'dock_gia_hung_nam_ho', minigameGrade: 'good' })
-    expect(shoalBlocked.ok).toBe(false)
-    expect(shoalBlocked.reason).toBe('spirit_shoal_cooldown')
-    expect(activityEnergy()).toBe(hlBeforeReject)
-    expect(getFishingDockRemainingCooldownSec({ dock_gia_hung_nam_ho: readyAt }, 'dock_gia_hung_nam_ho', nowMs)).toBeGreaterThanOrEqual(90)
-
-    nowMs += 121_000
     const shoal2 = coord.dispatchV3Action({ kind: 'six_arts_homestead_v3.catch_island_fish', dockId: 'dock_gia_hung_nam_ho', minigameGrade: 'good' })
+    expect(shoal1.ok).toBe(true)
     expect(shoal2.ok).toBe(true)
+    expect(shoal1.data?.hoatLucSpent).toBe(20)
+    expect(activityEnergy()).toBe(before - 40)
   })
 
   it('blends close-up fishing camera (~14.8m, east/west yaw) and renders right-side 272px Possible & Collected HUD', async () => {

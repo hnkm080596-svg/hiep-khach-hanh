@@ -248,7 +248,7 @@ describe('Pass 2B-2 Wuxia v3.2 World Systems', () => {
     ).toEqual({ ok: false, reason: 'lifetime_elixir_cap_reached' })
   })
 
-  it('enforces 8h Cam Dai (+amluat, BGM unlock/switch) and 8h Ky Ban (+amkhi, random +wuXing clamped to 200)', () => {
+  it('gates Cam Dai and Ky Ban by Activity Energy (+amluat, BGM unlock/switch) (+amkhi, random +wuXing clamped to 200)', () => {
     let wallMs = 1_760_000_000_000
     const clock = new TimeAuthority({ wallNow: () => wallMs, monotonicNow: () => wallMs })
     const storage = createMemoryPort()
@@ -261,10 +261,7 @@ describe('Pass 2B-2 Wuxia v3.2 World Systems', () => {
     const beforeWuXing = beforeStats.layer0BaseStats.wuXing
 
     expect(session.dispatchV3Action({ kind: 'six_arts_homestead_v3.play_cam_dai', trackId: 'bgm002' }).ok).toBe(true)
-    expect(session.dispatchV3Action({ kind: 'six_arts_homestead_v3.play_cam_dai' })).toMatchObject({
-      ok: false,
-      reason: 'cam_dai_on_cooldown',
-    })
+    expect(session.dispatchV3Action({ kind: 'six_arts_homestead_v3.play_cam_dai' }).ok).toBe(true)
     expect(
       session.dispatchV3Action({ kind: 'six_arts_homestead_v3.select_bgm_track', trackId: 'bgm004' }),
     ).toEqual({ ok: false, reason: 'bgm_track_locked' })
@@ -276,7 +273,7 @@ describe('Pass 2B-2 Wuxia v3.2 World Systems', () => {
     ).toBe(true)
 
     const afterCamStats = session.kernel.getDetachedSlice<UnitStatsLayer0State>(UNIT_STATS_MODULE_ID)!
-    expect(afterCamStats.layer0WeaponMasteries.amluat).toBe(beforeCam + 1)
+    expect(afterCamStats.layer0WeaponMasteries.amluat).toBeCloseTo(beforeCam + 1.2, 2)
     const afterCamHs = session.kernel.getDetachedSlice<SixArtsHomesteadState>(SIX_ARTS_HOMESTEAD_MODULE_ID)!
     expect(afterCamHs.musicChessPavilion.selectedBgmTrackId).toBe('bgm002')
     expect(afterCamHs.musicChessPavilion.unlockedBgmTrackIds).toContain('bgm002')
@@ -286,13 +283,11 @@ describe('Pass 2B-2 Wuxia v3.2 World Systems', () => {
 
     const kyRes = session.dispatchV3Action({ kind: 'six_arts_homestead_v3.play_ky_ban' })
     expect(kyRes.ok).toBe(true)
-    expect(session.dispatchV3Action({ kind: 'six_arts_homestead_v3.play_ky_ban' })).toMatchObject({
-      ok: false,
-      reason: 'ky_ban_on_cooldown',
-    })
+    expect(session.dispatchV3Action({ kind: 'six_arts_homestead_v3.play_ky_ban' }).ok).toBe(true)
     const afterKyStats = session.kernel.getDetachedSlice<UnitStatsLayer0State>(UNIT_STATS_MODULE_ID)!
-    expect(afterKyStats.layer0WeaponMasteries.amkhi).toBe(beforeAm + 1)
-    expect(afterKyStats.layer0BaseStats.wuXing).toBe(beforeWuXing + 2)
+    expect(afterKyStats.layer0WeaponMasteries.amkhi).toBeCloseTo(beforeAm + 1.2, 2)
+    expect(afterKyStats.layer0BaseStats.wuXing).toBeGreaterThan(beforeWuXing)
+    expect(afterKyStats.layer0BaseStats.wuXing).toBeLessThanOrEqual(beforeWuXing + 1.4)
 
     const mingJi = session.kernel.getDetachedSlice<MingJiPersistedState>(MING_JI_MODULE_ID)!
     expect(mingJi.telemetryCountersByWord.cam).toBeGreaterThan(0)
@@ -304,7 +299,7 @@ describe('Pass 2B-2 Wuxia v3.2 World Systems', () => {
     expect(reloaded.restoreAndSettle(saved, wallMs).restored).toBe(true)
     expect(reloaded.dispatchV3Action({ kind: 'six_arts_homestead_v3.play_cam_dai' }).ok).toBe(true)
     const afterSecondCamHs = reloaded.kernel.getDetachedSlice<SixArtsHomesteadState>(SIX_ARTS_HOMESTEAD_MODULE_ID)!
-    expect(afterSecondCamHs.musicChessPavilion.unlockedBgmTrackIds).toHaveLength(2)
+    expect(afterSecondCamHs.musicChessPavilion.unlockedBgmTrackIds).toHaveLength(3)
     expect(reloaded.dispatchV3Action({ kind: 'six_arts_homestead_v3.play_ky_ban' }).ok).toBe(true)
   })
 
@@ -349,6 +344,8 @@ describe('Pass 2B-2 Wuxia v3.2 World Systems', () => {
 
     const rich = session.getDetachedSlices()
     rich.sect!.contribution = 2_500
+    rich.player.realmId = rich.unitStatsV3!.realmId = 'great_grandmaster'
+    rich.player.realmRecalibratedV35 = true
     expect(session.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices: rich }, wallMs).restored).toBe(true)
     expect(session.performSectAction({ kind: 'promote_rank' }).ok).toBe(true)
     expect(session.performSectAction({ kind: 'promote_rank' }).ok).toBe(true)
@@ -389,7 +386,7 @@ describe('Pass 2B-2 Wuxia v3.2 World Systems', () => {
     ).toBe(true)
 
     const beforeOffline = session.saveNow()
-    wallMs += 8 * 3_600_000
+    wallMs += 24 * 3_600_000
     const resumed = new SessionCoordinator({ timeAuthority: clock, storage, random: () => 0.5 })
     expect(resumed.restoreAndSettle(beforeOffline, wallMs).restored).toBe(true)
     expect(resumed.getSectStateSnapshot().sect.sectStateById.vo_dang).toMatchObject({
@@ -405,6 +402,8 @@ describe('Pass 2B-2 Wuxia v3.2 World Systems', () => {
     expect(tlSession.enrollSect('thieu_lam', 'xuat_gia').ok).toBe(true)
     const tlRich = tlSession.getDetachedSlices()
     tlRich.sect!.contribution = 2_000
+    tlRich.player.realmId = tlRich.unitStatsV3!.realmId = 'grandmaster'
+    tlRich.player.realmRecalibratedV35 = true
     tlSession.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices: tlRich }, wallMs)
     tlSession.performSectAction({ kind: 'promote_rank' })
     tlSession.performSectAction({ kind: 'promote_rank' })
@@ -812,7 +811,7 @@ describe('Pass 2B-2 Wuxia v3.2 World Systems', () => {
     slices.sixArtsHomestead!.sixArts.tuu_nghe = { score: 25, exp: 0 }
     slices.sixArtsHomestead!.sixArts.y_thuat = { score: 25, exp: 0 }
     // Push doc_thuat right to 199 with 85/100 exp so gaining EXP clamps cleanly at 200 (15 actual EXP).
-    slices.sixArtsHomestead!.sixArts.doc_thuat = { score: 199, exp: 85 }
+    slices.sixArtsHomestead!.sixArts.doc_thuat = { score: 199, exp: 99.9 }
     slices.unitStatsV3!.hasDaTaiTalent = true
     expect(session.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices }, wallMs).restored).toBe(true)
 
@@ -825,7 +824,7 @@ describe('Pass 2B-2 Wuxia v3.2 World Systems', () => {
     })
     expect(poisonRes.ok, String(poisonRes.reason ?? '')).toBe(true)
     expect(poisonRes.data?.newScore).toBe(200)
-    expect(poisonRes.data?.expGained).toBe(15)
+    expect(Number(poisonRes.data?.expGained)).toBeCloseTo(0.1, 3)
 
     // Crafting again at 200 cap returns 0 awarded EXP.
     const capRes = session.dispatchV3Action({
@@ -845,7 +844,8 @@ describe('Pass 2B-2 Wuxia v3.2 World Systems', () => {
       minigameGrade: 'pass',
     })
     expect(wineRes.ok).toBe(true)
-    expect(wineRes.data?.expGained).toBe(wineRecipe.profExpGain)
+    expect(Number(wineRes.data?.expGained)).toBeGreaterThan(0)
+    expect(Number(wineRes.data?.expGained)).toBeLessThan(wineRecipe.profExpGain)
 
     // 3. Direct Six Arts completion with hasDaTaiTalent applies 1.2x synergy scale and 200-cap clamping in gainedExp.
     const daTaiCraft = session.dispatchKernelCommand({

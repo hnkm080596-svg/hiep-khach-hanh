@@ -332,6 +332,7 @@ describe('M4 5-Element Wu Xing Professions, Shared Nodes & Consignment Market', 
     }
     expect(
       worldApi.harvestNode({
+        spendActivityEnergy: () => true,
         nodeId: 'node_thieu_lam_ancient_ore_contested',
         nowMs: 1_000,
         worldSlice: thieuLamWorld,
@@ -342,6 +343,7 @@ describe('M4 5-Element Wu Xing Professions, Shared Nodes & Consignment Market', 
     ).toBe(true)
     expect(
       worldApi.harvestNode({
+        spendActivityEnergy: () => true,
         nodeId: 'node_thieu_lam_ancient_ore_contested',
         nowMs: 50_000,
         worldSlice: thieuLamWorld,
@@ -349,9 +351,10 @@ describe('M4 5-Element Wu Xing Professions, Shared Nodes & Consignment Market', 
         equipmentSlice: equip,
         economySlice: econ,
       }),
-    ).toEqual({ ok: false, reason: 'node_contested_cooldown', nextReadyAtMs: 121_000 })
+    ).toMatchObject({ ok: true, hoatLucSpent: 20 })
     expect(
       worldApi.harvestNode({
+        spendActivityEnergy: () => true,
         nodeId: 'node_thieu_lam_ancient_ore_contested',
         nowMs: 121_000,
         worldSlice: thieuLamWorld,

@@ -22,7 +22,6 @@ import type {
   ProfessionElement,
   ProfessionRecipeDef,
 } from '../contracts/professionEconomy'
-import { DAILY_CONVOY_ORDER_CAP } from '../contracts/professionEconomy'
 import type { ProgressionSlice } from '../contracts/progression'
 import type { PlayerSlice } from '../contracts/saveSlices'
 import type { SectSlice } from '../contracts/sect'
@@ -106,10 +105,12 @@ function hasAndConsumeMaterials(
   materials: Record<string, number>,
   recipeInputs: Readonly<Record<string, number>>,
   quantity: number,
+  debitEnergy?: () => boolean,
 ): boolean {
   for (const [id, perUnit] of Object.entries(recipeInputs)) {
     if ((materials[id] ?? 0) < perUnit * quantity) return false
   }
+  if (debitEnergy && !debitEnergy()) return false
   for (const [id, perUnit] of Object.entries(recipeInputs)) {
     materials[id] = Math.max(0, (materials[id] ?? 0) - perUnit * quantity)
   }
@@ -193,7 +194,7 @@ export interface ProfessionJobStartResult {
     | 'matching_profession_required'
     | 'profession_level_too_low'
     | 'insufficient_materials'
-    | 'daily_convoy_cap_reached'
+    | 'insufficient_activity_energy'
   readonly job?: ProfessionBatchJob
 }
 
@@ -201,6 +202,7 @@ export function startTimedProfessionJob(input: {
   readonly recipeId: string
   readonly quantity?: number
   readonly jobId: string
+  readonly spendActivityEnergy?: (amount: number) => boolean
   readonly nowMs: number
   readonly progressionSlice: ProgressionSlice
   readonly equipmentSlice: EquipmentSlice
@@ -221,11 +223,12 @@ export function startTimedProfessionJob(input: {
     input.economySlice.dailyConvoyUtcDayBucket = bucket
     input.economySlice.dailyConvoyCount = 0
   }
-  if (recipe.mode === 'convoy' && input.economySlice.dailyConvoyCount + qty > DAILY_CONVOY_ORDER_CAP) {
-    return { ok: false, reason: 'daily_convoy_cap_reached' }
-  }
-  if (!hasAndConsumeMaterials(input.equipmentSlice.materials, recipe.inputMaterials, qty)) {
-    return { ok: false, reason: 'insufficient_materials' }
+  let energyRejected = false
+  if (!hasAndConsumeMaterials(input.equipmentSlice.materials, recipe.inputMaterials, qty, () => {
+    energyRejected = input.spendActivityEnergy ? !input.spendActivityEnergy(qty * (recipe.mode === 'convoy' ? 25 : 10)) : false
+    return !energyRejected
+  })) {
+    return { ok: false, reason: energyRejected ? 'insufficient_activity_energy' : 'insufficient_materials' }
   }
   if (recipe.mode === 'convoy') input.economySlice.dailyConvoyCount += qty
 
@@ -302,6 +305,7 @@ export function claimMatureProfessionJob(input: {
 
 export function executeManualProfessionCraft(input: {
   readonly recipeId: string
+  readonly spendActivityEnergy?: (amount: number) => boolean
   readonly minigameScore01: number
   readonly instanceIdPrefix: string
   readonly nowMs: number
@@ -318,8 +322,12 @@ export function executeManualProfessionCraft(input: {
   if (getEquippedProfessionElement(input.progressionSlice) !== recipe.element) {
     return { ok: false, reason: 'matching_profession_required' }
   }
-  if (!hasAndConsumeMaterials(input.equipmentSlice.materials, recipe.inputMaterials, 1)) {
-    return { ok: false, reason: 'insufficient_materials' }
+  let energyRejected = false
+  if (!hasAndConsumeMaterials(input.equipmentSlice.materials, recipe.inputMaterials, 1, () => {
+    energyRejected = input.spendActivityEnergy ? !input.spendActivityEnergy(recipe.mode === 'convoy' ? 25 : 10) : false
+    return !energyRejected
+  })) {
+    return { ok: false, reason: energyRejected ? 'insufficient_activity_energy' : 'insufficient_materials' }
   }
   const score = Math.max(0, Math.min(1, Number.isFinite(input.minigameScore01) ? input.minigameScore01 : 0))
   const qualityBoost = Math.max(0, Math.min(0.25, Number.isFinite(input.craftQualityBonus) ? (input.craftQualityBonus ?? 0) : 0))

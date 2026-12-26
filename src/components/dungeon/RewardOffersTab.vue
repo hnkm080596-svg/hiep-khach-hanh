@@ -50,6 +50,7 @@ function resolveOfferSlots(offer: PendingBattleRewardOffer): readonly RewardSlot
           {{ t('offers.holdingShort', { count: offers.length, max: MAX_PENDING_REWARD_OFFERS }) }}
         </span>
       </div>
+      <p v-if="offers.length >= MAX_PENDING_REWARD_OFFERS" class="meta" role="status">{{ t('offers.queueFullHint') }}</p>
     </WuxiaCard>
 
     <p v-if="offers.length === 0" class="empty-hint" data-testid="offers-empty-state">
@@ -71,6 +72,7 @@ function resolveOfferSlots(offer: PendingBattleRewardOffer): readonly RewardSlot
           <span class="meta">{{ t('offers.ttlHoursLeft', { hours: formatOfferHoursLeft(offer) }) }}</span>
         </div>
 
+        <p v-if="offer.rareRollPending" class="meta">{{ t('offers.rareRollHint') }}</p>
         <div class="offer-bottom">
           <div class="offer-slots">
             <SlotView

@@ -1,5 +1,5 @@
-// Greenfield 8h-capped offline cultivation settlement with Chu Thien remainder carry-over,
-// Cultivation Heart Method rates, 24h stamina refill, and idempotency (clean 8h cap, zero breakthrough talent overrides).
+// Greenfield 24h-capped offline cultivation settlement with Chu Thien remainder carry-over,
+// Cultivation Heart Method rates, 24h stamina refill, and idempotency (24h cap at one-third rate, zero breakthrough talent overrides).
 
 import { getCultivationHeartMethodById } from '../../data/heart-methods/heartMethodsCatalog'
 import type { ProgressionSlice } from '../contracts/progression'
@@ -15,6 +15,7 @@ import {
   CHU_THIEN_MINOR_SECONDS,
   CLAIM_POOL_FULL_REFILL_SECONDS,
   DEFAULT_MAX_OFFLINE_SECONDS,
+  OFFLINE_CHU_THIEN_RATE,
 } from '../foundation/clock'
 import type { MartialSectRegistry } from '../sect/MartialSectRegistry'
 import { evaluateActiveSectCombatGauge } from '../sect/MartialSectSystem'
@@ -72,7 +73,7 @@ function computeOfflineNetInsight(input: {
   const rawExtMult = input.options.insightMultiplier
   const extMult = rawExtMult !== undefined && Number.isFinite(rawExtMult) ? Math.max(0, rawExtMult) : 1
   return Number(
-    (input.clampedElapsedSeconds * baseRate * sectInsightMult * extMult).toFixed(4),
+    (input.clampedElapsedSeconds * OFFLINE_CHU_THIEN_RATE * baseRate * sectInsightMult * extMult).toFixed(4),
   )
 }
 
@@ -126,6 +127,7 @@ export class OfflineProgressSystem {
     }
 
     const rawCap = options.maxOfflineSeconds ?? DEFAULT_MAX_OFFLINE_SECONDS
+    const isCultivating = options.cultivationActive !== false
     const maxOfflineCap = Math.min(
       DEFAULT_MAX_OFFLINE_SECONDS,
       Math.max(0, Number.isFinite(rawCap) ? rawCap : DEFAULT_MAX_OFFLINE_SECONDS),
@@ -134,11 +136,10 @@ export class OfflineProgressSystem {
     const clampedElapsedSeconds = calculateOfflineSeconds(baselineMs, safeNowMs, maxOfflineCap)
     const wasCapped = rawElapsedSeconds > maxOfflineCap
 
-    const isCultivating = options.cultivationActive !== false
     const prevRemainderMs = Math.round(
       Math.min(1439.999, Math.max(0, playerSlice.chuThienRemainderSeconds)) * 1000,
     )
-    const elapsedMs = Math.round(clampedElapsedSeconds * 1000)
+    const elapsedMs = Math.round(clampedElapsedSeconds * OFFLINE_CHU_THIEN_RATE * 1000)
     const totalMs = prevRemainderMs + elapsedMs
     const carriedSubMinorMs = prevRemainderMs % (CHU_THIEN_MINOR_SECONDS * 1000)
     const parts = isCultivating

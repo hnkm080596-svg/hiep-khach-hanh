@@ -31,23 +31,23 @@ function makePlayer(savedMs: number): PlayerSlice {
 }
 
 describe('OfflineProgressSystem', () => {
-  it('caps cultivation at 8h (28,800s), settles Chu Thien + decimal Ngu Can + 24h stamina, and is idempotent', () => {
+  it('accrues at one-third speed up to 24h, settles Chu Thien + decimal Ngu Can + 24h stamina, and is idempotent', () => {
     const sys = new OfflineProgressSystem()
     const savedAt = 1_000_000
     const clock = makeClock(savedAt)
     const player = makePlayer(savedAt)
 
-    // Simulate 12 hours offline (exceeds 8h cap for cultivation, recovers 50% of 24h stamina).
+    // Simulate 12 hours offline (4 equivalent cultivation hours, 50% stamina).
     const nowMs = savedAt + 12 * 3600 * 1000
     const report = sys.settle(clock, player, nowMs)
 
-    expect(report.wasCapped).toBe(true)
+    expect(report.wasCapped).toBe(false)
     expect(report.idempotentDuplicate).toBe(false)
-    expect(report.clampedElapsedSeconds).toBe(DEFAULT_MAX_OFFLINE_SECONDS)
-    expect(report.insightGained).toBe(28_800 * 2)
-    expect(player.insightCurrent).toBe(57_600)
-    expect(player.totalInsightGained).toBe(57_600)
-    expect(report.chuThienPerfectGained).toBe(1)
+    expect(report.clampedElapsedSeconds).toBe(43_200)
+    expect(report.insightGained).toBe(14_400 * 2)
+    expect(player.insightCurrent).toBe(28_800)
+    expect(player.totalInsightGained).toBe(28_800)
+    expect(report.chuThienPerfectGained).toBe(0)
     expect(report.chuThienRemainderSeconds).toBe(0)
     expect(report.staminaRecovered).toBeCloseTo(240, 3)
     expect(player.staminaCurrent).toBeCloseTo(240, 3)
@@ -57,7 +57,7 @@ describe('OfflineProgressSystem', () => {
     const dup = sys.settle(clock, player, nowMs)
     expect(dup.idempotentDuplicate).toBe(true)
     expect(dup.insightGained).toBe(0)
-    expect(player.insightCurrent).toBe(57_600)
+    expect(player.insightCurrent).toBe(28_800)
   })
 
   it('carries chuThienRemainderSeconds across short offline gaps without truncation loss', () => {
@@ -67,15 +67,15 @@ describe('OfflineProgressSystem', () => {
 
     const r1 = sys.settle(clock, player, 46_000) // +45s
     expect(r1.chuThienMinorGained).toBe(0)
-    expect(r1.chuThienRemainderSeconds).toBe(45)
+    expect(r1.chuThienRemainderSeconds).toBe(15)
 
     clock.lastSavedWallMs = 46_000
     const r2 = sys.settle(clock, player, 76_000) // +30s => 75s = 1 minor + 15s remainder
-    expect(r2.chuThienMinorGained).toBe(1)
-    expect(r2.chuThienRemainderSeconds).toBe(15)
+    expect(r2.chuThienMinorGained).toBe(0)
+    expect(r2.chuThienRemainderSeconds).toBe(25)
   })
 
-  it('applies CultivationHeartMethod rates, 100% direct Insight, and strict 8h cap regardless of purged legacy breakthrough talents', () => {
+  it('applies CultivationHeartMethod rates, 100% direct Insight, and strict 24h cap regardless of purged legacy breakthrough talents', () => {
     const sys = new OfflineProgressSystem()
     const savedAt = 1_000_000
     const clock = makeClock(savedAt)
@@ -108,10 +108,10 @@ describe('OfflineProgressSystem', () => {
     const extPlayer = makePlayer(savedAt)
     const extProg = createDefaultProgressionSlice()
     extProg.selectedTalentIds = ['hai_nap_bach_xuyen']
-    const extReport = sys.settle(extClock, extPlayer, savedAt + 12 * 3600 * 1000, extProg)
+    const extReport = sys.settle(extClock, extPlayer, savedAt + 36 * 3600 * 1000, extProg)
     expect(extReport.clampedElapsedSeconds).toBe(DEFAULT_MAX_OFFLINE_SECONDS)
     expect(extReport.wasCapped).toBe(true)
-    expect(extReport.insightGained).toBe(DEFAULT_MAX_OFFLINE_SECONDS)
+    expect(extReport.insightGained).toBe(DEFAULT_MAX_OFFLINE_SECONDS / 3)
   })
 
   it('skips insight and preserves chuThienRemainderSeconds when cultivationActive=false while still refilling stamina, and wraps remainderModSeconds=1440 when active', () => {
@@ -137,8 +137,8 @@ describe('OfflineProgressSystem', () => {
       cultivationActive: true,
       remainderModSeconds: 1440,
     })
-    expect(onRes.insightGained).toBe(500 * 2)
-    expect(onRes.chuThienRemainderSeconds).toBe(60)
-    expect(playerOn.chuThienRemainderSeconds).toBe(60)
+    expect(onRes.insightGained).toBeCloseTo(500 * 2 / 3, 3)
+    expect(onRes.chuThienRemainderSeconds).toBeCloseTo(1166.667, 3)
+    expect(playerOn.chuThienRemainderSeconds).toBeCloseTo(1166.667, 3)
   })
 })

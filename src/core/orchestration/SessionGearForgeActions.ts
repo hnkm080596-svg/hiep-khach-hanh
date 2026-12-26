@@ -128,7 +128,7 @@ export function execForgeEquipmentReal(input: {
     0
   const poolsState = input.kernel.getDetachedSlice<ResourcePoolsV3State>(RESOURCE_POOLS_MODULE_ID)
   const availableActivityEnergy =
-    poolsState?.activityEnergy ?? input.slices.resourcePools?.activityEnergy ?? 240
+    poolsState?.activityEnergy ?? input.slices.resourcePools?.activityEnergy ?? 360
 
   const forgeRes = executeRealEquipmentForge({
     slice: equipment,

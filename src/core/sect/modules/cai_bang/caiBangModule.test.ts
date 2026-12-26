@@ -118,7 +118,7 @@ describe('Sect #5: Cai Bang (Rule A13 isolated module & Market Intel Hook)', () 
         wallNowMs: 2_000,
       }).ok,
     ).toBe(true)
-    expect(promoteSectRank(sect, registry)).toMatchObject({ ok: true, rankId: 'cb_oy_4_tui' })
+    expect(promoteSectRank(sect, registry, 'innate')).toMatchObject({ ok: true, rankId: 'cb_oy_4_tui' })
 
     expect(
       performActiveSectDuty({

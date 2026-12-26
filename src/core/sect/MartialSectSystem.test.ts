@@ -164,9 +164,9 @@ describe('MartialSectSystem lifecycle, Rule A13 isolation & Betrayal', () => {
     expect(sect.rankId).toBe('mock_novice')
     expect(progression.ownedCombatHeartMethodIds).toContain('mock_box_1')
 
-    expect(promoteSectRank(sect, registry)).toEqual({ ok: false, reason: 'insufficient_contribution' })
+    expect(promoteSectRank(sect, registry, 'innate')).toEqual({ ok: false, reason: 'insufficient_contribution' })
     addSectContribution(sect, 300)
-    expect(promoteSectRank(sect, registry)).toMatchObject({ ok: true, rankId: 'mock_senior' })
+    expect(promoteSectRank(sect, registry, 'innate')).toMatchObject({ ok: true, rankId: 'mock_senior' })
 
     expect(isSectBranchNodeAllowed(sect, registry, 'alt_node')).toBe(false)
     expect(adjustSectMerchantPrice(sect, registry, 'potion', 100)).toBe(80)

@@ -74,14 +74,14 @@ export interface AutomaticRealmProgressInfo {
   readonly selfStats: SelfCultivatedBaseStats
 }
 
-const STANDARD_TIER_STAT_THRESHOLDS: readonly number[] = [0, 30, 75, 135]
-const MASTERWORK_TIER_STAT_THRESHOLDS: readonly number[] = [0, 35, 86, 155]
+const STANDARD_TIER_STAT_THRESHOLDS: readonly number[] = [0, 30, 60, 90]
+const MASTERWORK_TIER_STAT_THRESHOLDS: readonly number[] = [0, 35, 70, 105]
 
 const AUTO_REALM_SCORE_THRESHOLDS: readonly { readonly realmId: RealmId; readonly minScore: number }[] = [
   { realmId: 'postnatal', minScore: 0 },
-  { realmId: 'innate', minScore: 160 },
-  { realmId: 'grandmaster', minScore: 480 },
-  { realmId: 'great_grandmaster', minScore: 900 },
+  { realmId: 'innate', minScore: 260 },
+  { realmId: 'grandmaster', minScore: 850 },
+  { realmId: 'great_grandmaster', minScore: 1200 },
 ]
 
 function clamp(val: number, min: number, max: number): number {
@@ -369,7 +369,7 @@ function computeBodyDepthScore(bodyState?: BodyChaptersV3State | null): number {
     organScore += ORGAN_RANK_DEPTH_SCORES[rank] ?? 0
   }
   const honNguyenScore = clampBodyStep(bodyState.kimCangLevel, MAX_HON_NGUYEN_STEPS) * 4.5
-  return (toiCotScore + meridianScore + cuuChuyenScore + organScore + honNguyenScore) * 0.8
+  return (toiCotScore + meridianScore + cuuChuyenScore + organScore + honNguyenScore) * 0.32
 }
 
 function isBodyRankComplete(bodyState: BodyChaptersV3State | null | undefined, requiredRank: 1 | 2 | 3): boolean {
@@ -465,6 +465,8 @@ function meetsRealmDepthFloor(
   realmId: RealmId,
   selfStats: SelfCultivatedBaseStats,
   bodyState?: BodyChaptersV3State | null,
+  unitStats?: SelfCultivatedUnitStatsInput | null,
+  xinfaState?: XinfaPersistedState | null,
 ): boolean {
   if (realmId === 'postnatal') return true
   const maxLucCan = Math.max(
@@ -482,7 +484,13 @@ function meetsRealmDepthFloor(
     return maxLucCan >= 75 || selfStats.highestWeaponMastery >= 110 || isBodyRankComplete(bodyState, 2)
   }
   if (realmId === 'great_grandmaster') {
-    return maxLucCan >= 135 || selfStats.highestWeaponMastery >= 165 || isBodyRankComplete(bodyState, 3)
+    const rawMastery = Math.max(0, ...Object.values(unitStats?.layer0WeaponMasteries ?? {}))
+    const mainId = xinfaState?.xinfaDeck.mainScrollId
+    const main = mainId ? XINFA_SCROLLS_BY_ID.get(mainId) : undefined
+    const graph = mainId ? xinfaState?.scrollGraphsById[mainId] : undefined
+    const root = main?.nodes.find(n => n.isRoot)
+    const deepHeart = Boolean(main && main.tier >= 4 && root && (graph?.nodeLevels[root.nodeId] ?? 0) >= 4 && countPaidScrollLevels(main.scrollId, graph?.nodeLevels ?? {}) >= 15 && selfStats.neiLi >= 90)
+    return maxLucCan >= 135 || (rawMastery >= 200 && Math.max(selfStats.tiLi, selfStats.shenFa, selfStats.neiLi) >= 55) || deepHeart || isBodyRankComplete(bodyState, 3)
   }
   return false
 }
@@ -495,7 +503,8 @@ export function evaluateAutomaticRealmProgress(
   sharedPassivesMap: ReadonlyMap<string, SharedPassiveModifierDef> = SHARED_PASSIVES_BY_ID_V3,
 ): AutomaticRealmProgressInfo {
   const selfStats = computeSelfCultivatedBaseStats(unitStats, bodyState, xinfaState, sharedPassivesMap)
-  const lucCanScore = computeLucCanDepthScore(selfStats)
+  const nonBodyStats = computeSelfCultivatedBaseStats(unitStats, null, xinfaState, sharedPassivesMap)
+  const lucCanScore = computeLucCanDepthScore(nonBodyStats)
   const bodyScore = computeBodyDepthScore(bodyState)
   const xinfaBreakdown = computeXinfaDagBreakdown(xinfaState, getMaxSubScrollSlots(selfStats.neiLi))
   const masteryScore = selfStats.highestWeaponMastery * 0.9
@@ -504,7 +513,7 @@ export function evaluateAutomaticRealmProgress(
 
   let computedRealm: RealmId = 'postnatal'
   for (const tier of AUTO_REALM_SCORE_THRESHOLDS) {
-    if (attainmentScore >= tier.minScore && meetsRealmDepthFloor(tier.realmId, selfStats, bodyState)) {
+    if (attainmentScore >= tier.minScore && meetsRealmDepthFloor(tier.realmId, nonBodyStats, bodyState, unitStats, xinfaState)) {
       computedRealm = tier.realmId
     }
   }
@@ -519,7 +528,7 @@ export function evaluateAutomaticRealmProgress(
     attainmentScore,
     buildFocus: determineBuildFocus(
       selfStats,
-      bodyScore,
+      bodyScore * 2.5,
       xinfaBreakdown.heartScore,
       xinfaBreakdown.martialManualScore,
       masteryScore,

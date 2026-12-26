@@ -16,6 +16,8 @@ import type { ProgressionSlice } from '../contracts/progression'
 import { FIRST_SERVER_CONSIGNMENT_LOCKED } from '../contracts/launchScope'
 import type { PlayerSlice, SaveV1SlicesBundle } from '../contracts/saveSlices'
 import { getUtcDayBucket, syncLedgerDayBucket } from '../economy/SilverLedger'
+import { RESOURCE_POOLS_MODULE_ID } from '../economy/ResourcePoolsModule'
+import { createInitialResourcePoolsState, spendResourcePool } from '../economy/ResourcePoolsV3'
 import { unlockProfessionHeartMethod } from '../heart-method/HeartMethodSystem'
 import { LocalConsignmentMarket } from '../market/LocalConsignmentMarket'
 import type { GameKernel } from '../kernel/GameKernel'
@@ -214,6 +216,11 @@ function execProfessionOrWorldAction(
   rng?: () => number,
   kernel?: GameKernel,
 ): M4ActionResult {
+  const spendActivityEnergy = (amount: number): boolean => {
+    if (kernel?.hasModule(RESOURCE_POOLS_MODULE_ID)) return kernel.dispatchCommand({ moduleId: RESOURCE_POOLS_MODULE_ID, action: 'spend_pool', payload: { poolKey: 'activityEnergy', amount } }).ok
+    slices.resourcePools ??= createInitialResourcePoolsState(nowMs)
+    return spendResourcePool(slices.resourcePools, 'activityEnergy', amount).ok
+  }
   const sect = ensureSectSlicePresent(slices)
   if (cmd.kind === 'profession_learn_method') {
     const method = getProfessionHeartMethodById(cmd.methodId)
@@ -226,6 +233,7 @@ function execProfessionOrWorldAction(
       recipeId: cmd.recipeId,
       quantity: cmd.quantity,
       jobId: cmd.jobId,
+      spendActivityEnergy,
       nowMs,
       progressionSlice: progression,
       equipmentSlice: equipment,
@@ -252,6 +260,7 @@ function execProfessionOrWorldAction(
     const res = executeManualProfessionCraft({
       recipeId: cmd.recipeId,
       minigameScore01: cmd.minigameScore01,
+      spendActivityEnergy,
       instanceIdPrefix: cmd.instanceIdPrefix ?? `manual_${nowMs}`,
       nowMs,
       playerSlice: slices.player,
@@ -287,13 +296,14 @@ function execProfessionOrWorldAction(
     progressionSlice: progression,
     equipmentSlice: equipment,
     economySlice: professionEconomy,
+    spendActivityEnergy,
     ...(rng ? { rng } : {}),
   })
   professionEconomy.professionExpByElement = prevExpByElement
   return {
     ok: res.ok,
     reason: res.reason,
-    details: { rewards: res.rewards, nextReadyAtMs: res.nextReadyAtMs },
+    details: { rewards: res.rewards, hoatLucSpent: res.hoatLucSpent },
   }
 }
 

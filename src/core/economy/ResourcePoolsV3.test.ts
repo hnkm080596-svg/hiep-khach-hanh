@@ -30,7 +30,7 @@ describe('3 Independent 24h Resource Pools & Tra Dao Chuyen Khi (Decision 4A)', 
     ).toBe('target_pool_full')
 
     // Drain activityEnergy to 0 so we can test 2 sources trying to pump +48% into activityEnergy (blocked at 30% inflow!).
-    expect(spendResourcePool(state, 'activityEnergy', 240).ok).toBe(true)
+    expect(spendResourcePool(state, 'activityEnergy', 360).ok).toBe(true)
 
     // Source 1 (cultivationSpirit): withdraw 30% (72) -> +24% (57.6) into activityEnergy.
     const c1 = convertResourcePoolPct({
@@ -43,7 +43,7 @@ describe('3 Independent 24h Resource Pools & Tra Dao Chuyen Khi (Decision 4A)', 
     })
     expect(c1.ok).toBe(true)
     expect(c1.withdrawnAmount).toBeCloseTo(240 * 0.3, 3)
-    expect(c1.creditedAmount).toBeCloseTo(240 * 0.3 * (1 - TRA_DAO_CONVERSION_FEE_RATE), 3)
+    expect(c1.creditedAmount).toBeCloseTo(360 * 0.3 * (1 - TRA_DAO_CONVERSION_FEE_RATE), 3)
     expect(state.dailyConvertedInByPool.activityEnergy).toBeCloseTo(0.24, 5)
 
     // Source 1 further outflow blocked at 30% outflow cap.
@@ -113,7 +113,7 @@ describe('3 Independent 24h Resource Pools & Tra Dao Chuyen Khi (Decision 4A)', 
 
     const res = kernel.restoreAndSettle({ resourcePools: emptyPools }, startMs, startMs + 24 * 3_600_000)
     const report = res.offlineReportsByModule[RESOURCE_POOLS_MODULE_ID]
-    expect(report?.gainedActivityEnergy).toBe(240)
+    expect(report?.gainedActivityEnergy).toBe(360)
     expect(report?.gainedCultivationSpirit).toBe(240)
     expect(report?.gainedCombatStamina).toBe(480)
   })

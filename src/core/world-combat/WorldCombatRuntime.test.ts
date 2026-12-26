@@ -642,6 +642,38 @@ describe('WorldCombatRuntime 2.5D simulation', () => {
     })
     expect(eliteRes.combatExpGained).toBe(eliteTpl.combatExpReward)
     expect(bossRes.combatExpGained).toBe(bossTpl.combatExpReward)
+
+    // A rewarded kill consumes the shared stamina port once, without penalizing adjacent-realm fights.
+    const paidActor = {
+      ...eliteActor,
+      id: 'paid_elite',
+      combatEntity: createInitialCombatEntity({
+        id: 'paid_elite', templateId: eliteTpl.templateId, name: eliteTpl.displayName, type: 'enemy',
+        baseStats: eliteTpl.baseStats, zoneTierIndex: 0, realmIndex: 0, realmId: eliteTpl.realmId,
+      }),
+      spawnSpec: { ...eliteActor.spawnSpec, spawnId: 'paid_spawn' },
+      silverReward: 47,
+    } as unknown as WorldEnemyActor
+    let stamina = 15
+    const spendStamina = (amount: number) => {
+      if (stamina < amount) return false
+      stamina -= amount
+      return true
+    }
+    const paid = settlement.settleEnemyDefeat({ enemy: paidActor, killerId: 'player', baseExpReward: 90, playerRealmId: 'grandmaster', remainingAliveInSpawn: 0, worldSlice, nowMs: 2000, spendStamina })
+    expect(stamina).toBe(0)
+    expect(paid).toMatchObject({ rewarded: true, combatExpGained: 45, silverReward: 24 })
+    expect(settlement.settleEnemyDefeat({ enemy: paidActor, killerId: 'player', baseExpReward: 90, remainingAliveInSpawn: 0, worldSlice, nowMs: 2000, spendStamina }).settled).toBe(false)
+    const exhaustedActor = {
+      ...paidActor,
+      id: 'exhausted_elite',
+      combatEntity: createInitialCombatEntity({
+        id: 'exhausted_elite', templateId: eliteTpl.templateId, name: eliteTpl.displayName, type: 'enemy',
+        baseStats: eliteTpl.baseStats, zoneTierIndex: 0, realmIndex: 0, realmId: eliteTpl.realmId,
+      }),
+      spawnSpec: { ...paidActor.spawnSpec, spawnId: 'exhausted_spawn' },
+    } as WorldEnemyActor
+    expect(settlement.settleEnemyDefeat({ enemy: exhaustedActor, killerId: 'player', baseExpReward: 90, remainingAliveInSpawn: 0, worldSlice, nowMs: 2000, spendStamina })).toMatchObject({ settled: true, rewarded: false, combatExpGained: 0, silverReward: 0 })
   })
 
   it('reuses cached ResolvedCombatStats and lastLiveAssembledStats across 60Hz ticks when liveV3Mods signatures match', () => {

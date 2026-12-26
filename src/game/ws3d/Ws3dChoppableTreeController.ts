@@ -1,6 +1,6 @@
 // World 3D Choppable Tree Indexer & Bayer Fade-Out/Fade-In Respawn Controller (v3.7 Pillar #5).
 // Indexes 100% existing walkable timber trees & bamboo clusters (0 new 3D models, 0 falling-tree anim),
-// smoothly fades felled trees via per-instance aTreeHide (0->1), and respawns after 90-120s with >0.85m anti-stuck guard.
+// smoothly fades felled trees via per-instance aTreeHide (0->1), and respawns after the visual transition with >0.85m anti-stuck guard.
 
 import * as THREE from 'three'
 import {
@@ -186,7 +186,7 @@ function getOrCreateTreeRecord(
     state: 'standing',
     hide01: 0,
     elapsedRespawnSec: 0,
-    respawnDurationSec: 90,
+    respawnDurationSec: 0,
   }
   ctx.byCoordKey.set(coordKey, created)
   ctx.byId.set(treeId, created)

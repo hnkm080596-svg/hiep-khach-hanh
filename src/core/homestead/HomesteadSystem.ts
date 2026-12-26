@@ -13,15 +13,11 @@ import {
 
 export const MAX_HOMESTEAD_LEVEL = 12
 export const DAILY_COOP_VISIT_REWARD_CAP = 3
-export const DAILY_PVE_CONVOY_CAP = 5
 export const DAILY_HOMESTEAD_EXPORT_SILVER_CAP = 1_500
-export const DAILY_GARDEN_MINIGAME_CAP = 6
-export const DAILY_MINING_MINIGAME_CAP = 6
-export const DAILY_FARM_MINIGAME_CAP = 6
 export const GARDEN_MINIGAME_HOAT_LUC_COST = 10
 export const MINING_MINIGAME_HOAT_LUC_COST = 10
 export const FARM_MINIGAME_HOAT_LUC_COST = 10
-export const MUSIC_CHESS_COOLDOWN_MS = 8 * 3_600_000
+export const MUSIC_CHESS_COOLDOWN_MS = 0
 
 export interface CamDaiBgmTrackDef {
   readonly trackId: string
@@ -206,22 +202,19 @@ export function consumeDailyGardenRun(input: {
   readonly nowMs: number
 }): { readonly ok: boolean; readonly reason?: string; readonly debitedActivityEnergy: number; readonly remainingToday: number } {
   syncHomesteadDailyBuckets(input.state, input.nowMs)
-  if (input.state.dailyGardenRunCount >= DAILY_GARDEN_MINIGAME_CAP) {
-    return { ok: false, reason: 'daily_garden_cap_reached', debitedActivityEnergy: 0, remainingToday: 0 }
-  }
   if (input.availableActivityEnergy + 1e-6 < GARDEN_MINIGAME_HOAT_LUC_COST) {
     return {
       ok: false,
       reason: 'insufficient_activity_energy',
       debitedActivityEnergy: 0,
-      remainingToday: DAILY_GARDEN_MINIGAME_CAP - input.state.dailyGardenRunCount,
+      remainingToday: Math.max(0, Math.floor((input.availableActivityEnergy - GARDEN_MINIGAME_HOAT_LUC_COST) / GARDEN_MINIGAME_HOAT_LUC_COST)),
     }
   }
   input.state.dailyGardenRunCount += 1
   return {
     ok: true,
     debitedActivityEnergy: GARDEN_MINIGAME_HOAT_LUC_COST,
-    remainingToday: DAILY_GARDEN_MINIGAME_CAP - input.state.dailyGardenRunCount,
+    remainingToday: Math.max(0, Math.floor((input.availableActivityEnergy - GARDEN_MINIGAME_HOAT_LUC_COST) / GARDEN_MINIGAME_HOAT_LUC_COST)),
   }
 }
 
@@ -231,22 +224,19 @@ export function consumeDailyMiningRun(input: {
   readonly nowMs: number
 }): { readonly ok: boolean; readonly reason?: string; readonly debitedActivityEnergy: number; readonly remainingToday: number } {
   syncHomesteadDailyBuckets(input.state, input.nowMs)
-  if (input.state.dailyMiningRunCount >= DAILY_MINING_MINIGAME_CAP) {
-    return { ok: false, reason: 'daily_mining_cap_reached', debitedActivityEnergy: 0, remainingToday: 0 }
-  }
   if (input.availableActivityEnergy + 1e-6 < MINING_MINIGAME_HOAT_LUC_COST) {
     return {
       ok: false,
       reason: 'insufficient_activity_energy',
       debitedActivityEnergy: 0,
-      remainingToday: DAILY_MINING_MINIGAME_CAP - input.state.dailyMiningRunCount,
+      remainingToday: Math.max(0, Math.floor((input.availableActivityEnergy - MINING_MINIGAME_HOAT_LUC_COST) / MINING_MINIGAME_HOAT_LUC_COST)),
     }
   }
   input.state.dailyMiningRunCount += 1
   return {
     ok: true,
     debitedActivityEnergy: MINING_MINIGAME_HOAT_LUC_COST,
-    remainingToday: DAILY_MINING_MINIGAME_CAP - input.state.dailyMiningRunCount,
+    remainingToday: Math.max(0, Math.floor((input.availableActivityEnergy - MINING_MINIGAME_HOAT_LUC_COST) / MINING_MINIGAME_HOAT_LUC_COST)),
   }
 }
 
@@ -256,22 +246,19 @@ export function consumeDailyFarmRun(input: {
   readonly nowMs: number
 }): { readonly ok: boolean; readonly reason?: string; readonly debitedActivityEnergy: number; readonly remainingToday: number } {
   syncHomesteadDailyBuckets(input.state, input.nowMs)
-  if (input.state.dailyFarmRunCount >= DAILY_FARM_MINIGAME_CAP) {
-    return { ok: false, reason: 'daily_farm_cap_reached', debitedActivityEnergy: 0, remainingToday: 0 }
-  }
   if (input.availableActivityEnergy + 1e-6 < FARM_MINIGAME_HOAT_LUC_COST) {
     return {
       ok: false,
       reason: 'insufficient_activity_energy',
       debitedActivityEnergy: 0,
-      remainingToday: DAILY_FARM_MINIGAME_CAP - input.state.dailyFarmRunCount,
+      remainingToday: Math.max(0, Math.floor((input.availableActivityEnergy - FARM_MINIGAME_HOAT_LUC_COST) / FARM_MINIGAME_HOAT_LUC_COST)),
     }
   }
   input.state.dailyFarmRunCount += 1
   return {
     ok: true,
     debitedActivityEnergy: FARM_MINIGAME_HOAT_LUC_COST,
-    remainingToday: DAILY_FARM_MINIGAME_CAP - input.state.dailyFarmRunCount,
+    remainingToday: Math.max(0, Math.floor((input.availableActivityEnergy - FARM_MINIGAME_HOAT_LUC_COST) / FARM_MINIGAME_HOAT_LUC_COST)),
   }
 }
 
@@ -305,7 +292,7 @@ export function claimCoopHomesteadVisitReward(
   return { ok: true, remainingToday: DAILY_COOP_VISIT_REWARD_CAP - state.dailyCoopVisitRewardCount }
 }
 
-// 100% PvE Escort (Decision 1A): max 5/UTC day, blocks fast travel & portals while active.
+// 100% PvE Escort (Decision 1A): activity-energy gated, blocks fast travel & portals while active.
 export function startPveConvoy(input: {
   readonly state: SixArtsHomesteadState
   readonly convoyId: string
@@ -316,7 +303,6 @@ export function startPveConvoy(input: {
 }): { readonly ok: boolean; readonly reason?: string } {
   syncHomesteadDailyBuckets(input.state, input.nowMs)
   if (input.state.activePveConvoyState !== null) return { ok: false, reason: 'convoy_already_active' }
-  if (input.state.dailyPveConvoyCount >= DAILY_PVE_CONVOY_CAP) return { ok: false, reason: 'daily_convoy_cap_reached' }
   input.state.activePveConvoyState = {
     convoyId: input.convoyId,
     routeId: input.routeId,

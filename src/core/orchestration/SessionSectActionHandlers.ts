@@ -102,5 +102,5 @@ export function resolveSectActivityEnergy(
   slices: SaveV1SlicesBundle,
 ): number {
   const pools = kernel.getDetachedSlice<ResourcePoolsV3State>(RESOURCE_POOLS_MODULE_ID)
-  return pools?.activityEnergy ?? slices.resourcePools?.activityEnergy ?? 240
+  return pools?.activityEnergy ?? slices.resourcePools?.activityEnergy ?? 360
 }

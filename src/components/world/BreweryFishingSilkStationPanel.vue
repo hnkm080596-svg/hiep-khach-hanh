@@ -14,13 +14,12 @@ import {
 import { resolveSixArtRequiredTier } from '@/core/six-arts/SixArtsSystem'
 import {
   ISLAND_FISH_CATALOG,
-  ISLAND_FISHING_HOAT_LUC_COST,
   WUXIA_VEGETARIAN_RECIPES,
   WUXIA_WINE_RECIPES,
   type WuxiaVegetarianDishRecipeDef,
   type WuxiaWineRecipeDef,
 } from '@/data/professions/wineFishSilkCatalog'
-import { getFishingDockById } from '@/data/world/fishingDockCatalog'
+import { getFishingDockById, getFishingDockHoatLucCost } from '@/data/world/fishingDockCatalog'
 import TuuPhuongDistillModal from './homestead/TuuPhuongDistillModal.vue'
 import { resolveItemIconUrlById } from '@/ui/wuxiaItemIcons'
 
@@ -110,9 +109,9 @@ function handleBrewComplete(payload: { readonly grade: CraftMinigameGrade }): vo
 }
 
 const activeDock = computed(() => getFishingDockById(props.activeFishingDockId))
-const shoalCooldownSec = computed(() => Math.max(0, Math.floor(props.spiritShoalCooldownSec ?? 0)))
+const fishingCost = computed(() => getFishingDockHoatLucCost(props.activeFishingDockId))
 const canCastLine = computed(
-  () => props.activityEnergy + 1e-6 >= ISLAND_FISHING_HOAT_LUC_COST && shoalCooldownSec.value <= 0,
+  () => props.activityEnergy + 1e-6 >= fishingCost.value,
 )
 const isRegionalSpecialty = (fishId: string): boolean => (activeDock.value?.speciesWeightMultipliers[fishId] ?? 1) > 1
 
@@ -299,12 +298,9 @@ const ownedWinesAndTea = computed(() =>
           <span v-if="activeDock?.tier === 'spirit_shoal'" class="bfs-exp-badge" data-testid="fishing-spirit-shoal-badge">
             {{ tr('homestead.fishing.spiritShoalBadge') }}
           </span>
-          <span v-if="shoalCooldownSec > 0" class="bfs-lock" data-testid="fishing-spirit-shoal-cooldown">
-            {{ tr('homestead.fishing.spiritShoalCooldown', { sec: shoalCooldownSec }) }}
-          </span>
         </div>
         <span class="bfs-sub-text">
-          {{ tr('homestead.fishing.costSummary', { hoatLuc: ISLAND_FISHING_HOAT_LUC_COST }) }}
+          {{ tr('homestead.fishing.costSummary', { hoatLuc: fishingCost }) }}
         </span>
       </div>
       <WuxiaActionButton
@@ -314,7 +310,7 @@ const ownedWinesAndTea = computed(() =>
         data-testid="btn-cast-fishing-line"
         @click="emit('catchFish')"
       >
-        {{ shoalCooldownSec > 0 ? tr('homestead.fishing.spiritShoalCooldown', { sec: shoalCooldownSec }) : tr('homestead.fishing.castBtn') }}
+        {{ tr('homestead.fishing.castBtn') }}
       </WuxiaActionButton>
     </div>
 

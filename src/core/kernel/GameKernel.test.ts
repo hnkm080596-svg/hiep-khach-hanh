@@ -111,7 +111,7 @@ describe('GameKernel pluggable module architecture', () => {
     const aState = kernel.getDetachedSlice<CounterState>('mod_a')
     expect(aState?.count).toBe(7)
     expect(aState?.runtimeClean).toBe(true)
-    expect(aState?.offlineSecondsSeen).toBe(28_800)
+    expect(aState?.offlineSecondsSeen).toBe(57_600)
     expect(aState?.poolSecondsSeen).toBe(57_600)
   })
 

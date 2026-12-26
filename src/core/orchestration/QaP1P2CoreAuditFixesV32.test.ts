@@ -430,6 +430,8 @@ describe('Deep QA P1 & P2 Core Audit Fixes (v3.2)', () => {
 
     const tlFunded = tlSession.getDetachedSlices()
     tlFunded.sect!.contribution = 500
+    tlFunded.player.realmId = tlFunded.unitStatsV3!.realmId = 'innate'
+    tlFunded.player.realmRecalibratedV35 = true
     expect(tlSession.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices: tlFunded }, wallMs).restored).toBe(true)
     expect(tlSession.performSectAction({ kind: 'promote_rank' }).ok).toBe(true)
 
@@ -471,6 +473,8 @@ describe('Deep QA P1 & P2 Core Audit Fixes (v3.2)', () => {
 
     const vdFunded = vdSession.getDetachedSlices()
     vdFunded.sect!.contribution = 500
+    vdFunded.player.realmId = vdFunded.unitStatsV3!.realmId = 'innate'
+    vdFunded.player.realmRecalibratedV35 = true
     expect(vdSession.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices: vdFunded }, wallMs).restored).toBe(true)
     expect(vdSession.performSectAction({ kind: 'promote_rank' }).ok).toBe(true)
 

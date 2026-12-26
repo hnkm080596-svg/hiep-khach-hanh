@@ -424,7 +424,7 @@ export function execPerformSectAction(
   const { progression } = ensureM2SlicesPresent(slices)
   const sect = ensureSectSlicePresent(slices)
   if (cmd.kind === 'add_contribution') return addSectContribution(sect, cmd.delta)
-  if (cmd.kind === 'promote_rank') return promoteSectRank(sect, sectRegistry)
+  if (cmd.kind === 'promote_rank') return promoteSectRank(sect, sectRegistry, slices.player.realmId)
   if (cmd.kind === 'claim_auto_duty') {
     const claimed = claimSectAutoDuty(sect, cmd.dutyKey, nowMs, sectRegistry)
     if (!claimed.ok) return { ok: false, reason: claimed.reason }

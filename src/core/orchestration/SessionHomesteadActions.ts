@@ -259,7 +259,7 @@ function syncOnlineChuThienDailyBucket(
   nowMs: number,
 ): { readonly usedSec: number; readonly remainingSec: number } {
   const todayBucket = Math.max(0, utcDayBucket(nowMs))
-  if (player.onlineChuThienUtcDay !== todayBucket) {
+  if (player.onlineChuThienUtcDay === undefined || player.onlineChuThienUtcDay < todayBucket) {
     player.onlineChuThienUtcDay = todayBucket
     player.onlineChuThienSecToday = 0
   }

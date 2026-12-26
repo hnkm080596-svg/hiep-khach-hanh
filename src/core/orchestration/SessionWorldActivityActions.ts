@@ -115,7 +115,7 @@ function readLiveActivityEnergy(kernel: GameKernel, slices: SaveV1SlicesBundle):
   if (kernel.hasModule(RESOURCE_POOLS_MODULE_ID)) {
     return kernel.getDetachedSlice<{ readonly activityEnergy: number }>(RESOURCE_POOLS_MODULE_ID)?.activityEnergy ?? 0
   }
-  return slices.resourcePools?.activityEnergy ?? 240
+  return slices.resourcePools?.activityEnergy ?? 360
 }
 
 function spendLiveActivityEnergy(kernel: GameKernel, slices: SaveV1SlicesBundle, amount: number): boolean {

@@ -1,10 +1,10 @@
 // Strict Zod boundary schemas and inferred TS types for Greenfield Save v1 domain slices
-// and idempotent 8h-capped offline cultivation settlement reports.
+// and idempotent 24h-capped offline cultivation settlement reports.
 
 import { z } from 'zod'
 import { ORIGIN_IDS } from '../../data/character/originsCatalog'
 import { preprocessOptionalCharacterNameNfc } from '../foundation/characterName'
-import { EXTENDED_MAX_OFFLINE_SECONDS } from '../foundation/clock'
+import { DEFAULT_MAX_OFFLINE_SECONDS } from '../foundation/clock'
 import { REALM_IDS } from '../foundation/realm'
 import { COMPASS_DIRECTIONS } from '../foundation/spatial25d'
 import { bodyChaptersV3StateSchema } from '../body/BodyMeridiansV3'
@@ -151,7 +151,7 @@ export const offlineSettlementReportSchema = z
     settledAtMs: z.number().finite().nonnegative(),
     previousSavedAtMs: z.number().finite().nonnegative(),
     rawElapsedSeconds: z.number().finite().nonnegative(),
-    clampedElapsedSeconds: z.number().finite().min(0).max(EXTENDED_MAX_OFFLINE_SECONDS),
+    clampedElapsedSeconds: z.number().finite().min(0).max(DEFAULT_MAX_OFFLINE_SECONDS),
     wasCapped: z.boolean(),
     idempotentDuplicate: z.boolean(),
     insightGained: z.number().finite().nonnegative(),

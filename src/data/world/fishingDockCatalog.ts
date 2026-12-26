@@ -3,12 +3,12 @@
 
 import type { ZoneId } from '../../core/foundation/ids'
 import type { WorldPoint } from '../../core/foundation/spatial25d'
+import { ISLAND_FISHING_HOAT_LUC_COST } from '../professions/wineFishSilkCatalog'
 
 export type WorldFishingDockTier = 'standard' | 'spirit_shoal'
 export type WorldFishingDockFacing = 'east' | 'west'
 
-export const SPIRIT_SHOAL_RESPAWN_MIN_MS = 90_000
-export const SPIRIT_SHOAL_RESPAWN_MAX_MS = 120_000
+const SPIRIT_SHOAL_HOAT_LUC_COST = 20
 export const FISHING_PERFECT_RARE_ARTIFACTS = ['han_thiet', 'thanh_ngoc_tuy'] as const
 
 export interface WorldFishingDockDef {
@@ -124,18 +124,7 @@ export function getFishingDocksForZone(zoneId: ZoneId): readonly WorldFishingDoc
   return WORLD_FISHING_DOCKS.filter((d) => d.zoneId === zoneId)
 }
 
-export function rollSpiritShoalRespawnMs(rng: { next(): number }): number {
-  const r = Math.max(0, Math.min(0.999999, rng.next()))
-  return Math.round(SPIRIT_SHOAL_RESPAWN_MIN_MS + r * (SPIRIT_SHOAL_RESPAWN_MAX_MS - SPIRIT_SHOAL_RESPAWN_MIN_MS))
-}
-
-export function getFishingDockRemainingCooldownSec(
-  readyAtByDockId: Readonly<Record<string, number>> | null | undefined,
-  dockId: string | null | undefined,
-  nowMs: number,
-): number {
-  if (!dockId || !readyAtByDockId) return 0
-  const readyAt = readyAtByDockId[dockId] ?? 0
-  if (!Number.isFinite(readyAt) || readyAt <= nowMs) return 0
-  return Math.max(1, Math.ceil((readyAt - nowMs) / 1000))
+/** Both shores use the same activity pool; rarer catches cost more, never a timer. */
+export function getFishingDockHoatLucCost(dockId: string | null | undefined): number {
+  return getFishingDockById(dockId)?.tier === 'spirit_shoal' ? SPIRIT_SHOAL_HOAT_LUC_COST : ISLAND_FISHING_HOAT_LUC_COST
 }

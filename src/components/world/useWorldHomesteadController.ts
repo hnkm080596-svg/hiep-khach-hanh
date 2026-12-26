@@ -21,11 +21,10 @@ import type { WeaponMasteryKey } from '@/core/stats/CompactRealmCaps'
 import { UNIT_STATS_MODULE_ID, type UnitStatsLayer0State } from '@/core/stats/UnitStatsModule'
 import { DU_TIEN_DAO_BOAT_DOCK_POSITION } from '@/data/maps/duTienDaoZoneManifest'
 import {
-  ISLAND_FISHING_HOAT_LUC_COST,
 } from '@/data/professions/wineFishSilkCatalog'
 import {
   getFishingDockById,
-  getFishingDockRemainingCooldownSec,
+  getFishingDockHoatLucCost,
 } from '@/data/world/fishingDockCatalog'
 import type { useWorldHudStore } from '@/stores/worldHudStore'
 import {
@@ -606,11 +605,6 @@ export function createWorldHomesteadController(deps: {
     walkToAndInteractSpot(spotId)
   }
 
-  function readShoalCooldownSec(coordinator: SessionCoordinator, dockId: string): number {
-    const map = (deps.hudStore.v3Contracts?.sixArtsHomestead as { spiritShoalReadyAtByDockId?: Record<string, number> } | undefined)?.spiritShoalReadyAtByDockId
-    return getFishingDockRemainingCooldownSec(map, dockId, coordinator.timeAuthority.now())
-  }
-
   function startFishingMinigame(coordinator: SessionCoordinator): KernelCommandResult {
     const snap = coordinator.getSnapshot()
     const dock = getFishingDockById(activeFishingDockId.value)
@@ -618,12 +612,8 @@ export function createWorldHomesteadController(deps: {
       deps.hudStore.setHomesteadStatusKey('homestead.errors.must_return_to_du_tien_dao')
       return { ok: false, reason: 'must_return_to_du_tien_dao' }
     }
-    if (dock?.tier === 'spirit_shoal' && readShoalCooldownSec(coordinator, dock.dockId) > 0) {
-      deps.hudStore.setHomesteadStatusKey('homestead.errors.spirit_shoal_cooldown')
-      return { ok: false, reason: 'spirit_shoal_cooldown' }
-    }
     const pools = coordinator.kernel.getDetachedSlice<ResourcePoolsV3State>(RESOURCE_POOLS_MODULE_ID)
-    if ((pools?.activityEnergy ?? 0) < ISLAND_FISHING_HOAT_LUC_COST) {
+    if ((pools?.activityEnergy ?? 0) < getFishingDockHoatLucCost(activeFishingDockId.value)) {
       deps.hudStore.setHomesteadStatusKey('homestead.errors.insufficient_activity_energy')
       return { ok: false, reason: 'insufficient_activity_energy' }
     }

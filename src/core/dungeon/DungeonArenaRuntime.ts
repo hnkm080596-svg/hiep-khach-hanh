@@ -21,6 +21,7 @@ import {
 } from '../world/dungeonInstanceZones'
 import { computeDungeonBossHpMultiplier } from './DungeonPolicyV3'
 import { abandonDungeonRun, completeDungeonRun } from './DungeonSystem'
+import { isRewardQueueFull } from '../reward/ClaimResourcePool'
 
 export const DUNGEON_ARENA_STAGES = [
   'idle', 'wave_1_elites', 'wave_2_elites', 'wave_3_boss', 'victory', 'defeat', 'retreated',
@@ -310,29 +311,31 @@ function spawnStageUnits(
   })
 }
 
-export function rollUnalignedTanTuScrollForClaim(input: {
+export function rollUnalignedTanTuScrollsForClaim(input: {
   readonly dungeonId: string
   readonly tier: 1 | 2 | 3
   readonly ownedScrollIds: readonly string[]
   readonly rng?: () => number
-}): string | null {
+}): readonly string[] {
   const chance = DUNGEON_ARENA_BLUEPRINTS[input.dungeonId]?.tanTuScrollDropChance ?? 0
-  if (chance <= 0 || UNALIGNED_TAN_TU_SCROLL_POOL.length === 0) return null
+  if (chance <= 0 || UNALIGNED_TAN_TU_SCROLL_POOL.length === 0) return []
   const owned = new Set(input.ownedScrollIds)
   const unowned = UNALIGNED_TAN_TU_SCROLL_POOL.filter((id) => !owned.has(id))
-  if (unowned.length === 0) return null
+  if (unowned.length === 0) return []
   const rng = input.rng ?? Math.random
   const trials = Math.max(1, Math.min(3, Math.trunc(input.tier)))
-  for (let i = 0; i < trials; i += 1) {
+  const found: string[] = []
+  for (let i = 0; i < trials && unowned.length > 0; i += 1) {
     const raw = rng()
     const unit = Number.isFinite(raw) ? Math.max(0, Math.min(0.999999, raw)) : 0.5
     if (unit < chance) {
       const pickRaw = rng()
       const pickUnit = Number.isFinite(pickRaw) ? Math.max(0, Math.min(0.999999, pickRaw)) : 0
-      return unowned[Math.min(unowned.length - 1, Math.floor(pickUnit * unowned.length))] ?? null
+      const [picked] = unowned.splice(Math.min(unowned.length - 1, Math.floor(pickUnit * unowned.length)), 1)
+      if (picked) found.push(picked)
     }
   }
-  return null
+  return found
 }
 
 function stageToIndex(stage: DungeonArenaStage): number {
@@ -373,6 +376,7 @@ export class DungeonArenaRuntime {
     const dungeon = WUXIA_DUNGEONS_BY_ID.get(input.dungeonId)
     const blueprint = DUNGEON_ARENA_BLUEPRINTS[input.dungeonId]
     if (!dungeon || !blueprint) return { ok: false, reason: 'unknown_dungeon' }
+    if (input.dungeonSlice && isRewardQueueFull(input.dungeonSlice, input.nowMs ?? 0)) return { ok: false, reason: 'reward_queue_full' }
     if (!input.playerEntity.alive || input.playerEntity.currentHp <= 0) return { ok: false, reason: 'player_not_alive' }
     this.dungeon = dungeon
     this.blueprint = blueprint

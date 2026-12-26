@@ -133,12 +133,24 @@ export function gainSixArtExp(input: {
   if (entry.score >= SIX_ART_MAX_SCORE) {
     return { scoreBefore, scoreAfter: entry.score, expGained: 0 }
   }
-  let totalExp = entry.exp + expGained
-  while (totalExp >= EXP_PER_SIX_ART_POINT && entry.score < SIX_ART_MAX_SCORE) {
-    totalExp -= EXP_PER_SIX_ART_POINT
-    entry.score += 1
+  // Increasing training cost prevents a single cheap minigame from maxing a profession in days.
+  // Keep persisted exp in normalized 0..100-point units, and integrate per point so batching
+  // cannot bypass diminishing returns. Existing scores and partial progress remain valid.
+  let raw = expGained
+  while (raw > 0 && entry.score < SIX_ART_MAX_SCORE) {
+    const costScale = 1 + Math.pow(entry.score / 55, 1.8)
+    const remaining = Math.max(0, EXP_PER_SIX_ART_POINT - entry.exp)
+    const costToNext = remaining * costScale
+    if (raw + 1e-9 >= costToNext) {
+      raw = Math.max(0, raw - costToNext)
+      entry.score += 1
+      entry.exp = 0
+    } else {
+      entry.exp = Number(Math.min(EXP_PER_SIX_ART_POINT - 0.0001, entry.exp + raw / costScale).toFixed(4))
+      raw = 0
+    }
   }
-  entry.exp = entry.score >= SIX_ART_MAX_SCORE ? 0 : totalExp
+  if (entry.score >= SIX_ART_MAX_SCORE) entry.exp = 0
   const actualExpGained = Math.max(
     0,
     (entry.score * EXP_PER_SIX_ART_POINT + entry.exp) - (scoreBefore * EXP_PER_SIX_ART_POINT + expBefore),

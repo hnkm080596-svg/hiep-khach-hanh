@@ -96,7 +96,7 @@ describe('Wuxia v3.2 Homestead, Wine/Fish, Chu Thien, Drops & Silent Ming Ji (#C
     const restoredWild = resumedWild.restoreAndSettle(savedWild, wallMs)
     expect(restoredWild.restored).toBe(true)
     // co_ban_noi_cong rootLv 1 base rate = 0.07/s * 900s * 1.33 = 83.79
-    expect(restoredWild.offlineReport?.insightGained).toBeCloseTo(900 * 0.07 * 1.33, 2)
+    expect(restoredWild.offlineReport?.insightGained).toBeCloseTo(900 * 0.07 * 1.33 / 3, 2)
 
     // Move to a Safe Zone (town_gia_hung): online meditation succeeds and uses assembled insightGainMultiplier + active wine!
     const townSlices = resumedWild.getDetachedSlices()
@@ -175,7 +175,7 @@ describe('Wuxia v3.2 Homestead, Wine/Fish, Chu Thien, Drops & Silent Ming Ji (#C
     session.bootOrRestore()
 
     const poolsBefore = session.kernel.getDetachedSlice<ResourcePoolsV3State>(RESOURCE_POOLS_MODULE_ID)!
-    expect(poolsBefore.activityEnergy).toBe(240)
+    expect(poolsBefore.activityEnergy).toBe(360)
 
     const camRes = session.dispatchV3Action({ kind: 'six_arts_homestead_v3.play_cam_dai' })
     expect(camRes.ok).toBe(true)
@@ -190,7 +190,7 @@ describe('Wuxia v3.2 Homestead, Wine/Fish, Chu Thien, Drops & Silent Ming Ji (#C
     expect(kyRes.data?.sixArtExpGained).toBe(MUSIC_CHESS_SIX_ART_EXP_GAIN)
 
     const poolsAfter = session.kernel.getDetachedSlice<ResourcePoolsV3State>(RESOURCE_POOLS_MODULE_ID)!
-    expect(poolsAfter.activityEnergy).toBeCloseTo(240 - 30, 3)
+    expect(poolsAfter.activityEnergy).toBeCloseTo(360 - 30, 3)
 
     const hsAfter = session.kernel.getDetachedSlice<SixArtsHomesteadState>(SIX_ARTS_HOMESTEAD_MODULE_ID)!
     expect(hsAfter.sixArts.cam_nghe.exp).toBe(60)
@@ -445,7 +445,7 @@ describe('Wuxia v3.2 Homestead, Wine/Fish, Chu Thien, Drops & Silent Ming Ji (#C
 
     // Refill pools completely so ResourcePoolsModule.onTick1Hz returns false during idle ticks.
     const full = session.getDetachedSlices()
-    full.resourcePools!.activityEnergy = 240
+    full.resourcePools!.activityEnergy = 360
     full.resourcePools!.cultivationSpirit = 240
     full.resourcePools!.combatStamina = 480
     full.resourcePools!.lastRefillAtMs = wallMs

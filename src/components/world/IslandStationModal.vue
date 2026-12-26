@@ -10,7 +10,7 @@ import WuxiaRichText from '@/components/common/WuxiaRichText.vue'
 import type { EquipmentSlice } from '@/core/contracts/equipment'
 import type { V3OwnerUiContractsBundle } from '@/core/contracts/v3UiContracts'
 import { DU_TIEN_DAO_ACTIVITY_SPOTS } from '@/core/homestead/DuTienDaoIslandCatalog'
-import { CAM_DAI_BGM_TRACKS, DAILY_FARM_MINIGAME_CAP, DAILY_GARDEN_MINIGAME_CAP, DAILY_MINING_MINIGAME_CAP } from '@/core/homestead/HomesteadSystem'
+import { CAM_DAI_BGM_TRACKS } from '@/core/homestead/HomesteadSystem'
 import {
   MUSIC_CHESS_ACTIVITY_ENERGY_COST,
   MUSIC_CHESS_SIX_ART_EXP_GAIN,
@@ -35,7 +35,6 @@ import HerbGardenStationSection from './HerbGardenStationSection.vue'
 import KhaiKhoangStationPanel from './KhaiKhoangStationPanel.vue'
 import CamDaiMinigameModal from './homestead/CamDaiMinigameModal.vue'
 import KyBanCaroModal from './homestead/KyBanCaroModal.vue'
-import { getFishingDockRemainingCooldownSec } from '@/data/world/fishingDockCatalog'
 import type { HomesteadPanelAction } from './useWorldHomesteadController'
 import { buildIslandStationHelpTooltip } from '@/ui/panelHelpTooltips'
 
@@ -80,11 +79,6 @@ const spotSpec = computed(
 const stationHelpTooltip = computed(() =>
   buildIslandStationHelpTooltip(props.spotId ?? '', tr),
 )
-const spiritShoalCooldownSec = computed(() => {
-  const map = (props.v3Contracts?.sixArtsHomestead as { spiritShoalReadyAtByDockId?: Record<string, number> } | undefined)?.spiritShoalReadyAtByDockId
-  return getFishingDockRemainingCooldownSec(map, props.activeFishingDockId, props.nowMs)
-})
-
 const practiceButtonLabel = computed(() =>
   spotSpec.value?.poolType === 'spirit'
     ? t('homestead.station.practiceSpiritDrillBtn')
@@ -133,17 +127,6 @@ const activityEnergy = computed(() =>
   Number(props.v3Contracts?.hudHeaderAndPools.pools?.activityEnergy ?? 0),
 )
 
-const dailyGardenRunCount = computed(() =>
-  Number(props.v3Contracts?.sixArtsHomestead?.dailyGardenRunCount ?? 0),
-)
-const dailyGardenRunCap = computed(() =>
-  Number(props.v3Contracts?.sixArtsHomestead?.dailyGardenRunCap ?? DAILY_GARDEN_MINIGAME_CAP),
-)
-const dailyMiningRunCount = computed(() => Number(props.v3Contracts?.sixArtsHomestead?.dailyMiningRunCount ?? 0))
-const dailyMiningRunCap = computed(() => Number(props.v3Contracts?.sixArtsHomestead?.dailyMiningRunCap ?? DAILY_MINING_MINIGAME_CAP))
-const dailyFarmRunCount = computed(() => Number(props.v3Contracts?.sixArtsHomestead?.dailyFarmRunCount ?? 0))
-const dailyFarmRunCap = computed(() => Number(props.v3Contracts?.sixArtsHomestead?.dailyFarmRunCap ?? DAILY_FARM_MINIGAME_CAP))
-
 const isCultivatingChuThien = computed(() =>
   Boolean(props.v3Contracts?.hudHeaderAndPools.isCultivatingChuThien),
 )
@@ -167,20 +150,6 @@ const pavilion = computed(
     } | null) ?? null,
 )
 
-const camDaiCooldownRemainingMs = computed(() =>
-  Math.max(0, (pavilion.value?.camDaiNextAvailableAtMs ?? 0) - props.nowMs),
-)
-const kyBanCooldownRemainingMs = computed(() =>
-  Math.max(0, (pavilion.value?.kyBanNextAvailableAtMs ?? 0) - props.nowMs),
-)
-
-function formatCooldownText(ms: number): string {
-  const totalSec = Math.max(0, Math.ceil(ms / 1000))
-  const hours = Math.floor(totalSec / 3600)
-  const mins = Math.floor((totalSec % 3600) / 60)
-  const secs = totalSec % 60
-  return `${hours}h ${String(mins).padStart(2, '0')}m ${String(secs).padStart(2, '0')}s`
-}
 
 // #16 Fix: Read canonical layer0BaseStats and layer0WeaponMasteries directly from UnitStatsModule export.
 const layer0Summary = computed(
@@ -284,10 +253,10 @@ const hasEnoughMusicChessEnergy = computed(
   () => activityEnergy.value >= MUSIC_CHESS_ACTIVITY_ENERGY_COST,
 )
 const canLaunchCamDai = computed(
-  () => camDaiCooldownRemainingMs.value === 0 && hasEnoughMusicChessEnergy.value,
+  () => hasEnoughMusicChessEnergy.value,
 )
 const canLaunchKyBan = computed(
-  () => kyBanCooldownRemainingMs.value === 0 && hasEnoughMusicChessEnergy.value,
+  () => hasEnoughMusicChessEnergy.value,
 )
 
 function openCamDaiMinigame(): void {
@@ -350,9 +319,9 @@ watchSystemNotification(
 </script>
 
 <template>
-  <HerbGardenStationSection v-if="spotId === 'art_trong_duoc'" :six-arts="sixArtsRecord" :activity-energy="activityEnergy" :daily-run-count="dailyGardenRunCount" :daily-run-cap="dailyGardenRunCap" :last-rewards="lastGardenRewards ?? null" @close="emit('close')" @complete-match2="(p) => emit('action', { kind: 'complete_garden_match2', poolId: p.poolId, grade: p.grade, matchedMaterialIds: p.matchedMaterialIds })" />
-  <KhaiKhoangStationPanel v-else-if="spotId === 'art_khai_khoang'" :cong-tuong-score="sixArtsRecord.cong_tuong?.score ?? 0" :activity-energy="activityEnergy" :daily-run-count="dailyMiningRunCount" :daily-run-cap="dailyMiningRunCap" :equipment="equipment" :last-rewards="lastMiningRewards ?? null" @close="emit('close')" @complete-mining="(p) => emit('action', { kind: 'complete_mining_match3', grade: p.grade, clearedByTile: p.clearedByTile, veinBursts: p.veinBursts, coreDetonations: p.coreDetonations })" />
-  <CanhNongStationPanel v-else-if="spotId === 'art_canh_nong'" :six-arts="sixArtsRecord" :activity-energy="activityEnergy" :daily-run-count="dailyFarmRunCount" :daily-run-cap="dailyFarmRunCap" :equipment="equipment" :last-rewards="lastFarmRewards ?? null" @close="emit('close')" @complete-farm="(p) => emit('action', { kind: 'complete_farm_harvest', poolId: p.poolId, grade: p.grade, harvestedByMaterial: p.harvestedByMaterial, hoanhTaoBursts: p.hoanhTaoBursts })" />
+  <HerbGardenStationSection v-if="spotId === 'art_trong_duoc'" :six-arts="sixArtsRecord" :activity-energy="activityEnergy" :last-rewards="lastGardenRewards ?? null" @close="emit('close')" @complete-match2="(p) => emit('action', { kind: 'complete_garden_match2', poolId: p.poolId, grade: p.grade, matchedMaterialIds: p.matchedMaterialIds })" />
+  <KhaiKhoangStationPanel v-else-if="spotId === 'art_khai_khoang'" :cong-tuong-score="sixArtsRecord.cong_tuong?.score ?? 0" :activity-energy="activityEnergy" :equipment="equipment" :last-rewards="lastMiningRewards ?? null" @close="emit('close')" @complete-mining="(p) => emit('action', { kind: 'complete_mining_match3', grade: p.grade, clearedByTile: p.clearedByTile, veinBursts: p.veinBursts, coreDetonations: p.coreDetonations })" />
+  <CanhNongStationPanel v-else-if="spotId === 'art_canh_nong'" :six-arts="sixArtsRecord" :activity-energy="activityEnergy" :equipment="equipment" :last-rewards="lastFarmRewards ?? null" @close="emit('close')" @complete-farm="(p) => emit('action', { kind: 'complete_farm_harvest', poolId: p.poolId, grade: p.grade, harvestedByMaterial: p.harvestedByMaterial, hoanhTaoBursts: p.hoanhTaoBursts })" />
   <div v-else class="station-backdrop" data-testid="island-station-backdrop" @click.self="emit('close')">
     <WuxiaPanel
       variant="paper"
@@ -415,10 +384,7 @@ watchSystemNotification(
 
         <div v-else-if="spotId === 'art_cam_nghe'" class="station-section" data-testid="station-cam-dai">
           <h3 class="station-sec-title">{{ t('homestead.station.zitherTitle') }}</h3>
-          <p v-if="camDaiCooldownRemainingMs > 0" class="station-cooldown" data-testid="cam-dai-cooldown">
-            {{ tr('homestead.station.cooldownRemaining', { time: formatCooldownText(camDaiCooldownRemainingMs) }) }}
-          </p>
-          <p v-else-if="!hasEnoughMusicChessEnergy" class="station-cooldown" data-testid="cam-dai-low-energy">
+          <p v-if="!hasEnoughMusicChessEnergy" class="station-cooldown" data-testid="cam-dai-low-energy">
             {{ tr('homestead.errors.insufficient_activity_energy') }}
           </p>
           <div class="station-row-actions station-row-actions--wrap">
@@ -470,10 +436,7 @@ watchSystemNotification(
 
         <div v-else-if="spotId === 'art_ky_nghe'" class="station-section" data-testid="station-ky-ban">
           <h3 class="station-sec-title">{{ t('homestead.station.chessTitle') }}</h3>
-          <p v-if="kyBanCooldownRemainingMs > 0" class="station-cooldown" data-testid="ky-ban-cooldown">
-            {{ tr('homestead.station.cooldownRemaining', { time: formatCooldownText(kyBanCooldownRemainingMs) }) }}
-          </p>
-          <p v-else-if="!hasEnoughMusicChessEnergy" class="station-cooldown" data-testid="ky-ban-low-energy">
+          <p v-if="!hasEnoughMusicChessEnergy" class="station-cooldown" data-testid="ky-ban-low-energy">
             {{ tr('homestead.errors.insufficient_activity_energy') }}
           </p>
           <div class="station-row-actions station-row-actions--wrap">
@@ -504,7 +467,6 @@ watchSystemNotification(
           :blocks-alcohol-consumables="v3Contracts?.equipmentSectMarket?.sectPrecepts?.blocksAlcoholConsumables ?? false"
           :blocks-meat-consumables="v3Contracts?.equipmentSectMarket?.sectPrecepts?.blocksMeatConsumables ?? false"
           :active-fishing-dock-id="activeFishingDockId"
-          :spirit-shoal-cooldown-sec="spiritShoalCooldownSec"
           @brew-wine="(p) => emit('action', { kind: 'brew_island_wine', recipeId: p.recipeId, batchCount: p.batchCount, minigameGrade: p.minigameGrade })"
           @catch-fish="emit('action', { kind: 'start_fishing_minigame' })"
           @sell-fish="(fishId) => emit('action', { kind: 'sell_island_fish', fishId })"

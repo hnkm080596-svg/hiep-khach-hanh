@@ -153,6 +153,7 @@ export function completeCoopSession(input: {
     baseStaminaCost: dungeon.baseStaminaCost,
     zoneTierIndex: dungeon.zoneTierIndex,
     rewards: dungeon.rewards,
+    rareRollPending: true,
     nowMs: input.nowMs,
   })
   return { ok: true, session, rewardOffer: offer }

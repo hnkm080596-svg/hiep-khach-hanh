@@ -100,6 +100,7 @@ export interface HitResolverPorts {
   readonly v34Effects?: WorldMartialSkillEffectsV34
   readonly onXinfaEnemyKilled?: (killerId: string) => void
   readonly onTryQuyTucRevive?: (player: MutableActionPlayer, allEnemies: readonly WorldEnemyActor[]) => boolean
+  readonly spendWorldKillStamina?: (amount: number) => boolean
   readonly onSilverEarned?: (silverReward: number) => void
   readonly onMaterialsDropped?: (drops: Readonly<Record<string, number>>) => void
   readonly activityBridge?: WorldCombatActivityBridge
@@ -659,13 +660,14 @@ export class WorldCombatHitResolver {
     const fortuneRate = this.ports.getV3AttackerStats?.()?.fortuneYieldBonusRate ?? 0
     const res = this.ports.settlement.settleEnemyDefeat({
       enemy: target, killerId, baseExpReward: target.combatExpReward ?? tpl?.combatExpReward ?? 25, remainingAliveInSpawn: remaining, worldSlice, nowMs,
-      fortuneYieldBonusRate: fortuneRate,
+      fortuneYieldBonusRate: fortuneRate, playerRealmId: playerSlice.realmId, spendStamina: this.ports.spendWorldKillStamina,
     })
     if (!res.settled) return
+    if (res.rewardReason === 'insufficient_stamina') this.ports.pushVfx(buildCalloutVfxEvent({ seq: this.ports.nextSeq(), burstKind: 'activity_callout', labelText: 'm6.errors.world_stamina_no_reward', position: target.position, element: 'metal' }))
     playerSlice.combatExp += res.combatExpGained
     if (res.silverReward > 0) this.ports.onSilverEarned?.(res.silverReward)
-    rollAndEmitEnemyRawDrops({ target, fortuneYieldBonusRate: fortuneRate, rng: this.ports.random, onMaterialsDropped: this.ports.onMaterialsDropped })
-    this.ports.m2Hook?.onEnemyKilled(res.combatExpGained, playerSlice, killElement, skillWeaponQualification)
+    if (res.rewarded !== false) rollAndEmitEnemyRawDrops({ target, fortuneYieldBonusRate: fortuneRate, rng: this.ports.random, onMaterialsDropped: this.ports.onMaterialsDropped })
+    if (res.rewarded !== false) this.ports.m2Hook?.onEnemyKilled(res.combatExpGained, playerSlice, killElement, skillWeaponQualification)
     this.ports.onXinfaEnemyKilled?.(killerId)
     this.ports.activityBridge?.getCallbacks()?.onWorldEnemyDefeated?.({ target, killerId, nowMs })
     this.ports.pushTelemetry({

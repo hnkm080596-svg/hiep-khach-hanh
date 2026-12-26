@@ -5,6 +5,8 @@ import type { WorldEnemyTier } from '../contracts/worldRuntime'
 import type { WorldSlice } from '../contracts/saveSlices'
 import type { EntityVitalsSystem } from '../combat/EntityVitalsSystem'
 import type { WorldEnemyActor } from './WorldCombatEnemyAi'
+import { getRealmTierIndex, type RealmId } from '../foundation/realm'
+import { GOLDEN_WORLD_BOSSES_BY_ID } from '../../data/dungeons/wuxiaDungeonsCatalog'
 
 const TIER_BASE_SILVER_REWARD: Readonly<Record<WorldEnemyTier, number>> = {
   normal: 18,
@@ -13,11 +15,22 @@ const TIER_BASE_SILVER_REWARD: Readonly<Record<WorldEnemyTier, number>> = {
   boss: 180,
 }
 
+/** Cost per rewarded open-world kill. Golden bosses already settle via paid reward offers. */
+function getWorldKillStaminaCost(enemy: WorldEnemyActor): number {
+  if (GOLDEN_WORLD_BOSSES_BY_ID.has(enemy.spawnSpec.templateId)) return 0
+  const zone = Math.max(0, Math.min(3, enemy.spawnSpec.zoneTierIndex))
+  const base = [6, 10, 16, 24][zone] ?? 6
+  const multiplier = { normal: 1, elite: 2.5, leader: 4, boss: 6 }[enemy.spawnSpec.tier]
+  return Math.round(base * multiplier)
+}
+
 export interface WorldKillSettlementOutcome {
   readonly settled: boolean
   readonly packCleared: boolean
   readonly combatExpGained: number
   readonly silverReward: number
+  readonly rewarded?: boolean
+  readonly rewardReason?: 'insufficient_stamina' | 'claim_offer'
 }
 
 export class WorldCombatSettlement {
@@ -48,6 +61,8 @@ export class WorldCombatSettlement {
     readonly worldSlice: WorldSlice
     readonly nowMs: number
     readonly fortuneYieldBonusRate?: number
+    readonly playerRealmId?: RealmId
+    readonly spendStamina?: (amount: number) => boolean
   }): WorldKillSettlementOutcome {
     const { enemy, killerId, baseExpReward, remainingAliveInSpawn, worldSlice, nowMs } = input
 
@@ -63,7 +78,12 @@ export class WorldCombatSettlement {
     enemy.actorState = 'dead'
 
     const safeBaseExp = Number.isFinite(baseExpReward) ? Math.max(0, baseExpReward) : 0
-    const combatExpGained = Math.round(safeBaseExp)
+    const cost = getWorldKillStaminaCost(enemy)
+    // Do not double-charge named world bosses: their earned chest is paid at claim.
+    const rewarded = !input.spendStamina || (cost > 0 && input.spendStamina(cost))
+    const gap = input.playerRealmId ? Math.max(0, getRealmTierIndex(input.playerRealmId) - enemy.spawnSpec.zoneTierIndex) : 0
+    const realmYield = gap >= 3 ? 0.25 : gap === 2 ? 0.5 : 1
+    const combatExpGained = rewarded ? Math.round(safeBaseExp * realmYield) : 0
 
     let packCleared = false
     const spawnId = enemy.spawnSpec.spawnId
@@ -76,13 +96,15 @@ export class WorldCombatSettlement {
 
     const baseSilver = TIER_BASE_SILVER_REWARD[enemy.spawnSpec.tier] ?? 18
     const fortuneMult = 1 + Math.max(0, Math.min(1, Number.isFinite(input.fortuneYieldBonusRate) ? (input.fortuneYieldBonusRate ?? 0) : 0))
-    const silverReward = Math.round(baseSilver * (1 + Math.max(0, enemy.spawnSpec.zoneTierIndex) * 0.5) * fortuneMult)
+    const silverReward = rewarded ? Math.round((enemy.silverReward ?? baseSilver * (1 + Math.max(0, enemy.spawnSpec.zoneTierIndex) * 0.5)) * fortuneMult * realmYield) : 0
 
     return {
       settled: true,
       packCleared,
       combatExpGained,
       silverReward,
+      rewarded,
+      ...(!rewarded ? { rewardReason: cost === 0 ? 'claim_offer' : 'insufficient_stamina' } : {}),
     }
   }
 }

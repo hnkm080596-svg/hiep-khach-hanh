@@ -369,8 +369,8 @@ describe('Phase B2: EquipmentV3Module, SilverLedger 14d FIFO, Consignment 2% + Q
           expect(drop.chance).toBeGreaterThanOrEqual(0.02)
           expect(drop.chance).toBeLessThanOrEqual(0.03)
         } else {
-          expect(node.cooldownSeconds).toBeGreaterThanOrEqual(90)
-          expect(node.cooldownSeconds).toBeLessThanOrEqual(120)
+          expect(node.cooldownSeconds).toBe(0)
+          expect(node.cooldownSeconds).toBe(0)
           expect(drop.chance).toBeGreaterThanOrEqual(0.12)
           expect(drop.chance).toBeLessThanOrEqual(0.18)
         }
@@ -389,6 +389,7 @@ describe('Phase B2: EquipmentV3Module, SilverLedger 14d FIFO, Consignment 2% + Q
     slices.world.position = { ...unlimNode.position }
 
     const missUnlim = resourceWorld.harvestNode({
+        spendActivityEnergy: () => true,
       nodeId: unlimNode.nodeId,
       nowMs: 15_000_000,
       worldSlice: slices.world,
@@ -401,6 +402,7 @@ describe('Phase B2: EquipmentV3Module, SilverLedger 14d FIFO, Consignment 2% + Q
     expect(missUnlim.rewards?.huyen_thiet_khoang).toBeUndefined()
 
     const hitUnlim = resourceWorld.harvestNode({
+        spendActivityEnergy: () => true,
       nodeId: unlimNode.nodeId,
       nowMs: 15_001_000,
       worldSlice: slices.world,
@@ -410,12 +412,13 @@ describe('Phase B2: EquipmentV3Module, SilverLedger 14d FIFO, Consignment 2% + Q
       rng: () => 0.01,
     })
     expect(hitUnlim.ok).toBe(true)
-    expect(hitUnlim.rewards?.huyen_thiet_khoang).toBe(1)
+    expect(hitUnlim.rewards?.huyen_thiet_khoang).toBeUndefined()
 
     const contestedNode = worldNodes.find((n) => n.nodeId === 'node_gia_hung_rare_herb_contested')!
     slices.world.currentZoneId = contestedNode.zoneId
     slices.world.position = { ...contestedNode.position }
     const hitContested = resourceWorld.harvestNode({
+        spendActivityEnergy: () => true,
       nodeId: contestedNode.nodeId,
       nowMs: 15_002_000,
       worldSlice: slices.world,
@@ -450,7 +453,8 @@ describe('Phase B2: EquipmentV3Module, SilverLedger 14d FIFO, Consignment 2% + Q
         rng: () => 0.01,
       })
       expect(res.ok).toBe(true)
-      for (const matId of Object.keys(res.offer?.rewards.materials ?? {})) {
+      expect(res.offer?.rareRollPending).toBe(true)
+      for (const matId of d.rareDrops?.map(drop => drop.materialId) ?? []) {
         if (matId.startsWith('bp_mw_')) droppedMasterworks.add(matId)
         if (mineralIds.has(matId)) droppedMinerals.add(matId)
       }
@@ -469,7 +473,8 @@ describe('Phase B2: EquipmentV3Module, SilverLedger 14d FIFO, Consignment 2% + Q
         rng: () => 0.01,
       })
       expect(res.ok).toBe(true)
-      for (const matId of Object.keys(res.offer?.rewards.materials ?? {})) {
+      expect(res.offer?.rareRollPending).toBe(true)
+      for (const matId of boss.rareDrops?.map(drop => drop.materialId) ?? []) {
         if (matId.startsWith('bp_mw_')) droppedMasterworks.add(matId)
         if (mineralIds.has(matId)) droppedMinerals.add(matId)
       }

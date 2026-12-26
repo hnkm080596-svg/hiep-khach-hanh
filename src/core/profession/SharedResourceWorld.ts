@@ -1,9 +1,10 @@
 // Typed Shared Resource World port + local authoritative shard mock (0 Stamina strictly).
-// Enforces active Profession Heart Method element matching, proximity, and contested respawn cooldowns.
+// Enforces proximity and the authoritative activity-energy debit before issuing any loot.
 
 import { SHARED_WORLD_RESOURCE_NODES } from '../../data/professions/wuXingWorldNodes'
 import type { EquipmentSlice } from '../contracts/equipment'
 import { creditMaterialWithStorageGuard } from '../equipment/InventoryBagCatalog'
+import { getWorldResourceHoatLucCost } from '../contracts/professionEconomy'
 import type {
   ProfessionEconomySlice,
   SharedResourceNodeDef,
@@ -18,9 +19,9 @@ export interface HarvestResourceOutcome {
     | 'wrong_zone'
     | 'out_of_range'
     | 'matching_profession_required'
-    | 'node_contested_cooldown'
+    | 'insufficient_activity_energy'
   readonly rewards?: Readonly<Record<string, number>>
-  readonly nextReadyAtMs?: number
+  readonly hoatLucSpent?: number
 }
 
 export interface SharedResourceWorldPort {
@@ -32,6 +33,7 @@ export interface SharedResourceWorldPort {
     readonly progressionSlice: ProgressionSlice
     readonly equipmentSlice: EquipmentSlice
     readonly economySlice: ProfessionEconomySlice
+    readonly spendActivityEnergy: (amount: number) => boolean
     readonly rng?: () => number
   }): HarvestResourceOutcome
 }
@@ -72,6 +74,7 @@ export class LocalSharedResourceWorld implements SharedResourceWorldPort {
     readonly progressionSlice: ProgressionSlice
     readonly equipmentSlice: EquipmentSlice
     readonly economySlice: ProfessionEconomySlice
+    readonly spendActivityEnergy: (amount: number) => boolean
     readonly rng?: () => number
   }): HarvestResourceOutcome {
     const node = this.nodes.find((n) => n.nodeId === input.nodeId)
@@ -85,13 +88,8 @@ export class LocalSharedResourceWorld implements SharedResourceWorldPort {
     if (dist > node.interactRadiusPx) return { ok: false, reason: 'out_of_range' }
 
     const safeNow = Number.isFinite(input.nowMs) && input.nowMs >= 0 ? Math.trunc(input.nowMs) : 0
-    if (node.availability === 'contested') {
-      const readyAt = input.economySlice.contestedNodeReadyAtMs[node.nodeId] ?? 0
-      if (safeNow < readyAt) {
-        return { ok: false, reason: 'node_contested_cooldown', nextReadyAtMs: readyAt }
-      }
-      input.economySlice.contestedNodeReadyAtMs[node.nodeId] = safeNow + node.cooldownSeconds * 1_000
-    }
+    const cost = getWorldResourceHoatLucCost(node)
+    if (!input.spendActivityEnergy(cost)) return { ok: false, reason: 'insufficient_activity_energy' }
 
     const totalRewards: Record<string, number> = {}
     for (const [matId, qty] of Object.entries(node.rewardMaterials)) {
@@ -106,9 +104,7 @@ export class LocalSharedResourceWorld implements SharedResourceWorldPort {
     return {
       ok: true,
       rewards: totalRewards,
-      ...(node.availability === 'contested'
-        ? { nextReadyAtMs: input.economySlice.contestedNodeReadyAtMs[node.nodeId] }
-        : {}),
+      hoatLucSpent: cost,
     }
   }
 }

@@ -15,12 +15,14 @@ const props = withDefaults(
   defineProps<{
     readonly congTuongScore: number
     readonly activityEnergy: number
-    readonly dailyRunCount: number
-    readonly dailyRunCap: number
+    readonly dailyRunCount?: number
+    readonly dailyRunCap?: number
     readonly equipment: EquipmentSlice | null
     readonly lastRewards?: Readonly<Record<string, number>> | null
   }>(),
   {
+    dailyRunCount: 0,
+    dailyRunCap: 0,
     lastRewards: null,
   },
 )
@@ -44,7 +46,7 @@ const tr = (key: string, params?: Record<string, string | number>) =>
 
 const runNonce = ref(0)
 const mineralCandidates = computed(() => resolveKhaiKhoangPoolCandidates(props.congTuongScore))
-const dailyRemaining = computed(() => Math.max(0, props.dailyRunCap - props.dailyRunCount))
+const dailyRemaining = computed(() => Math.max(0, Math.floor(props.activityEnergy / MINING_MINIGAME_HOAT_LUC_COST)))
 const hasWarehouseSpace = computed(() => {
   if (!props.equipment) return true
   return mineralCandidates.value.some((c) =>
@@ -60,7 +62,6 @@ const canLaunch = computed(
 const quotaSummaryText = computed(() =>
   tr('homestead.miningMatch3.quotaSummary', {
     remaining: dailyRemaining.value,
-    cap: props.dailyRunCap,
     cost: MINING_MINIGAME_HOAT_LUC_COST,
     score: Math.floor(props.congTuongScore),
   }),

@@ -6,6 +6,7 @@ import { PIANXIANG_IDS } from '../pianxiang/pianxiang'
 import { REALM_IDS } from '../foundation/realm'
 
 export const CLAIM_OFFER_TTL_MS = 72 * 3_600_000
+// Soft admission limit: completed battle rewards are never silently evicted.
 export const MAX_PENDING_REWARD_OFFERS = 20
 export const ASSASSIN_CONTRACT_DAILY_CAP = 3
 
@@ -62,6 +63,8 @@ export const pendingBattleRewardOfferSchema = z
     baseStaminaCost: z.number().int().positive(),
     zoneTierIndex: z.number().int().min(0).max(5),
     rewards: pendingOfferRewardsSchema,
+    // Absent on old saves whose first rare roll was already committed.
+    rareRollPending: z.boolean().optional(),
   })
   .strict()
   .superRefine((offer, ctx) => {
@@ -145,7 +148,7 @@ export type AssassinContractState = z.infer<typeof assassinContractStateSchema>
 export const dungeonRewardSliceSchema = z
   .object({
     activeDungeonId: z.string().min(1).nullable(),
-    pendingOffers: z.array(pendingBattleRewardOfferSchema).max(MAX_PENDING_REWARD_OFFERS),
+    pendingOffers: z.array(pendingBattleRewardOfferSchema),
     dungeonClearCounts: z.record(z.string().min(1), z.number().int().nonnegative()),
     weeklyWorldBossDamage: z.number().finite().nonnegative(),
     weeklyDamageUtcWeekBucket: z.number().int().nonnegative(),

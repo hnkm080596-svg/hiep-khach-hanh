@@ -5,6 +5,7 @@ import type { EntityVitalsSystem } from '../combat/EntityVitalsSystem'
 import type { CombatEntity } from '../contracts/combat'
 import type { SaveV1SlicesBundle } from '../contracts/saveSlices'
 import { DungeonArenaRuntime, type DungeonArenaSnapshot } from '../dungeon/DungeonArenaRuntime'
+import { isRewardQueueFull } from '../reward/ClaimResourcePool'
 import { normalizeCharacterName } from '../foundation/characterName'
 import type { ZoneId } from '../foundation/ids'
 import { getRealmTierIndex } from '../foundation/realm'
@@ -156,6 +157,7 @@ function validateDungeonArenaEntryHelper(
   slices: SaveV1SlicesBundle,
   dungeonId: string,
 ): { readonly ok: boolean; readonly reason?: string } {
+  if (slices.dungeonReward && isRewardQueueFull(slices.dungeonReward, ctx.nowMs())) return { ok: false, reason: 'reward_queue_full' }
   const livePlayer = resolveLivePlayer(ctx)
   if (!livePlayer.alive || livePlayer.currentHp <= 0) return { ok: false, reason: 'player_not_alive' }
   const snap = ctx.dungeonArena.getSnapshot()

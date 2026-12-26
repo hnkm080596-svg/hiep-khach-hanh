@@ -18,7 +18,7 @@ describe('7 Self-Explanatory V3 Owner UI Contracts (v3.1.1, Ch. #04)', () => {
     expect(bundle.hudHeaderAndPools.realmId).toBe('postnatal')
     expect(bundle.hudHeaderAndPools.realmTotalCap).toBe(300)
     expect(bundle.hudHeaderAndPools.restHotkeyLabel).toBe('[Z]')
-    expect(bundle.hudHeaderAndPools.pools?.activityEnergyMax).toBe(240)
+    expect(bundle.hudHeaderAndPools.pools?.activityEnergyMax).toBe(360)
     expect(bundle.hudHeaderAndPools.pools?.cultivationSpiritMax).toBe(240)
     expect(bundle.hudHeaderAndPools.pools?.combatStaminaMax).toBe(480)
     expect(bundle.unitStats.assembled.maxHp).toBeGreaterThanOrEqual(450)

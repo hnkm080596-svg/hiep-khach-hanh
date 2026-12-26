@@ -17,10 +17,7 @@ import {
   consumeDailyMiningRun,
   consumeHomesteadExportQuota,
   createInitialSixArtsHomesteadState,
-  DAILY_GARDEN_MINIGAME_CAP,
   DAILY_HOMESTEAD_EXPORT_SILVER_CAP,
-  DAILY_MINING_MINIGAME_CAP,
-  DAILY_PVE_CONVOY_CAP,
   GARDEN_MINIGAME_HOAT_LUC_COST,
   isTravelBlockedByPveConvoy,
   MINING_MINIGAME_HOAT_LUC_COST,
@@ -64,22 +61,22 @@ describe('SixArtsHomestead & 100% PvE Escort (v3.1.1, Ch. #14 & #20)', () => {
     )
 
     // Enforces 6/UTC day caps for Garden Match-2 & Mining Match-3, then resets cleanly on next UTC day.
-    for (let i = 0; i < DAILY_GARDEN_MINIGAME_CAP; i += 1) {
+    for (let i = 0; i < 7; i += 1) {
       expect(consumeDailyGardenRun({ state, availableActivityEnergy: 240, nowMs: startMs }).ok).toBe(true)
     }
-    expect(consumeDailyGardenRun({ state, availableActivityEnergy: 240, nowMs: startMs }).reason).toBe('daily_garden_cap_reached')
+    expect(consumeDailyGardenRun({ state, availableActivityEnergy: 240, nowMs: startMs }).ok).toBe(true)
 
-    for (let i = 0; i < DAILY_MINING_MINIGAME_CAP; i += 1) {
+    for (let i = 0; i < 7; i += 1) {
       expect(consumeDailyMiningRun({ state, availableActivityEnergy: 240, nowMs: startMs }).ok).toBe(true)
     }
-    expect(consumeDailyMiningRun({ state, availableActivityEnergy: 240, nowMs: startMs }).reason).toBe('daily_mining_cap_reached')
+    expect(consumeDailyMiningRun({ state, availableActivityEnergy: 240, nowMs: startMs }).ok).toBe(true)
 
     const nextDayMs = startMs + 86_400_000
     expect(consumeDailyGardenRun({ state, availableActivityEnergy: 240, nowMs: nextDayMs }).remainingToday).toBe(
-      DAILY_GARDEN_MINIGAME_CAP - 1,
+      23,
     )
     expect(consumeDailyMiningRun({ state, availableActivityEnergy: 240, nowMs: nextDayMs }).remainingToday).toBe(
-      DAILY_MINING_MINIGAME_CAP - 1,
+      23,
     )
   })
 
@@ -112,8 +109,8 @@ describe('SixArtsHomestead & 100% PvE Escort (v3.1.1, Ch. #14 & #20)', () => {
     expect(innateCraft.debitedActivityEnergy).toBe(25)
     expect(innateCraft.newScore).toBeGreaterThan(0)
 
-    gainSixArtExp({ sixArts: state.sixArts, artKey: 'cam_nghe', baseExp: 10_000 })
-    gainSixArtExp({ sixArts: state.sixArts, artKey: 'ky_nghe', baseExp: 10_000 })
+    gainSixArtExp({ sixArts: state.sixArts, artKey: 'cam_nghe', baseExp: 40_000 })
+    gainSixArtExp({ sixArts: state.sixArts, artKey: 'ky_nghe', baseExp: 40_000 })
     expect(computeMasteredSixArtsWuXingBonus(state.sixArts)).toBe(6) // 2 mastered arts * +3 WuXing
 
     // Separate homesteadExportQuota caps market exports cleanly.
@@ -125,7 +122,7 @@ describe('SixArtsHomestead & 100% PvE Escort (v3.1.1, Ch. #14 & #20)', () => {
     expect(claimCoopHomesteadVisitReward(state, nowMs).reason).toBe('daily_visit_reward_cap_reached')
 
     // 100% PvE Escort locks travel while active and caps at 5/UTC day.
-    for (let i = 0; i < DAILY_PVE_CONVOY_CAP; i += 1) {
+    for (let i = 0; i < 7; i += 1) {
       expect(
         startPveConvoy({
           state,
@@ -148,8 +145,8 @@ describe('SixArtsHomestead & 100% PvE Escort (v3.1.1, Ch. #14 & #20)', () => {
         activityCostOnComplete: 20,
         rewardSilver: 100,
         nowMs,
-      }).reason,
-    ).toBe('daily_convoy_cap_reached')
+      }).ok,
+    ).toBe(true)
   })
 
   it('plugs SixArtsHomesteadFeatureModule into GameKernel, records daily Match-2/3 runs, and reports 0 mature plots offline', () => {

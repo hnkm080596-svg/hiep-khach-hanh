@@ -284,7 +284,7 @@ describe('Item #13: Realm formula simulation across archetypes, anti-cheese & on
       // M1 (Innate) x 4 archetypes
       {
         name: 'M1-Martial',
-        expectedRealm: 'innate',
+        expectedRealm: 'postnatal',
         expectedFocus: 'martial',
         unitStats: { layer0BaseStats: { ...base, tiLi: 34, shenFa: 22, genGu: 12, neiLi: 10, zhiJue: 12, jingJue: 10 }, layer0WeaponMasteries: { ...zeroWep, quyen: 68 }, totalInsightGained: 4_500 },
         body: (() => { const b = createInitialBodyChaptersV3State(); b.toiCotLevel = 3; return b })(),
@@ -297,7 +297,7 @@ describe('Item #13: Realm formula simulation across archetypes, anti-cheese & on
       },
       {
         name: 'M1-Internal',
-        expectedRealm: 'innate',
+        expectedRealm: 'postnatal',
         expectedFocus: 'internal',
         unitStats: { layer0BaseStats: { ...base, tiLi: 10, shenFa: 12, genGu: 12, neiLi: 36, zhiJue: 14, jingJue: 12 }, layer0WeaponMasteries: { ...zeroWep, kiem: 25 }, totalInsightGained: 5_500 },
         body: (() => { const b = createInitialBodyChaptersV3State(); b.toiCotLevel = 3; return b })(),
@@ -309,7 +309,7 @@ describe('Item #13: Realm formula simulation across archetypes, anti-cheese & on
       },
       {
         name: 'M1-PureInternal',
-        expectedRealm: 'innate',
+        expectedRealm: 'postnatal',
         expectedFocus: 'internal',
         unitStats: { layer0BaseStats: { ...base, tiLi: 8, shenFa: 10, genGu: 10, neiLi: 38, zhiJue: 12, jingJue: 10 }, layer0WeaponMasteries: zeroWep, totalInsightGained: 5_000 },
         body: emptyBody,
@@ -320,7 +320,7 @@ describe('Item #13: Realm formula simulation across archetypes, anti-cheese & on
       },
       {
         name: 'M1-Body',
-        expectedRealm: 'innate',
+        expectedRealm: 'postnatal',
         expectedFocus: 'body',
         unitStats: { layer0BaseStats: { ...base, tiLi: 14, shenFa: 10, genGu: 28, neiLi: 10, zhiJue: 10, jingJue: 10 }, layer0WeaponMasteries: { ...zeroWep, quyen: 25 }, totalInsightGained: 3_500 },
         body: makeBodyState(1, 1, 9),
@@ -331,7 +331,7 @@ describe('Item #13: Realm formula simulation across archetypes, anti-cheese & on
       },
       {
         name: 'M1-Balanced',
-        expectedRealm: 'innate',
+        expectedRealm: 'postnatal',
         expectedFocus: 'balanced',
         unitStats: { layer0BaseStats: { ...base, tiLi: 28, shenFa: 18, genGu: 24, neiLi: 24, zhiJue: 14, jingJue: 12 }, layer0WeaponMasteries: { ...zeroWep, kiem: 45 }, totalInsightGained: 4_500 },
         body: (() => { const b = makeBodyState(1, 0, 4); b.toiCotLevel = 5; return b })(),
@@ -344,7 +344,7 @@ describe('Item #13: Realm formula simulation across archetypes, anti-cheese & on
       // M2 (Grandmaster) x 4 archetypes
       {
         name: 'M2-Martial',
-        expectedRealm: 'grandmaster',
+        expectedRealm: 'innate',
         expectedFocus: 'martial',
         unitStats: { layer0BaseStats: { ...base, tiLi: 78, shenFa: 52, genGu: 24, neiLi: 20, zhiJue: 26, jingJue: 18 }, layer0WeaponMasteries: { ...zeroWep, quyen: 125 }, totalInsightGained: 28_000 },
         body: makeBodyState(1, 1, 9),
@@ -358,7 +358,7 @@ describe('Item #13: Realm formula simulation across archetypes, anti-cheese & on
       },
       {
         name: 'Day12-MartialWep165',
-        expectedRealm: 'grandmaster',
+        expectedRealm: 'innate',
         expectedFocus: 'martial',
         unitStats: { layer0BaseStats: { ...base, tiLi: 78, shenFa: 52, genGu: 24, neiLi: 20, zhiJue: 26, jingJue: 18 }, layer0WeaponMasteries: { ...zeroWep, quyen: 165 }, totalInsightGained: 28_000 },
         body: makeBodyState(1, 1, 9),
@@ -372,7 +372,7 @@ describe('Item #13: Realm formula simulation across archetypes, anti-cheese & on
       },
       {
         name: 'M2-Internal',
-        expectedRealm: 'grandmaster',
+        expectedRealm: 'innate',
         expectedFocus: 'internal',
         unitStats: { layer0BaseStats: { ...base, tiLi: 20, shenFa: 26, genGu: 28, neiLi: 80, zhiJue: 34, jingJue: 28 }, layer0WeaponMasteries: { ...zeroWep, kiem: 50 }, totalInsightGained: 35_000 },
         body: makeBodyState(1, 1, 9),
@@ -385,7 +385,7 @@ describe('Item #13: Realm formula simulation across archetypes, anti-cheese & on
       },
       {
         name: 'M2-Body',
-        expectedRealm: 'grandmaster',
+        expectedRealm: 'innate',
         expectedFocus: 'body',
         unitStats: { layer0BaseStats: { ...base, tiLi: 30, shenFa: 20, genGu: 70, neiLi: 22, zhiJue: 18, jingJue: 20 }, layer0WeaponMasteries: { ...zeroWep, quyen: 55 }, totalInsightGained: 22_000 },
         body: makeBodyState(2, 2, 18),
@@ -396,7 +396,7 @@ describe('Item #13: Realm formula simulation across archetypes, anti-cheese & on
       },
       {
         name: 'M2-Balanced',
-        expectedRealm: 'grandmaster',
+        expectedRealm: 'innate',
         expectedFocus: 'balanced',
         unitStats: { layer0BaseStats: { ...base, tiLi: 76, shenFa: 45, genGu: 56, neiLi: 60, zhiJue: 30, jingJue: 24 }, layer0WeaponMasteries: { ...zeroWep, kiem: 90 }, totalInsightGained: 28_000 },
         body: makeBodyState(2, 1, 14),
@@ -437,7 +437,7 @@ describe('Item #13: Realm formula simulation across archetypes, anti-cheese & on
       },
       {
         name: 'M3-Body',
-        expectedRealm: 'great_grandmaster',
+        expectedRealm: 'grandmaster',
         expectedFocus: 'body',
         unitStats: { layer0BaseStats: { ...base, tiLi: 60, shenFa: 42, genGu: 138, neiLi: 44, zhiJue: 36, jingJue: 40 }, layer0WeaponMasteries: { ...zeroWep, quyen: 95 }, totalInsightGained: 75_000 },
         body: makeBodyState(3, 3, 27, 4),

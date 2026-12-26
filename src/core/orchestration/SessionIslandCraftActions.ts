@@ -5,7 +5,6 @@
 import type { AlchemyPoisonRecipeDef } from '../../data/professions/alchemyPoisonRecipes'
 import {
   ISLAND_FISH_BY_ID,
-  ISLAND_FISHING_HOAT_LUC_COST,
   rollIslandFishCatch,
   WUXIA_VEGETARIAN_RECIPES_BY_ID,
   WUXIA_VEGETARIAN_RECIPES_BY_OUTPUT_ID,
@@ -16,9 +15,7 @@ import {
 } from '../../data/professions/wineFishSilkCatalog'
 import {
   getFishingDockById,
-  getFishingDockRemainingCooldownSec,
-  rollSpiritShoalRespawnMs,
-  type WorldFishingDockDef,
+  getFishingDockHoatLucCost,
 } from '../../data/world/fishingDockCatalog'
 import { IN_COMBAT_LOCK_REASON } from '../combat/CombatActionGuard'
 import {
@@ -189,30 +186,6 @@ function normalizeFishingGrade(raw: unknown): IslandFishingMinigameGrade {
   return 'pass'
 }
 
-function readSpiritShoalCooldownMap(ctx: IslandCraftActionContext): Readonly<Record<string, number>> {
-  const kState = ctx.kernel.getDetachedSlice<SixArtsHomesteadState>(SIX_ARTS_HOMESTEAD_MODULE_ID)
-  return kState?.spiritShoalReadyAtByDockId ?? ctx.slices.sixArtsHomestead?.spiritShoalReadyAtByDockId ?? {}
-}
-
-function commitSpiritShoalCooldown(ctx: IslandCraftActionContext, dock: WorldFishingDockDef): number | null {
-  if (dock.tier !== 'spirit_shoal') return null
-  const readyAtMs = ctx.nowMs + rollSpiritShoalRespawnMs({ next: ctx.rng })
-  if (ctx.kernel.hasModule(SIX_ARTS_HOMESTEAD_MODULE_ID)) {
-    ctx.kernel.dispatchCommand({
-      moduleId: SIX_ARTS_HOMESTEAD_MODULE_ID,
-      action: 'record_spirit_shoal_cooldown',
-      payload: { dockId: dock.dockId, readyAtMs },
-    })
-  }
-  if (ctx.slices.sixArtsHomestead) {
-    ctx.slices.sixArtsHomestead.spiritShoalReadyAtByDockId = {
-      ...ctx.slices.sixArtsHomestead.spiritShoalReadyAtByDockId,
-      [dock.dockId]: readyAtMs,
-    }
-  }
-  return readyAtMs
-}
-
 /** Casts a fishing line at Du Tien Dao or an Overworld Fishing Dock (10 Hoat Luc -> 1..2 fish + Perfect artifact chance). */
 export function execCatchIslandFish(
   ctx: IslandCraftActionContext,
@@ -221,12 +194,10 @@ export function execCatchIslandFish(
   const rawDockId = typeof payload?.dockId === 'string' && payload.dockId.trim().length > 0 ? payload.dockId.trim() : null
   const dock = rawDockId ? getFishingDockById(rawDockId) : undefined
   if (rawDockId && !dock) return { ok: false, reason: 'unknown_fishing_dock' }
-  if (dock?.tier === 'spirit_shoal' && getFishingDockRemainingCooldownSec(readSpiritShoalCooldownMap(ctx), dock.dockId, ctx.nowMs) > 0) {
-    return { ok: false, reason: 'spirit_shoal_cooldown' }
-  }
 
   const { equipment } = ensureM2SlicesPresent(ctx.slices)
-  const spendRes = spendActivityEnergy(ctx.kernel, ISLAND_FISHING_HOAT_LUC_COST)
+  const fishingCost = getFishingDockHoatLucCost(rawDockId)
+  const spendRes = spendActivityEnergy(ctx.kernel, fishingCost)
   if (!spendRes.ok) return spendRes
 
   const minigameGrade = normalizeFishingGrade(payload?.minigameGrade)
@@ -242,7 +213,6 @@ export function execCatchIslandFish(
   if (caught.bonusMaterialId) {
     creditMaterialWithStorageGuard(equipment, caught.bonusMaterialId, 1, { economySlice: professionEconomy, nowMs: ctx.nowMs })
   }
-  const spiritShoalReadyAtMs = dock ? commitSpiritShoalCooldown(ctx, dock) : null
   ctx.kernel.emitEvent('homestead:island_fish_caught', {
     fishId: caught.fish.id,
     qty: caught.qty,
@@ -258,9 +228,8 @@ export function execCatchIslandFish(
       rarity: caught.fish.rarity,
       bonusMaterialId: caught.bonusMaterialId,
       dockId: dock?.dockId ?? null,
-      spiritShoalReadyAtMs,
       minigameGrade,
-      hoatLucSpent: ISLAND_FISHING_HOAT_LUC_COST,
+      hoatLucSpent: fishingCost,
       sixArtExpGained: 0,
     },
   }

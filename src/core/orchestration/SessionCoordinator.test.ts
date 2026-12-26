@@ -73,15 +73,15 @@ describe('SessionCoordinator lifecycle, restore order, and 60Hz/1Hz orchestratio
     expect(res.restored).toBe(true)
     expect(res.executedPhases).toEqual(SAVE_RESTORE_PHASES)
     expect(res.offlineReport?.clampedElapsedSeconds).toBe(7200)
-    expect(res.offlineReport?.insightGained).toBe(504)
-    expect(res.offlineReport?.chuThienMajorGained).toBe(2)
+    expect(res.offlineReport?.insightGained).toBe(168)
+    expect(res.offlineReport?.chuThienMajorGained).toBe(0)
 
     // Second restore at identical timestamp must be strictly idempotent.
     const dup = session2.restoreAndSettle(session2.saveNow(), wallMs)
     expect(dup.restored).toBe(true)
     expect(dup.offlineReport?.idempotentDuplicate).toBe(true)
     expect(dup.offlineReport?.insightGained).toBe(0)
-    expect(session2.getSnapshot().insightCurrent).toBe(504)
+    expect(session2.getSnapshot().insightCurrent).toBe(168)
   })
 
   it('runs 60Hz combat without passive online insight and triggers 1Hz autosave at 30s', () => {
@@ -129,7 +129,7 @@ describe('SessionCoordinator lifecycle, restore order, and 60Hz/1Hz orchestratio
     slices.progression!.selectedTalentIds = ['tu_chat_binh_pham']
     slices.progression!.ordinaryAptitudeStarterSeedRolled = true
     slices.player.insightCurrent = 8_000
-    slices.player.totalInsightGained = 8_000
+    slices.player.totalInsightGained = 200_000
     slices.equipment!.silver = 1_000
     slices.equipment!.materials.go_tho = 4
     slices.equipment!.materials.quang_sat = 2
@@ -806,8 +806,8 @@ describe('SessionCoordinator lifecycle, restore order, and 60Hz/1Hz orchestratio
     })
     const settled = resumed.restoreAndSettle(beforeOfflineEnv, wallMs)
     expect(settled.restored).toBe(true)
-    expect(settled.offlineReport?.insightGained).toBeCloseTo(10, 2)
-    expect(resumed.getDetachedSlices().player.insightCurrent).toBeCloseTo(insightBeforeStart + 10, 2)
+    expect(settled.offlineReport?.insightGained).toBeCloseTo(10 / 3, 2)
+    expect(resumed.getDetachedSlices().player.insightCurrent).toBeCloseTo(insightBeforeStart + 10 / 3, 2)
 
     // Timed completion during stepFrame (1Hz kernel tick) upgrades vdnd_dieu_tuc cleanly to Lv 1.
     let stepWallMs = wallMs
@@ -1050,8 +1050,8 @@ describe('SessionCoordinator lifecycle, restore order, and 60Hz/1Hz orchestratio
     const idleRestore = session.restoreAndSettle(idleSaved, wallMs)
     expect(idleRestore.restored).toBe(true)
     expect(idleRestore.offlineReport?.insightGained).toBeGreaterThan(0)
-    expect(idleRestore.offlineReport?.chuThienMajorGained).toBe(2)
-    expect(session.getDetachedSlices().player.chuThienRemainderSeconds).toBe(203)
+    expect(idleRestore.offlineReport?.chuThienMajorGained).toBe(0)
+    expect(session.getDetachedSlices().player.chuThienRemainderSeconds).toBeCloseTo(1029.667, 3)
 
     // Without Main Heart Method equipped, offline Chu Thien yields strictly 0 insight.
     const noMainSlices = session.getDetachedSlices()
@@ -1122,8 +1122,7 @@ describe('SessionCoordinator lifecycle, restore order, and 60Hz/1Hz orchestratio
       depositSilver: 40,
       cargoValueSilver: 30,
     })
-    expect(sixth.ok).toBe(false)
-    expect(sixth.reason).toBe('daily_convoy_cap_reached')
+    expect(sixth.ok).toBe(true)
   })
 
   it('quarantines corrupt save payloads across boot, autosave ticks, and saveNow until startNewCharacter', () => {

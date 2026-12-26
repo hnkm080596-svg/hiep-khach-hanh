@@ -31,7 +31,7 @@ import {
 import type { GameKernel } from '../kernel/GameKernel'
 import { assembleKernelUnitStats } from '../kernel/registerV3CoreModules'
 import { resolveSessionSelfCultivatedStats } from './SessionM2Actions'
-import { rollUnalignedTanTuScrollForClaim } from '../dungeon/DungeonArenaRuntime'
+import { rollUnalignedTanTuScrollsForClaim } from '../dungeon/DungeonArenaRuntime'
 import {
   abandonAssassinContract,
   abandonDungeonRun,
@@ -228,37 +228,32 @@ function execPoolRefillAction(slices: SaveV1SlicesBundle, nowMs: number, kernel?
   return { ok: true, details: { ...res } }
 }
 
-function tryGrantClaimBonusTanTuScroll(input: {
+function tryGrantClaimBonusTanTuScrolls(input: {
   readonly slices: SaveV1SlicesBundle
   readonly dungeonId: string
   readonly tier: 1 | 2 | 3
   readonly kernel?: GameKernel
   readonly rng?: () => number
-}): string | null {
+}): readonly string[] {
   const { slices, dungeonId, tier, kernel, rng } = input
   const ownedScrollIds = kernel?.hasModule(XINFA_MODULE_ID)
     ? (kernel.getDetachedSlice<XinfaPersistedState>(XINFA_MODULE_ID)?.ownedScrollIds ?? [])
     : (slices.xinfaV3?.ownedScrollIds ?? [])
-  const rolledScroll = rollUnalignedTanTuScrollForClaim({
-    dungeonId,
-    tier,
-    ownedScrollIds,
-    ...(rng ? { rng } : {}),
+  const rolledScrolls = rollUnalignedTanTuScrollsForClaim({
+    dungeonId, tier, ownedScrollIds, ...(rng ? { rng } : {}),
   })
-  if (!rolledScroll) return null
-  if (kernel?.hasModule(XINFA_MODULE_ID)) {
-    const imparted = kernel.dispatchCommand({
-      moduleId: XINFA_MODULE_ID,
-      action: 'impart_scroll',
-      payload: { scrollId: rolledScroll },
-    })
-    return imparted.ok ? rolledScroll : null
+  const granted: string[] = []
+  for (const scrollId of rolledScrolls) {
+    if (kernel?.hasModule(XINFA_MODULE_ID)) {
+      if (kernel.dispatchCommand({
+        moduleId: XINFA_MODULE_ID, action: 'impart_scroll', payload: { scrollId },
+      }).ok) granted.push(scrollId)
+    } else if (slices.xinfaV3 && !slices.xinfaV3.ownedScrollIds.includes(scrollId)) {
+      slices.xinfaV3.ownedScrollIds.push(scrollId)
+      granted.push(scrollId)
+    }
   }
-  if (slices.xinfaV3 && !slices.xinfaV3.ownedScrollIds.includes(rolledScroll)) {
-    slices.xinfaV3.ownedScrollIds.push(rolledScroll)
-    return rolledScroll
-  }
-  return null
+  return granted
 }
 
 function execRewardClaimAction(input: {
@@ -289,10 +284,10 @@ function execRewardClaimAction(input: {
     selfLucCanSum: resolveSessionSelfCultivatedStats(slices, kernel).lucCanSum,
     ...(rng ? { rng } : {}),
   })
-  const bonusTanTuScrollId =
+  const bonusTanTuScrollIds =
     res.ok && targetOffer?.sourceKind === 'dungeon'
-      ? tryGrantClaimBonusTanTuScroll({ slices, dungeonId: targetOffer.sourceId, tier, kernel, rng })
-      : null
+      ? tryGrantClaimBonusTanTuScrolls({ slices, dungeonId: targetOffer.sourceId, tier, kernel, rng })
+      : []
   if (res.ok && kernel) syncEquipmentSilverToKernel(kernel, slices)
   return {
     ok: res.ok,
@@ -301,7 +296,7 @@ function execRewardClaimAction(input: {
       ? {
           staminaSpent: res.staminaSpent,
           silverCredited: res.silverCredited,
-          ...(bonusTanTuScrollId ? { bonusTanTuScrollId } : {}),
+          ...(bonusTanTuScrollIds.length ? { bonusTanTuScrollId: bonusTanTuScrollIds[0], bonusTanTuScrollIds } : {}),
         }
       : undefined,
   }

@@ -248,6 +248,7 @@ function buildSpawnedEnemyActor(
     projectileSpeedPxPerSec: tpl?.projectileSpeedPxPerSec ?? 360,
     dropTable: v3Profile.dropTable,
     combatExpReward: v3Profile.combatExpReward,
+    silverReward: v3Profile.silverReward,
     homePosition: { ...pos },
     position: { ...pos },
     patrolWaypoints,

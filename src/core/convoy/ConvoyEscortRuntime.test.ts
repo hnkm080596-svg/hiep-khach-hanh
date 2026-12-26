@@ -136,7 +136,7 @@ describe('ConvoyEscortRuntime (3D PvE Ho Tieu Escort)', () => {
     expect(pools.activityEnergy).toBe(80)
   })
 
-  it('loses 0 deposit and 0 Hoat Luc on abandon while enforcing 5/day cap', () => {
+  it('charges Activity Energy on completion only, with no daily convoy cap', () => {
     const pools = createInitialResourcePoolsState(1_000, 0)
     pools.activityEnergy = 60
     const runtime = new ConvoyEscortRuntime()
@@ -148,7 +148,8 @@ describe('ConvoyEscortRuntime (3D PvE Ho Tieu Escort)', () => {
         availableSilver: 0,
         resourcePools: pools,
       }),
-    ).toEqual({ ok: false, reason: 'daily_convoy_cap_reached' })
+    ).toMatchObject({ ok: true })
+    expect(runtime.abandonEscort(1_500)).toEqual({ ok: true, depositLost: 0 })
 
     expect(
       runtime.startEscort({

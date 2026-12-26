@@ -15,7 +15,7 @@ import type { PlayerSlice } from '../contracts/saveSlices'
 import { getUtcDayBucket } from '../economy/SilverLedger'
 import type { RealmId } from '../foundation/realm'
 import { utcWeekBucket } from '../idle/GameClock'
-import { createPendingRewardOffer, pruneExpiredOffers } from '../reward/ClaimResourcePool'
+import { createPendingRewardOffer, isRewardQueueFull, pruneExpiredOffers } from '../reward/ClaimResourcePool'
 import {
   computeWeeklyLeaderboardDamage,
   isEligibleForCoopDungeonChest,
@@ -56,10 +56,11 @@ export function enterDungeon(input: {
   readonly playerSlice: PlayerSlice
   readonly dungeonSlice: DungeonRewardSlice
   readonly nowMs: number
-}): { readonly ok: boolean; readonly reason?: 'unknown_dungeon' } {
+}): { readonly ok: boolean; readonly reason?: 'unknown_dungeon' | 'reward_queue_full' } {
   const dungeon = WUXIA_DUNGEONS_BY_ID.get(input.dungeonId)
   if (!dungeon) return { ok: false, reason: 'unknown_dungeon' }
   syncDungeonSchedule(input.dungeonSlice, input.nowMs)
+  if (isRewardQueueFull(input.dungeonSlice, input.nowMs)) return { ok: false, reason: 'reward_queue_full' }
   input.dungeonSlice.activeDungeonId = dungeon.dungeonId
   return { ok: true }
 }
@@ -112,20 +113,6 @@ export function completeDungeonRun(input: {
   }
 
   const effectiveTier = dungeon.zoneTierIndex
-  const rng = input.rng ?? Math.random
-  const rolledMaterials: Record<string, number> = { ...dungeon.rewards.materials }
-  for (const drop of dungeon.rareDrops ?? []) {
-    const raw = rng()
-    const unit = Number.isFinite(raw) ? Math.max(0, Math.min(0.999999, raw)) : 0.5
-    if (unit < drop.chance) {
-      const span = Math.max(1, drop.maxQty - drop.minQty + 1)
-      const qRaw = rng()
-      const qUnit = Number.isFinite(qRaw) ? Math.max(0, Math.min(0.999999, qRaw)) : 0
-      const qty = drop.minQty + Math.floor(qUnit * span)
-      rolledMaterials[drop.materialId] = (rolledMaterials[drop.materialId] ?? 0) + qty
-    }
-  }
-
   const offer = createPendingRewardOffer({
     slice: input.dungeonSlice,
     sourceKind: 'dungeon',
@@ -133,10 +120,8 @@ export function completeDungeonRun(input: {
     titleKey: dungeon.nameKey,
     baseStaminaCost: dungeon.baseStaminaCost,
     zoneTierIndex: effectiveTier,
-    rewards: {
-      ...dungeon.rewards,
-      materials: rolledMaterials,
-    },
+    rewards: dungeon.rewards,
+    rareRollPending: true,
     nowMs: input.nowMs,
   })
   return { ok: true, offer }
@@ -148,10 +133,11 @@ export function acceptAssassinContract(input: {
   readonly nowMs: number
 }): {
   readonly ok: boolean
-  readonly reason?: 'contract_already_active' | 'daily_assassin_cap_reached'
+  readonly reason?: 'contract_already_active' | 'daily_assassin_cap_reached' | 'reward_queue_full'
   readonly contract?: AssassinContractState
 } {
   syncDungeonSchedule(input.dungeonSlice, input.nowMs)
+  if (isRewardQueueFull(input.dungeonSlice, input.nowMs)) return { ok: false, reason: 'reward_queue_full' }
   if (input.dungeonSlice.activeAssassinContract) {
     return { ok: false, reason: 'contract_already_active' }
   }
@@ -250,20 +236,6 @@ export function recordGoldenBossContribution(input: {
     )
   }
   const effectiveTier = boss.zoneTierIndex
-  const rng = input.rng ?? Math.random
-  const rolledMaterials: Record<string, number> = { ...boss.rewards.materials }
-  for (const drop of boss.rareDrops ?? []) {
-    const raw = rng()
-    const unit = Number.isFinite(raw) ? Math.max(0, Math.min(0.999999, raw)) : 0.5
-    if (unit < drop.chance) {
-      const span = Math.max(1, drop.maxQty - drop.minQty + 1)
-      const qRaw = rng()
-      const qUnit = Number.isFinite(qRaw) ? Math.max(0, Math.min(0.999999, qRaw)) : 0
-      const qty = drop.minQty + Math.floor(qUnit * span)
-      rolledMaterials[drop.materialId] = (rolledMaterials[drop.materialId] ?? 0) + qty
-    }
-  }
-
   const offer = createPendingRewardOffer({
     slice: input.dungeonSlice,
     sourceKind: 'golden_world_boss',
@@ -271,10 +243,8 @@ export function recordGoldenBossContribution(input: {
     titleKey: boss.nameKey,
     baseStaminaCost: boss.baseStaminaCost,
     zoneTierIndex: effectiveTier,
-    rewards: {
-      ...boss.rewards,
-      materials: rolledMaterials,
-    },
+    rewards: boss.rewards,
+    rareRollPending: true,
     nowMs: input.nowMs,
   })
   return { ok: true, offer }

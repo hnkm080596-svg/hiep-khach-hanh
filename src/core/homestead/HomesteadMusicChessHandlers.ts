@@ -2,6 +2,8 @@
 // Split out of SixArtsHomesteadModule to keep that file under the QA LOC gate.
 
 import { DUONG_THANH_MODULE_ID } from '../duong-thanh/DuongThanhModule'
+import { applyWeaponMasteryDiminishingReturns, applyWuXingDiminishingReturns } from '../duong-thanh/DuongThanhSystem'
+import type { WeaponMasteryKey } from '../stats/CompactRealmCaps'
 import { RESOURCE_POOLS_MODULE_ID } from '../economy/ResourcePoolsModule'
 import type { ResourcePoolsV3State } from '../economy/ResourcePoolsV3'
 import type { KernelCommandResult, KernelModuleContext } from '../kernel/GameModule'
@@ -86,12 +88,12 @@ function applyMinigameMoodRecovery(moodDelta: number, ctx: KernelModuleContext):
   ctx.dispatchCommand({ moduleId: DUONG_THANH_MODULE_ID, action: 'recover_mood', payload: { delta: moodDelta } })
 }
 
-function trainWeaponMasteryGain(weaponKey: string, ctx: KernelModuleContext): number {
+function trainWeaponMasteryGain(weaponKey: WeaponMasteryKey, ctx: KernelModuleContext): number {
   if (!ctx.hasModule(UNIT_STATS_MODULE_ID)) return 0
   const res = ctx.dispatchCommand({
     moduleId: UNIT_STATS_MODULE_ID,
     action: 'train_weapon_mastery',
-    payload: { weaponKey, delta: 1 },
+    payload: { weaponKey, delta: applyWeaponMasteryDiminishingReturns(0.6, readStats(ctx)?.layer0WeaponMasteries[weaponKey] ?? 0) },
   })
   if (res.ok && typeof res.data?.before === 'number' && typeof res.data?.after === 'number') {
     return Number((res.data.after - res.data.before).toFixed(4))
@@ -105,13 +107,6 @@ export function executePlayCamDai(
   ctx: KernelModuleContext,
 ): KernelCommandResult {
   const nowMs = ctx.nowMs()
-  if (nowMs < state.musicChessPavilion.camDaiNextAvailableAtMs) {
-    return {
-      ok: false,
-      reason: 'cam_dai_on_cooldown',
-      data: { nextAvailableAtMs: state.musicChessPavilion.camDaiNextAvailableAtMs },
-    }
-  }
   const spendRes = spendMusicChessActivityEnergy(payload, ctx)
   if (!spendRes.ok) return spendRes
   const songBuffId =
@@ -174,13 +169,6 @@ export function executePlayKyBan(
   ctx: KernelModuleContext,
 ): KernelCommandResult {
   const nowMs = ctx.nowMs()
-  if (nowMs < state.musicChessPavilion.kyBanNextAvailableAtMs) {
-    return {
-      ok: false,
-      reason: 'ky_ban_on_cooldown',
-      data: { nextAvailableAtMs: state.musicChessPavilion.kyBanNextAvailableAtMs },
-    }
-  }
   const spendRes = spendMusicChessActivityEnergy(payload, ctx)
   if (!spendRes.ok) return spendRes
   const steleId =
@@ -213,7 +201,7 @@ export function executePlayKyBan(
     const wxRes = ctx.dispatchCommand({
       moduleId: UNIT_STATS_MODULE_ID,
       action: 'train_layer0_stat',
-      payload: { statKey: 'wuXing', delta: rolledWuXing },
+      payload: { statKey: 'wuXing', delta: applyWuXingDiminishingReturns(rolledWuXing * 0.35, readStats(ctx)?.layer0BaseStats.wuXing ?? 0) },
     })
     if (wxRes.ok && typeof wxRes.data?.before === 'number' && typeof wxRes.data?.after === 'number') {
       wuXingGained = Number((wxRes.data.after - wxRes.data.before).toFixed(4))

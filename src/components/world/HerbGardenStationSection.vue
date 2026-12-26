@@ -11,11 +11,13 @@ const props = withDefaults(
   defineProps<{
     readonly sixArts: Partial<Record<SixArtKey, { readonly score: number; readonly exp: number }>>
     readonly activityEnergy: number
-    readonly dailyRunCount: number
-    readonly dailyRunCap: number
+    readonly dailyRunCount?: number
+    readonly dailyRunCap?: number
     readonly lastRewards?: Readonly<Record<string, number>> | null
   }>(),
   {
+    dailyRunCount: 0,
+    dailyRunCap: 0,
     lastRewards: null,
   },
 )
@@ -40,14 +42,13 @@ const selectedMastery = computed(() =>
     ? Math.floor(props.sixArts.y_thuat?.score ?? 0)
     : Math.floor(props.sixArts.doc_thuat?.score ?? 0),
 )
-const dailyRemaining = computed(() => Math.max(0, props.dailyRunCap - props.dailyRunCount))
+const dailyRemaining = computed(() => Math.max(0, Math.floor(props.activityEnergy / GARDEN_MINIGAME_HOAT_LUC_COST)))
 const canLaunch = computed(
   () => dailyRemaining.value > 0 && props.activityEnergy + 1e-6 >= GARDEN_MINIGAME_HOAT_LUC_COST,
 )
 const quotaSummaryText = computed(() =>
   tr('homestead.gardenMatch2.quotaSummary', {
     remaining: dailyRemaining.value,
-    cap: props.dailyRunCap,
     cost: GARDEN_MINIGAME_HOAT_LUC_COST,
   }),
 )

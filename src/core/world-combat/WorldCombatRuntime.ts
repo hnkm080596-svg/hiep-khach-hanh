@@ -67,7 +67,7 @@ export interface WorldCombatContentCatalog {
 export interface WorldCombatRuntimeDeps {
   readonly catalog: WorldCombatContentCatalog; readonly walkabilityPort?: ZoneWalkabilityPort
   readonly random?: () => number; readonly clockSeconds?: () => number
-  readonly onTelemetryEvent?: (ev: CombatTelemetryEvent) => void
+  readonly onTelemetryEvent?: (ev: CombatTelemetryEvent) => void; readonly spendWorldKillStamina?: (amount: number) => boolean
 }
 
 const SLOTS_ORDER: readonly SkillSlotId[] = ['auto', 'special', 'agile', 'ultimate']
@@ -134,7 +134,7 @@ export class WorldCombatRuntime {
       xinfaRuntime: this.xinfaRuntime, v34Effects: this.v34Effects,
       onXinfaEnemyKilled: () => applyXinfaKillRewardWorldEffects({ runtime: this.xinfaRuntime, activePassiveIds: this.m2Context?.xinfaAutoActivePassiveIds, player: this.playerActor, vitals: this.hitPipeline.vitals, resetAgileCooldown: () => this.reduceSlotCooldown('agile', 999) }),
       onTryQuyTucRevive: (p, es) => tryTriggerQuyTucLethalSave({ runtime: this.xinfaRuntime, player: p, allEnemies: es, activePassiveIds: this.m2Context?.xinfaAutoActivePassiveIds, collisionWorld: this.collisionWorld, vitals: this.hitPipeline.vitals, nextSeq: () => ++this.eventSeq, pushVfx: (ev) => this.pushVfx(ev) }),
-      onSilverEarned: (amt) => { this.pendingSilverEarnedRaw += amt }, onMaterialsDropped: (drops) => mergeMaterialDrops(this.pendingMaterialDrops, drops),
+      spendWorldKillStamina: deps.spendWorldKillStamina, onSilverEarned: (amt) => { this.pendingSilverEarnedRaw += amt }, onMaterialsDropped: (drops) => mergeMaterialDrops(this.pendingMaterialDrops, drops),
       activityBridge: this.activityBridge, onTryAvoidIncomingThreat: (t, gh) => this.tryAvoidIncomingThreat(t, gh),
       m2Hook: createM2CombatResolverHook({
         bridge: this.m2Bridge, getContext: () => this.m2Context, vitals: this.hitPipeline.vitals, hasTargetSeal: () => false, getTargetSealStacks: () => ({}),

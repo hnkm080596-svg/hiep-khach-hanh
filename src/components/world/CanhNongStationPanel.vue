@@ -17,12 +17,14 @@ const props = withDefaults(
   defineProps<{
     readonly sixArts: Partial<Record<SixArtKey, { readonly score: number; readonly exp: number }>>
     readonly activityEnergy: number
-    readonly dailyRunCount: number
-    readonly dailyRunCap: number
+    readonly dailyRunCount?: number
+    readonly dailyRunCap?: number
     readonly equipment: EquipmentSlice | null
     readonly lastRewards?: Readonly<Record<string, number>> | null
   }>(),
   {
+    dailyRunCount: 0,
+    dailyRunCap: 0,
     lastRewards: null,
   },
 )
@@ -51,7 +53,7 @@ const selectedMastery = computed(() =>
     ? Math.floor(props.sixArts.tuu_nghe?.score ?? 0)
     : Math.floor(props.sixArts.cong_tuong?.score ?? 0),
 )
-const dailyRemaining = computed(() => Math.max(0, props.dailyRunCap - props.dailyRunCount))
+const dailyRemaining = computed(() => Math.max(0, Math.floor(props.activityEnergy / FARM_MINIGAME_HOAT_LUC_COST)))
 const hasSpace = computed(() => {
   if (!props.equipment) return true
   return resolveCanhNongPossibleDrops(selectedPool.value, selectedMastery.value).some((c) =>
@@ -64,7 +66,6 @@ const canLaunch = computed(
 const quotaSummaryText = computed(() =>
   tr('homestead.farmSickle.quotaSummary', {
     remaining: dailyRemaining.value,
-    cap: props.dailyRunCap,
     cost: FARM_MINIGAME_HOAT_LUC_COST,
   }),
 )

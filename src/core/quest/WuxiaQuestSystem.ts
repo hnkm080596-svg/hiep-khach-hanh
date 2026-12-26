@@ -237,7 +237,8 @@ export function claimWuxiaQuest(input: {
 
   const rewards = branchDef ? branchDef.rewards : def.rewards
   const applied = applyWuxiaRewards(rewards, rewardCtx, {
-    bypassDailySilverCap: def.tier === 'unique_side',
+    // Finite recurring quest receipts are guaranteed, independent of farm claim order.
+    bypassDailySilverCap: ['unique_side', 'recurring_daily', 'recurring_weekly'].includes(def.tier),
   })
   wuxiaSlice.activeQuests.splice(idx, 1)
   return { ok: true, silverCredited: applied.silverCredited }

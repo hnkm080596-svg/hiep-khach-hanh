@@ -1,5 +1,5 @@
 // Three Independent 24h Resource Pools & Tra Dao Chuyen Khi (Decision 4A, Ch. #01 Sec 2).
-// Pool 1: activityEnergy (240 max, 24h) - Homestead 3D + 6 Six Arts + PvE Escort.
+// Pool 1: activityEnergy (360 max, 24h) - Homestead 3D + 6 Six Arts + PvE Escort.
 // Pool 2: cultivationSpirit (240 max, 24h) - Duong Thanh + Nhan Du 59 NPCs.
 // Pool 3: combatStamina (480..840 max, 24h) - Map/Boss/Dungeon chests (1x..3x).
 // Tra Dao Chuyen Khi: -20% fee, <= 30%/day cap on BOTH outflow & inflow, zero >100% overflow.
@@ -19,7 +19,7 @@ export function computeCombatStaminaMaxFromSelfGenGu(selfGenGu: number): number 
 export const RESOURCE_POOL_KEYS = ['activityEnergy', 'cultivationSpirit', 'combatStamina'] as const
 export type ResourcePoolKey = (typeof RESOURCE_POOL_KEYS)[number]
 
-const FIXED_ACTIVITY_ENERGY_MAX = 240
+const FIXED_ACTIVITY_ENERGY_MAX = 360
 const FIXED_CULTIVATION_SPIRIT_MAX = 240
 const MAX_POSSIBLE_COMBAT_STAMINA = 1_080
 export const TRA_DAO_CONVERSION_FEE_RATE = 0.2
@@ -76,7 +76,7 @@ function syncExchangeDayBucket(state: ResourcePoolsV3State, nowMs: number): void
   }
 }
 
-// Independent linear 24h refill for all 3 pools (strictly separate from 8h/10h Chu Thien cap!).
+// Independent linear 24h refill for all 3 pools (strictly separate from Chu Thien accrual rules!).
 // Returns true when any pool value or daily bucket changed (used by GameKernel 1Hz epoch guard).
 export function refillResourcePools(
   state: ResourcePoolsV3State,

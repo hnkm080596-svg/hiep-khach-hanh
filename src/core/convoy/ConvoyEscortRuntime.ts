@@ -228,9 +228,6 @@ export class ConvoyEscortRuntime {
     if (this.status === 'in_progress') return { ok: false, reason: 'escort_already_active' }
     const route = CONVOY_ESCORT_ROUTES_BY_ID.get(input.routeId)
     if (!route) return { ok: false, reason: 'unknown_route' }
-    if (input.dailyConvoyCount !== undefined && input.dailyConvoyCount >= CONVOY_DAILY_CAP) {
-      return { ok: false, reason: 'daily_convoy_cap_reached' }
-    }
     if (input.availableActivityEnergy !== undefined && input.availableActivityEnergy + 1e-6 < route.activityEnergyCost) {
       return { ok: false, reason: 'insufficient_activity_energy' }
     }

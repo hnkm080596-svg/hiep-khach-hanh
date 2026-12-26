@@ -23,6 +23,7 @@ import type { CombatTelemetryEvent, SkillSlotId } from '../contracts/combat'
 import { SOCKETABLE_COMBAT_SLOTS } from '../contracts/equipment'
 import { creditMaterialWithStorageGuard } from '../equipment/InventoryBagCatalog'
 import type { RealmId } from '../foundation/realm'
+import { OFFLINE_CHU_THIEN_RATE } from '../foundation/clock'
 import type { CombatSlice, OfflineSettlementReport, PlayerSlice, SaveV1SlicesBundle } from '../contracts/saveSlices'
 import type { WorldCombatStateSnapshot } from '../contracts/worldRuntime'
 import { evaluateProgressionBottlenecks, type BottleneckRecommendation } from '../cultivation/ProgressionBottleneckAdvisor'
@@ -387,12 +388,12 @@ export function settleSessionOfflineDomains(input: {
     slices.clock.worldDayCount = nextClock.worldDayCount
   }
   if (report.insightGained > 0 && kernel) {
-    const tamDelta = Math.max(1, Math.min(30, Math.round(report.clampedElapsedSeconds / 600)))
+    const tamDelta = Math.max(1, Math.min(30, Math.round(report.clampedElapsedSeconds * OFFLINE_CHU_THIEN_RATE / 600)))
     kernel.emitEvent('combat:telemetry', { kind: 'offline_chuthien', delta: tamDelta })
   }
   const xinfaState = kernel?.getDetachedSlice<XinfaPersistedState>(XINFA_MODULE_ID) ?? slices.xinfaV3
   if (report.insightGained > 0 && (!xinfaState || Boolean(xinfaState.xinfaDeck.mainScrollId))) {
-    settleOfflineSectHooks(sect, sectRegistry, report.clampedElapsedSeconds, {
+    settleOfflineSectHooks(sect, sectRegistry, report.clampedElapsedSeconds * OFFLINE_CHU_THIEN_RATE, {
       cultivationId: slices.progression?.equippedHeartMethods.cultivationId ?? '',
       mainHeartMethodId: xinfaState?.xinfaDeck.mainScrollId ?? null,
       rankId: sect.rankId,

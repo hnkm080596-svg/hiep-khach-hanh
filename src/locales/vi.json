@@ -1107,7 +1107,7 @@
   "offline": {
     "title": "Thu Hoạch Ngoại Tuyến",
     "elapsedLabel": "Thời gian vắng mặt",
-    "cappedBadge": "Giới hạn 8 giờ",
+    "cappedBadge": "Giới hạn tích lũy 24 giờ",
     "insightGained": "Tâm Đắc Lĩnh Hội",
     "staminaRecovered": "Tinh Lực Hồi Phục",
     "chuThienMinor": "Tiểu Chu Thiên",
@@ -3956,6 +3956,7 @@
       "rejoin_cooldown_active": "Đang trong thời gian cấm tái gia nhập môn phái.",
       "already_in_sect": "Bạn đã gia nhập một môn phái.",
       "insufficient_contribution": "Cống Hiến môn phái chưa đủ để thăng cấp.",
+      "insufficient_sect_realm": "Cần đạt cảnh giới tương ứng với cấp bậc mới.",
       "already_max_rank": "Đã đạt phẩm cấp cao nhất của nhánh này.",
       "max_rank_reached": "Đã đạt phẩm cấp cao nhất của nhánh này.",
       "lawful_exit_trial_incomplete": "Cần vượt Ải Xuất Sơn (Mộc Nhân / Thập Bát Đồng Nhân) trước khi rời phái.",
@@ -4685,7 +4686,8 @@
       "node_not_found": "Không tìm thấy mạch tài nguyên.",
       "wrong_zone": "Mạch tài nguyên nằm ở bản đồ khác.",
       "out_of_range": "Đang di chuyển lại gần mạch tài nguyên để khai thác...",
-      "node_contested_cooldown": "Mỏ Tranh Đoạt đang trong thời gian hồi sinh.",
+      "node_contested_cooldown": "Điểm tài nguyên đang hồi sinh. Hãy quay lại sau.",
+      "insufficient_activity_energy": "Không đủ Hoạt Lực để khai thác hoặc chế tạo.",
       "listing_slots_full": "Đã đầy số ô treo Chợ Ký Gửi.",
       "listing_slot_cap_reached": "Đã đạt giới hạn ô treo Chợ Ký Gửi (tối đa 8 ô theo Thành Tựu).",
       "insufficient_deposit": "Không đủ Bạc để đặt cọc niêm yết.",
@@ -5515,16 +5517,20 @@
     "shortTabLabel": "Hòm Thưởng",
     "xTierShort": "x{tier} ({cost})",
     "dismissShortBtn": "Bỏ (0 TL)",
-    "holdingShort": "Đang giữ: {count} / {max}"
+    "holdingShort": "Đang giữ: {count} / {max}",
+    "queueFullHint": "Hàng chờ đã đầy. Nhận hoặc bỏ phần thưởng để bắt đầu Bí Cảnh mới; thưởng đã kiếm không bị tự xóa.",
+    "rareRollHint": "Vật liệu quý được quay khi nhận thưởng, mỗi lượt Thể Lực có một cơ hội độc lập."
   },
   "m6": {
     "errors": {
       "unknown_dungeon": "Không tìm thấy Bí Cảnh này.",
+      "reward_queue_full": "Túi thưởng đã đầy. Hãy nhận hoặc bỏ phần thưởng trước khi vào Bí Cảnh hoặc nhận Sát Thủ Lệnh mới.",
       "realm_too_low": "Chưa đáp ứng điều kiện bước vào Bí Cảnh.",
       "offer_not_found": "Không tìm thấy gói thưởng hoặc đã xử lý xong.",
       "offer_expired": "Gói thưởng đã quá hạn 72 giờ và bị thu hồi.",
       "invalid_claim_tier": "Mức nhận thưởng phải là x1, x2 hoặc x3.",
       "insufficient_stamina": "Thể Lực không đủ cho mức x này; hãy chờ hồi hoặc chọn Bỏ Qua (0 TL).",
+      "world_stamina_no_reward": "Không đủ Thể Lực để nhận chiến lợi phẩm.",
       "contract_already_active": "Đang có một Sát Thủ Lệnh chưa hoàn thành.",
       "daily_assassin_cap_reached": "Đã hết 3 lượt Sát Thủ Lệnh trong ngày UTC.",
       "no_active_contract": "Chưa nhận Sát Thủ Lệnh nào.",
@@ -6186,7 +6192,7 @@
         "masteryMaxedNote": "Đã đạt cực cảnh Đạo.",
         "chuThienNeedMainShort": "0.00/s (Chưa lắp Chủ Tâm Pháp)",
         "chuThienNeedMainWithTotal": "0.00/s (Tổng Chu Thiên đã học: +{total}/s — Chưa lắp Chủ Tâm Pháp)",
-        "chuThienWeightHint": "Tốc độ Chu Thiên cộng từ Ô Chủ (100%) và Ô Phụ (33.3%; Tâm Pháp đã học nhưng chưa lắp góp 0%). Tọa thiền trực tuyến tối đa 4 giờ mỗi ngày, ngoại tuyến tích lũy tối đa 8 giờ. Thiên Phú Tâm Pháp kích hoạt ở cả Ô Chủ và Ô Phụ.",
+        "chuThienWeightHint": "Tốc độ Chu Thiên cộng từ Ô Chủ (100%) và Ô Phụ (33.3%; Tâm Pháp đã học nhưng chưa lắp góp 0%). Tọa thiền trực tuyến tối đa 4 giờ mỗi ngày, ngoại tuyến tích tối đa 24 giờ với 1/3 tốc độ. Thiên Phú Tâm Pháp kích hoạt ở cả Ô Chủ và Ô Phụ.",
         "autoPassiveFullPowerBadge": "100% Chủ/Phụ",
         "autoPassiveMainOnlyBadge": "Chỉ Ô Chủ",
         "rootChuThienScaleLine": "Chủ +{main}/s · Phụ +{sub}/s · Lĩnh ngộ +{learned}/s",
@@ -7286,9 +7292,9 @@
       "use_island_fishing_action": "Hãy thả câu trực tiếp tại giao diện Câu Cá (không tăng KN Lục Nghệ).",
       "use_island_mining_action": "Hãy mở bàn Ghép Ba Khai Khoáng tại Mỏ Vách Đá (không tăng KN Lục Nghệ).",
       "use_island_farm_action": "Hãy mở Ruộng Gặt Nối Liềm tại Điền Trang để thu hoạch tửu lương và tơ lụa.",
-      "daily_garden_cap_reached": "Đã dùng hết 6 lượt thu hoạch Vườn Dược hôm nay.",
-      "daily_mining_cap_reached": "Đã dùng hết 6 lượt khai khoáng vách đá hôm nay.",
-      "daily_farm_cap_reached": "Đã dùng hết 6 lượt thu hoạch Điền Trang hôm nay.",
+      "daily_garden_cap_reached": "Đã dùng hết Hoạt Lực cho Vườn Dược.",
+      "daily_mining_cap_reached": "Đã dùng hết Hoạt Lực khai khoáng.",
+      "daily_farm_cap_reached": "Đã dùng hết Hoạt Lực cho Điền Trang.",
       "invalid_garden_pool": "Nhóm nguyên liệu Vườn Dược không hợp lệ.",
       "invalid_farm_pool": "Nhóm nguyên liệu Điền Trang không hợp lệ.",
       "insufficient_fishing_bait": "Câu cá hiện chỉ dùng Hoạt Lực, không còn yêu cầu Mồi Câu.",
@@ -7387,8 +7393,8 @@
       "practiceSpiritDrillBtn": "Tập Luyện (-20 Tinh Lực · -8 Tâm Trạng)",
       "herbGardenSeedHint": "Mở Vườn Dược ghép cặp thẻ dược thảo để thu hoạch nguyên liệu luyện đan, ủ rượu và tơ lụa thẳng vào Túi Đồ.",
       "noSeedsAvailableHint": "Hãy mở bàn ghép cặp tại Vườn Dược Vân Tê Đảo để thu hoạch dược thảo hoặc mua thêm tại Thương Hội.",
-      "camDaiRewardInfo": "Mỗi 8 giờ tấu khúc một lần (-{cost} Hoạt Lực): nhận +{exp} KN Cầm Nghệ, +14 Tâm Trạng, vĩnh viễn +1 Âm Luật ({current}/{cap}) và mở khóa từng bản Cầm Khúc.",
-      "kyBanRewardInfo": "Mỗi 8 giờ đánh cờ một lần (-{cost} Hoạt Lực): nhận +{exp} KN Kỳ Nghệ, +14 Tâm Trạng, vĩnh viễn +1 Ám Khí ({current}/{cap}) và ngẫu nhiên ngộ đạo tâm trí.",
+      "camDaiRewardInfo": "Tấu khúc (-{cost} Hoạt Lực): nhận +{exp} KN Cầm Nghệ, +14 Tâm Trạng, tích lũy Âm Luật theo độ thành thục ({current}/{cap}) và mở khóa từng bản Cầm Khúc.",
+      "kyBanRewardInfo": "Đánh cờ (-{cost} Hoạt Lực): nhận +{exp} KN Kỳ Nghệ, +14 Tâm Trạng, tích lũy Ám Khí theo độ thành thục ({current}/{cap}) và ngẫu nhiên ngộ đạo tâm trí.",
       "cooldownRemaining": "Hồi chiêu còn {time}",
       "wuXingTradeoffWarning": "Cảnh Giới Tâm Trí (Không Thể Hoàn Tác): Ngộ Tính tăng lên sẽ không thể hạ lại. Ngộ Tính cao (>= 80) mở khóa Lưỡng Ngộ khi lĩnh hội bí điển; giữ Ngộ Tính thấp (< 50) lại cảm ứng được cổ kinh bản năng thượng cổ.",
       "sixArtLevelWithExp": "Bậc {tier}/{maxTier} · {tierName}"
@@ -7483,13 +7489,13 @@
         "readyHint": "Ngắm mặt nước hoặc ăn/bán cá trong giỏ, bấm Bắt Đầu để thả cần (10 Hoạt Lực).",
         "startBtn": "Bắt Đầu"
       },
-      "spiritShoalBadge": "Đầm Linh Ngư (90-120s)",
+      "spiritShoalBadge": "Đầm Linh Ngư (20 Hoạt Lực)",
       "spiritShoalCooldown": "Hồi đàn: {sec}s",
       "specialtyBadge": "Đặc sản"
     },
     "gardenMatch2": {
       "stationTitle": "Thảo Dược Viên · Hái Dược",
-      "quotaSummary": "Còn {remaining}/{cap} lượt hôm nay · {cost} Hoạt Lực",
+      "quotaSummary": "Còn {remaining} lượt theo Hoạt Lực · {cost} Hoạt Lực",
       "openBtn": "Mở Ván Lật Bài (-10 Hoạt Lực)",
       "modalTitle": "Thảo Dược Viên · Song Tầm Dược Thảo",
       "cancelBtn": "Rời Vườn (0 Tổn Thất)",
@@ -7532,7 +7538,7 @@
     },
     "miningMatch3": {
       "stationTitle": "Mỏ Vách Đá Đông Hải · Khai Khoáng",
-      "quotaSummary": "Còn {remaining}/{cap} lượt hôm nay · -{cost} Hoạt Lực · Công Tượng cấp {score}",
+      "quotaSummary": "Còn {remaining} lượt theo Hoạt Lực · -{cost} Hoạt Lực · Công Tượng cấp {score}",
       "openBtn": "Khai Mỏ Ghép Ba (-10 Hoạt Lực)",
       "tierDropsTitle": "Mạch quặng mở khóa (từ Công Tượng {minScore}):",
       "prepBadge": "Chuẩn Bị Khai Mỏ",
@@ -7570,7 +7576,7 @@
     },
     "farmSickle": {
       "stationTitle": "Điền Trang Vân Tê · Ruộng Gặt Nối Liềm",
-      "quotaSummary": "Còn {remaining}/{cap} lượt hôm nay · {cost} Hoạt Lực",
+      "quotaSummary": "Còn {remaining} lượt theo Hoạt Lực · {cost} Hoạt Lực",
       "openBtn": "Vào Ruộng Gặt Liềm (-10 Hoạt Lực)",
       "lastRewardsLabel": "Nông sản & tơ lụa vừa gặt:",
       "modalTitle": "Nhất Bút Điền Canh",
@@ -7825,7 +7831,7 @@
       "cancelBtn": "Thu Rìu (0 Tổn Thất)",
       "doneTitle": "Đã Đốn Hạ Cây!",
       "felledBadge": "Thu Mộc",
-      "costNote": "Đã trừ 10 Hoạt Lực · Cây sẽ mọc lại sau 90-120 giây",
+      "costNote": "Đã trừ 10 Hoạt Lực · Cây mọc lại sau hiệu ứng",
       "chopNextBtn": "Đốn Cây Kế Tiếp",
       "doneBtn": "Thu Rìu",
       "costChip": "10 Hoạt Lực · 8-10 Gỗ Thô",
@@ -9160,7 +9166,7 @@
       "heart_methods": {
         "title": "Cơ Chế Tâm Pháp",
         "badge": "Nội Công",
-        "body": "• Tâm Pháp vs Bí Kíp: Tâm Pháp dùng để vận hành Chu Thiên và kích hoạt nội tại thực chiến; Bí Kíp mở khóa chiêu thức chủ động và cộng chỉ số vĩnh viễn mà không chiếm ô vận hành.\n• Quy Tắc Ô Chủ & Ô Phụ (Mở Theo Nội Lực Tự Tu): Tự do lắp 1 Ô Chủ (100% Chu Thiên, mở nội tại Chính) và tối đa 3 Ô Phụ (33.3% Chu Thiên). Ô Phụ 2 mở khi Nội Lực tự tu đạt 50, Ô Phụ 3 mở khi Nội Lực tự tu đạt 130. Tọa thiền [Z] trực tuyến tối đa 4 giờ/ngày, ngoại tuyến tích tới 8 giờ.\n• Ngũ Tính & Cộng Hưởng: Bồi đắp đơn tính chạm 30 / 70 / 130 / 150 hoặc cân bằng Âm – Dương / Cương – Nhu / Ngũ Tính để kích hoạt cộng hưởng.\n• Tán Công & Tông Môn: Tán Công hoàn 80% Tâm Đắc và Võ Học; rời môn phái giữ nguyên toàn bộ Tâm Pháp và Bí Kíp đã học."
+        "body": "• Tâm Pháp vs Bí Kíp: Tâm Pháp dùng để vận hành Chu Thiên và kích hoạt nội tại thực chiến; Bí Kíp mở khóa chiêu thức chủ động và cộng chỉ số vĩnh viễn mà không chiếm ô vận hành.\n• Quy Tắc Ô Chủ & Ô Phụ (Mở Theo Nội Lực Tự Tu): Tự do lắp 1 Ô Chủ (100% Chu Thiên, mở nội tại Chính) và tối đa 3 Ô Phụ (33.3% Chu Thiên). Ô Phụ 2 mở khi Nội Lực tự tu đạt 50, Ô Phụ 3 mở khi Nội Lực tự tu đạt 130. Tọa thiền [Z] trực tuyến tối đa 4 giờ/ngày, ngoại tuyến tích tối đa 24 giờ với 1/3 tốc độ.\n• Ngũ Tính & Cộng Hưởng: Bồi đắp đơn tính chạm 30 / 70 / 130 / 150 hoặc cân bằng Âm – Dương / Cương – Nhu / Ngũ Tính để kích hoạt cộng hưởng.\n• Tán Công & Tông Môn: Tán Công hoàn 80% Tâm Đắc và Võ Học; rời môn phái giữ nguyên toàn bộ Tâm Pháp và Bí Kíp đã học."
       },
       "martial_arts": {
         "title": "Cơ Chế Võ Học",
@@ -9217,7 +9223,7 @@
       "herb_garden": {
         "title": "Vườn Dược Vân Tê",
         "badge": "Ghép Đôi 5×4 · 6/Ngày",
-        "body": "• Bàn Lật Bài 5×4 (20 Thẻ / 10 Cặp): Chọn Khu Linh Dược hoặc Khu Độc Thảo; toàn bộ 16 thảo dược mở xác suất theo tháp hiếm và tăng tỷ lệ quý theo bậc Y/Độc.\n• Thử Lại Miễn Phí & Giới Hạn Ngày: Tối đa 6 lượt/ngày (10 Hoạt Lực khi thắng; hủy hoặc hết giờ tốn 0 Hoạt Lực)."
+        "body": "• Bàn Lật Bài 5×4 (20 Thẻ / 10 Cặp): Chọn Khu Linh Dược hoặc Khu Độc Thảo; toàn bộ 16 thảo dược mở xác suất theo tháp hiếm và tăng tỷ lệ quý theo bậc Y/Độc.\n• Thử Lại Miễn Phí & Hoạt Lực: Số lượt phụ thuộc Hoạt Lực (10 Hoạt Lực khi thắng; hủy hoặc hết giờ tốn 0 Hoạt Lực)."
       },
       "medicine": {
         "title": "Y Lư · Y Thuật",
@@ -9274,7 +9280,7 @@
       "cam_dai": {
         "title": "Hướng Dẫn Cầm Đài",
         "badge": "Cổ Cầm 6 Dây",
-        "body": "• Độ Khó 3 Bậc: Mặc định ở Sơ Cấp (chỉ dùng 4 dây giữa D · F · J · K, nốt đơn thư giãn dễ làm quen); chọn Trung Cấp hoặc Cao Thủ để mở đủ 6 dây S · D · F · J · K · L.\n• Phím Đàn & Nhạc Đệm: Nhấn phím tương ứng hoặc chạm trực tiếp vào dây đúng lúc nốt chạm vạch cộng hưởng; có thể bật/tắt nhạc đệm đồng bộ ở góc trên.\n• Nốt Dải Lụa & Song Âm: Ở Trung Cấp và Cao Thủ, giữ theo chiều dài nốt kéo dài và bấm đồng thời hai dây khi gặp Song Âm.\n• Phần Thưởng: Bảo đảm thưởng nền Cầm Nghệ và Tâm Trạng; hạng càng cao thưởng càng lớn, kèm vĩnh viễn +1 Âm Luật và mở khóa Cầm Khúc."
+        "body": "• Độ Khó 3 Bậc: Mặc định ở Sơ Cấp (chỉ dùng 4 dây giữa D · F · J · K, nốt đơn thư giãn dễ làm quen); chọn Trung Cấp hoặc Cao Thủ để mở đủ 6 dây S · D · F · J · K · L.\n• Phím Đàn & Nhạc Đệm: Nhấn phím tương ứng hoặc chạm trực tiếp vào dây đúng lúc nốt chạm vạch cộng hưởng; có thể bật/tắt nhạc đệm đồng bộ ở góc trên.\n• Nốt Dải Lụa & Song Âm: Ở Trung Cấp và Cao Thủ, giữ theo chiều dài nốt kéo dài và bấm đồng thời hai dây khi gặp Song Âm.\n• Phần Thưởng: Bảo đảm thưởng nền Cầm Nghệ và Tâm Trạng; hạng càng cao thưởng càng lớn, kèm tích lũy Âm Luật theo độ thành thục và mở khóa Cầm Khúc."
       },
       "ky_ban": {
         "title": "Hướng Dẫn Kỳ Bàn",

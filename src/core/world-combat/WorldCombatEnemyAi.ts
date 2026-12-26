@@ -32,7 +32,7 @@ export interface WorldEnemyActor extends WorldSpatialActor {
   readonly weaponQualification?: WeaponQualificationKey; readonly weaponQualificationValue?: number
   readonly attackStyle?: EnemyAttackStyle; readonly jx1Auras?: readonly Jx1AuraAffixId[]
   readonly projectileSpeedPxPerSec?: number; readonly dropTable?: readonly EnemyRawDropEntry[]
-  readonly combatExpReward?: number; readonly homePosition: WorldPoint
+  readonly combatExpReward?: number; readonly silverReward?: number; readonly homePosition: WorldPoint
   readonly patrolWaypoints: readonly WorldPoint[]; readonly displayName: string
   patrolWaypointIndex: number; patrolWaitUntilMs: number; basicCooldownRemainingSec: number
   windupElapsedSec: number; windupDurationSec: number; telegraphEmitted?: boolean

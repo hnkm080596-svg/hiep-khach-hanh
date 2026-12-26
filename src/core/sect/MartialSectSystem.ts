@@ -6,6 +6,7 @@ import type { ProgressionSlice } from '../contracts/progression'
 import type { CombatSlice, PlayerSlice } from '../contracts/saveSlices'
 import type { SectActionOutcome, SectCombatGaugeSnapshot, SectSlice } from '../contracts/sect'
 import type { StatModifier } from '../contracts/stats'
+import { getRealmTierIndex, type RealmId } from '../foundation/realm'
 import type { SectOfflineSettlementContext } from './MartialSectKit'
 import type { MartialSectRegistry } from './MartialSectRegistry'
 import {
@@ -153,7 +154,7 @@ export function addSectContribution(sectSlice: SectSlice, delta: number): SectAc
   return { ok: true, sectId: sectSlice.activeSectId, contribution: sectSlice.contribution }
 }
 
-export function promoteSectRank(sectSlice: SectSlice, registry: MartialSectRegistry): SectActionOutcome {
+export function promoteSectRank(sectSlice: SectSlice, registry: MartialSectRegistry, realmId: RealmId = 'postnatal'): SectActionOutcome {
   const sectId = sectSlice.activeSectId
   if (!sectId) return { ok: false, reason: 'not_in_sect' }
   const mod = registry.get(sectId)
@@ -165,6 +166,7 @@ export function promoteSectRank(sectSlice: SectSlice, registry: MartialSectRegis
   if (sectSlice.contribution < next.requiredContribution) {
     return { ok: false, reason: 'insufficient_contribution' }
   }
+  if (getRealmTierIndex(realmId) < Math.min(3, idx + 1)) return { ok: false, reason: 'insufficient_sect_realm' }
   sectSlice.rankId = next.rankId
   return { ok: true, sectId, rankId: sectSlice.rankId, contribution: sectSlice.contribution }
 }

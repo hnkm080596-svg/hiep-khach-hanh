@@ -1,5 +1,5 @@
 // Fast-check property tests for Save v1 slice roundtrips, detachment, strict rejection,
-// 8h-capped OfflineProgressSystem Chu Thien conservation, and SessionCoordinator restore order.
+// 24h-capped OfflineProgressSystem Chu Thien conservation, and SessionCoordinator restore order.
 
 import { describe, expect, it } from 'vitest'
 import fc from 'fast-check'
@@ -196,7 +196,7 @@ describe('property: Save v1 roundtrip, detachment, offline settlement, and resto
     ).toBe(false)
   })
 
-  it('OfflineProgressSystem conserves Chu Thien time, enforces 8h cap + 24h stamina refill, and is idempotent', () => {
+  it('OfflineProgressSystem conserves Chu Thien time, enforces 24h cap + 24h stamina refill, and is idempotent', () => {
     const offline = new OfflineProgressSystem()
 
     fc.assert(
@@ -226,7 +226,7 @@ describe('property: Save v1 roundtrip, detachment, offline settlement, and resto
 
           if (deltaMs > 0) {
             const totalBeforePlusAddedMs =
-              prevRemainderMs + Math.round(report.clampedElapsedSeconds * 1000)
+              prevRemainderMs + Math.round(report.clampedElapsedSeconds * (1 / 3) * 1000)
             const totalAfterMs =
               (report.chuThienPerfectGained * 28_800 +
                 report.chuThienMajorGained * 3_600 +

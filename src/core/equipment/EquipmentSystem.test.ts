@@ -408,7 +408,7 @@ describe('Huong 2B EquipmentSystem, 3-Tier Blueprints/Minerals & Starter Merchan
       statRequirement: {
         met: false,
         statKey: 'genGu',
-        requiredValue: 75,
+        requiredValue: 60,
         currentValue: 30,
         isMasterwork: false,
       },

@@ -21,13 +21,13 @@ function applyLucCanDiminishingReturns(rawGain: number, currentStat: number): nu
   return Number((safeRaw / (1 + Math.pow(safeCur / 12, 2.6))).toFixed(4))
 }
 
-function applyWuXingDiminishingReturns(rawGain: number, currentWuXing: number): number {
+export function applyWuXingDiminishingReturns(rawGain: number, currentWuXing: number): number {
   const safeRaw = Number.isFinite(rawGain) && rawGain > 0 ? rawGain : 0
   const safeCur = Number.isFinite(currentWuXing) && currentWuXing > 0 ? currentWuXing : 0
   return Number((safeRaw / (1 + Math.pow(safeCur / 36, 2.2))).toFixed(4))
 }
 
-function applyWeaponMasteryDiminishingReturns(rawGain: number, currentMastery: number): number {
+export function applyWeaponMasteryDiminishingReturns(rawGain: number, currentMastery: number): number {
   const safeRaw = Number.isFinite(rawGain) && rawGain > 0 ? rawGain : 0
   const safeCur = Number.isFinite(currentMastery) && currentMastery > 0 ? currentMastery : 0
   return Number((safeRaw / (1 + Math.pow(safeCur / 45, 2.2))).toFixed(4))

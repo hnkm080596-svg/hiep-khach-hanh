@@ -121,7 +121,7 @@ describe('Du Tien Dao 2.B Activity Runtime & Efficiency Upgrades', () => {
         action: 'cancel_island_activity',
       }),
     ).toEqual({ ok: true, data: { cancelledSpotId: 'drill_noi_cong_rest', debitedAmount: 0 } })
-    expect(coordinator.kernel.getDetachedSlice<ResourcePoolsV3State>(RESOURCE_POOLS_MODULE_ID)!.activityEnergy).toBe(240)
+    expect(coordinator.kernel.getDetachedSlice<ResourcePoolsV3State>(RESOURCE_POOLS_MODULE_ID)!.activityEnergy).toBe(360)
 
     // Execute real Cau Ca gathering (10 Hoat Luc, 0 bait) -> yields fish with strictly 0 Six Arts EXP.
     const seeded = coordinator.getDetachedSlices()
@@ -133,7 +133,7 @@ describe('Du Tien Dao 2.B Activity Runtime & Efficiency Upgrades', () => {
     expect(fishRes.ok).toBe(true)
     expect(fishRes.data?.sixArtExpGained).toBe(0)
     const poolsAfterFish = coordinator.kernel.getDetachedSlice<ResourcePoolsV3State>(RESOURCE_POOLS_MODULE_ID)!
-    expect(poolsAfterFish.activityEnergy).toBeCloseTo(240 - 10, 1)
+    expect(poolsAfterFish.activityEnergy).toBeCloseTo(360 - 10, 1)
     const hsAfterFish = coordinator.kernel.getDetachedSlice<SixArtsHomesteadState>(SIX_ARTS_HOMESTEAD_MODULE_ID)!
     expect(hsAfterFish.sixArts.ky_nghe.score).toBe(0)
     expect(hsAfterFish.sixArts.ky_nghe.exp).toBe(0)

@@ -117,8 +117,8 @@ const poolsSummary = computed<readonly ResourcePoolDisplayInfo[]>(() => {
   return [
     {
       key: 'activityEnergy',
-      current: numField(raw, 'activityEnergy', 240),
-      max: numField(raw, 'activityEnergyMax', 240),
+      current: numField(raw, 'activityEnergy', 360),
+      max: numField(raw, 'activityEnergyMax', 360),
       dailyOutPct: pctMapField(raw, 'dailyConvertedOutByPool', 'activityEnergy'),
       dailyInPct: pctMapField(raw, 'dailyConvertedInByPool', 'activityEnergy'),
     },

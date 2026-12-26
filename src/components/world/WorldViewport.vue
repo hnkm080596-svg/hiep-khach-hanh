@@ -29,8 +29,7 @@ import WorldHudHeader from './WorldHudHeader.vue'
 import WorldLShapeDock, { type ToolbarBadgeMap } from './WorldLShapeDock.vue'
 import WorldPlayerDefeatDock from './WorldPlayerDefeatDock.vue'
 import WorldTopLeftDock from './WorldTopLeftDock.vue'
-import { ISLAND_FISHING_HOAT_LUC_COST } from '@/data/professions/wineFishSilkCatalog'
-import { getFishingDockRemainingCooldownSec } from '@/data/world/fishingDockCatalog'
+import { getFishingDockHoatLucCost } from '@/data/world/fishingDockCatalog'
 import DuTienDaoIslandHudHost from './DuTienDaoIslandHudHost.vue'
 import IslandStationModal from './IslandStationModal.vue'
 import OverworldFishingHud from './homestead/OverworldFishingHud.vue'
@@ -139,11 +138,9 @@ const isSoftNpcModalOnly = computed(() =>
 const isOverlayBlockingWorld = computed(
   () => isDrawerDimVisible.value || poolPopoverOpen.value || isModalLayerActive.value || confirmReturnTitleOpen.value,
 )
-const canContinueFishing = computed(() => {
-  const hlOk = Number(hudStore.v3Contracts?.hudHeaderAndPools.pools?.activityEnergy ?? 0) >= ISLAND_FISHING_HOAT_LUC_COST
-  const shoalMap = (hudStore.v3Contracts?.sixArtsHomestead as { spiritShoalReadyAtByDockId?: Record<string, number> } | undefined)?.spiritShoalReadyAtByDockId
-  return hlOk && getFishingDockRemainingCooldownSec(shoalMap, controllers.homestead.activeFishingDockId.value, hudStore.m4NowMs) <= 0
-})
+const canContinueFishing = computed(() =>
+  Number(hudStore.v3Contracts?.hudHeaderAndPools.pools?.activityEnergy ?? 0) >= getFishingDockHoatLucCost(controllers.homestead.activeFishingDockId.value),
+)
 watch(() => hudStore.simElapsedSeconds, (sec) => { toastStore.syncSimSeconds(sec) }, { immediate: true })
 watch(
   () => [props.authMode ?? 'guest', props.userId ?? null] as const,

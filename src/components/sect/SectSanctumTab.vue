@@ -77,7 +77,7 @@ const ownedV3ScrollIds = computed<readonly string[]>(() => {
 })
 
 const currentActivityEnergy = computed(() =>
-  Number(props.v3Contracts?.hudHeaderAndPools.pools?.activityEnergy ?? 240),
+  Number(props.v3Contracts?.hudHeaderAndPools.pools?.activityEnergy ?? 360),
 )
 const inCombat = computed(() => {
   try {

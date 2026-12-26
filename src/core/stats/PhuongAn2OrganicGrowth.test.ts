@@ -195,7 +195,7 @@ describe('Phuong An 2: Organic Growth, 2B Self-Stat Gates & Automatic Canh Gioi'
       statRequirement: {
         met: false,
         statKey: 'genGu',
-        requiredValue: 75,
+        requiredValue: 60,
         currentValue: 30,
         isMasterwork: false,
       },
@@ -236,7 +236,7 @@ describe('Phuong An 2: Organic Growth, 2B Self-Stat Gates & Automatic Canh Gioi'
     expect(evaluateEquipmentStatRequirement(mwSaberT2, selfStats)).toMatchObject({
       met: false,
       statKey: 'tiLi',
-      requiredValue: 86,
+      requiredValue: 70,
       currentValue: 30,
       isMasterwork: true,
     })
@@ -254,7 +254,7 @@ describe('Phuong An 2: Organic Growth, 2B Self-Stat Gates & Automatic Canh Gioi'
     expect(evaluateEquipmentStatRequirement(mwRingT3, selfStats)).toMatchObject({
       met: false,
       statKey: 'neiLi',
-      requiredValue: 155,
+      requiredValue: 105,
       currentValue: 30,
       isMasterwork: true,
     })
@@ -377,7 +377,7 @@ describe('Phuong An 2: Organic Growth, 2B Self-Stat Gates & Automatic Canh Gioi'
       null,
       'postnatal',
     )
-    expect(martialGgm).toBe('great_grandmaster')
+    expect(martialGgm).toBe('grandmaster')
 
     // Balanced Body + Meridians build reaches Innate/Grandmaster cleanly.
     const body = createInitialBodyChaptersV3State()
@@ -394,7 +394,7 @@ describe('Phuong An 2: Organic Growth, 2B Self-Stat Gates & Automatic Canh Gioi'
       null,
       'postnatal',
     )
-    expect(['grandmaster', 'great_grandmaster']).toContain(bodyRealm)
+    expect(['innate', 'grandmaster']).toContain(bodyRealm)
 
     // Booting does not spam realm_milestone_advanced, and Tan Cong NEVER demotes realmId.
     const nowMs = 1_700_000_000_000
@@ -480,7 +480,7 @@ describe('Phuong An 2: Organic Growth, 2B Self-Stat Gates & Automatic Canh Gioi'
     expect(switchEquipmentPage(eqPageSlice, 1, self30)).toMatchObject({
       ok: false,
       reason: 'stat_requirement_unmet',
-      statRequirement: { met: false, statKey: 'genGu', requiredValue: 75, currentValue: 20 },
+      statRequirement: { met: false, statKey: 'genGu', requiredValue: 60, currentValue: 20 },
     })
 
     // 2) Completing timed Du Tien Dao noi_cong drill inside stepFrame() promotes realmId + emits realm_milestone_advanced.
@@ -493,8 +493,8 @@ describe('Phuong An 2: Organic Growth, 2B Self-Stat Gates & Automatic Canh Gioi'
     drillSession.bootOrRestore(wallMs)
     const s = drillSession.getDetachedSlices()
     s.world.currentZoneId = DU_TIEN_DAO_ZONE_ID
-    s.player.totalInsightGained = 2_500
-    s.unitStatsV3!.totalInsightGained = 2_500
+    s.player.totalInsightGained = 300_000
+    s.unitStatsV3!.totalInsightGained = 300_000
     s.unitStatsV3!.layer0BaseStats = {
       ...s.unitStatsV3!.layer0BaseStats,
       tiLi: 24,
@@ -512,7 +512,7 @@ describe('Phuong An 2: Organic Growth, 2B Self-Stat Gates & Automatic Canh Gioi'
     s.bodyChaptersV3!.cuuChuyenStep = 9
     drillSession.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices: s }, wallMs)
     const preDrill = drillSession.getAutomaticRealmProgress()
-    expect(preDrill.attainmentScore).toBeGreaterThanOrEqual(160)
+    expect(preDrill.attainmentScore).toBeGreaterThanOrEqual(260)
     expect(preDrill.selfStats.neiLi).toBeLessThan(30)
     expect(preDrill.resolvedRealmId).toBe('postnatal')
     expect(drillSession.getDetachedSlices().player.realmId).toBe('postnatal')

@@ -103,12 +103,12 @@ describe('SessionCoordinator M5 integration (Wave 2 travel, Vo Dang offline, Que
     expect(session.equipCultivationMethod('wudang_thuan_duong_vo_cuc').ok).toBe(true)
 
     const beforeOffline = session.saveNow()
-    wallMs += 8 * 3600 * 1000
+    wallMs += 24 * 3600 * 1000
     monoMs += 1000
     const resumed = new SessionCoordinator({ timeAuthority: clock, storage, random: () => 0.35 })
     const settleRes = resumed.restoreAndSettle(beforeOffline, wallMs)
     expect(settleRes.restored).toBe(true)
-    expect(settleRes.offlineReport?.clampedElapsedSeconds).toBe(8 * 3600)
+    expect(settleRes.offlineReport?.clampedElapsedSeconds).toBe(24 * 3600)
     expect(resumed.getSectStateSnapshot().sect.sectStateById.vo_dang).toMatchObject({
       cleanPerfectChuThienCount: 1,
       taoHeartShattered: false,
