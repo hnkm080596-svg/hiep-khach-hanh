@@ -30,7 +30,7 @@ import { EQUIPMENT_V3_MODULE_ID, type EquipmentV3State } from './EquipmentV3Modu
 describe('CongTuongForgePolicy (0..200) & Unified 7-Slot Equipment Sync', () => {
   it('removes Six Arts realm gate so Cong Tuong levels freely 0..200 across all realms', () => {
     const sixArts = createInitialSixArtsProgress()
-    for (let i = 0; i < 40; i += 1) {
+    for (let i = 0; i < 200; i += 1) {
       const res = evaluateSixArtCraftCompletion({
         sixArts,
         artKey: 'cong_tuong',
@@ -40,6 +40,7 @@ describe('CongTuongForgePolicy (0..200) & Unified 7-Slot Equipment Sync', () => 
         baseExpGain: 500,
       })
       expect(res.ok).toBe(true)
+      if (i === 39) expect(sixArts.cong_tuong.score).toBeLessThan(100)
     }
     expect(sixArts.cong_tuong.score).toBe(200)
     expect(resolveCongTuongBracket(0).id).toBe('apprentice')
