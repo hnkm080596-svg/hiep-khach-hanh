@@ -245,8 +245,9 @@ describe('simulation: 120s @ 60Hz deterministic M2 progression, equipment overha
       ).toBe(true)
     }
     const afterCultivation = reloaded.getDetachedSlices()
-    expect(afterCultivation.player.realmId).toBe('great_grandmaster')
-    expect(afterCultivation.unitStatsV3?.realmId).toBe('great_grandmaster')
+    // The same synthetic mid-game resources must no longer jump directly to the final realm.
+    expect(afterCultivation.player.realmId).toBe('grandmaster')
+    expect(afterCultivation.unitStatsV3?.realmId).toBe('grandmaster')
     expect(afterCultivation.world.position).toEqual(anchorPos)
     expect(afterCultivation.world.savedOverworldAnchor).toBeUndefined()
     expect(afterCultivation.progression!.activeBreakthroughCheckpoint).toBeUndefined()
