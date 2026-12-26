@@ -5,6 +5,7 @@ import { getIncenseShrineById } from '../../data/world/incenseShrineCatalog'
 import type { WorldSlice } from '../contracts/saveSlices'
 import type { WuxiaContentSlice } from '../contracts/wuxiaContent'
 import type { MartialSectRegistry } from '../sect/MartialSectRegistry'
+import { getSectBranchRanks } from '../sect/sectLifecycleHelpers'
 import type { SectQuestDef, SectQuestGuidanceTarget, SectQuestStepDef } from '../sect/SectQuestContracts'
 import { advanceWuxiaQuestProgress } from '../quest/WuxiaQuestSystem'
 import { checkSectQuestAcceptEligibility } from '../quest/SectQuestEvaluator'
@@ -15,7 +16,8 @@ export interface SectQuestWorldEntry {
   readonly def: SectQuestDef
   readonly guidance: SectQuestGuidanceTarget
   readonly nearby: boolean
-  readonly action: 'accept' | 'claim' | 'interact' | 'combat'
+  readonly action: 'accept' | 'claim' | 'interact' | 'combat' | 'locked'
+  readonly lockReason?: string
 }
 
 function npcGuidance(def: SectQuestDef, npcId: string, registry: MartialSectRegistry, turnIn: boolean): SectQuestGuidanceTarget {
@@ -54,15 +56,29 @@ export function listSectQuestWorldEntries(ctx: RewardApplicationContext, world: 
   const registry = ctx.sectRegistry
   if (!registry) return []
   const activeSect = ctx.sectSlice?.activeSectId ?? null
+  const mod = activeSect ? registry.get(activeSect) : undefined
+  const rankIndex = mod && activeSect
+    ? Math.max(0, getSectBranchRanks(mod, ctx.sectSlice?.sectStateById[activeSect]).findIndex(r => r.rankId === ctx.sectSlice?.rankId))
+    : -1
+  const order = (action: SectQuestWorldEntry['action']) => action === 'locked' ? 2 : action === 'accept' ? 1 : 0
   return registry.listSectQuests().flatMap((def): SectQuestWorldEntry[] => {
     const active = ctx.wuxiaSlice.activeQuests.find((q) => q.questId === def.questId)
-    if (!active && checkSectQuestAcceptEligibility({ def, nowMs: ctx.nowMs, rewardCtx: ctx, activeSectId: activeSect }) !== null) return []
+    const reason = active ? null : checkSectQuestAcceptEligibility({ def, nowMs: ctx.nowMs, rewardCtx: ctx, activeSectId: activeSect })
+    if (reason) {
+      // Preview only the immediate promotion and the opening chapter of a realm-gated manual
+      // chain within one rank of eligibility. Never surface claimed quests or other sects.
+      const minRank = def.unlockPredicate.minRankIndex
+      const nextTrial = def.pillar === 'rank_trial' && minRank === rankIndex
+      const upcomingManual = def.pillar === 'secret_manual' && def.requiredRealmId && minRank !== undefined && rankIndex >= minRank - 1
+      if (activeSect !== def.sectId || reason === 'quest_already_claimed' || (!nextTrial && !upcomingManual)) return []
+      return [{ def, guidance: resolveSectQuestWorldGuidance(def, undefined, registry), nearby: false, action: 'locked', lockReason: reason }]
+    }
     const guidance = resolveSectQuestWorldGuidance(def, active, registry)
     const step = currentSectQuestStep(def, active)
     const action = !active ? 'accept' : active.readyToClaim ? 'claim' :
       step?.objectiveKind === 'defeat_spawn' || step?.objectiveKind === 'complete_gathering_or_craft' ? 'combat' : 'interact'
     return [{ def, guidance, nearby: isNearSectQuestWorldTarget(world, guidance), action }]
-  }).sort((a, b) => Number(b.action !== 'accept') - Number(a.action !== 'accept') || a.def.sortOrder - b.def.sortOrder)
+  }).sort((a, b) => order(a.action) - order(b.action) || a.def.sortOrder - b.def.sortOrder)
 }
 
 type WorldQuestCommand =

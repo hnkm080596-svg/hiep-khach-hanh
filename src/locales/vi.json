@@ -10486,7 +10486,7 @@
       },
       "sq_vd_04": {
         "name": "Hành Hiệp Giang Hán - Chân Võ Hộ Pháp",
-        "summary": "Đạt cảnh giới Tiên Thiên và 900 Cống Hiến, phụng mệnh Du Liên Châu xuống núi trừ bạo an dân trên hai tuyến dịch lộ.",
+        "summary": "Từ Phẩm 1, đạt cảnh giới Tông Sư, ít nhất 900 Cống Hiến, Biên Độ Thái Cực từ 25 và không chịu hình phạt; phụng mệnh Du Liên Châu xuống núi trừ bạo an dân.",
         "steps": {
           "step_01_receive_sword_warrant": {
             "title": "Nhận Chân Võ Lệnh",
@@ -10768,7 +10768,7 @@
       },
       "sq_vd_19a": {
         "name": "Thái Cực Thạch Bích - Chương I: Thạch Bích Vô Tự",
-        "summary": "Khi hảo cảm Trương Tam Phong đạt 60 và bước vào Phẩm 3 Tiên Thiên, bí mật về bức vách đá vô tự sau Tổ Sư Điện dần hé lộ.",
+        "summary": "Đạt Phẩm 3, cảnh giới Đại Tông Sư, hảo cảm Trương Tam Phong từ 60, Biên Độ Thái Cực từ 45, không chịu hình phạt và hoàn tất Thái Cực Vô Cực Chương III; bí mật vách đá vô tự dần hé lộ.",
         "steps": {
           "step_01_wordless_cliff_secret": {
             "title": "Cơ Duyên Hậu Điện",
@@ -10865,6 +10865,20 @@
     }
   },
   "sectQuestJournal": {
+    "locked": "Chưa mở khóa",
+    "requiredRealm": "Cảnh giới yêu cầu: {realm}",
+    "lockReasons": {
+      "realm_requirement_unmet": "Cần đạt cảnh giới {realm}.",
+      "insufficient_sect_rank": "Cần đạt Phẩm {rank} của môn phái.",
+      "insufficient_sect_contribution": "Cần ít nhất {contribution} Cống Hiến.",
+      "signature_margin_too_low": "Biên Độ môn phái chưa đủ yêu cầu.",
+      "signature_gauge_too_low": "Chỉ số đặc trưng môn phái chưa đạt yêu cầu.",
+      "insufficient_owned_sect_scrolls": "Cần sở hữu ít nhất {scrolls} bí kíp bản phái.",
+      "sect_penance_active": "Cần hóa giải Sát Khí và hoàn tất hình phạt môn phái.",
+      "npc_affinity_too_low": "Hảo cảm với NPC yêu cầu phải đạt {affinity}.",
+      "quest_prerequisite_unmet": "Cần hoàn thành nhiệm vụ tiền đề trước.",
+      "other": "Chưa đủ điều kiện nhận nhiệm vụ."
+    },
     "title": "Nhiệm Vụ Môn Phái",
     "empty": "Chưa có nhiệm vụ khả dụng. Hãy khám phá giang hồ và đạt điều kiện thăng phẩm.",
     "accept": "Nhận nhiệm vụ",

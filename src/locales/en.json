@@ -10486,7 +10486,7 @@
       },
       "sq_vd_04": {
         "name": "Jianghan Errantry - Zhenwu Protector",
-        "summary": "At Innate Realm and 900 Contribution, carry Yu Lianzhou warrant down the mountain to quell highway bandits.",
+        "summary": "From Rank 1, reach Grandmaster, at least 900 Contribution and Taiji margin 25, with no active penance; carry Yu Lianzhou’s warrant to quell highway bandits.",
         "steps": {
           "step_01_receive_sword_warrant": {
             "title": "Receive Zhenwu Warrant",
@@ -10768,7 +10768,7 @@
       },
       "sq_vd_19a": {
         "name": "Taiji Stone Cliff - Chapter I: The Wordless Cliff",
-        "summary": "At Rank 3 Innate with 60+ Zhang Sanfeng affinity, uncover the natural Taiji veins etched behind Patriarch Hall.",
+        "summary": "Reach Rank 3, Great Grandmaster, Zhang Sanfeng affinity 60+, Taiji margin 45+, no active penance, and complete Limitless Taiji Chapter III to uncover the Wordless Cliff.",
         "steps": {
           "step_01_wordless_cliff_secret": {
             "title": "Secret Behind Patriarch Hall",
@@ -10865,6 +10865,20 @@
     }
   },
   "sectQuestJournal": {
+    "locked": "Locked",
+    "requiredRealm": "Required realm: {realm}",
+    "lockReasons": {
+      "realm_requirement_unmet": "Reach {realm}.",
+      "insufficient_sect_rank": "Reach sect Rank {rank}.",
+      "insufficient_sect_contribution": "Earn at least {contribution} Contribution.",
+      "signature_margin_too_low": "Your sect margin is below the required value.",
+      "signature_gauge_too_low": "Your sect signature gauge is below the required value.",
+      "insufficient_owned_sect_scrolls": "Own at least {scrolls} sect manuals.",
+      "sect_penance_active": "Clear killing intent and finish sect penance.",
+      "npc_affinity_too_low": "Reach {affinity} affinity with the required NPC.",
+      "quest_prerequisite_unmet": "Complete the prerequisite quest first.",
+      "other": "Quest requirements have not been met."
+    },
     "title": "Sect Quests",
     "empty": "No available sect quests. Explore and meet the rank requirements.",
     "accept": "Accept quest",

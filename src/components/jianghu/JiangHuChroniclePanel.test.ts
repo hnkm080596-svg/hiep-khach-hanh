@@ -11,6 +11,8 @@ import en from '@/locales/en.json'
 import viLocale from '@/locales/vi.json'
 import type { M5ActionCommand } from '@/core/orchestration/SessionM5Actions'
 import JiangHuChroniclePanel from './JiangHuChroniclePanel.vue'
+import SectQuestJournalTab from './SectQuestJournalTab.vue'
+import { createDefaultMartialSectRegistry } from '@/core/sect/defaultSectRegistry'
 
 function createBaseTestI18n() {
   return createI18n({
@@ -232,5 +234,47 @@ describe('JiangHuChroniclePanel ("So Nhap Giang Ho" 6-Step Non-Blocking Prologue
     expect(actions.at(-1)).toEqual({ kind: 'title_equip', titleId: null })
 
     mounted.unmount()
+  })
+})
+
+
+describe('Sect quest journal locked promotion', () => {
+  it('renders the authoritative realm requirement and disables accept and guidance until unlocked', async () => {
+    const now = 1_800_000_000_000
+    const coord = new SessionCoordinator({ timeAuthority: new TimeAuthority({ wallNow: () => now, monotonicNow: () => 0 }) })
+    coord.bootOrRestore(now)
+    const def = createDefaultMartialSectRegistry().findSectQuest('SQ-VD-04')!
+    expect(def.requiredRealmId).toBe('grandmaster')
+    expect(viLocale.sectQuests.vo_dang.sq_vd_04.summary).toContain('Tông Sư')
+    expect(viLocale.sectQuests.vo_dang.sq_vd_04.summary).not.toContain('Tiên Thiên')
+    expect(en.sectQuests.vo_dang.sq_vd_04.summary).toContain('Grandmaster')
+    expect(en.sectQuests.vo_dang.sq_vd_04.summary).not.toContain('Innate')
+    expect(viLocale.sectQuests.vo_dang.sq_vd_19a.summary).toContain('Đại Tông Sư')
+    expect(en.sectQuests.vo_dang.sq_vd_19a.summary).toContain('Great Grandmaster')
+    const base = coord.getM5Snapshot()
+    const guidance = def.steps[0]!.guidance
+    const onAction = vi.fn()
+    const onGuide = vi.fn()
+    const mount = mountChronicle(SectQuestJournalTab, {
+      snapshot: { ...base, sectQuests: [{ def, guidance, nearby: false, action: 'locked', lockReason: 'realm_requirement_unmet' }] },
+      onAction, onGuide,
+    })
+    try {
+      expect(mount.host.querySelector('[data-testid="sect-quest-lock-reason"]')?.textContent).toBe('Cần đạt cảnh giới Tông Sư.')
+      expect(mount.host.textContent).toContain('Cảnh giới yêu cầu: Tông Sư')
+      const buttons = () => Array.from(mount.host.querySelectorAll<HTMLButtonElement>('.quest-buttons button'))
+      expect(buttons()).toHaveLength(1)
+      expect(buttons()[0]?.disabled).toBe(true)
+      buttons()[0]?.click()
+      expect(onAction).not.toHaveBeenCalled()
+      expect(onGuide).not.toHaveBeenCalled()
+      mount.state.snapshot = { ...base, sectQuests: [{ def, guidance, nearby: true, action: 'accept' }] }
+      await nextTick()
+      expect(mount.host.querySelector('[data-testid="sect-quest-lock-reason"]')).toBeNull()
+      const accept = buttons().find(b => b.textContent?.includes('Nhận nhiệm vụ'))
+      expect(accept?.disabled).toBe(false)
+      accept?.click()
+      expect(onAction).toHaveBeenCalledWith({ kind: 'quest_accept', questId: 'SQ-VD-04' })
+    } finally { mount.unmount() }
   })
 })

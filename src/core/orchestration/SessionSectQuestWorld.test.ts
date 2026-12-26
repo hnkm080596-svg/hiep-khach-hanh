@@ -134,6 +134,58 @@ describe('Carbon production quest journal and trusted world progression', () => 
     expect(s.getDetachedSlices().sect?.sectStateById[sectId]?.rankTrialClearedIndex).toBe(0)
   })
 
+  it('previews the next Võ Đang promotion and T5 gate without lowering requirements or leaking other sect quests', () => {
+    const s = newSession()
+    const hub = 'sect_vo_dang', quest = 'SQ-VD-04', pos = npcPos(hub, 'npc_vo_dang_du_lien_chau')
+    const entry = (id: string) => s.getM5Snapshot().sectQuests?.find(q => q.def.questId === id)
+    expect(entry(quest)).toBeUndefined()
+    warp(s, hub, pos)
+    expect(enrollReturningSectMemberForTest(s, 'vo_dang').ok).toBe(true)
+    warp(s, hub, pos, state => {
+      state.player.realmId = 'innate'
+      state.sect!.rankId = 'wd_tu_tieu_dao_si'
+      state.sect!.contribution = 900
+      state.sect!.sectStateById.vo_dang!.rankTrialClearedIndex = 1
+      state.sect!.sectStateById.vo_dang!.hiepNghiaTam = 100
+    })
+    expect(entry(quest)).toMatchObject({ action: 'locked', lockReason: 'realm_requirement_unmet', nearby: false, def: { requiredRealmId: 'grandmaster' } })
+    expect(entry('SQ-VD-05')).toBeUndefined()
+    expect(entry('SQ-VD-19A')).toBeUndefined()
+    expect(entry('SQ-TL-04')).toBeUndefined()
+    expect(s.performM5Action({ kind: 'quest_accept', questId: quest }).reason).toBe('realm_requirement_unmet')
+    warp(s, hub, pos, state => {
+      state.player.realmId = 'grandmaster'
+      state.sect!.contribution = 899
+    })
+    expect(entry(quest)).toMatchObject({ action: 'locked', lockReason: 'insufficient_sect_contribution' })
+    warp(s, hub, pos, state => { state.sect!.contribution = 900 })
+    expect(entry(quest)).toMatchObject({ action: 'accept', nearby: true })
+    expect(s.performM5Action({ kind: 'quest_accept', questId: quest }).ok).toBe(true)
+    expect(entry(quest)?.action).toBe('interact')
+
+    const secret = 'SQ-VD-19A', elder = npcPos(hub, 'npc_vo_dang_truong_tam_phong')
+    warp(s, hub, elder, state => {
+      state.wuxiaContent!.activeQuests = state.wuxiaContent!.activeQuests.filter(q => q.questId !== quest)
+      state.wuxiaContent!.questReceipts[quest] = { claimedAtMs: NOW }
+      state.wuxiaContent!.questReceipts['SQ-VD-08'] = { claimedAtMs: NOW }
+      state.sect!.rankId = 'wd_chan_vo_ho_phap'
+      state.sect!.sectStateById.vo_dang!.rankTrialClearedIndex = 2
+      state.sect!.contribution = 2000
+      state.duongThanh!.npcAffinityById.npc_vo_dang_truong_tam_phong = 60
+    })
+    expect(entry(quest)).toBeUndefined()
+    expect(entry(secret)).toMatchObject({ action: 'locked', lockReason: 'realm_requirement_unmet', def: { requiredRealmId: 'great_grandmaster' } })
+    expect(entry('SQ-VD-19B')).toBeUndefined()
+    warp(s, hub, elder, state => { state.player.realmId = 'great_grandmaster' })
+    expect(entry(secret)).toMatchObject({ action: 'locked', lockReason: 'insufficient_sect_rank' })
+    warp(s, hub, elder, state => {
+      state.sect!.rankId = 'wd_chan_truyen_chap_su'
+      state.sect!.sectStateById.vo_dang!.rankTrialClearedIndex = 3
+    })
+    expect(entry(secret)).toMatchObject({ action: 'accept', nearby: true })
+    expect(s.performM5Action({ kind: 'quest_accept', questId: secret }).ok).toBe(true)
+  })
+
   it('requires and consumes four real materials exactly once and preserves receipts across save restore', () => {
     const s = newSession()
     const hub = 'sect_vo_dang', id = 'SQ-VD-09', pos = npcPos(hub, 'npc_vo_dang_truong_tung_khe')
