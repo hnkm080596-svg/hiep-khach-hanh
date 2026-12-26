@@ -3573,7 +3573,8 @@
         "sect_mismatch": "Matching Sect required",
         "affinity_too_low": "Affinity too low",
         "origin_mismatch": "Matching Origin required",
-        "prologue_step_incomplete": "Prologue milestone required"
+        "prologue_step_incomplete": "Prologue milestone required",
+        "stat_too_low": "More training needed"
       },
       "ports": {
         "talkBtn": "Talk",
@@ -3615,13 +3616,13 @@
         "merchant": {
           "title": "Merchant Guild Steward",
           "nodes": {
-            "root": "The Merchant Guild trades across all provinces, from fine silk and herbs to arms. Here to barter or hear of trade routes?",
-            "routes": "Sailing from Cloudrest Isle dock to Watercloud Town is the swiftest route ashore. Essentials at the Commerce Hall trade strictly in Silver.",
-            "originKin": "Your keen eye for value speaks of a true Merchant upbringing! Between guild kin, I always keep the fairest rate."
+            "root": "Off the ferry? Did you see an iron barge behind you? Come, have a look round.",
+            "routes": "Watch for bandits on the way to Thach Khe. My porters have yet to send word.",
+            "originKin": "Straight to the scales, eh? A merchant’s child for sure!"
           },
           "choices": {
-            "tradeRoutes": "Ask about Watercloud trade routes and sea lanes",
-            "originSalute": "[Merchant Origin] Exchange guild trade code",
+            "tradeRoutes": "How are the trade routes?",
+            "originSalute": "Compare trade notes",
             "openShop": "Open Merchant Shop"
           },
           "gifts": {
@@ -3637,13 +3638,13 @@
         "forge": {
           "title": "Master Blacksmith",
           "nodes": {
-            "root": "The furnace never sleeps, and true steel endures a hundred folds. Bringing ore to temper or seeking new gear?",
-            "craftLore": "Real Forging pairs a Blueprint, slot, refined ore or silk, and optional Precious Minerals to craft masterwork gear and grow Craftsmanship mastery.",
-            "innateSecret": "Your Innate meridian vigor is steady! Now is the time to seek Innate Blueprints and infuse Precious Minerals to elevate your gear."
+            "root": "Mind the sparks. Show me the pattern for the piece you want.",
+            "craftLore": "Pick a pattern before you bring iron or silk. No sense wasting either.",
+            "innateSecret": "You know the sound of a clean strike. Look for an Innate pattern."
           },
           "choices": {
             "forgingCraft": "Ask about Blueprint Forging and Precious Mineral infusion",
-            "innateTempering": "[Innate Realm] Discuss high-heat Innate tempering",
+            "innateTempering": "Ask about tempering",
             "openForge": "Open Forge Station"
           },
           "gifts": {
@@ -3665,13 +3666,13 @@
           "name": "Town Stable Master",
           "title": "Relay Stable Master",
           "nodes": {
-            "root": "The Jianghu stretches ten thousand miles, and a fine steed halves every journey. Looking to upgrade your mount?",
-            "steedsLore": "Upgrading your mount linearly at any town Stable Master raises your overland speed with zero wear or upkeep.",
-            "duHiep": "Light footsteps and sharp eyes, unmistakably a Wandering Hero! A swift mount belongs with the likes of you."
+            "root": "Let her smell your hand. On long rides, sound legs beat a fine mane.",
+            "steedsLore": "A long road tells you what a horse can do. Bring yours here for a better pace.",
+            "duHiep": "A horse that knows the road and a rider who calls it home. A fine pair!"
           },
           "choices": {
             "askSteeds": "Ask about mount care and linear upgrades",
-            "duHiepChat": "[Wandering Hero Origin] Share stories of distant roads",
+            "duHiepChat": "Swap road stories",
             "openMount": "Open Stable Service"
           },
           "gifts": {
@@ -3683,8 +3684,8 @@
         "escort_agency": {
           "title": "Chief Escort Master",
           "nodes": {
-            "root": "When our escort banner flies, a promise weighs more than gold! Ready for a convoy run or a friendly bout?",
-            "rulesLore": "Escort contracts pit you solely against PvE highwaymen, debiting Activity Energy on completion for steady silver. Relay travel pauses while a convoy is active."
+            "root": "Goods can be replaced. My people must come home. Read the route first.",
+            "rulesLore": "Stay with the cart. Watch the rear at every blind turn."
           },
           "choices": {
             "escortRules": "Ask about PvE Escort rules and pay",
@@ -3709,13 +3710,13 @@
           "name": "Relay Station Master",
           "title": "Relay Station Master",
           "nodes": {
-            "root": "Relay stations link every mainland town, while ferries connect coastal harbors. Where are you bound?",
-            "networkLore": "Sea routes currently link Cloudrest Isle, Watercloud Town, and fated offshore islands. Mainland relays unlock permanently once visited on foot.",
-            "prologueGreeting": "Welcome ashore from Cloudrest Isle! Touch each relay post along your travels to unlock swift overland passage."
+            "root": "Where to? Let me see your route before you end up back at the dock.",
+            "networkLore": "Take a boat home. For longer journeys, visit each relay as you pass.",
+            "prologueGreeting": "New from the island? Look for the road to Thach Khe. Avoid the mountain forks."
           },
           "choices": {
             "askFerry": "Ask about Boat Docks and the Relay Network",
-            "prologueArrival": "[Set Sail to Jianghu] Ask for mainland route advice",
+            "prologueArrival": "Ask the way inland",
             "openRelay": "Open Relay Map"
           },
           "gifts": {
@@ -3727,15 +3728,15 @@
         "sect_gate": {
           "title": "Sect Gate Envoy",
           "nodes": {
-            "root": "The mountain gate welcomes those with sincere resolve. Whether you join a grand sect or walk unaligned, martial mastery rests on steady cultivation.",
-            "pathLore": "Both Shaolin Temple and Wudang Mountain are currently open for discipleship. Heart Methods remain decoupled from sects and can be learned through scriptures or fated encounters.",
-            "phatDao": "Peace be with you. Your calm demeanor reflects true monastic affinity, well suited for serene internal cultivation.",
-            "innerCounsel": "Since we share trust, remember: Chu Thien cultivation requires a Main Heart Method equipped, while Heart Method Talents activate at full strength in both Main and Sub slots."
+            "root": "Rest under the eaves. Decide about taking a master when you catch your breath.",
+            "pathLore": "Shaolin and Wudang take students. Travelling alone has lessons too.",
+            "phatDao": "You listen even when no one speaks. Good.",
+            "innerCounsel": "Keep one art at the centre. A wavering mind will not settle."
           },
           "choices": {
             "askSectPath": "Learn about Sect membership and the unaligned path",
-            "phatDaoResonance": "[Monastic Affinity Origin] Discuss serene breath cultivation",
-            "innerCounsel": "[Affinity >= 25] Ask for Chu Thien cultivation counsel",
+            "phatDaoResonance": "Discuss stillness",
+            "innerCounsel": "Ask about circulation",
             "openSectGate": "Open Sect Gate Hall"
           },
           "gifts": {
@@ -3840,7 +3841,48 @@
             "sparDefeat": "Zhang Songxi steps back smiling: You telegraphed your next move before finishing the first. Keep your intent concealed."
           }
         }
-      }
+      },
+      "voices": {
+        "npc_thuong_nhan": "The village road is rocky. Check your pack before setting out.",
+        "npc_lac_duong_merchant": "City folk ask for silk, travellers for medicine. And you?",
+        "npc_hac_thuy_black_market_merchant": "Draw the curtain. Look all you like. No names.",
+        "npc_thuong_hoi": "Have a sample? Put it on the counter.",
+        "npc_lac_duong_master_metal": "Sheathe your blade in town. Show me the pattern for a new one.",
+        "npc_hac_thuy_smithy": "Sand in the bellows again. Brush off the ore first.",
+        "npc_lo_ren": "One last quench. You brought a pattern, right?",
+        "npc_town_ma_phu": "Stay clear of the hooves. Take the reins here.",
+        "npc_gia_hung_ma_phu": "Horses spook after a crossing. Walk her a few steps.",
+        "npc_lac_duong_ma_phu": "Easy on the reins in a crowd. Gallop beyond the gate.",
+        "npc_hac_thuy_ma_phu": "That pass wind bites. Check the girth again.",
+        "npc_hac_thuy_convoy_master": "Lose the wheel tracks out here and you lose the convoy. Read the route.",
+        "npc_tong_tieu_dau": "The carts are off the boat. Can you guard the rear?",
+        "npc_son_mon_tiep_dan": "Slow your breath after the climb. What brings you here?",
+        "npc_truong_thon": "We walk in pairs since the raids. Try the general stall for supplies.",
+        "npc_thieu_lam_huyen_tu": "Before you strike, whom do you mean to protect?",
+        "npc_thieu_lam_huyen_tich": "Restraint is a precept too. Tell me when you would stop.",
+        "npc_thieu_lam_huyen_kho": "How can breath flow through tense shoulders? Relax and try again.",
+        "npc_thieu_lam_kho_tue": "Stand firm before asking for a second strike.",
+        "npc_thieu_lam_tao_dia_tang": "Clean hands before touching the sutras. The books can wait.",
+        "npc_vo_dang_truong_mon": "Two blades drawn. Where could you stand so both can still retreat?",
+        "npc_vo_dang_truong_tam_phong": "See the bamboo straighten when the wind drops? Let your wrist soften.",
+        "npc_vo_dang_du_lien_chau": "The feet move before the sword. Look lower.",
+        "npc_vo_dang_truong_tung_khe": "There are two paths up. Hear both sides before you choose."
+      },
+      "marketRoad": "The pass has guards. Which way my goods come is my business.",
+      "stall": "Local · Welcome!",
+      "village": "Villager · Hello!",
+      "dusk": "Nearly dark. Time to go.",
+      "rain": "Rain! Cover the goods!",
+      "notes": {
+        "merchant_routes": "Goods cost silver. Check the counter for prices.",
+        "escort_rules_lore": "A deposit is required. Escort consumes Activity on completion and disables relay travel en route.",
+        "relay_network_lore": "Visiting a relay unlocks it permanently. The island ferry connects to Thuy Van.",
+        "forge_craft_lore": "Select a pattern and slot to see materials and crafting experience.",
+        "mount_steeds_lore": "Mount upgrades increase travel speed.",
+        "sect_gate_inner": "The main slot earns Insight. Talents apply in either slot."
+      },
+      "needCraft": "Craft {n}",
+      "needAffinity": "Affinity {n}"
     }
   },
   "relay": {

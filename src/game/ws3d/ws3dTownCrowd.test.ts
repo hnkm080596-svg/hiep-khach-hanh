@@ -1,5 +1,6 @@
 // Architectural and runtime crowd tests for Gia Hung Tran's ordinary commoner vendors.
 
+import { localGreeting } from './ws3dTownCrowd'
 import * as THREE from 'three'
 import { describe, expect, it, vi } from 'vitest'
 import { createContactShadowTexture } from './ws3dActorCanvas'
@@ -233,4 +234,12 @@ describe('Ws3dTownCrowdController runtime behavior', () => {
     expect(controller.getDiagnostic().vendorCount).toBe(0)
     cleanup()
   })
+})
+
+it('distinguishes locals from services and responds to rain and closing time', () => {
+  const rain = { activeWeather: 'rain', isDuskDeparture: false }
+  expect(localGreeting('vendor_w_produce', rain)).toBe('rain')
+  expect(localGreeting('vendor_sq_e_herbs', { ...rain, isDuskDeparture: true })).toBe('dusk')
+  expect(localGreeting('villager_tp_well_plaza', rain)).toBe('village')
+  expect(localGreeting('vendor_w_tea', rain)).toBe('stall')
 })

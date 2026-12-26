@@ -152,6 +152,12 @@ function paintVendorCryCanvas(canvas: HTMLCanvasElement | null, tex: THREE.Textu
   tex.needsUpdate = true
 }
 
+export function localGreeting(id: string, state: Pick<EffectiveScheduleState, 'activeWeather' | 'isDuskDeparture'>): string {
+  if (state.isDuskDeparture) return 'dusk'
+  if (state.activeWeather === 'rain' && (id.includes('produce') || id.includes('herb'))) return 'rain'
+  return id.startsWith('villager_') ? 'village' : 'stall'
+}
+
 function computeCryState(spec: TownVendorSpec, elapsedSec: number): { readonly cryText: string | null; readonly fadeAlpha: number } {
   const interval = Math.max(CRY_DURATION_SEC + 1, spec.cryIntervalSec)
   const shifted = Math.max(0, elapsedSec + spec.cryPhaseSec)
@@ -178,6 +184,7 @@ export class Ws3dTownCrowdController {
     private readonly rig2dStore: Ws3dRig2dAssetStore,
     private readonly sheetRenderer: Ws3dRig2dSheetRenderer,
     private groundHeightFn: (wx: number, wz: number) => number,
+    private readonly translate?: (key: string) => string,
   ) {}
 
   public invalidateLabelsForFontLoad(): void {
@@ -253,7 +260,7 @@ export class Ws3dTownCrowdController {
     cry: { readonly cryText: string | null; readonly fadeAlpha: number },
     camYawRad: number,
   ): void {
-    const showCry = mode === 'stall' && Boolean(cry.cryText) && cry.fadeAlpha > 0.02
+    const showCry = mode !== 'retired' && Boolean(cry.cryText) && cry.fadeAlpha > 0.02
     if (!showCry || !cry.cryText) {
       v.binding.labelMesh.visible = false
       return
@@ -306,7 +313,11 @@ export class Ws3dTownCrowdController {
       v.binding.group.visible = true
       v.binding.group.matrixWorldAutoUpdate = true
       v.pose = decision.clip
-      this.syncVendorCryLabel(v, decision.mode, cry, camYawRad)
+      const near = hasRenderer && v.binding.group.position.distanceTo(heroPos) < 3
+      const greeting = near && this.translate && decision.mode !== 'retired'
+        ? this.translate('npc.dialogue.' + localGreeting(v.spec.id, scheduleState))
+        : null
+      this.syncVendorCryLabel(v, decision.mode, greeting ? { cryText: greeting, fadeAlpha: 1 } : decision.mode === 'stall' ? cry : { cryText: null, fadeAlpha: 0 }, camYawRad)
       const facing: CompassDirection = pos.facing
       this.stepSheetActor(v.spec.id, v.spec.packId, v.binding, v.pose, facing, camYawRad, dtSec, hasRenderer, v.spec.id)
     }

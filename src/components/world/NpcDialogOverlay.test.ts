@@ -25,6 +25,27 @@ function mountOverlay(component: Component, propsObj: Record<string, unknown>) {
 }
 
 describe('NpcDialogOverlay (Wandering Sword 5-Port Modular UI Stage)', () => {
+  it.each(['npc_gia_hung_merchant', 'npc_lac_duong_merchant', 'npc_hac_thuy_black_market_merchant'])('keeps local voice and shared services for %s', async npcId => {
+    const open = vi.fn()
+    const mounted = mountOverlay(NpcDialogOverlay, {
+      dialog: { npcId, nameKey: 'npc.gia_hung_merchant.name', dialogKey: 'npc.gia_hung_merchant.dialog', kind: 'open_merchant' },
+      onOpenService: open,
+    })
+    const click = async (id: string) => {
+      mounted.host.querySelector<HTMLButtonElement>('[data-testid="' + id + '"]')!.click()
+      await nextTick()
+    }
+    try {
+      await click('npc-dialog-body-box')
+      const voices: Record<string, string> = viLocale.npc.dialogue.voices
+      expect(mounted.host.textContent).toContain(voices[npcId] ?? viLocale.npc.dialogue.profiles.merchant.nodes.root)
+      await click('btn-npc-choice-ask_trade_routes')
+      expect(mounted.host.textContent).toContain(viLocale.npc.dialogue.notes.merchant_routes)
+      await click('btn-npc-open-service')
+      expect(open).toHaveBeenCalledWith('open_merchant')
+    } finally { mounted.unmount() }
+  })
+
   it('renders lower-screen stage with NPC identity, realm badge, 0..100 affinity bar, and all 5 ports with zero intlify warnings', async () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const giftsGiven: Array<{ npcId: string; materialId: string; newAffinity: number }> = []

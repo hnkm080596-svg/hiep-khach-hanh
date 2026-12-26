@@ -3573,7 +3573,8 @@
         "sect_mismatch": "Cần đúng Tông Môn",
         "affinity_too_low": "Hảo cảm chưa đủ",
         "origin_mismatch": "Cần Xuất Thân phù hợp",
-        "prologue_step_incomplete": "Chưa hoàn thành mốc mở đầu"
+        "prologue_step_incomplete": "Chưa hoàn thành mốc mở đầu",
+        "stat_too_low": "Chưa đủ căn cơ"
       },
       "ports": {
         "talkBtn": "Trò Chuyện",
@@ -3615,13 +3616,13 @@
         "merchant": {
           "title": "Chưởng Quỹ Thương Hội",
           "nodes": {
-            "root": "Thương Hội bốn bể giao thông, từ tơ lụa, thảo dược đến binh khí đều có mặt. Thiếu hiệp muốn trao đổi hàng hóa hay nghe chuyện thương lộ?",
-            "routes": "Từ bến thuyền Vân Tê Đảo cập bến Thủy Vân Trấn là con đường nhanh nhất ra đất liền. Hàng hóa thiết yếu tại Thương Hội đều giao dịch minh bạch bằng Bạc.",
-            "originKin": "Nhìn cách thiếu hiệp định giá hàng hóa, hẳn xuất thân từ nhà thương gia danh tiếng! Người trong nghề gặp nhau, tại hạ khắc giữ giá ưu đãi nhất."
+            "root": "Đò vừa cập bến à? Có thấy thuyền chở sắt theo sau không? Thôi, cần gì cứ xem trước.",
+            "routes": "Đi về phía Thạch Khê thì coi chừng sơn tặc. Ta vẫn đợi tin mấy phu hàng.",
+            "originKin": "Chà, vừa vào cửa đã ngó quả cân. Con nhà buôn có khác!"
           },
           "choices": {
-            "tradeRoutes": "Hỏi thăm đường buôn bán Thủy Vân và thương lộ bốn phương",
-            "originSalute": "[Xuất Thân Thương Gia] Trao đổi mật ngữ thương bang",
+            "tradeRoutes": "Dạo này đường buôn thế nào?",
+            "originSalute": "Trao đổi chuyện nhà buôn",
             "openShop": "Mở Thương Điếm giao dịch"
           },
           "gifts": {
@@ -3637,13 +3638,13 @@
         "forge": {
           "title": "Chưởng Lò Công Tượng",
           "nodes": {
-            "root": "Lửa lò chưa từng tắt, thép tốt phải qua trăm lần tôi luyện. Thiếu hiệp mang theo khoáng thạch hay muốn rèn trang bị mới?",
-            "craftLore": "Rèn thực thụ chọn đúng Đồ Phổ, vị trí, khoáng sắt hoặc tơ lụa cùng Khoáng Thạch Quý để đúc chiến bào tinh xảo và tăng kinh nghiệm Công Tượng.",
-            "innateSecret": "Thiếu hiệp đã bước vào Tiên Thiên, nội kình trầm ổn! Đến lúc săn Đồ Phổ Tiên Thiên và dung luyện Khoáng Thạch Quý để đột phá chiến lực."
+            "root": "Tránh tia lửa nhé. Muốn rèn món gì thì cho ta xem đồ phổ.",
+            "craftLore": "Chọn mẫu trước, rồi hãy lấy sắt hay tơ. Đổ cả vào lò thì chỉ tổ phí của.",
+            "innateSecret": "Biết nghe tiếng búa rồi đấy. Thử tìm một tờ đồ phổ Tiên Thiên đi."
           },
           "choices": {
             "forgingCraft": "Thỉnh giáo bí quyết rèn Đồ Phổ và dung luyện Khoáng Thạch",
-            "innateTempering": "[Tiên Thiên] Bàn luận hỏa hầu tôi luyện binh khí cao phẩm",
+            "innateTempering": "Hỏi cách tôi thép",
             "openForge": "Mở Lò Rèn Công Tượng"
           },
           "gifts": {
@@ -3665,13 +3666,13 @@
           "name": "Mã Phu Thành Trấn",
           "title": "Mã Phu Dịch Trạm",
           "nodes": {
-            "root": "Đường giang hồ vạn dặm, có tuấn mã tốt thì cước lực nhẹ nhàng gấp bội. Thiếu hiệp muốn chăm nom hay nâng cấp tọa kỵ?",
-            "steedsLore": "Chăm mã cần đều tay, nâng bậc tọa kỵ tại Mã Phu giúp tăng tốc độ hành tẩu khắp đại địa mà không lo hao mòn sử dụng.",
-            "duHiep": "Bước chân khinh khoái thế này, chắc chắn là Du Hiệp bốn phương! Ngựa quý gặp đúng chủ rồi."
+            "root": "Để nó ngửi tay đã. Đi xa thì chọn con chân vững, đừng chỉ ngắm bờm.",
+            "steedsLore": "Đường xa mới biết sức ngựa. Muốn đi nhanh hơn thì đưa ngựa đây ta chăm.",
+            "duHiep": "Ngựa quen đường mà khách chẳng có nhà. Hai bên hợp nhau đấy!"
           },
           "choices": {
             "askSteeds": "Hỏi cách nuôi dưỡng và nâng bậc tuấn mã",
-            "duHiepChat": "[Xuất Thân Du Hiệp] Chia sẻ chuyện thiên lý độc hành",
+            "duHiepChat": "Kể chuyện rong ruổi",
             "openMount": "Mở Chuồng Ngựa Mã Phu"
           },
           "gifts": {
@@ -3683,8 +3684,8 @@
         "escort_agency": {
           "title": "Tổng Tiêu Đầu Trấn Nam",
           "nodes": {
-            "root": "Phất cờ tiêu cục, một lời ngàn vàng! Thiếu hiệp muốn nhận chuyến áp tiêu kiếm bạc hay luận võ thử tay?",
-            "rulesLore": "Áp tiêu hoàn toàn đối đầu sơn tặc giang hồ, tiêu hao Hoạt Lực khi hoàn thành và mang về ngân lượng hậu hĩnh. Lưu ý khi đang áp tiêu sẽ không dùng được Trạm Dịch."
+            "root": "Hàng còn có thể đền. Người phải về đủ. Xem kỹ đường rồi hãy nhận chuyến.",
+            "rulesLore": "Đã đi thì đi cùng xe. Qua chỗ khuất nhớ coi chừng phía sau."
           },
           "choices": {
             "escortRules": "Hỏi quy tắc áp tiêu và thù lao",
@@ -3709,13 +3710,13 @@
           "name": "Quản Sự Trạm Dịch",
           "title": "Quản Sự Trạm Dịch",
           "nodes": {
-            "root": "Trạm Dịch nối liền các thành trấn đại lục, còn đường thủy kết nối các bến thuyền duyên hải. Thiếu hiệp muốn đi đâu?",
-            "networkLore": "Đường thủy hiện nối liền Vân Tê Đảo, Thủy Vân Trấn và các hải đảo hữu duyên ngoài khơi. Các trạm dịch nội địa chỉ cần tự chân ghé qua một lần sẽ mở khóa vĩnh viễn.",
-            "prologueGreeting": "Chào mừng tân hiệp khách vừa rời Vân Tê Đảo đặt chân tới đất liền! Nhớ ghé từng trạm dịch trên đường hành tẩu để mở khóa dịch lộ."
+            "root": "Đi đâu đấy? Đưa ta xem đường định đi, kẻo lại vòng về bến cũ.",
+            "networkLore": "Muốn về đảo thì xuống đò. Muốn đi xa, qua đất nào nhớ ghé trạm đất ấy.",
+            "prologueGreeting": "Mới từ đảo sang thì cứ tìm đường về Thạch Khê trước. Đừng rẽ bừa vào lối núi."
           },
           "choices": {
             "askFerry": "Hỏi về Bến Thuyền và mạng lưới Trạm Dịch",
-            "prologueArrival": "[Xuất Đảo Ra Giang Hồ] Xin chỉ dẫn lộ trình đất liền",
+            "prologueArrival": "Hỏi đường sau khi xuống đò",
             "openRelay": "Mở Bản Đồ Trạm Dịch"
           },
           "gifts": {
@@ -3727,15 +3728,15 @@
         "sect_gate": {
           "title": "Tiếp Dẫn Sơn Môn",
           "nodes": {
-            "root": "Sơn môn rộng mở đón người hữu duyên. Dù chọn bái nhập danh môn hay hành tẩu Tán Tu, võ đạo cốt ở tâm chính và công phu bền bỉ.",
-            "pathLore": "Hiện tại Thiếu Lâm Tự và Võ Đang Phái đã khai sơn thu đồ. Tâm Pháp và Tông Môn vốn độc lập, thiếu hiệp vào Tàng Kinh Các hay hữu duyên kết giao đều có thể lĩnh hội võ học.",
-            "phatDao": "Thiện tai! Trên người thiếu hiệp có khí chất thanh tĩnh của bậc hữu duyên Phật Đạo, rất hợp tu trì nội công tĩnh tâm.",
-            "innerCounsel": "Giữa ta và thiếu hiệp đã có giao tình. Nhớ rằng khi vận Chu Thiên cần đặt Tâm Pháp Chủ mới thu nạp Tâm Đắc, còn Thiên Phú Tâm Pháp kích hoạt trọn vẹn ở cả Ô Chủ lẫn Ô Phụ."
+            "root": "Cứ nghỉ chân dưới mái hiên. Chuyện bái sư, đợi hết mệt rồi hãy tính.",
+            "pathLore": "Thiếu Lâm và Võ Đang đều nhận đệ tử. Đi một mình cũng có cái học của nó.",
+            "phatDao": "Con biết lắng nghe cả lúc không ai nói. Tốt lắm.",
+            "innerCounsel": "Lấy một phép làm chủ. Đang vận khí mà cứ đổi ý thì khó mà thu tâm."
           },
           "choices": {
             "askSectPath": "Tìm hiểu quy củ bái nhập Sơn Môn và con đường Tán Tu",
-            "phatDaoResonance": "[Xuất Thân Phật Đạo Duyên] Luận bàn tĩnh tâm dưỡng khí",
-            "innerCounsel": "[Hảo Cảm >= 25] Thỉnh giáo tâm đắc vận công Chu Thiên",
+            "phatDaoResonance": "Luận chuyện tĩnh tâm",
+            "innerCounsel": "Xin chỉ cách vận công",
             "openSectGate": "Mở Giao Diện Sơn Môn"
           },
           "gifts": {
@@ -3840,7 +3841,48 @@
             "sparDefeat": "Trương Tùng Khê thu tay mỉm cười: Chiêu chưa thu về đã vội lộ ý chiêu sau, trong thực chiến rất dễ bị bắt bài."
           }
         }
-      }
+      },
+      "voices": {
+        "npc_thuong_nhan": "Đường làng lắm đá. Xem lại đồ mang theo trước khi đi.",
+        "npc_lac_duong_merchant": "Khách kinh thành hỏi lụa, khách đường xa hỏi thuốc. Còn khách đây?",
+        "npc_hac_thuy_black_market_merchant": "Khép rèm lại. Xem hàng thì được, đừng hỏi tên người gửi.",
+        "npc_thuong_hoi": "Có đem mẫu hàng theo không? Để lên quầy ta xem.",
+        "npc_lac_duong_master_metal": "Binh khí đem vào thành phải có vỏ. Còn muốn rèn, đưa mẫu đây.",
+        "npc_hac_thuy_smithy": "Cát lọt cả vào bễ. Phủi sạch quặng rồi đưa đây.",
+        "npc_lo_ren": "Chờ ta nhúng nốt lưỡi dao này. Có đồ phổ đấy chứ?",
+        "npc_town_ma_phu": "Đừng đứng sau vó nó. Cầm cương bên này này.",
+        "npc_gia_hung_ma_phu": "Ngựa mới xuống thuyền hay giật mình. Dắt nó đi vài bước đã.",
+        "npc_lac_duong_ma_phu": "Phố đông, ghì nhẹ dây cương thôi. Ra khỏi thành hẵng phi.",
+        "npc_hac_thuy_ma_phu": "Gió ải rát mặt. Kiểm tra đai yên lần nữa rồi đi.",
+        "npc_hac_thuy_convoy_master": "Ở ải, mất dấu bánh xe là lạc cả đoàn. Đọc tuyến đi đã.",
+        "npc_tong_tieu_dau": "Xe vừa dỡ hàng dưới bến. Ta cần người canh phía sau, có đi được không?",
+        "npc_son_mon_tiep_dan": "Lên hết bậc đá rồi thì thở chậm lại. Con muốn hỏi chuyện gì?",
+        "npc_truong_thon": "Người làng tránh đi lẻ từ hôm có cướp. Cần mua đồ thì tìm quầy tạp hóa.",
+        "npc_thieu_lam_huyen_tu": "Trước khi ra quyền, con định che chở cho ai?",
+        "npc_thieu_lam_huyen_tich": "Thu tay đúng lúc cũng là giữ giới. Con thử kể ta nghe lúc nào nên dừng.",
+        "npc_thieu_lam_huyen_kho": "Vai còn gồng thế kia, khí sao đi được? Thả lỏng rồi thử lại.",
+        "npc_thieu_lam_kho_tue": "Một bước đứng chưa vững, đừng vội học quyền thứ hai.",
+        "npc_thieu_lam_tao_dia_tang": "Tay sạch rồi hãy giở kinh. Đọc chậm thôi, sách chẳng chạy đi đâu.",
+        "npc_vo_dang_truong_mon": "Hai người cùng rút kiếm. Con đứng đâu để cả hai còn đường lui?",
+        "npc_vo_dang_truong_tam_phong": "Nhìn ngọn trúc kia. Gió thôi rồi nó mới thẳng. Thử buông sức ở cổ tay xem.",
+        "npc_vo_dang_du_lien_chau": "Đối thủ đổi chân trước khi đổi kiếm. Nhìn xuống một chút.",
+        "npc_vo_dang_truong_tung_khe": "Đường núi có hai ngả. Nghe cả hai bên kể rồi quyết cũng chưa muộn."
+      },
+      "marketRoad": "Đường qua ải có người canh. Còn hàng của ta đi lối nào, khách khỏi cần biết.",
+      "stall": "Dân trấn · Chào khách!",
+      "village": "Dân làng · Chào khách!",
+      "dusk": "Sắp tối rồi, về thôi.",
+      "rain": "Mưa rồi, che hàng lại!",
+      "notes": {
+        "merchant_routes": "Mua bán bằng Bạc. Xem giá tại quầy trước khi mua.",
+        "escort_rules_lore": "Áp tiêu cần đặt cọc, tốn Hoạt Lực khi hoàn thành. Không dùng được trạm dịch khi đang hộ tống.",
+        "relay_network_lore": "Ghé trạm một lần để mở tuyến vĩnh viễn. Đò nối Vân Tê Đảo với Thủy Vân Trấn.",
+        "forge_craft_lore": "Chọn đồ phổ và vị trí trang bị để xem khoáng thạch, tơ lụa cần dùng và kinh nghiệm Công Tượng.",
+        "mount_steeds_lore": "Nâng bậc ngựa tăng tốc độ hành tẩu.",
+        "sect_gate_inner": "Ô Chủ tích Tâm Đắc khi vận công. Thiên phú có hiệu lực ở cả ô Chủ lẫn ô Phụ."
+      },
+      "needCraft": "Công Tượng {n}",
+      "needAffinity": "Hảo cảm {n}"
     }
   },
   "relay": {

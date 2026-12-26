@@ -162,7 +162,7 @@ export class Ws3dActorLayer {
     this.rig2dPool = new Ws3dRig2dPool(this.rig2dStore)
     this.sheetRenderer = new Ws3dRig2dSheetRenderer(this.rig2dStore)
     this.afterimagePool = new Ws3dRig2dAfterimagePool(this.rig2dStore)
-    this.townCrowd = new Ws3dTownCrowdController(this.root, this.sharedAssets, this.rig2dStore, this.sheetRenderer, this.groundHeightFn)
+    this.townCrowd = new Ws3dTownCrowdController(this.root, this.sharedAssets, this.rig2dStore, this.sheetRenderer, this.groundHeightFn, this.translate)
     this.transientKyNgo = new Ws3dTransientKyNgoActorController(this.root, this.sharedAssets, this.assetCache, this.rig2dPool, this.sheetRenderer, this.translate)
     this.vfxWeaponLoader = new Ws3dVfxWeaponLoader((p) => this.assetCache.resolveUrl(p))
     this.vfxWeaponLoader.subscribeSpiritSwordTemplate((wp) => this.floatingSwordHalo.attachModularSwordTemplate(wp))

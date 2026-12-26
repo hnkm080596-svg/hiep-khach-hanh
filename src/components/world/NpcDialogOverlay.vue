@@ -12,6 +12,7 @@ import type { RealmId } from '@/core/foundation/realm'
 import type {
   ImpartHeartMethodScrollPort,
   NpcConditionUnmetReason,
+  NpcDialogueChoice,
   NpcDialogueContext,
   NpcGiftCategory,
   NpcSparRequest,
@@ -196,6 +197,9 @@ const realmLabel = computed(() => tr(`realms.${profile.value.realmId}`, profile.
 const fullDialogText = computed(() => {
   if (props.dialog.blockedReason) return tr(blockedBodyKey.value, props.dialog.dialogKey)
   if (overrideText.value !== null) return overrideText.value
+  const key = 'npc.dialogue.voices.' + props.dialog.npcId
+  if (activeNodeId.value === profile.value.entryNodeId && te(key)) return t(key)
+  if (props.dialog.npcId === 'npc_hac_thuy_black_market_merchant' && activeNodeId.value === 'merchant_routes') return t('npc.dialogue.marketRoad')
   const nodeKey = resolvedNode.value.node.textKey
   return tr(nodeKey, tr(props.dialog.dialogKey, nodeKey))
 })
@@ -240,6 +244,20 @@ function formatGiftCategory(cat: NpcGiftCategory): string {
 
 function formatUnmetReason(reason: NpcConditionUnmetReason): string {
   return tr(`npc.dialogue.unmet.${reason}`, reason)
+}
+
+const serviceNote = computed(() => {
+  const key = 'npc.dialogue.notes.' + activeNodeId.value
+  return !props.dialog.blockedReason && !overrideText.value && te(key) ? t(key) : ''
+})
+
+function choiceHint(choice: NpcDialogueChoice): string {
+  const c = choice.condition
+  if (c?.requiredOriginId) return t('onboarding.creation.origins.' + c.requiredOriginId + '.name')
+  if (c?.minAffinity) return t('npc.dialogue.needAffinity', { n: c.minAffinity })
+  if (c?.minCongTuong) return t('npc.dialogue.needCraft', { n: c.minCongTuong })
+  if (c?.requiredPrologueStep) return t('prologue.steps.' + c.requiredPrologueStep + '.name')
+  return ''
 }
 
 function triggerServicePort(): void {
@@ -417,6 +435,7 @@ function handleImpartOffer(offerId: string): void {
             </p>
           </div>
 
+          <small v-if="serviceNote" class="service-note" data-testid="npc-service-note">{{ serviceNote }}</small>
           <!-- Port 1: Branching Story Dialogue Choices -->
           <div
             v-if="!dialog.blockedReason && activeSubPanel === 'dialogue' && resolvedNode.choices.length > 0"
@@ -429,6 +448,7 @@ function handleImpartOffer(offerId: string): void {
               type="button"
               class="ws-choice-btn"
               :class="{ 'is-locked': !entry.available }"
+              :title="!entry.available ? choiceHint(entry.choice) : undefined"
               :disabled="!entry.available"
               :data-testid="`btn-npc-choice-${entry.choice.choiceId}`"
               @click="handleSelectChoice(entry.choice.choiceId)"
@@ -639,4 +659,5 @@ function handleImpartOffer(offerId: string): void {
 .ws-impart-badge.is-owned { padding: 3px 9px; border-radius: 999px; border: 1px solid #3fa68b; color: #7ce2c5; font-size: 11px; font-weight: 700; }
 .ws-port-bar { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; padding-top: 4px; border-top: 1px solid rgba(181, 141, 70, 0.24); }
 .ws-port-spacer { flex: 1 1 auto; }
+.service-note { display:block; color:#f4ddab; background:#27241f; padding:4px 10px; font-size:13px }
 </style>
