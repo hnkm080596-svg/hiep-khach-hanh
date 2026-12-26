@@ -218,8 +218,8 @@ describe('Wuxia v3.4 Attack Speed (Toc Do Danh), Hard MP Gate, 2-Slot Collapse &
   })
 
   it('verifies 42-manual split (15 Heart Methods + 27 Martial Manuals), zero active parry skills, and legacy save alias with slotQ cleared', () => {
-    expect(XINFA_SCROLL_CATALOG_V3).toHaveLength(45)
-    expect(HEART_METHOD_SCROLLS_V3).toHaveLength(15)
+    expect(XINFA_SCROLL_CATALOG_V3).toHaveLength(47)
+    expect(HEART_METHOD_SCROLLS_V3).toHaveLength(17)
     expect(MARTIAL_SKILL_MANUALS_V3).toHaveLength(30)
 
     // Verify Taiji skills exist cleanly on [1] Auto and ZERO skills carry active parry specs.

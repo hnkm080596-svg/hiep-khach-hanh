@@ -9,6 +9,7 @@ import type {
 } from '../contracts/progression'
 import type { SectId } from '../foundation/ids'
 import type { MartialSectId, MartialSectModule } from './MartialSectKit'
+import type { SectQuestDef } from './SectQuestContracts'
 
 export class MartialSectRegistry {
   private readonly modules = new Map<SectId, MartialSectModule>()
@@ -16,6 +17,8 @@ export class MartialSectRegistry {
   private readonly combatBoxById = new Map<string, CombatHeartMethodDef>()
   private readonly passiveById = new Map<string, SharedPassiveDef>()
   private readonly dualSealAffixById = new Map<string, DualSealAffixDef>()
+  private readonly sectQuestById = new Map<string, SectQuestDef>()
+  private readonly sectQuestsBySectId = new Map<SectId, readonly SectQuestDef[]>()
 
   register<TPersisted>(module: MartialSectModule<TPersisted>): void {
     const id = module.identity.sectId
@@ -28,6 +31,10 @@ export class MartialSectRegistry {
       for (const b of module.content.combatBoxes) this.combatBoxById.set(b.id, b)
       for (const p of module.content.passives) this.passiveById.set(p.passiveId, p)
       for (const a of module.content.dualSealAffixes ?? []) this.dualSealAffixById.set(a.affixId, a)
+    }
+    if (module.sectQuests?.length) {
+      this.sectQuestsBySectId.set(id, [...module.sectQuests])
+      for (const q of module.sectQuests) this.sectQuestById.set(q.questId, q)
     }
   }
 
@@ -88,6 +95,15 @@ export class MartialSectRegistry {
 
   listAllPassives(): readonly SharedPassiveDef[] {
     return [...this.passiveById.values()]
+  }
+
+  findSectQuest(questId: string): SectQuestDef | undefined {
+    return this.sectQuestById.get(questId)
+  }
+
+  listSectQuests(sectId?: SectId): readonly SectQuestDef[] {
+    if (sectId !== undefined) return this.sectQuestsBySectId.get(sectId) ?? []
+    return [...this.sectQuestById.values()]
   }
 }
 

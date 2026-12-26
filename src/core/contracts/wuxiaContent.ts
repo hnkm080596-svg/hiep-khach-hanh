@@ -72,6 +72,18 @@ export interface WuxiaRewardBundle {
   readonly passiveId?: string
   readonly unlockScrollId?: string
   readonly marketSlotBonusDelta?: number
+  readonly sectContributionDelta?: number
+  readonly sectSignatureGaugeDelta?: number
+  readonly npcAffinityDeltas?: Readonly<Record<string, number>>
+  readonly duplicateScrollFallbackReward?: {
+    readonly sectContributionRefund?: number
+    readonly insightCurrent?: number
+    readonly combatExp?: number
+  }
+  readonly sectDutyTrigger?: {
+    readonly dutyId: string
+    readonly params?: Readonly<Record<string, unknown>>
+  }
 }
 
 export interface WuxiaQuestBranchDef {
@@ -123,6 +135,8 @@ const activeQuestProgressSchema = z
   .object({
     questId: z.string().min(1),
     acceptedAtMs: z.number().finite().nonnegative(),
+    currentStepIndex: z.number().int().nonnegative().optional(),
+    stepChoicesByStepId: z.record(z.string().min(1), z.string().min(1)).optional(),
     progressCount: z.number().int().nonnegative(),
     targetCount: z.number().int().positive(),
     selectedBranchId: z.string().min(1).optional(),

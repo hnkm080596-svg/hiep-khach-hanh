@@ -14,6 +14,7 @@ import type { RealmId } from '../foundation/realm'
 import type { SaveSliceValidationResult } from '../foundation/saveContracts'
 import { utcDayBucket, utcWeekBucket } from '../idle/GameClock'
 import type { PianxiangId } from '../pianxiang/pianxiang'
+import type { SectQuestDef } from './SectQuestContracts'
 
 export type MartialSectId = SectId | null
 
@@ -83,7 +84,12 @@ export interface SectCombatGaugeHook {
   onAutoDutyClaimed?(period: 'daily' | 'weekly', state: Record<string, unknown>): void
   evaluateCombatGauge?(
     state: Record<string, unknown>,
-    ctx: { readonly satKhi: number; readonly activePassiveWeight: number; readonly wallNowMs?: number },
+    ctx: {
+      readonly satKhi: number
+      readonly activePassiveWeight: number
+      readonly activePassiveIds?: readonly string[]
+      readonly wallNowMs?: number
+    },
   ): SectCombatGaugeSnapshot
 }
 
@@ -183,6 +189,7 @@ export interface SectModuleDutyResult {
   readonly purgePassiveIds?: readonly string[]
   readonly purgeCultivationIds?: readonly string[]
   readonly clearSatKhi?: boolean
+  readonly preserveRankIndex?: boolean
 }
 
 export interface SectModuleContentCatalog {
@@ -200,6 +207,7 @@ export interface MartialSectModule<TPersisted = Record<string, unknown>> {
   readonly betrayalPolicy: SectBetrayalPolicy
   readonly ports: MartialSectKitPorts
   readonly content?: SectModuleContentCatalog
+  readonly sectQuests?: readonly SectQuestDef[]
   createDefaultState(params?: Record<string, unknown>): TPersisted
   validatePersistedState(raw: unknown): SaveSliceValidationResult<TPersisted>
   handleModuleDuty?(

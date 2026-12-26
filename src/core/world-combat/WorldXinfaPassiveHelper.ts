@@ -73,6 +73,7 @@ export function applyXinfaStepWorldEffects(input: {
   readonly player: XinfaCombatPlayerRef
   readonly enemies: readonly WorldEnemyActor[]
   readonly activePassiveIds?: readonly string[]
+  readonly timedStatuses?: WorldTimedStatusSystem
   readonly vitals: EntityVitalsSystem
   readonly resetAgileCooldown: () => void
   readonly applyDamageToEnemy?: (enemy: WorldEnemyActor, damage: number, floorHp: number) => void
@@ -100,6 +101,7 @@ export function applyXinfaStepWorldEffects(input: {
     input.vitals.applyRealtimeRegen(ce, { mp: mpAmt }, 'xinfa_v34_step')
   }
   if (out.resetAgileCooldown) input.resetAgileCooldown()
+  if (out.tryCleanseSingleDebuff && input.timedStatuses && input.timedStatuses.cleanseDebuffsByCount(input.player.id, 1, ce, input.vitals) > 0) input.runtime.notifyTayTuyDebuffCleansed()
 
   for (const tick of out.vanDocDotTicks) {
     const target = input.enemies.find((e) => e.id === tick.targetId && e.combatEntity.alive && e.actorState !== 'dead')
@@ -311,6 +313,8 @@ export function applyHazardDamageWithXinfaResists(input: {
     incomingDamage: scaledDmg,
     manaShieldFraction: mods.manaShieldFraction,
     ...(mods.manaShieldMaxMpFraction !== undefined ? { manaShieldMaxMpFraction: mods.manaShieldMaxMpFraction } : {}),
+    ...(mods.manaShieldDamagePerMp !== undefined ? { manaShieldDamagePerMp: mods.manaShieldDamagePerMp } : {}),
+    ...(mods.manaShieldMinMpFloorFraction !== undefined ? { manaShieldMinMpFloorFraction: mods.manaShieldMinMpFloorFraction } : {}),
     reason: input.reason,
     sourceId: input.sourceId,
     minTargetHp: input.minFloorHp,
@@ -331,6 +335,7 @@ export function buildXinfaLiveStatModifiersForPlayer(input: {
   const hasWard = ce.currentWard > 0 || (ce.externalWard?.amount ?? 0) > 0
   return input.runtime.buildLiveCombatStatModifiers({
     activePassiveIds: input.m2Context?.xinfaAutoActivePassiveIds,
+    mainScrollId: input.m2Context?.v3MainScrollId ?? undefined,
     playerMpRatio: mpRatio,
     playerHasWard: hasWard,
     cleanPerfectChuThienCount: readCleanPerfectChuThienCount(input.m2Context),
@@ -487,6 +492,7 @@ export function evaluateWorldIncomingV34(input: {
 export function triggerXinfaPlayerDamagedWorldEffects(input: {
   readonly runtime: XinfaPassiveRuntimeV34
   readonly activePassiveIds?: readonly string[]
+  readonly mainScrollId?: string | null
   readonly player: XinfaCombatPlayerRef
   readonly allEnemies: readonly WorldEnemyActor[]
   readonly pxPerMeter?: number
@@ -511,6 +517,7 @@ export function triggerXinfaPlayerDamagedWorldEffects(input: {
   const wardBrokeNow = input.wardBrokeNow ?? ((input.totalWardBefore ?? 0) > 0 && totalWardAfter <= 0)
   const outcome = input.runtime.onPlayerDamaged({
     activePassiveIds: input.activePassiveIds,
+    mainScrollId: input.mainScrollId,
     wardBrokeNow,
     wasParry: input.wasParry,
     playerCurrentHp: ce.currentHp,

@@ -1,7 +1,15 @@
-// Dedicated 5-Port NPC profiles for un-aliased elders, village chiefs, and frontier wardens
-// so each preserves its own dialogue, gifting, spar, and sect-exclusive impartation identity.
+// Dedicated 5-Port NPC profiles for un-aliased elders, village chiefs, frontier wardens,
+// and the 5 Songshan Shaolin Masters (Huyen Tu, Huyen Tich, Huyen Kho, Kho Tue, Tao Dia Tang)
+// with 1-HP friendly/quest sparConfig, preference-matched gifting, and sect-exclusive impartation.
 
-import type { NpcDialogueProfile } from '../../core/npc/NpcDialogueContracts'
+import type { RealmId } from '../../core/foundation/realm'
+import { resolveVoDangDedicatedNpcProfile } from './npcVoDangDedicatedProfiles'
+import type {
+  NpcDialogueProfile,
+  NpcGiftCategory,
+  NpcServiceKind,
+  NpcSpeakerMood,
+} from '../../core/npc/NpcDialogueContracts'
 
 const TRUONG_THON_PROFILE: NpcDialogueProfile = {
   npcId: 'npc_truong_thon',
@@ -108,6 +116,164 @@ const GARRISON_WARDEN_PROFILE: NpcDialogueProfile = {
   serviceKind: null,
 }
 
+interface ShaolinMasterSpec {
+  readonly npcId: string
+  readonly shortKey: 'huyen_tu' | 'huyen_tich' | 'huyen_kho' | 'kho_tue' | 'tao_dia_tang'
+  readonly realmId: RealmId
+  readonly mood: NpcSpeakerMood
+  readonly favoriteCategories: readonly NpcGiftCategory[]
+  readonly likedCategories: readonly NpcGiftCategory[]
+  readonly favoriteMaterialIds: readonly string[]
+  readonly serviceKind: NpcServiceKind
+  readonly serviceActionKind?: string
+}
+
+function buildShaolinMasterProfile(
+  spec: ShaolinMasterSpec,
+  sectGateTemplate: NpcDialogueProfile,
+  nameKeyHint?: string,
+): NpcDialogueProfile {
+  const baseKey = `npc.dialogue.profiles.thieu_lam.${spec.shortKey}`
+  const rootId = `${spec.shortKey}_root`
+  const dharmaId = `${spec.shortKey}_dharma`
+  return {
+    npcId: spec.npcId,
+    nameKey: nameKeyHint ?? `npc.thieu_lam_${spec.shortKey}.name`,
+    titleKey: `${baseKey}.title`,
+    realmId: spec.realmId,
+    entryNodeId: rootId,
+    dialogueNodes: [
+      {
+        nodeId: rootId,
+        textKey: `npc.thieu_lam_${spec.shortKey}.dialog`,
+        speakerMood: spec.mood,
+        choices: [
+          {
+            choiceId: `ask_${spec.shortKey}_dharma`,
+            labelKey: `${baseKey}.askDharma`,
+            nextNodeId: dharmaId,
+            affinityDelta: 2,
+          },
+          {
+            choiceId: `request_${spec.shortKey}_spar`,
+            labelKey: `${baseKey}.requestSpar`,
+            nextNodeId: null,
+            triggerPort: 'spar',
+          },
+          ...(spec.serviceKind
+            ? [
+                {
+                  choiceId: `open_${spec.shortKey}_service`,
+                  labelKey: 'npc.dialogue.services.sect_gate',
+                  nextNodeId: null,
+                  triggerPort: 'service' as const,
+                },
+              ]
+            : []),
+        ],
+      },
+      {
+        nodeId: dharmaId,
+        textKey: `${baseKey}.dharmaText`,
+        speakerMood: 'warm',
+        choices: [
+          {
+            choiceId: 'back_to_root',
+            labelKey: 'npc.dialogue.common.backChoice',
+            nextNodeId: rootId,
+          },
+        ],
+      },
+    ],
+    giftPreferences: {
+      enabled: true,
+      favoriteCategories: spec.favoriteCategories,
+      likedCategories: spec.likedCategories,
+      favoriteMaterialIds: spec.favoriteMaterialIds,
+      reactions: {
+        favoriteKey: 'npc.dialogue.profiles.sect_gate.gifts.favorite',
+        likedKey: 'npc.dialogue.profiles.sect_gate.gifts.liked',
+        neutralKey: 'npc.dialogue.profiles.sect_gate.gifts.neutral',
+      },
+    },
+    sparConfig: {
+      enabled: true,
+      opponentId: `spar_thieu_lam_${spec.shortKey}`,
+      recommendedRealm: spec.realmId,
+      stopAtHp: 1,
+      introKey: `${baseKey}.sparIntro`,
+      victoryKey: `${baseKey}.sparVictory`,
+      defeatKey: `${baseKey}.sparDefeat`,
+    },
+    impartOffers:
+      spec.shortKey === 'huyen_tu'
+        ? sectGateTemplate.impartOffers.filter((o) => o.condition?.requiredSectId === 'thieu_lam')
+        : [],
+    serviceKind: spec.serviceKind,
+    ...(spec.serviceActionKind
+      ? {
+          serviceActionKind: spec.serviceActionKind,
+          serviceLabelKey: 'npc.dialogue.services.sect_gate',
+        }
+      : {}),
+  }
+}
+
+const SHAOLIN_MASTERS: Readonly<Record<string, ShaolinMasterSpec>> = {
+  npc_thieu_lam_huyen_tu: {
+    npcId: 'npc_thieu_lam_huyen_tu',
+    shortKey: 'huyen_tu',
+    realmId: 'grandmaster',
+    mood: 'warm',
+    favoriteCategories: ['herbs', 'silk'],
+    likedCategories: ['forging_ores'],
+    favoriteMaterialIds: ['tam_that', 'to_tam'],
+    serviceKind: 'sect_gate',
+    serviceActionKind: 'open_sect_recruitment',
+  },
+  npc_thieu_lam_huyen_tich: {
+    npcId: 'npc_thieu_lam_huyen_tich',
+    shortKey: 'huyen_tich',
+    realmId: 'postnatal',
+    mood: 'stern',
+    favoriteCategories: ['herbs'],
+    likedCategories: ['silk'],
+    favoriteMaterialIds: ['cam_thao', 'kim_ngan_hoa'],
+    serviceKind: 'sect_gate',
+    serviceActionKind: 'open_sect_hall',
+  },
+  npc_thieu_lam_huyen_kho: {
+    npcId: 'npc_thieu_lam_huyen_kho',
+    shortKey: 'huyen_kho',
+    realmId: 'innate',
+    mood: 'stern',
+    favoriteCategories: ['forging_ores', 'herbs'],
+    likedCategories: ['silk'],
+    favoriteMaterialIds: ['tinh_luyen_thiet', 'doan_bao_thach'],
+    serviceKind: null,
+  },
+  npc_thieu_lam_kho_tue: {
+    npcId: 'npc_thieu_lam_kho_tue',
+    shortKey: 'kho_tue',
+    realmId: 'postnatal',
+    mood: 'proud',
+    favoriteCategories: ['herbs', 'forging_ores'],
+    likedCategories: ['silk'],
+    favoriteMaterialIds: ['duong_quy', 'quang_sat'],
+    serviceKind: null,
+  },
+  npc_thieu_lam_tao_dia_tang: {
+    npcId: 'npc_thieu_lam_tao_dia_tang',
+    shortKey: 'tao_dia_tang',
+    realmId: 'grandmaster',
+    mood: 'mysterious',
+    favoriteCategories: ['herbs', 'silk'],
+    likedCategories: ['forging_ores'],
+    favoriteMaterialIds: ['linh_chi', 'tam_that'],
+    serviceKind: null,
+  },
+}
+
 export function resolveDedicatedNpcProfile(
   npcId: string,
   sectGateTemplate: NpcDialogueProfile,
@@ -127,25 +293,11 @@ export function resolveDedicatedNpcProfile(
       impartOffers: sectGateTemplate.impartOffers.filter((o) => o.condition?.requiredSectId === 'thieu_lam'),
     }
   }
-  if (npcId === 'npc_thieu_lam_huyen_tu') {
-    return {
-      ...sectGateTemplate,
-      npcId,
-      nameKey: nameKeyHint ?? 'npc.thieu_lam_huyen_tu.name',
-      impartOffers: sectGateTemplate.impartOffers.filter((o) => o.condition?.requiredSectId === 'thieu_lam'),
-      serviceKind: 'sect_gate',
-      serviceActionKind: 'open_sect_recruitment',
-    }
+  const shaolinSpec = SHAOLIN_MASTERS[npcId]
+  if (shaolinSpec) {
+    return buildShaolinMasterProfile(shaolinSpec, sectGateTemplate, nameKeyHint)
   }
-  if (npcId === 'npc_vo_dang_truong_mon') {
-    return {
-      ...sectGateTemplate,
-      npcId,
-      nameKey: nameKeyHint ?? 'npc.vo_dang_truong_mon.name',
-      impartOffers: sectGateTemplate.impartOffers.filter((o) => o.condition?.requiredSectId === 'vo_dang'),
-      serviceKind: 'sect_gate',
-      serviceActionKind: 'open_sect_hall',
-    }
-  }
+  const voDangProfile = resolveVoDangDedicatedNpcProfile(npcId, sectGateTemplate, nameKeyHint)
+  if (voDangProfile) return voDangProfile
   return null
 }

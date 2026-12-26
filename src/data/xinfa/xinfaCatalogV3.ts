@@ -1,4 +1,4 @@
-// Canonical Wuxia v3.4 Unified DAG Scroll Catalog (45 manuals: 15 Heart Methods + 30 Bi Kip Vo Hoc),
+// Canonical Wuxia v3.8 Unified DAG Scroll Catalog (46 manuals: 16 Heart Methods + 30 Bi Kip Vo Hoc),
 // plus Guantong & Aoyi synergy registries (0 EXCHANGE_PIANXIANG).
 // Single source of truth hydrated directly from portedXinfaDataset.json.
 
@@ -17,6 +17,7 @@ import rawDataset from './portedXinfaDataset.json'
 
 interface RawPortedNode {
   readonly id: string
+  readonly nameKey?: string
   readonly nameVi: string
   readonly nameEn: string
   readonly isRoot: boolean
@@ -93,7 +94,7 @@ function mapRawNode(raw: RawPortedNode, skillWeaponById: ReadonlyMap<string, str
   return {
     nodeId: raw.id,
     type: nodeType,
-    nameKey: `xinfa.nodes.${raw.id}`,
+    nameKey: raw.nameKey ?? `xinfa.nodes.${raw.id}`,
     isRoot: raw.isRoot,
     maxLevel,
     insightCostPerLevel,
@@ -160,6 +161,14 @@ export const GUANTONG_CATALOG_V3: readonly GuantongRuleDef[] = [
     armorPenBonus: 0.08,
   },
   {
+    ruleId: 'gt_tay_tuy_shaolin',
+    mainScrollId: 'thieu_lam_tay_tuy_kinh',
+    spellGroupId: 'thieu_lam',
+    injectedEffectIds: ['tay_tuy_pham_am_hoi_mach'],
+    damageBonusPct: 0.13,
+    armorPenBonus: 0.08,
+  },
+  {
     ruleId: 'gt_cuu_duong_shaolin_dao',
     mainScrollId: 'thieu_lam_cuu_duong_cong',
     spellGroupId: 'dao',
@@ -192,6 +201,14 @@ export const GUANTONG_CATALOG_V3: readonly GuantongRuleDef[] = [
     critRateBonus: 0.04,
   },
   {
+    ruleId: 'gt_tien_thien_vo_dang',
+    mainScrollId: 'vo_dang_tien_thien_thai_cuc_dien',
+    spellGroupId: 'vo_dang',
+    injectedEffectIds: ['tien_thien_luong_nghi_hoi_khi'],
+    damageBonusPct: 0.14,
+    critRateBonus: 0.06,
+  },
+  {
     ruleId: 'gt_thai_huyen_giang_ho',
     mainScrollId: 'giang_ho_thai_huyen_than_cong',
     spellGroupId: 'giang_ho',
@@ -218,6 +235,22 @@ export const AOYI_CATALOG_V3: readonly AoyiComboDef[] = [
     grantsImmunityToDebuffs: true,
   },
   {
+    aoyiId: 'aoyi_thieu_lam_dat_ma_nhi_kinh',
+    nameKey: 'xinfa.aoyi.thieu_lam_dat_ma_nhi_kinh',
+    requiredScrollIds: ['thieu_lam_dich_can_kinh', 'thieu_lam_tay_tuy_kinh'],
+    bonusPianxiang: { gang: 12, yang: 12 },
+    bonusFlatStats: { genGu: 8, neiLi: 8 },
+    bonusPctStats: { allDamageBonusPct: 0.1, damageTakenReductionPct: 0.1 },
+    grantsImmunityToDebuffs: true,
+  },
+  {
+    aoyiId: 'aoyi_thieu_lam_cuu_duong_tay_tuy',
+    nameKey: 'xinfa.aoyi.thieu_lam_cuu_duong_tay_tuy',
+    requiredScrollIds: ['thieu_lam_tay_tuy_kinh', 'thieu_lam_cuu_duong_cong'],
+    bonusPianxiang: { yang: 14, rou: 6 },
+    bonusPctStats: { allDamageBonusPct: 0.09, damageTakenReductionPct: 0.06 },
+  },
+  {
     aoyiId: 'aoyi_thieu_lam_cuu_duong_dat_ma',
     nameKey: 'xinfa.aoyi.thieu_lam_cuu_duong_dat_ma',
     requiredScrollIds: ['thieu_lam_cuu_duong_cong', 'thieu_lam_thien_tong_van_thu'],
@@ -237,5 +270,21 @@ export const AOYI_CATALOG_V3: readonly AoyiComboDef[] = [
     requiredScrollIds: ['vo_dang_cuu_duong_cong', 'vo_dang_noi_dan_tam_phap'],
     bonusPianxiang: { yang: 12 },
     bonusPctStats: { critRate: 0.05, allDamageBonusPct: 0.08 },
+  },
+  {
+    aoyiId: 'aoyi_vo_dang_tien_thien_vo_cuc',
+    nameKey: 'xinfa.aoyi.vo_dang_tien_thien_vo_cuc',
+    requiredScrollIds: ['vo_dang_tien_thien_thai_cuc_dien', 'vo_dang_thuan_duong_vo_cuc'],
+    bonusPianxiang: { rou: 12, yang: 12 },
+    bonusFlatStats: { shenFa: 8, neiLi: 8 },
+    bonusPctStats: { allDamageBonusPct: 0.1, damageTakenReductionPct: 0.1 },
+    grantsImmunityToDebuffs: true,
+  },
+  {
+    aoyiId: 'aoyi_vo_dang_thai_cuc_vien_man',
+    nameKey: 'xinfa.aoyi.vo_dang_thai_cuc_vien_man',
+    requiredScrollIds: ['vo_dang_tien_thien_thai_cuc_dien', 'vo_dang_thai_cuc_than_cong'],
+    bonusPianxiang: { rou: 14, yang: 6 },
+    bonusPctStats: { allDamageBonusPct: 0.09, critRate: 0.06 },
   },
 ]

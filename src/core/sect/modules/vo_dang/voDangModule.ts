@@ -1,9 +1,10 @@
 // Rule A13 isolated Sect #2 implementation: Vo Dang Phai (Hanh Tho, Orthodox).
-// Implements unified unbranched sect structure, Thuan Duong Vo Cuc purity tracking,
-// Taiji equilibrium gauge (0 alcohol/convoy locks), satKhi shattering, and clean duties.
+// Implements unified unbranched sect structure, Thuan Duong & Tien Thien purity tracking,
+// Taiji equilibrium gauge (0 alcohol/convoy locks), rankTrialClearedIndex, satKhi shattering, and 23 Sect Quests.
 
 import { z } from 'zod'
 import type { SectCombatGaugeSnapshot } from '../../../contracts/sect'
+import { utcDayBucket } from '../../../idle/GameClock'
 import {
   resolveSectWeekBucket,
   tryConsumeDailyChantDayBucket,
@@ -12,7 +13,7 @@ import {
   type SectModuleDutyResult,
   type SectV3ScrollCodexEntry,
 } from '../../MartialSectKit'
-import { utcDayBucket } from '../../../idle/GameClock'
+import type { SectQuestDef } from '../../SectQuestContracts'
 import {
   VO_DANG_COMBAT_BOXES,
   VO_DANG_CULTIVATION_METHODS,
@@ -22,12 +23,20 @@ import {
   VO_DANG_RANKS,
   VO_DANG_SECT_ID,
 } from './voDangCatalog'
+import { VO_DANG_MANUAL_SECT_QUESTS } from './voDangManualQuests'
+import { VO_DANG_CORE_SECT_QUESTS } from './voDangQuests'
+
+export const VO_DANG_SECT_QUESTS: readonly SectQuestDef[] = [
+  ...VO_DANG_CORE_SECT_QUESTS,
+  ...VO_DANG_MANUAL_SECT_QUESTS,
+]
 
 export const voDangPersistedStateSchema = z
   .object({
     sectElement: z.literal('earth'),
     cleanPerfectChuThienCount: z.number().int().min(0).max(90),
     hiepNghiaTam: z.number().finite().min(0),
+    rankTrialClearedIndex: z.number().int().min(0).max(3).default(0),
     martialPathMasteryFlags: z
       .object({
         kiemUnlocked: z.boolean(),
@@ -58,22 +67,18 @@ export const voDangPersistedStateSchema = z
 
 export type VoDangPersistedState = z.infer<typeof voDangPersistedStateSchema>
 
-function buildVoDangCombatGauge(
+export function evaluateVoDangThaiCucGauge(
   state: VoDangPersistedState,
   satKhi: number,
   wallNowMs?: number,
+  activePassiveIds?: readonly string[],
 ): SectCombatGaugeSnapshot {
   const todayBucket = wallNowMs !== undefined ? utcDayBucket(wallNowMs) : state.lastSutraChantMoodDayBucket
   const sutraMoodUsed =
     state.lastSutraChantMoodDayBucket >= 0 && state.lastSutraChantMoodDayBucket === todayBucket
       ? Math.min(3, Math.max(0, state.sutraChantMoodCountToday ?? 0))
       : 0
-  const sutraChantMood = {
-    dailyUsed: sutraMoodUsed,
-    dailyCap: 3,
-    hoatLucCost: 15,
-    moodGain: 20,
-  }
+  const sutraChantMood = { dailyUsed: sutraMoodUsed, dailyCap: 3, hoatLucCost: 15, moodGain: 20 }
   const shattered = state.taoHeartShattered || satKhi > 0
   if (shattered) {
     return {
@@ -96,8 +101,10 @@ function buildVoDangCombatGauge(
 
   const purityBonus = state.cleanPerfectChuThienCount * 0.0018
   const hiepBonus = Math.min(0.04, state.hiepNghiaTam * 0.0004)
+  const voCucBonus = activePassiveIds?.includes('passive_vd_vo_cuc_hoa_sinh') ? 0.025 : 0
   const highHarmony = state.cleanPerfectChuThienCount >= 2 || state.hiepNghiaTam >= 35
-  const dr = highHarmony ? Math.min(0.12, 0.04 + purityBonus + hiepBonus) : 0.02
+  const drCap = voCucBonus > 0 ? 0.145 : 0.12
+  const dr = highHarmony ? Math.min(drCap, 0.04 + purityBonus + hiepBonus + voCucBonus) : 0.02 + voCucBonus
 
   return {
     sectId: VO_DANG_SECT_ID,
@@ -123,7 +130,6 @@ function unlockVoDangItem(params: Record<string, unknown>, state: VoDangPersiste
   const itemId = typeof params.itemId === 'string' ? params.itemId : ''
   const cult = VO_DANG_CULTIVATION_METHODS.find((m) => m.id === itemId)
   if (cult) return { ok: true, unlockedCultivationId: cult.id }
-
   const box = VO_DANG_COMBAT_BOXES.find((b) => b.id === itemId)
   if (box) {
     if (box.id === 'wudang_thai_cuc_vo_chieu') state.martialPathMasteryFlags.kiemUnlocked = true
@@ -131,19 +137,17 @@ function unlockVoDangItem(params: Record<string, unknown>, state: VoDangPersiste
     if (box.id === 'wudang_chan_vo_that_tiet') state.martialPathMasteryFlags.khiTranUnlocked = true
     return { ok: true, unlockedCombatKitId: box.id }
   }
-
   const passive = VO_DANG_PASSIVES.find((p) => p.passiveId === itemId)
   if (passive) return { ok: true, unlockedPassiveId: passive.passiveId }
   return { ok: false, reason: 'unknown_sect_item' }
 }
 
+// 14 Tang Kinh Cac scrolls (vo_dang_tien_thien_thai_cuc_dien is EXCLUDED - earned solely via SQ-VD-19A..19D).
 const VO_DANG_V3_CODEX_SCROLLS: readonly SectV3ScrollCodexEntry[] = [
-  // 4 Vo Dang Heart Methods (Tam Phap Noi Cong)
   { scrollId: 'vo_dang_noi_dan_tam_phap', requiredRankIndex: 0, contributionCost: 0 },
   { scrollId: 'vo_dang_cuu_duong_cong', requiredRankIndex: 1, contributionCost: 320 },
   { scrollId: 'vo_dang_thai_cuc_than_cong', requiredRankIndex: 2, contributionCost: 780 },
   { scrollId: 'vo_dang_thuan_duong_vo_cuc', requiredRankIndex: 3, contributionCost: 1400 },
-  // 10 Vo Dang Bi Kip Vo Hoc (Kiem 3, Quyen 3, Thu Phap 3, Than Phap 1)
   { scrollId: 'bk_vd_than_mon_thap_tam_kiem', requiredRankIndex: 0, contributionCost: 80 },
   { scrollId: 'bk_vd_chan_vo_that_tiet_kiem', requiredRankIndex: 1, contributionCost: 300 },
   { scrollId: 'bk_vd_thai_cuc_kiem', requiredRankIndex: 3, contributionCost: 1150 },
@@ -162,6 +166,7 @@ const VO_DANG_PURE_HEART_METHOD_IDS: ReadonlySet<string> = new Set([
   'vo_dang_cuu_duong_cong',
   'vo_dang_thuan_duong_vo_cuc',
   'vo_dang_thai_cuc_than_cong',
+  'vo_dang_tien_thien_thai_cuc_dien',
 ])
 
 function unlockVoDangV3Scroll(
@@ -173,20 +178,10 @@ function unlockVoDangV3Scroll(
   const scrollId = typeof params.scrollId === 'string' ? params.scrollId : ''
   const entry = VO_DANG_V3_CODEX_SCROLLS.find((s) => s.scrollId === scrollId)
   if (!entry) return { ok: false, reason: 'unknown_sect_item' }
-  if (ctx.ownedV3ScrollIds?.includes(entry.scrollId)) {
-    return { ok: false, reason: 'already_unlocked' }
-  }
-  if ((ctx.currentRankIndex ?? 0) < entry.requiredRankIndex) {
-    return { ok: false, reason: 'insufficient_sect_rank' }
-  }
-  if ((ctx.contribution ?? 0) < entry.contributionCost) {
-    return { ok: false, reason: 'insufficient_contribution' }
-  }
-  return {
-    ok: true,
-    unlockedV3ScrollId: entry.scrollId,
-    contributionSpent: entry.contributionCost,
-  }
+  if (ctx.ownedV3ScrollIds?.includes(entry.scrollId)) return { ok: false, reason: 'already_unlocked' }
+  if ((ctx.currentRankIndex ?? 0) < entry.requiredRankIndex) return { ok: false, reason: 'insufficient_sect_rank' }
+  if ((ctx.contribution ?? 0) < entry.contributionCost) return { ok: false, reason: 'insufficient_contribution' }
+  return { ok: true, unlockedV3ScrollId: entry.scrollId, contributionSpent: entry.contributionCost }
 }
 
 function handleVoDangSutraChantMood(
@@ -196,21 +191,38 @@ function handleVoDangSutraChantMood(
 ): SectModuleDutyResult {
   const dayBucket = utcDayBucket(ctx.wallNowMs)
   const currentUsed = state.lastSutraChantMoodDayBucket === dayBucket ? state.sutraChantMoodCountToday : 0
-  if (currentUsed >= 3) {
-    return { ok: false, reason: 'daily_sutra_chant_mood_cap_reached' }
-  }
+  if (currentUsed >= 3) return { ok: false, reason: 'daily_sutra_chant_mood_cap_reached' }
   const energy = Number(ctx.availableActivityEnergy ?? params.availableActivityEnergy ?? 0)
-  if (!Number.isFinite(energy) || energy + 1e-6 < 15) {
-    return { ok: false, reason: 'insufficient_activity_energy' }
-  }
+  if (!Number.isFinite(energy) || energy + 1e-6 < 15) return { ok: false, reason: 'insufficient_activity_energy' }
   state.lastSutraChantMoodDayBucket = dayBucket
   state.sutraChantMoodCountToday = currentUsed + 1
   state.hiepNghiaTam += 4
-  return {
-    ok: true,
-    activityEnergyCost: 15,
-    moodRecoveryDelta: 20,
+  return { ok: true, activityEnergyCost: 15, moodRecoveryDelta: 20 }
+}
+
+function handleVoDangQuestDuty(
+  dutyId: string,
+  params: Record<string, unknown>,
+  state: VoDangPersistedState,
+): SectModuleDutyResult | null {
+  if (dutyId === 'adjust_signature_gauge') {
+    const delta = typeof params.delta === 'number' && Number.isFinite(params.delta) ? params.delta : 0
+    state.hiepNghiaTam = Math.max(0, state.hiepNghiaTam + delta)
+    return { ok: true }
   }
+  if (dutyId === 'grant_rank_clearance') {
+    const idx = typeof params.clearanceIndex === 'number' && Number.isFinite(params.clearanceIndex) ? Math.trunc(params.clearanceIndex) : 0
+    state.rankTrialClearedIndex = Math.min(3, Math.max(state.rankTrialClearedIndex ?? 0, idx))
+    return { ok: true }
+  }
+  if (dutyId === 'grant_clean_chu_thien') {
+    if (!state.taoHeartShattered) {
+      const delta = typeof params.delta === 'number' && Number.isFinite(params.delta) ? Math.trunc(params.delta) : 1
+      state.cleanPerfectChuThienCount = Math.min(90, Math.max(0, state.cleanPerfectChuThienCount + delta))
+    }
+    return { ok: true }
+  }
+  return null
 }
 
 function handleVoDangDuty(
@@ -219,6 +231,8 @@ function handleVoDangDuty(
   state: VoDangPersistedState,
   ctx: SectModuleDutyContext,
 ): SectModuleDutyResult {
+  const questDutyRes = handleVoDangQuestDuty(dutyId, params, state)
+  if (questDutyRes) return questDutyRes
   if (dutyId === 'weekly_chore') {
     const weekBucket = resolveSectWeekBucket(params, ctx.wallNowMs)
     if (state.lastWeeklyChoreBucket >= weekBucket) return { ok: false, reason: 'weekly_chore_already_done' }
@@ -227,27 +241,19 @@ function handleVoDangDuty(
     return { ok: true, contributionDelta: 120 }
   }
   if (dutyId === 'chant') {
-    if (!tryConsumeDailyChantDayBucket(params, state, ctx.wallNowMs)) {
-      return { ok: false, reason: 'daily_chant_already_done' }
-    }
+    if (!tryConsumeDailyChantDayBucket(params, state, ctx.wallNowMs)) return { ok: false, reason: 'daily_chant_already_done' }
     state.hiepNghiaTam += 10
     return { ok: true, contributionDelta: 25 }
   }
-  if (dutyId === 'sutra_chant_mood') {
-    return handleVoDangSutraChantMood(params, state, ctx)
-  }
+  if (dutyId === 'sutra_chant_mood') return handleVoDangSutraChantMood(params, state, ctx)
   if (dutyId === 'patrol_mountain' || dutyId === 'bounty_escort_oath') {
     const dayBucket = utcDayBucket(ctx.wallNowMs)
-    if (state.lastDailyPatrolDayBucket >= dayBucket) {
-      return { ok: false, reason: 'daily_patrol_already_done' }
-    }
+    if (state.lastDailyPatrolDayBucket >= dayBucket) return { ok: false, reason: 'daily_patrol_already_done' }
     const energy = Number(
       ctx.availableActivityEnergy ??
         (typeof params.availableActivityEnergy === 'number' ? params.availableActivityEnergy : 240),
     )
-    if (!Number.isFinite(energy) || energy + 1e-6 < 15) {
-      return { ok: false, reason: 'insufficient_activity_energy' }
-    }
+    if (!Number.isFinite(energy) || energy + 1e-6 < 15) return { ok: false, reason: 'insufficient_activity_energy' }
     state.lastDailyPatrolDayBucket = dayBucket
     state.hiepNghiaTam += 10
     return { ok: true, contributionDelta: 25, activityEnergyCost: 15 }
@@ -260,12 +266,8 @@ function handleVoDangDuty(
     state.lawfulExitCleared = true
     return { ok: true }
   }
-  if (dutyId === 'unlock_v3_scroll') {
-    return unlockVoDangV3Scroll(params, state, ctx)
-  }
-  if (dutyId === 'unlock_sect_item') {
-    return unlockVoDangItem(params, state)
-  }
+  if (dutyId === 'unlock_v3_scroll') return unlockVoDangV3Scroll(params, state, ctx)
+  if (dutyId === 'unlock_sect_item') return unlockVoDangItem(params, state)
   return { ok: false, reason: 'unknown_sect_duty' }
 }
 
@@ -284,12 +286,12 @@ export const voDangModule: MartialSectModule<VoDangPersistedState> = {
       'npc_vo_dang_truong_tung_khe',
     ],
   },
-  entryTrial: { minRealmId: 'postnatal', trialQuestIds: [] },
+  entryTrial: { minRealmId: 'postnatal', trialQuestIds: ['SQ-VD-01', 'SQ-VD-02'] },
   ranksAndDuties: VO_DANG_RANKS,
   heartMethods: {
     cultivationHeartMethodIds: VO_DANG_CULTIVATION_METHODS.map((m) => m.id),
     combatHeartMethodIds: VO_DANG_COMBAT_BOXES.map((b) => b.id),
-    canonicalV3ScrollIds: VO_DANG_V3_CODEX_SCROLLS.map((s) => s.scrollId),
+    canonicalV3ScrollIds: [...VO_DANG_V3_CODEX_SCROLLS.map((s) => s.scrollId), 'vo_dang_tien_thien_thai_cuc_dien'],
     v3CodexScrolls: VO_DANG_V3_CODEX_SCROLLS,
     sectExclusive: true,
   },
@@ -300,12 +302,17 @@ export const voDangModule: MartialSectModule<VoDangPersistedState> = {
     passives: VO_DANG_PASSIVES,
     dualSealAffixes: VO_DANG_DUAL_SEAL_AFFIXES,
   },
+  sectQuests: VO_DANG_SECT_QUESTS,
   createDefaultState(params?: Record<string, unknown>): VoDangPersistedState {
     const starterBox = typeof params?.starterBoxId === 'string' ? params.starterBoxId : 'wudang_thai_cuc_vo_chieu'
+    const initHiep = typeof params?.initialHiepNghia === 'number' && Number.isFinite(params.initialHiepNghia)
+      ? Math.max(0, params.initialHiepNghia)
+      : 0
     return {
       sectElement: 'earth',
       cleanPerfectChuThienCount: 0,
-      hiepNghiaTam: 0,
+      hiepNghiaTam: initHiep,
+      rankTrialClearedIndex: 0,
       martialPathMasteryFlags: {
         kiemUnlocked: starterBox === 'wudang_thai_cuc_vo_chieu',
         quyenUnlocked: starterBox === 'wudang_luong_nghi_hoa_kinh',
@@ -339,10 +346,8 @@ export const voDangModule: MartialSectModule<VoDangPersistedState> = {
       },
       evaluateCombatGauge(state, ctx) {
         const parsed = voDangPersistedStateSchema.safeParse(state)
-        if (!parsed.success) {
-          return buildVoDangCombatGauge(voDangModule.createDefaultState(), ctx.satKhi, ctx.wallNowMs)
-        }
-        return buildVoDangCombatGauge(parsed.data, ctx.satKhi, ctx.wallNowMs)
+        const s = parsed.success ? parsed.data : voDangModule.createDefaultState()
+        return evaluateVoDangThaiCucGauge(s, ctx.satKhi, ctx.wallNowMs, ctx.activePassiveIds)
       },
     },
     merchantPriceHook: {

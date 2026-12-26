@@ -31,6 +31,8 @@ export interface XinfaAuraTelemetrySignals {
   readonly maxVanDocStacks: number
   readonly maxBanNhuocStacks: number
   readonly bacMinhAbsorbPulseSec?: number
+  readonly phamThienBuffRemainingSec?: number
+  readonly tienThienBuffRemainingSec?: number
 }
 
 export interface HeartMethodRuntimeAuraInput extends XinfaAuraTelemetrySignals {
@@ -60,7 +62,9 @@ export const HEART_METHOD_TIERS_V34: Readonly<Record<string, 1 | 2 | 3 | 4 | 5>>
   vo_dang_thai_cuc_than_cong: 4,
   giang_ho_than_chieu_cong: 4,
   thieu_lam_dich_can_kinh: 5,
+  thieu_lam_tay_tuy_kinh: 5,
   vo_dang_thuan_duong_vo_cuc: 5,
+  vo_dang_tien_thien_thai_cuc_dien: 5,
   giang_ho_thai_huyen_than_cong: 5,
   giang_ho_bac_minh_than_cong: 5,
 }
@@ -106,6 +110,14 @@ const SIGNAL_EVALUATORS: Readonly<Record<string, SignalEvaluator>> = {
       reactiveIntensity01: Math.max(stackRatio01 * 0.85, i.playerHpRatio >= 0.7 && i.inCombat ? 0.55 : 0),
     }
   },
+  thieu_lam_tay_tuy_kinh: (i) => {
+    const phamThien01 = clamp01((i.phamThienBuffRemainingSec ?? 0) / 5)
+    const linhTuy01 = i.playerMpRatio >= 0.25 ? clamp01(i.playerMpRatio) * 0.82 : 0
+    return {
+      stackRatio01: Math.max(phamThien01, linhTuy01),
+      reactiveIntensity01: Math.max(phamThien01, i.inCombat ? linhTuy01 * 0.75 : i.isResting ? 0.55 : 0),
+    }
+  },
   vo_dang_noi_dan_tam_phap: (i) => ({
     stackRatio01: i.thanhHuBuffRemainingSec > 0 ? clamp01(i.thanhHuBuffRemainingSec / 4) : 0,
     reactiveIntensity01: i.thanhHuBuffRemainingSec > 0 ? 0.9 : 0,
@@ -127,6 +139,14 @@ const SIGNAL_EVALUATORS: Readonly<Record<string, SignalEvaluator>> = {
     return {
       stackRatio01: balanced ? clamp01((i.playerHpRatio + i.playerMpRatio) * 0.5) : 0,
       reactiveIntensity01: balanced ? (i.inCombat ? 0.85 : 0.45) : 0,
+    }
+  },
+  vo_dang_tien_thien_thai_cuc_dien: (i) => {
+    const form01 = clamp01((i.tienThienBuffRemainingSec ?? 0) / 5)
+    const vanThuan01 = i.playerMpRatio >= 0.25 ? clamp01(i.playerMpRatio) * 0.84 : 0
+    return {
+      stackRatio01: Math.max(form01, vanThuan01),
+      reactiveIntensity01: Math.max(form01, i.inCombat ? vanThuan01 * 0.78 : i.isResting ? 0.56 : 0),
     }
   },
   giang_ho_van_doc_chan_kinh: (i) => {

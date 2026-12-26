@@ -1,3 +1,4 @@
+import type { SectQuestDef } from '../sect/SectQuestContracts'
 // Authoritative M3 World Travel, NPC Interaction, and Martial Sect action handlers.
 // Keeps SessionCoordinator thin (< 400 LOC) with 0 concrete sectId branches (Rule A13).
 
@@ -54,6 +55,7 @@ import {
   type PortalTravelOutcome,
   type TravelAuthorityContext,
 } from '../world/WorldTravelSystem'
+import { purgeActiveSectQuestsOnExit } from '../quest/WuxiaQuestSystem'
 import { ensureM2SlicesPresent } from './SessionM2Actions'
 
 export type { PortalTravelOutcome }
@@ -76,6 +78,7 @@ interface SectSummaryMeta {
   readonly trialQuestIds: readonly string[]
   readonly ranksAndDuties: readonly SectRankDuty[]
   readonly v3CodexScrolls: readonly SectV3ScrollCodexEntry[]
+  readonly sectQuests?: readonly SectQuestDef[]
   readonly content?: SectModuleContentCatalog
 }
 
@@ -361,6 +364,7 @@ export function execGetSectStateSnapshot(
       trialQuestIds: [...mod.entryTrial.trialQuestIds],
       ranksAndDuties: [...mod.ranksAndDuties],
       v3CodexScrolls: [...(mod.heartMethods.v3CodexScrolls ?? [])],
+      ...(mod.sectQuests ? { sectQuests: [...mod.sectQuests] } : {}),
       ...(mod.content ? { content: mod.content } : {}),
     }))
 
@@ -437,16 +441,20 @@ export function execPerformSectAction(
     }
   }
   if (cmd.kind === 'leave_lawfully') {
-    return leaveSectLawfully({
+    const prevSectId = sect.activeSectId
+    const res = leaveSectLawfully({
       playerSlice: slices.player,
       progressionSlice: progression,
       combatSlice: slices.combat,
       sectSlice: sect,
       registry: sectRegistry,
     })
+    if (res.ok) purgeActiveSectQuestsOnExit(slices.wuxiaContent, prevSectId, sectRegistry)
+    return res
   }
   if (cmd.kind === 'betray_sect') {
-    return betraySect({
+    const prevSectId = sect.activeSectId
+    const res = betraySect({
       playerSlice: slices.player,
       progressionSlice: progression,
       combatSlice: slices.combat,
@@ -455,6 +463,8 @@ export function execPerformSectAction(
       nowMs,
       reason: cmd.reason ?? 'voluntary',
     })
+    if (res.ok) purgeActiveSectQuestsOnExit(slices.wuxiaContent, prevSectId, sectRegistry)
+    return res
   }
   if (cmd.kind === 'adjust_sat_khi') {
     const nextSatKhi = changeSectKillingIntent(sect, sectRegistry, cmd.delta)

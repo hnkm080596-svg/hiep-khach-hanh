@@ -30,6 +30,7 @@ interface Props {
 const props = defineProps<Props>()
 const emit = defineEmits<{
   (e: 'action', payload: SectPanelAction): void
+  (e: 'guideZone', zoneId: string, npcId?: string | null): void
   (e: 'startSectExitTrial', formationId: SectExitFormationId): void
 }>()
 
@@ -70,6 +71,48 @@ const nextRankInfo = computed(() => {
   const idx = branchFilteredRanks.value.findIndex((r) => r.rankId === props.sectSnapshot.sect.rankId)
   if (idx < 0 || idx + 1 >= branchFilteredRanks.value.length) return null
   return branchFilteredRanks.value[idx + 1] ?? null
+})
+
+const nextRankTrialQuest = computed(() => {
+  const targetIdx = currentRankIndex.value + 1
+  return activeSectMeta.value?.sectQuests?.find(
+    (q) => q.pillar === 'rank_trial' && q.grantsRankClearanceIndex === targetIdx,
+  ) ?? null
+})
+
+const isRankTrialCleared = computed(() => {
+  if (!nextRankTrialQuest.value) return true
+  const raw = activePersistedState.value.rankTrialClearedIndex
+  return typeof raw === 'number' && raw >= currentRankIndex.value + 1
+})
+
+const rankTrialGuideTarget = computed(() => {
+  const q = nextRankTrialQuest.value
+  if (!q) return null
+  const zoneId = q.steps[0]?.guidance.zoneId ?? activeSectMeta.value?.hubZoneId ?? ''
+  return zoneId ? { zoneId, npcId: q.giverNpcId } : null
+})
+
+const penanceQuest = computed(
+  () => activeSectMeta.value?.sectQuests?.find((q) => q.pillar === 'penance') ?? null,
+)
+
+const penanceGuideTarget = computed(() => {
+  const q = penanceQuest.value
+  if (!q) return null
+  const zoneId = q.steps[0]?.guidance.zoneId ?? activeSectMeta.value?.hubZoneId ?? ''
+  return zoneId ? { zoneId, npcId: q.giverNpcId } : null
+})
+
+const needsPenance = computed(() => {
+  const st = activePersistedState.value
+  const penanceSec = typeof st.penanceRemainingSeconds === 'number' ? st.penanceRemainingSeconds : 0
+  return (
+    penanceSec > 0 ||
+    st.tangKinhCacFrozen === true ||
+    props.sectSnapshot.sect.satKhi > 0 ||
+    props.sectSnapshot.gauge.marginValue < 0
+  )
 })
 
 const ownedV3ScrollIds = computed<readonly string[]>(() => {
@@ -126,8 +169,11 @@ const codexBookIcon = computed(() => wuxiaXinfaBookUrl(theme.value.nature))
         :title-text="sectText('rankCardTitle', 'sects.sanctum.rankCardTitle')"
         :rejoin-cooldown-days="rejoinCooldownDays"
         :is-lawful-exit-cleared="isLawfulExitCleared"
+        :is-rank-trial-cleared="isRankTrialCleared"
+        :rank-trial-guide-target="rankTrialGuideTarget"
         :in-combat="inCombat"
         @action="emit('action', $event)"
+        @guide-zone="(zoneId, npcId) => emit('guideZone', zoneId, npcId)"
       />
 
       <SectSanctumGaugeCard
@@ -138,10 +184,13 @@ const codexBookIcon = computed(() => wuxiaXinfaBookUrl(theme.value.nature))
         :current-activity-energy="currentActivityEnergy"
         :has-convertible-branch="hasConvertibleBranch"
         :is-lawful-exit-cleared="isLawfulExitCleared"
+        :needs-penance="needsPenance"
+        :penance-guide-target="penanceGuideTarget"
         :active-sect-exit-trial="activeSectExitTrial"
         :current-zone-id="currentZoneId"
         :in-combat="inCombat"
         @action="emit('action', $event)"
+        @guide-zone="(zoneId, npcId) => emit('guideZone', zoneId, npcId)"
         @start-sect-exit-trial="(formationId) => emit('startSectExitTrial', formationId)"
       />
 

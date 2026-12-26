@@ -22,7 +22,7 @@ describe('Wave 1 Overhaul & Audit Regressions', () => {
   it('enforces monotonic Tam Dac rates without T3..T5 cliff and 14,400s UTC daily online cap', () => {
     const rateByTier: Record<number, number> = { 1: 0.07, 2: 0.1, 3: 0.14, 4: 0.2, 5: 0.28 }
     const hearts = XINFA_SCROLL_CATALOG_V3.filter((s) => s.manualCategory === 'heart_method')
-    expect(hearts).toHaveLength(15)
+    expect(hearts).toHaveLength(17)
     for (const h of hearts) {
       expect(h.chuThienPerSec, h.scrollId).toBe(rateByTier[h.tier])
     }

@@ -31,7 +31,7 @@ void evalArchetypeMotes(
   float bodySubH = clamp(1.40 * meterToSub.y, 36.0, 76.0);
 
   // #9 Thai Cuc: Twin counter-orbiting Black Yin & White Yang Spirit Comets (each with opposite Yin/Yang eye dot)!
-  if (arch == 9) {
+  if (arch == 9 || arch == 17) {
     float centerY = floor(bodySubH * mix(0.56, 0.42, uResting01));
     for (int c = 0; c < 2; c++) {
       float fc = float(c);
@@ -63,7 +63,7 @@ void evalArchetypeMotes(
   }
 
   float speedRate = 0.35;
-  if (arch == 11) speedRate = 0.20;
+  if (arch == 11 || arch == 16) speedRate = 0.20;
   else if (arch == 1 || arch == 3 || arch == 5) speedRate = 0.25;
   else if (arch == 6) speedRate = 0.20;
   else if (arch == 10) speedRate = 0.24;
@@ -196,7 +196,7 @@ void evalArchetypeMotes(
         float trailUp = step(d.x, 0.45) * step(abs(bd.y - 1.0), 0.45) * 0.45;
         mVal = max(hitCore, trailUp) * fade * twinkle;
       }
-    } else if (arch == 11) {
+    } else if (arch == 11 || arch == 16) {
       // #11 Dich Can Kinh (T5 Pinnacle): Sacred 4-point Xa Loi diamond-gold stars & gently swaying golden lotus petals!
       float breathTwinkle = 0.72 + 0.28 * sin(phase * 10.5 + fi * 1.9);
       if (mod(fi, 2.0) < 0.5) {

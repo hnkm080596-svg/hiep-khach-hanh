@@ -159,7 +159,7 @@ void main() {
   if (arch == 1 || arch == 3) moteCountF = 10.0;
   else if (arch == 2) moteCountF = 8.0;
   else if (arch == 4 || arch == 5 || arch == 7 || arch == 8 || arch == 10 || arch == 15) moteCountF = 12.0;
-  else if (arch == 6 || arch == 11) moteCountF = 14.0;
+  else if (arch == 6 || arch == 11 || arch == 16) moteCountF = 14.0;
   else if (arch == 13) moteCountF = 16.0;
   else if (arch == 14) moteCountF = 6.0;
 
@@ -236,7 +236,7 @@ void main() {
       float soulHeart = deepInterior * exp(-pow(length(vec2(fragLocalM.x / 0.14, (fragLocalM.y - hy) / 0.16)), 2.0)) * 0.24;
       frontFx = max(frontFx, soulHeart);
       inCol = vec3(1.0, 0.84, 0.48);
-    } else if (arch == 11) {
+    } else if (arch == 11 || arch == 16) {
       // Serene Tier-5 Bodhi heart warmth pulsing softly inside chest:
       frontFx = max(frontFx * 0.70, torsoMask * (0.14 + 0.05 * breath01));
       inCol = vec3(0.99, 0.90, 0.60);

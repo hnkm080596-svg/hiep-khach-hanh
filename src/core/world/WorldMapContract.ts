@@ -28,6 +28,14 @@ export interface WorldNpcPlacementDef {
   readonly dialogKey: string
 }
 
+export interface WorldLandmarkPlacementDef {
+  readonly landmarkId: string
+  readonly nameKey: string
+  readonly position: WorldPoint
+  readonly interactRadiusPx: number
+  readonly requiredSectId?: string
+}
+
 export interface World25dFootprintDef {
   readonly radiusX: number
   readonly radiusY: number
@@ -119,6 +127,7 @@ export interface WorldZoneDef {
   readonly portals: readonly ZonePortalDef[]
   readonly relayStations: readonly WorldRelayStationDef[]
   readonly npcPlacements?: readonly WorldNpcPlacementDef[]
+  readonly landmarks?: readonly WorldLandmarkPlacementDef[]
   readonly islandSpots?: readonly WorldIslandSpotDef[]
 }
 

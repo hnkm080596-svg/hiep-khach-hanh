@@ -347,6 +347,7 @@ describe('Pass 2B-2 Wuxia v3.2 World Systems', () => {
     rich.sect!.contribution = 2_500
     rich.player.realmId = rich.unitStatsV3!.realmId = 'great_grandmaster'
     rich.player.realmRecalibratedV35 = true
+    ;(rich.sect!.sectStateById.vo_dang as Record<string, unknown>).rankTrialClearedIndex = 3
     expect(session.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices: rich }, wallMs).restored).toBe(true)
     expect(session.performSectAction({ kind: 'promote_rank' }).ok).toBe(true)
     expect(session.performSectAction({ kind: 'promote_rank' }).ok).toBe(true)
@@ -405,6 +406,7 @@ describe('Pass 2B-2 Wuxia v3.2 World Systems', () => {
     tlRich.sect!.contribution = 2_000
     tlRich.player.realmId = tlRich.unitStatsV3!.realmId = 'grandmaster'
     tlRich.player.realmRecalibratedV35 = true
+    ;(tlRich.sect!.sectStateById.thieu_lam as Record<string, unknown>).rankTrialClearedIndex = 3
     tlSession.restoreAndSettle({ version: 3, savedAtMs: wallMs, slices: tlRich }, wallMs)
     tlSession.performSectAction({ kind: 'promote_rank' })
     tlSession.performSectAction({ kind: 'promote_rank' })

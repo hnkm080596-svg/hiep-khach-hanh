@@ -349,7 +349,7 @@ export class WorldCombatHitResolver {
     const { player, target, skill, outcome, v3Result } = input
     applyXinfaPlayerHitWorldEffects({
       effects: {
-        reflectedDamage: 0, qiRestored: v3Result.qiRestored ?? 0, splashDamage: v3Result.splashDamage ?? 0,
+        reflectedDamage: 0, qiRestored: this.getXinfaRuntime().canGrantGuantongMpRefund(v3Result.activeGuantongEffectIds) ? (v3Result.qiRestored ?? 0) : 0, splashDamage: v3Result.splashDamage ?? 0,
         splashRadiusPx: v3Result.splashRadiusPx ?? 0, multiStrikeWaveDamage: v3Result.multiStrikeWaveDamage ?? 0,
         dispelAttemptChance: v3Result.dispelAttemptChance ?? 0, armorShredBonusFraction: v3Result.armorShredBonusFraction ?? 0,
       },
@@ -474,7 +474,7 @@ export class WorldCombatHitResolver {
       enemy: shooter, player, defenderStats: playerAssembled, defenderActivePassiveIds: activePassives,
       zoneTierIndex: zoneTier, element: proj.skill.element, skillId: sourceSkillId,
       powerMultiplier: Math.max(originEnemy ? 0.2 : 0.5, (proj.hostileBaseDamage ?? 20) / Math.max(10, shooter.combatEntity.stats.might)),
-      incomingMultiplier: Math.max(0.01, incomingMult), manaShieldFraction: inMods?.manaShieldFraction, manaShieldMaxMpFraction: inMods?.manaShieldMaxMpFraction,
+      incomingMultiplier: Math.max(0.01, incomingMult), manaShieldFraction: inMods?.manaShieldFraction, manaShieldMaxMpFraction: inMods?.manaShieldMaxMpFraction, manaShieldDamagePerMp: inMods?.manaShieldDamagePerMp, manaShieldMinMpFloorFraction: inMods?.manaShieldMinMpFloorFraction,
       hitGroupId: `hg_hproj_${proj.projectileId}_${this.ports.nextSeq()}`,
       minTargetHp: resolveIncomingPlayerFloorHp(this.ports.timedStatuses, player.id, false, originEnemy),
       rolls: { hit01: rFn(), block01: rFn(), crit01: rFn(), critTier01: rFn(), multiHit01: rFn() },

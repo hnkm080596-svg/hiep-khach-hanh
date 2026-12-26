@@ -65,6 +65,11 @@
       "voDangHanDam": "Đầm Hàn Tuyền Võ Đang",
       "daoHoaBichHai": "Đầm Linh Ngư Bích Hải",
       "hiepKhachDongHai": "Đầm Linh Ngư Đông Hải"
+    },
+    "landmarks": {
+      "thieuLamDatMaDong": "Vách Đá Đạt Ma Động",
+      "voDangTuQuaNhai": "Vọng Vân Tư Quá Nhai",
+      "voDangThaiCucThachBich": "Thái Cực Thạch Bích (Kim Đỉnh)"
     }
   },
   "elements": {
@@ -1786,6 +1791,18 @@
     "cb_hon_thien_bat_khuat": {
       "name": "Hỗn Thiên Bất Khuất",
       "desc": "Tăng 240 Hộ Thể Nội Khí tối đa."
+    },
+    "passive_vd_vo_cuc_hoa_sinh": {
+      "name": "Vô Cực Hóa Sinh",
+      "desc": "Giảm 15% hao Nội Lực chiêu thức; mỗi 2 giây hồi 2.5% Khí Huyết, 4.0% Nội Lực, giải 1 hiệu ứng bất lợi (6 giây hồi) và cộng 2.5% Giảm Sát Thương vào Thái Cực Điều Hòa."
+    },
+    "passive_vd_luong_nghi_van_thuan": {
+      "name": "Lưỡng Nghi Vân Thuẫn",
+      "desc": "Hóa giải 16% sát thương nhận qua Nội Lực (1 Nội Lực triệt tiêu 2.6 sát thương, ngắt cứng dưới 25% Nội Lực tối đa) và tăng 15% sát thương hệ Nhu hoặc Dương."
+    },
+    "passive_vd_tien_thien_thai_cuc": {
+      "name": "Tiên Thiên Thái Cực Trận",
+      "desc": "Chỉ kích hoạt ở Ô Chủ: Khi đỡ [Q] / Né thành công hoặc máu dưới 35% / nhận đòn vượt 22% Khí Huyết tối đa, tạo Vân Thuẫn 20% Khí Huyết (5 giây), tỏa chấn ba Thái Cực 165px khựng địch và tăng 16% Tốc Đánh cùng 120 Điểm Bạo Kích (24 giây hồi)."
     }
   },
   "body": {
@@ -3736,6 +3753,91 @@
             "thieuDuongTitle": "Thiếu Dương Nội Đan",
             "thieuDuongDesc": "Tâm pháp Võ Đang hệ Nhu nâng cao Nội Lực, Thân Pháp và tốc độ Chu Thiên (yêu cầu 60 Hảo Cảm và Tiên Thiên)."
           }
+        },
+        "thieu_lam": {
+          "huyen_tu": {
+            "title": "Phương Trượng Thiếu Lâm Tự",
+            "askDharma": "Thỉnh giáo Phương Trượng về tôn chỉ Phật Pháp và Võ Học",
+            "requestSpar": "Xin Phương Trượng chỉ điểm võ công (Dừng ở 1 HP)",
+            "dharmaText": "Võ công Thiếu Lâm cốt ở hộ sinh chế ác. Tâm càng từ bi thanh tịnh, quyền chưởng càng vững như núi Tung Sơn.",
+            "sparIntro": "Phương Trượng Huyền Từ chắp tay niệm Phật: Lão nạp xin mượn ba chiêu thử xem định lực của con.",
+            "sparVictory": "Phương Trượng mỉm cười thu chưởng: Chân khí thuần chính, không vướng tà hỏa. Khá lắm!",
+            "sparDefeat": "Phương Trượng thu tay điểm nhẹ: Tâm còn động nên bộ pháp chưa vững, hãy tĩnh tọa thêm."
+          },
+          "huyen_tich": {
+            "title": "Thủ Tọa Giới Luật Viện",
+            "askDharma": "Thỉnh vấn quy củ Giới Luật Viện và đạo tịnh tâm",
+            "requestSpar": "Thỉnh Thủ Tọa khảo nghiệm căn cơ (Dừng ở 1 HP)",
+            "dharmaText": "Giới sinh định, định sinh tuệ. Kẻ lỡ nhiễm Sát Khí hay Lệ Khí phản phệ chỉ cần thành tâm dâng hương sám hối, Phật môn luôn mở lối quay đầu.",
+            "sparIntro": "Huyền Tịch nghiêm giọng: Xuất chiêu đi, để ta xem tâm tính của ngươi ngay thẳng đến đâu!",
+            "sparVictory": "Huyền Tịch gật đầu: Chiêu pháp chừng mực, biết tiến biết thu, xứng đáng lưu lại sơn môn.",
+            "sparDefeat": "Huyền Tịch trầm giọng: Lực đạo còn nóng vội, hãy gột sạch tạp niệm rồi quay lại."
+          },
+          "huyen_kho": {
+            "title": "Thủ Tọa Đạt Ma Đường",
+            "askDharma": "Thỉnh giáo Tam Tuyệt Binh Khí và gân cốt nội gia",
+            "requestSpar": "Xin Thủ Tọa tiếp chiêu rèn cốt (Dừng ở 1 HP)",
+            "dharmaText": "Quyền như La Hán, côn tựa Phục Ma, đao mang từ tâm cắt dứt nghiệp chướng. Muốn luyện Trấn Phái tuyệt kỹ phải thông thấu căn cơ trước.",
+            "sparIntro": "Huyền Khổ trầm hùng bước lên: Đạt Ma Đường không nói lời sáo rỗng, tiếp côn quyền của ta!",
+            "sparVictory": "Huyền Khổ sang sảng cười: Hảo căn cốt! Chịu nổi kình lực của lão nạp mà hạ bàn không loạn!",
+            "sparDefeat": "Huyền Khổ thu kình: Cốt lực chưa gom về đan điền, hãy rèn luyện thêm nơi Mộc Nhân Hạng."
+          },
+          "kho_tue": {
+            "title": "Giáo Đầu La Hán Đường",
+            "askDharma": "Hỏi về công phu hạ bàn Diễn Võ Trường và việc sơn môn",
+            "requestSpar": "Xin Giáo Đầu tỷ thí thực chiến (Dừng ở 1 HP)",
+            "dharmaText": "Cơm chay nuôi dưỡng khí huyết, đốn củi gánh nước đều là thiền. Hạ bàn đứng vững ba canh giờ thì thân pháp mới nhẹ tựa cành lau vượt sóng.",
+            "sparIntro": "Khổ Tuệ vung quyền: Vào thế đi! Diễn Võ Trường chỉ nhìn vào bản lĩnh thật sự!",
+            "sparVictory": "Khổ Tuệ vỗ vai ngươi: Thân pháp linh hoạt, quyền kình dứt khoát! Đáng mặt đệ tử Thiếu Lâm!",
+            "sparDefeat": "Khổ Tuệ thu quyền: Bộ pháp còn hở sườn, về luyện lại Mộc Nhân rồi đấu tiếp!"
+          },
+          "tao_dia_tang": {
+            "title": "Thủ Tàng Lão Tăng Tàng Kinh Các",
+            "askDharma": "Thỉnh lão tăng giảng về Phật Pháp hóa giải Lệ Khí và Đạt Ma Nhị Kinh",
+            "requestSpar": "Xin lão tăng chỉ điểm vô tướng cảnh giới (Dừng ở 1 HP)",
+            "dharmaText": "Võ học càng cao siêu càng sinh Lệ Khí sát phạt. Phải lấy Phật Pháp từ bi làm lò luyện, như Sơ Tổ diện bích chín năm nơi Đạt Ma Động rửa sạch tủy phàm.",
+            "sparIntro": "Tảo Địa Tăng buông chổi tre nhẹ nhàng: Lão già này chỉ quét bụi kinh các, thí chủ cứ tự nhiên xuất chiêu.",
+            "sparVictory": "Tảo Địa Tăng khẽ gật đầu: Khí tức êm như hồ thu, chịu vạn cân mà tâm không gợn sóng. Thiện tai, thiện tai!",
+            "sparDefeat": "Tảo Địa Tăng đỡ nhẹ bằng tay áo: Chân khí còn gấp gáp lắm, cưỡng cầu thêm dễ sinh Võ Chướng."
+          }
+        },
+        "vo_dang": {
+          "truong_mon": {
+            "title": "Võ Đang Đại Hiệp - Chưởng Môn Tống Viễn Kiều",
+            "askTao": "Thỉnh giáo về Hiệp Nghĩa Tâm và môn quy Võ Đang",
+            "taoText": "Đệ tử Võ Đang không câu nệ xuất gia hay tục thế, cốt giữ chữ Hiệp ngay thẳng trong lòng. Hành hiệp cứu người là tu đạo, giữ tâm bất nhiễm sát nghiệt tức là hộ thân.",
+            "requestSpar": "Xin Chưởng Môn chỉ điểm vài chiêu (Điểm đạo 1 HP)",
+            "sparIntro": "Tống Viễn Kiều chắp tay ôn hòa: Tốt lắm, hãy vận hết nội gia công lực để ta xem căn cơ tiến cảnh ra sao!",
+            "sparVictory": "Tống Viễn Kiều mỉm cười thu chưởng: Khí tức trầm ổn, nhu hòa mà bất khuất, hậu sinh khả úy!",
+            "sparDefeat": "Tống Viễn Kiều đỡ ngươi dậy: Bước chân còn gấp gáp, hãy thả lỏng vai cổ để kình lực tự nhiên luân chuyển."
+          },
+          "truong_tam_phong": {
+            "title": "Khai Phái Tổ Sư - Thái Sư Phụ Trương Tam Phong",
+            "askTao": "Thỉnh giáo Tổ Sư về chân ý Vô Cực Sinh Thái Cực",
+            "taoText": "Nhìn đám mây ngoài Vọng Vân Đình kia xem: tụ tán tự nhiên, chẳng cưỡng cầu mà che khắp vạn dặm. Khi quên đi chiêu thức hữu hình, chân khí tiên thiên mới tự khắc viên chuyển.",
+            "requestSpar": "Kính xin Thái Sư Phụ thử chiêu ấn chứng (Điểm đạo 1 HP)",
+            "sparIntro": "Trương Tam Phong cười ha hả phất tay áo: Nào, xuất chiêu đi, đừng sợ làm rách đạo bào của lão đạo!",
+            "sparVictory": "Trương Tam Phong vỗ tay tán thưởng: Diệu thay! Đã hiểu được ý vị lấy tĩnh chế động, tứ lượng bạt thiên cân rồi đó!",
+            "sparDefeat": "Trương Tam Phong mỉm cười hiền từ: Dùng sức còn nhiều quá, càng gồng cứng thì càng dễ bị mượn lực phản chấn."
+          },
+          "du_lien_chau": {
+            "title": "Võ Đang Nhị Hiệp - Chủ Khảo Kiếm Đài Du Liên Châu",
+            "askTao": "Thỉnh giáo Nhị Hiệp về kiếm trận và thực chiến",
+            "taoText": "Kiếm pháp Võ Đang nhìn như chậm rãi nhưng ẩn chứa bảy tầng biến hóa hỗ tương. Luyện kiếm trước tiên phải luyện tâm không nao núng trước cường địch.",
+            "requestSpar": "Xin Nhị Hiệp khảo nghiệm thực chiến (Điểm đạo 1 HP)",
+            "sparIntro": "Du Liên Châu rút kiếm gỗ trầm giọng: Đứng vững trên Chân Võ Kiếm Đài, xem ngươi đón đỡ thế kiếm này thế nào!",
+            "sparVictory": "Du Liên Châu thu kiếm gật đầu: Bộ pháp vững chãi, phản kích đúng thời khắc hư hở, rất đáng khen!",
+            "sparDefeat": "Du Liên Châu thu kiếm chỉ dẫn: Mắt nhìn mũi kiếm mà quên quan sát bộ pháp đối thủ, hãy luyện lại Thê Vân Tung."
+          },
+          "truong_tung_khe": {
+            "title": "Võ Đang Tứ Hiệp - Chưởng Quản Hiệp Nghĩa Đường Trương Tùng Khê",
+            "askTao": "Thỉnh giáo Tứ Hiệp về mưu lược hành hiệp giang hồ",
+            "taoText": "Hành tẩu giang hồ không chỉ cậy vào kiếm sắc, càng cần trí huệ minh xét thị phi. Biết mượn thế hóa giải xung đột từ khi chưa rút kiếm mới là bậc thượng thừa.",
+            "requestSpar": "Xin Tứ Hiệp luận bàn thân thủ (Điểm đạo 1 HP)",
+            "sparIntro": "Trương Tùng Khê khẽ phe phẩy phất trần: Cẩn thận nhé, chiêu thức của ta chuyên nhắm vào sơ hở khi đổi bộ đấy!",
+            "sparVictory": "Trương Tùng Khê bật cười sảng khoái: Hư thực biến ảo linh hoạt lắm, không hổ là đệ tử tinh anh của Tử Tiêu Cung!",
+            "sparDefeat": "Trương Tùng Khê thu tay mỉm cười: Chiêu chưa thu về đã vội lộ ý chiêu sau, trong thực chiến rất dễ bị bắt bài."
+          }
         }
       }
     }
@@ -3947,7 +4049,8 @@
             "weeklyVanquish": "Hộ Pháp Hàng Ma",
             "weeklyMastery": "Tụng Duyệt Kinh Tạng"
           }
-        }
+        },
+        "penanceGuideBtn": "Sám Hối Giới Luật Viện [F]"
       }
     },
     "errors": {
@@ -4026,7 +4129,8 @@
             "weeklyVanquish": "Trấn Núi Trừ Tà",
             "weeklyMastery": "Diễn Đạo Tử Tiêu"
           }
-        }
+        },
+        "penanceGuideBtn": "Tĩnh Tọa Tư Quá Nhai [F]"
       }
     },
     "ngu_doc": {
@@ -4154,7 +4258,9 @@
       "kindPassive": "Bị Động Chung Tông Môn",
       "activeChoiceTag": "Đang Chọn",
       "codexCostAndRank": "Tiêu hao {cost} Cống Hiến, yêu cầu {rank}",
-      "contribShort": "CH"
+      "contribShort": "CH",
+      "rankTrialGuideBtn": "Khảo Thí Thăng Phẩm [F]",
+      "penanceGuideBtn": "Tịnh Tâm Xóa Phạt [F]"
     },
     "chooseKitOnlyTitle": "Võ Học Khởi Đầu & Nhập Môn",
     "comingSoonBadge": "Chưa Mở",
@@ -5057,6 +5163,27 @@
     },
     "title_luc_nghe_danh_gia": {
       "name": "Lục Nghệ Danh Gia"
+    },
+    "title_thieu_lam_bo_de_vo_tuong": {
+      "name": "Bồ Đề Vô Tướng"
+    },
+    "title_thieu_lam_xuat_su_vien_man": {
+      "name": "Thiếu Lâm Xuất Sư Viên Mãn"
+    },
+    "title_thieu_lam_dat_ma_chan_truyen": {
+      "name": "Đạt Ma Chân Truyền"
+    },
+    "title_vo_dang_thai_cuc_tong_su": {
+      "name": "Thái Cực Tông Sư",
+      "desc": "Lĩnh hội trọn vẹn 3 chương chân truyền Thái Cực Vô Cực của Thái Sư Phụ Trương Tam Phong."
+    },
+    "title_vo_dang_xuat_su_vien_man": {
+      "name": "Chân Võ Hạ Sơn Hiệp",
+      "desc": "Vượt qua Chân Võ Thất Tiệt Trận, xuất sư viên mãn rời núi Võ Đang hành hiệp giang hồ."
+    },
+    "title_vo_dang_tien_thien_chan_nhan": {
+      "name": "Tiên Thiên Thái Cực Chân Nhân",
+      "desc": "Chứng ngộ Thái Cực Thạch Bích tại Kim Đỉnh, đắc truyền tuyệt thế độc bản Tiên Thiên Thái Cực Điển."
     }
   },
   "cosmetics": {
@@ -8066,7 +8193,11 @@
       "thieu_lam_kim_cang_dich_can": "Kim Cang Dịch Cân",
       "thieu_lam_cuu_duong_dat_ma": "Cửu Dương Đạt Ma",
       "vo_dang_luong_nghi_thai_cuc": "Lưỡng Nghi Thái Cực",
-      "vo_dang_chan_vo_cuu_duong": "Chân Võ Cửu Dương"
+      "vo_dang_chan_vo_cuu_duong": "Chân Võ Cửu Dương",
+      "thieu_lam_dat_ma_nhi_kinh": "Đạt Ma Nhị Kinh - Dịch Cân Tẩy Tủy",
+      "thieu_lam_cuu_duong_tay_tuy": "Lăng Già Tẩy Tủy",
+      "vo_dang_tien_thien_vo_cuc": "Tiên Thiên Vô Cực - Đạo Pháp Tự Nhiên",
+      "vo_dang_thai_cuc_vien_man": "Thái Cực Viên Mãn - Âm Dương Giao Thái"
     },
     "passive": {
       "steady_stance": "Bất Động Như Sơn",
@@ -8133,7 +8264,10 @@
       "passive_gh_thien_nhan_lien_phong": "Thiên Nhận Liên Phong",
       "passive_gh_tat_phong_luu_anh": "Tật Phong Lưu Ảnh",
       "passive_gh_than_chieu_ho_the": "Thần Chiếu Hộ Thể",
-      "passive_gh_quy_tuc_phuc_sinh": "Quy Tức Phục Sinh"
+      "passive_gh_quy_tuc_phuc_sinh": "Quy Tức Phục Sinh",
+      "passive_tl_tay_tuy_phat_mao": "Tẩy Tủy Phạt Mao",
+      "passive_tl_thien_dinh_linh_tuy": "Thiền Định Linh Tủy",
+      "passive_tl_pham_thien_tao_hoa": "Phạm Thiên Tạo Hóa"
     },
     "node": {
       "vm_n1": "Quyền Cơ Bản",
@@ -8258,7 +8392,10 @@
       "passive_gh_thien_nhan_lien_phong": "Tăng 10% Tốc Độ Đánh; mỗi đòn Võ Kỹ trúng thứ 3 chắc chắn kích Liên Kích gấp 1.5 lần (theo hồi chiêu Liên Kích) và hồi 2% Nội Lực tối đa.",
       "passive_gh_tat_phong_luu_anh": "Tăng 8% Né Tránh và 8% Tốc Độ Di Chuyển; khi Né Tránh hoặc thi triển Thân Pháp giảm 25% hao Nội Lực Võ Kỹ trong 4 giây.",
       "passive_gh_than_chieu_ho_the": "Khi Nội Lực từ 35% trở lên chuyển 20% sát thương nhận vào sang trừ Nội Lực, đồng thời tăng 15% hiệu quả hồi Khí Huyết và hồi Nội Lực.",
-      "passive_gh_quy_tuc_phuc_sinh": "Khi chịu đòn chí tử sẽ giữ lại 1 điểm Khí Huyết và miễn nhiễm sát thương trong 1.5 giây, đồng thời tung sóng chấn đẩy lùi kẻ địch xung quanh và hồi ngay 30% Khí Huyết cùng 35% Nội Lực tối đa (hồi 90 giây)."
+      "passive_gh_quy_tuc_phuc_sinh": "Khi chịu đòn chí tử sẽ giữ lại 1 điểm Khí Huyết và miễn nhiễm sát thương trong 1.5 giây, đồng thời tung sóng chấn đẩy lùi kẻ địch xung quanh và hồi ngay 30% Khí Huyết cùng 35% Nội Lực tối đa (hồi 90 giây).",
+      "passive_tl_tay_tuy_phat_mao": "Mỗi nhịp 2 giây hồi 2.5% Khí Huyết tối đa và 3.5% Nội Lực tối đa, tự thanh tẩy 1 hiệu ứng bất lợi (6 giây hồi); giảm 2 điểm tổng trọng lượng Lệ Khí đang vận hành.",
+      "passive_tl_thien_dinh_linh_tuy": "Dùng Nội Lực hóa giải 18% sát thương nhận (1 Nội Lực triệt tiêu 2.5 sát thương, tự ngắt cứng khi dưới 25% Nội Lực tối đa) và tăng 14% sát thương hệ Dương hoặc Nhu.",
+      "passive_tl_pham_thien_tao_hoa": "Chỉ kích hoạt ở Ô Chủ: Khi Khí Huyết dưới 30% hoặc nhận đòn vượt 25% Khí Huyết tối đa, tạo khiên Nội Tủy 22% Khí Huyết tối đa (5 giây), tỏa chấn ba Dương khí 160px đẩy khựng kẻ địch và tăng 15% Hiệu Lực Hồi Phục (28 giây hồi)."
     },
     "scrolls": {
       "starter_tho_nap_thuat": "Chu Thiên Thổ Nạp Thuật",
@@ -8311,7 +8448,9 @@
       "giang_ho_lang_ba_vi_bo": "Lăng Ba Vi Bộ",
       "bk_vd_huyen_hu_diem_huyet": "Huyền Hư Điểm Huyệt",
       "bk_vd_ngan_cau_thiet_hoach": "Ngân Câu Thiết Hoạch",
-      "bk_vd_y_thien_do_long_cong": "Ỷ Thiên Đồ Long Công"
+      "bk_vd_y_thien_do_long_cong": "Ỷ Thiên Đồ Long Công",
+      "thieu_lam_tay_tuy_kinh": "Tẩy Tủy Kinh",
+      "vo_dang_tien_thien_thai_cuc_dien": "Tiên Thiên Thái Cực Điển"
     },
     "nodes": {
       "tnt_root": "Thổ Cố Nạp Tân (Khởi Mạch)",
@@ -8670,7 +8809,21 @@
       "ghlbvb_root": "Lăng Ba Vi Bộ · Nhập Môn",
       "ghlbvb_skill": "Lăng Ba Vi Bộ · Chiêu Thức",
       "ghlbvb_tinh_luyen": "Lăng Ba Vi Bộ · Tinh Luyện",
-      "ghlbvb_van_kinh": "Lăng Ba Vi Bộ · Vận Kình"
+      "ghlbvb_van_kinh": "Lăng Ba Vi Bộ · Vận Kình",
+      "tltt_dat_ma_root": "Đạt Ma Diện Bích",
+      "tltt_phat_mao": "Phạt Mao Hoán Mạch",
+      "tltt_tinh_tuy": "Linh Đài Tịnh Tủy",
+      "tltt_hue_kha": "Đoạn Tuyết Minh Tâm",
+      "tltt_psv_phat_mao": "Tẩy Tủy Phạt Mao",
+      "tltt_psv_linh_tuy": "Thiền Định Linh Tủy",
+      "tltt_psv_pham_thien": "Phạm Thiên Tạo Hóa",
+      "vdtt_root": "Vô Cực Sinh Thái Cực",
+      "vdtt_vo_cuc": "Thái Hư Dưỡng Khí",
+      "vdtt_luong_nghi": "Lưỡng Nghi Viên Chuyển",
+      "vdtt_tu_tuong": "Tứ Tượng Tĩnh Định",
+      "vdtt_psv_vo_cuc": "Vô Cực Hóa Sinh",
+      "vdtt_psv_van_thuan": "Lưỡng Nghi Vân Thuẫn",
+      "vdtt_psv_tien_thien": "Tiên Thiên Thái Cực Trận"
     }
   },
   "loading": {
@@ -9807,6 +9960,898 @@
   "inventory": {
     "errors": {
       "stat_at_cap": "Thuộc tính đã chạm giới hạn tối đa (300/200)."
+    }
+  },
+  "sectQuests": {
+    "thieu_lam": {
+      "sq_tl_01": {
+        "name": "Tung Sơn Vấn Tâm",
+        "summary": "Hỏi thăm Trạm Dịch dưới chân núi, dẹp loạn thảo khấu quấy nhiễu khách hành hương và dâng hương lễ Phật tại Đại Hùng Bảo Điện.",
+        "choices": {
+          "persuade": "Khuyên giải mở đường hoàn lương (+30 Tâm Đắc, ghi dấu tâm từ bi)",
+          "persuadeResp": "Đám đao khách buông đao cảm phục đức hiếu sinh của người cầu đạo Phật môn.",
+          "subdue": "Chấn gãy binh đao răn đe (+40 Võ Học)",
+          "subdueResp": "Kình lực dứt khoát khiến bọn thảo khấu khiếp vía tháo chạy khỏi chân núi Tung Sơn."
+        },
+        "steps": {
+          "step_01_inquire_relay": {
+            "title": "Thăm hỏi Trạm Dịch Tung Sơn",
+            "desc": "Trò chuyện cùng Trạm Dịch dưới chân núi để nắm tình hình thảo khấu quấy nhiễu."
+          },
+          "step_02_quell_bandits": {
+            "title": "Chế phục Đao Khách ngoại vi",
+            "desc": "Đánh bại toán Đao Khách Giang Hồ ở vành đai rừng Tung Sơn và định hướng xử trí."
+          },
+          "step_03_incense_dai_hung": {
+            "title": "Dâng hương Đại Hùng Bảo Điện",
+            "desc": "Lễ hương tịnh tâm trước Đại Hùng Bảo Điện rồi trình diện Thủ Tọa Huyền Tịch."
+          }
+        }
+      },
+      "sq_tl_02": {
+        "name": "Thí Võ Định Pháp Môn",
+        "summary": "Vượt qua vấn tâm lập chí và tỷ thí căn cơ 1 HP với Thủ Tọa Huyền Tịch, rồi bái kiến Phương Trượng Huyền Từ chọn pháp môn Xuất Gia hoặc Tục Gia.",
+        "choices": {
+          "vowHegemony": "Học tuyệt kỹ Thiếu Lâm để xưng hùng thiên hạ, áp đảo quần hùng",
+          "vowHegemonyRetry": "Huyền Tịch nghiêm mặt lắc đầu: Học võ vị tranh bá chỉ sinh thêm Lệ Khí. Hãy suy ngẫm lại tôn chỉ nhà Phật!",
+          "vowProtectLife": "Học võ vị hộ sinh chế ác, rèn thân tu tâm chứ không cầu tranh bá",
+          "vowProtectLifeResp": "Huyền Tịch khẽ gật đầu: Đạo tâm ngay thẳng, có thể bước vào khảo nghiệm căn cơ.",
+          "joinXuatGia": "Quy y Xuất Gia Nội Viện (Sa Di, trần 100 Phật Pháp, mở Dịch Cân Kinh, giữ giới rượu thịt)",
+          "joinXuatGiaResp": "Phương Trượng Huyền Từ ban pháp hiệu Sa Di, trao Thiền Tông Văn Thư nhập Nội Viện.",
+          "joinTucGia": "Nhập Tục Gia Ngoại Viện (Ký Danh Đệ Tử, trần 45 Phật Pháp, tự do ẩm thực, không giảm ST Bạo)",
+          "joinTucGiaResp": "Phương Trượng Huyền Từ thu nhận làm Ký Danh Đệ Tử Ngoại Viện, trao Thiền Tông Văn Thư hộ pháp."
+        },
+        "steps": {
+          "step_01_vow_compassion": {
+            "title": "Vấn tâm lập chí Phật môn",
+            "desc": "Trả lời câu hỏi khảo nghiệm đạo tâm học võ của Thủ Tọa Giới Luật Viện Huyền Tịch."
+          },
+          "step_02_spar_huyen_tich": {
+            "title": "Tỷ thí căn cơ với Huyền Tịch",
+            "desc": "Đấu thử căn cơ dừng ở 1 HP cùng Thủ Tọa Huyền Tịch để chứng thực võ đức."
+          },
+          "step_03_select_branch": {
+            "title": "Bái kiến Phương Trượng định pháp môn",
+            "desc": "Trình diện Phương Trượng Huyền Từ chọn nhập Nội Viện Xuất Gia hoặc Ngoại Viện Tục Gia."
+          }
+        }
+      },
+      "sq_tl_03": {
+        "name": "La Hán Phá Mộc Nhân",
+        "summary": "Chứng minh sở học võ điển bản phái tại Đạt Ma Đường và vượt qua trận thực chiến Diễn Võ Trường cùng Giáo Đầu Khổ Tuệ để thăng Bậc 1.",
+        "steps": {
+          "step_01_verify_scrolls": {
+            "title": "Trình nghiệm võ điển tại Đạt Ma Đường",
+            "desc": "Báo cáo sở học tối thiểu 2 quyển võ điển bản phái với Thủ Tọa Huyền Khổ."
+          },
+          "step_02_spar_kho_tue": {
+            "title": "Thực chiến cùng Giáo Đầu Khổ Tuệ",
+            "desc": "Vượt trận tỷ thí thực chiến dừng ở 1 HP cùng Giáo Đầu Khổ Tuệ nơi Diễn Võ Trường."
+          }
+        }
+      },
+      "sq_tl_04": {
+        "name": "Hạ Sơn Phục Ác Kính Từ Bi",
+        "summary": "Nhận giới điệp của Huyền Tịch hạ sơn tiễu trừ hai đầu mục thảo khấu giả danh tăng nhân tại Giang Nam và Tây Nam để thăng Bậc 2.",
+        "choices": {
+          "compassion": "Từ Bi Độ Hóa (+10 Phật Pháp, +120 Tâm Đắc)",
+          "compassionResp": "Kẻ lầm đường cúi đầu quy phục, đạo tâm từ bi của ngươi càng thêm viên mãn.",
+          "vajraWrath": "Kim Cang Nộ Mục (+4 Phật Pháp, +180 Võ Học)",
+          "vajraWrathResp": "Một đòn Kim Cang chánh khí phế bỏ tà công, giữ nghiêm thanh danh Thiếu Lâm."
+        },
+        "steps": {
+          "step_01_receive_warrant": {
+            "title": "Nhận giới điệp hạ sơn trừ ác",
+            "desc": "Nhận chỉ thị hạ sơn tiễu trừ ác tặc giả danh tăng nhân từ Thủ Tọa Huyền Tịch."
+          },
+          "step_02_quell_giang_nam": {
+            "title": "Tiễu trừ ác tặc quan đạo Giang Nam",
+            "desc": "Đánh bại đầu mục thảo khấu phục kích trên tuyến Quan Đạo Sơ Cấp Giang Nam."
+          },
+          "step_03_quell_tay_nam": {
+            "title": "Trấn áp đầu mục hiểm địa Tây Nam",
+            "desc": "Đánh bại kẻ cầm đầu giả mạo tăng nhân ở Hiểm Địa Tây Nam và định đoạt xử lý."
+          }
+        }
+      },
+      "sq_tl_05": {
+        "name": "Đạt Ma Chứng Đạo Thủ Tọa",
+        "summary": "Giữ tâm không vướng Võ Chướng luận đạo cùng Tảo Địa Tăng, trấn áp tà đồ hậu sơn và tiếp chiêu ấn chứng cùng Phương Trượng để thăng Bậc 3.",
+        "steps": {
+          "step_01_zen_discourse": {
+            "title": "Vấn đạo tịnh tâm cùng Tảo Địa Tăng",
+            "desc": "Đàm đạo với Tảo Địa Tăng bên Tàng Kinh Các khi thanh Phật Pháp không vướng Võ Chướng."
+          },
+          "step_02_repel_outer_elites": {
+            "title": "Trấn áp tinh anh xâm phạm hậu sơn",
+            "desc": "Đánh lui hai đợt cao thủ tinh anh quấy rối vành đai rừng hậu sơn Tung Sơn."
+          },
+          "step_03_spar_abbot": {
+            "title": "Tỷ thí chứng đạo cùng Phương Trượng",
+            "desc": "Tiếp chiêu khảo nghiệm 1 HP cùng Phương Trượng Huyền Từ để chứng nhận bậc Thủ Tọa."
+          }
+        }
+      },
+      "sq_tl_06": {
+        "name": "Thế Phát Quy Y Tam Bảo",
+        "summary": "Dâng Thanh Tâm Trà tẩy trần và phát nguyện trước hương án Đại Hùng Bảo Điện để chuyển từ Tục Gia sang Xuất Gia mà vẫn giữ nguyên phẩm bậc.",
+        "steps": {
+          "step_01_offer_pure_tea": {
+            "title": "Dâng Thanh Tâm Trà tẩy trần",
+            "desc": "Dâng 2 phần Thanh Tâm Trà lên Phương Trượng Huyền Từ chuẩn bị nghi lễ thế phát."
+          },
+          "step_02_vow_at_dai_hung": {
+            "title": "Lễ Phật phát nguyện Quy Y Tam Bảo",
+            "desc": "Dâng hương phát nguyện trước Đại Hùng Bảo Điện chính thức quy y Xuất Gia."
+          }
+        }
+      },
+      "sq_tl_07": {
+        "name": "Bụi Mờ Tàng Kinh Các",
+        "summary": "Lắng nghe Tảo Địa Tăng chỉ điểm căn nguyên Phật Pháp hóa giải Lệ Khí trong 72 Tuyệt Kỹ, lễ hương tịnh tâm và dâng trà hầu chuyện.",
+        "steps": {
+          "step_01_listen_sweeper": {
+            "title": "Nghe Tảo Địa Tăng giảng giải Võ Chướng",
+            "desc": "Trò chuyện với Tảo Địa Tăng về quy luật Phật Pháp cân bằng Lệ Khí trong tuyệt kỹ."
+          },
+          "step_02_incense_dai_hung": {
+            "title": "Tĩnh hương quán chiếu trước Bảo Điện",
+            "desc": "Thắp hương tịnh tâm tại Lư Hương Đại Hùng gột rửa sát tâm tích tụ."
+          },
+          "step_03_offer_tea": {
+            "title": "Dâng Thanh Tâm Trà đàm đạo",
+            "desc": "Dâng 2 phần Thanh Tâm Trà cùng Tảo Địa Tăng luận bàn đạo pháp."
+          }
+        }
+      },
+      "sq_tl_08": {
+        "name": "Lửa Tham Võ Chướng",
+        "summary": "Chuẩn bị Thông Mạch Đan, chế trụ kẻ kích động tâm ma ngoại vi và vận công chứng minh gánh nặng Lệ Khí vẫn giữ định lực thanh tịnh.",
+        "steps": {
+          "step_01_prepare_pills": {
+            "title": "Chuẩn bị Thông Mạch Đan hộ tâm",
+            "desc": "Nộp 2 viên Thông Mạch Đan cho Tảo Địa Tăng phòng ngừa Lệ Khí xung mạch."
+          },
+          "step_02_subdue_instigators": {
+            "title": "Chế trụ cung thủ tà phái ngoại vi",
+            "desc": "Đánh bại 2 toán cung thủ rình rập kích động tâm ma đệ tử nơi rừng ngoại vi."
+          },
+          "step_03_prove_dharma_balance": {
+            "title": "Chứng nghiệm định lực gánh Lệ Khí",
+            "desc": "Đeo tối thiểu 2 tải Lệ Khí mà vẫn duy trì biên độ Phật Pháp dương từ +15 trở lên."
+          }
+        }
+      },
+      "sq_tl_09": {
+        "name": "Vô Tướng Từ Bi",
+        "summary": "Tỷ thí ấn chứng cảnh giới Vô Tướng cùng Tảo Địa Tăng trong trạng thái tâm cảnh điều hòa để lĩnh nhận tôn hiệu Bồ Đề Vô Tướng.",
+        "steps": {
+          "step_01_formless_spar": {
+            "title": "Tỷ thí Vô Tướng cùng Tảo Địa Tăng",
+            "desc": "Đấu chỉ điểm dừng ở 1 HP với Tảo Địa Tăng trong trạng thái tâm cảnh điều hòa."
+          },
+          "step_02_receive_bodhi_seal": {
+            "title": "Lĩnh hội tâm ấn Bồ Đề Vô Tướng",
+            "desc": "Trò chuyện lĩnh giáo lời kết vô tướng từ bi từ Tảo Địa Tăng."
+          }
+        }
+      },
+      "sq_tl_10": {
+        "name": "Thiện Thực Trai Đường",
+        "summary": "Chế biến và dâng Cơm Chay Tịnh Tâm tiếp sức chư tăng luyện võ hằng ngày tại Trai Đường Thiếu Lâm.",
+        "steps": {
+          "step_01_deliver_zen_meals": {
+            "title": "Nộp Cơm Chay Tịnh Tâm cho Trai Đường",
+            "desc": "Thu hoạch nông sản Điền Canh chế nộp 2 phần Cơm Chay Tịnh Tâm cho Giáo Đầu Khổ Tuệ."
+          }
+        }
+      },
+      "sq_tl_11": {
+        "name": "Tùng Lâm Trảm Mộc Tu Thiền",
+        "summary": "Đốn gỗ Tùng Sơn nộp Gỗ Thô cho Thủ Tọa Huyền Khổ tu sửa hệ thống Mộc Nhân Hạng hằng ngày.",
+        "steps": {
+          "step_01_deliver_pine_timber": {
+            "title": "Nộp Gỗ Thô trùng tu Mộc Nhân Hạng",
+            "desc": "Đốn cây Tùng Sơn nộp 16 khúc Gỗ Thô cho Thủ Tọa Huyền Khổ."
+          }
+        }
+      },
+      "sq_tl_12": {
+        "name": "Hộ Pháp Tung Dương Sơn Lộ",
+        "summary": "Tuần tiễu thảo khấu quanh sườn núi và phối hợp cùng Trạm Dịch bảo hộ tuyến đường hành hương mỗi tuần.",
+        "choices": {
+          "alms": "Bố Thí An Dân (+8 Phật Pháp, +140 Tâm Đắc)",
+          "almsResp": "Khách hành hương cảm kích ân đức cứu tế của tăng chúng Tung Sơn.",
+          "armory": "Gia Cố Võ Bị Sơn Môn (+160 Bạc, Đoán Bảo Thạch x2)",
+          "armoryResp": "Trạm Dịch bàn giao ngân lượng và khoáng thạch tiếp ứng võ bị cho sơn môn."
+        },
+        "steps": {
+          "step_01_sweep_bandits": {
+            "title": "Quét sạch thảo khấu sườn núi Tung Dương",
+            "desc": "Tiêu diệt 2 toán Đao Khách Giang Hồ quấy phá đường lên núi."
+          },
+          "step_02_patrol_relay": {
+            "title": "Tuần tra Trạm Dịch định phương án hộ tự",
+            "desc": "Báo tin an toàn cho Trạm Dịch dưới chân núi và chọn bố thí dân lành hoặc gia cố võ bị."
+          }
+        }
+      },
+      "sq_tl_13": {
+        "name": "Tịnh Giới Xóa Chướng",
+        "summary": "Thành tâm lễ Phật tại Đại Hùng Bảo Điện và dâng trà củi sám hối tại Giới Luật Viện để xóa sạch án phạt cùng khóa Tàng Kinh Các.",
+        "steps": {
+          "step_01_repent_incense": {
+            "title": "Dâng hương hối lỗi tại Đại Hùng Bảo Điện",
+            "desc": "Thành tâm dâng hương trước Phật đài gột rửa lỗi lầm môn quy."
+          },
+          "step_02_offer_penance_items": {
+            "title": "Nộp lễ trà củi tại Giới Luật Viện",
+            "desc": "Nộp 1 Thanh Tâm Trà và 2 Than Củi cho Thủ Tọa Huyền Tịch xóa sạch án phạt."
+          }
+        }
+      },
+      "sq_tl_14": {
+        "name": "Thập Bát Đồng Nhân Xuất Sư",
+        "summary": "Bái thỉnh Phương Trượng Huyền Từ và phá giải Thập Bát Đồng Nhân Trận để mở ấn xuất sư hợp pháp lưu giữ trọn vẹn võ học.",
+        "steps": {
+          "step_01_request_exit_rite": {
+            "title": "Bái thỉnh Phương Trượng mở đại trận",
+            "desc": "Trình nguyện vọng xuất sư chính đại quang minh lên Phương Trượng Huyền Từ."
+          },
+          "step_02_clear_eighteen_bronze": {
+            "title": "Phá giải Thập Bát Đồng Nhân Trận",
+            "desc": "Chiến thắng đại trận Thập Bát Đồng Nhân tại đài khảo thí Bắc viện."
+          }
+        }
+      },
+      "sq_tl_15": {
+        "name": "Chiết Vi Độ Giang - Chung Minh Bất Động",
+        "summary": "Nghe tích Tổ Sư cưỡi lau vượt sông, tuyển chọn Trúc Mộc dẻo dai và vượt bài khảo nghiệm Thân Khinh Tâm Trọng truyền thụ Nhất Vĩ Độ Giang.",
+        "steps": {
+          "step_01_reed_parable": {
+            "title": "Nghe tích Tổ Sư chiết vi độ giang",
+            "desc": "Lắng nghe Khổ Tuệ giảng yếu lý hạ bàn vững như chuông, thân nhẹ tựa cành lau."
+          },
+          "step_02_gather_flexible_timber": {
+            "title": "Nộp Gỗ Than dựng đài tập khinh công",
+            "desc": "Nộp 3 thanh Gỗ Than dẻo dai cho Giáo Đầu Khổ Tuệ bên Diễn Võ Trường."
+          },
+          "step_03_bell_endurance_spar": {
+            "title": "Khảo nghiệm Thân Khinh Tâm Trọng",
+            "desc": "Tiếp chiêu tỷ thí 1 HP cùng Thủ Tọa Huyền Khổ để lĩnh ngộ Nhất Vĩ Độ Giang."
+          }
+        }
+      },
+      "sq_tl_16": {
+        "name": "Lăng Già Phạn Ảnh - Giác Viễn Di Mặc",
+        "summary": "Thu hồi trang phụ chú Lăng Già Kinh khỏi tay tà tu ngoại vi và dẫn hỏa khai thông Thiếu Lâm Cửu Dương Công.",
+        "steps": {
+          "step_01_missing_lankavatara_folio": {
+            "title": "Truy tìm trang bìa Lăng Già thất lạc",
+            "desc": "Nghe Tảo Địa Tăng kể việc tà tu trộm mất trang phụ chú Cửu Dương của Giác Viễn Đại Sư."
+          },
+          "step_02_reclaim_folio": {
+            "title": "Đánh bại toán tà tu rình mò kinh quyển",
+            "desc": "Quét sạch 2 toán cung thủ ngoại tà đang giữ mảnh giấy chép tay ở rừng ngoại vi."
+          },
+          "step_03_quell_folio_leader": {
+            "title": "Chế phục đầu mục đoạt lại di mặc",
+            "desc": "Đánh bại tên tinh anh cầm đầu thu hồi trọn vẹn di mặc Lăng Già Kinh."
+          },
+          "step_04_kindle_nine_yang": {
+            "title": "Phục đan quán tưởng Cửu Dương trước Phật đài",
+            "desc": "Dùng 2 Thông Mạch Đan dẫn hỏa và tĩnh tọa tại Lư Hương Đại Hùng lĩnh hội Thiếu Lâm Cửu Dương."
+          }
+        }
+      },
+      "sq_tl_17": {
+        "name": "Đạt Ma Tam Tuyệt Trấn Tự",
+        "summary": "Chọn chuyên tu một trong ba đại đạo Đao, Quyền hoặc Côn, hiến khoáng thạch trùng tu giá binh khí cổ và vượt song quan giáo đầu nhận võ kỹ Trấn Phái T5.",
+        "choices": {
+          "tranDao": "Đao Đạo Trấn Phái - Tam Giới Quy Thiền (Đao >= 60 & Thiên Trúc Tuyệt Đao)",
+          "tranDaoResp": "Huyền Khổ gật đầu khai mở đao ý từ bi trảm đứt phiền não Tam Giới.",
+          "tranQuyen": "Quyền Chưởng Trấn Phái - La Hán Bàn Nhược Chưởng (Quyền >= 60 & Đại Lực Kim Cang Chưởng)",
+          "tranQuyenResp": "Huyền Khổ truyền khẩu quyết Bàn Nhược Không Tánh hội tụ chưởng lực chí dương.",
+          "tranCon": "Côn Trượng Trấn Phái - Phục Ma Thập Bát Côn (Côn >= 60 & Phong Ma Trượng)",
+          "tranConResp": "Huyền Khổ trao tinh yếu Thập Bát Côn Thế quét sạch tà ma hộ vệ sơn môn."
+        },
+        "steps": {
+          "step_01_choose_supreme_weapon_way": {
+            "title": "Định chuyên tu Tam Tuyệt Trấn Tự",
+            "desc": "Chọn truyền thụ 1 trong 3 bộ Trấn Phái T5 (Đao, Quyền hoặc Côn) ứng với căn cơ Lục Binh >= 60."
+          },
+          "step_02_forge_votive_offering": {
+            "title": "Hiến tinh thiết bảo thạch trùng tu binh giá",
+            "desc": "Nộp 4 Tinh Luyện Thiết và 2 Đoán Bảo Thạch cho Thủ Tọa Huyền Khổ."
+          },
+          "step_03_spar_huyen_kho": {
+            "title": "Đệ nhất quan - Đấu Thủ Tọa Huyền Khổ",
+            "desc": "Vượt trận khảo nghiệm nội viện dừng ở 1 HP cùng Thủ Tọa Huyền Khổ."
+          },
+          "step_04_spar_kho_tue": {
+            "title": "Đệ nhị quan - Đấu Giáo Đầu Khổ Tuệ",
+            "desc": "Vượt trận khảo nghiệm ngoại viện dừng ở 1 HP cùng Giáo Đầu Khổ Tuệ."
+          }
+        }
+      },
+      "sq_tl_18a": {
+        "name": "Phạn Âm Dịch Cân - Thượng Tầng Hộ Kinh",
+        "summary": "Nhận mật lệnh Phương Trượng tuần đêm hậu sơn đánh lui cao thủ ngoại vực mưu đồ trộm lụa Phạn văn Dịch Cân Kinh.",
+        "steps": {
+          "step_01_abbot_warning": {
+            "title": "Nhận mật báo hộ kinh từ Phương Trượng",
+            "desc": "Nghe Phương Trượng Huyền Từ báo tin cao thủ ngoại vực rình rập tầng thượng Tàng Kinh Các."
+          },
+          "step_02_night_watch_elites": {
+            "title": "Đánh lui cao thủ xâm nhập hậu sơn",
+            "desc": "Tiêu diệt 2 toán tinh anh đột nhập sườn hậu sơn Thiếu Lâm trong đêm."
+          },
+          "step_03_guard_pavilion_tea": {
+            "title": "Dâng trà túc trực canh giữ kinh các",
+            "desc": "Nộp 3 Thanh Tâm Trà cùng Tảo Địa Tăng thức canh tầng thượng Tàng Kinh Các."
+          }
+        }
+      },
+      "sq_tl_18b": {
+        "name": "Phạn Âm Dịch Cân - Vô Cầu Hoán Cốt",
+        "summary": "Giải ngộ yếu quyết Vô Cầu ẩn sau bức đồ hình La Hán lễ Phật cùng Tảo Địa Tăng và tiếp chiêu Phương Trượng truyền thụ Dịch Cân Kinh.",
+        "choices": {
+          "forceMeridian": "Ép chân khí xông thẳng qua huyệt đạo theo từng thế tay La Hán trên lụa",
+          "forceMeridianRetry": "Tảo Địa Tăng lắc đầu: Có tâm cưỡng cầu thần công ắt sinh tẩu hỏa. Hãy nhìn thần thái lễ Phật chứ đừng kẹt vào hình vẽ!",
+          "unattachedFlow": "Buông bỏ ý niệm cầu thần công, thuận theo nhịp thở lễ Phật để kinh mạch tự co giãn hoán cốt",
+          "unattachedFlowResp": "Tảo Địa Tăng mỉm cười: Vô sở cầu mới đắc chân truyền Dịch Cân! Tâm mạch của thí chủ đã thông rồi."
+        },
+        "steps": {
+          "step_01_sanskrit_diagram": {
+            "title": "Giải ngộ đồ hình La Hán lễ Phật",
+            "desc": "Chọn đúng tâm pháp hành khí Vô Sở Cầu ẩn sau bức lụa Phạn văn cùng Tảo Địa Tăng."
+          },
+          "step_02_abbot_impart_spar": {
+            "title": "Tiếp chiêu ấn chứng Dịch Cân Kinh",
+            "desc": "Đấu ấn chứng 1 HP cùng Phương Trượng Huyền Từ để chính thức nhận truyền thụ Dịch Cân Kinh."
+          }
+        }
+      },
+      "sq_tl_19a": {
+        "name": "Đạt Ma Diện Bích (I) - Thạch Ảnh Cửu Niên",
+        "summary": "Theo lời chỉ dẫn của Tảo Địa Tăng xin thủ lệnh Phương Trượng bước vào cấm địa Đạt Ma Động chiêm bái thạch ảnh chín năm của Sơ Tổ.",
+        "steps": {
+          "step_01_lost_second_classic": {
+            "title": "Bí ẩn bộ kinh thất truyền của Sơ Tổ",
+            "desc": "Nghe Tảo Địa Tăng tiết lộ chân tích Tẩy Tủy Kinh lưu lại trên vách đá diện bích chín năm."
+          },
+          "step_02_abbot_seal": {
+            "title": "Thỉnh thủ lệnh cấm địa Đạt Ma Động",
+            "desc": "Xin phép Phương Trượng Huyền Từ mở lối vào khu tĩnh tu Đạt Ma Động hậu sơn."
+          },
+          "step_03_inspect_wall_shadow": {
+            "title": "Chiêm bái thạch ảnh chín năm Đạt Ma Động",
+            "desc": "Tương tác với Vách Đá Đạt Ma Động phát hiện chín đường vân Phạn tự ẩn dưới sương rêu."
+          }
+        }
+      },
+      "sq_tl_19b": {
+        "name": "Đạt Ma Diện Bích (II) - Lập Tuyết Đoạn Chấp",
+        "summary": "Chế lễ vật tịnh thạch, dẹp yên tà đồ quấy nhiễu đỉnh Thiếu Thất và chặt đứt Tam Chấp của võ giả trước vách đá Đạt Ma Động.",
+        "choices": {
+          "retryAttachment": "Bóng đá trên vách Đạt Ma Động tĩnh lặng như nhắc ngươi vẫn còn vướng chấp niệm, hãy tĩnh tâm quán chiếu lại.",
+          "obsessVictory": "Lấy tuyệt kỹ Tẩy Tủy áp chế mọi địch thủ, cầu bất bại nơi giang hồ",
+          "severVictory": "Thắng bại là bọt nước, cốt tủy thanh tịnh thì vạn chiêu tự thông",
+          "severVictoryResp": "Đường vân Phạn tự thứ nhất bừng sáng ấm áp trên vách đá lạnh.",
+          "obsessGang": "Chỉ giữ kình lực Chí Cương bá đạo để nghiền nát ngoại lực",
+          "yangMarrow": "Chí Cương dễ gãy, lấy Chí Dương ôn dưỡng Nhu tủy mới sinh sinh bất tức",
+          "yangMarrowResp": "Đường vân Phạn tự thứ hai hòa quyện Dương - Nhu lưu chuyển khắp thạch bích.",
+          "obsessRobe": "Chỉ người cạo tóc khoác cà sa Nội Viện mới xứng lĩnh ngộ chân truyền Tổ Sư",
+          "dharmaInHeart": "Phật pháp tại tâm chứ không kẹt ở hình tướng mái tóc hay tấm áo cà sa",
+          "dharmaInHeartResp": "Tam Chấp đoạn tuyệt! Toàn bộ chín luồng vân chữ Phạn của Tẩy Tủy Kinh hiện rõ trên vách Đạt Ma Động."
+        },
+        "steps": {
+          "step_01_craft_rubbing_offerings": {
+            "title": "Chế hương trà tịnh thạch cùng Tảo Địa Tăng",
+            "desc": "Nộp 1 Tinh Hoa Bảo Thể, 2 Thanh Tâm Trà và 4 Than Củi giúp làm lộ vân chữ Phạn cổ."
+          },
+          "step_02_clear_ridge_disturbance": {
+            "title": "Dẹp yên tà đồ quấy động đỉnh Thiếu Thất",
+            "desc": "Đánh bại 2 toán tinh anh tà phái làm nhiễu loạn linh khí quanh hậu sơn."
+          },
+          "step_03_sever_attachment_victory": {
+            "title": "Đoạn Tam Chấp (I) - Chấp Thắng Bại",
+            "desc": "Đối diện vách đá Đạt Ma Động trả lời tầng vấn tâm thứ nhất buông bỏ hơn thua."
+          },
+          "step_04_sever_attachment_rigidity": {
+            "title": "Đoạn Tam Chấp (II) - Chấp Cương Nhu",
+            "desc": "Trả lời tầng vấn tâm thứ hai thấu hiểu đạo lý lấy Chí Dương ôn dưỡng Nhu tủy."
+          },
+          "step_05_sever_attachment_form": {
+            "title": "Đoạn Tam Chấp (III) - Chấp Môn Hộ Hình Tướng",
+            "desc": "Trả lời tầng vấn tâm thứ ba chứng ngộ Phật pháp tại tâm không phân biệt tóc hay áo cà sa."
+          }
+        }
+      },
+      "sq_tl_19c": {
+        "name": "Đạt Ma Diện Bích (III) - Tam Quan Rửa Tủy",
+        "summary": "Phục dụng Thông Mạch Đan hộ tâm rồi tiếp nhận kình lực liên hoàn của Tam Lão Huyền Khổ, Huyền Tịch và Huyền Từ ép sạch trọc khí hậu thiên.",
+        "steps": {
+          "step_01_meridian_pills": {
+            "title": "Phục dụng Thông Mạch Đan hộ mạch",
+            "desc": "Nộp 3 viên Thông Mạch Đan tại Thủ Tọa Huyền Khổ trước khi bước vào Tam Quan rửa tủy."
+          },
+          "step_02_gate_huyen_kho": {
+            "title": "Tam Quan (I) - Cương kình Huyền Khổ",
+            "desc": "Tiếp nhận trận đấu 1 HP với Huyền Khổ dùng cương kình chấn động xương cốt."
+          },
+          "step_03_gate_huyen_tich": {
+            "title": "Tam Quan (II) - Chánh khí Huyền Tịch",
+            "desc": "Tiếp nhận trận đấu 1 HP với Huyền Tịch khóa chặt tạp niệm nội tức."
+          },
+          "step_04_gate_huyen_tu": {
+            "title": "Tam Quan (III) - Từ bi chưởng Phương Trượng",
+            "desc": "Tiếp nhận trận đấu 1 HP với Phương Trượng Huyền Từ dẫn Dương khí tinh thuần nhập cốt tủy."
+          },
+          "step_05_seal_pure_qi": {
+            "title": "Tĩnh tọa thu công trước Đại Hùng Bảo Điện",
+            "desc": "Lễ hương thu liễm chân khí tinh khiết tại Lư Hương Đại Hùng sau khi vượt Tam Quan."
+          }
+        }
+      },
+      "sq_tl_19d": {
+        "name": "Đạt Ma Diện Bích (IV) - Phạt Mao Tẩy Tủy",
+        "summary": "Duy trì định lực thanh tịnh tuyệt đối tiếp chiêu Tông Sư của Tảo Địa Tăng dưới trăng và bái tạ thạch ảnh Tổ Sư lĩnh hội độc bản Tẩy Tủy Kinh.",
+        "steps": {
+          "step_01_ultimate_spar_tao_dia_tang": {
+            "title": "Khảo nghiệm Tông Sư dưới trăng cùng Tảo Địa Tăng",
+            "desc": "Đấu khảo nghiệm 1 HP cùng Tảo Địa Tăng chứng thực nội tức êm như mặt hồ thu."
+          },
+          "step_02_bodhidharma_transmission": {
+            "title": "Bái tạ thạch ảnh Đạt Ma lĩnh thụ Tẩy Tủy Kinh",
+            "desc": "Trở lại Vách Đá Đạt Ma Động dập đầu bái tạ Sơ Tổ, lĩnh hội trọn bộ độc bản Tẩy Tủy Kinh."
+          }
+        }
+      }
+    },
+    "vo_dang": {
+      "sq_vd_01": {
+        "name": "Huyền Nhạc Vấn Hiệp Tâm",
+        "summary": "Thăm dò Huyền Nhạc Dịch Trạm, dẹp thảo khấu quấy nhiễu lữ khách và dâng hương bái yết Tử Tiêu Cung.",
+        "steps": {
+          "step_01_inquire_relay": {
+            "title": "Hỏi Thăm Trạm Dịch",
+            "desc": "Đối thoại cùng dịch thừa tại Huyền Nhạc Sơn Lộ để rõ tình hình đạo quán."
+          },
+          "step_02_quell_highwaymen": {
+            "title": "Dẹp Ác Bá Ngoại Sơn",
+            "desc": "Đánh lui 2 tên Thương Khách Quần Đạo đang uy hiếp khách hành hương bên sườn núi."
+          },
+          "step_03_incense_tu_tieu": {
+            "title": "Dâng Hương Tử Tiêu",
+            "desc": "Tiến lên Tử Tiêu Cung thắp hương tĩnh tâm trước Lư Hương Tam Thanh."
+          }
+        },
+        "choices": {
+          "deflectMercy": "Tá lực tá kình, điểm huyệt khuyên giải mở đường hoàn lương",
+          "deflectMercyResp": "Nhờ một chiêu nhu hòa tá lực mà đạo tặc buông binh quy thiện, hiệp khí trong tâm càng thêm thanh sảng.",
+          "righteousBlade": "Chính kiếm uy nghiêm, chấn nhiếp quần tà giữ yên sơn đạo",
+          "righteousBladeResp": "Kiếm phong sắc bén dẹp yên sơn lộ, kinh nghiệm thực chiến tăng tiến rõ rệt."
+        }
+      },
+      "sq_vd_02": {
+        "name": "Lập Thệ Võ Đang Thất Hiệp",
+        "summary": "Vấn đạo hiệp nghĩa và tỷ thí căn cơ với Nhị Hiệp Du Liên Châu, sau đó lập thệ nhập môn trước Chưởng Môn Tống Viễn Kiều.",
+        "steps": {
+          "step_01_vow_chivalry": {
+            "title": "Vấn Đạo Chân Võ Đài",
+            "desc": "Đến Chân Võ Kiếm Đài trả lời câu hỏi lập tâm của Nhị Hiệp Du Liên Châu."
+          },
+          "step_02_spar_du_lien_chau": {
+            "title": "Khảo Nghiệm Căn Cơ",
+            "desc": "Tỷ thí điểm đạo 1 HP cùng Du Liên Châu để chứng minh bộ pháp và định lực."
+          },
+          "step_03_oath_seven_heroes": {
+            "title": "Bái Yết Chưởng Môn",
+            "desc": "Trở về Tử Tiêu Điện lập thệ Thất Hiệp trước Chưởng Môn Tống Viễn Kiều."
+          }
+        },
+        "choices": {
+          "vowDomination": "Học kiếm để xưng bá võ lâm, khiến thiên hạ cúi đầu",
+          "vowDominationRetry": "Du Liên Châu nghiêm giọng: Võ Đang lấy nhu thắng cương, lấy đạo cứu đời, nào dung tâm niệm tranh bá! Hãy tĩnh tâm suy ngẫm lại.",
+          "vowChivalry": "Lấy tĩnh chế động, hành hiệp trượng nghĩa phù trợ bách tính",
+          "vowChivalryResp": "Du Liên Châu gật đầu tán thưởng: Đạo tâm ngay thẳng, xứng đáng bước vào khảo nghiệm kiếm đài.",
+          "enrollVoDang": "Dâng trà bái sư, nguyện giữ trọn hiệp nghĩa Võ Đang",
+          "enrollVoDangResp": "Tống Viễn Kiều mỉm cười trao Võ Đang Nội Đan Tâm Pháp: Từ nay ngươi chính là đệ tử Võ Đang Sơn!"
+        }
+      },
+      "sq_vd_03": {
+        "name": "Khảo Thí Tử Tiêu Đạo Sĩ",
+        "summary": "Hoàn thành mốc 300 Cống Hiến, chứng minh sở học bản phái và qua cửa khảo nghiệm của Tứ Hiệp Trương Tùng Khê.",
+        "steps": {
+          "step_01_verify_basics": {
+            "title": "Trình Sổ Hiệp Nghĩa",
+            "desc": "Báo cáo tiến độ tu tập tối thiểu 2 bộ công pháp Võ Đang với Trương Tùng Khê."
+          },
+          "step_02_spar_truong_tung_khe": {
+            "title": "Đấu Trí Tứ Hiệp",
+            "desc": "Tỷ thí điểm đạo 1 HP cùng Trương Tùng Khê để nhận ấn chứng Tử Tiêu Đạo Sĩ."
+          }
+        }
+      },
+      "sq_vd_04": {
+        "name": "Hành Hiệp Giang Hán - Chân Võ Hộ Pháp",
+        "summary": "Đạt cảnh giới Tiên Thiên và 900 Cống Hiến, phụng mệnh Du Liên Châu xuống núi trừ bạo an dân trên hai tuyến dịch lộ.",
+        "steps": {
+          "step_01_receive_sword_warrant": {
+            "title": "Nhận Chân Võ Lệnh",
+            "desc": "Đến Chân Võ Kiếm Đài nhận kiếm lệnh tuần du từ Du Liên Châu."
+          },
+          "step_02_quell_giang_nam": {
+            "title": "Trừ Ác Giang Nam Lộ",
+            "desc": "Đánh tan toán tặc tử phục kích tại quan đạo Giang Nam."
+          },
+          "step_03_quell_tay_nam": {
+            "title": "Định Loạn Tây Nam Hiểm Địa",
+            "desc": "Trấn áp đầu mục thảo khấu tại Tây Nam Hiểm Địa và định đoạt xử trí."
+          }
+        },
+        "choices": {
+          "softDeflection": "Hóa kình phế binh khí, giao nộp quan phủ xét xử công minh",
+          "softDeflectionResp": "Oán khí tiêu trừ mà kỷ cương giữ vững, Hiệp Nghĩa Tâm của ngươi càng thêm viên mãn.",
+          "zhenwuJudgment": "Chân Võ trảm tà, dứt khoát quét sạch mối họa cho thương khách",
+          "zhenwuJudgmentResp": "Ra tay dứt điểm không khoan nhượng, uy danh Chân Võ Hộ Pháp vang khắp sơn đạo."
+        }
+      },
+      "sq_vd_05": {
+        "name": "Chân Truyền Chấp Sự - Tử Tiêu Ấn Chứng",
+        "summary": "Đạt 2.000 Cống Hiến, luận đạo cùng Thái Sư Phụ, đẩy lùi cao thủ ngoại sơn và vượt qua khảo thí của Tống Viễn Kiều.",
+        "steps": {
+          "step_01_tao_discourse": {
+            "title": "Kim Đỉnh Luận Đạo",
+            "desc": "Lên Tổ Sư Điện Kim Đỉnh thỉnh giáo Trương Tam Phong khi Thái Cực Điều Hòa vững vàng."
+          },
+          "step_02_repel_outer_elites": {
+            "title": "Trấn Thủ Sườn Núi",
+            "desc": "Đánh bại 2 cao thủ Tinh Anh Tật Phong đang dò xét ngoại vi Võ Đang."
+          },
+          "step_03_spar_leader": {
+            "title": "Ấn Chứng Chưởng Môn",
+            "desc": "Tỷ thí điểm đạo 1 HP cùng Tống Viễn Kiều để tấn thăng Chân Truyền Chấp Sự."
+          }
+        }
+      },
+      "sq_vd_06": {
+        "name": "Thái Cực Vô Cực - Chương I: Vân Thủy Vọng Vân",
+        "summary": "Lắng nghe Thái Sư Phụ Trương Tam Phong giảng giải đạo lý mây trôi nước chảy tại Vọng Vân Tư Quá Nhai.",
+        "steps": {
+          "step_01_listen_patriarch": {
+            "title": "Thỉnh Giáo Thái Sư Phụ",
+            "desc": "Đến Kim Đỉnh lắng nghe Trương Tam Phong bàn về căn nguyên Vô Cực."
+          },
+          "step_02_gaze_clouds": {
+            "title": "Ngắm Mây Tư Quá Nhai",
+            "desc": "Đến Vọng Vân Tư Quá Nhai quan sát biến ảo của biển mây."
+          },
+          "step_03_offer_cloud_tea": {
+            "title": "Dâng Thanh Tâm Trà",
+            "desc": "Đem 2 chén Thanh Tâm Trà kính dâng Trương Tam Phong đàm đạo."
+          }
+        }
+      },
+      "sq_vd_07": {
+        "name": "Thái Cực Vô Cực - Chương II: Dĩ Tĩnh Chế Động",
+        "summary": "Điều tức kinh mạch, hóa giải ám khí quấy nhiễu và giữ vững trạng thái Thái Cực Điều Hòa trước Trương Tam Phong.",
+        "steps": {
+          "step_01_meridian_pills": {
+            "title": "Chuẩn Bị Thông Mạch Đan",
+            "desc": "Giao 2 viên Thông Mạch Đan cho Trương Tam Phong để hộ mạch dẫn khí."
+          },
+          "step_02_deflect_dart_raiders": {
+            "title": "Hóa Giải Ám Khí Thủ",
+            "desc": "Đánh lui 2 tên Ám Khí Thủ Giang Hồ ẩn nấp bên triền núi."
+          },
+          "step_03_prove_taiji_harmony": {
+            "title": "Chứng Ngộ Điều Hòa",
+            "desc": "Đạt biên độ Thái Cực Điều Hòa từ 25 trở lên trong trạng thái Đạo Tâm thanh tịnh rồi bẩm báo Thái Sư Phụ."
+          }
+        }
+      },
+      "sq_vd_08": {
+        "name": "Thái Cực Vô Cực - Chương III: Vô Chiêu Thắng Hữu Chiêu",
+        "summary": "Qua trận tỷ thí vô chiêu cùng Trương Tam Phong để lĩnh thụ danh hiệu Thái Cực Tông Sư.",
+        "steps": {
+          "step_01_formless_taiji_spar": {
+            "title": "Tỷ Thí Vô Chiêu",
+            "desc": "Tỷ thí điểm đạo 1 HP cùng Thái Sư Phụ Trương Tam Phong tại Kim Đỉnh."
+          },
+          "step_02_receive_taiji_seal": {
+            "title": "Thụ Nhận Đạo Ấn",
+            "desc": "Trò chuyện cùng Trương Tam Phong để khắc ghi chân ý Thái Cực Vô Cực."
+          }
+        }
+      },
+      "sq_vd_09": {
+        "name": "Ủy Thác Ngày: Thái Dược Đan Phòng",
+        "summary": "Thu thập dược thảo sạch tiếp tế cho Dược Lư Đan Phòng Võ Đang.",
+        "steps": {
+          "step_01_deliver_mountain_herbs": {
+            "title": "Giao Nộp Cam Thảo",
+            "desc": "Đem 4 phần Cam Thảo giao cho Tứ Hiệp Trương Tùng Khê."
+          }
+        }
+      },
+      "sq_vd_10": {
+        "name": "Ủy Thác Ngày: Vọng Vân Trà Đạo",
+        "summary": "Dâng trà thanh lọc tâm thần cho chư vị đạo trưởng tại Tử Tiêu Cung.",
+        "steps": {
+          "step_01_deliver_vong_van_tea": {
+            "title": "Dâng Thanh Tâm Trà",
+            "desc": "Đem 2 phần Thanh Tâm Trà giao cho Chưởng Môn Tống Viễn Kiều."
+          }
+        }
+      },
+      "sq_vd_11": {
+        "name": "Ủy Thác Ngày: Chân Võ Chú Kiếm",
+        "summary": "Tiếp tế thép rèn kiếm thượng hạng cho Chân Võ Kiếm Đài.",
+        "steps": {
+          "step_01_deliver_sword_iron": {
+            "title": "Giao Tinh Luyện Thiết",
+            "desc": "Đem 2 thỏi Tinh Luyện Thiết giao cho Nhị Hiệp Du Liên Châu."
+          }
+        }
+      },
+      "sq_vd_12": {
+        "name": "Ủy Thác Tuần: Tuần Sơn Hộ Quán",
+        "summary": "Quét sạch ác bá rình rập quanh núi Võ Đang và phối hợp bảo hộ Huyền Nhạc Dịch Trạm.",
+        "steps": {
+          "step_01_sweep_highwaymen": {
+            "title": "Quét Ác Bá Sườn Núi",
+            "desc": "Đánh lui 2 tên Thương Khách Quần Đạo quanh ngoại vi Võ Đang."
+          },
+          "step_02_patrol_relay": {
+            "title": "Phối Hợp Dịch Trạm",
+            "desc": "Xuống Huyền Nhạc Sơn Lộ hội ý phương án hộ sơn cùng Trạm Dịch."
+          }
+        },
+        "choices": {
+          "aidMerchants": "Hộ tống và cấp thuốc cho đoàn lữ khách qua đèo",
+          "aidMerchantsResp": "Lữ khách cảm kích ân đức Võ Đang, Hiệp Nghĩa Tâm và Tâm Đắc đều thăng tiến.",
+          "fortifyTerrace": "Gia cố kho binh giới và tuần phòng Chân Võ Kiếm Đài",
+          "fortifyTerraceResp": "Đạo quán trao thưởng Bạc và Đoán Bảo Thạch để ghi nhận công lao hộ vệ."
+        }
+      },
+      "sq_vd_13": {
+        "name": "Tĩnh Tọa Tư Quá Nhai",
+        "summary": "Thành tâm dâng hương và tĩnh tọa trước vách núi Vọng Vân để gột rửa Sát Khí, hàn gắn Đạo Tâm rạn nứt.",
+        "steps": {
+          "step_01_repent_incense": {
+            "title": "Dâng Hương Tam Thanh",
+            "desc": "Thắp hương sám hối trước Tử Tiêu Lư Hương."
+          },
+          "step_02_contemplate_cliff": {
+            "title": "Tĩnh Tọa Vách Mây",
+            "desc": "Đến Vọng Vân Tư Quá Nhai phản tỉnh lỗi lầm, buông bỏ lệ khí."
+          },
+          "step_03_offer_pure_tea": {
+            "title": "Trình Trà Minh Tâm",
+            "desc": "Dâng 1 phần Thanh Tâm Trà lên Chưởng Môn Tống Viễn Kiều để phục hồi Đạo Tâm."
+          }
+        }
+      },
+      "sq_vd_14": {
+        "name": "Chân Võ Thất Tiệt Xuất Sư Lễ",
+        "summary": "Xin phép Chưởng Môn và vượt qua Chân Võ Thất Tiệt Trận để xuất sư hợp pháp mà vẫn giữ trọn võ học đã lĩnh hội.",
+        "steps": {
+          "step_01_request_exit_rite": {
+            "title": "Bẩm Báo Xuất Sư",
+            "desc": "Thưa chuyện hạ sơn hành hiệp với Chưởng Môn Tống Viễn Kiều."
+          },
+          "step_02_clear_seven_star_array": {
+            "title": "Phá Chân Võ Thất Tiệt Trận",
+            "desc": "Vượt qua khảo nghiệm Chân Võ Thất Tiệt Trận tại Chân Võ Kiếm Đài."
+          }
+        }
+      },
+      "sq_vd_15": {
+        "name": "Đạp Vân Thừa Phong - Thê Vân Tung",
+        "summary": "Quan sát thế mây nâng cánh hạc tại Tư Quá Nhai và vượt khảo nghiệm thân pháp để lĩnh thụ Thê Vân Tung.",
+        "steps": {
+          "step_01_cloud_ladder_parable": {
+            "title": "Quan Vân Ngộ Bộ",
+            "desc": "Đến Vọng Vân Tư Quá Nhai quan sát thế gió luồn vách đá."
+          },
+          "step_02_gather_light_silk": {
+            "title": "Chuẩn Bị Đai Lụa Nhẹ",
+            "desc": "Đem 2 cuộn Tơ Tằm giao cho Trương Tùng Khê bện đai luyện khinh công."
+          },
+          "step_03_agility_spar": {
+            "title": "Khảo Nghiệm Thân Pháp",
+            "desc": "Tỷ thí điểm đạo 1 HP cùng Du Liên Châu để lĩnh thụ Thê Vân Tung."
+          }
+        }
+      },
+      "sq_vd_16": {
+        "name": "Thuần Dương Sơ Khởi - Võ Đang Cửu Dương Công",
+        "summary": "Đoạt lại họa đồ đạo dẫn bị đánh cắp và khai thông kinh mạch trước Tử Tiêu Lư Hương để học Võ Đang Cửu Dương Công.",
+        "steps": {
+          "step_01_missing_yang_chart": {
+            "title": "Truy Vết Họa Đồ",
+            "desc": "Nhận tin mật về tàn bản Cửu Dương từ Nhị Hiệp Du Liên Châu."
+          },
+          "step_02_reclaim_chart_raiders": {
+            "title": "Truy Quét Ám Khí Thủ",
+            "desc": "Đánh bại 2 tên Ám Khí Thủ Giang Hồ thu hồi bao lụa."
+          },
+          "step_03_subdue_chart_leader": {
+            "title": "Hàng Phục Thủ Lĩnh",
+            "desc": "Đánh bại 1 tên Tinh Anh Tật Phong cầm giữ họa đồ chính."
+          },
+          "step_04_kindle_pure_yang": {
+            "title": "Đạo Dẫn Cửu Dương",
+            "desc": "Dùng 2 viên Thông Mạch Đan và vận tức trước Tử Tiêu Lư Hương để khai mở Võ Đang Cửu Dương Công."
+          }
+        }
+      },
+      "sq_vd_17": {
+        "name": "Võ Đang Tam Tuyệt Trấn Phái",
+        "summary": "Khi đạt Bậc 3 và thông thạo binh khí trên 60, được Trương Tam Phong đích thân truyền thụ một trong tam đại tuyệt kỹ Trấn Phái.",
+        "steps": {
+          "step_01_choose_supreme_art": {
+            "title": "Chọn Đạo Trấn Phái",
+            "desc": "Trình bày con đường binh khí tâm đắc nhất trước Thái Sư Phụ Trương Tam Phong."
+          },
+          "step_02_forge_ritual_tribute": {
+            "title": "Lễ Vật Chú Khí",
+            "desc": "Giao 4 Tinh Luyện Thiết và 2 Đoán Bảo Thạch cho Du Liên Châu tế luyện pháp khí."
+          },
+          "step_03_spar_du_lien_chau": {
+            "title": "Đối Chiêu Kiếm Đài",
+            "desc": "Tỷ thí điểm đạo 1 HP cùng Du Liên Châu."
+          },
+          "step_04_spar_truong_tam_phong": {
+            "title": "Ấn Chứng Thái Sư Phụ",
+            "desc": "Tỷ thí điểm đạo 1 HP cùng Trương Tam Phong để hoàn thành truyền công."
+          }
+        },
+        "choices": {
+          "tranKiem": "Xin cầu truyền Thái Cực Kiếm Pháp (Yêu cầu Kiếm >= 60 & Chân Võ Thất Tiệt Kiếm)",
+          "tranKiemResp": "Trương Tam Phong trao kiếm quyết vẽ vòng tròn vô tận: Kiếm ý liên miên không dứt, tá lực phản chế vạn quân!",
+          "tranQuyen": "Xin cầu truyền Thái Cực Quyền (Yêu cầu Quyền >= 60 & Bát Quái Du Thân Chưởng)",
+          "tranQuyenResp": "Trương Tam Phong chầm chậm xoay chưởng: Dĩ nhu khắc cương, bốn lạng bạt ngàn cân!",
+          "tranThuPhap": "Xin cầu truyền Ỷ Thiên Đồ Long Công (Yêu cầu Ám Khí Bút Pháp >= 60 & Ngân Câu Thiết Hoạch)",
+          "tranThuPhapResp": "Trương Tam Phong phóng bút vạch không trung: Hai mươi tư nét bút ẩn chứa cả thiên địa càn khôn!"
+        }
+      },
+      "sq_vd_18a": {
+        "name": "Kim Đỉnh Truyền Chân - Thượng: Thái Cực Thần Công",
+        "summary": "Hộ vệ Kim Đỉnh trong đêm sương và đàm đạo cùng Thái Sư Phụ để lĩnh ngộ Thái Cực Thần Công.",
+        "steps": {
+          "step_01_leader_summons": {
+            "title": "Mật Lệnh Tử Tiêu",
+            "desc": "Gặp Chưởng Môn Tống Viễn Kiều nhận nhiệm vụ hộ pháp Kim Đỉnh."
+          },
+          "step_02_repel_night_prowlers": {
+            "title": "Đẩy Lùi Kẻ Dòm Ngó",
+            "desc": "Đánh lui 2 cao thủ Tinh Anh Tật Phong xâm nhập ban đêm."
+          },
+          "step_03_offer_summit_tea": {
+            "title": "Dâng Trà Đàm Đạo",
+            "desc": "Dâng 3 chén Thanh Tâm Trà lên Trương Tam Phong để thọ nhận Thái Cực Thần Công."
+          }
+        }
+      },
+      "sq_vd_18b": {
+        "name": "Kim Đỉnh Truyền Chân - Hạ: Thuần Dương Vô Cực",
+        "summary": "Giải khai huyền cơ Chân Dương bất tuyệt và qua khảo nghiệm Chưởng Môn để lĩnh thụ Thuần Dương Vô Cực Công.",
+        "steps": {
+          "step_01_pure_yang_riddle": {
+            "title": "Vấn Đáp Chân Dương",
+            "desc": "Trả lời khảo vấn của Trương Tam Phong về đạo dưỡng khí Thuần Dương."
+          },
+          "step_02_leader_verification_spar": {
+            "title": "Khảo Chứng Thuần Dương",
+            "desc": "Tỷ thí điểm đạo 1 HP cùng Tống Viễn Kiều để nhận Thuần Dương Vô Cực Công."
+          }
+        },
+        "choices": {
+          "scorchMeridian": "Thúc ép hỏa khí bạo liệt thiêu đốt kinh mạch cầu uy lực tức thời",
+          "scorchMeridianRetry": "Trương Tam Phong lắc đầu: Hỏa khí quá cương ắt tự thiêu bản thân! Thuần Dương chân chính ấm áp miên trường như nắng sớm.",
+          "gentleYang": "Nuôi dưỡng chân dương ôn hòa bất tuyệt, âm dương tương tế sinh sinh bất tức",
+          "gentleYangResp": "Trương Tam Phong mỉm cười vuốt râu: Ngộ tính thông suốt, đã chạm tới ngưỡng cửa Vô Cực!"
+        }
+      },
+      "sq_vd_19a": {
+        "name": "Thái Cực Thạch Bích - Chương I: Thạch Bích Vô Tự",
+        "summary": "Khi hảo cảm Trương Tam Phong đạt 60 và bước vào Phẩm 3 Tiên Thiên, bí mật về bức vách đá vô tự sau Tổ Sư Điện dần hé lộ.",
+        "steps": {
+          "step_01_wordless_cliff_secret": {
+            "title": "Cơ Duyên Hậu Điện",
+            "desc": "Trò chuyện cùng Trương Tam Phong về vết kiếm khí tự nhiên trên vách đá Kim Đỉnh."
+          },
+          "step_02_patriarch_seal": {
+            "title": "Thỉnh Ấn Chưởng Môn",
+            "desc": "Gặp Tống Viễn Kiều nhận phù ấn mở lối vào khu vực Thái Cực Thạch Bích."
+          },
+          "step_03_inspect_taiji_cliff": {
+            "title": "Chiêm Bái Thạch Bích",
+            "desc": "Đến Thái Cực Thạch Bích phía đông Tổ Sư Điện cảm nhận vân đá tiên thiên."
+          }
+        }
+      },
+      "sq_vd_19b": {
+        "name": "Thái Cực Thạch Bích - Chương II: Tam Vấn Thái Cực",
+        "summary": "Dâng lễ tịnh đàn, quét sạch ngoại địch và vượt qua ba tầng vấn đạo Hư Thực, Cương Nhu, Vô Chiêu trước vách đá.",
+        "steps": {
+          "step_01_prepare_incense_tribute": {
+            "title": "Lễ Vật Tịnh Đàn",
+            "desc": "Nộp 1 Tinh Hoa Bảo Thể và 2 Thanh Tâm Trà cho Trương Tam Phong."
+          },
+          "step_02_clear_summit_intruders": {
+            "title": "Tịnh Hóa Triền Núi",
+            "desc": "Đánh lui 2 Tinh Anh Tật Phong quấy nhiễu quanh chân Kim Đỉnh."
+          },
+          "step_03_riddle_void_solid": {
+            "title": "Nhất Vấn: Hư Và Thực",
+            "desc": "Chiêm nghiệm vân đá thứ nhất trên Thái Cực Thạch Bích."
+          },
+          "step_04_riddle_soft_hard": {
+            "title": "Nhị Vấn: Nhu Và Dương",
+            "desc": "Chiêm nghiệm vân đá thứ hai trên Thái Cực Thạch Bích."
+          },
+          "step_05_riddle_formless": {
+            "title": "Tam Vấn: Chiêu Và Ý",
+            "desc": "Chiêm nghiệm vân đá thứ ba trên Thái Cực Thạch Bích."
+          }
+        },
+        "choices": {
+          "retryCliff": "Vân đá lặng thinh chưa ứng hợp, hãy tĩnh tâm chiêm nghiệm lại từ bản nguyên Thái Cực.",
+          "clingSolid": "Chỉ tin vào thực lực cứng rắn, xem hư chiêu là giả dối vô dụng",
+          "voidSolid": "Trong hư có thực, trong thực hàm hư, tùy cơ chuyển hóa không chỗ cố định",
+          "voidSolidResp": "Luồng thanh khí đầu tiên từ vách đá rót vào đan điền, kinh mạch nhẹ bẫng như mây!",
+          "rejectYang": "Đã tu nhu kính thì phải đoạn tuyệt hoàn toàn dương khí",
+          "softYang": "Chí nhu ôm trọn thuần dương, như nước suối ấm nuôi dưỡng vạn vật",
+          "softYangResp": "Hai luồng Nhu và Dương quấn quýt thành hình Lưỡng Nghi sáng rực nơi tâm khảm!",
+          "memorizeForms": "Khắc thuộc từng chiêu từng thức cố định không sai một tấc",
+          "forgetForms": "Quên hết hình tướng chiêu thức, chỉ giữ thần ý tiên thiên tự nhiên ứng biến",
+          "forgetFormsResp": "Ba tầng thạch bích đồng thanh ngân vang! Toàn bộ huyền cơ Tiên Thiên Thái Cực đã hiện rõ."
+        }
+      },
+      "sq_vd_19c": {
+        "name": "Thái Cực Thạch Bích - Chương III: Tam Hiệp Chứng Đạo",
+        "summary": "Hộ mạch bằng linh đan, lần lượt ấn chứng võ đạo qua ba cửa Tứ Hiệp, Nhị Hiệp, Đại Hiệp rồi định thần tại Tử Tiêu.",
+        "steps": {
+          "step_01_meridian_pills": {
+            "title": "Hộ Mạch Linh Đan",
+            "desc": "Giao 3 viên Thông Mạch Đan cho Trương Tùng Khê trước kỳ khảo chứng."
+          },
+          "step_02_gate_truong_tung_khe": {
+            "title": "Đệ Nhất Quan: Tứ Hiệp",
+            "desc": "Tỷ thí điểm đạo 1 HP cùng Trương Tùng Khê."
+          },
+          "step_03_gate_du_lien_chau": {
+            "title": "Đệ Nhị Quan: Nhị Hiệp",
+            "desc": "Tỷ thí điểm đạo 1 HP cùng Du Liên Châu."
+          },
+          "step_04_gate_truong_mon": {
+            "title": "Đệ Tam Quan: Đại Hiệp",
+            "desc": "Tỷ thí điểm đạo 1 HP cùng Chưởng Môn Tống Viễn Kiều."
+          },
+          "step_05_settle_breath_tu_tieu": {
+            "title": "Quy Nguyên Tử Tiêu",
+            "desc": "Định thần thu khí trước Tử Tiêu Lư Hương."
+          }
+        }
+      },
+      "sq_vd_19d": {
+        "name": "Thái Cực Thạch Bích - Chương IV: Vô Cực Quy Chân",
+        "summary": "Luận kiếm tối thượng cùng Thái Sư Phụ Trương Tam Phong và thọ nhận tuyệt thế độc bản Tiên Thiên Thái Cực Điển.",
+        "steps": {
+          "step_01_ultimate_spar_patriarch": {
+            "title": "Vấn Đạo Trương Chân Nhân",
+            "desc": "Tỷ thí điểm đạo 1 HP đỉnh cao cùng Thái Sư Phụ Trương Tam Phong."
+          },
+          "step_02_taiji_cliff_transmission": {
+            "title": "Thọ Nhận Chân Truyền",
+            "desc": "Lĩnh ngộ trọn vẹn Tiên Thiên Thái Cực Điển trước Thái Cực Thạch Bích."
+          }
+        }
+      }
     }
   }
 }

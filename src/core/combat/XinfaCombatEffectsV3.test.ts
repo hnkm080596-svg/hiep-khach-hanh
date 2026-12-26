@@ -244,7 +244,7 @@ describe('XinfaCombatEffectsV3 (26 Thien Phu Tam Phap, 6 Guantong Synergies, Wea
   })
 
   it('activates all 6 Guantong synergies + Yang splash + Tam Thanh Khu Ta dispel in pipeline & world effects', () => {
-    expect(GUANTONG_CATALOG_V3).toHaveLength(6)
+    expect(GUANTONG_CATALOG_V3).toHaveLength(8)
     const attacker = makeStats()
     const defender = makeStats()
 

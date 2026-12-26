@@ -25,6 +25,8 @@ export interface EnemyIncomingMods {
   readonly isInvulnerable?: boolean
   readonly manaShieldFraction?: number
   readonly manaShieldMaxMpFraction?: number
+  readonly manaShieldDamagePerMp?: number
+  readonly manaShieldMinMpFloorFraction?: number
 }
 
 export function resolveEnemyActionHitWithPorts(args: {
@@ -55,7 +57,7 @@ export function resolveEnemyActionHitWithPorts(args: {
         : 'external',
     skillId: sourceSkillId, powerMultiplier: args.powerMultiplierOverride ?? 1.0,
     incomingMultiplier: Math.max(0.01, incomingMult),
-    manaShieldFraction: inMods?.manaShieldFraction, manaShieldMaxMpFraction: inMods?.manaShieldMaxMpFraction,
+    manaShieldFraction: inMods?.manaShieldFraction, manaShieldMaxMpFraction: inMods?.manaShieldMaxMpFraction, manaShieldDamagePerMp: inMods?.manaShieldDamagePerMp, manaShieldMinMpFloorFraction: inMods?.manaShieldMinMpFloorFraction,
     perfectParryActive: false, hitGroupId: `hg_enemy_${enemy.id}_${ports.nextSeq()}`,
     minTargetHp: resolveIncomingPlayerFloorHp(ports.timedStatuses, player.id, false, enemy),
     rolls: { hit01: rFn(), block01: rFn(), crit01: rFn(), critTier01: rFn(), multiHit01: rFn() },

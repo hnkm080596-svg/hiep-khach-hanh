@@ -35,17 +35,23 @@ import { syncRecurringSchedule } from '../quest/RecurringSchedule'
 import { claimServerWideEncounter, evaluateServerWideEncounterSchedule } from '../quest/ServerWideEncounterScheduler'
 import {
   acceptWuxiaQuest,
+  advanceWuxiaQuestProgress,
   claimWuxiaQuest,
   createDefaultWuxiaContentSlice,
   ensureActiveRecurringQuests,
   selectWuxiaQuestBranch,
   syncSixArtsQuestProgress,
 } from '../quest/WuxiaQuestSystem'
-import type { RewardApplicationContext } from '../quest/WuxiaRewardApplier'
+import { applyWuxiaRewards, type RewardApplicationContext } from '../quest/WuxiaRewardApplier'
 import { isWithinInitialKyNgoGrace, resolveSessionWorldMode } from './SessionCoordinatorKyNgoHelper'
 import { syncEquipmentSilverToKernel } from './SessionSilverSync'
-import { applyWuxiaRewards } from '../quest/WuxiaRewardApplier'
 import type { XinfaPersistedState } from '../xinfa/XinfaContracts'
+import { DUONG_THANH_MODULE_ID } from '../duong-thanh/DuongThanhModule'
+import type { DuongThanhState } from '../duong-thanh/DuongThanhSystem'
+import { createDefaultMartialSectRegistry } from '../sect/defaultSectRegistry'
+import type { MartialSectRegistry } from '../sect/MartialSectRegistry'
+import { createInitialWeaponMasteries } from '../stats/CompactRealmCaps'
+import { UNIT_STATS_MODULE_ID, type UnitStatsLayer0State } from '../stats/UnitStatsModule'
 import { XINFA_MODULE_ID } from '../xinfa/XinfaModule'
 import { ensureM2SlicesPresent } from './SessionM2Actions'
 import { ensureSectSlicePresent } from './SessionM3Actions'
@@ -67,6 +73,7 @@ export const NHAN_DU_CHEST_REWARDS: Readonly<Record<NhanDuChestThreshold, {
 
 export type M5ActionCommand =
   | { readonly kind: 'quest_accept'; readonly questId: string }
+  | { readonly kind: 'quest_advance'; readonly questId: string; readonly delta?: number; readonly choiceId?: string }
   | { readonly kind: 'quest_select_branch'; readonly questId: string; readonly branchId: string }
   | { readonly kind: 'quest_claim'; readonly questId: string; readonly branchId?: string }
   | { readonly kind: 'nhan_du_claim_chest'; readonly threshold: NhanDuChestThreshold }
@@ -108,10 +115,17 @@ export function ensureM5SlicePresent(slices: SaveV1SlicesBundle, nowMs = 0): Wux
   return slices.wuxiaContent
 }
 
+let sharedM5SectRegistry: MartialSectRegistry | null = null
+function getM5SectRegistry(): MartialSectRegistry {
+  if (!sharedM5SectRegistry) sharedM5SectRegistry = createDefaultMartialSectRegistry()
+  return sharedM5SectRegistry
+}
+
 function buildEvalContext(
   slices: SaveV1SlicesBundle,
   nowMs: number,
   kernel?: GameKernel,
+  sectRegistry?: MartialSectRegistry,
 ): AchievementEvalContext & RewardApplicationContext {
   const { progression, equipment } = ensureM2SlicesPresent(slices)
   const sectSlice = ensureSectSlicePresent(slices)
@@ -124,17 +138,36 @@ function buildEvalContext(
   const xinfaState = kernel?.hasModule(XINFA_MODULE_ID)
     ? kernel.getDetachedSlice<XinfaPersistedState>(XINFA_MODULE_ID)
     : slices.xinfaV3
+  const unitStatsState = kernel?.hasModule(UNIT_STATS_MODULE_ID)
+    ? kernel.getDetachedSlice<UnitStatsLayer0State>(UNIT_STATS_MODULE_ID)
+    : slices.unitStatsV3
+  const duongThanh = kernel?.hasModule(DUONG_THANH_MODULE_ID)
+    ? kernel.getDetachedSlice<DuongThanhState>(DUONG_THANH_MODULE_ID)
+    : slices.duongThanh
   return {
     playerSlice: slices.player,
     worldSlice: slices.world,
+    combatSlice: slices.combat,
     progressionSlice: progression,
     equipmentSlice: equipment,
     sectSlice,
+    sectRegistry: sectRegistry ?? getM5SectRegistry(),
     natalWeaponSlice: natalWeapon,
     economySlice: professionEconomy,
     wuxiaSlice,
     sixArts,
     xinfaState,
+    ownedScrollIds: xinfaState?.ownedScrollIds,
+    weaponMasteries: unitStatsState?.layer0WeaponMasteries ?? slices.unitStatsV3?.layer0WeaponMasteries ?? createInitialWeaponMasteries(),
+    npcAffinityById: slices.duongThanh?.npcAffinityById ?? (duongThanh ? { ...duongThanh.npcAffinityById } : undefined),
+    onAdjustNpcAffinity: kernel?.hasModule(DUONG_THANH_MODULE_ID)
+      ? (npcId, delta) => {
+          const cur = (kernel.getDetachedSlice<DuongThanhState>(DUONG_THANH_MODULE_ID)?.npcAffinityById[npcId] ?? slices.duongThanh?.npcAffinityById[npcId] ?? 0)
+          const clamped = Math.max(0, Math.min(100, Math.round(cur + delta)))
+          kernel.dispatchCommand({ moduleId: DUONG_THANH_MODULE_ID, action: 'set_npc_affinity', payload: { npcId, affinity: clamped } })
+          if (slices.duongThanh) slices.duongThanh.npcAffinityById[npcId] = clamped
+        }
+      : undefined,
     onSixArtExp: hasHomesteadMod
       ? (artKey, baseExpGain) => {
           kernel!.dispatchCommand({
@@ -220,17 +253,23 @@ export function execGetM5Snapshot(
 function applyQuestClaimSideEffects(
   questId: string,
   slices: SaveV1SlicesBundle,
-  ctx: AchievementEvalContext,
+  ctx: AchievementEvalContext & RewardApplicationContext,
   nowMs: number,
   reputationBonus: number,
 ): void {
   const questDef = WUXIA_QUEST_CATALOG.find((q) => q.questId === questId)
-  if (questDef?.tier === 'recurring_daily') {
+  const sectDef = ctx.sectRegistry?.findSectQuest(questId)
+  const isDaily = questDef?.tier === 'recurring_daily' || sectDef?.repeatPolicy === 'recurring_daily'
+  if (isDaily) {
     syncRecurringSchedule(ctx.wuxiaSlice.recurringSchedule, nowMs)
     const cur = ctx.wuxiaSlice.recurringSchedule.dailyActivityPoints ?? 0
     ctx.wuxiaSlice.recurringSchedule.dailyActivityPoints = Math.min(100, cur + 25)
   }
-  const majorTier = questDef?.tier === 'sect_story' || questDef?.tier === 'random_legendary'
+  const majorTier =
+    questDef?.tier === 'sect_story' ||
+    questDef?.tier === 'random_legendary' ||
+    sectDef?.pillar === 'signature_story' ||
+    sectDef?.pillar === 'secret_manual'
   const repGain = Math.round((majorTier ? 40 : 15) * (1 + Math.max(0, reputationBonus)))
   const jh = slices.player.jianghu ?? { insight: 0, karma: 0, reputation: 0, fortune: 0 }
   slices.player.jianghu = { ...jh, reputation: jh.reputation + repGain }
@@ -277,9 +316,9 @@ function handleOnlineEncounterTrigger(
 }
 
 function handleQuestSubCmd(
-  cmd: Extract<M5ActionCommand, { readonly kind: 'quest_accept' | 'quest_select_branch' | 'quest_claim' }>,
+  cmd: Extract<M5ActionCommand, { readonly kind: 'quest_accept' | 'quest_advance' | 'quest_select_branch' | 'quest_claim' }>,
   slices: SaveV1SlicesBundle,
-  ctx: AchievementEvalContext,
+  ctx: AchievementEvalContext & RewardApplicationContext,
   nowMs: number,
   reputationBonus: number,
   kernel?: GameKernel,
@@ -293,11 +332,31 @@ function handleQuestSubCmd(
     })
     return { ok: res.ok, reason: res.reason }
   }
+  if (cmd.kind === 'quest_advance') {
+    const res = advanceWuxiaQuestProgress({
+      wuxiaSlice: ctx.wuxiaSlice,
+      questId: cmd.questId,
+      delta: cmd.delta,
+      branchId: cmd.choiceId,
+      sectRegistry: ctx.sectRegistry,
+      rewardCtx: ctx,
+    })
+    return {
+      ok: res.ok,
+      reason: res.reason,
+      details: {
+        readyToClaim: res.readyToClaim ?? false,
+        currentStepIndex: res.currentStepIndex ?? 0,
+        ...(res.retryNodeId ? { retryNodeId: res.retryNodeId } : {}),
+      },
+    }
+  }
   if (cmd.kind === 'quest_select_branch') {
     const res = selectWuxiaQuestBranch({
       wuxiaSlice: ctx.wuxiaSlice,
       questId: cmd.questId,
       branchId: cmd.branchId,
+      sectRegistry: ctx.sectRegistry,
     })
     return { ok: res.ok, reason: res.reason }
   }
@@ -310,11 +369,19 @@ function handleQuestSubCmd(
   if (res.ok) {
     applyQuestClaimSideEffects(cmd.questId, slices, ctx, nowMs, reputationBonus)
     const qDef = WUXIA_QUEST_CATALOG.find((q) => q.questId === cmd.questId)
-    if (qDef?.tier === 'sect_story' || qDef?.tier === 'recurring_daily' || qDef?.tier === 'recurring_weekly') {
+    const sectDef = ctx.sectRegistry?.findSectQuest(cmd.questId)
+    if (sectDef || qDef?.tier === 'sect_story' || qDef?.tier === 'recurring_daily' || qDef?.tier === 'recurring_weekly') {
       kernel?.emitEvent('combat:telemetry', { kind: 'sect_duty', delta: 6 })
     }
   }
-  return { ok: res.ok, reason: res.reason, details: { silverCredited: res.silverCredited ?? 0 } }
+  return {
+    ok: res.ok,
+    reason: res.reason,
+    details: {
+      silverCredited: res.silverCredited ?? 0,
+      duplicateScrollFallbackApplied: Boolean(res.duplicateScrollFallbackApplied),
+    },
+  }
 }
 
 function handleQuestOrEncounterCmd(
@@ -323,6 +390,7 @@ function handleQuestOrEncounterCmd(
     {
       readonly kind:
         | 'quest_accept'
+        | 'quest_advance'
         | 'quest_select_branch'
         | 'quest_claim'
         | 'encounter_trigger_online'
@@ -332,13 +400,18 @@ function handleQuestOrEncounterCmd(
     }
   >,
   slices: SaveV1SlicesBundle,
-  ctx: AchievementEvalContext,
+  ctx: AchievementEvalContext & RewardApplicationContext,
   nowMs: number,
   roll01: () => number,
   kernel?: GameKernel,
 ): M5ActionResult {
   const mingJiUtil = resolveKernelMingJiUtil(slices, kernel)
-  if (cmd.kind === 'quest_accept' || cmd.kind === 'quest_select_branch' || cmd.kind === 'quest_claim') {
+  if (
+    cmd.kind === 'quest_accept' ||
+    cmd.kind === 'quest_advance' ||
+    cmd.kind === 'quest_select_branch' ||
+    cmd.kind === 'quest_claim'
+  ) {
     return handleQuestSubCmd(cmd, slices, ctx, nowMs, mingJiUtil.reputationBonus ?? 0, kernel)
   }
   if (cmd.kind === 'encounter_trigger_scheduled') {
@@ -370,13 +443,8 @@ function handleQuestOrEncounterCmd(
     if (hasPersonalKyNgoOrRandomActive(ctx.wuxiaSlice, nowMs)) {
       return { ok: false, reason: 'encounter_already_active' }
     }
-    const res = claimServerWideEncounter({
-      currentZoneId: slices.world.currentZoneId,
-      rewardCtx: ctx,
-    })
-    if (res.ok) {
-      kernel?.emitEvent('combat:telemetry', { kind: 'encounter', delta: 12 })
-    }
+    const res = claimServerWideEncounter({ currentZoneId: slices.world.currentZoneId, rewardCtx: ctx })
+    if (res.ok) kernel?.emitEvent('combat:telemetry', { kind: 'encounter', delta: 12 })
     return {
       ok: res.ok,
       reason: res.reason,
@@ -384,9 +452,7 @@ function handleQuestOrEncounterCmd(
     }
   }
   const res = resolveActiveRandomEncounter({ action: cmd.action, rewardCtx: ctx })
-  if (res.ok && cmd.action === 'claim') {
-    kernel?.emitEvent('combat:telemetry', { kind: 'encounter', delta: 8 })
-  }
+  if (res.ok && cmd.action === 'claim') kernel?.emitEvent('combat:telemetry', { kind: 'encounter', delta: 8 })
   return { ok: res.ok, reason: res.reason, details: res.encounterId ? { encounterId: res.encounterId } : undefined }
 }
 
@@ -396,8 +462,6 @@ function handleAchievementOrCosmeticCmd(
     { readonly kind: 'achievement_claim' | 'title_equip' | 'gacha_pull' | 'gacha_exchange_silk' | 'outfit_equip' }
   >,
   ctx: AchievementEvalContext,
-  _nowMs: number,
-  _roll01: () => number,
 ): M5ActionResult {
   if (cmd.kind === 'achievement_claim') {
     const res = claimAchievement(cmd.achievementId, ctx)
@@ -412,7 +476,7 @@ function handleAchievementOrCosmeticCmd(
 
 function claimNhanDuDailyChest(
   cmd: Extract<M5ActionCommand, { readonly kind: 'nhan_du_claim_chest' }>,
-  ctx: AchievementEvalContext,
+  ctx: AchievementEvalContext & RewardApplicationContext,
   nowMs: number,
 ): M5ActionResult {
   const schedule = ctx.wuxiaSlice.recurringSchedule
@@ -437,8 +501,9 @@ export function execPerformM5Action(input: {
   readonly nowMs: number
   readonly roll01?: () => number
   readonly kernel?: GameKernel
+  readonly sectRegistry?: MartialSectRegistry
 }): M5ActionResult {
-  const ctx = buildEvalContext(input.slices, input.nowMs, input.kernel)
+  const ctx = buildEvalContext(input.slices, input.nowMs, input.kernel, input.sectRegistry)
   const roll01 = input.roll01 ?? Math.random
   const cmd = input.cmd
   let result: M5ActionResult
@@ -446,6 +511,7 @@ export function execPerformM5Action(input: {
     result = claimNhanDuDailyChest(cmd, ctx, input.nowMs)
   } else if (
     cmd.kind === 'quest_accept' ||
+    cmd.kind === 'quest_advance' ||
     cmd.kind === 'quest_select_branch' ||
     cmd.kind === 'quest_claim' ||
     cmd.kind === 'encounter_trigger_online' ||
@@ -455,7 +521,7 @@ export function execPerformM5Action(input: {
   ) {
     result = handleQuestOrEncounterCmd(cmd, input.slices, ctx, input.nowMs, roll01, input.kernel)
   } else {
-    result = handleAchievementOrCosmeticCmd(cmd, ctx, input.nowMs, roll01)
+    result = handleAchievementOrCosmeticCmd(cmd, ctx)
   }
   if (result.ok && input.kernel) {
     syncEquipmentSilverToKernel(input.kernel, input.slices)

@@ -295,6 +295,8 @@ export function resolveV3EnemyActionHit(input: {
   readonly incomingMultiplier: number
   readonly manaShieldFraction?: number
   readonly manaShieldMaxMpFraction?: number
+  readonly manaShieldDamagePerMp?: number
+  readonly manaShieldMinMpFloorFraction?: number
   readonly perfectParryActive?: boolean
   readonly hitGroupId: string
   readonly minTargetHp: number
@@ -385,6 +387,8 @@ export function resolveV3EnemyActionHit(input: {
     incomingDamage: scaledDmg,
     manaShieldFraction: input.manaShieldFraction ?? 0,
     ...(input.manaShieldMaxMpFraction !== undefined ? { manaShieldMaxMpFraction: input.manaShieldMaxMpFraction } : {}),
+    ...(input.manaShieldDamagePerMp !== undefined ? { manaShieldDamagePerMp: input.manaShieldDamagePerMp } : {}),
+    ...(input.manaShieldMinMpFloorFraction !== undefined ? { manaShieldMinMpFloorFraction: input.manaShieldMinMpFloorFraction } : {}),
     reason: 'damage',
     sourceId: enemy.combatEntity.id,
     minTargetHp: input.minTargetHp,

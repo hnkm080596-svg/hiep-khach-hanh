@@ -67,6 +67,8 @@ export interface LandedAbsorbInput {
   readonly incomingDamage: number
   readonly manaShieldFraction: number
   readonly manaShieldMaxMpFraction?: number
+  readonly manaShieldDamagePerMp?: number
+  readonly manaShieldMinMpFloorFraction?: number
   readonly reason: VitalsChangeReason
   readonly sourceId?: string
   readonly minTargetHp?: number
@@ -312,13 +314,22 @@ export class EntityVitalsSystem {
 
     let remainingHpDamage = afterExternal - nativeWardAbsorbed
     const manaFrac = Number.isFinite(input.manaShieldFraction) ? Math.min(0.8, Math.max(0, input.manaShieldFraction)) : 0
+    const dmgPerMp =
+      typeof input.manaShieldDamagePerMp === 'number' && Number.isFinite(input.manaShieldDamagePerMp) && input.manaShieldDamagePerMp > 0
+        ? input.manaShieldDamagePerMp
+        : 1
+    const minMpFloor =
+      typeof input.manaShieldMinMpFloorFraction === 'number' && Number.isFinite(input.manaShieldMinMpFloorFraction) && input.manaShieldMinMpFloorFraction > 0
+        ? Math.max(0, target.maxMp) * Math.min(1, input.manaShieldMinMpFloorFraction)
+        : 0
+    const usableMp = Math.max(0, target.currentMp - minMpFloor)
     const maxMpSpend =
       typeof input.manaShieldMaxMpFraction === 'number' && Number.isFinite(input.manaShieldMaxMpFraction) && input.manaShieldMaxMpFraction > 0
-        ? Math.min(Math.max(0, target.currentMp), Math.max(0, target.maxMp) * input.manaShieldMaxMpFraction)
-        : Math.max(0, target.currentMp)
-    const manaShieldAbsorbed = Math.min(remainingHpDamage * manaFrac, maxMpSpend)
+        ? Math.min(usableMp, Math.max(0, target.maxMp) * input.manaShieldMaxMpFraction)
+        : usableMp
+    const manaShieldAbsorbed = Math.min(remainingHpDamage * manaFrac, maxMpSpend * dmgPerMp)
     if (manaShieldAbsorbed > 0) {
-      target.currentMp = Math.max(0, target.currentMp - manaShieldAbsorbed)
+      target.currentMp = Math.max(minMpFloor, target.currentMp - manaShieldAbsorbed / dmgPerMp)
       remainingHpDamage -= manaShieldAbsorbed
     }
 

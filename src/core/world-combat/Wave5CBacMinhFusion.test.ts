@@ -132,11 +132,11 @@ function createFusionHarness(v3MainScrollId: string | null, xinfaAutoActivePassi
 
 describe('Wave 5C: Bac Minh Than Cong & Hidden Lang Ba x Bac Minh Fusion Synergy', () => {
   it('registers giang_ho_bac_minh_than_cong in unified 42-manual DAG (15 Hearts, 205 nodes, 34 passives), strictly Ky Ngo exclusive (0 Bi Canh / 0 RQ-LEG / 0 Merchant leaks)', () => {
-    expect(HEART_METHOD_SCROLLS_V3).toHaveLength(15)
-    expect(XINFA_SCROLL_CATALOG_V3).toHaveLength(45)
+    expect(HEART_METHOD_SCROLLS_V3).toHaveLength(17)
+    expect(XINFA_SCROLL_CATALOG_V3).toHaveLength(47)
     const totalNodes = XINFA_SCROLL_CATALOG_V3.reduce((acc, s) => acc + s.nodes.length, 0)
-    expect(totalNodes).toBe(217)
-    expect(SHARED_PASSIVES_BY_ID_V3.size).toBe(34)
+    expect(totalNodes).toBe(231)
+    expect(SHARED_PASSIVES_BY_ID_V3.size).toBe(40)
 
     const bm = XINFA_SCROLLS_BY_ID.get('giang_ho_bac_minh_than_cong')!
     expect(bm).toBeDefined()

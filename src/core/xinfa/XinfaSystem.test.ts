@@ -686,7 +686,7 @@ describe('XinfaDeck (1+3), 5-Tier Root-Capped DAG, Dual Currency, Timed Learning
   })
 
   it('auto-activates equipped scroll Heart Method Talents, revokes on Tan Cong, and migrates legacy v3 saves + archived starter scrolls', () => {
-    expect(XINFA_SCROLL_CATALOG_V3).toHaveLength(45)
+    expect(XINFA_SCROLL_CATALOG_V3).toHaveLength(47)
     expect(SHARED_PASSIVES_BY_ID_V3.size).toBeGreaterThanOrEqual(34)
 
     const state = createInitialXinfaPersistedState()
@@ -1015,10 +1015,10 @@ describe('XinfaDeck (1+3), 5-Tier Root-Capped DAG, Dual Currency, Timed Learning
   })
 
   it('authors 15 Heart Methods (0 active skills) + 27 Martial Skill Manuals (1 skill each) = 42 manuals, and 0 loose non-Xinfa skills except the 6 Origin basic skills', () => {
-    expect(XINFA_SCROLL_CATALOG_V3).toHaveLength(45)
+    expect(XINFA_SCROLL_CATALOG_V3).toHaveLength(47)
     const heartMethods = XINFA_SCROLL_CATALOG_V3.filter((s) => s.manualCategory === 'heart_method')
     const martialManuals = XINFA_SCROLL_CATALOG_V3.filter((s) => s.manualCategory === 'martial_skill')
-    expect(heartMethods).toHaveLength(15)
+    expect(heartMethods).toHaveLength(17)
     expect(martialManuals).toHaveLength(30)
     for (const hm of heartMethods) {
       expect(hm.nodes.filter((n) => n.unlocksSkillId), `${hm.scrollId} must have 0 skill nodes`).toHaveLength(0)

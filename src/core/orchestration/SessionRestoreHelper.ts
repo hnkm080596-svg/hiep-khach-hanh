@@ -1,4 +1,5 @@
 import { worldEnemyKills } from '../contracts/saveSlices'
+import { inferLegacyRankTrialClearance } from '../sect/sectLifecycleHelpers'
 // Pure initial-slice creation and Save v1 M1/M2/M3/M4 restore parsing for SessionCoordinator.
 
 import type { z } from 'zod'
@@ -438,7 +439,11 @@ function validateRestoredSectAndCrossInvariants(
     if (!mod) return `sect.sectStateById.${entryId}: unregistered sectId`
     const modRes = mod.validatePersistedState(rawState)
     if (!modRes.ok || !modRes.value) return modRes.errors[0] ?? `sect.sectStateById.${entryId}: invalid`
-    slices.sect.sectStateById[entryId] = modRes.value as Record<string, unknown>
+    const validated = modRes.value as Record<string, unknown>
+    if (slices.sect.activeSectId === entryId) {
+      inferLegacyRankTrialClearance(mod, rawState, validated, slices.sect.rankId)
+    }
+    slices.sect.sectStateById[entryId] = validated
   }
   if (!slices.progression.ownedCombatHeartMethodIds.includes(slices.combat.equippedCombatKitId)) {
     return 'combat.equippedCombatKitId not owned in progression'

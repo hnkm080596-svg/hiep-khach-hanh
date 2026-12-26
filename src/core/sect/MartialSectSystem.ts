@@ -83,6 +83,7 @@ export function enrollIntoSect(input: {
   readonly currentZoneId?: string
   readonly branch?: string
   readonly starterCombatKitId?: string
+  readonly initialStateParams?: Readonly<Record<string, unknown>>
 }): SectActionOutcome {
   const { playerSlice, progressionSlice, sectSlice, registry, sectId, nowMs } = input
   if (sectSlice.activeSectId !== null) return { ok: false, reason: 'already_in_sect' }
@@ -113,6 +114,7 @@ export function enrollIntoSect(input: {
   const state = mod.createDefaultState({
     ...(chosenBranch ? { branch: chosenBranch } : {}),
     ...(starterBox ? { starterBoxId: starterBox } : {}),
+    ...(input.initialStateParams ?? {}),
   }) as Record<string, unknown>
 
   sectSlice.activeSectId = sectId
@@ -170,7 +172,16 @@ export function promoteSectRank(sectSlice: SectSlice, registry: MartialSectRegis
   if (sectSlice.contribution < next.requiredContribution) {
     return { ok: false, reason: 'insufficient_contribution' }
   }
-  if (!meetsSectRankRealm(realmId, idx + 1)) return { ok: false, reason: 'insufficient_sect_realm' }
+  const targetRankIdx = (idx >= 0 ? idx : 0) + 1
+  if (!meetsSectRankRealm(realmId, targetRankIdx)) return { ok: false, reason: 'insufficient_sect_realm' }
+  const hasRankTrial = Boolean(
+    mod.sectQuests?.some((q) => q.pillar === 'rank_trial' && q.grantsRankClearanceIndex === targetRankIdx),
+  )
+  const state = sectSlice.sectStateById[sectId]
+  const clearedIdx = typeof state?.rankTrialClearedIndex === 'number' ? state.rankTrialClearedIndex : undefined
+  if (hasRankTrial && clearedIdx !== undefined && clearedIdx < targetRankIdx) {
+    return { ok: false, reason: 'rank_trial_required' }
+  }
   sectSlice.rankId = next.rankId
   return { ok: true, sectId, rankId: sectSlice.rankId, contribution: sectSlice.contribution }
 }
@@ -331,6 +342,10 @@ export function evaluateActiveSectCombatGauge(
   const hook = mod?.ports.combatGaugeHook?.evaluateCombatGauge
   if (!hook) return { ...SECTLESS_GAUGE_SNAPSHOT, sectId }
   const state = sectSlice.sectStateById[sectId] ?? {}
+  const passivePool =
+    activePassiveIds && activePassiveIds.length > 0
+      ? Array.from(new Set([...activePassiveIds, ...progressionSlice.equippedPassiveIds]))
+      : progressionSlice.equippedPassiveIds
   const activePassiveWeight = evaluateEquippedPassiveWeights(
     sectSlice,
     progressionSlice,
@@ -340,6 +355,7 @@ export function evaluateActiveSectCombatGauge(
   return hook(state, {
     satKhi: sectSlice.satKhi,
     activePassiveWeight,
+    activePassiveIds: passivePool,
     ...(wallNowMs !== undefined ? { wallNowMs } : {}),
   })
 }

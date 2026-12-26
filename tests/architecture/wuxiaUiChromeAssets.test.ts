@@ -253,7 +253,7 @@ describe('wuxia UI foundation disk assets', () => {
       expect(buf[25], `Expected RGBA color type (6) for tag-${tag.id}.png`).toBe(6)
     }
 
-    expect(CANONICAL_XINFA_BOOK_SCROLL_IDS.size).toBe(45)
+    expect(CANONICAL_XINFA_BOOK_SCROLL_IDS.size).toBe(47)
     if (hasBinaries) {
       const booksDir = path.join(PROJECT_ROOT, 'public/assets/ui/wuxia-ui/xinfa/books')
       const actualBookFiles = fs
@@ -275,7 +275,7 @@ describe('wuxia UI foundation disk assets', () => {
 
     // All 15 bespoke Wave 5C WC3 Heart Method flow-phase lossless WebPs exist on disk under public/assets/hd2d/auras/
     const auraSpecs = Object.values(HEART_METHOD_AURA_SPECS)
-    expect(auraSpecs).toHaveLength(15)
+    expect(auraSpecs).toHaveLength(17)
     const bmSpec = HEART_METHOD_AURA_SPECS.giang_ho_bac_minh_than_cong!
     const bmFusionRel = bmSpec.fusionAuraFlowTexPath ?? ''
     expect(bmFusionRel).toBe('assets/hd2d/auras/aura_giang_ho_bac_minh_fusion.webp')

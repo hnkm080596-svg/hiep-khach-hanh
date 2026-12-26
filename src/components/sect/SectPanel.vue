@@ -180,6 +180,7 @@ watchSystemNotification(
       :v3-contracts="v3Contracts"
       :active-sect-exit-trial="activeSectExitTrial"
       @action="(payload) => emit('action', payload)"
+      @guide-zone="(zoneId, npcId) => emit('guideZone', zoneId, npcId)"
       @start-sect-exit-trial="(formationId) => emit('startSectExitTrial', formationId)"
     />
   </section>

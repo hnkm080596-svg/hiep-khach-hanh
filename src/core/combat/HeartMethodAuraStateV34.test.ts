@@ -37,7 +37,7 @@ describe('HeartMethodAuraStateV34', () => {
   it('suppresses aura across all 15 heart_method scrolls below Dao mastery (root levels 0..4) and unlocks strictly at Dao (Lv 5)', () => {
     expect(HEART_METHOD_AURA_MIN_ROOT_LEVEL).toBe(XINFA_DAO_MASTERY_LEVEL)
     expect(HEART_METHOD_AURA_MIN_ROOT_LEVEL).toBe(5)
-    expect(HEART_METHOD_SCROLLS_V3).toHaveLength(15)
+    expect(HEART_METHOD_SCROLLS_V3).toHaveLength(17)
 
     for (const belowLv of [undefined, null, 0, 1, 2, 3, 4]) {
       expect(isHeartMethodAuraDaoUnlocked(belowLv)).toBe(false)

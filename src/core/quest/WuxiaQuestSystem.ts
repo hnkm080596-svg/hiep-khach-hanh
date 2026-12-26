@@ -1,11 +1,13 @@
-// Authoritative 5-Tier Wuxia Quest manager (Main, Unique Side w/ branching,
-// Sect Story, Profession Mastery, Daily/Weekly Recurring) with ProgressReceiptLedger.
+// Authoritative 5-Tier Wuxia Quest + Rule A13 Modular 6-Pillar Sect Quest manager
+// with ProgressReceiptLedger, multi-step tracking, conditional_state, and sect-exit cleanup.
 
 import { WUXIA_LIVE_QUEST_CATALOG, WUXIA_QUESTS_BY_ID } from '../../data/quests/wuxiaQuestCatalog'
 import { DEFAULT_STARTER_OUTFIT_ID, STARTER_OUTFIT_TOKENS, type WuxiaContentSlice } from '../contracts/wuxiaContent'
 import { getRealmTierIndex } from '../foundation/realm'
 import { createDefaultKyNgoPlayerSlice } from '../ky-ngo/KyNgoContracts'
 import { getEquippedProfessionElement } from '../profession/WuXingProfessionSystem'
+import type { MartialSectRegistry } from '../sect/MartialSectRegistry'
+import type { SectQuestDef } from '../sect/SectQuestContracts'
 import type { SixArtsProgressMap } from '../six-arts/SixArtsSystem'
 import { hasQuestReceipt, recordQuestReceipt } from './ProgressReceiptLedger'
 import { createDefaultRandomEncounterState } from './RandomEncounterDirector'
@@ -15,7 +17,41 @@ import {
   markRecurringQuestClaimed,
   syncRecurringSchedule,
 } from './RecurringSchedule'
+import {
+  advanceSectQuestStep,
+  checkSectQuestAcceptEligibility,
+  claimSectQuest,
+  getActiveSectQuestGuidance,
+  purgeActiveSectQuestsOnExit,
+} from './SectQuestEvaluator'
 import { applyWuxiaRewards, type RewardApplicationContext } from './WuxiaRewardApplier'
+
+export {
+  getActiveSectQuestGuidance,
+  purgeActiveSectQuestsOnExit,
+}
+
+export function listAvailableSectQuests(input: {
+  readonly sectRegistry: MartialSectRegistry
+  readonly nowMs: number
+  readonly rewardCtx: RewardApplicationContext
+  readonly activeSectId: string | null
+  readonly sectIdFilter?: string
+}): readonly SectQuestDef[] {
+  const candidates = input.sectRegistry.listSectQuests(input.sectIdFilter)
+  return candidates
+    .filter(
+      (def) =>
+        checkSectQuestAcceptEligibility({
+          def,
+          nowMs: input.nowMs,
+          rewardCtx: input.rewardCtx,
+          activeSectId: input.activeSectId,
+        }) === null,
+    )
+    .slice()
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+}
 
 export function createDefaultWuxiaContentSlice(nowMs = 0): WuxiaContentSlice {
   return {
@@ -139,12 +175,29 @@ export function acceptWuxiaQuest(input: {
   readonly activeSectId: string | null
 }): { readonly ok: boolean; readonly reason?: string } {
   const { questId, nowMs, rewardCtx, activeSectId } = input
+  const safeNow = Number.isFinite(nowMs) && nowMs >= 0 ? Math.trunc(nowMs) : 0
+  const sectDef = rewardCtx.sectRegistry?.findSectQuest(questId)
+  if (sectDef) {
+    const reject = checkSectQuestAcceptEligibility({ def: sectDef, nowMs: safeNow, rewardCtx, activeSectId })
+    if (reject) return { ok: false, reason: reject }
+    const firstStep = sectDef.steps[0]
+    rewardCtx.wuxiaSlice.activeQuests.push({
+      questId,
+      acceptedAtMs: safeNow,
+      currentStepIndex: 0,
+      stepChoicesByStepId: {},
+      progressCount: 0,
+      targetCount: Math.max(1, firstStep?.targetCount ?? 1),
+      readyToClaim: sectDef.steps.length === 0,
+    })
+    return { ok: true }
+  }
+
   const def = WUXIA_QUESTS_BY_ID.get(questId)
   if (!def) return { ok: false, reason: 'unknown_quest' }
   const rejectReason = checkQuestEligibility({ def, nowMs, rewardCtx, activeSectId })
   if (rejectReason) return { ok: false, reason: rejectReason }
 
-  const safeNow = Number.isFinite(nowMs) && nowMs >= 0 ? Math.trunc(nowMs) : 0
   const autoReady = Boolean(def.autoCompleteOnAccept)
   const initialSixArtProgress =
     def.requiredSixArtKey && rewardCtx.sixArts
@@ -165,8 +218,19 @@ export function selectWuxiaQuestBranch(input: {
   readonly wuxiaSlice: WuxiaContentSlice
   readonly questId: string
   readonly branchId: string
+  readonly sectRegistry?: MartialSectRegistry
 }): { readonly ok: boolean; readonly reason?: string } {
   const active = input.wuxiaSlice.activeQuests.find((q) => q.questId === input.questId)
+  const sectDef = input.sectRegistry?.findSectQuest(input.questId)
+  if (active && sectDef) {
+    const step = sectDef.steps[Math.min(sectDef.steps.length - 1, Math.max(0, active.currentStepIndex ?? 0))]
+    if (!step?.choices?.some((c) => c.choiceId === input.branchId)) {
+      return { ok: false, reason: 'invalid_quest_branch' }
+    }
+    active.selectedBranchId = input.branchId
+    active.stepChoicesByStepId = { ...(active.stepChoicesByStepId ?? {}), [step.stepId]: input.branchId }
+    return { ok: true }
+  }
   const def = WUXIA_QUESTS_BY_ID.get(input.questId)
   if (!active || !def) return { ok: false, reason: 'quest_not_active' }
   if (!def.branches?.some((b) => b.branchId === input.branchId)) {
@@ -181,7 +245,25 @@ export function advanceWuxiaQuestProgress(input: {
   readonly questId: string
   readonly delta?: number
   readonly branchId?: string
-}): { readonly ok: boolean; readonly reason?: string; readonly readyToClaim?: boolean } {
+  readonly sectRegistry?: MartialSectRegistry
+  readonly rewardCtx?: RewardApplicationContext
+}): {
+  readonly ok: boolean
+  readonly reason?: string
+  readonly readyToClaim?: boolean
+  readonly retryNodeId?: string
+  readonly currentStepIndex?: number
+} {
+  const sectDef = (input.sectRegistry ?? input.rewardCtx?.sectRegistry)?.findSectQuest(input.questId)
+  if (sectDef) {
+    return advanceSectQuestStep({
+      wuxiaSlice: input.wuxiaSlice,
+      def: sectDef,
+      delta: input.delta,
+      choiceId: input.branchId,
+      rewardCtx: input.rewardCtx,
+    })
+  }
   const active = input.wuxiaSlice.activeQuests.find((q) => q.questId === input.questId)
   const def = WUXIA_QUESTS_BY_ID.get(input.questId)
   if (!active || !def) return { ok: false, reason: 'quest_not_active' }
@@ -200,8 +282,18 @@ export function claimWuxiaQuest(input: {
   readonly branchId?: string
   readonly currentZoneId: string
   readonly rewardCtx: RewardApplicationContext
-}): { readonly ok: boolean; readonly reason?: string; readonly silverCredited?: number } {
+}): {
+  readonly ok: boolean
+  readonly reason?: string
+  readonly silverCredited?: number
+  readonly duplicateScrollFallbackApplied?: boolean
+} {
   const { questId, branchId, currentZoneId, rewardCtx } = input
+  const sectDef = rewardCtx.sectRegistry?.findSectQuest(questId)
+  if (sectDef) {
+    return claimSectQuest({ def: sectDef, branchId, rewardCtx })
+  }
+
   const { wuxiaSlice, nowMs } = rewardCtx
   const idx = wuxiaSlice.activeQuests.findIndex((q) => q.questId === questId)
   const def = WUXIA_QUESTS_BY_ID.get(questId)
@@ -241,5 +333,9 @@ export function claimWuxiaQuest(input: {
     bypassDailySilverCap: ['unique_side', 'recurring_daily', 'recurring_weekly'].includes(def.tier),
   })
   wuxiaSlice.activeQuests.splice(idx, 1)
-  return { ok: true, silverCredited: applied.silverCredited }
+  return {
+    ok: true,
+    silverCredited: applied.silverCredited,
+    duplicateScrollFallbackApplied: applied.duplicateScrollFallbackApplied,
+  }
 }

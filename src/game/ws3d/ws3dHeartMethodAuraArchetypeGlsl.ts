@@ -63,7 +63,7 @@ bool evalBespokeOuterArchetype(
 
   // #9 (T4 Vo Dang) THAI CUC THAN CONG: Marbled, Intertwining, Harmoniously Blended Black & White Qi!
   // Domain-warped Sumi-Ink Black & Snow-White silk streams curling and dissolving into one another all around the body!
-  if (arch == 9) {
+  if (arch == 9 || arch == 17) {
     vec2 swirlUv = vec2(noisePx.x * 0.102, noisePx.y * 0.076 - tStep * 1.45);
     float warpA = fbmQi(swirlUv + vec2(cos(uTime * 0.92), sin(uTime * 0.84)) * 0.82, tStep);
     float warpB = fbmQi(swirlUv * 1.38 + vec2(warpA * 2.1 - 1.0, -warpA * 1.7 + tStep * 0.55), -tStep);
@@ -82,9 +82,9 @@ bool evalBespokeOuterArchetype(
     float silkThread = smoothstep(0.58, 0.84, fineWave) * flowEnvelope;
 
     // Premultiplied Sumi-Ink Black, Silver-Mist Confluence, and Luminous Snow-White blending seamlessly:
-    vec3 sumiInkRgb = vec3(0.022, 0.025, 0.032);
-    vec3 silverMistRgb = vec3(0.46, 0.49, 0.54);
-    vec3 snowYangRgb = vec3(0.90, 0.92, 0.95);
+    vec3 sumiInkRgb = arch == 17 ? vec3(0.03, 0.14, 0.18) : vec3(0.022, 0.025, 0.032);
+    vec3 silverMistRgb = arch == 17 ? vec3(0.38, 0.78, 0.74) : vec3(0.46, 0.49, 0.54);
+    vec3 snowYangRgb = arch == 17 ? vec3(0.92, 0.99, 0.97) : vec3(0.90, 0.92, 0.95);
 
     float envStrength = clamp(max(halo01 * 0.78, flowEnvelope), 0.0, 1.0);
     float yinA = envStrength * (0.44 + 0.16 * flowEnvelope);
@@ -152,7 +152,7 @@ bool evalBespokeOuterArchetype(
 
   // #11 (T5 Thieu Lam) DICH CAN KINH: Tier-5 Supreme Shaolin Buddhist Enlightenment!
   // Sacred Concentric Phat Quang Mandorla (Inner Bodhi Halo + 12-Petal Golden Lotus Aureole) + Twin Helical Dharma Silk Ribbons!
-  if (arch == 11) {
+  if (arch == 11 || arch == 16) {
     float zenBreath = 0.5 + 0.5 * sin(uTime * 1.45);
     vec2 mandorlaCenter = vec2(0.0, mix(1.06, 0.82, uResting01));
     vec2 mRel = pm - mandorlaCenter;
@@ -187,9 +187,9 @@ bool evalBespokeOuterArchetype(
     float midBand = step(0.28, sculpted);
     float coreBand = step(0.50, sculpted);
 
-    vec3 sandalwoodAmber = vec3(0.82, 0.54, 0.14);
-    vec3 buddhaGold = vec3(0.99, 0.83, 0.36);
-    vec3 diamondIvory = vec3(1.0, 0.97, 0.82);
+    vec3 sandalwoodAmber = arch == 16 ? vec3(0.86, 0.66, 0.30) : vec3(0.82, 0.54, 0.14);
+    vec3 buddhaGold = arch == 16 ? vec3(0.96, 0.89, 0.68) : vec3(0.99, 0.83, 0.36);
+    vec3 diamondIvory = arch == 16 ? vec3(1.0, 0.99, 0.94) : vec3(1.0, 0.97, 0.82);
 
     outRgb = mix(sandalwoodAmber, buddhaGold, clamp(zenHaloGlow + lotusFill, 0.0, 1.0) * 0.75) * (halo01 * 0.46);
     outAlpha = halo01 * 0.22;

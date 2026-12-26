@@ -1054,6 +1054,226 @@
       ]
     },
     {
+      "id": "thieu_lam_tay_tuy_kinh",
+      "manualCategory": "heart_method",
+      "nameVi": "Tẩy Tủy Kinh",
+      "nameEn": "Marrow Washing Classic",
+      "sourceGame": "Wuxia v3.8 Bodhidharma Dual Classic",
+      "sectId": "sect_thieu_lam",
+      "tier": 5,
+      "primaryPianxiang": "yang",
+      "chuThienPerSec": 0.28,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "tltt_root",
+          "nameKey": "xinfa.nodes.tltt_dat_ma_root",
+          "nameVi": "Đạt Ma Diện Bích",
+          "nameEn": "Bodhidharma Wall-Gazing",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "neiLi": 6,
+            "genGu": 6,
+            "zhiJue": 4,
+            "maxHp": 145,
+            "maxMp": 80,
+            "flatHpRegenPerTick": 20,
+            "flatMpRegenPerTick": 18
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "yang": 10
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 40
+        },
+        {
+          "id": "tltt_phat_mao",
+          "nameVi": "Phạt Mao Hoán Mạch",
+          "nameEn": "Hair and Vessel Renewal",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "tltt_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 230,
+          "flatStats": {
+            "genGu": 6,
+            "maxHp": 135
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "yang": 6,
+            "rou": 4
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 115,
+          "y": 155
+        },
+        {
+          "id": "tltt_tinh_tuy",
+          "nameVi": "Linh Đài Tịnh Tủy",
+          "nameEn": "Pure Marrow Spirit",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "tltt_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 230,
+          "flatStats": {
+            "neiLi": 6,
+            "zhiJue": 5,
+            "maxMp": 80
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "yang": 8
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 155
+        },
+        {
+          "id": "tltt_hue_kha",
+          "nameVi": "Đoạn Tuyết Minh Tâm",
+          "nameEn": "Snow-Severed Clarity",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "tltt_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 230,
+          "flatStats": {
+            "jingJue": 6,
+            "tiLi": 5,
+            "maxHp": 115
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "yang": 6,
+            "rou": 4
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 405,
+          "y": 155
+        },
+        {
+          "id": "tltt_psv_phat_mao",
+          "nameVi": "Tẩy Tủy Phạt Mao",
+          "nameEn": "Marrow Cleansing Renewal",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "tltt_phat_mao"
+          ],
+          "maxLevel": 1,
+          "insightCostPerLevel": 340,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": "passive_tl_tay_tuy_phat_mao",
+          "x": 115,
+          "y": 275
+        },
+        {
+          "id": "tltt_psv_linh_tuy",
+          "nameVi": "Thiền Định Linh Tủy",
+          "nameEn": "Meditative Spirit Marrow",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "tltt_tinh_tuy"
+          ],
+          "maxLevel": 1,
+          "insightCostPerLevel": 340,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": "passive_tl_thien_dinh_linh_tuy",
+          "x": 260,
+          "y": 275
+        },
+        {
+          "id": "tltt_psv_pham_thien",
+          "nameVi": "Phạm Thiên Tạo Hóa",
+          "nameEn": "Brahma Creation Genesis",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "tltt_tinh_tuy",
+            "tltt_hue_kha"
+          ],
+          "maxLevel": 1,
+          "insightCostPerLevel": 420,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": "passive_tl_pham_thien_tao_hoa",
+          "x": 405,
+          "y": 275
+        }
+      ],
+      "skills": [],
+      "passives": [
+        {
+          "id": "passive_tl_tay_tuy_phat_mao",
+          "nameVi": "Tẩy Tủy Phạt Mao",
+          "nameEn": "Marrow Cleansing Renewal",
+          "descVi": "Mỗi nhịp 2 giây hồi 2.5% Khí Huyết tối đa và 3.5% Nội Lực tối đa, tự thanh tẩy 1 hiệu ứng bất lợi (6 giây hồi); giảm 2 điểm tổng trọng lượng Lệ Khí đang vận hành.",
+          "descEn": "Every 2s restores 2.5% Max HP & 3.5% Max MP and cleanses 1 active debuff (6s ICD); reduces effective active Baleful Qi weight by 2.",
+          "autoActivateOnEquip": true,
+          "mainOnly": false,
+          "flatStats": {},
+          "pctStats": {
+            "regenHpTurnPct": 0.025,
+            "regenMpTurnPct": 0.035
+          },
+          "pianxiang": {},
+          "specialEffectTags": [
+            "tay_tuy_phat_mao"
+          ]
+        },
+        {
+          "id": "passive_tl_thien_dinh_linh_tuy",
+          "nameVi": "Thiền Định Linh Tủy",
+          "nameEn": "Meditative Spirit Marrow",
+          "descVi": "Dùng Nội Lực hóa giải 18% sát thương nhận (1 Nội Lực triệt tiêu 2.5 sát thương, tự ngắt cứng khi dưới 25% Nội Lực tối đa) và tăng 14% sát thương hệ Dương hoặc Nhu.",
+          "descEn": "Absorbs 18% incoming damage via MP (1 MP neutralizes 2.5 damage, hard safety cutoff below 25% Max MP) and grants +14% Yang or Soft damage.",
+          "autoActivateOnEquip": true,
+          "mainOnly": false,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "specialEffectTags": [
+            "thien_dinh_linh_tuy"
+          ]
+        },
+        {
+          "id": "passive_tl_pham_thien_tao_hoa",
+          "nameVi": "Phạm Thiên Tạo Hóa",
+          "nameEn": "Brahma Creation Genesis (Main)",
+          "descVi": "Chỉ kích hoạt ở Ô Chủ: Khi Khí Huyết dưới 30% hoặc nhận đòn vượt 25% Khí Huyết tối đa, tạo khiên Nội Tủy 22% Khí Huyết tối đa (5 giây), tỏa chấn ba Dương khí 160px đẩy khựng kẻ địch và tăng 15% Hiệu Lực Hồi Phục (28 giây hồi).",
+          "descEn": "Main Slot Only: Below 30% Max HP or on a hit exceeding 25% Max HP, grants a 22% Max HP Marrow Shield (5s), emits a 160px Yang shockwave staggering foes, and boosts Healing Effectiveness by 15% (28s CD).",
+          "autoActivateOnEquip": true,
+          "mainOnly": true,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "specialEffectTags": [
+            "pham_thien_tao_hoa"
+          ]
+        }
+      ]
+    },
+    {
       "id": "vo_dang_noi_dan_tam_phap",
       "manualCategory": "heart_method",
       "nameVi": "Thiếu Dương Nội Đan",
@@ -1829,6 +2049,227 @@
             "hau_ky_vo_cuc",
             "thorns_reflect_20pct",
             "pure_chu_thien_scaling"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vo_dang_tien_thien_thai_cuc_dien",
+      "manualCategory": "heart_method",
+      "nameVi": "Tiên Thiên Thái Cực Điển",
+      "nameEn": "Innate Taiji Classic",
+      "sourceGame": "Wuxia v3.8 Wudang Summit Hidden Classic",
+      "sectId": "sect_vo_dang",
+      "tier": 5,
+      "primaryPianxiang": "rou",
+      "chuThienPerSec": 0.28,
+      "enablesExchangePianxiang": false,
+      "nodes": [
+        {
+          "id": "vdtt_root",
+          "nameVi": "Vô Cực Sinh Thái Cực",
+          "nameEn": "Limitless Begets Taiji",
+          "isRoot": true,
+          "prereqNodeIds": [],
+          "maxLevel": 5,
+          "insightCostPerLevel": 0,
+          "flatStats": {
+            "shenFa": 6,
+            "neiLi": 6,
+            "jingJue": 4,
+            "maxHp": 135,
+            "maxMp": 85,
+            "flatHpRegenPerTick": 16,
+            "flatMpRegenPerTick": 20
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "rou": 10
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 40
+        },
+        {
+          "id": "vdtt_vo_cuc",
+          "nameVi": "Thái Hư Dưỡng Khí",
+          "nameEn": "Grand Void Qi Nurturing",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "vdtt_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 230,
+          "flatStats": {
+            "neiLi": 6,
+            "zhiJue": 5,
+            "maxMp": 85
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "rou": 6,
+            "yang": 4
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 115,
+          "y": 155
+        },
+        {
+          "id": "vdtt_luong_nghi",
+          "nameVi": "Lưỡng Nghi Viên Chuyển",
+          "nameEn": "Dual-Polarity Circulation",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "vdtt_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 230,
+          "flatStats": {
+            "shenFa": 6,
+            "jingJue": 5,
+            "maxHp": 110
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "rou": 8
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 260,
+          "y": 155
+        },
+        {
+          "id": "vdtt_tu_tuong",
+          "nameVi": "Tứ Tượng Tĩnh Định",
+          "nameEn": "Four-Symbol Serenity",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "vdtt_root"
+          ],
+          "maxLevel": 5,
+          "insightCostPerLevel": 230,
+          "flatStats": {
+            "genGu": 6,
+            "tiLi": 5,
+            "maxHp": 125
+          },
+          "pctStats": {},
+          "pianxiang": {
+            "rou": 6,
+            "yang": 4
+          },
+          "unlockSkillId": null,
+          "unlockPassiveId": null,
+          "x": 405,
+          "y": 155
+        },
+        {
+          "id": "vdtt_psv_vo_cuc",
+          "nameVi": "Vô Cực Hóa Sinh",
+          "nameEn": "Limitless Genesis",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "vdtt_vo_cuc"
+          ],
+          "maxLevel": 1,
+          "insightCostPerLevel": 340,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": "passive_vd_vo_cuc_hoa_sinh",
+          "x": 115,
+          "y": 275
+        },
+        {
+          "id": "vdtt_psv_van_thuan",
+          "nameVi": "Lưỡng Nghi Vân Thuẫn",
+          "nameEn": "Dual-Polarity Cloud Ward",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "vdtt_luong_nghi"
+          ],
+          "maxLevel": 1,
+          "insightCostPerLevel": 340,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": "passive_vd_luong_nghi_van_thuan",
+          "x": 260,
+          "y": 275
+        },
+        {
+          "id": "vdtt_psv_tien_thien",
+          "nameVi": "Tiên Thiên Thái Cực Trận",
+          "nameEn": "Innate Taiji Formation",
+          "isRoot": false,
+          "prereqNodeIds": [
+            "vdtt_luong_nghi",
+            "vdtt_tu_tuong"
+          ],
+          "maxLevel": 1,
+          "insightCostPerLevel": 420,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "unlockSkillId": null,
+          "unlockPassiveId": "passive_vd_tien_thien_thai_cuc",
+          "x": 405,
+          "y": 275
+        }
+      ],
+      "skills": [],
+      "passives": [
+        {
+          "id": "passive_vd_vo_cuc_hoa_sinh",
+          "nameVi": "Vô Cực Hóa Sinh",
+          "nameEn": "Limitless Genesis",
+          "descVi": "Giảm 15% hao Nội Lực chiêu thức; mỗi nhịp 2 giây hồi 2.5% Khí Huyết tối đa, 4.0% Nội Lực tối đa và thanh tẩy 1 hiệu ứng bất lợi (6 giây hồi); tăng 2.5% Giảm Sát Thương trong Thái Cực Điều Hòa.",
+          "descEn": "-15% Skill MP cost; every 2s restores 2.5% Max HP & 4.0% Max MP and cleanses 1 debuff (6s ICD); adds +2.5% Damage Reduction to Taiji Harmony.",
+          "autoActivateOnEquip": true,
+          "mainOnly": false,
+          "flatStats": {},
+          "pctStats": {
+            "mpCostReductionRate": 0.15,
+            "regenHpTurnPct": 0.025,
+            "regenMpTurnPct": 0.04
+          },
+          "pianxiang": {},
+          "specialEffectTags": [
+            "vo_cuc_hoa_sinh"
+          ]
+        },
+        {
+          "id": "passive_vd_luong_nghi_van_thuan",
+          "nameVi": "Lưỡng Nghi Vân Thuẫn",
+          "nameEn": "Dual-Polarity Cloud Ward",
+          "descVi": "Dùng Nội Lực tá lực hóa giải 16% sát thương nhận (1 Nội Lực triệt tiêu 2.6 sát thương, tự ngắt cứng khi dưới 25% Nội Lực tối đa) và tăng 15% sát thương hệ Nhu hoặc Dương.",
+          "descEn": "Diverts 16% incoming damage via MP (1 MP neutralizes 2.6 damage, hard safety cutoff below 25% Max MP) and grants +15% Soft or Yang damage.",
+          "autoActivateOnEquip": true,
+          "mainOnly": false,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "specialEffectTags": [
+            "luong_nghi_van_thuan"
+          ]
+        },
+        {
+          "id": "passive_vd_tien_thien_thai_cuc",
+          "nameVi": "Tiên Thiên Thái Cực Trận",
+          "nameEn": "Innate Taiji Formation (Main)",
+          "descVi": "Chỉ kích hoạt ở Ô Chủ: Khi Phản Kích [Q] / Né Tránh thành công hoặc Khí Huyết dưới 35% / nhận đòn vượt 22% Khí Huyết tối đa, tạo Vân Thuẫn 20% Khí Huyết tối đa (5 giây), tỏa chấn ba Thái Cực 165px đẩy khựng địch và tăng 16% Tốc Đánh cùng 120 Điểm Bạo Kích (24 giây hồi).",
+          "descEn": "Main Slot Only: On [Q] Parry / Dodge or below 35% Max HP / hit > 22% Max HP, grants a 20% Max HP Cloud Ward (5s), emits a 165px Taiji shockwave staggering foes, and boosts Attack Speed by 16% & Crit Rating by 120 (24s CD).",
+          "autoActivateOnEquip": true,
+          "mainOnly": true,
+          "flatStats": {},
+          "pctStats": {},
+          "pianxiang": {},
+          "specialEffectTags": [
+            "tien_thien_thai_cuc"
           ]
         }
       ]

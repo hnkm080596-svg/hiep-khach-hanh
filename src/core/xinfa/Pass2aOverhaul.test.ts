@@ -135,7 +135,7 @@ describe('Pass 2A Overhaul: All 8 Wuxia v3.2 Pillars', () => {
   })
 
   it('#4/#5: stacks permanent Chu Thien/s across unequipped scrolls when Main is equipped, and blocks Chu Thien online/offline when Main is empty', () => {
-    expect(XINFA_SCROLL_CATALOG_V3).toHaveLength(45)
+    expect(XINFA_SCROLL_CATALOG_V3).toHaveLength(47)
     let wallMs = 1_700_000_000_000
     let monoMs = 0
     const session = new SessionCoordinator({

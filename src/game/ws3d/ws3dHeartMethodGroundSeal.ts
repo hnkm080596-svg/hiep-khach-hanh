@@ -25,8 +25,8 @@ const DICH_CAN_SANSKRIT_PATH = 'assets/hd2d/fx/tl_phuc_ma_18_sanskrit_ring.webp'
 export type HeartGroundSealMode = 0 | 1 | 2
 
 export function resolveHeartGroundSealMode(scrollId: string | null | undefined): HeartGroundSealMode {
-  if (scrollId === 'vo_dang_thai_cuc_than_cong') return 1
-  if (scrollId === 'thieu_lam_dich_can_kinh') return 2
+  if (scrollId === 'vo_dang_thai_cuc_than_cong' || scrollId === 'vo_dang_tien_thien_thai_cuc_dien') return 1
+  if (scrollId === 'thieu_lam_dich_can_kinh' || scrollId === 'thieu_lam_tay_tuy_kinh') return 2
   return 0
 }
 

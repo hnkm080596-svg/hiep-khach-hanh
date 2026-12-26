@@ -19,6 +19,23 @@ export function getSectBranchRanks(
   return filtered.length > 0 ? filtered : module.ranksAndDuties
 }
 
+export function inferLegacyRankTrialClearance(
+  module: MartialSectModule,
+  rawSectState: unknown,
+  validatedState: Record<string, unknown>,
+  currentRankId: string | null,
+): void {
+  if (!rawSectState || typeof rawSectState !== 'object') return
+  const rawRec = rawSectState as Record<string, unknown>
+  if (rawRec.rankTrialClearedIndex !== undefined || !('rankTrialClearedIndex' in validatedState)) return
+  if (!currentRankId) return
+  const idx = getSectBranchRanks(module, validatedState).findIndex((r) => r.rankId === currentRankId)
+  if (idx > 0) {
+    const cur = typeof validatedState.rankTrialClearedIndex === 'number' ? validatedState.rankTrialClearedIndex : 0
+    validatedState.rankTrialClearedIndex = Math.max(cur, idx)
+  }
+}
+
 export function revokeSectExclusiveAssets(input: {
   readonly playerSlice: PlayerSlice
   readonly progressionSlice: ProgressionSlice
@@ -65,11 +82,12 @@ export function revokeSectExclusiveAssets(input: {
 
 function syncRankAfterBranchDuty(
   dutyId: string,
+  res: SectModuleDutyResult,
   mod: MartialSectModule,
   state: Record<string, unknown>,
   sectSlice: SectSlice,
 ): void {
-  if (dutyId === 'convert_to_xuat_gia') {
+  if (dutyId === 'convert_to_xuat_gia' && !res.preserveRankIndex) {
     const ranks = getSectBranchRanks(mod, state)
     sectSlice.rankId = ranks[0]?.rankId ?? sectSlice.rankId
     return
@@ -123,7 +141,7 @@ export function applyModuleDutySideEffects(input: {
     const pSet = new Set(res.purgePassiveIds)
     progressionSlice.equippedPassiveIds = progressionSlice.equippedPassiveIds.filter((id) => !pSet.has(id))
   }
-  syncRankAfterBranchDuty(dutyId, mod, state, sectSlice)
+  syncRankAfterBranchDuty(dutyId, res, mod, state, sectSlice)
 }
 
 export function forfeitTatteredPageOnSectEnroll(input: {
@@ -133,7 +151,6 @@ export function forfeitTatteredPageOnSectEnroll(input: {
   readonly starterBox: string | undefined
 }): void {
   const { progressionSlice, combatSlice, registry, starterBox } = input
-  // Enrolling into a sect replaces the starter basic combat kit with the sect starter kit.
   const tatteredIdx = progressionSlice.ownedCombatHeartMethodIds.indexOf(VO_MON_BASIC_KIT_ID)
   if (tatteredIdx >= 0 && progressionSlice.ownedCombatHeartMethodIds.length > 1) {
     progressionSlice.ownedCombatHeartMethodIds.splice(tatteredIdx, 1)
@@ -152,4 +169,3 @@ export function forfeitTatteredPageOnSectEnroll(input: {
     }
   }
 }
-

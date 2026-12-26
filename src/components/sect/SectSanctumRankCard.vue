@@ -9,26 +9,39 @@ import SectIconGlyph from './SectIconGlyph.vue'
 import SectOrnateFrame from './SectOrnateFrame.vue'
 import type { SectPresentationTheme } from './sectPresentationThemes'
 
+interface SectGuideTarget {
+  readonly zoneId: string
+  readonly npcId: string
+}
+
 interface Props {
   sectId: string
   theme: SectPresentationTheme
   rankId: string | null
   contribution: number
   nextRankInfo: SectRankDuty | null
-  meetsRealm: boolean
+  meetsRealm?: boolean
   titleText: string
   rejoinCooldownDays?: number
   isLawfulExitCleared?: boolean
+  isRankTrialCleared?: boolean
+  rankTrialGuideTarget?: SectGuideTarget | null
   inCombat?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
+  meetsRealm: true,
   rejoinCooldownDays: 7,
   isLawfulExitCleared: true,
+  isRankTrialCleared: true,
+  rankTrialGuideTarget: null,
   inCombat: false,
 })
 
-const emit = defineEmits<{ (e: 'action', payload: SectPanelAction): void }>()
+const emit = defineEmits<{
+  (e: 'action', payload: SectPanelAction): void
+  (e: 'guideZone', zoneId: string, npcId?: string | null): void
+}>()
 
 const { t, te } = useI18n()
 const { showTooltip, hideTooltip } = useTooltip()
@@ -38,8 +51,13 @@ const isOrnatePlaque = computed(() => props.theme.sanctumPlaqueStyle === 'ornate
 const canPromote = computed(
   () =>
     !props.inCombat &&
-    props.meetsRealm && Boolean(props.nextRankInfo) &&
+    props.meetsRealm &&
+    props.isRankTrialCleared &&
+    Boolean(props.nextRankInfo) &&
     props.contribution >= (props.nextRankInfo?.requiredContribution ?? Number.POSITIVE_INFINITY),
+)
+const showRankTrialGuide = computed(
+  () => Boolean(props.nextRankInfo && props.rankTrialGuideTarget && !props.isRankTrialCleared),
 )
 const canLeaveLawfully = computed(() => !props.inCombat && Boolean(props.isLawfulExitCleared))
 
@@ -50,14 +68,20 @@ const contribProgressPct = computed(() => {
 })
 
 const promoteShortLabel = computed(() =>
-  te('sects.short.promoteBtn') ? t('sects.short.promoteBtn') : 'Thăng Cấp',
+  te('sects.short.promoteBtn') ? t('sects.short.promoteBtn') : t('sects.promoteBtn'),
 )
+const rankTrialGuideLabel = computed(() => t('sects.sanctum.rankTrialGuideBtn'))
 const leaveShortLabel = computed(() =>
-  te('sects.short.leaveBtn') ? t('sects.short.leaveBtn') : 'Rời Phái',
+  te('sects.short.leaveBtn') ? t('sects.short.leaveBtn') : t('sects.leaveLawfullyBtn'),
 )
 const betrayShortLabel = computed(() =>
-  te('sects.short.betrayBtn') ? t('sects.short.betrayBtn') : 'Phản Sư',
+  te('sects.short.betrayBtn') ? t('sects.short.betrayBtn') : t('sects.betrayBtn'),
 )
+
+function handleGuideRankTrial(): void {
+  if (!props.rankTrialGuideTarget || props.inCombat) return
+  emit('guideZone', props.rankTrialGuideTarget.zoneId, props.rankTrialGuideTarget.npcId)
+}
 
 function submitBetrayConfirmed(): void {
   confirmBetrayOpen.value = false
@@ -131,6 +155,17 @@ onBeforeUnmount(hideTooltip)
 
         <div class="rank-actions">
           <button
+            v-if="showRankTrialGuide"
+            type="button"
+            class="s-btn s-btn--dark-bronze is-full"
+            :disabled="inCombat"
+            :title="rankTrialGuideLabel"
+            data-testid="btn-sect-guide-rank-trial"
+            @click="handleGuideRankTrial"
+          >
+            {{ rankTrialGuideLabel }}
+          </button>
+          <button
             type="button"
             class="s-btn s-btn--gold is-full"
             :disabled="!canPromote"
@@ -199,6 +234,17 @@ onBeforeUnmount(hideTooltip)
             <div class="xuan-meter-track">
               <div class="xuan-meter-fill" :style="{ width: `${contribProgressPct}%` }" />
             </div>
+            <button
+              v-if="showRankTrialGuide"
+              type="button"
+              class="s-btn s-btn--xuan-silver is-full"
+              :disabled="inCombat"
+              :title="rankTrialGuideLabel"
+              data-testid="btn-sect-guide-rank-trial"
+              @click="handleGuideRankTrial"
+            >
+              {{ rankTrialGuideLabel }}
+            </button>
             <div class="rank-xuan-actions">
               <button
                 type="button"

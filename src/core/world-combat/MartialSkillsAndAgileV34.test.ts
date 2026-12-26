@@ -210,8 +210,8 @@ describe('Wuxia v3.4 Full 33-Skill [Auto] & [Than Phap] Suite (42 Manuals)', () 
   })
 
   it('verifies all 42 DAG manuals (15 Heart + 27 Martial) and all 33 active skill specs exist with canonical MP/slot rules', () => {
-    expect(XINFA_SCROLL_CATALOG_V3).toHaveLength(45)
-    expect(HEART_METHOD_SCROLLS_V3).toHaveLength(15)
+    expect(XINFA_SCROLL_CATALOG_V3).toHaveLength(47)
+    expect(HEART_METHOD_SCROLLS_V3).toHaveLength(17)
     expect(MARTIAL_SKILL_MANUALS_V3).toHaveLength(30)
     expect(STATIC_V3_MARTIAL_SKILLS_BY_ID.size).toBe(36)
     expect(V34_MARTIAL_SKILL_SPECS_BY_ID.size).toBe(36)

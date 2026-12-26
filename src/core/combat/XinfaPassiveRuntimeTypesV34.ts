@@ -1,9 +1,16 @@
-// Types, constants, and stateless evaluators for the Wuxia v3.4 15 Heart Method passive runtime.
+// Types, constants, and stateless evaluators for the Wuxia v3.8 16 Heart Method passive runtime.
 // Zero Vue/Pinia/Three/world-combat imports to keep unidirectional flow clean.
 
 import { SHARED_PASSIVES_BY_ID_V3 } from '../../data/xinfa/sharedPassivesV3'
 import type { SkillSlotId } from '../contracts/combat'
 import type { PianxiangId } from '../pianxiang/pianxiang'
+import {
+  evaluateTayTuyPreHitBonusPct,
+  getCombinedTayTuyTempWard,
+  reconcileTayTuyTempWard,
+  selectBestManaShieldV34,
+  type TayTuyPassiveState,
+} from './XinfaTayTuyPassiveHelperV34'
 
 const MAX_PURE_CHU_THIEN_SCALE_COUNT = 90
 export const MAX_THIEN_DINH_STACKS = 5
@@ -20,6 +27,8 @@ export interface XinfaPassiveStepOutput {
   readonly expireSoDuongWard: boolean
   readonly expireSoDuongWardAmount: number
   readonly vanDocDotTicks: readonly { readonly targetId: string; readonly stacks: number }[]
+  readonly tryCleanseSingleDebuff?: boolean
+  readonly cleansedSingleDebuff?: boolean
 }
 
 export interface XinfaPreHitEvaluation {
@@ -66,6 +75,8 @@ export interface XinfaIncomingDamageModifiers {
   readonly isInvulnerable: boolean
   readonly manaShieldFraction: number
   readonly manaShieldMaxMpFraction?: number
+  readonly manaShieldDamagePerMp?: number
+  readonly manaShieldMinMpFloorFraction?: number
   readonly immuneToPoisonHazard: boolean
   readonly immuneToSlowAndShred: boolean
   readonly immuneToColdPoisonAttackSlow: boolean
@@ -156,11 +167,13 @@ export function reconcileAbsorbedTempWards(input: {
   readonly lastObservedWard: number | null
   readonly soDuongGranted: number
   readonly bacMinh: BacMinhPassiveState
+  readonly tayTuy?: TayTuyPassiveState
 }): number {
-  const { curWard, lastObservedWard, bacMinh } = input
+  const { curWard, lastObservedWard, bacMinh, tayTuy } = input
   let soDuong = input.soDuongGranted
   if (curWard <= 0) {
     bacMinh.wardGrantedAmount = 0
+    if (tayTuy) reconcileTayTuyTempWard(tayTuy, 0, 0)
     return 0
   }
   if (lastObservedWard !== null && curWard < lastObservedWard) {
@@ -171,13 +184,18 @@ export function reconcileAbsorbedTempWards(input: {
       absorbed -= useSo
     }
     if (absorbed > 0 && bacMinh.wardGrantedAmount > 0) {
-      bacMinh.wardGrantedAmount = Math.max(0, bacMinh.wardGrantedAmount - absorbed)
+      const useBm = Math.min(bacMinh.wardGrantedAmount, absorbed)
+      bacMinh.wardGrantedAmount = Math.max(0, bacMinh.wardGrantedAmount - useBm)
+      absorbed -= useBm
     }
-    const totalTemp = soDuong + bacMinh.wardGrantedAmount
+    if (tayTuy) reconcileTayTuyTempWard(tayTuy, curWard, absorbed)
+    const tayTuyWard = getCombinedTayTuyTempWard(tayTuy)
+    const totalTemp = soDuong + bacMinh.wardGrantedAmount + tayTuyWard
     if (totalTemp > curWard) {
       const scale = curWard / totalTemp
       soDuong = Math.floor(soDuong * scale)
-      bacMinh.wardGrantedAmount = Math.max(0, curWard - soDuong)
+      bacMinh.wardGrantedAmount = Math.floor(bacMinh.wardGrantedAmount * scale)
+      if (tayTuy) reconcileTayTuyTempWard(tayTuy, Math.max(0, curWard - soDuong - bacMinh.wardGrantedAmount), 0)
     }
   }
   return soDuong
@@ -283,6 +301,7 @@ export function evaluateDynamicPreHitBonusesV34(input: {
   if (tags.has('thuan_duong_chan_khi') && (input.skillPianxiang === 'yang' || input.skillPianxiang === 'rou')) {
     extraTotalDamagePct += 0.16
   }
+  extraTotalDamagePct += evaluateTayTuyPreHitBonusPct(tags, input.skillPianxiang)
   if (tags.has('van_doc_thuc_cot') && input.targetPoisonStacks > 0) {
     extraTotalDamagePct += Math.min(0.24, input.targetPoisonStacks * 0.04)
   }
@@ -316,6 +335,7 @@ export function evaluateIncomingModifiersV34(input: {
   readonly quyTucInvulnActive: boolean
   readonly bacMinhShieldReady?: boolean
   readonly bacMinhState?: BacMinhPassiveState
+  readonly tayTuyState?: TayTuyPassiveState
 }): XinfaIncomingDamageModifiers {
   const { tags } = input
   const immuneToSlowAndShred = tags.has('debuff_immune_all') || tags.has('DEBUFF_IMMUNE')
@@ -336,19 +356,20 @@ export function evaluateIncomingModifiersV34(input: {
   if (isYinOrPoison && tags.has('thanh_phong_phat_son')) mult *= 0.82
   if (isYinOrPoison && tags.has('thuan_duong_chan_khi')) mult *= 0.80
   if (isPoison && tags.has('bach_doc_bat_xam')) mult *= 0.70
-  const thanChieuShield = tags.has('than_chieu_ho_the') && input.playerMpRatio >= 0.35 ? 0.2 : 0
-  const bacMinhShieldReady = input.bacMinhShieldReady !== false
-  const bacMinhShield = tags.has('bac_minh_bach_xuyen') && bacMinhShieldReady && input.playerMpRatio >= 0.25 ? 0.18 : 0
-  const useBacMinhShield = bacMinhShield > thanChieuShield
-  const manaShieldFraction = useBacMinhShield ? bacMinhShield : thanChieuShield
-  if (input.bacMinhState) {
-    input.bacMinhState.lastManaShieldOwner = useBacMinhShield ? 'bac_minh' : manaShieldFraction > 0 ? 'other' : null
-  }
+  const shield = selectBestManaShieldV34({
+    tags,
+    playerMpRatio: input.playerMpRatio,
+    bacMinhShieldReady: input.bacMinhShieldReady !== false,
+    tayTuyState: input.tayTuyState,
+  })
+  if (input.bacMinhState) input.bacMinhState.lastManaShieldOwner = shield.owner
   return {
     damageMultiplier: Number(Math.max(0.15, mult).toFixed(4)),
     isInvulnerable: false,
-    manaShieldFraction,
-    ...(useBacMinhShield ? { manaShieldMaxMpFraction: 0.06 } : {}),
+    manaShieldFraction: shield.manaShieldFraction,
+    ...(shield.manaShieldMaxMpFraction !== undefined ? { manaShieldMaxMpFraction: shield.manaShieldMaxMpFraction } : {}),
+    ...(shield.manaShieldDamagePerMp !== undefined ? { manaShieldDamagePerMp: shield.manaShieldDamagePerMp } : {}),
+    ...(shield.manaShieldMinMpFloorFraction !== undefined ? { manaShieldMinMpFloorFraction: shield.manaShieldMinMpFloorFraction } : {}),
     immuneToPoisonHazard: immuneToSlowAndShred,
     immuneToSlowAndShred,
     immuneToColdPoisonAttackSlow,

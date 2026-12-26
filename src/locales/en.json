@@ -65,6 +65,11 @@
       "voDangHanDam": "Wudang Coldspring Spirit Shoal",
       "daoHoaBichHai": "Azure Sea Spirit Shoal",
       "hiepKhachDongHai": "East Sea Spirit Shoal"
+    },
+    "landmarks": {
+      "thieuLamDatMaDong": "Bodhidharma Cave Cliff",
+      "voDangTuQuaNhai": "Cloud-Gazing Repentance Cliff",
+      "voDangThaiCucThachBich": "Taiji Stone Cliff (Golden Summit)"
     }
   },
   "elements": {
@@ -1786,6 +1791,18 @@
     "cb_hon_thien_bat_khuat": {
       "name": "Unyielding Huntian Ward",
       "desc": "Grants +240 Max Ward."
+    },
+    "passive_vd_vo_cuc_hoa_sinh": {
+      "name": "Limitless Genesis",
+      "desc": "-15% Skill MP cost; every 2s restores 2.5% Max HP & 4.0% Max MP, cleanses 1 debuff (6s ICD), and adds +2.5% Damage Reduction to Taiji Harmony."
+    },
+    "passive_vd_luong_nghi_van_thuan": {
+      "name": "Dual-Polarity Cloud Ward",
+      "desc": "Diverts 16% incoming damage via MP (1 MP neutralizes 2.6 damage, hard safety cutoff below 25% Max MP) and grants +15% Soft or Yang damage."
+    },
+    "passive_vd_tien_thien_thai_cuc": {
+      "name": "Innate Taiji Formation",
+      "desc": "Main Slot Only: On [Q] Parry / Dodge or below 35% Max HP / hit > 22% Max HP, grants a 20% Max HP Cloud Ward (5s), emits a 165px Taiji shockwave staggering foes, and boosts Attack Speed by 16% & Crit Rating by 120 (24s CD)."
     }
   },
   "body": {
@@ -3736,6 +3753,91 @@
             "thieuDuongTitle": "Wudang Inner Elixir",
             "thieuDuongDesc": "Soft-nature Wudang Heart Method elevating Inner Qi, Agility, and Circulation speed (requires 60 Affinity and Innate realm)."
           }
+        },
+        "thieu_lam": {
+          "huyen_tu": {
+            "title": "Abbot of Shaolin Temple",
+            "askDharma": "Ask the Abbot about Dharma and Martial Zen",
+            "requestSpar": "Request martial guidance from the Abbot (Stops at 1 HP)",
+            "dharmaText": "Shaolin martial arts exist to protect life and quell evil. The calmer and more compassionate your heart, the steadier your palms stand like Mount Song.",
+            "sparIntro": "Abbot Huyen Tu presses his palms together: Allow this old monk three exchanges to test your meditative resolve.",
+            "sparVictory": "The Abbot smiles and withdraws his palm: Pure qi without reckless fire. Well done!",
+            "sparDefeat": "The Abbot stays his hand gently: Your mind still wavers, so your stance falters. Meditate further."
+          },
+          "huyen_tich": {
+            "title": "Head of the Precept Hall",
+            "askDharma": "Inquire about Precept Hall rules and cleansing penance",
+            "requestSpar": "Request a foundation spar (Stops at 1 HP)",
+            "dharmaText": "Precepts birth stillness, and stillness births wisdom. Those burdened by Killing Intent or Ruthless Qi backlash need only repent sincerely before the altar.",
+            "sparIntro": "Huyen Tich speaks sternly: Strike, and let me see how upright your martial heart truly is!",
+            "sparVictory": "Huyen Tich nods: Measured strikes that know when to advance and when to yield. Worthy of our mountain gate.",
+            "sparDefeat": "Huyen Tich speaks calmly: Your force remains impatient. Cleanse stray thoughts and return."
+          },
+          "huyen_kho": {
+            "title": "Head of Bodhidharma Hall",
+            "askDharma": "Ask about the Three Supreme Weapon Arts and inner sinews",
+            "requestSpar": "Request a bone-tempering spar (Stops at 1 HP)",
+            "dharmaText": "Fists like Arhats, staff like Demon-Subduing thunder, blade severing karmic delusion. Master the foundation before reaching for supreme manuals.",
+            "sparIntro": "Huyen Kho steps forward with resonant force: Bodhidharma Hall wastes no idle words. Receive my strike!",
+            "sparVictory": "Huyen Kho laughs heartily: Fine bone structure! You bore my force without losing your footing!",
+            "sparDefeat": "Huyen Kho withdraws his force: Your marrow strength has not yet gathered in the dantian. Train further."
+          },
+          "kho_tue": {
+            "title": "Chief Instructor of Arhat Hall",
+            "askDharma": "Ask about drill-ground footwork and monastery duties",
+            "requestSpar": "Request a drill-ground combat spar (Stops at 1 HP)",
+            "dharmaText": "Simple vegetarian fare nourishes qi, and chopping wood is itself Zen. Only an unshakable stance lets your body skim waves like a reed.",
+            "sparIntro": "Kho Tue raises his fist: Take your stance! The drill court respects only true skill!",
+            "sparVictory": "Kho Tue claps your shoulder: Nimble footwork and decisive force! Truly a Shaolin disciple!",
+            "sparDefeat": "Kho Tue pulls back his fist: Your flank is still open. Drill on the wooden dummies and try again!"
+          },
+          "tao_dia_tang": {
+            "title": "Sweeping Elder of the Sutra Pavilion",
+            "askDharma": "Ask the Elder about dissolving Ruthless Qi and Bodhidharma Two Classics",
+            "requestSpar": "Request guidance in the Formless Realm (Stops at 1 HP)",
+            "dharmaText": "The higher a martial art climbs, the sharper its Ruthless Qi grows. Compassion must be its crucible, as Bodhidharma cleansed mortal marrow for nine years in the cave.",
+            "sparIntro": "The Sweeping Monk sets down his bamboo broom gently: This old man merely sweeps dust, yet feel free to test your palm.",
+            "sparVictory": "The Sweeping Monk nods softly: Breath calm as an autumn lake, bearing ten thousand catties without a ripple. Good indeed!",
+            "sparDefeat": "The Sweeping Monk cushions your strike with his sleeve: Your qi still rushes; forcing it further invites Martial Hindrance."
+          }
+        },
+        "vo_dang": {
+          "truong_mon": {
+            "title": "First Hero of Wudang - Sect Leader Song Yuanqiao",
+            "askTao": "Ask about Chivalric Heart and Wudang precepts",
+            "taoText": "Wudang makes no divide between monk and layperson; what matters is upright chivalry within. Helping the weak is our cultivation, and keeping free of wanton slaughter guards the Tao Heart.",
+            "requestSpar": "Request a friendly pointer spar (Non-lethal 1 HP)",
+            "sparIntro": "Song Yuanqiao bows warmly: Show me your inner cultivation so I may gauge your progress!",
+            "sparVictory": "Song Yuanqiao withdraws his palm with a smile: Steady breath, yielding yet unbreakable. Truly promising!",
+            "sparDefeat": "Song Yuanqiao steadies you: Your footwork is still hurried. Relax your shoulders and let inner force circulate naturally."
+          },
+          "truong_tam_phong": {
+            "title": "Founding Patriarch - Grandmaster Zhang Sanfeng",
+            "askTao": "Ask the Patriarch about Limitless Begetting Taiji",
+            "taoText": "Watch those clouds beyond the pavilion: gathering and parting effortlessly across ten thousand miles. Only when you forget rigid forms can innate qi revolve without flaw.",
+            "requestSpar": "Humbly request a verification spar (Non-lethal 1 HP)",
+            "sparIntro": "Zhang Sanfeng laughs heartily and waves his sleeve: Come then, strike freely and do not worry about an old Taoist robe!",
+            "sparVictory": "Zhang Sanfeng claps in delight: Marvelous! You have grasped stillness overcoming motion and four ounces deflecting a thousand pounds!",
+            "sparDefeat": "Zhang Sanfeng smiles kindly: Too much brute tension. The harder you strain, the easier your force is borrowed against you."
+          },
+          "du_lien_chau": {
+            "title": "Second Hero of Wudang - Sword Terrace Master Yu Lianzhou",
+            "askTao": "Ask about sword formations and practical combat",
+            "taoText": "Wudang swordplay appears unhurried yet conceals seven interlocking transformations. Before honing the blade, temper an unshakable mind.",
+            "requestSpar": "Request a combat verification spar (Non-lethal 1 HP)",
+            "sparIntro": "Yu Lianzhou raises a wooden sword sternly: Hold your ground on Zhenwu Terrace and show me your defense!",
+            "sparVictory": "Yu Lianzhou sheathes his blade with a nod: Grounded footwork and crisp counter-timing. Well done!",
+            "sparDefeat": "Yu Lianzhou lowers his sword: You watched the blade tip and missed the footwork pivot. Practice Cloud Ladder further."
+          },
+          "truong_tung_khe": {
+            "title": "Fourth Hero of Wudang - Chivalry Hall Master Zhang Songxi",
+            "askTao": "Ask about strategy and errantry in the jianghu",
+            "taoText": "Walking the jianghu demands discerning wisdom as much as a keen sword. Resolving strife before blades are drawn is true mastery.",
+            "requestSpar": "Request a tactical spar (Non-lethal 1 HP)",
+            "sparIntro": "Zhang Songxi flicks his whisk lightly: Stay alert - my strikes target the seam between your transitions!",
+            "sparVictory": "Zhang Songxi laughs brightly: Seamless interplay of void and solid, worthy of Purple Empyrean Palace!",
+            "sparDefeat": "Zhang Songxi steps back smiling: You telegraphed your next move before finishing the first. Keep your intent concealed."
+          }
         }
       }
     }
@@ -3947,7 +4049,8 @@
             "weeklyVanquish": "Subdue Evil",
             "weeklyMastery": "Sutra Study"
           }
-        }
+        },
+        "penanceGuideBtn": "Precept Hall Penance [F]"
       }
     },
     "errors": {
@@ -4026,7 +4129,8 @@
             "weeklyVanquish": "Ward Peak",
             "weeklyMastery": "Purple Cloud Mastery"
           }
-        }
+        },
+        "penanceGuideBtn": "Contemplate at Repentance Cliff [F]"
       }
     },
     "ngu_doc": {
@@ -4154,7 +4258,9 @@
       "kindPassive": "Sect Shared Passive",
       "activeChoiceTag": "Selected",
       "codexCostAndRank": "Costs {cost} Contribution, requires {rank}",
-      "contribShort": "Contrib"
+      "contribShort": "Contrib",
+      "rankTrialGuideBtn": "Rank Trial [F]",
+      "penanceGuideBtn": "Penance Rite [F]"
     },
     "chooseKitOnlyTitle": "Starter Martial Kit & Enrollment",
     "comingSoonBadge": "Coming Soon",
@@ -5057,6 +5163,27 @@
     },
     "title_luc_nghe_danh_gia": {
       "name": "Six Arts Grandmaster"
+    },
+    "title_thieu_lam_bo_de_vo_tuong": {
+      "name": "Formless Bodhi"
+    },
+    "title_thieu_lam_xuat_su_vien_man": {
+      "name": "Shaolin Graduated Disciple"
+    },
+    "title_thieu_lam_dat_ma_chan_truyen": {
+      "name": "Bodhidharma True Heir"
+    },
+    "title_vo_dang_thai_cuc_tong_su": {
+      "name": "Taiji Grandmaster",
+      "desc": "Mastered all three chapters of Patriarch Zhang Sanfeng Limitless Taiji lineage."
+    },
+    "title_vo_dang_xuat_su_vien_man": {
+      "name": "Zhenwu Wandering Hero",
+      "desc": "Overcame the Zhenwu Seven-Star Array to graduate honorably from Mount Wudang."
+    },
+    "title_vo_dang_tien_thien_chan_nhan": {
+      "name": "Innate Taiji True Immortal",
+      "desc": "Comprehended the Taiji Stone Cliff on Golden Summit and inherited the Innate Taiji Classic."
     }
   },
   "cosmetics": {
@@ -8066,7 +8193,11 @@
       "thieu_lam_kim_cang_dich_can": "Vajra Tendon Resonance",
       "thieu_lam_cuu_duong_dat_ma": "Nine-Yang Bodhidharma",
       "vo_dang_luong_nghi_thai_cuc": "Twin-Polar Taiji Harmony",
-      "vo_dang_chan_vo_cuu_duong": "True-Martial Nine-Yang"
+      "vo_dang_chan_vo_cuu_duong": "True-Martial Nine-Yang",
+      "thieu_lam_dat_ma_nhi_kinh": "Bodhidharma Dual Classics - Yijin Xisui",
+      "thieu_lam_cuu_duong_tay_tuy": "Lankavatara Marrow Cleansing",
+      "vo_dang_tien_thien_vo_cuc": "Innate Limitless - Way of Nature",
+      "vo_dang_thai_cuc_vien_man": "Taiji Perfection - Yin-Yang Harmony"
     },
     "passive": {
       "steady_stance": "Immovable Mountain Stance",
@@ -8133,7 +8264,10 @@
       "passive_gh_thien_nhan_lien_phong": "Thousand Blades Combo",
       "passive_gh_tat_phong_luu_anh": "Gale Afterimage",
       "passive_gh_than_chieu_ho_the": "Divine Illumination Shield",
-      "passive_gh_quy_tuc_phuc_sinh": "Turtle Breath Resurrection"
+      "passive_gh_quy_tuc_phuc_sinh": "Turtle Breath Resurrection",
+      "passive_tl_tay_tuy_phat_mao": "Marrow Cleansing Renewal",
+      "passive_tl_thien_dinh_linh_tuy": "Meditative Spirit Marrow",
+      "passive_tl_pham_thien_tao_hoa": "Brahma Creation Genesis (Main)"
     },
     "node": {
       "vm_n1": "Basic Fist Form",
@@ -8258,7 +8392,10 @@
       "passive_gh_thien_nhan_lien_phong": "+10% Attack Speed; every 3rd landed Martial Skill guarantees a 1.5x Multi-Hit (subject to Multi-Hit cooldown) and restores 2% Max Inner Qi.",
       "passive_gh_tat_phong_luu_anh": "+8% Dodge and +8% Move Speed; Dodging or casting Agile Step cuts Martial Skill Inner Qi cost by 25% for 4s.",
       "passive_gh_than_chieu_ho_the": "While Inner Qi is at least 35%, redirects 20% incoming damage to Inner Qi and boosts Vitality/Inner Qi recovery effectiveness by +15%.",
-      "passive_gh_quy_tuc_phuc_sinh": "Upon taking a lethal blow, clings to 1 Vitality and gains 1.5s invulnerability, unleashing a shockwave that knocks back nearby enemies and instantly restores 30% Max Vitality and 35% Max Inner Qi (90s cooldown)."
+      "passive_gh_quy_tuc_phuc_sinh": "Upon taking a lethal blow, clings to 1 Vitality and gains 1.5s invulnerability, unleashing a shockwave that knocks back nearby enemies and instantly restores 30% Max Vitality and 35% Max Inner Qi (90s cooldown).",
+      "passive_tl_tay_tuy_phat_mao": "Every 2s restores 2.5% Max HP & 3.5% Max MP and cleanses 1 active debuff (6s ICD); reduces effective active Baleful Qi weight by 2.",
+      "passive_tl_thien_dinh_linh_tuy": "Absorbs 18% incoming damage via MP (1 MP neutralizes 2.5 damage, hard safety cutoff below 25% Max MP) and grants +14% Yang or Soft damage.",
+      "passive_tl_pham_thien_tao_hoa": "Main Slot Only: Below 30% Max HP or on a hit exceeding 25% Max HP, grants a 22% Max HP Marrow Shield (5s), emits a 160px Yang shockwave staggering foes, and boosts Healing Effectiveness by 15% (28s CD)."
     },
     "scrolls": {
       "starter_tho_nap_thuat": "Zhou Tian Breathing Art",
@@ -8311,7 +8448,9 @@
       "giang_ho_lang_ba_vi_bo": "Rippling Wave Subtle Steps",
       "bk_vd_huyen_hu_diem_huyet": "Mystic Void Acupoint Brush",
       "bk_vd_ngan_cau_thiet_hoach": "Silver Hook Iron Stroke",
-      "bk_vd_y_thien_do_long_cong": "Heaven Sword Dragon Saber Calligraphy"
+      "bk_vd_y_thien_do_long_cong": "Heaven Sword Dragon Saber Calligraphy",
+      "thieu_lam_tay_tuy_kinh": "Marrow Washing Classic",
+      "vo_dang_tien_thien_thai_cuc_dien": "Innate Taiji Classic"
     },
     "nodes": {
       "tnt_root": "Root Breathing Meridian",
@@ -8670,7 +8809,21 @@
       "ghlbvb_root": "Rippling Wave Subtle Steps Entry",
       "ghlbvb_skill": "Rippling Wave Subtle Steps Form",
       "ghlbvb_tinh_luyen": "Rippling Wave Subtle Steps Refinement",
-      "ghlbvb_van_kinh": "Rippling Wave Subtle Steps Force Control"
+      "ghlbvb_van_kinh": "Rippling Wave Subtle Steps Force Control",
+      "tltt_dat_ma_root": "Bodhidharma Wall-Gazing",
+      "tltt_phat_mao": "Hair and Vessel Renewal",
+      "tltt_tinh_tuy": "Pure Marrow Spirit",
+      "tltt_hue_kha": "Snow-Severed Clarity",
+      "tltt_psv_phat_mao": "Marrow Cleansing Renewal",
+      "tltt_psv_linh_tuy": "Meditative Spirit Marrow",
+      "tltt_psv_pham_thien": "Brahma Creation Genesis",
+      "vdtt_root": "Limitless Begets Taiji",
+      "vdtt_vo_cuc": "Grand Void Qi Nurturing",
+      "vdtt_luong_nghi": "Dual-Polarity Circulation",
+      "vdtt_tu_tuong": "Four-Symbol Serenity",
+      "vdtt_psv_vo_cuc": "Limitless Genesis",
+      "vdtt_psv_van_thuan": "Dual-Polarity Cloud Ward",
+      "vdtt_psv_tien_thien": "Innate Taiji Formation"
     }
   },
   "loading": {
@@ -9807,6 +9960,898 @@
   "inventory": {
     "errors": {
       "stat_at_cap": "Target attribute has reached the global ceiling (300/200)."
+    }
+  },
+  "sectQuests": {
+    "thieu_lam": {
+      "sq_tl_01": {
+        "name": "Songshan Heart Inquiry",
+        "summary": "Inquire at the Songshan Relay, quell bandits harassing pilgrims, and offer incense at the Grand Hall.",
+        "choices": {
+          "persuade": "Persuade them to repent and reform (+30 Insight, records compassionate vow)",
+          "persuadeResp": "The bladesmen lower their weapons, moved by your Buddhist mercy.",
+          "subdue": "Shatter their blades as a stern warning (+40 Combat EXP)",
+          "subdueResp": "Your decisive force sends the bandits fleeing from the foot of Mount Song."
+        },
+        "steps": {
+          "step_01_inquire_relay": {
+            "title": "Inquire at Songshan Relay",
+            "desc": "Speak with the Relay Master at the mountain foot about bandit disturbances."
+          },
+          "step_02_quell_bandits": {
+            "title": "Subdue Outer Trail Bladesmen",
+            "desc": "Defeat roaming bladesmen on the outer Songshan trail and choose their fate."
+          },
+          "step_03_incense_dai_hung": {
+            "title": "Offer Incense at Grand Hall",
+            "desc": "Light incense at the Grand Hall shrine before reporting to Elder Huyen Tich."
+          }
+        }
+      },
+      "sq_tl_02": {
+        "name": "Martial Trial of the Dharma Gate",
+        "summary": "Pass the vow of compassion and 1-HP spar with Huyen Tich, then meet Abbot Huyen Tu to enter the Monastic or Lay branch.",
+        "choices": {
+          "vowHegemony": "Learn Shaolin supreme arts to dominate the Jianghu",
+          "vowHegemonyRetry": "Huyen Tich shakes his head sternly: Seeking martial arts for hegemony breeds only Ruthless Qi. Reflect again!",
+          "vowProtectLife": "Practice martial arts to protect life, quell evil, and cultivate the heart",
+          "vowProtectLifeResp": "Huyen Tich nods approvingly: An upright heart. You may proceed to the foundation spar.",
+          "joinXuatGia": "Ordain into Monastic Inner Court (Novice Monk, 100 Dharma cap, unlocks Yi Jin Jing, wine and meat precept)",
+          "joinXuatGiaResp": "Abbot Huyen Tu bestows your novice ordination and imparts the Zen Sect Compendium.",
+          "joinTucGia": "Enter Lay Disciple Outer Court (Registered Disciple, 45 Dharma cap, free diet, zero crit-damage penalty)",
+          "joinTucGiaResp": "Abbot Huyen Tu welcomes you into the Outer Court and imparts the Zen Sect Compendium."
+        },
+        "steps": {
+          "step_01_vow_compassion": {
+            "title": "Vow of Buddhist Resolve",
+            "desc": "Answer Precept Elder Huyen Tich doctrinal question on why you seek martial arts."
+          },
+          "step_02_spar_huyen_tich": {
+            "title": "Foundation Spar with Huyen Tich",
+            "desc": "Complete a 1-HP foundation spar with Elder Huyen Tich."
+          },
+          "step_03_select_branch": {
+            "title": "Choose Dharma Branch with the Abbot",
+            "desc": "Meet Abbot Huyen Tu and choose between the Monastic or Lay Disciple branch."
+          }
+        }
+      },
+      "sq_tl_03": {
+        "name": "Arhat Wooden-Dummy Trial",
+        "summary": "Verify your sect manuals at Bodhidharma Hall and clear a live spar with Instructor Kho Tue to advance to Rank 1.",
+        "steps": {
+          "step_01_verify_scrolls": {
+            "title": "Verify Manuals at Bodhidharma Hall",
+            "desc": "Present your progress in at least two Shaolin manuals to Elder Huyen Kho."
+          },
+          "step_02_spar_kho_tue": {
+            "title": "Combat Trial with Instructor Kho Tue",
+            "desc": "Pass a 1-HP live combat spar with Chief Instructor Kho Tue."
+          }
+        }
+      },
+      "sq_tl_04": {
+        "name": "Descending the Mountain to Subdue Evil",
+        "summary": "Take Huyen Tich warrant down the mountain to defeat two impostor bandit chiefs in Jiangnan and the Southwest to advance to Rank 2.",
+        "choices": {
+          "compassion": "Compassionate Redemption (+10 Dharma, +120 Insight)",
+          "compassionResp": "The wayward bandit bows in repentance, deepening your compassionate resolve.",
+          "vajraWrath": "Wrathful Vajra Judgment (+4 Dharma, +180 Combat EXP)",
+          "vajraWrathResp": "A single righteous Vajra strike cripples their wicked art and upholds Shaolin honor."
+        },
+        "steps": {
+          "step_01_receive_warrant": {
+            "title": "Receive Precept Warrant",
+            "desc": "Receive the warrant from Huyen Tich to hunt down impostor bandits."
+          },
+          "step_02_quell_giang_nam": {
+            "title": "Quell Jiangnan Road Impostor",
+            "desc": "Defeat the bandit ringleader ambushing travelers along the Jiangnan road."
+          },
+          "step_03_quell_tay_nam": {
+            "title": "Subdue Southwest Frontier Ringleader",
+            "desc": "Defeat the Southwest frontier impostor chief and choose mercy or Vajra judgment."
+          }
+        }
+      },
+      "sq_tl_05": {
+        "name": "Bodhidharma Elder Witness Trial",
+        "summary": "Converse on Zen free of Martial Hindrance, repel outer-ridge invaders, and spar Abbot Huyen Tu to ascend to Rank 3.",
+        "steps": {
+          "step_01_zen_discourse": {
+            "title": "Zen Discourse with the Sweeping Monk",
+            "desc": "Discuss Dharma with the Sweeping Monk while maintaining non-negative Dharma margin."
+          },
+          "step_02_repel_outer_elites": {
+            "title": "Repel Outer Mountain Elites",
+            "desc": "Defeat two elite intruders along the outer mountain perimeter."
+          },
+          "step_03_spar_abbot": {
+            "title": "Witness Spar with Abbot Huyen Tu",
+            "desc": "Complete the 1-HP witness spar with Abbot Huyen Tu for Rank 3 ascension."
+          }
+        }
+      },
+      "sq_tl_06": {
+        "name": "Tonsure Rite of the Three Jewels",
+        "summary": "Offer Pure Heart Tea and take monastic vows at the Grand Hall to ordain from Lay Disciple to Monastic Monk while preserving your rank.",
+        "steps": {
+          "step_01_offer_pure_tea": {
+            "title": "Offer Pure Heart Tea",
+            "desc": "Submit 2 Pure Heart Teas to Abbot Huyen Tu to prepare for ordination."
+          },
+          "step_02_vow_at_dai_hung": {
+            "title": "Take Vows at the Grand Hall",
+            "desc": "Offer incense at the Grand Hall shrine to complete your monastic ordination."
+          }
+        }
+      },
+      "sq_tl_07": {
+        "name": "Dust of the Sutra Pavilion",
+        "summary": "Hear the Sweeping Monk reveal how Dharma dissolves Ruthless Qi within the 72 Supreme Arts, offer incense, and share tea.",
+        "steps": {
+          "step_01_listen_sweeper": {
+            "title": "Listen to the Sweeping Monk Counsel",
+            "desc": "Hear the Sweeping Monk explain how Dharma counterbalances Ruthless Qi."
+          },
+          "step_02_incense_dai_hung": {
+            "title": "Meditative Incense at Grand Hall",
+            "desc": "Burn incense at the Grand Hall shrine to quiet restless martial intent."
+          },
+          "step_03_offer_tea": {
+            "title": "Share Pure Heart Tea",
+            "desc": "Offer 2 Pure Heart Teas to the Sweeping Monk in quiet fellowship."
+          }
+        }
+      },
+      "sq_tl_08": {
+        "name": "Flames of Martial Hindrance",
+        "summary": "Prepare Meridian Pills, subdue outer instigators, and demonstrate calm Dharma margin even while carrying active Ruthless Qi.",
+        "steps": {
+          "step_01_prepare_pills": {
+            "title": "Submit Meridian-Clearing Pills",
+            "desc": "Submit 2 Meridian Pills to the Sweeping Monk to safeguard inner channels."
+          },
+          "step_02_subdue_instigators": {
+            "title": "Subdue Outer Forest Archers",
+            "desc": "Defeat 2 outlaw archer squads stirring unrest in the outer woods."
+          },
+          "step_03_prove_dharma_balance": {
+            "title": "Demonstrate Balanced Dharma Margin",
+            "desc": "Carry at least 2 Ruthless Qi weight while holding a positive Dharma margin of +15 or higher."
+          }
+        }
+      },
+      "sq_tl_09": {
+        "name": "Formless Compassion",
+        "summary": "Spar the Sweeping Monk in harmonious Dharma balance to receive the Formless Bodhi honorific.",
+        "steps": {
+          "step_01_formless_spar": {
+            "title": "Formless Spar with the Sweeping Monk",
+            "desc": "Complete a 1-HP spar with the Sweeping Monk while free of Ruthless Qi backlash."
+          },
+          "step_02_receive_bodhi_seal": {
+            "title": "Receive the Formless Bodhi Seal",
+            "desc": "Speak with the Sweeping Monk to receive his concluding Bodhi teaching."
+          }
+        }
+      },
+      "sq_tl_10": {
+        "name": "Vegetarian Hall Alms Meal",
+        "summary": "Prepare and deliver Pure Heart Vegetarian Meals to sustain training monks at the Shaolin Dining Hall.",
+        "steps": {
+          "step_01_deliver_zen_meals": {
+            "title": "Deliver Pure Vegetarian Meals",
+            "desc": "Submit 2 Pure Heart Vegetarian Meals to Chief Instructor Kho Tue."
+          }
+        }
+      },
+      "sq_tl_11": {
+        "name": "Pine Forest Timber Zen",
+        "summary": "Harvest mountain timber and deliver Rough Wood to Huyen Kho for daily Wooden Dummy maintenance.",
+        "steps": {
+          "step_01_deliver_pine_timber": {
+            "title": "Deliver Pine Timber for Dummy Court",
+            "desc": "Chop mountain trees and deliver 16 Rough Wood logs to Elder Huyen Kho."
+          }
+        }
+      },
+      "sq_tl_12": {
+        "name": "Guarding the Songyang Mountain Trail",
+        "summary": "Sweep mountain-trail bandits and coordinate weekly pilgrim protection with the Songshan Relay.",
+        "choices": {
+          "alms": "Distribute Alms to Pilgrims (+8 Dharma, +140 Insight)",
+          "almsResp": "Grateful pilgrims praise the kindness of Songshan monastery.",
+          "armory": "Reinforce Mountain Gate Armory (+160 Silver, Forging Gem x2)",
+          "armoryResp": "The Relay dispatches silver and forging gems to reinforce the temple defenses."
+        },
+        "steps": {
+          "step_01_sweep_bandits": {
+            "title": "Sweep Songyang Trail Bandits",
+            "desc": "Defeat 2 roaming bladesman groups along the mountain approach."
+          },
+          "step_02_patrol_relay": {
+            "title": "Inspect Relay and Choose Relief Plan",
+            "desc": "Report trail safety at the foot-hill Relay and choose alms relief or armory reinforcement."
+          }
+        }
+      },
+      "sq_tl_13": {
+        "name": "Precept Cleansing Penance",
+        "summary": "Repent with incense at the Grand Hall and offer tea and firewood at the Precept Hall to clear all penalties and Sutra Pavilion locks.",
+        "steps": {
+          "step_01_repent_incense": {
+            "title": "Repent Before the Grand Hall Altar",
+            "desc": "Offer penitent incense at the Grand Hall shrine."
+          },
+          "step_02_offer_penance_items": {
+            "title": "Submit Penance Tea and Firewood",
+            "desc": "Submit 1 Pure Heart Tea and 2 Charcoal bundles to Huyen Tich to lift all penalties."
+          }
+        }
+      },
+      "sq_tl_14": {
+        "name": "Eighteen Bronze Monks Graduation Rite",
+        "summary": "Petition Abbot Huyen Tu and conquer the Eighteen Bronze Monks Formation to earn lawful graduation honors.",
+        "steps": {
+          "step_01_request_exit_rite": {
+            "title": "Petition the Abbot for Graduation Trial",
+            "desc": "Request permission from Abbot Huyen Tu to challenge the graduation formation."
+          },
+          "step_02_clear_eighteen_bronze": {
+            "title": "Conquer the Eighteen Bronze Monks Formation",
+            "desc": "Triumph over the Eighteen Bronze Monks Formation in the northern arena."
+          }
+        }
+      },
+      "sq_tl_15": {
+        "name": "Crossing on a Reed - Unmoving Bell",
+        "summary": "Learn Bodhidharma reed-crossing parable, submit supple timber, and pass Huyen Kho agility trial to unlock Crossing on a Reed.",
+        "steps": {
+          "step_01_reed_parable": {
+            "title": "Hear the Reed-Crossing Parable",
+            "desc": "Listen to Kho Tue explain how bell-steady footing supports feather-light movement."
+          },
+          "step_02_gather_flexible_timber": {
+            "title": "Submit Supple Timber Logs",
+            "desc": "Deliver 3 prepared Charcoal-Seasoned Timber poles to Instructor Kho Tue."
+          },
+          "step_03_bell_endurance_spar": {
+            "title": "Light-Body Heavy-Heart Spar",
+            "desc": "Endure a 1-HP spar with Elder Huyen Kho to master Crossing on a Reed."
+          }
+        }
+      },
+      "sq_tl_16": {
+        "name": "Lankavatara Sanskrit Shadow - Jueyuan Legacy",
+        "summary": "Recover the stolen Lankavatara commentary from outer heretics and kindle Shaolin Nine Yang Merit before the Grand Hall altar.",
+        "steps": {
+          "step_01_missing_lankavatara_folio": {
+            "title": "Inquire About the Missing Lankavatara Folio",
+            "desc": "Learn from the Sweeping Monk how outer heretics stole Jueyuan Lankavatara notes."
+          },
+          "step_02_reclaim_folio": {
+            "title": "Defeat Outer Scroll Thieves",
+            "desc": "Defeat 2 outlaw archer packs hiding with the stolen folio."
+          },
+          "step_03_quell_folio_leader": {
+            "title": "Subdue the Heretic Leader",
+            "desc": "Defeat the elite ringleader and recover the complete Lankavatara manuscript."
+          },
+          "step_04_kindle_nine_yang": {
+            "title": "Kindle Nine Yang Qi at the Altar",
+            "desc": "Consume 2 Meridian Pills and contemplate at the Grand Hall shrine to awaken Shaolin Nine Yang."
+          }
+        }
+      },
+      "sq_tl_17": {
+        "name": "Three Supreme Temple-Guarding Arts",
+        "summary": "Choose Blade, Fist, or Staff mastery, offer refined ores for the ancient weapon rack, and pass dual elder spars to inherit a T5 Temple-Guarding Martial Skill.",
+        "choices": {
+          "tranDao": "Supreme Blade Way - Three Realms Return to Zen (Blade >= 60 & Tianzhu Blade)",
+          "tranDaoResp": "Huyen Kho nods and unveils the compassionate blade intent that severs delusion across the Three Realms.",
+          "tranQuyen": "Supreme Palm Way - Arhat Prajna Palm (Fist >= 60 & Great Vajra Palm)",
+          "tranQuyenResp": "Huyen Kho imparts the Prajna Emptiness mantra channeling pure Yang palm force.",
+          "tranCon": "Supreme Staff Way - Eighteen Demon-Subduing Staff (Staff >= 60 & Demon-Sealing Staff)",
+          "tranConResp": "Huyen Kho transmits the Eighteen Staff Forms that sweep away evil and guard the temple."
+        },
+        "steps": {
+          "step_01_choose_supreme_weapon_way": {
+            "title": "Select Your Temple-Guarding Weapon Path",
+            "desc": "Choose Blade, Palm, or Staff T5 transmission matching your weapon mastery >= 60."
+          },
+          "step_02_forge_votive_offering": {
+            "title": "Offer Refined Iron and Gems",
+            "desc": "Submit 4 Refined Irons and 2 Forging Gems to Elder Huyen Kho."
+          },
+          "step_03_spar_huyen_kho": {
+            "title": "First Gate - Spar Elder Huyen Kho",
+            "desc": "Clear the 1-HP inner-hall martial test against Elder Huyen Kho."
+          },
+          "step_04_spar_kho_tue": {
+            "title": "Second Gate - Spar Instructor Kho Tue",
+            "desc": "Clear the 1-HP outer-hall martial test against Chief Instructor Kho Tue."
+          }
+        }
+      },
+      "sq_tl_18a": {
+        "name": "Sanskrit Muscle-Tendon I - Guarding the Upper Pavilion",
+        "summary": "Answer the Abbot urgent call to repel foreign infiltrators plotting to steal the Sanskrit Yi Jin Jing silk scroll.",
+        "steps": {
+          "step_01_abbot_warning": {
+            "title": "Receive the Abbot Urgent Warning",
+            "desc": "Hear Abbot Huyen Tu warning of foreign masters targeting the upper Sutra Pavilion."
+          },
+          "step_02_night_watch_elites": {
+            "title": "Repel Night Infiltrators",
+            "desc": "Defeat 2 elite infiltrator groups prowling the rear mountain."
+          },
+          "step_03_guard_pavilion_tea": {
+            "title": "Offer Tea on Pavilion Watch",
+            "desc": "Bring 3 Pure Heart Teas to keep night vigil with the Sweeping Monk."
+          }
+        }
+      },
+      "sq_tl_18b": {
+        "name": "Sanskrit Muscle-Tendon II - Unattached Bone Renewal",
+        "summary": "Fathom the Unattached Flow behind the Arhat worship diagram with the Sweeping Monk and spar the Abbot to inherit Yi Jin Jing.",
+        "choices": {
+          "forceMeridian": "Force qi directly through the acupoints following each painted Arhat gesture",
+          "forceMeridianRetry": "The Sweeping Monk shakes his head: Forcing divine merit invites qi deviation. Look at their spirit of worship, not merely the lines!",
+          "unattachedFlow": "Release craving for power and follow the natural breath of worship so sinews renew themselves",
+          "unattachedFlowResp": "The Sweeping Monk smiles: Only without grasping is true Yi Jin Jing attained! Your meridians are open."
+        },
+        "steps": {
+          "step_01_sanskrit_diagram": {
+            "title": "Decipher the Sanskrit Arhat Diagram",
+            "desc": "Choose the true unattached breathing principle hidden within the Sanskrit silk diagram."
+          },
+          "step_02_abbot_impart_spar": {
+            "title": "Yi Jin Jing Seal Spar with the Abbot",
+            "desc": "Complete a 1-HP witness spar with Abbot Huyen Tu to inherit Yi Jin Jing."
+          }
+        }
+      },
+      "sq_tl_19a": {
+        "name": "Bodhidharma Wall-Gazing (I) - Nine-Year Stone Shadow",
+        "summary": "Follow the Sweeping Monk counsel, obtain the Abbot seal, and enter Bodhidharma Cave to contemplate the Patriarch nine-year stone shadow.",
+        "steps": {
+          "step_01_lost_second_classic": {
+            "title": "Secret of the Lost Second Classic",
+            "desc": "Hear the Sweeping Monk reveal how the Marrow-Washing Classic remained etched in Bodhidharma cliff."
+          },
+          "step_02_abbot_seal": {
+            "title": "Request the Abbot Seal for Bodhidharma Cave",
+            "desc": "Obtain Abbot Huyen Tu permission to enter the rear-mountain Bodhidharma Cave."
+          },
+          "step_03_inspect_wall_shadow": {
+            "title": "Contemplate the Nine-Year Stone Shadow",
+            "desc": "Inspect Bodhidharma Cave cliff and uncover nine ancient Sanskrit qi-veins beneath the mist."
+          }
+        }
+      },
+      "sq_tl_19b": {
+        "name": "Bodhidharma Wall-Gazing (II) - Standing in Snow to Sever Attachment",
+        "summary": "Prepare stone-cleansing offerings, clear ridge disturbers, and sever the Three Martial Attachments before Bodhidharma Cave cliff.",
+        "choices": {
+          "retryAttachment": "The stone shadow in Bodhidharma Cave remains still, reminding you that attachment lingers. Contemplate once more.",
+          "obsessVictory": "Use the Marrow-Washing art to overwhelm every rival and remain undefeated",
+          "severVictory": "Victory and defeat are fleeting foam; when marrow is pure, ten thousand moves flow naturally",
+          "severVictoryResp": "The first Sanskrit vein glows warmly across the cold cliff face.",
+          "obsessGang": "Cling solely to domineering Yang-Rigidity to crush external force",
+          "yangMarrow": "Extreme rigidity snaps; warming gentle marrow with pure Yang sustains endless renewal",
+          "yangMarrowResp": "The second Sanskrit vein harmonizes Yang and Pliant breath across the stone wall.",
+          "obsessRobe": "Only tonsured monks in inner-court robes deserve the Patriarch true transmission",
+          "dharmaInHeart": "Dharma abides in the heart, unbound by outward hair or monastic robes",
+          "dharmaInHeartResp": "All Three Attachments severed! Nine Sanskrit qi-lines of the Marrow-Washing Classic shine forth upon the cave wall."
+        },
+        "steps": {
+          "step_01_craft_rubbing_offerings": {
+            "title": "Prepare Stone-Cleansing Offerings",
+            "desc": "Submit 1 Body Essence, 2 Pure Heart Teas, and 4 Charcoals to reveal the Sanskrit veins safely."
+          },
+          "step_02_clear_ridge_disturbance": {
+            "title": "Clear Shaoshi Ridge Disturbers",
+            "desc": "Defeat 2 elite intruder groups disturbing the rear-mountain qi."
+          },
+          "step_03_sever_attachment_victory": {
+            "title": "Sever Three Attachments (I) - Victory and Defeat",
+            "desc": "Face Bodhidharma cliff and sever attachment to victory and defeat."
+          },
+          "step_04_sever_attachment_rigidity": {
+            "title": "Sever Three Attachments (II) - Rigidity and Pliancy",
+            "desc": "Answer the second inquiry on warming pliant marrow with pure Yang qi."
+          },
+          "step_05_sever_attachment_form": {
+            "title": "Sever Three Attachments (III) - Outward Form",
+            "desc": "Answer the third inquiry realizing Dharma lives in the heart beyond outward robes."
+          }
+        }
+      },
+      "sq_tl_19c": {
+        "name": "Bodhidharma Wall-Gazing (III) - Three Gates Marrow Cleansing",
+        "summary": "Protect your vessels with Meridian Pills and endure the consecutive three-elder gauntlet to expel mortal turbid qi from your marrow.",
+        "steps": {
+          "step_01_meridian_pills": {
+            "title": "Take Meridian Pills Before the Gauntlet",
+            "desc": "Submit 3 Meridian Pills to Elder Huyen Kho to fortify your vessels."
+          },
+          "step_02_gate_huyen_kho": {
+            "title": "First Gate - Huyen Kho Sinew Force",
+            "desc": "Endure a 1-HP spar with Huyen Kho to shake stagnant turbid qi from your bones."
+          },
+          "step_03_gate_huyen_tich": {
+            "title": "Second Gate - Huyen Tich Righteous Seal",
+            "desc": "Endure a 1-HP spar with Huyen Tich to lock away stray inner thoughts."
+          },
+          "step_04_gate_huyen_tu": {
+            "title": "Third Gate - Abbot Huyen Tu Warm Yang Palm",
+            "desc": "Endure a 1-HP spar with Abbot Huyen Tu guiding pure Yang qi deep into the marrow."
+          },
+          "step_05_seal_pure_qi": {
+            "title": "Seal Pure Marrow Qi at the Grand Hall",
+            "desc": "Meditate at the Grand Hall incense shrine to seal your cleansed marrow qi."
+          }
+        }
+      },
+      "sq_tl_19d": {
+        "name": "Bodhidharma Wall-Gazing (IV) - Marrow-Washing True Transmission",
+        "summary": "Maintain pristine Dharma clarity in an ultimate spar with the Sweeping Monk and bow before Bodhidharma cliff to inherit the unique Marrow-Washing Classic.",
+        "steps": {
+          "step_01_ultimate_spar_tao_dia_tang": {
+            "title": "Moonlit Grandmaster Spar with the Sweeping Monk",
+            "desc": "Complete the ultimate 1-HP spar with the Sweeping Monk in tranquil clarity."
+          },
+          "step_02_bodhidharma_transmission": {
+            "title": "Bow at Bodhidharma Cliff to Inherit Tay Tuy Kinh",
+            "desc": "Return to Bodhidharma Cave cliff in reverence to inherit the complete Marrow-Washing Classic."
+          }
+        }
+      }
+    },
+    "vo_dang": {
+      "sq_vd_01": {
+        "name": "Xuanyue Chivalry Inquiry",
+        "summary": "Inquire at Xuanyue Relay Post, repel highwaymen harassing pilgrims, and offer incense at Purple Empyrean Palace.",
+        "steps": {
+          "step_01_inquire_relay": {
+            "title": "Consult Relay Officer",
+            "desc": "Speak with the Relay Post officer on Xuanyue Mountain Trail."
+          },
+          "step_02_quell_highwaymen": {
+            "title": "Repel Mountain Highwaymen",
+            "desc": "Defeat 2 Bandit Lancers threatening travelers along the outer trail."
+          },
+          "step_03_incense_tu_tieu": {
+            "title": "Offer Purple Empyrean Incense",
+            "desc": "Ascend to Purple Empyrean Palace and light incense at the Three Pure Ones shrine."
+          }
+        },
+        "choices": {
+          "deflectMercy": "Redirect their force harmlessly and persuade them to reform",
+          "deflectMercyResp": "Subdued without bloodshed, the bandits lay down their arms and your chivalric heart grows clearer.",
+          "righteousBlade": "Strike swiftly with orthodox swordplay to secure the mountain road",
+          "righteousBladeResp": "Your decisive blade clears the mountain road and sharpens your combat experience."
+        }
+      },
+      "sq_vd_02": {
+        "name": "Oath of the Wudang Seven Heroes",
+        "summary": "Answer Yu Lianzhou on Taoist chivalry, endure a 1-HP spar, and swear the Seven Heroes oath before Leader Song Yuanqiao.",
+        "steps": {
+          "step_01_vow_chivalry": {
+            "title": "Zhenwu Terrace Discourse",
+            "desc": "Answer Second Hero Yu Lianzhou at Zhenwu Sword Terrace."
+          },
+          "step_02_spar_du_lien_chau": {
+            "title": "Foundation Endurance Spar",
+            "desc": "Complete a non-lethal 1-HP spar with Yu Lianzhou."
+          },
+          "step_03_oath_seven_heroes": {
+            "title": "Swear Before the Sect Leader",
+            "desc": "Take the Wudang Seven Heroes oath before Song Yuanqiao."
+          }
+        },
+        "choices": {
+          "vowDomination": "Seek invincible swordplay to dominate all under heaven",
+          "vowDominationRetry": "Yu Lianzhou shakes his head: Wudang overcomes hardness with softness to protect the people, never for hegemony. Reflect again.",
+          "vowChivalry": "Master stillness over motion and uphold chivalry for the common folk",
+          "vowChivalryResp": "Yu Lianzhou nods approvingly: Your heart is upright. Step onto the terrace and show your stance.",
+          "enrollVoDang": "Offer tea and pledge lifelong chivalry as a Wudang disciple",
+          "enrollVoDangResp": "Song Yuanqiao smiles and imparts the Wudang Inner Elixir Heart Method: Welcome to Mount Wudang!"
+        }
+      },
+      "sq_vd_03": {
+        "name": "Purple Empyrean Taoist Trial",
+        "summary": "Reach 300 Contribution, master at least 2 Wudang manuals, and pass Fourth Hero Zhang Songxi tactical spar.",
+        "steps": {
+          "step_01_verify_basics": {
+            "title": "Present Manual Progress",
+            "desc": "Report mastery of at least 2 Wudang manuals to Zhang Songxi."
+          },
+          "step_02_spar_truong_tung_khe": {
+            "title": "Tactical Spar with Fourth Hero",
+            "desc": "Win a 1-HP spar against Zhang Songxi to earn Rank 1 clearance."
+          }
+        }
+      },
+      "sq_vd_04": {
+        "name": "Jianghan Errantry - Zhenwu Protector",
+        "summary": "At Innate Realm and 900 Contribution, carry Yu Lianzhou warrant down the mountain to quell highway bandits.",
+        "steps": {
+          "step_01_receive_sword_warrant": {
+            "title": "Receive Zhenwu Warrant",
+            "desc": "Speak with Yu Lianzhou at Zhenwu Sword Terrace."
+          },
+          "step_02_quell_giang_nam": {
+            "title": "Clear Jiangnan Ambush",
+            "desc": "Defeat the bandit ambushers along Jiangnan Road."
+          },
+          "step_03_quell_tay_nam": {
+            "title": "Pacify Southwest Frontier",
+            "desc": "Subdue the frontier raiders in Southwest Perilous Pass and decide their fate."
+          }
+        },
+        "choices": {
+          "softDeflection": "Disarm them with soft force and hand them over to lawful magistrates",
+          "softDeflectionResp": "Justice is upheld without needless slaughter, deepening your Chivalric Heart.",
+          "zhenwuJudgment": "Deliver swift Zhenwu sword justice to protect passing caravans",
+          "zhenwuJudgmentResp": "Your decisive judgment secures the frontier and hones your martial edge."
+        }
+      },
+      "sq_vd_05": {
+        "name": "True Transmission Steward Seal",
+        "summary": "Reach 2,000 Contribution, discourse with Zhang Sanfeng, repel outer elites, and pass Song Yuanqiao final trial.",
+        "steps": {
+          "step_01_tao_discourse": {
+            "title": "Golden Summit Discourse",
+            "desc": "Consult Grandmaster Zhang Sanfeng while maintaining steady Taiji Harmony."
+          },
+          "step_02_repel_outer_elites": {
+            "title": "Guard the Outer Ridges",
+            "desc": "Defeat 2 Gale Elite intruders scouting Mount Wudang."
+          },
+          "step_03_spar_leader": {
+            "title": "Sect Leader Verification",
+            "desc": "Complete a 1-HP verification spar with Song Yuanqiao."
+          }
+        }
+      },
+      "sq_vd_06": {
+        "name": "Limitless Taiji - Chapter I: Drifting Clouds",
+        "summary": "Learn the Tao of drifting clouds and flowing water from Patriarch Zhang Sanfeng at Cloud-Gazing Cliff.",
+        "steps": {
+          "step_01_listen_patriarch": {
+            "title": "Audience at Golden Summit",
+            "desc": "Listen to Zhang Sanfeng explain how Limitless stillness gives birth to motion."
+          },
+          "step_02_gaze_clouds": {
+            "title": "Observe the Sea of Clouds",
+            "desc": "Contemplate the shifting clouds at Cloud-Gazing Repentance Cliff."
+          },
+          "step_03_offer_cloud_tea": {
+            "title": "Offer Pure Heart Tea",
+            "desc": "Present 2 cups of Pure Heart Tea to Zhang Sanfeng."
+          }
+        }
+      },
+      "sq_vd_07": {
+        "name": "Limitless Taiji - Chapter II: Stillness Over Motion",
+        "summary": "Harmonize your meridians, disarm dart raiders, and demonstrate balanced Taiji Harmony before Zhang Sanfeng.",
+        "steps": {
+          "step_01_meridian_pills": {
+            "title": "Prepare Meridian Pills",
+            "desc": "Deliver 2 Meridian Pills to Zhang Sanfeng."
+          },
+          "step_02_deflect_dart_raiders": {
+            "title": "Disarm Dart Raiders",
+            "desc": "Defeat 2 Hidden-Weapon Raiders prowling the outer slopes."
+          },
+          "step_03_prove_taiji_harmony": {
+            "title": "Attain Taiji Equilibrium",
+            "desc": "Reach a Taiji Harmony margin of at least 25 with an unbroken Tao Heart and report to Zhang Sanfeng."
+          }
+        }
+      },
+      "sq_vd_08": {
+        "name": "Limitless Taiji - Chapter III: Formless Triumphs Over Form",
+        "summary": "Engage Patriarch Zhang Sanfeng in a formless spar to earn the Taiji Grandmaster title.",
+        "steps": {
+          "step_01_formless_taiji_spar": {
+            "title": "Formless Summit Spar",
+            "desc": "Complete a 1-HP spar with Patriarch Zhang Sanfeng."
+          },
+          "step_02_receive_taiji_seal": {
+            "title": "Receive the Taiji Seal",
+            "desc": "Converse with Zhang Sanfeng to seal the Limitless Taiji transmission."
+          }
+        }
+      },
+      "sq_vd_09": {
+        "name": "Daily Commission: Elixir Hall Herb Gathering",
+        "summary": "Supply fresh mountain licorice herbs to the Wudang Elixir Hall.",
+        "steps": {
+          "step_01_deliver_mountain_herbs": {
+            "title": "Deliver Licorice Herbs",
+            "desc": "Submit 4 Licorice Roots to Zhang Songxi."
+          }
+        }
+      },
+      "sq_vd_10": {
+        "name": "Daily Commission: Cloud-Gazing Tea Ceremony",
+        "summary": "Brew and serve Pure Heart Tea for the Taoist elders of Purple Empyrean Palace.",
+        "steps": {
+          "step_01_deliver_vong_van_tea": {
+            "title": "Serve Pure Heart Tea",
+            "desc": "Submit 2 Pure Heart Teas to Leader Song Yuanqiao."
+          }
+        }
+      },
+      "sq_vd_11": {
+        "name": "Daily Commission: Zhenwu Sword Forging",
+        "summary": "Deliver refined iron ingots to maintain the blades of Zhenwu Sword Terrace.",
+        "steps": {
+          "step_01_deliver_sword_iron": {
+            "title": "Deliver Refined Iron",
+            "desc": "Submit 2 Refined Iron ingots to Yu Lianzhou."
+          }
+        }
+      },
+      "sq_vd_12": {
+        "name": "Weekly Commission: Mountain Sanctuary Patrol",
+        "summary": "Sweep outer highwaymen and coordinate mountain defense with Xuanyue Relay Post.",
+        "steps": {
+          "step_01_sweep_highwaymen": {
+            "title": "Sweep Outer Highwaymen",
+            "desc": "Defeat 2 Bandit Lancers on the outer slopes of Mount Wudang."
+          },
+          "step_02_patrol_relay": {
+            "title": "Coordinate at Relay Post",
+            "desc": "Report down to Xuanyue Relay Post and choose a support directive."
+          }
+        },
+        "choices": {
+          "aidMerchants": "Escort travelers and distribute healing rations along the pass",
+          "aidMerchantsResp": "Grateful travelers praise Wudang benevolence, boosting Chivalric Heart and Insight.",
+          "fortifyTerrace": "Reinforce the sword armory and outer watchposts",
+          "fortifyTerraceResp": "The sanctuary rewards you with Silver and Forging Gems for fortifying the mountain."
+        }
+      },
+      "sq_vd_13": {
+        "name": "Quiet Contemplation at Repentance Cliff",
+        "summary": "Offer incense and reflect at Cloud-Gazing Repentance Cliff to mend a shattered Tao Heart and clear Killing Intent.",
+        "steps": {
+          "step_01_repent_incense": {
+            "title": "Light Repentance Incense",
+            "desc": "Offer incense at Purple Empyrean Shrine."
+          },
+          "step_02_contemplate_cliff": {
+            "title": "Reflect at Repentance Cliff",
+            "desc": "Contemplate quietly at Cloud-Gazing Repentance Cliff to release baleful qi."
+          },
+          "step_03_offer_pure_tea": {
+            "title": "Present Clarifying Tea",
+            "desc": "Submit 1 Pure Heart Tea to Leader Song Yuanqiao to restore your Tao Heart."
+          }
+        }
+      },
+      "sq_vd_14": {
+        "name": "Zhenwu Seven-Star Graduation Rite",
+        "summary": "Request leave from Song Yuanqiao and overcome the Zhenwu Seven-Star Array for an honorable departure.",
+        "steps": {
+          "step_01_request_exit_rite": {
+            "title": "Request Honorable Leave",
+            "desc": "Speak with Leader Song Yuanqiao regarding your graduation trial."
+          },
+          "step_02_clear_seven_star_array": {
+            "title": "Break the Seven-Star Array",
+            "desc": "Clear the 3D Zhenwu Seven-Star Formation at Zhenwu Sword Terrace."
+          }
+        }
+      },
+      "sq_vd_15": {
+        "name": "Cloud-Stepping Wind - Cloud Ladder",
+        "summary": "Study wind currents at Cloud-Gazing Cliff and pass Yu Lianzhou agility spar to learn Cloud Ladder.",
+        "steps": {
+          "step_01_cloud_ladder_parable": {
+            "title": "Study Mountain Drafts",
+            "desc": "Inspect rising cloud currents at Cloud-Gazing Repentance Cliff."
+          },
+          "step_02_gather_light_silk": {
+            "title": "Prepare Light Silk Sash",
+            "desc": "Deliver 2 Silk Cocoons to Zhang Songxi for footwork training."
+          },
+          "step_03_agility_spar": {
+            "title": "Cloud-Stepping Spar",
+            "desc": "Complete a 1-HP agility spar with Yu Lianzhou to unlock Cloud Ladder."
+          }
+        }
+      },
+      "sq_vd_16": {
+        "name": "Dawn of Pure Yang - Wudang Nine Yang Art",
+        "summary": "Recover the stolen Nine Yang breathing chart and kindle your meridians at Purple Empyrean Shrine.",
+        "steps": {
+          "step_01_missing_yang_chart": {
+            "title": "Track the Stolen Chart",
+            "desc": "Receive intelligence on the missing Nine Yang scroll from Yu Lianzhou."
+          },
+          "step_02_reclaim_chart_raiders": {
+            "title": "Pursue Dart Raiders",
+            "desc": "Defeat 2 Hidden-Weapon Raiders to recover the outer scroll case."
+          },
+          "step_03_subdue_chart_leader": {
+            "title": "Subdue the Elite Ringleader",
+            "desc": "Defeat 1 Gale Elite carrying the core diagram."
+          },
+          "step_04_kindle_pure_yang": {
+            "title": "Kindle Wudang Nine Yang",
+            "desc": "Use 2 Meridian Pills and circulate breath at Purple Empyrean Shrine to awaken Wudang Nine Yang Art."
+          }
+        }
+      },
+      "sq_vd_17": {
+        "name": "Three Supreme Arts of Mount Wudang",
+        "summary": "At Rank 3 with 60+ weapon mastery, receive one of Wudang three pinnacle T5 martial manuals directly from Zhang Sanfeng.",
+        "steps": {
+          "step_01_choose_supreme_art": {
+            "title": "Choose Your Supreme Path",
+            "desc": "Declare your chosen martial path before Patriarch Zhang Sanfeng."
+          },
+          "step_02_forge_ritual_tribute": {
+            "title": "Consecrate Ritual Implements",
+            "desc": "Submit 4 Refined Iron and 2 Forging Gems to Yu Lianzhou."
+          },
+          "step_03_spar_du_lien_chau": {
+            "title": "Terrace Verification Spar",
+            "desc": "Complete a 1-HP spar with Yu Lianzhou."
+          },
+          "step_04_spar_truong_tam_phong": {
+            "title": "Patriarch Transmission Spar",
+            "desc": "Complete a 1-HP spar with Zhang Sanfeng to seal the supreme manual."
+          }
+        },
+        "choices": {
+          "tranKiem": "Request Taiji Sword Art (Requires Sword >= 60 & Zhenwu Seven-Section Sword)",
+          "tranKiemResp": "Zhang Sanfeng traces an unbroken circle: Endless sword intent deflects a thousand blades!",
+          "tranQuyen": "Request Taiji Fist (Requires Fist >= 60 & Bagua Roaming Palm)",
+          "tranQuyenResp": "Zhang Sanfeng turns his palms softly: Four ounces deflect a thousand pounds!",
+          "tranThuPhap": "Request Heaven-Reliance Dragon-Slaying Calligraphy (Requires Dart/Brush >= 60 & Silver Hook Iron Stroke)",
+          "tranThuPhapResp": "Zhang Sanfeng sweeps an invisible brush across the void: Twenty-four strokes encompass heaven and earth!"
+        }
+      },
+      "sq_vd_18a": {
+        "name": "Golden Summit Transmission I: Taiji Divine Art",
+        "summary": "Guard the Golden Summit by night and share tea with Zhang Sanfeng to receive the Taiji Divine Art.",
+        "steps": {
+          "step_01_leader_summons": {
+            "title": "Purple Empyrean Directive",
+            "desc": "Receive summit guard instructions from Leader Song Yuanqiao."
+          },
+          "step_02_repel_night_prowlers": {
+            "title": "Repel Night Intruders",
+            "desc": "Defeat 2 Gale Elite infiltrators on the mountain flank."
+          },
+          "step_03_offer_summit_tea": {
+            "title": "Summit Tea Discourse",
+            "desc": "Offer 3 Pure Heart Teas to Zhang Sanfeng to receive Taiji Divine Art."
+          }
+        }
+      },
+      "sq_vd_18b": {
+        "name": "Golden Summit Transmission II: Pure Yang Limitless Art",
+        "summary": "Comprehend ceaseless Pure Yang harmony and spar with Song Yuanqiao to receive Pure Yang Limitless Art.",
+        "steps": {
+          "step_01_pure_yang_riddle": {
+            "title": "Pure Yang Contemplation",
+            "desc": "Answer Zhang Sanfeng question on nurturing Pure Yang qi."
+          },
+          "step_02_leader_verification_spar": {
+            "title": "Pure Yang Verification Spar",
+            "desc": "Complete a 1-HP spar with Song Yuanqiao to unlock Pure Yang Limitless Art."
+          }
+        },
+        "choices": {
+          "scorchMeridian": "Force blazing Yang qi violently through the vessels for instant explosive might",
+          "scorchMeridianRetry": "Zhang Sanfeng shakes his head: Overbearing fire scorches its own vessel. True Pure Yang warms ceaselessly like morning sun.",
+          "gentleYang": "Nurture gentle, unending Pure Yang where Yin and Yang sustain each other naturally",
+          "gentleYangResp": "Zhang Sanfeng strokes his beard with a smile: Your comprehension has reached the threshold of Limitless!"
+        }
+      },
+      "sq_vd_19a": {
+        "name": "Taiji Stone Cliff - Chapter I: The Wordless Cliff",
+        "summary": "At Rank 3 Innate with 60+ Zhang Sanfeng affinity, uncover the natural Taiji veins etched behind Patriarch Hall.",
+        "steps": {
+          "step_01_wordless_cliff_secret": {
+            "title": "Secret Behind Patriarch Hall",
+            "desc": "Speak with Zhang Sanfeng about the wordless stone wall on Golden Summit."
+          },
+          "step_02_patriarch_seal": {
+            "title": "Obtain the Patriarch Seal",
+            "desc": "Receive clearance from Leader Song Yuanqiao to approach the sacred cliff."
+          },
+          "step_03_inspect_taiji_cliff": {
+            "title": "Inspect Taiji Stone Cliff",
+            "desc": "Examine the innate qi striations at Taiji Stone Cliff east of Patriarch Hall."
+          }
+        }
+      },
+      "sq_vd_19b": {
+        "name": "Taiji Stone Cliff - Chapter II: Three Contemplations",
+        "summary": "Present pure offerings, clear intruders, and resolve the three Taoist riddles of Void, Softness, and Formlessness.",
+        "steps": {
+          "step_01_prepare_incense_tribute": {
+            "title": "Consecrate the Cliff Altar",
+            "desc": "Submit 1 Treasure Essence and 2 Pure Heart Teas to Zhang Sanfeng."
+          },
+          "step_02_clear_summit_intruders": {
+            "title": "Clear Summit Intruders",
+            "desc": "Defeat 2 Gale Elites disturbing the summit ridge."
+          },
+          "step_03_riddle_void_solid": {
+            "title": "First Contemplation: Void and Solid",
+            "desc": "Contemplate the first stone vein at Taiji Stone Cliff."
+          },
+          "step_04_riddle_soft_hard": {
+            "title": "Second Contemplation: Softness and Yang",
+            "desc": "Contemplate the second stone vein at Taiji Stone Cliff."
+          },
+          "step_05_riddle_formless": {
+            "title": "Third Contemplation: Form and Intent",
+            "desc": "Contemplate the third stone vein at Taiji Stone Cliff."
+          }
+        },
+        "choices": {
+          "retryCliff": "The ancient stone remains still. Calm your breathing and contemplate the root of Taiji once more.",
+          "clingSolid": "Trust only rigid force and dismiss emptiness as mere illusion",
+          "voidSolid": "Emptiness and solidity flow into one another without fixed form",
+          "voidSolidResp": "A cool celadon current flows from the stone veins straight into your dantian!",
+          "rejectYang": "Sever all Yang warmth so only passive yielding remains",
+          "softYang": "Supreme softness cradles pure Yang warmth like spring water nourishing all life",
+          "softYangResp": "Soft and Yang qi intertwine into a luminous Yin-Yang wheel within your meridians!",
+          "memorizeForms": "Memorize every fixed posture down to the smallest inch",
+          "forgetForms": "Forget rigid forms and let innate Taoist intent respond naturally to all things",
+          "forgetFormsResp": "All three stone veins resonate in unison, revealing the complete Innate Taiji mystery!"
+        }
+      },
+      "sq_vd_19c": {
+        "name": "Taiji Stone Cliff - Chapter III: Proof of the Three Heroes",
+        "summary": "Fortify your vessels with Meridian Pills and pass consecutive 1-HP spars against Zhang Songxi, Yu Lianzhou, and Song Yuanqiao.",
+        "steps": {
+          "step_01_meridian_pills": {
+            "title": "Fortify the Meridians",
+            "desc": "Submit 3 Meridian Pills to Zhang Songxi."
+          },
+          "step_02_gate_truong_tung_khe": {
+            "title": "First Gate: Fourth Hero",
+            "desc": "Complete a 1-HP spar with Zhang Songxi."
+          },
+          "step_03_gate_du_lien_chau": {
+            "title": "Second Gate: Second Hero",
+            "desc": "Complete a 1-HP spar with Yu Lianzhou."
+          },
+          "step_04_gate_truong_mon": {
+            "title": "Third Gate: First Hero",
+            "desc": "Complete a 1-HP spar with Leader Song Yuanqiao."
+          },
+          "step_05_settle_breath_tu_tieu": {
+            "title": "Settle Breath at Purple Empyrean",
+            "desc": "Harmonize your innate qi before Purple Empyrean Shrine."
+          }
+        }
+      },
+      "sq_vd_19d": {
+        "name": "Taiji Stone Cliff - Chapter IV: Return to the Limitless",
+        "summary": "Complete an ultimate 1-HP spar with Zhang Sanfeng and receive the unique T5 Innate Taiji Classic.",
+        "steps": {
+          "step_01_ultimate_spar_patriarch": {
+            "title": "Ultimate Spar with Zhang Sanfeng",
+            "desc": "Complete a 1-HP pinnacle spar with Patriarch Zhang Sanfeng."
+          },
+          "step_02_taiji_cliff_transmission": {
+            "title": "Innate Taiji Transmission",
+            "desc": "Receive the complete Innate Taiji Classic before Taiji Stone Cliff."
+          }
+        }
+      }
     }
   }
 }

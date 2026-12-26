@@ -1,4 +1,4 @@
-// Pure deterministic 60Hz realtime passive runtime for all 15 Wuxia v3.4 Heart Methods
+// Pure deterministic 60Hz realtime passive runtime for all 16 Wuxia v3.8 Heart Methods
 // and Multi-Hit (Lien Kich) ICD governance. Zero Vue/Pinia/Three/world-combat imports.
 
 import type { SkillSlotId } from '../contracts/combat'
@@ -29,6 +29,18 @@ import {
   type XinfaPreHitEvaluation,
   type XinfaQuyTucReviveResult,
 } from './XinfaPassiveRuntimeTypesV34'
+import {
+  appendTayTuyLiveCombatModifiers,
+  canConsumeHiddenT5GuantongMpRefund,
+  createTayTuyPassiveState,
+  decayTayTuyTimers,
+  evaluatePhamThienDamagedPassive,
+  notifyTayTuyDebuffCleansed,
+  stepTayTuyPeriodicCleanse,
+  tryConsumeTayTuyGuantongIcd,
+  type TayTuyPassiveState,
+} from './XinfaTayTuyPassiveHelperV34'
+import { evaluateTienThienFormationTrigger, tryConsumeTienThienGuantongIcd } from './XinfaTienThienPassiveHelperV34'
 import type { XinfaAuraTelemetrySignals } from './HeartMethodAuraStateV34'
 
 export {
@@ -80,44 +92,23 @@ export class XinfaPassiveRuntimeV34 {
   private quyTucReviveCd = 0
   private quyTucInvulnRemainingSec = 0
   private bacMinh: BacMinhPassiveState = createBacMinhPassiveState()
+  private tayTuy: TayTuyPassiveState = createTayTuyPassiveState()
   private reactivePulseSeq = 0
 
   reset(): void {
-    this.thienTamHitIcd = 0
-    this.thienDinhStacks = 0
-    this.thienDinhRemainingSec = 0
-    this.kimChungCombatEntered = false
-    this.kimChungUnhitSec = 0
-    this.kimChungReformCd = 0
-    this.kimChungShockwaveIcd = 0
-    this.thanhPhongHitIcd = 0
-    this.langGiaSaveCd = 0
-    this.banNhuocShredByTarget.clear()
-    this.thanhHuBuffRemainingSec = 0
-    this.thanhHuIcd = 0
-    this.soDuongMpIcd = 0
-    this.soDuongWardRemainingSec = 0
-    this.soDuongWardGrantedAmount = 0
-    this.lastObservedWard = null
-    this.soDuongWardCd = 0
-    this.sucTheStacks = 0
-    this.sucTheNoAttackAccumSec = 0
-    this.sucTheCastGroupId = null
-    this.sucTheCastStacks = 0
-    this.autoCounterIcd = 0
-    this.thapBoAutoTimer = 0
-    this.thapBoHasteRemainingSec = 0
-    this.multiHitIcd = 0
-    this.vanDocByTarget.clear()
-    this.bachDocIcd = 0
-    this.huyenAmStacks = 0
-    this.huyenAmRemainingSec = 0
-    this.huyenAmCritMpIcd = 0
-    this.thienNhanAutoHitCount = 0
-    this.tatPhongDiscountRemainingSec = 0
-    this.quyTucReviveCd = 0
-    this.quyTucInvulnRemainingSec = 0
-    this.bacMinh = createBacMinhPassiveState()
+    this.thienTamHitIcd = 0; this.thienDinhStacks = 0; this.thienDinhRemainingSec = 0
+    this.kimChungCombatEntered = false; this.kimChungUnhitSec = 0; this.kimChungReformCd = 0; this.kimChungShockwaveIcd = 0
+    this.thanhPhongHitIcd = 0; this.langGiaSaveCd = 0; this.banNhuocShredByTarget.clear()
+    this.thanhHuBuffRemainingSec = 0; this.thanhHuIcd = 0
+    this.soDuongMpIcd = 0; this.soDuongWardRemainingSec = 0; this.soDuongWardGrantedAmount = 0
+    this.lastObservedWard = null; this.soDuongWardCd = 0
+    this.sucTheStacks = 0; this.sucTheNoAttackAccumSec = 0; this.sucTheCastGroupId = null; this.sucTheCastStacks = 0
+    this.autoCounterIcd = 0; this.thapBoAutoTimer = 0; this.thapBoHasteRemainingSec = 0; this.multiHitIcd = 0
+    this.vanDocByTarget.clear(); this.bachDocIcd = 0
+    this.huyenAmStacks = 0; this.huyenAmRemainingSec = 0; this.huyenAmCritMpIcd = 0
+    this.thienNhanAutoHitCount = 0; this.tatPhongDiscountRemainingSec = 0
+    this.quyTucReviveCd = 0; this.quyTucInvulnRemainingSec = 0
+    this.bacMinh = createBacMinhPassiveState(); this.tayTuy = createTayTuyPassiveState()
     this.reactivePulseSeq = 0
   }
 
@@ -129,6 +120,14 @@ export class XinfaPassiveRuntimeV34 {
   getQuyTucInvulnRemainingSec(): number { return this.quyTucInvulnRemainingSec }
   getMultiHitIcdRemainingSec(): number { return this.multiHitIcd }
   getAutoCounterIcdRemainingSec(): number { return this.autoCounterIcd }
+  getTayTuyCleanseIcdRemainingSec(): number { return this.tayTuy.cleanseIcdSec }
+  getPhamThienCooldownRemainingSec(): number { return this.tayTuy.phamThienCdSec }
+  getTienThienCleanseIcdRemainingSec(): number { return this.tayTuy.tienThien.cleanseIcdSec }
+  getTienThienCooldownRemainingSec(): number { return this.tayTuy.tienThien.tienThienCdSec }
+  notifyTayTuyDebuffCleansed(): void { notifyTayTuyDebuffCleansed(this.tayTuy) }
+  tryConsumeTayTuyGuantongMpRefund(): boolean { return tryConsumeTayTuyGuantongIcd(this.tayTuy) }
+  tryConsumeTienThienGuantongMpRefund(): boolean { return tryConsumeTienThienGuantongIcd(this.tayTuy.tienThien) }
+  canGrantGuantongMpRefund(ids?: readonly string[]): boolean { return canConsumeHiddenT5GuantongMpRefund(this.tayTuy, ids) }
 
   getAuraSignals(): XinfaAuraTelemetrySignals {
     let maxVanDocStacks = 0
@@ -152,6 +151,8 @@ export class XinfaPassiveRuntimeV34 {
       maxVanDocStacks,
       maxBanNhuocStacks,
       bacMinhAbsorbPulseSec: this.bacMinh.absorbPulseSec,
+      phamThienBuffRemainingSec: this.tayTuy.phamThienHealBuffRemainingSec,
+      tienThienBuffRemainingSec: this.tayTuy.tienThien.tienThienBuffRemainingSec,
     }
   }
 
@@ -161,22 +162,14 @@ export class XinfaPassiveRuntimeV34 {
   }
 
   private decayTimers(dt: number): number {
-    this.thienTamHitIcd = decTimer(this.thienTamHitIcd, dt)
-    this.kimChungReformCd = decTimer(this.kimChungReformCd, dt)
-    this.kimChungShockwaveIcd = decTimer(this.kimChungShockwaveIcd, dt)
-    this.thanhPhongHitIcd = decTimer(this.thanhPhongHitIcd, dt)
-    this.langGiaSaveCd = decTimer(this.langGiaSaveCd, dt)
-    this.thanhHuBuffRemainingSec = decTimer(this.thanhHuBuffRemainingSec, dt)
-    this.thanhHuIcd = decTimer(this.thanhHuIcd, dt)
-    this.soDuongMpIcd = decTimer(this.soDuongMpIcd, dt)
-    this.soDuongWardCd = decTimer(this.soDuongWardCd, dt)
-    this.autoCounterIcd = decTimer(this.autoCounterIcd, dt)
-    this.thapBoHasteRemainingSec = decTimer(this.thapBoHasteRemainingSec, dt)
-    this.multiHitIcd = decTimer(this.multiHitIcd, dt)
-    this.bachDocIcd = decTimer(this.bachDocIcd, dt)
-    this.huyenAmCritMpIcd = decTimer(this.huyenAmCritMpIcd, dt)
-    this.tatPhongDiscountRemainingSec = decTimer(this.tatPhongDiscountRemainingSec, dt)
-    this.quyTucReviveCd = decTimer(this.quyTucReviveCd, dt)
+    this.thienTamHitIcd = decTimer(this.thienTamHitIcd, dt); this.kimChungReformCd = decTimer(this.kimChungReformCd, dt)
+    this.kimChungShockwaveIcd = decTimer(this.kimChungShockwaveIcd, dt); this.thanhPhongHitIcd = decTimer(this.thanhPhongHitIcd, dt)
+    this.langGiaSaveCd = decTimer(this.langGiaSaveCd, dt); this.thanhHuBuffRemainingSec = decTimer(this.thanhHuBuffRemainingSec, dt)
+    this.thanhHuIcd = decTimer(this.thanhHuIcd, dt); this.soDuongMpIcd = decTimer(this.soDuongMpIcd, dt)
+    this.soDuongWardCd = decTimer(this.soDuongWardCd, dt); this.autoCounterIcd = decTimer(this.autoCounterIcd, dt)
+    this.thapBoHasteRemainingSec = decTimer(this.thapBoHasteRemainingSec, dt); this.multiHitIcd = decTimer(this.multiHitIcd, dt)
+    this.bachDocIcd = decTimer(this.bachDocIcd, dt); this.huyenAmCritMpIcd = decTimer(this.huyenAmCritMpIcd, dt)
+    this.tatPhongDiscountRemainingSec = decTimer(this.tatPhongDiscountRemainingSec, dt); this.quyTucReviveCd = decTimer(this.quyTucReviveCd, dt)
     this.quyTucInvulnRemainingSec = decTimer(this.quyTucInvulnRemainingSec, dt)
 
     if (this.thienDinhRemainingSec > 0) {
@@ -187,7 +180,7 @@ export class XinfaPassiveRuntimeV34 {
       this.huyenAmRemainingSec = decTimer(this.huyenAmRemainingSec, dt)
       if (this.huyenAmRemainingSec <= 0) this.huyenAmStacks = 0
     }
-    let expiredWard = decayBacMinhTimers(this.bacMinh, dt)
+    let expiredWard = decayBacMinhTimers(this.bacMinh, dt) + decayTayTuyTimers(this.tayTuy, dt)
     const hadSoDuongWard = this.soDuongWardRemainingSec > 0
     this.soDuongWardRemainingSec = decTimer(this.soDuongWardRemainingSec, dt)
     if (hadSoDuongWard && this.soDuongWardRemainingSec <= 0) {
@@ -273,6 +266,7 @@ export class XinfaPassiveRuntimeV34 {
     readonly playerMaxHp: number
     readonly playerMaxMp: number
     readonly playerCurrentWard: number
+    readonly playerHasCleansableDebuff?: boolean
   }): XinfaPassiveStepOutput {
     const dt = Number.isFinite(input.dtSec) && input.dtSec > 0 ? input.dtSec : 0
     if (dt <= 0) {
@@ -281,11 +275,14 @@ export class XinfaPassiveRuntimeV34 {
     const tags = collectPassiveTagsV34(input.activePassiveIds)
     const curWard = Math.max(0, Number.isFinite(input.playerCurrentWard) ? input.playerCurrentWard : 0)
     this.soDuongWardGrantedAmount = reconcileAbsorbedTempWards({
-      curWard, lastObservedWard: this.lastObservedWard, soDuongGranted: this.soDuongWardGrantedAmount, bacMinh: this.bacMinh,
+      curWard, lastObservedWard: this.lastObservedWard, soDuongGranted: this.soDuongWardGrantedAmount, bacMinh: this.bacMinh, tayTuy: this.tayTuy,
     })
     const expireSoDuongWardAmount = this.decayTimers(dt)
     const expireSoDuongWard = expireSoDuongWardAmount > 0
     const vanDocDotTicks = this.stepTargetMaps(dt)
+    const ttCleanse = stepTayTuyPeriodicCleanse({
+      state: this.tayTuy, dt, inCombat: input.inCombat, tags, playerHasCleansableDebuff: input.playerHasCleansableDebuff,
+    })
     if (!input.inCombat) {
       this.kimChungCombatEntered = false
       this.kimChungUnhitSec = 0
@@ -294,15 +291,16 @@ export class XinfaPassiveRuntimeV34 {
       this.sucTheCastGroupId = null
       this.sucTheCastStacks = 0
       this.lastObservedWard = Math.max(0, curWard - expireSoDuongWardAmount)
-      return { grantWard: 0, healHp: 0, restoreMp: 0, resetAgileCooldown: false, expireSoDuongWard, expireSoDuongWardAmount, vanDocDotTicks }
+      return { grantWard: 0, healHp: 0, restoreMp: 0, resetAgileCooldown: false, expireSoDuongWard, expireSoDuongWardAmount, vanDocDotTicks, ...ttCleanse }
     }
     const combatOut = this.stepInCombatPassives(dt, tags, input.playerMaxHp, input.playerMaxMp, curWard)
     this.lastObservedWard = Math.max(0, curWard - expireSoDuongWardAmount + combatOut.grantWard)
-    return { ...combatOut, expireSoDuongWard, expireSoDuongWardAmount, vanDocDotTicks }
+    return { ...combatOut, expireSoDuongWard, expireSoDuongWardAmount, vanDocDotTicks, ...ttCleanse }
   }
 
   buildLiveCombatStatModifiers(input: {
     readonly activePassiveIds?: readonly string[]
+    readonly mainScrollId?: string | null
     readonly playerMpRatio: number
     readonly playerHasWard: boolean
     readonly cleanPerfectChuThienCount?: number
@@ -330,6 +328,7 @@ export class XinfaPassiveRuntimeV34 {
     }
     if (tags.has('thap_bo_nhat_sat') && this.thapBoHasteRemainingSec > 0) pushPct('xf_thap_bo_haste', 'speed', 0.2)
     if (tags.has('huyen_am_nhiep_khi') && this.huyenAmStacks > 0) pushPct('xf_huyen_am_int', 'internalPower', this.huyenAmStacks * 0.04)
+    appendTayTuyLiveCombatModifiers(this.tayTuy, tags, mods, input.mainScrollId)
     return mods
   }
 
@@ -484,9 +483,7 @@ export class XinfaPassiveRuntimeV34 {
     }
     if (input.skillSlotId === 'auto') {
       this.sucTheNoAttackAccumSec = 0
-      if (tags.has('thai_cuc_suc_the')) {
-        this.sucTheStacks = 0
-      }
+      if (tags.has('thai_cuc_suc_the')) this.sucTheStacks = 0
       if (tags.has('thien_tam_khi_lieu') && this.thienTamHitIcd <= 0) {
         this.thienTamHitIcd = 1.2
         healHp += Math.round(input.playerMaxHp * 0.015)
@@ -524,27 +521,23 @@ export class XinfaPassiveRuntimeV34 {
   }
 
   onPlayerDodgedOrParried(input: {
-    readonly kind: 'dodge'
-    readonly activePassiveIds?: readonly string[]
-    readonly playerMaxHp: number
-    readonly playerMaxMp: number
+    readonly kind: 'dodge'; readonly activePassiveIds?: readonly string[]; readonly mainScrollId?: string | null
+    readonly playerMaxHp: number; readonly playerMaxMp: number; readonly playerGenGu?: number
   }): XinfaDodgeOrParryOutcome {
     const tags = collectPassiveTagsV34(input.activePassiveIds)
     let restoreMp = 0
     if (tags.has('thai_cuc_suc_the')) this.sucTheStacks = MAX_SUC_THE_STACKS
     if (tags.has('thanh_hu_linh_bo')) {
-      this.thanhHuBuffRemainingSec = 4.0
-      this.reactivePulseSeq += 1
-      if (this.thanhHuIcd <= 0) {
-        this.thanhHuIcd = 4.0
-        restoreMp += Math.round(input.playerMaxMp * 0.05)
-      }
+      this.thanhHuBuffRemainingSec = 4.0; this.reactivePulseSeq += 1
+      if (this.thanhHuIcd <= 0) { this.thanhHuIcd = 4.0; restoreMp += Math.round(input.playerMaxMp * 0.05) }
     }
-    if (tags.has('tat_phong_luu_anh')) {
-      this.tatPhongDiscountRemainingSec = 4.0
-      this.reactivePulseSeq += 1
-    }
-    return { restoreMp, grantWard: 0 }
+    if (tags.has('tat_phong_luu_anh')) { this.tatPhongDiscountRemainingSec = 4.0; this.reactivePulseSeq += 1 }
+    const tt = evaluateTienThienFormationTrigger({
+      state: this.tayTuy.tienThien, tags, mainScrollId: input.mainScrollId,
+      playerCurrentHp: input.playerMaxHp, playerMaxHp: input.playerMaxHp, playerGenGu: input.playerGenGu ?? 0, wasParryOrDodge: true,
+    })
+    if (tt.triggered) { if (this.lastObservedWard !== null) this.lastObservedWard += tt.grantWard; this.reactivePulseSeq += 1 }
+    return { restoreMp, grantWard: tt.grantWard }
   }
 
   onPlayerEnemyKilled(input: {
@@ -578,11 +571,13 @@ export class XinfaPassiveRuntimeV34 {
       quyTucInvulnActive: this.quyTucInvulnRemainingSec > 0,
       bacMinhShieldReady: this.bacMinh.shieldIcd <= 0,
       bacMinhState: this.bacMinh,
+      tayTuyState: this.tayTuy,
     })
   }
 
   onPlayerDamaged(input: {
     readonly activePassiveIds?: readonly string[]
+    readonly mainScrollId?: string | null
     readonly wardBrokeNow: boolean
     readonly wasParry: boolean
     readonly playerCurrentHp: number
@@ -643,6 +638,17 @@ export class XinfaPassiveRuntimeV34 {
       wardBreakStaggerSec = 0.6
       this.reactivePulseSeq += 1
     }
+    const phamThien = evaluatePhamThienDamagedPassive({
+      state: this.tayTuy, tags, mainScrollId: input.mainScrollId, playerCurrentHp: input.playerCurrentHp,
+      playerMaxHp: input.playerMaxHp, playerGenGu: input.playerGenGu, damageTaken: input.damageTaken, wasParry: input.wasParry,
+    })
+    if (phamThien.triggered) {
+      grantWard += phamThien.grantWard
+      wardBreakShockwaveDamage = Math.max(wardBreakShockwaveDamage, phamThien.shockwaveDamage)
+      wardBreakShockwaveRadiusPx = Math.max(wardBreakShockwaveRadiusPx, phamThien.shockwaveRadiusPx)
+      wardBreakStaggerSec = Math.max(wardBreakStaggerSec, phamThien.staggerSec)
+      this.reactivePulseSeq += 1
+    }
     const bmDmg = evaluateBacMinhDamagedPassive({
       state: this.bacMinh,
       tags,
@@ -652,19 +658,9 @@ export class XinfaPassiveRuntimeV34 {
       manaShieldAbsorbed: input.manaShieldAbsorbed,
     })
     grantWard += bmDmg.grantWard
-    if (grantWard > 0 && this.lastObservedWard !== null) {
-      this.lastObservedWard += grantWard
-    }
+    if (grantWard > 0 && this.lastObservedWard !== null) this.lastObservedWard += grantWard
     this.reactivePulseSeq += bmDmg.pulseCount
-    return {
-      healHp,
-      restoreMp,
-      grantWard,
-      cleanseSlowAndPoison,
-      wardBreakShockwaveDamage,
-      wardBreakShockwaveRadiusPx,
-      wardBreakStaggerSec,
-    }
+    return { healHp, restoreMp, grantWard, cleanseSlowAndPoison, wardBreakShockwaveDamage, wardBreakShockwaveRadiusPx, wardBreakStaggerSec }
   }
 
   tryTriggerQuyTucRevive(input: {

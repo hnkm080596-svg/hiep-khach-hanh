@@ -40,14 +40,14 @@ describe('ws3dHeartMethodAura', () => {
       if (spec?.moteTex) expect(validTexIds.has(spec.moteTex)).toBe(true)
     }
 
-    expect(Object.keys(HEART_METHOD_AURA_SPECS)).toHaveLength(15)
-    expect(HEART_METHOD_AURA_ORDERED_IDS).toHaveLength(15)
-    expect(seenFlowPaths.size).toBe(15)
+    expect(Object.keys(HEART_METHOD_AURA_SPECS)).toHaveLength(17)
+    expect(HEART_METHOD_AURA_ORDERED_IDS).toHaveLength(17)
+    expect(seenFlowPaths.size).toBe(17)
     expect(Array.from(seenArchetypes).sort((a, b) => a - b)).toEqual([
-      0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14,
+      0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17,
     ])
     const designedIds = Object.values(HEART_METHOD_AURA_SPECS).filter((s) => s.designed).map((s) => s.scrollId)
-    expect(designedIds).toHaveLength(15)
+    expect(designedIds).toHaveLength(17)
     expect(resolveHeartMethodAuraSpec('thieu_lam_la_han_phuc_ma_cong')?.scrollId).toBe('thieu_lam_thien_tong_van_thu')
     expect(resolveHeartMethodAuraSpec('nga_mi_cuu_duong_cong')).toMatchObject({
       scrollId: 'nga_mi_cuu_duong_cong',
@@ -265,11 +265,11 @@ describe('ws3dHeartMethodAura', () => {
       expect(mat.uniforms.uPulse01!.value).toBe(0)
 
       const groundMat = ctrl.getGroundSealMaterial()
-      if (scrollId === 'vo_dang_thai_cuc_than_cong') {
+      if (scrollId === 'vo_dang_thai_cuc_than_cong' || scrollId === 'vo_dang_tien_thien_thai_cuc_dien') {
         expect(ctrl.getLastGroundDiameterM()).toBeCloseTo(1.32, 2)
         expect(groundMat.uniforms.uMode!.value).toBe(1)
         expect((groundMat.uniforms.uOuterYaw!.value as number) * (groundMat.uniforms.uInnerYaw!.value as number)).toBeLessThan(0)
-      } else if (scrollId === 'thieu_lam_dich_can_kinh') {
+      } else if (scrollId === 'thieu_lam_dich_can_kinh' || scrollId === 'thieu_lam_tay_tuy_kinh') {
         expect(ctrl.getLastGroundDiameterM()).toBeCloseTo(1.36, 2)
         expect(groundMat.uniforms.uMode!.value).toBe(2)
         expect((groundMat.uniforms.uOuterYaw!.value as number) * (groundMat.uniforms.uInnerYaw!.value as number)).toBeLessThan(0)

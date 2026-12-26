@@ -6,6 +6,7 @@ import type { SaveSliceValidationResult, SaveSliceValidator } from '@/core/found
 import { createDefaultMartialSectRegistry } from '@/core/sect/defaultSectRegistry'
 import type { MartialSectRegistry } from '@/core/sect/MartialSectRegistry'
 import { createDefaultSectSlice } from '@/core/sect/MartialSectSystem'
+import { inferLegacyRankTrialClearance } from '@/core/sect/sectLifecycleHelpers'
 
 export { createDefaultSectSlice }
 
@@ -26,16 +27,20 @@ function createSectSliceValidator(
       }
 
       const data = structuredClone(parsed.data)
-      for (const [sectId, rawSectState] of Object.entries(data.sectStateById)) {
-        const mod = registry.get(sectId)
+      for (const [entryId, rawSectState] of Object.entries(data.sectStateById)) {
+        const mod = registry.get(entryId)
         if (!mod) {
-          return { ok: false, errors: [`sect.sectStateById.${sectId}: unregistered sectId`] }
+          return { ok: false, errors: [`sect.sectStateById.${entryId}: unregistered sectId`] }
         }
         const modRes = mod.validatePersistedState(rawSectState)
         if (!modRes.ok || !modRes.value) {
           return { ok: false, errors: modRes.errors }
         }
-        data.sectStateById[sectId] = modRes.value as Record<string, unknown>
+        const validated = modRes.value as Record<string, unknown>
+        if (data.activeSectId === entryId) {
+          inferLegacyRankTrialClearance(mod, rawSectState, validated, data.rankId)
+        }
+        data.sectStateById[entryId] = validated
       }
 
       return { ok: true, value: data, errors: [] }

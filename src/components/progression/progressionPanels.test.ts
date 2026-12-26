@@ -542,8 +542,8 @@ describe('Tam Phap skill tree SkillPaperTree artstyle + V3 contracts', () => {
     expect(emptyLayout.positionedNodes).toHaveLength(0)
     expect(emptyLayout.edges).toHaveLength(0)
 
-    expect(ALL_XINFA_SCROLLS).toHaveLength(45)
-    expect(ALL_XINFA_SCROLLS.filter((s) => s.manualCategory === 'heart_method')).toHaveLength(15)
+    expect(ALL_XINFA_SCROLLS).toHaveLength(47)
+    expect(ALL_XINFA_SCROLLS.filter((s) => s.manualCategory === 'heart_method')).toHaveLength(17)
     expect(ALL_XINFA_SCROLLS.filter((s) => s.manualCategory === 'martial_skill')).toHaveLength(30)
     const starterScroll = ALL_XINFA_SCROLLS.find((s) => s.scrollId === STARTER_XINFA_SCROLL_ID)!
     const layout = computeDagNodeLayout(starterScroll.nodes)

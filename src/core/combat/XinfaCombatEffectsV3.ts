@@ -23,6 +23,7 @@ const TINH_CONG_THORNS_RATIO = 0.18
 const HAU_KY_THORNS_RATIO = 0.2
 const MAX_THORNS_REFLECT_RATIO = 0.5
 const THAI_CUC_QI_RESTORE_RATIO = 0.25
+const TAY_TUY_QI_RESTORE_RATIO = 0.15
 const TU_TIEU_SPLASH_RATIO = 0.35
 const DICH_CAN_SPLASH_RATIO = 0.30
 const NGO_CAU_SPLASH_RATIO = 0.28
@@ -240,7 +241,42 @@ function resolveXinfaPostHitSplash(
     splashRatio += 0.25
     splashRadiusPx = Math.max(splashRadiusPx, 105)
   }
+  if (allowAutoSplash && gtSet.has('tien_thien_luong_nghi_hoi_khi')) {
+    splashRatio += 0.28
+    splashRadiusPx = Math.max(splashRadiusPx, 115)
+  }
   return { splashRatio, splashRadiusPx }
+}
+
+function computeXinfaGuantongQiRestore(gtSet: ReadonlySet<string>, mpCost: number, allowAutoQi: boolean): number {
+  if (mpCost <= 0) return 0
+  let restored = 0
+  if (gtSet.has('thai_cuc_hoi_khi_25pct')) restored += Math.max(1, Math.round(mpCost * THAI_CUC_QI_RESTORE_RATIO))
+  if (allowAutoQi && gtSet.has('tay_tuy_pham_am_hoi_mach')) restored += Math.max(1, Math.round(mpCost * TAY_TUY_QI_RESTORE_RATIO))
+  if (allowAutoQi && gtSet.has('tien_thien_luong_nghi_hoi_khi')) restored += Math.max(1, Math.round(mpCost * 0.18))
+  return restored
+}
+
+function computeXinfaWaveAndShred(
+  atkTags: ReadonlySet<string>,
+  gtSet: ReadonlySet<string>,
+  safeDamage: number,
+  skillWeaponLock?: WeaponMasteryKey,
+): { multiStrikeWaveDamage: number; dispelAttemptChance: number; armorShredBonusFraction: number } {
+  const waveRatio = (gtSet.has('that_tiet_kiem_quang') ? THAT_TIET_WAVE_RATIO : 0) + (gtSet.has('thai_huyen_kiem_y') ? 0.22 : 0)
+  const multiStrikeWaveDamage = waveRatio > 0 && safeDamage > 0 ? Math.max(1, Math.round(safeDamage * waveRatio)) : 0
+  const dispelAttemptChance = hasAnyTag(atkTags, 'passive_vd_tam_thanh_khu_ta', 'dispel_on_sword')
+    ? (skillWeaponLock === 'kiem' ? DISPEL_CHANCE_SWORD : DISPEL_CHANCE_DEFAULT)
+    : 0
+  const shred =
+    (gtSet.has('dat_ma_pha_giap_kinh') ? 0.1 : 0) +
+    (gtSet.has('dich_can_phat_quang_chan') ? 0.08 : 0) +
+    (hasAnyTag(atkTags, 'passive_tl_dat_ma_pha_giap', 'armor_shatter') ? 0.05 : 0)
+  return {
+    multiStrikeWaveDamage,
+    dispelAttemptChance,
+    armorShredBonusFraction: Math.min(0.25, Number(shred.toFixed(4))),
+  }
 }
 
 export function evaluateXinfaPostHitEffects(input: {
@@ -267,33 +303,20 @@ export function evaluateXinfaPostHitEffects(input: {
     ? Math.max(0, input.defenderCounterRate)
     : 0
   const totalReflectFraction = Math.min(MAX_THORNS_REFLECT_RATIO, defMod.thornsReflectFraction + passiveCounterReflect)
-  const reflectedDamage = totalReflectFraction > 0 && safeDamage > 0
-    ? Math.max(1, Math.round(safeDamage * totalReflectFraction))
-    : 0
+  const reflectedDamage = totalReflectFraction > 0 && safeDamage > 0 ? Math.max(1, Math.round(safeDamage * totalReflectFraction)) : 0
   const mpCost = typeof input.skillMpCost === 'number' && Number.isFinite(input.skillMpCost) ? Math.max(0, input.skillMpCost) : 0
-  const qiRestored = gtSet.has('thai_cuc_hoi_khi_25pct') && mpCost > 0
-    ? Math.max(1, Math.round(mpCost * THAI_CUC_QI_RESTORE_RATIO))
-    : 0
-
-  const { splashRatio, splashRadiusPx } = resolveXinfaPostHitSplash(atkTags, gtSet, input.isAutoAttack !== false)
+  const allowAuto = input.isAutoAttack !== false
+  const qiRestored = computeXinfaGuantongQiRestore(gtSet, mpCost, allowAuto)
+  const { splashRatio, splashRadiusPx } = resolveXinfaPostHitSplash(atkTags, gtSet, allowAuto)
   const splashDamage = splashRatio > 0 && safeDamage > 0
     ? Math.max(1, Math.round(safeDamage * Math.min(MAX_SPLASH_RATIO, splashRatio)))
     : 0
-  const waveRatio =
-    (gtSet.has('that_tiet_kiem_quang') ? THAT_TIET_WAVE_RATIO : 0) +
-    (gtSet.has('thai_huyen_kiem_y') ? 0.22 : 0)
-  const multiStrikeWaveDamage = waveRatio > 0 && safeDamage > 0
-    ? Math.max(1, Math.round(safeDamage * waveRatio))
-    : 0
-  const dispelAttemptChance = hasAnyTag(atkTags, 'passive_vd_tam_thanh_khu_ta', 'dispel_on_sword')
-    ? input.skillWeaponLock === 'kiem' ? DISPEL_CHANCE_SWORD : DISPEL_CHANCE_DEFAULT
-    : 0
-
-  let armorShredBonusFraction = 0
-  if (gtSet.has('dat_ma_pha_giap_kinh')) armorShredBonusFraction += 0.1
-  if (gtSet.has('dich_can_phat_quang_chan')) armorShredBonusFraction += 0.08
-  if (hasAnyTag(atkTags, 'passive_tl_dat_ma_pha_giap', 'armor_shatter')) armorShredBonusFraction += 0.05
-
+  const { multiStrikeWaveDamage, dispelAttemptChance, armorShredBonusFraction } = computeXinfaWaveAndShred(
+    atkTags,
+    gtSet,
+    safeDamage,
+    input.skillWeaponLock,
+  )
   return {
     reflectedDamage,
     qiRestored,
@@ -301,7 +324,7 @@ export function evaluateXinfaPostHitEffects(input: {
     splashRadiusPx,
     multiStrikeWaveDamage,
     dispelAttemptChance,
-    armorShredBonusFraction: Math.min(0.25, Number(armorShredBonusFraction.toFixed(4))),
+    armorShredBonusFraction,
   }
 }
 

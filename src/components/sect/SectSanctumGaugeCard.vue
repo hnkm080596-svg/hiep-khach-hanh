@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Area B (Gauge, Auto-Duty Board, Meditation & Exit Trial) card for SectSanctumTab.
+// Area B (Gauge, Auto-Duty Board, Meditation, Penance Guidance & Exit Trial) card for SectSanctumTab.
 import { computed, onBeforeUnmount, onDeactivated } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useTooltip } from '@/composables/useTooltip'
@@ -19,6 +19,11 @@ import SectIconGlyph from './SectIconGlyph.vue'
 import SectOrnateFrame from './SectOrnateFrame.vue'
 import { resolveSectDutyVisual, type SectPresentationTheme } from './sectPresentationThemes'
 
+interface SectGuideTarget {
+  readonly zoneId: string
+  readonly npcId: string
+}
+
 interface Props {
   sectId: string
   theme: SectPresentationTheme
@@ -27,6 +32,8 @@ interface Props {
   currentActivityEnergy: number
   hasConvertibleBranch: boolean
   isLawfulExitCleared: boolean
+  needsPenance?: boolean
+  penanceGuideTarget?: SectGuideTarget | null
   activeSectExitTrial?: SectExitTrialSnapshot | null
   currentZoneId?: string
   inCombat?: boolean
@@ -34,6 +41,8 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   dutyBoard: undefined,
+  needsPenance: false,
+  penanceGuideTarget: null,
   activeSectExitTrial: null,
   currentZoneId: undefined,
   inCombat: false,
@@ -41,6 +50,7 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<{
   (e: 'action', payload: SectPanelAction): void
+  (e: 'guideZone', zoneId: string, npcId?: string | null): void
   (e: 'startSectExitTrial', formationId: SectExitFormationId): void
 }>()
 
@@ -59,11 +69,7 @@ function sectText(
   return params ? t(fallbackKey, params) : t(fallbackKey)
 }
 
-const gaugeStateLabel = computed(() => {
-  const stateId = props.gauge.stateId
-  return sectText(`gaugeStates.${stateId}`, `sects.gaugeStates.${stateId}`)
-})
-
+const gaugeStateLabel = computed(() => sectText(`gaugeStates.${props.gauge.stateId}`, `sects.gaugeStates.${props.gauge.stateId}`))
 const gaugeFillPercent = computed(() => {
   const cap = Math.max(1, props.gauge.capValue)
   return Math.min(100, Math.max(0, Math.round((props.gauge.primaryValue / cap) * 100)))
@@ -71,15 +77,8 @@ const gaugeFillPercent = computed(() => {
 
 const autoDuties = computed(() => {
   const board = props.dutyBoard ?? {
-    dayBucket: 0,
-    weekBucket: 0,
-    dailyKills: 0,
-    dailyRestCycles: 0,
-    dailyCraftOrDrills: 0,
-    weeklyKills: 0,
-    weeklyCraftOrDrills: 0,
-    claimedDailyIds: [],
-    claimedWeeklyIds: [],
+    dayBucket: 0, weekBucket: 0, dailyKills: 0, dailyRestCycles: 0, dailyCraftOrDrills: 0,
+    weeklyKills: 0, weeklyCraftOrDrills: 0, claimedDailyIds: [], claimedWeeklyIds: [],
   }
   return SECT_AUTO_DUTY_CATALOG.map((def) => {
     const progress = getSectAutoDutyProgress(board, def)
@@ -95,25 +94,19 @@ const autoDuties = computed(() => {
 })
 
 const sutraChantMood = computed(() => props.gauge.sutraChantMood ?? null)
-const claimShortLabel = computed(() => (te('sects.short.claimBtn') ? t('sects.short.claimBtn') : 'Nhận'))
+const claimShortLabel = computed(() => (te('sects.short.claimBtn') ? t('sects.short.claimBtn') : t('jianghu.quests.claimBtn')))
+const penanceGuideLabel = computed(() => sectText('penanceGuideBtn', 'sects.sanctum.penanceGuideBtn'))
 const sutraShortLabel = computed(() => {
   if (!te(props.theme.sutraBtnKey)) return props.theme.sutraBtnFallback
   const mood = sutraChantMood.value
   return mood
-    ? t(props.theme.sutraBtnKey, {
-        cost: mood.hoatLucCost,
-        mood: mood.moodGain,
-        used: mood.dailyUsed,
-        cap: mood.dailyCap,
-      })
+    ? t(props.theme.sutraBtnKey, { cost: mood.hoatLucCost, mood: mood.moodGain, used: mood.dailyUsed, cap: mood.dailyCap })
     : t(props.theme.sutraBtnKey)
 })
 
 const exitFormationId = computed<SectExitFormationId | null>(() => resolveSectExitFormationId(props.sectId))
 const isExitTrialActive = computed(() => props.activeSectExitTrial?.status === 'active')
-const isOutsideSectHq = computed(
-  () => Boolean(props.currentZoneId) && props.currentZoneId !== props.theme.hqZoneId,
-)
+const isOutsideSectHq = computed(() => Boolean(props.currentZoneId) && props.currentZoneId !== props.theme.hqZoneId)
 
 const lawfulExitButtonLabel = computed(() => {
   if (props.isLawfulExitCleared) {
@@ -121,25 +114,18 @@ const lawfulExitButtonLabel = computed(() => {
   }
   const trial = props.activeSectExitTrial
   if (trial && trial.status === 'active') {
-    return t('sectExit.trialActiveLabel', {
-      wave: trial.currentWave,
-      total: trial.totalWaves,
-      alive: trial.livingEnemyCount,
-    })
+    return t('sectExit.trialActiveLabel', { wave: trial.currentWave, total: trial.totalWaves, alive: trial.livingEnemyCount })
   }
   return te(props.theme.lawfulExitBtnKey) ? t(props.theme.lawfulExitBtnKey) : props.theme.lawfulExitBtnFallback
 })
 
+function handleGuidePenance(): void {
+  if (!props.penanceGuideTarget || !props.needsPenance || props.inCombat) return
+  emit('guideZone', props.penanceGuideTarget.zoneId, props.penanceGuideTarget.npcId)
+}
+
 function handleStartSectExitTrial(): void {
-  if (
-    !exitFormationId.value ||
-    props.isLawfulExitCleared ||
-    isExitTrialActive.value ||
-    props.inCombat ||
-    isOutsideSectHq.value
-  ) {
-    return
-  }
+  if (!exitFormationId.value || props.isLawfulExitCleared || isExitTrialActive.value || props.inCombat || isOutsideSectHq.value) return
   emit('startSectExitTrial', exitFormationId.value)
 }
 
@@ -173,12 +159,7 @@ function showSutraTooltip(ev: MouseEvent | FocusEvent): void {
   const el = ev.currentTarget as HTMLElement | null
   showTooltip(el, {
     title: sutraShortLabel.value,
-    description: t('sects.dutySutraChantMood', {
-      cost: mood.hoatLucCost,
-      mood: mood.moodGain,
-      used: mood.dailyUsed,
-      cap: mood.dailyCap,
-    }),
+    description: t('sects.dutySutraChantMood', { cost: mood.hoatLucCost, mood: mood.moodGain, used: mood.dailyUsed, cap: mood.dailyCap }),
   })
 }
 
@@ -294,6 +275,18 @@ onBeforeUnmount(hideTooltip)
       </div>
 
       <div class="duties-footer">
+        <button
+          v-if="penanceGuideTarget"
+          type="button"
+          class="s-btn is-full is-compact"
+          :class="isOrnatePlaque ? 's-btn--dark-bronze' : 's-btn--dark-amber'"
+          :disabled="!needsPenance || inCombat"
+          :title="penanceGuideLabel"
+          data-testid="btn-sect-guide-penance"
+          @click="handleGuidePenance"
+        >
+          {{ penanceGuideLabel }}
+        </button>
         <button
           v-if="hasConvertibleBranch"
           type="button"

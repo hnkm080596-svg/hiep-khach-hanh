@@ -5,11 +5,12 @@
 
 import type { HeartMethodAuraVisualState } from '@/core/contracts/worldRuntime'
 import type { Ws3dLiveTunerOverrides } from './ws3dLivingWorldTypes'
+import { TAY_TUY_KINH_AURA_SPEC, TIEN_THIEN_THAI_CUC_AURA_SPEC } from './ws3dHeartMethodAuraExtraSpecs'
 
 export type HeartRingPatternStyle = 0 | 1 | 2 | 3 | 4
 export type HeartWallPatternStyle = 0 | 1 | 2 | 3
 export type HeartShieldDomeMode = 'none' | 'reactive' | 'always_subtle'
-export type HeartShroudArchetypeId = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15
+export type HeartShroudArchetypeId = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17
 
 export interface HeartMethodAuraSpec {
   readonly scrollId: string
@@ -488,6 +489,8 @@ export const HEART_METHOD_AURA_SPECS: Readonly<Record<string, HeartMethodAuraSpe
     steppedArc: true,
     hdrBurstPeak: 1.68,
   },
+  thieu_lam_tay_tuy_kinh: TAY_TUY_KINH_AURA_SPEC,
+  vo_dang_tien_thien_thai_cuc_dien: TIEN_THIEN_THAI_CUC_AURA_SPEC,
   vo_dang_thuan_duong_vo_cuc: {
     scrollId: 'vo_dang_thuan_duong_vo_cuc',
     tier: 5,
